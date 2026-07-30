@@ -1,0 +1,42 @@
+# --- Maven / Java ---
+**/target/
+**/*.class
+**/*.jar
+**/*.war
+hs_err_pid*
+
+# --- macOS ---
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# --- IDEs ---
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.project
+.classpath
+.settings/
+.factorypath
+nbproject/private/
+nbbuild/
+dist/
+nbdist/
+.nb-gradle/
+
+# --- Logs ---
+*.log
+logs/
+spring.log
+
+# --- Configuración LOCAL con secretos (NO se commitea) ---
+# Solo se ignoran variantes *-local.*; el application.yml base SÍ se commitea.
+**/application-local.yml
+**/application-local.yaml
+**/application-local.properties
+.env
+.env.*
+!**/application.yml
+!**/application.yaml
