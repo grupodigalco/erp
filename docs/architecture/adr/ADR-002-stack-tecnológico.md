@@ -225,14 +225,14 @@ erp/
 ┌─────────────────────────────────────────┐
 │          infrastructure/                │
 │   (Spring, JPA, HTTP, Resilience4j)     │
-│                  ▲                       │
+│                  ▲                      │
 │                  │ implementa ports     │
-│                  │                       │
+│                  │                      │
 │          application/                   │
 │   (use cases, ports, dto)               │
-│                  ▲                       │
+│                  ▲                      │
 │                  │ usa entidades        │
-│                  │                       │
+│                  │                      │
 │             domain/                     │
 │   (entities, value objects)             │
 └─────────────────────────────────────────┘
