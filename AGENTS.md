@@ -1,0 +1,325 @@
+# ERP Bridge — Agent Instructions
+
+> Project: **erp** (`com.digalco.erp:erp-bridge-parent` v0.1.0-SNAPSHOT)
+> **Stateless** bridge between **Datom** (operational ERP, source of truth) and the
+> **External ERP** (invoicing + accounting). Sole JDBC consumer against the
+> External ERP. Exposes a synchronous REST API to Datom.
+>
+> Current state: **Phase 0 — Bootstrap** (operational structure, no business logic yet).
+> Next objective: **RF-4** in the `customer` module.
+
+---
+
+## 1. Stack and versions (do not invent others)
+
+| Component | Version / Location |
+|---|---|
+| Java | **25 LTS** (not system Java 11) |
+| Maven | 3.9.14 via `./mvnw` |
+| Spring Boot | 4.1.0 |
+| Spring Data JPA | via `spring-boot-dependencies` |
+| mssql-jdbc | 13.4.0 |
+| Resilience4j | 2.2.0 |
+| SpringDoc OpenAPI | 2.6.0 |
+| Testing | JUnit 5.11 + Mockito 5.14 + AssertJ 3.26 + Testcontainers 1.20 |
+
+Dependencies and versions are managed in the `<dependencyManagement>` of the
+**root pom**. Do not add hardcoded versions in child modules.
+
+---
+
+## 2. Module layout
+
+```
+erp/
+├── app/          Spring Boot entry point + HTTP transport (the only layer with @RestController)
+├── shared/       Cross-cutting types: Result<T,E>, base errors, framework exceptions
+├── customer/     RF-4, RF-4b, RF-4c          ← next body of work
+├── provider/     RF-5, RF-5b, RF-5c
+├── catalog/      RF-6, RF-6b, RF-6c  (products)
+├── sales/        RF-1, RF-3, RF-7, RF-7b, RF-7c
+└── purchasing/   RF-2, RF-8, RF-8b, RF-8c
+```
+
+### 2.1 Layers per module (Clean Architecture)
+
+Each **business** module and `shared`:
+
+```
+<module>/
+├── domain/           Entities and value objects (pure POJOs / records)
+├── application/      Use cases + ports (interfaces) + input/output DTOs
+└── infrastructure/   JPA entities + mappers + JPA repositories + controllers + configuration
+```
+
+**Golden rule** (non-negotiable):
+
+- `domain` does **NOT** import Spring or JPA. Pure Java code.
+- `application` depends only on `domain`. Defines the `ports` (interfaces).
+- `infrastructure` implements the `ports` and contains framework dependencies.
+- In `app/` everything is wired with `@Configuration`/`@Bean` and the HTTP server is mounted.
+
+If a domain class needs `@Entity`, it's in the wrong layer.
+
+---
+
+## 3. Code conventions
+
+- **No Lombok**. Records for DTOs and value objects.
+- **Sealed types** for closed hierarchies (e.g. `Result<T,E>`, domain errors).
+- **Constructor injection**, no `@Autowired` on fields.
+- **Explicit SLF4J** (`private static final Logger log = ...`), no Lombok.
+- **Packages**: `com.digalco.erp.<module>.<layer>`.
+- **Naming**: domain methods in Spanish when they come from the SPEC
+  (`sincronizarCliente`, `obtenerProveedor`). Public HTTP API in English.
+- **DTOs**: immutable `record`, no setters.
+- **Errors**: `Result<T,E>` model for expected cases; exceptions only for
+  unexpected or framework errors.
+- **Unit tests** also in Spanish for Given/When/Then when they come from the SPEC.
+
+---
+
+## 4. API documentation with Swagger (SpringDoc OpenAPI)
+
+**Every REST API exposed by the bridge MUST be documented with Swagger via
+SpringDoc OpenAPI** (see ADR-002 §2.7 and §9). This is not optional:
+Swagger is the living contract consumed by Datom.
+
+### 4.1 Auto-generated endpoints
+
+| Resource | Path | Purpose |
+|---|---|---|
+| Swagger UI | `/swagger-ui.html` | Human interface, navigable, grouped by `@Tag`. |
+| OpenAPI JSON | `/v3/api-docs` | Machine-readable contract for Datom and other clients. |
+| OpenAPI YAML | `/v3/api-docs.yaml` | Same, in YAML. |
+
+With `server.servlet.context-path=/api/v1`, paths become:
+`/api/v1/swagger-ui.html`, `/api/v1/v3/api-docs`, etc.
+
+### 4.2 Mandatory annotations
+
+On **every controller** and **every endpoint**:
+
+```java
+@Tag(name = "customer", description = "Customer synchronization")
+@RestController
+@RequestMapping("/customers")
+public class CustomerController {
+
+    @Operation(
+        summary = "Sincronizar cliente",
+        description = "Crea o actualiza un cliente en el ERP Externo a partir del NIF."
+    )
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Cliente sincronizado"),
+        @ApiResponse(responseCode = "404", description = "Cliente no encontrado"),
+        @ApiResponse(responseCode = "503", description = "ERP Externo no disponible")
+    })
+    @PostMapping
+    public Result<ClienteDto, ErrorSincronizacion> sincronizar(
+            @Valid @RequestBody SincronizarClienteRequest request) { ... }
+}
+```
+
+Hard rules:
+
+- **Every controller** carries `@Tag(name = "<module>")` (module lowercase).
+- **Every public method** carries `@Operation(summary = "...")` in Spanish, imperative form.
+- **Every possible response** is declared with `@ApiResponse` (at minimum: 2xx plus all
+  errors from the `Result` the use case may return).
+- **Every DTO field** carries `@Schema(description = "...")` when its meaning isn't obvious.
+
+### 4.3 Minimum configuration
+
+In `app/src/main/resources/application.yml`:
+
+```yaml
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+    try-it-out-enabled: true
+  api-docs:
+    path: /v3/api-docs
+```
+
+If a new REST endpoint is added without Swagger annotations, **the code review
+must reject it**. It's part of the contract, not decoration.
+
+---
+
+## 5. Testing — Strict TDD (ACTIVE)
+
+Rules when implementing any change:
+
+1. **Test first**. Do not write production code without a red test that demands it.
+2. **One test per behavior**, not per method. Name the behavior.
+3. **Cycle**: red → green → refactor. No "I'll write everything and test later".
+4. **Coverage**: cover the happy path + at least one relevant error case per test.
+5. **Fast tests** in `src/test/java`, integration tests with Testcontainers
+   clearly marked and separated.
+6. **Mocks only for external dependencies** (JDBC client to the External ERP, etc.).
+   Don't mock the system under test or its own value objects.
+7. Commands:
+   ```bash
+   ./mvnw test                      # unit only
+   ./mvnw verify                    # unit + integration (Testcontainers)
+   ./mvnw -pl <module> test         # a single module
+   ```
+
+---
+
+## 6. Environment gotchas
+
+### 6.1 JAVA_HOME mandatory
+
+The `java` on PATH (`/usr/bin/java`) is **Java 11**. It breaks `--release 25` with
+*"release version 25 not supported"*.
+
+```bash
+export JAVA_HOME=/opt/homebrew/Cellar/openjdk/25.0.2/libexec/openjdk.jdk/Contents/Home
+export PATH="$JAVA_HOME/bin:$PATH
+```
+
+If you see compilation errors with `release 25`, check this first.
+
+### 6.2 MSSQL not yet in use
+
+`mssql-jdbc` is referenced but **not used in Phase 0**. Do not add
+DataSource configuration until the SPEC explicitly requires it.
+
+### 6.3 No Lombok
+
+Resist the temptation to add `@Data`, `@Builder`, etc. If something seems verbose,
+it's a **signal** that the design wants a `record` or a different pattern.
+
+---
+
+## 7. Living documentation (read before starting)
+
+| File | What's there |
+|---|---|
+| [`README.md`](README.md) | Overview, commands, current state |
+| [`docs/requirements/SPEC.md`](docs/requirements/SPEC.md) | Numbered RF/RNFs (RF-1..RF-8) |
+| [`docs/architecture/adr/ADR-001-...md`](docs/architecture/adr/) | Communication pattern and structure |
+| [`docs/architecture/adr/ADR-002-...md`](docs/architecture/adr/) | Stack decisions (includes Swagger in §2.7 and §9) |
+| `docs/architecture/adr/ADR-XXX-...md` | Additional ADRs (consult before making technical decisions) |
+
+**Rule**: if an architectural decision is not in an ADR and is relevant,
+propose a new ADR. Don't decide on the fly.
+
+---
+
+## 8. Agent Skills (load on demand)
+
+This project ships Agent Skills (per the agentskills.io spec) committed to git
+under `skills/`. Each skill is a folder with a `SKILL.md` that an AI agent
+loads on demand via progressive disclosure — only `name` and `description`
+from the YAML frontmatter are visible at discovery; the body loads on
+activation.
+
+**Activation rule:** when a task matches a skill's trigger phrase in §8.1,
+load that skill's `SKILL.md` BEFORE writing any code or making any
+architectural decision.
+
+### 8.1 Available skills
+
+| Skill | Path | Source of truth | Status |
+|-------|------|-----------------|--------|
+| `clean-architecture` | `skills/clean-architecture/SKILL.md` | ADR-002 §5 + AGENTS.md §2.1 | available |
+| `tdd-strict` | — | AGENTS.md §5 | *(future)* |
+| `swagger-contracts` | — | AGENTS.md §4 | *(future)* |
+
+`*(future)*` rows are placeholders for upcoming changes. Do NOT try to load them
+— the files do not exist yet.
+
+### 8.2 How they work (progressive disclosure)
+
+1. **Discovery.** At startup the agent sees only the frontmatter (`name` +
+   `description` with its trigger phrases) for every skill in `skills/`. The
+   body is NOT loaded yet — the agent does not even know what each skill says.
+2. **Activation.** When the current task matches a trigger phrase, the agent
+   loads the full `SKILL.md` BEFORE writing any code. The skill's
+   `## Core Principle`, `## Scoring` rubric, and concept sections then drive
+   the work.
+3. **Conflict rule.** If `AGENTS.md` or any ADR contradicts a skill, **the
+   docs win**. The skill's `## Project Anchors` section defers to the
+   canonical docs — it never replaces them. When the docs change, re-run
+   `sdd-verify` against any skill that references them.
+
+### 8.3 Adding a new skill
+
+1. Create `skills/<name>/SKILL.md` following the same template — YAML
+   frontmatter with `Trigger phrases:` line, then `## Core Principle`,
+   `## Scoring`, numbered concept sections, and `## Project Anchors`.
+2. Add a row to §8.1 with the same trigger pattern. Mark `Status` as
+   `available` once the file exists, `*(future)*` otherwise. Fill `Path` and
+   `Source of truth` only when `Status` is `available`.
+3. Do NOT duplicate content from `AGENTS.md` or any ADR — link to them via
+   the skill's `## Project Anchors` section instead. The skill is the
+   operative encoding; the docs are the truth.
+
+---
+
+## 9. How to work in this repo
+
+### For small changes (one module, no architectural change)
+
+1. Find the SPEC (RF/RNF) that motivates the change.
+2. TDD: write a red test first.
+3. Implement to green, refactor.
+4. **Annotate new/updated endpoints with Swagger** (see §4).
+5. Run `./mvnw -pl <module> verify` before closing.
+
+### For substantial changes (new module, new pattern, new stack)
+
+Use the SDD flow:
+
+```
+/sdd-new <change-name>          # exploration + proposal
+/sdd-continue <change-name>     # specs → design → tasks → apply → verify → archive
+```
+
+Each artifact lives in engram under the key `sdd/{change-name}/<phase>`.
+
+### Commit conventions
+
+- Conventional commits (`feat:`, `fix:`, `test:`, `refactor:`, `docs:`, `chore:`).
+- Scope by module when applicable: `feat(customer): ...`.
+- No "Co-Authored-By" or AI attribution.
+
+---
+
+## 10. What NOT to do
+
+- ❌ Modify `<dependencyManagement>` in the root pom without an ADR justifying it.
+- ❌ Add Lombok to `<dependencies>`.
+- ❌ Import `org.springframework.*` or `jakarta.persistence.*` from `domain/`.
+- ❌ Use `@Autowired` on fields.
+- ❌ Create a new JPA repository without first defining the port in `application/`.
+- ❌ Skip tests ("I'll add them later").
+- ❌ Let `app/` know about business; `app/` only wires and transports.
+- ❌ Invent versions. If a dependency is not in the root pom, ask first.
+- ❌ Expose a REST endpoint without Swagger annotations (§4). The contract with Datom requires it.
+
+---
+
+## 11. Quick commands
+
+```bash
+# Compile everything
+./mvnw compile
+
+# Test a specific module
+./mvnw -pl customer test
+
+# Full suite (includes Testcontainers)
+./mvnw verify
+
+# Start the app (smoke test: curl /actuator/health)
+./mvnw -pl app spring-boot:run
+
+# Package the JAR
+./mvnw -pl app package
+```
+
+JAVA_HOME reminder: see §6.1.
