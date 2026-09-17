@@ -1,5 +1,11 @@
 package com.digalco.erp.shared.infrastructure.util;
 
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ObjectNode;
+
+import java.util.Set;
+
 /**
  * PII masking for log lines.
  * <p>
@@ -21,6 +27,9 @@ package com.digalco.erp.shared.infrastructure.util;
  *       the middle with stars so the output length equals the input length
  *       (length-preserving). Inputs shorter than 7 chars (or {@code null})
  *       are fully redacted as {@code "****"}.</li>
+ *   <li>{@link #sanitize(Object)} — generic overload that JSON-serialises any
+ *       DTO and walks the tree masking every field whose name matches the
+ *       PII registry ({@code vatNumber}, {@code email}, {@code phone}).</li>
  * </ul>
  * The class is a final utility with a private constructor — callers reach
  * the static methods only.
@@ -30,6 +39,10 @@ public final class LogSanitizer {
     private static final String REDACTED = "****";
     /** VAT middle: always exactly 4 stars (kept fixed regardless of length). */
     private static final String VAT_MIDDLE = "****";
+    /** Field names treated as PII by {@link #sanitize(Object)}. */
+    private static final Set<String> PII_FIELDS = Set.of("vatNumber", "email", "phone");
+
+    private static final ObjectMapper MAPPER = new ObjectMapper();
 
     private LogSanitizer() {
     }
@@ -86,5 +99,61 @@ public final class LogSanitizer {
         return phone.substring(0, 3)
                 + "*".repeat(middle)
                 + phone.substring(phone.length() - 2);
+    }
+
+    /**
+     * Generic masker for any DTO. JSON-serialises the input, walks the
+     * resulting tree and replaces every text value of a PII-registered
+     * field with the appropriate mask. Object graph is mutated in-place
+     * for {@link ObjectNode}s.
+     * <p>
+     * Returns the serialised JSON string, suitable for {@code log.info(...)}.
+     * Inputs that fail to serialise fall back to {@link Object#toString()}
+     * — logging should never throw.
+     *
+     * @param dto any object, may be {@code null}
+     * @return sanitised representation, never {@code null}
+     */
+    public static String sanitize(Object dto) {
+        if (dto == null) {
+            return "null";
+        }
+        try {
+            JsonNode root = MAPPER.valueToTree(dto);
+            maskTree(root);
+            return root.toString();
+        } catch (RuntimeException ex) {
+            // Logging must never throw. Fall back to a safe representation.
+            return "<sanitize-failed:" + dto.getClass().getSimpleName() + ">";
+        }
+    }
+
+    private static void maskTree(JsonNode node) {
+        if (node instanceof ObjectNode obj) {
+            var fields = obj.properties().iterator();
+            while (fields.hasNext()) {
+                var entry = fields.next();
+                String name = entry.getKey();
+                JsonNode child = entry.getValue();
+                if (PII_FIELDS.contains(name) && child.isString()) {
+                    obj.put(name, maskFor(name, child.asString()));
+                } else {
+                    maskTree(child);
+                }
+            }
+        } else if (node.isArray()) {
+            for (JsonNode child : node) {
+                maskTree(child);
+            }
+        }
+    }
+
+    private static String maskFor(String fieldName, String raw) {
+        return switch (fieldName) {
+            case "vatNumber" -> maskVat(raw);
+            case "email" -> maskEmail(raw);
+            case "phone" -> maskPhone(raw);
+            default -> REDACTED; // unreachable; defensive
+        };
     }
 }

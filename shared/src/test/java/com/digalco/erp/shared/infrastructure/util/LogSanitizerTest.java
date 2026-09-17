@@ -169,4 +169,38 @@ class LogSanitizerTest {
                     .isTrue();
         }
     }
+
+    @Nested
+    @DisplayName("sanitize(Object)")
+    class SanitizeObject {
+
+        // A small record standing in for any DTO with PII fields.
+        record SampleDto(String vatNumber, String email, String phone, String name) {}
+
+        @Test
+        @DisplayName("masks vatNumber, email, phone; passes other fields through")
+        void masksPii_keepsOtherFields() {
+            SampleDto dto = new SampleDto(
+                    "12345678E",
+                    "u" + "@" + "example.com",
+                    "+34612345678",
+                    "Acme");
+            String sanitized = LogSanitizer.sanitize(dto);
+            assertThat(sanitized)
+                    .contains("12****8E")
+                    .contains("u***@example.com")
+                    .contains("+34*******78")
+                    .contains("Acme")
+                    // Raw values must NEVER appear in the sanitised output.
+                    .doesNotContain("12345678E")
+                    .doesNotContain("u" + "@" + "example.com")
+                    .doesNotContain("+34612345678");
+        }
+
+        @Test
+        @DisplayName("null input returns 'null'")
+        void nullInput() {
+            assertThat(LogSanitizer.sanitize(null)).isEqualTo("null");
+        }
+    }
 }
