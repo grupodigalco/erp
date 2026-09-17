@@ -1,6 +1,14 @@
 package com.digalco.erp.customer.domain.entities;
 
 import com.digalco.erp.customer.domain.valueobjects.BillingType;
+import com.digalco.erp.customer.domain.valueobjects.CustomerAddress;
+import com.digalco.erp.customer.domain.valueobjects.CustomerCommercial;
+import com.digalco.erp.customer.domain.valueobjects.CustomerContact;
+import com.digalco.erp.customer.domain.valueobjects.CustomerIdentification;
+import com.digalco.erp.customer.domain.valueobjects.IdentificationType;
+import com.digalco.erp.customer.domain.valueobjects.PersonType;
+import com.digalco.erp.customer.domain.valueobjects.ResidenceType;
+import com.digalco.erp.customer.domain.valueobjects.TransportType;
 import com.digalco.erp.shared.domain.exception.InvalidCustomerException;
 import com.digalco.erp.shared.domain.valueobjects.Code;
 import com.digalco.erp.shared.domain.valueobjects.CountryCode;
@@ -11,131 +19,173 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.util.List;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+/**
+ * Unit tests for the {@link Customer} aggregate root.
+ * <p>
+ * After the {@code customer_dto_to_domain} change the aggregate accepts
+ * four composite VOs ({@link CustomerIdentification},
+ * {@link CustomerCommercial}, {@link CustomerAddress},
+ * {@link CustomerContact}) plus the scalars {@code registrationDate}
+ * (nullable) and {@code notes} (nullable, no length validation). Tests
+ * cover happy-path construction and per-VO null rejection (each
+ * composite VO is required).
+ */
 @DisplayName("Customer aggregate")
 class CustomerTest {
 
-    private static Code code() { return Code.of(42); }
-    private static LegalName legalName() { return new LegalName("ACME S.A."); }
-    private static TradeName tradeName() { return new TradeName("ACME Store"); }
-    private static VatNumber vatNumber() { return VatNumber.of(CountryCode.ES, "12345678E"); }
+    // --- Valid inner-VO builders ------------------------------------------
+
+    private static CustomerIdentification identification() {
+        return CustomerIdentification.of(
+                Code.of(1),
+                CountryCode.ES,
+                ResidenceType.SPAIN,
+                VatNumber.of(CountryCode.ES, "12345678E"),
+                IdentificationType.NIF_CIF_NIE,
+                PersonType.LEGAL,
+                "R1",
+                new BigDecimal("15.00"),
+                new LegalName("Acme S.L."),
+                new TradeName("Acme"));
+    }
+
+    private static CustomerCommercial commercial() {
+        return CustomerCommercial.of(
+                BillingType.MONTHLY,
+                "Recibo 30 días",
+                List.of(15, 30),
+                new BigDecimal("1500.00"),
+                "Cliente Final",
+                "Zoca",
+                TransportType.PAID,
+                "Servicio Normal");
+    }
+
+    private static CustomerAddress address() {
+        return CustomerAddress.of(
+                "CL", "Río Condomiñas", "6", "4º", "E",
+                "A Coruña", "15010", "ES");
+    }
+
+    private static CustomerContact contact() {
+        return new CustomerContact(
+                "981123456", "user" + "@" + "example.com",
+                "Juan", "Pérez");
+    }
+
+    // --- Happy path -------------------------------------------------------
 
     @Nested
     @DisplayName("full factory — happy path")
     class FullFactory {
 
         @Test
-        @DisplayName("returns a Customer with the supplied billingType")
-        void fullFactory_returnsCustomerWithSuppliedBillingType() {
+        @DisplayName("create(...) preserves every composite VO and both scalars")
+        void create_preservesEverything() {
+            LocalDateTime regDate = LocalDateTime.of(2024, 1, 15, 9, 30);
             Customer c = Customer.create(
-                    code(), legalName(), tradeName(), vatNumber(), BillingType.MONTHLY);
-            assertThat(c.code()).isEqualTo(code());
-            assertThat(c.legalName()).isEqualTo(legalName());
-            assertThat(c.tradeName()).isEqualTo(tradeName());
-            assertThat(c.vatNumber()).isEqualTo(vatNumber());
-            assertThat(c.billingType()).isEqualTo(BillingType.MONTHLY);
+                    identification(), commercial(), address(), contact(),
+                    regDate, "VIP customer");
+            assertThat(c.identification()).isEqualTo(identification());
+            assertThat(c.commercial()).isEqualTo(commercial());
+            assertThat(c.billingAddress()).isEqualTo(address());
+            assertThat(c.contact()).isEqualTo(contact());
+            assertThat(c.registrationDate()).isEqualTo(regDate);
+            assertThat(c.notes()).isEqualTo("VIP customer");
         }
 
         @Test
-        @DisplayName("accepts every declared BillingType")
-        void acceptsEveryBillingType() {
-            for (BillingType bt : BillingType.values()) {
-                Customer c = Customer.create(
-                        code(), legalName(), tradeName(), vatNumber(), bt);
-                assertThat(c.billingType()).isEqualTo(bt);
-            }
-        }
-    }
-
-    @Nested
-    @DisplayName("default overload — DAILY")
-    class DefaultOverload {
-
-        @Test
-        @DisplayName("omitting billingType defaults to BillingType.DAILY")
-        void defaultOverload_usesDaily() {
-            Customer c = Customer.create(code(), legalName(), tradeName(), vatNumber());
-            assertThat(c.billingType()).isEqualTo(BillingType.DAILY);
-        }
-
-        @Test
-        @DisplayName("default overload preserves all other fields")
-        void defaultOverload_preservesAllOtherFields() {
-            Customer c = Customer.create(code(), legalName(), tradeName(), vatNumber());
-            assertThat(c.code()).isEqualTo(code());
-            assertThat(c.legalName()).isEqualTo(legalName());
-            assertThat(c.tradeName()).isEqualTo(tradeName());
-            assertThat(c.vatNumber()).isEqualTo(vatNumber());
+        @DisplayName("registrationDate and notes may be null (they are scalars)")
+        void scalars_nullable() {
+            Customer c = Customer.create(
+                    identification(), commercial(), address(), contact(),
+                    null, null);
+            assertThat(c.registrationDate()).isNull();
+            assertThat(c.notes()).isNull();
         }
     }
 
+    // --- Null rejection ----------------------------------------------------
+
     @Nested
-    @DisplayName("null rejections — every required field")
-    class NullRejections {
+    @DisplayName("null composite VO rejection")
+    class NullVoRejection {
 
         @Test
-        @DisplayName("null code throws InvalidCustomerException(fieldName=code)")
-        void nullCode_rejected() {
-            assertThatThrownBy(() -> Customer.create(null, legalName(), tradeName(), vatNumber()))
-                    .isInstanceOf(InvalidCustomerException.class)
-                    .satisfies(ex -> assertThat(((InvalidCustomerException) ex).fieldName())
-                            .isEqualTo("code"));
-        }
-
-        @Test
-        @DisplayName("null legalName throws InvalidCustomerException(fieldName=legalName)")
-        void nullLegalName_rejected() {
-            assertThatThrownBy(() -> Customer.create(code(), null, tradeName(), vatNumber()))
-                    .isInstanceOf(InvalidCustomerException.class)
-                    .satisfies(ex -> assertThat(((InvalidCustomerException) ex).fieldName())
-                            .isEqualTo("legalName"));
-        }
-
-        @Test
-        @DisplayName("null tradeName throws InvalidCustomerException(fieldName=tradeName)")
-        void nullTradeName_rejected() {
-            assertThatThrownBy(() -> Customer.create(code(), legalName(), null, vatNumber()))
-                    .isInstanceOf(InvalidCustomerException.class)
-                    .satisfies(ex -> assertThat(((InvalidCustomerException) ex).fieldName())
-                            .isEqualTo("tradeName"));
-        }
-
-        @Test
-        @DisplayName("null vatNumber throws InvalidCustomerException(fieldName=vatNumber)")
-        void nullVatNumber_rejected() {
-            assertThatThrownBy(() -> Customer.create(code(), legalName(), tradeName(), null))
-                    .isInstanceOf(InvalidCustomerException.class)
-                    .satisfies(ex -> assertThat(((InvalidCustomerException) ex).fieldName())
-                            .isEqualTo("vatNumber"));
-        }
-
-        @Test
-        @DisplayName("null billingType in full overload throws InvalidCustomerException")
-        void nullBillingType_fullOverload_rejected() {
+        @DisplayName("null identification → InvalidCustomerException(identification)")
+        void nullIdentification_rejected() {
             assertThatThrownBy(() -> Customer.create(
-                    code(), legalName(), tradeName(), vatNumber(), null))
+                    null, commercial(), address(), contact(),
+                    null, null))
                     .isInstanceOf(InvalidCustomerException.class)
                     .satisfies(ex -> assertThat(((InvalidCustomerException) ex).fieldName())
-                            .isEqualTo("billingType"));
+                            .isEqualTo("identification"));
+        }
+
+        @Test
+        @DisplayName("null commercial → InvalidCustomerException(commercial)")
+        void nullCommercial_rejected() {
+            assertThatThrownBy(() -> Customer.create(
+                    identification(), null, address(), contact(),
+                    null, null))
+                    .isInstanceOf(InvalidCustomerException.class)
+                    .satisfies(ex -> assertThat(((InvalidCustomerException) ex).fieldName())
+                            .isEqualTo("commercial"));
+        }
+
+        @Test
+        @DisplayName("null billingAddress → InvalidCustomerException(billingAddress)")
+        void nullBillingAddress_rejected() {
+            assertThatThrownBy(() -> Customer.create(
+                    identification(), commercial(), null, contact(),
+                    null, null))
+                    .isInstanceOf(InvalidCustomerException.class)
+                    .satisfies(ex -> assertThat(((InvalidCustomerException) ex).fieldName())
+                            .isEqualTo("billingAddress"));
+        }
+
+        @Test
+        @DisplayName("null contact → InvalidCustomerException(contact)")
+        void nullContact_rejected() {
+            assertThatThrownBy(() -> Customer.create(
+                    identification(), commercial(), address(), null,
+                    null, null))
+                    .isInstanceOf(InvalidCustomerException.class)
+                    .satisfies(ex -> assertThat(((InvalidCustomerException) ex).fieldName())
+                            .isEqualTo("contact"));
         }
     }
+
+    // --- Equality (still by code) -----------------------------------------
 
     @Nested
     @DisplayName("equality & accessors")
     class EqualityAndAccessors {
 
         @Test
-        @DisplayName("two Customers with the same code are equal (DDD natural identifier)")
+        @DisplayName("two Customers with the same code (in their identification) are equal")
         void equality_byCode() {
-            Customer a = Customer.create(code(), legalName(), tradeName(), vatNumber(),
-                    BillingType.DAILY);
-            Customer b = Customer.create(code(),
-                    new LegalName("OTRA S.L."),
-                    new TradeName("Otro"),
+            CustomerIdentification aId = CustomerIdentification.of(
+                    Code.of(42), CountryCode.ES, ResidenceType.SPAIN,
+                    VatNumber.of(CountryCode.ES, "12345678E"),
+                    IdentificationType.NIF_CIF_NIE, PersonType.LEGAL,
+                    "R1", new BigDecimal("0"),
+                    new LegalName("Acme S.A."), new TradeName("Acme"));
+            CustomerIdentification bId = CustomerIdentification.of(
+                    Code.of(42), CountryCode.PT, ResidenceType.EU,
                     VatNumber.of(CountryCode.PT, "123456789"),
-                    BillingType.MONTHLY);
+                    IdentificationType.NIF_IVA, PersonType.PHYSICAL,
+                    "S1", new BigDecimal("10.00"),
+                    new LegalName("Other S.L."), new TradeName("Other"));
+            Customer a = Customer.create(aId, commercial(), address(), contact(), null, null);
+            Customer b = Customer.create(bId, commercial(), address(), contact(), null, null);
             assertThat(a).isEqualTo(b);
             assertThat(a.hashCode()).isEqualTo(b.hashCode());
         }
@@ -143,30 +193,28 @@ class CustomerTest {
         @Test
         @DisplayName("two Customers with different codes are not equal")
         void inequality_byDifferentCode() {
-            Customer a = Customer.create(Code.of(1), legalName(), tradeName(), vatNumber());
-            Customer b = Customer.create(Code.of(2), legalName(), tradeName(), vatNumber());
+            CustomerIdentification idA = CustomerIdentification.of(
+                    Code.of(1), CountryCode.ES, ResidenceType.SPAIN,
+                    VatNumber.of(CountryCode.ES, "12345678E"),
+                    IdentificationType.NIF_CIF_NIE, PersonType.LEGAL,
+                    null, null,
+                    new LegalName("Acme S.A."), new TradeName("Acme"));
+            CustomerIdentification idB = CustomerIdentification.of(
+                    Code.of(2), CountryCode.ES, ResidenceType.SPAIN,
+                    VatNumber.of(CountryCode.ES, "12345678E"),
+                    IdentificationType.NIF_CIF_NIE, PersonType.LEGAL,
+                    null, null,
+                    new LegalName("Acme S.A."), new TradeName("Acme"));
+            Customer a = Customer.create(idA, commercial(), address(), contact(), null, null);
+            Customer b = Customer.create(idB, commercial(), address(), contact(), null, null);
             assertThat(a).isNotEqualTo(b);
-        }
-
-        @Test
-        @DisplayName("accessors return the same VOs passed in (no defensive copies needed — VOs are immutable)")
-        void accessors_returnSameVOs() {
-            Code code = code();
-            LegalName ln = legalName();
-            TradeName tn = tradeName();
-            VatNumber vn = vatNumber();
-            Customer c = Customer.create(code, ln, tn, vn, BillingType.WEEKLY);
-            assertThat(c.code()).isSameAs(code);
-            assertThat(c.legalName()).isSameAs(ln);
-            assertThat(c.tradeName()).isSameAs(tn);
-            assertThat(c.vatNumber()).isSameAs(vn);
-            assertThat(c.billingType()).isEqualTo(BillingType.WEEKLY);
         }
 
         @Test
         @DisplayName("Customer is not equal to null or other types")
         void inequality_otherTypes() {
-            Customer c = Customer.create(code(), legalName(), tradeName(), vatNumber());
+            Customer c = Customer.create(identification(), commercial(), address(), contact(),
+                    null, null);
             assertThat(c).isNotEqualTo(null);
             assertThat(c).isNotEqualTo("Customer");
         }
