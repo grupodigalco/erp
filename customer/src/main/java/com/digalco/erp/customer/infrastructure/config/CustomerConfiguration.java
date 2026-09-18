@@ -3,7 +3,6 @@ package com.digalco.erp.customer.infrastructure.config;
 import com.digalco.erp.customer.application.ports.ExternalCustomerRepository;
 import com.digalco.erp.customer.application.usecase.SyncCustomerUseCase;
 import com.digalco.erp.customer.application.usecase.SyncCustomerUseCaseImpl;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -13,20 +12,20 @@ import org.springframework.context.annotation.Configuration;
  * The use case implementation lives in {@code application/usecase} with
  * NO Spring annotations (per ADR-002 §5: application depends only on
  * domain + ports). This configuration is the sole place where
- * {@link SyncCustomerUseCaseImpl} gets instantiated — concrete
- * {@link ExternalCustomerRepository} beans (currently
- * {@code StubExternalCustomerRepository}; the JDBC adapter lands in a
- * later change) are injected here.
+ * {@link SyncCustomerUseCaseImpl} gets instantiated; the concrete
+ * {@link ExternalCustomerRepository} bean is supplied by an adapter under
+ * {@code infrastructure/external/} (e.g. {@code wingest} for JDBC against
+ * the current ERP Externo, {@code sqlpyme} for REST against the new one).
  * <p>
- * The {@code @ConditionalOnBean} guards the bean so missing
- * {@link ExternalCustomerRepository} (e.g. in unit tests that wire a
- * different test configuration) doesn't fail-fast the whole context.
+ * Which adapter is wired is decided by configuration
+ * ({@code erp.customer.external.adapter}); only one adapter is active at a
+ * time. If neither is configured, the application context will fail to
+ * start with a clear error pointing to the missing bean.
  */
 @Configuration
 public class CustomerConfiguration {
 
     @Bean
-    @ConditionalOnBean(ExternalCustomerRepository.class)
     public SyncCustomerUseCase syncCustomerUseCase(ExternalCustomerRepository repository) {
         return new SyncCustomerUseCaseImpl(repository);
     }
