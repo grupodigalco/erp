@@ -1,0 +1,7 @@
+<configuration>
+    <appender name="SQL_LIST" class="ch.qos.logback.core.read.ListAppender"/>
+    <logger name="org.hibernate.SQL" level="DEBUG" additivity="false">
+        <appender-ref ref="SQL_LIST"/>
+    </logger>
+    <root level="WARN"/>
+</configuration>
