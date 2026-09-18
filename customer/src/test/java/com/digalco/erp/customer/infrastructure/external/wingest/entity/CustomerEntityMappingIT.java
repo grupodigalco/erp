@@ -12,6 +12,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ActiveProfiles;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -359,5 +360,56 @@ class CustomerEntityMappingIT {
         assertThat(found.getDiapag2()).isEqualTo(30);
         assertThat(found.getNopagini1()).isEqualTo("00001");
         assertThat(found.getNopagfin1()).isEqualTo("00099");
+    }
+
+    @Test
+    @DisplayName("round-trips the 9 Banco fields (Region 14) and mandatofecfir defaults to 1900-01-01 sentinel")
+    void roundTripsBanco() {
+        CustomerEntity e = CustomerEntityMother.aValidCustomer()
+                .withCodcli(1234576)
+                .withCodban("BANCO123456")
+                .withNomban("BANCO SANTANDER")
+                .withCalban("CALLE DEL BANCO 1")
+                .withCodposban("28002")
+                .withCompte("CTA-BANCO-001")
+                .withIban("ES7621000418401234560123")
+                .withSwift("BSCHESMMXXX")
+                .withMandatonum("MANDATO-001")
+                // NOTE: deliberately NOT calling .withMandatofecfir(...) — must
+                // assert that the constructor-set sentinel is what reaches the DB.
+                .build();
+
+        em.persistAndFlush(e);
+        em.clear();
+
+        CustomerEntity found = em.find(CustomerEntity.class, 1234576);
+        assertThat(found).isNotNull();
+        assertThat(found.getCodban()).isEqualTo("BANCO123456");
+        assertThat(found.getNomban()).isEqualTo("BANCO SANTANDER");
+        assertThat(found.getCalban()).isEqualTo("CALLE DEL BANCO 1");
+        assertThat(found.getCodposban()).isEqualTo("28002");
+        assertThat(found.getCompte()).isEqualTo("CTA-BANCO-001");
+        assertThat(found.getIban()).isEqualTo("ES7621000418401234560123");
+        assertThat(found.getSwift()).isEqualTo("BSCHESMMXXX");
+        assertThat(found.getMandatonum()).isEqualTo("MANDATO-001");
+        // The constructor sentinel — proves interpretation B works without any setter call
+        assertThat(found.getMandatofecfir()).isEqualTo(LocalDateTime.of(1900, 1, 1, 0, 0));
+    }
+
+    @Test
+    @DisplayName("mandatofecfir is writable from Java — setter overrides the constructor sentinel")
+    void mandatofecfirWritableFromJava() {
+        LocalDateTime override = LocalDateTime.of(2024, 6, 15, 10, 30, 0);
+
+        CustomerEntity e = CustomerEntityMother.aValidCustomer()
+                .withCodcli(1234577)
+                .withMandatofecfir(override)
+                .build();
+
+        em.persistAndFlush(e);
+        em.clear();
+
+        CustomerEntity found = em.find(CustomerEntity.class, 1234577);
+        assertThat(found.getMandatofecfir()).isEqualTo(override);
     }
 }

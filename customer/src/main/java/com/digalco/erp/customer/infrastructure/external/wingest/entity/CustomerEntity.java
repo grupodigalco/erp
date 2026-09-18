@@ -8,6 +8,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 
 /**
  * JPA mirror of the Wingest SQL Server {@code clientes} table (163 mapped columns,
@@ -31,7 +32,16 @@ public class CustomerEntity {
 
     public CustomerEntity() {
         // Hibernate requires a no-arg constructor.
-        // Datetime defaults (interpretation B per engram #507) are added in TASK-012 + TASK-016.
+        // Interpretation B (engram #507): the bridge is NEVER a passive consumer;
+        // it always sets explicit values. The constructor provides safe defaults
+        // so the entity is valid out-of-the-box. The mapper (deferred to
+        // wingest-customer-adapter) overrides these with real Datom values.
+        //
+        // Audit datetime fields (fecalt, ts, comts, tsenvsrv, fecclinac) and
+        // sales datetime fields (priven, ultven) are added in TASK-016 with
+        // their own defaults. mandatofecfir lives in Banco (this region) and
+        // uses the same 1900-01-01 sentinel as priven/ultven.
+        this.mandatofecfir = LocalDateTime.of(1900, 1, 1, 0, 0);
     }
 
     // =========================================================================
@@ -393,6 +403,41 @@ public class CustomerEntity {
     @Column(name = "NOPAGFIN1", nullable = false, length = 5)
     private String nopagfin1;
 
+    // =========================================================================
+    // 14. Banco (9 fields — incl. mandatofecfir, the FIRST LocalDateTime field;
+    //     constructor body initializes it to 1900-01-01 sentinel per #507)
+    // =========================================================================
+    @Convert(converter = TrimmedStringConverter.class)
+    @Column(name = "CODBAN", nullable = false, length = 13)
+    private String codban;
+
+    @Column(name = "NOMBAN", nullable = false, length = 50)
+    private String nomban;
+
+    @Column(name = "CALBAN", nullable = false, length = 50)
+    private String calban;
+
+    @Convert(converter = TrimmedStringConverter.class)
+    @Column(name = "CODPOSBAN", nullable = false, length = 10)
+    private String codposban;
+
+    @Convert(converter = TrimmedStringConverter.class)
+    @Column(name = "COMPTE", nullable = false, length = 20)
+    private String compte;
+
+    @Column(name = "IBAN", nullable = false, length = 50)
+    private String iban;
+
+    @Convert(converter = TrimmedStringConverter.class)
+    @Column(name = "SWIFT", nullable = false, length = 11)
+    private String swift;
+
+    @Column(name = "MANDATONUM", nullable = false, length = 50)
+    private String mandatonum;
+
+    @Column(name = "MANDATOFECFIR", nullable = false)
+    private LocalDateTime mandatofecfir;
+
     public Integer getCodcli() { return codcli; }
     public void setCodcli(Integer codcli) { this.codcli = codcli; }
 
@@ -668,4 +713,31 @@ public class CustomerEntity {
 
     public String getNopagfin1() { return nopagfin1; }
     public void setNopagfin1(String nopagfin1) { this.nopagfin1 = nopagfin1; }
+
+    public String getCodban() { return codban; }
+    public void setCodban(String codban) { this.codban = codban; }
+
+    public String getNomban() { return nomban; }
+    public void setNomban(String nomban) { this.nomban = nomban; }
+
+    public String getCalban() { return calban; }
+    public void setCalban(String calban) { this.calban = calban; }
+
+    public String getCodposban() { return codposban; }
+    public void setCodposban(String codposban) { this.codposban = codposban; }
+
+    public String getCompte() { return compte; }
+    public void setCompte(String compte) { this.compte = compte; }
+
+    public String getIban() { return iban; }
+    public void setIban(String iban) { this.iban = iban; }
+
+    public String getSwift() { return swift; }
+    public void setSwift(String swift) { this.swift = swift; }
+
+    public String getMandatonum() { return mandatonum; }
+    public void setMandatonum(String mandatonum) { this.mandatonum = mandatonum; }
+
+    public LocalDateTime getMandatofecfir() { return mandatofecfir; }
+    public void setMandatofecfir(LocalDateTime mandatofecfir) { this.mandatofecfir = mandatofecfir; }
 }

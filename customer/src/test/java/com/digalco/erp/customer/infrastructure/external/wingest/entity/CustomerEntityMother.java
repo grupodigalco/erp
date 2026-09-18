@@ -1,6 +1,7 @@
 package com.digalco.erp.customer.infrastructure.external.wingest.entity;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -148,6 +149,16 @@ public final class CustomerEntityMother {
     public CustomerEntityMother withNopagini1(String nopagini1) { return with("nopagini1", nopagini1); }
     public CustomerEntityMother withNopagfin1(String nopagfin1) { return with("nopagfin1", nopagfin1); }
 
+    public CustomerEntityMother withCodban(String codban) { return with("codban", codban); }
+    public CustomerEntityMother withNomban(String nomban) { return with("nomban", nomban); }
+    public CustomerEntityMother withCalban(String calban) { return with("calban", calban); }
+    public CustomerEntityMother withCodposban(String codposban) { return with("codposban", codposban); }
+    public CustomerEntityMother withCompte(String compte) { return with("compte", compte); }
+    public CustomerEntityMother withIban(String iban) { return with("iban", iban); }
+    public CustomerEntityMother withSwift(String swift) { return with("swift", swift); }
+    public CustomerEntityMother withMandatonum(String mandatonum) { return with("mandatonum", mandatonum); }
+    public CustomerEntityMother withMandatofecfir(LocalDateTime mandatofecfir) { return with("mandatofecfir", mandatofecfir); }
+
     public CustomerEntity build() {
         // Apply defaults first, then overrides
         Map<String, Object> merged = new HashMap<>(defaults);
@@ -292,6 +303,17 @@ public final class CustomerEntityMother {
         d.put("diapag2", 0);
         d.put("nopagini1", "00001");       // char(5)
         d.put("nopagfin1", "00099");       // char(5)
+
+        // Region 14 — Banco (incl. mandatofecfir constructor sentinel)
+        d.put("codban", "BANCODFT00001");   // char(13) — exactly 12 chars; converter trims padding
+        d.put("nomban", "BANCO DEFAULT NOMBRE");
+        d.put("calban", "CALLE BANCO 1");
+        d.put("codposban", "28001");
+        d.put("compte", "CUENTA-BANCO-DEFAULT");
+        d.put("iban", "ES0000000000000000000000");
+        d.put("swift", "SWIFTDEF001");   // char(11) — exactly fills; converter trims padding
+        d.put("mandatonum", "MANDATO-DEFAULT");
+        d.put("mandatofecfir", LocalDateTime.of(1900, 1, 1, 0, 0));   // matches constructor sentinel
 
         return d;
     }
