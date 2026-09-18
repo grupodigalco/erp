@@ -1,0 +1,135 @@
+package com.digalco.erp.customer.infrastructure.external.wingest.entity;
+
+import java.util.HashMap;
+import java.util.Map;
+
+/**
+ * Object Mother for {@link CustomerEntity}.
+ *
+ * <p>Provides a builder that starts from a "valid baseline" entity with sensible
+ * defaults for every NOT NULL field, so each IT scenario only overrides the
+ * fields it actually cares about.
+ *
+ * <p>Usage:
+ * <pre>
+ * CustomerEntity e = CustomerEntityMother.aValidCustomer()
+ *     .withCodcli(1234567)
+ *     .withTipcli("PAR")
+ *     .withActcom(true)
+ *     .build();
+ * </pre>
+ *
+ * <p>The defaults cover Regions 1, 2, and 3 (currently 26 fields). Future regions
+ * MUST update {@link #DEFAULTS} when added — the test that asserts
+ * "all NOT NULL fields covered" lives in TASK-021.
+ *
+ * <p>This class is test-only and lives under {@code src/test/java}. Production code
+ * never imports it.
+ */
+public final class CustomerEntityMother {
+
+    private final Map<String, Object> overrides = new HashMap<>();
+    private final Map<String, Object> defaults = defaultFieldValues();
+
+    private CustomerEntityMother() {}
+
+    public static CustomerEntityMother aValidCustomer() {
+        return new CustomerEntityMother();
+    }
+
+    public CustomerEntityMother with(String fieldName, Object value) {
+        overrides.put(fieldName, value);
+        return this;
+    }
+
+    public CustomerEntityMother withCodcli(int codcli) { return with("codcli", codcli); }
+    public CustomerEntityMother withNom(String nom) { return with("nom", nom); }
+    public CustomerEntityMother withNomcom(String nomcom) { return with("nomcom", nomcom); }
+    public CustomerEntityMother withCif(String cif) { return with("cif", cif); }
+
+    public CustomerEntityMother withTipivacli(String tipivacli) { return with("tipivacli", tipivacli); }
+    public CustomerEntityMother withTipivacl2(Integer tipivacl2) { return with("tipivacl2", tipivacl2); }
+    public CustomerEntityMother withRegiva(String regiva) { return with("regiva", regiva); }
+    public CustomerEntityMother withIdtax1(String idtax1) { return with("idtax1", idtax1); }
+    public CustomerEntityMother withIdtax2(String idtax2) { return with("idtax2", idtax2); }
+    public CustomerEntityMother withIdtax3(String idtax3) { return with("idtax3", idtax3); }
+    public CustomerEntityMother withTipodni(Integer tipodni) { return with("tipodni", tipodni); }
+    public CustomerEntityMother withIrpfbastot(Integer irpfbastot) { return with("irpfbastot", irpfbastot); }
+    public CustomerEntityMother withCodact(String codact) { return with("codact", codact); }
+    public CustomerEntityMother withCodean(String codean) { return with("codean", codean); }
+    public CustomerEntityMother withRegmerc(String regmerc) { return with("regmerc", regmerc); }
+    public CustomerEntityMother withActividad(String actividad) { return with("actividad", actividad); }
+
+    public CustomerEntityMother withTipcli(String tipcli) { return with("tipcli", tipcli); }
+    public CustomerEntityMother withTarcli(Integer tarcli) { return with("tarcli", tarcli); }
+    public CustomerEntityMother withActcom(boolean actcom) { return with("actcom", actcom); }
+    public CustomerEntityMother withGrufac(boolean grufac) { return with("grufac", grufac); }
+    public CustomerEntityMother withEnviado(boolean enviado) { return with("enviado", enviado); }
+    public CustomerEntityMother withEspecial(boolean especial) { return with("especial", especial); }
+    public CustomerEntityMother withBloquear(boolean bloquear) { return with("bloquear", bloquear); }
+    public CustomerEntityMother withCliint(boolean cliint) { return with("cliint", cliint); }
+    public CustomerEntityMother withInpararan(boolean inpararan) { return with("inpararan", inpararan); }
+    public CustomerEntityMother withPunver(boolean punver) { return with("punver", punver); }
+
+    public CustomerEntity build() {
+        // Apply defaults first, then overrides
+        Map<String, Object> merged = new HashMap<>(defaults);
+        merged.putAll(overrides);
+
+        CustomerEntity e = new CustomerEntity();
+        for (Map.Entry<String, Object> entry : merged.entrySet()) {
+            try {
+                java.lang.reflect.Field f = CustomerEntity.class.getDeclaredField(entry.getKey());
+                f.setAccessible(true);
+                f.set(e, entry.getValue());
+            } catch (NoSuchFieldException ex) {
+                throw new IllegalStateException(
+                    "CustomerEntityMother references field '" + entry.getKey()
+                        + "' which doesn't exist on CustomerEntity. "
+                        + "Update the defaults map when fields are added/renamed.",
+                    ex);
+            } catch (IllegalAccessException ex) {
+                throw new IllegalStateException("Cannot set field " + entry.getKey(), ex);
+            }
+        }
+        return e;
+    }
+
+    private static Map<String, Object> defaultFieldValues() {
+        Map<String, Object> d = new HashMap<>();
+
+        // Region 1 — Identificación / PK
+        d.put("codcli", 999999);  // overridden by every test via withCodcli
+        d.put("nom", "DEFAULT NOMBRE S.L.");
+        d.put("nomcom", "DEFAULT NOMBRE COMERCIAL");
+        d.put("cif", "B00000000");
+
+        // Region 2 — Identificación / Fiscal
+        d.put("tipivacli", "M");
+        d.put("tipivacl2", 1);
+        d.put("regiva", "R1");
+        d.put("idtax1", "DT01");
+        d.put("idtax2", "DT02");
+        d.put("idtax3", "DT03");
+        d.put("tipodni", 1);
+        d.put("irpfbastot", 1);
+        d.put("codact", "DEFAULT_ACT");   // 11 chars — fits char(12), TrimmedStringConverter trims any trailing space
+        d.put("codean", "8400000000017");
+        d.put("regmerc", "DEFAULT REGISTRO MERCANTIL");
+        d.put("actividad", "DEFAULT ACTIVIDAD");
+
+        // Region 3 — Tipo / Clasificación
+        d.put("tipcli", "PAR");
+        d.put("tarcli", 6);
+        d.put("actcom", false);
+        d.put("grufac", false);
+        d.put("enviado", false);
+        d.put("especial", false);
+        d.put("bloquear", false);
+        d.put("cliint", false);
+        d.put("inpararan", false);
+        d.put("punver", false);
+
+        return d;
+    }
+}

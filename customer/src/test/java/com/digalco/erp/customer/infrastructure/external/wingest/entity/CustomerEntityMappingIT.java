@@ -26,7 +26,9 @@ import static org.assertj.core.api.Assertions.assertThat;
  * .infrastructure.external.wingest.entity} (where {@link CustomerEntity} now
  * lives) and added the first field-mapped round-trip scenario
  * ({@code roundTripsIdentificacionPk}) covering Region 1 (Identificación / PK,
- * 4 fields).
+ * 4 fields). TASK-005a introduced {@link CustomerEntityMother} so each
+ * scenario only sets the fields it cares about instead of carrying every
+ * prior region's NOT NULL fields.
  */
 @DataJpaTest(showSql = true)
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
@@ -46,123 +48,95 @@ class CustomerEntityMappingIT {
 
     @Test
     @DisplayName("round-trips the 4 Identificación / PK fields (codcli, nom, nomcom, cif)")
-    void roundTripsIdentificacionPk() throws Exception {
-        CustomerEntity e = new CustomerEntity();
-        setField(e, "codcli", 1234567);
-        setField(e, "nom", "ACME S.L.");
-        setField(e, "nomcom", "ACME COMERCIAL");
-        setField(e, "cif", "B12345678");
+    void roundTripsIdentificacionPk() {
+        CustomerEntity e = CustomerEntityMother.aValidCustomer()
+                .withCodcli(1234567)
+                .withNom("ACME S.L.")
+                .withNomcom("ACME COMERCIAL")
+                .withCif("B12345678")
+                .build();
 
         em.persistAndFlush(e);
         em.clear();
 
-        CustomerEntity found = em.find(CustomerEntity.class, Integer.valueOf(1234567));
+        CustomerEntity found = em.find(CustomerEntity.class, 1234567);
         assertThat(found).isNotNull();
-        assertThat(getField(found, "nom")).isEqualTo("ACME S.L.");
-        assertThat(getField(found, "nomcom")).isEqualTo("ACME COMERCIAL");
-        assertThat(getField(found, "cif")).isEqualTo("B12345678");
+        assertThat(found.getNom()).isEqualTo("ACME S.L.");
+        assertThat(found.getNomcom()).isEqualTo("ACME COMERCIAL");
+        assertThat(found.getCif()).isEqualTo("B12345678");
     }
 
     @Test
     @DisplayName("round-trips the 12 Identificación / Fiscal fields (Region 2)")
-    void roundTripsIdentificacionFiscal() throws Exception {
-        CustomerEntity e = new CustomerEntity();
-        setField(e, "codcli", 1234568); // different PK from Region 1 scenario
-        setField(e, "nom", "FISCAL S.L.");
-        setField(e, "nomcom", "FISCAL COMERCIAL");
-        setField(e, "cif", "B99999999");
-        setField(e, "tipivacli", "M");
-        setField(e, "tipivacl2", 1);
-        setField(e, "regiva", "R1");
-        setField(e, "idtax1", "ES01");
-        setField(e, "idtax2", "ES02");
-        setField(e, "idtax3", "ES03");
-        setField(e, "tipodni", 1);
-        setField(e, "irpfbastot", 1);
-        setField(e, "codact", "ACT123456789");
-        setField(e, "codean", "8400000000017");
-        setField(e, "regmerc", "REGISTRO MERCANTIL MADRID");
-        setField(e, "actividad", "COMERCIO AL POR MAYOR");
+    void roundTripsIdentificacionFiscal() {
+        CustomerEntity e = CustomerEntityMother.aValidCustomer()
+                .withCodcli(1234568)
+                .withNom("FISCAL S.L.")
+                .withCif("B99999999")
+                .withTipivacli("M")
+                .withTipivacl2(1)
+                .withRegiva("R1")
+                .withIdtax1("ES01")
+                .withIdtax2("ES02")
+                .withIdtax3("ES03")
+                .withTipodni(1)
+                .withIrpfbastot(1)
+                .withCodact("ACT123456789")
+                .withCodean("8400000000017")
+                .withRegmerc("REGISTRO MERCANTIL MADRID")
+                .withActividad("COMERCIO AL POR MAYOR")
+                .build();
 
         em.persistAndFlush(e);
         em.clear();
 
         CustomerEntity found = em.find(CustomerEntity.class, 1234568);
         assertThat(found).isNotNull();
-        assertThat(getField(found, "tipivacli")).isEqualTo("M");
-        assertThat(getField(found, "tipivacl2")).isEqualTo(1);
-        assertThat(getField(found, "regiva")).isEqualTo("R1");
-        assertThat(getField(found, "idtax1")).isEqualTo("ES01");
-        assertThat(getField(found, "idtax2")).isEqualTo("ES02");
-        assertThat(getField(found, "idtax3")).isEqualTo("ES03");
-        assertThat(getField(found, "tipodni")).isEqualTo(1);
-        assertThat(getField(found, "irpfbastot")).isEqualTo(1);
-        assertThat(getField(found, "codact")).isEqualTo("ACT123456789");
-        assertThat(getField(found, "codean")).isEqualTo("8400000000017");
-        assertThat(getField(found, "regmerc")).isEqualTo("REGISTRO MERCANTIL MADRID");
-        assertThat(getField(found, "actividad")).isEqualTo("COMERCIO AL POR MAYOR");
+        assertThat(found.getTipivacli()).isEqualTo("M");
+        assertThat(found.getTipivacl2()).isEqualTo(1);
+        assertThat(found.getRegiva()).isEqualTo("R1");
+        assertThat(found.getIdtax1()).isEqualTo("ES01");
+        assertThat(found.getIdtax2()).isEqualTo("ES02");
+        assertThat(found.getIdtax3()).isEqualTo("ES03");
+        assertThat(found.getTipodni()).isEqualTo(1);
+        assertThat(found.getIrpfbastot()).isEqualTo(1);
+        assertThat(found.getCodact()).isEqualTo("ACT123456789");
+        assertThat(found.getCodean()).isEqualTo("8400000000017");
+        assertThat(found.getRegmerc()).isEqualTo("REGISTRO MERCANTIL MADRID");
+        assertThat(found.getActividad()).isEqualTo("COMERCIO AL POR MAYOR");
     }
 
     @Test
     @DisplayName("round-trips the 10 Tipo / Clasificación fields (Region 3, includes booleans)")
-    void roundTripsTipoClasificacion() throws Exception {
-        CustomerEntity e = new CustomerEntity();
-        // Region 1 (PK + name) — required as NOT NULL identifiers
-        setField(e, "codcli", 1234569);
-        setField(e, "nom", "TIPO S.L.");
-        setField(e, "nomcom", "TIPO COMERCIAL");
-        setField(e, "cif", "B11111111");
-        // Region 2 — required as NOT NULL fields carried over for context
-        setField(e, "tipivacli", "G");
-        setField(e, "tipivacl2", 1);
-        setField(e, "regiva", "R2");
-        setField(e, "idtax1", "ES11");
-        setField(e, "idtax2", "ES12");
-        setField(e, "idtax3", "ES13");
-        setField(e, "tipodni", 1);
-        setField(e, "irpfbastot", 1);
-        setField(e, "codact", "ACT987654321");
-        setField(e, "codean", "8400000000024");
-        setField(e, "regmerc", "REGISTRO MERCANTIL BARCELONA");
-        setField(e, "actividad", "COMERCIO AL POR MENOR");
-        // Region 3 — the actual subject of this scenario
-        setField(e, "tipcli", "PAR");
-        setField(e, "tarcli", 6);
-        setField(e, "actcom", true);
-        setField(e, "grufac", false);
-        setField(e, "enviado", true);
-        setField(e, "especial", false);
-        setField(e, "bloquear", true);
-        setField(e, "cliint", false);
-        setField(e, "inpararan", true);
-        setField(e, "punver", false);
+    void roundTripsTipoClasificacion() {
+        CustomerEntity e = CustomerEntityMother.aValidCustomer()
+                .withCodcli(1234569)
+                .withTipcli("PAR")
+                .withTarcli(6)
+                .withActcom(true)
+                .withGrufac(false)
+                .withEnviado(true)
+                .withEspecial(false)
+                .withBloquear(true)
+                .withCliint(false)
+                .withInpararan(true)
+                .withPunver(false)
+                .build();
 
         em.persistAndFlush(e);
         em.clear();
 
         CustomerEntity found = em.find(CustomerEntity.class, 1234569);
         assertThat(found).isNotNull();
-        assertThat(getField(found, "tipcli")).isEqualTo("PAR");
-        assertThat(getField(found, "tarcli")).isEqualTo(6);
-        assertThat(getField(found, "actcom")).isEqualTo(true);
-        assertThat(getField(found, "grufac")).isEqualTo(false);
-        assertThat(getField(found, "enviado")).isEqualTo(true);
-        assertThat(getField(found, "especial")).isEqualTo(false);
-        assertThat(getField(found, "bloquear")).isEqualTo(true);
-        assertThat(getField(found, "cliint")).isEqualTo(false);
-        assertThat(getField(found, "inpararan")).isEqualTo(true);
-        assertThat(getField(found, "punver")).isEqualTo(false);
-    }
-
-    private static void setField(Object target, String name, Object value) throws Exception {
-        java.lang.reflect.Field f = target.getClass().getDeclaredField(name);
-        f.setAccessible(true);
-        f.set(target, value);
-    }
-
-    private static Object getField(Object target, String name) throws Exception {
-        java.lang.reflect.Field f = target.getClass().getDeclaredField(name);
-        f.setAccessible(true);
-        return f.get(target);
+        assertThat(found.getTipcli()).isEqualTo("PAR");
+        assertThat(found.getTarcli()).isEqualTo(6);
+        assertThat(found.isActcom()).isTrue();
+        assertThat(found.isGrufac()).isFalse();
+        assertThat(found.isEnviado()).isTrue();
+        assertThat(found.isEspecial()).isFalse();
+        assertThat(found.isBloquear()).isTrue();
+        assertThat(found.isCliint()).isFalse();
+        assertThat(found.isInpararan()).isTrue();
+        assertThat(found.isPunver()).isFalse();
     }
 }
