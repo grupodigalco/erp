@@ -40,3 +40,9 @@ spring.log
 .env.*
 !**/application.yml
 !**/application.yaml
+
+# --- Tooling del agente (regenerable, no es código) ---
+.atl/
+
+# --- Obsidian (workspace personal del developer, no del proyecto) ---
+docs/.obsidian/
