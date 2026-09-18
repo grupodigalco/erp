@@ -1,479 +1,494 @@
 # ERP
 
-## Propósito
+## Purpose
 
-ERP es un servicio que actúa como puente unidireccional entre el ERP interno (Datom) y el ERP externo.
+ERP is a service that acts as a one-way bridge between the internal ERP (Datom) and the external ERP.
 
-**Datom** es el ERP que gestiona toda la información operacional del negocio: clientes, proveedores, productos, albaranes de venta y compra, entregas a cuenta. Es el sistema fuente de verdad.
+**Datom** is the ERP that manages all operational business information: customers, suppliers, products, sales and purchase delivery notes, on-account deliveries. It is the source-of-truth system.
 
-**ERP Externo** es el sistema encargado de la facturación, generación de recibos y contabilidad. No gestiona stock ni estadísticas.
+**External ERP** is the system in charge of invoicing, receipt generation, and accounting. It does not manage stock or statistics.
 
-La sincronización fluye siempre desde Datom hacia el ERP externo. Datom es quien inicia todas las llamadas: envía datos para sincronizar, solicita información (ej: listado de facturas, PDFs) y consulta estados. El ERP no realiza llamadas a Datom ni escribe en Datom; se limita a procesar las solicitudes de Datom y devolver respuestas (datos o errores).
+Synchronization always flows from Datom to the external ERP. Datom initiates all calls: it sends data to synchronize, requests information (e.g.: invoice listings, PDFs) and queries states. The ERP does not call Datom nor write to Datom; it limits itself to processing Datom's requests and returning responses (data or errors).
 
-Para poder facturar en el ERP externo, es necesario tener sincronizados previamente: clientes, proveedores y productos.
+In order to invoice in the external ERP, it is necessary to have previously synchronized: customers, suppliers, and products.
 
-Cada albarán enviado desde Datom permanece en estado "pendiente de facturar" hasta que se confirma la sincronización. El estado de los albaranes (facturado/no facturado) se controla desde Datom. Antes de facturar, Datom verifica que los albaranes en ambos sistemas coincidan.
+Each delivery note sent from Datom remains in "pending to invoice" state until synchronization is confirmed. The state of the delivery notes (invoiced/not invoiced) is controlled from Datom. Before invoicing, Datom verifies that the delivery notes in both systems match.
 
-**Entidades a sincronizar:**
-- Productos: Productos
-- Ventas: Clientes, Albaranes Ventas
-- Compras: Proveedores, Albaranes Compra
-- Entregas a Cuenta: Entregas a Cuenta de Ventas, Entregas a Cuenta de Compras
+**Entities to synchronize:**
+- Products: Products
+- Sales: Customers, Sales Delivery Notes
+- Purchases: Suppliers, Purchase Delivery Notes
+- On-Account Deliveries: Sales On-Account Deliveries, Purchase On-Account Deliveries
 
-**Orden de Sincronización**
+**Synchronization Order**
 
-La sincronización debe respetar un orden lógico: primero se sincronizan las entidades independientes (Clientes, Proveedores, Productos), y después las entidades con dependencias (Albaranes, Entregas a Cuenta). Si un Albarán referencia un Producto o Cliente que aún no existe en el ERP Externo, la sincronización fallará y el error se detectará en la validación masiva.
+Synchronization must respect a logical order: independent entities (Customers, Suppliers, Products) are synchronized first, and then dependent entities (Delivery Notes, On-Account Deliveries). If a Delivery Note references a Product or Customer that does not yet exist in the External ERP, synchronization will fail and the error will be detected in the mass validation.
 
-**Tablas Auxiliares (Formas de Pago, Regímenes de IVA)**
+**Auxiliary Tables (Payment Methods, VAT Regimes)**
 
-Las tablas auxiliares no se sincronizan con el ERP externo. Se gestionan mediante un mapeo técnico al guardar Cliente, Proveedor, Albarán u otra entidad en el ERP externo. Por ejemplo, una forma de pago "Recibo 30 días" en Datom se mapeará al identificador correspondiente en el ERP externo.
+Auxiliary tables are not synchronized with the external ERP. They are managed through a technical mapping when saving Customer, Supplier, Delivery Note, or other entity in the external ERP. For example, a payment method "30-day Receipt" in Datom will be mapped to the corresponding identifier in the external ERP.
 
-**Comunicación con el ERP Externo**
+**Communication with the External ERP**
 
-ERP se comunica con el ERP Externo mediante llamadas Api-Rest con autenticación. Datom y ERP están en el mismo dominio, por lo que la comunicación entre ellos no requiere autenticación adicional.
+ERP communicates with the External ERP via REST API calls with authentication. Datom and ERP are in the same domain, so communication between them does not require additional authentication.
 
-**Control de Sincronización**
+**Synchronization Control**
 
-Es crítico mantener el estado de sincronización de cada documento. Antes de facturar, Datom verifica que los datos coincidan con los del ERP externo. Si hay discrepancias (ej: importe diferente), se debe notificar antes de proceder.
+It is critical to maintain the synchronization state of each document. Before invoicing, Datom verifies that the data matches that of the external ERP. If there are discrepancies (e.g.: different amount), it must be notified before proceeding.
 
-El estado de sincronización se gestiona en Datom:
-- **"Pendiente"** / Motivo: "Pendiente de sincronizar" → estado inicial, no se ha intentado sincronizar
-- **"Pendiente Validación"** / Motivo: detalle del error de validación → se intentó sincronizar pero falló por datos (ej: forma de pago no encontrada)
-- **"Error"** / Motivo: detalle del error técnico → fallo grave (timeout, ERP Externo caído)
-- **"Sincronizado"** / Motivo: fecha y hora → sincronización exitosa
+The synchronization state is managed in Datom:
+- **"Pending"** / Reason: "Pending to synchronize" → initial state, no synchronization attempt has been made
+- **"Pending Validation"** / Reason: validation error detail — synchronization was attempted but failed due to data (e.g.: payment method not found)
+- **"Error"** / Reason: technical error detail — serious failure (timeout, External ERP down)
+- **"Synchronized"** / Reason: date and time — successful synchronization
 
-Datom nunca recibe eventos del ERP externo. Si el ERP externo modifica un documento, Datom no lo sabe. Por eso es fundamental verificar la coincidencia de datos antes de facturar.
+Datom never receives events from the external ERP. If the external ERP modifies a document, Datom does not know. For this reason it is essential to verify data matching before invoicing.
 
-## Actores
+## Actors
 
 ### Datom
 
-Sistema fuente de verdad. Único consumidor del servicio ERP. Inicia todas las sincronizaciones y consultas. Datom puede:
+Source-of-truth system. Sole consumer of the ERP service. Initiates all synchronizations and queries. Datom can:
 
-- Sincronizar entidades (clientes, proveedores, albaranes, entregas a cuenta)
-- Consultar facturas en el ERP externo
-- Solicitar facturas en PDF
-- Gestionar entregas a cuenta
+- Synchronize entities (customers, suppliers, delivery notes, on-account deliveries)
+- Query invoices in the external ERP
+- Request invoice PDFs
+- Manage on-account deliveries
 
-### Sistema
+### System
 
-Actor técnico que representa la lógica automatizada del servicio ERP. El Sistema es responsable de:
+Technical actor representing the automated logic of the ERP service. The System is responsible for:
 
-- Validar que un albarán no esté ya facturado antes de sincronizar
-- Validar que los datos a sincronizar sean consistentes
-- Detectar y notificar discrepancias entre Datom y ERP externo
-- Gestionar el control de sincronización
-- Enviar notificaciones de errores de sincronización
+- Validating that a delivery note is not already invoiced before synchronizing
+- Validating that the data to synchronize is consistent
+- Detecting and notifying discrepancies between Datom and external ERP
+- Managing synchronization control
+- Sending notifications of synchronization errors
 
-## Glosario
+## Glossary
 
-- **ERP**: Servicio puente entre Datom y el ERP externo
-- **Datom**: Sistema fuente de verdad, gestiona la información operacional
-- **ERP Externo**: Sistema de facturación, recibos y contabilidad
-- **Cliente**: Entidad a sincronizar con el ERP externo
-- **Proveedor**: Entidad a sincronizar con el ERP externo
-- **Producto**: Entidad a sincronizar con el ERP externo
-- **Albarán Venta**: Documento de venta a sincronizar
-- **Albarán Compra**: Documento de compra a sincronizar
-- **Entrega a Cuenta Venta**: Cobro anticipado de un cliente en cuenta de una futura venta
-- **Entrega a Cuenta Compra**: Pago anticipado a un proveedor en cuenta de una futura compra
-- **Estado Sincronización**: Estado que indica si una entidad está sincronizada
-- **Factura**: Documento fiscal generado en el ERP externo
+- **ERP**: Bridge service between Datom and the external ERP
+- **Datom**: Source-of-truth system, manages operational information
+- **External ERP**: Invoicing, receipts, and accounting system
+- **Customer**: Entity to synchronize with the external ERP
+- **Supplier**: Entity to synchronize with the external ERP
+- **Product**: Entity to synchronize with the external ERP
+- **Sales Delivery Note**: Sales document to synchronize
+- **Purchase Delivery Note**: Purchase document to synchronize
+- **Sales On-Account Delivery**: Advance collection from a customer on account of a future sale
+- **Purchase On-Account Delivery**: Advance payment to a supplier on account of a future purchase
+- **Synchronization State**: State indicating whether an entity is synchronized
+- **Invoice**: Fiscal document generated in the external ERP
 
-## Puntos de Duda o Ambigüedades
+## Doubt Points or Ambiguities
 
-### 1. Gestión de Errores de Sincronización
+### 1. Synchronization Error Management
 
-**Descripción:** No se ha definido qué ocurre cuando la sincronización con el ERP Externo falla por error técnico (timeout, ERP no responde). Tampoco se ha definido si el ERP debe reintentar automáticamente las sincronizaciones fallidas.
+**Description:** It has not been defined what happens when synchronization with the External ERP fails due to a technical error (timeout, ERP not responding). Nor has it been defined whether the ERP should automatically retry failed synchronizations.
 
-**Impacto:** Esta decisión afecta a:
-- La resiliencia del sistema ante caídas temporales del ERP Externo
-- El volumen de registros en estado "Error" o "Pendiente Validación"
-- La carga sobre el ERP Externo cuando se recupera tras una caída
+**Impact:** This decision affects:
+- The system's resilience to temporary External ERP outages
+- The volume of records in "Error" or "Pending Validation" state
+- The load on the External ERP when it recovers after an outage
 
-**Estados de error definidos:**
-- "Pendiente Validación": error de datos (ej: forma de pago no encontrada)
-- "Error": error técnico (ej: timeout, ERP caído)
+**Defined error states:**
+- "Pending Validation": data error (e.g.: payment method not found)
+- "Error": technical error (e.g.: timeout, ERP down)
 
-**Opciones a considerar:**
-- Reintentos automáticos con backoff exponencial para errores técnicos
-- Sin reintentos automáticos; Datom decide cuándo reintentar (RF-11 Sincronización Masiva)
-- Sistema híbrido: reintentos automáticos solo para errores técnicos, no para errores de validación
+**Options to consider:**
+- Automatic retries with exponential backoff for technical errors
+- No automatic retries; Datom decides when to retry (RF-11 Mass Synchronization)
+- Hybrid system: automatic retries only for technical errors, not for validation errors
 
-### 2. Criterios de Búsqueda de Facturas
+### 2. Invoice Search Criteria
 
-**Descripción:** No se ha definido qué criterios de búsqueda están permitidos al consultar facturas (número de factura, fecha, cliente, etc.) ni si hay paginación o límite de resultados.
+**Description:** It has not been defined which search criteria are allowed when querying invoices (invoice number, date, customer, etc.) nor whether there is pagination or a result limit.
 
-**Impacto:** Esta decisión afecta a:
-- La precisión de los resultados devueltos al operario
-- El rendimiento del servicio al consultar grandes volúmenes de facturas
-- La experiencia de uso del operario en Datom
+**Impact:** This decision affects:
+- The precision of the results returned to the operator
+- The service performance when querying large volumes of invoices
+- The operator's user experience in Datom
 
-**Opciones a considerar:**
-- Búsqueda por número de factura (criterio más común)
-- Búsqueda por rango de fechas
-- Búsqueda por cliente/proveedor
-- Combinación de criterios
-- Paginación con un número máximo de resultados
+**Options to consider:**
+- Search by invoice number (most common criterion)
+- Search by date range
+- Search by customer/supplier
+- Combination of criteria
+- Pagination with a maximum number of results
 
-### 3. Identificación de Registros entre Sistemas
+### 3. Record Identification Between Systems
 
-**Descripción:** No se ha definido cómo se identifica cada registro en ambos sistemas para poder vincularlos tras la sincronización.
+**Description:** It has not been defined how each record is identified in both systems to be able to bind them after synchronization.
 
-**Impacto:** Esta decisión afecta a:
-- La capacidad de localizar un registro en el ERP Externo tras sincronizarlo
-- La correcta actualización y eliminación de registros sincronizados
-- La detección de duplicados
+**Impact:** This decision affects:
+- The ability to locate a record in the External ERP after synchronizing it
+- The correct updating and deletion of synchronized records
+- Duplicate detection
 
-**Opciones a considerar:**
-- Uso de códigos únicos por entidad (ej: Cliente usa Código, Albarán usa Ejercicio+Número)
-- Identificador generado por el ERP Externo tras la creación, almacenado en Datom
-- Combinación de ambos: código interno de Datom + identificador externo
+**Options to consider:**
+- Use of unique codes per entity (e.g.: Customer uses Code, Delivery Note uses Year+Number)
+- Identifier generated by the External ERP after creation, stored in Datom
+- Combination of both: Datom internal code + external identifier
 
-### 4. Modificación de Albaranes Facturados
+### 4. Modification of Invoiced Delivery Notes
 
-**Descripción:** No se ha definido qué campos de un Albarán ya facturado se pueden modificar sin necesidad de sincronizar con el ERP Externo. Se sabe que cambios que NO alteran el total (ej: dirección de envío, notas, gastos de transporte no facturables al proveedor) podrían permitirse.
+**Description:** It has not been defined which fields of an already-invoiced Delivery Note can be modified without needing to synchronize with the External ERP. It is known that changes that do NOT alter the total (e.g.: shipping address, notes, non-invoiceable transport costs to the supplier) could be allowed.
 
-**Impacto:** Esta decisión afecta a:
-- La lógica de validación previa a la sincronización de albaranes
-- Las reglas de negocio en Datom para distinguir cambios "cosméticos" de cambios que afectan a la factura
-- La experiencia del operario (poder corregir datos administrativos sin bloquear)
+**Impact:** This decision affects:
+- The pre-synchronization validation logic for delivery notes
+- The business rules in Datom to distinguish "cosmetic" changes from changes that affect the invoice
+- The operator's experience (being able to fix administrative data without blocking)
 
-**Opciones a considerar:**
-- Permitir cualquier cambio si el total no varía
-- Whitelist explícita de campos modificables tras facturar (ej: dirección de envío, notas, gastos de transporte internos)
-- No permitir ningún cambio tras facturar (forzar factura rectificativa)
+**Options to consider:**
+- Allow any change if the total does not vary
+- Explicit whitelist of modifiable fields after invoicing (e.g.: shipping address, notes, internal transport costs)
+- Do not allow any change after invoicing (force corrective invoice)
 
-### 5. Atomicidad en Eliminación entre Datom y ERP Externo
+### 5. Atomicity in Deletion Between Datom and External ERP
 
-**Descripción:** Existe un problema de consistencia entre la eliminación local en Datom y la eliminación del registro en el ERP Externo. Si la eliminación falla en uno de los dos sistemas, los datos quedan inconsistentes.
+**Description:** There is a consistency issue between local deletion in Datom and deletion of the record in the External ERP. If deletion fails in one of the two systems, data becomes inconsistent.
 
-**Impacto:** Esta decisión afecta a:
-- La consistencia de datos entre Datom y el ERP Externo
-- La complejidad del flujo de eliminación (validación previa + eliminación)
-- La capacidad de recuperación ante fallos parciales (ej: caída de Datom entre dos operaciones)
+**Impact:** This decision affects:
+- Data consistency between Datom and the External ERP
+- The complexity of the deletion flow (pre-validation + deletion)
+- The ability to recover from partial failures (e.g.: Datom crash between two operations)
 
-**Opciones a considerar:**
-- Eliminar primero en el ERP Externo vía ERP, y solo eliminar en Datom si la operación tiene éxito (riesgo: inconsistencia si Datom cae entre los dos pasos, resoluble con RF-11)
-- Soft delete en ambos sistemas: marcar como eliminado, sincronizar marca, proceso de limpieza en background
-- Implementar patrón Saga / Outbox para consistencia eventual
-- Aceptar inconsistencia temporal y resolverla con RF-11 Sincronización Masiva
+**Options to consider:**
+- Delete first in the External ERP via ERP, and only delete in Datom if the operation is successful (risk: inconsistency if Datom crashes between the two steps, resolvable with RF-11)
+- Soft delete in both systems: mark as deleted, synchronize mark, background cleanup process
+- Implement Saga / Outbox pattern for eventual consistency
+- Accept temporary inconsistency and resolve it with RF-11 Mass Synchronization
 
-### 6. Sincronización de Entregas a Cuenta con Albaranes
+### 6. Synchronization of On-Account Deliveries with Delivery Notes
 
-**Descripción:** Cuando un albarán tiene entregas a cuenta asociadas, ambas se sincronizan en la misma operación. Esto requiere definir un orden de procesamiento y cómo manejar errores parciales (qué pasa si la entrega de cuenta se sincroniza pero el albarán falla).
+**Description:** When a delivery note has associated on-account deliveries, both are synchronized in the same operation. This requires defining a processing order and how to handle partial errors (what happens if the on-account delivery is synchronized but the delivery note fails).
 
-**Impacto:** Esta decisión afecta a:
-- La lógica de orquestación de Datom al sincronizar albaranes con entregas asociadas
-- El manejo de errores parciales durante la sincronización compuesta
-- La consistencia entre albarán y entrega de cuenta en el ERP Externo
+**Impact:** This decision affects:
+- Datom's orchestration logic when synchronizing delivery notes with associated deliveries
+- Handling of partial errors during compound synchronization
+- Consistency between delivery note and on-account delivery in the External ERP
 
-**Opciones a considerar:**
-- Sincronización conjunta atómica (ambas o ninguna)
-- Sincronización secuencial con manejo de errores por separado
-- Sincronización independiente y validación posterior
+**Options to consider:**
+- Joint atomic synchronization (both or none)
+- Sequential synchronization with separate error handling
+- Independent synchronization and subsequent validation
 
-## Requisitos
+## Requirements
 
-> **Nota sobre el flujo de sincronización:** El ERP no escribe directamente en Datom. Cuando un requisito indica "actualizar el estado en Datom" o similar, el flujo real es: el ERP procesa la operación y devuelve una respuesta con el resultado (éxito o error, incluyendo motivo); Datom recibe esa respuesta y actualiza su propio estado de sincronización local. Esto aplica a todos los requisitos de sincronización (RF-4 a RF-10), eliminación (RF-4c, RF-5c, RF-6c, RF-7c, RF-8c) y punteo (RF-9b, RF-10b).
+> **Note on the synchronization flow:** The ERP does not write directly to Datom. When a requirement states "update the state in Datom" or similar, the actual flow is: the ERP processes the operation and returns a response with the result (success or error, including reason); Datom receives that response and updates its own local synchronization state. This applies to all synchronization requirements (RF-4 to RF-10), deletion (RF-4c, RF-5c, RF-6c, RF-7c, RF-8c), and reconciliation/punteo (RF-9b, RF-10b).
 
-### RF-1: Búsqueda de Facturas de Venta
+### RF-1: Search Sales Invoices
 
-**Historia de Usuario:** Como Datom, quiero buscar facturas de venta en el ERP Externo usando criterios de búsqueda, para obtener información de facturación generada externamente.
+**User Story:** As Datom, I want to search sales invoices in the External ERP using search criteria, in order to obtain externally generated invoicing information.
 
-#### Criterios de Aceptación
+#### Acceptance Criteria
 
-1. EL ERP DEBERÁ permitir a Datom buscar facturas de venta usando criterios de búsqueda
-2. CUANDO Datom proporcione criterios válidos, EL ERP DEBERÁ filtrar las facturas que coincidan
-3. EL ERP DEBERÁ devolver al menos el nombre del Cliente, código de Cliente, número de factura, fecha de emisión y total en Euros
-4. CUANDO no existan facturas que coincidan, EL ERP DEBERÁ devolver un mensaje indicando que no hay resultados
+1. THE ERP SHALL allow Datom to search sales invoices using search criteria
+2. WHEN Datom provides valid criteria, THE ERP SHALL filter the matching invoices
+3. THE ERP SHALL return at least the Customer name, Customer code, invoice number, issue date, and total in Euros
+4. WHEN there are no matching invoices, THE ERP SHALL return a message indicating there are no results
 
-### RF-2: Búsqueda de Facturas de Compra
+### RF-2: Search Purchase Invoices
 
-**Historia de Usuario:** Como Datom, quiero buscar facturas de compra en el ERP Externo usando criterios de búsqueda, para obtener información de facturación recibida.
+**User Story:** As Datom, I want to search purchase invoices in the External ERP using search criteria, in order to obtain received invoicing information.
 
-#### Criterios de Aceptación
+#### Acceptance Criteria
 
-1. EL ERP DEBERÁ permitir a Datom buscar facturas de compra usando criterios de búsqueda
-2. CUANDO Datom proporcione criterios válidos, EL ERP DEBERÁ filtrar las facturas que coincidan
-3. EL ERP DEBERÁ devolver al menos el nombre del Proveedor, código de Proveedor, número de factura, fecha de emisión y total en Euros
-4. CUANDO no existan facturas que coincidan, EL ERP DEBERÁ devolver un mensaje indicando que no hay resultados
+1. THE ERP SHALL allow Datom to search purchase invoices using search criteria
+2. WHEN Datom provides valid criteria, THE ERP SHALL filter the matching invoices
+3. THE ERP SHALL return at least the Supplier name, Supplier code, invoice number, issue date, and total in Euros
+4. WHEN there are no matching invoices, THE ERP SHALL return a message indicating there are no results
 
-### RF-3: Solicitar Facturas de Venta en PDF
+### RF-3: Request Sales Invoices as PDF
 
-**Historia de Usuario:** Como Datom, quiero solicitar el PDF de una o varias facturas de venta al ERP Externo, para que el operario pueda consultarlas, imprimirlas o enviarlas por correo.
+**User Story:** As Datom, I want to request the PDF of one or several sales invoices from the External ERP, so that the operator can view them, print them, or send them by email.
 
-#### Criterios de Aceptación
+#### Acceptance Criteria
 
-1. EL ERP DEBERÁ permitir a Datom solicitar el PDF de una o varias facturas de venta
-2. CUANDO Datom proporcione una lista de identificadores de factura (Ejercicio+Número), EL ERP DEBERÁ obtener el PDF correspondiente a cada una
-3. EL ERP DEBERÁ devolver un único PDF que contenga todas las facturas solicitadas
-4. SI alguna factura no existe en el ERP Externo, EL ERP DEBERÁ notificar el error indicando los identificadores no encontrados
+1. THE ERP SHALL allow Datom to request the PDF of one or several sales invoices
+2. WHEN Datom provides a list of invoice identifiers (Year+Number), THE ERP SHALL obtain the PDF corresponding to each
+3. THE ERP SHALL return a single PDF containing all the requested invoices
+4. IF any invoice does not exist in the External ERP, THE ERP SHALL notify the error indicating the identifiers not found
 
-### RF-4: Sincronización de Clientes
+### RF-4: Customer Synchronization
 
-**Historia de Usuario:** Como Sistema, necesito sincronizar los clientes de Datom con el ERP Externo, para que estén disponibles en el sistema de facturación.
+**User Story:** As System, I need to synchronize Datom customers with the External ERP, so that they are available in the invoicing system.
 
-#### Criterios de Aceptación
+#### Acceptance Criteria
 
-1. CUANDO Datom guarde o actualice un Cliente, EL ERP DEBERÁ sincronizarlo con el ERP Externo
-2. EL ERP DEBERÁ buscar el Cliente en el ERP Externo por su Código; SI existe, EL ERP DEBERÁ actualizarlo; SI no existe, EL ERP DEBERÁ crearlo
-3. CUANDO la sincronización sea exitosa, EL ERP DEBERÁ devolver una respuesta indicando éxito con la fecha y hora de sincronización; Datom actualizará el estado del Cliente a "Sincronizado" con esta información
-4. SI la sincronización falla, EL ERP DEBERÁ devolver una respuesta con el motivo del error; Datom actualizará el estado del Cliente según esta información
+1. WHEN Datom saves or updates a Customer, THE ERP SHALL synchronize it with the External ERP
+2. THE ERP SHALL search the Customer in the External ERP by its Code; IF it exists, THE ERP SHALL update it; IF it does not exist, THE ERP SHALL create it
+3. WHEN synchronization is successful, THE ERP SHALL return a response indicating success with the synchronization date and time; Datom will update the Customer state to "Synchronized" with this information
+4. IF synchronization fails, THE ERP SHALL return a response with the error reason; Datom will update the Customer state according to this information
 
-### RF-4b: Validar Eliminación de Cliente en ERP Externo
+### RF-4b: Validate Customer Deletion in External ERP
 
-**Historia de Usuario:** Como Sistema, necesito validar si un cliente se puede eliminar del ERP Externo, antes de proceder a la eliminación.
+**User Story:** As System, I need to validate whether a customer can be deleted from the External ERP, before proceeding with the deletion.
 
-#### Criterios de Aceptación
+#### Acceptance Criteria
 
-1. EL ERP DEBERÁ permitir a Datom validar si un Cliente se puede eliminar en el ERP Externo
-2. CUANDO Datom solicite la validación, EL ERP DEBERÁ comprobar si el Cliente tiene dependencias (Albaranes, Facturas, Entregas a Cuenta, etc.) en el ERP Externo
-3. SI el Cliente no tiene dependencias, EL ERP DEBERÁ devolver respuesta positiva (OK)
-4. SI el Cliente tiene dependencias, EL ERP DEBERÁ devolver error con el motivo
-5. La validación de RF-4b es orientativa y previa; EL ERP DEBERÁ revalidar el estado en RF-4c antes de eliminar para prevenir condiciones de concurrencia
+1. THE ERP SHALL allow Datom to validate whether a Customer can be deleted in the External ERP
+2. WHEN Datom requests the validation, THE ERP SHALL check whether the Customer has dependencies (Delivery Notes, Invoices, On-Account Deliveries, etc.) in the External ERP
+3. IF the Customer has no dependencies, THE ERP SHALL return a positive response (OK)
+4. IF the Customer has dependencies, THE ERP SHALL return an error with the reason
+5. The validation of RF-4b is indicative and preliminary; THE ERP SHALL revalidate the state in RF-4c before deleting in order to prevent race conditions
 
-### RF-4c: Eliminar Cliente en ERP Externo
+### RF-4c: Delete Customer in External ERP
 
-**Historia de Usuario:** Como Sistema, necesito eliminar un cliente del ERP Externo cuando Datom lo elimine, garantizando que no tenga dependencias entre la validación previa y la eliminación.
+**User Story:** As System, I need to delete a customer from the External ERP when Datom deletes it, ensuring that it has no dependencies between the preliminary validation and the deletion.
 
-#### Criterios de Aceptación
+#### Acceptance Criteria
 
-1. CUANDO Datom elimine un Cliente, EL ERP DEBERÁ revalidar si tiene dependencias en el ERP Externo antes de proceder a eliminar
-2. SI el Cliente tiene dependencias, EL ERP DEBERÁ devolver un error con el motivo; Datom NO DEBERÁ eliminar el Cliente localmente
-3. SI el Cliente no tiene dependencias, EL ERP DEBERÁ eliminarlo del ERP Externo
-4. SI la eliminación falla por otro motivo, EL ERP DEBERÁ devolver una respuesta con el motivo del error; Datom NO DEBERÁ eliminar el Cliente localmente
+1. WHEN Datom deletes a Customer, THE ERP SHALL revalidate whether it has dependencies in the External ERP before proceeding to delete
+2. IF the Customer has dependencies, THE ERP SHALL return an error with the reason; Datom SHALL NOT delete the Customer locally
+3. IF the Customer has no dependencies, THE ERP SHALL delete it from the External ERP
+4. IF deletion fails for another reason, THE ERP SHALL return a response with the error reason; Datom SHALL NOT delete the Customer locally
 
-### RF-5: Sincronización de Proveedores
+### RF-5: Supplier Synchronization
 
-**Historia de Usuario:** Como Sistema, necesito sincronizar los proveedores de Datom con el ERP Externo, para que estén disponibles en el sistema de facturación.
+**User Story:** As System, I need to synchronize Datom suppliers with the External ERP, so that they are available in the invoicing system.
 
-#### Criterios de Aceptación
+#### Acceptance Criteria
 
-1. CUANDO Datom guarde o actualice un Proveedor, EL ERP DEBERÁ sincronizarlo con el ERP Externo
-2. EL ERP DEBERÁ buscar el Proveedor en el ERP Externo por su Código; SI existe, EL ERP DEBERÁ actualizarlo; SI no existe, EL ERP DEBERÁ crearlo
-3. CUANDO la sincronización sea exitosa, EL ERP DEBERÁ devolver una respuesta indicando éxito con la fecha y hora de sincronización; Datom actualizará el estado del Proveedor a "Sincronizado" con esta información
-4. SI la sincronización falla, EL ERP DEBERÁ devolver una respuesta con el motivo del error; Datom actualizará el estado del Proveedor según esta información
+1. WHEN Datom saves or updates a Supplier, THE ERP SHALL synchronize it with the External ERP
+2. THE ERP SHALL search the Supplier in the External ERP by its Code; IF it exists, THE ERP SHALL update it; IF it does not exist, THE ERP SHALL create it
+3. WHEN synchronization is successful, THE ERP SHALL return a response indicating success with the synchronization date and time; Datom will update the Supplier state to "Synchronized" with this information
+4. IF synchronization fails, THE ERP SHALL return a response with the error reason; Datom will update the Supplier state according to this information
 
-### RF-5b: Validar Eliminación de Proveedor en ERP Externo
+### RF-5b: Validate Supplier Deletion in External ERP
 
-**Historia de Usuario:** Como Sistema, necesito validar si un proveedor se puede eliminar del ERP Externo, antes de proceder a la eliminación.
+**User Story:** As System, I need to validate whether a supplier can be deleted from the External ERP, before proceeding with the deletion.
 
-#### Criterios de Aceptación
+#### Acceptance Criteria
 
-1. EL ERP DEBERÁ permitir a Datom validar si un Proveedor se puede eliminar en el ERP Externo
-2. CUANDO Datom solicite la validación, EL ERP DEBERÁ comprobar si el Proveedor tiene dependencias (Albaranes, Facturas, Entregas a Cuenta, etc.) en el ERP Externo
-3. SI el Proveedor no tiene dependencias, EL ERP DEBERÁ devolver respuesta positiva (OK)
-4. SI el Proveedor tiene dependencias, EL ERP DEBERÁ devolver error con el motivo
-5. La validación de RF-5b es orientativa y previa; EL ERP DEBERÁ revalidar el estado en RF-5c antes de eliminar para prevenir condiciones de concurrencia
+1. THE ERP SHALL allow Datom to validate whether a Supplier can be deleted in the External ERP
+2. WHEN Datom requests the validation, THE ERP SHALL check whether the Supplier has dependencies (Delivery Notes, Invoices, On-Account Deliveries, etc.) in the External ERP
+3. IF the Supplier has no dependencies, THE ERP SHALL return a positive response (OK)
+4. IF the Supplier has dependencies, THE ERP SHALL return an error with the reason
+5. The validation of RF-5b is indicative and preliminary; THE ERP SHALL revalidate the state in RF-5c before deleting in order to prevent race conditions
 
-### RF-5c: Eliminar Proveedor en ERP Externo
+### RF-5c: Delete Supplier in External ERP
 
-**Historia de Usuario:** Como Sistema, necesito eliminar un proveedor del ERP Externo cuando Datom lo elimine, garantizando que no tenga dependencias entre la validación previa y la eliminación.
+**User Story:** As System, I need to delete a supplier from the External ERP when Datom deletes it, ensuring that it has no dependencies between the preliminary validation and the deletion.
 
-#### Criterios de Aceptación
+#### Acceptance Criteria
 
-1. CUANDO Datom elimine un Proveedor, EL ERP DEBERÁ revalidar si tiene dependencias en el ERP Externo antes de proceder a eliminar
-2. SI el Proveedor tiene dependencias, EL ERP DEBERÁ devolver un error con el motivo; Datom NO DEBERÁ eliminar el Proveedor localmente
-3. SI el Proveedor no tiene dependencias, EL ERP DEBERÁ eliminarlo del ERP Externo
-4. SI la eliminación falla por otro motivo, EL ERP DEBERÁ devolver una respuesta con el motivo del error; Datom NO DEBERÁ eliminar el Proveedor localmente
+1. WHEN Datom deletes a Supplier, THE ERP SHALL revalidate whether it has dependencies in the External ERP before proceeding to delete
+2. IF the Supplier has dependencies, THE ERP SHALL return an error with the reason; Datom SHALL NOT delete the Supplier locally
+3. IF the Supplier has no dependencies, THE ERP SHALL delete it from the External ERP
+4. IF deletion fails for another reason, THE ERP SHALL return a response with the error reason; Datom SHALL NOT delete the Supplier locally
 
-### RF-6: Sincronización de Productos
+### RF-6: Product Synchronization
 
-**Historia de Usuario:** Como Sistema, necesito sincronizar los productos de Datom con el ERP Externo, para que estén disponibles en el sistema de facturación.
+**User Story:** As System, I need to synchronize Datom products with the External ERP, so that they are available in the invoicing system.
 
-#### Criterios de Aceptación
+#### Acceptance Criteria
 
-1. CUANDO Datom guarde o actualice un Producto, EL ERP DEBERÁ sincronizarlo con el ERP Externo
-2. EL ERP DEBERÁ buscar el Producto en el ERP Externo por su Código; SI existe, EL ERP DEBERÁ actualizarlo; SI no existe, EL ERP DEBERÁ crearlo
-3. CUANDO la sincronización sea exitosa, EL ERP DEBERÁ devolver una respuesta indicando éxito con la fecha y hora de sincronización; Datom actualizará el estado del Producto a "Sincronizado" con esta información
-4. SI la sincronización falla, EL ERP DEBERÁ devolver una respuesta con el motivo del error; Datom actualizará el estado del Producto según esta información
+1. WHEN Datom saves or updates a Product, THE ERP SHALL synchronize it with the External ERP
+2. THE ERP SHALL search the Product in the External ERP by its Code; IF it exists, THE ERP SHALL update it; IF it does not exist, THE ERP SHALL create it
+3. WHEN synchronization is successful, THE ERP SHALL return a response indicating success with the synchronization date and time; Datom will update the Product state to "Synchronized" with this information
+4. IF synchronization fails, THE ERP SHALL return a response with the error reason; Datom will update the Product state according to this information
 
-### RF-6b: Validar Eliminación de Producto en ERP Externo
+### RF-6b: Validate Product Deletion in External ERP
 
-**Historia de Usuario:** Como Sistema, necesito validar si un producto se puede eliminar del ERP Externo, antes de proceder a la eliminación.
+**User Story:** As System, I need to validate whether a product can be deleted from the External ERP, before proceeding with the deletion.
 
-#### Criterios de Aceptación
+#### Acceptance Criteria
 
-1. EL ERP DEBERÁ permitir a Datom validar si un Producto se puede eliminar en el ERP Externo
-2. CUANDO Datom solicite la validación, EL ERP DEBERÁ comprobar si el Producto está en algún documento (Albaranes, Facturas, etc.) en el ERP Externo
-3. SI el Producto no está en ningún documento, EL ERP DEBERÁ devolver respuesta positiva (OK)
-4. SI el Producto está en algún documento, EL ERP DEBERÁ devolver error con el motivo
-5. La validación de RF-6b es orientativa y previa; EL ERP DEBERÁ revalidar el estado en RF-6c antes de eliminar para prevenir condiciones de concurrencia
+1. THE ERP SHALL allow Datom to validate whether a Product can be deleted in the External ERP
+2. WHEN Datom requests the validation, THE ERP SHALL check whether the Product is in any document (Delivery Notes, Invoices, etc.) in the External ERP
+3. IF the Product is not in any document, THE ERP SHALL return a positive response (OK)
+4. IF the Product is in any document, THE ERP SHALL return an error with the reason
+5. The validation of RF-6b is indicative and preliminary; THE ERP SHALL revalidate the state in RF-6c before deleting in order to prevent race conditions
 
-### RF-6c: Eliminar Producto en ERP Externo
+### RF-6c: Delete Product in External ERP
 
-**Historia de Usuario:** Como Sistema, necesito eliminar un producto del ERP Externo cuando Datom lo elimine, garantizando que no esté en ningún documento entre la validación previa y la eliminación.
+**User Story:** As System, I need to delete a product from the External ERP when Datom deletes it, ensuring that it is not in any document between the preliminary validation and the deletion.
 
-#### Criterios de Aceptación
+#### Acceptance Criteria
 
-1. CUANDO Datom elimine un Producto, EL ERP DEBERÁ revalidar si está en algún documento en el ERP Externo antes de proceder a eliminar
-2. SI el Producto está en algún documento, EL ERP DEBERÁ devolver un error con el motivo; Datom NO DEBERÁ eliminar el Producto localmente
-3. SI el Producto no está en ningún documento, EL ERP DEBERÁ eliminarlo del ERP Externo
-4. SI la eliminación falla por otro motivo, EL ERP DEBERÁ devolver una respuesta con el motivo del error; Datom NO DEBERÁ eliminar el Producto localmente
+1. WHEN Datom deletes a Product, THE ERP SHALL revalidate whether it is in any document in the External ERP before proceeding to delete
+2. IF the Product is in any document, THE ERP SHALL return an error with the reason; Datom SHALL NOT delete the Product locally
+3. IF the Product is not in any document, THE ERP SHALL delete it from the External ERP
+4. IF deletion fails for another reason, THE ERP SHALL return a response with the error reason; Datom SHALL NOT delete the Product locally
 
-### RF-7: Sincronización de Albaranes de Venta
+### RF-7: Sales Delivery Note Synchronization
 
-**Historia de Usuario:** Como Sistema, necesito sincronizar los albaranes de venta de Datom con el ERP Externo, para que puedan ser facturados externamente.
+**User Story:** As System, I need to synchronize Datom sales delivery notes with the External ERP, so that they can be invoiced externally.
 
-#### Criterios de Aceptación
+#### Acceptance Criteria
 
-1. CUANDO Datom guarde o actualice un Albarán de Venta, EL ERP DEBERÁ validar primero su estado en el ERP Externo
-2. EL ERP DEBERÁ devolver el estado del Albarán en el ERP Externo (facturado/no facturado) y, si está facturado, su total actual
-3. SI el Albarán no está facturado en el ERP Externo, EL ERP DEBERÁ buscarlo por Ejercicio+Número; SI existe, EL ERP DEBERÁ actualizarlo; SI no existe, EL ERP DEBERÁ crearlo
-4. CUANDO la sincronización sea exitosa, EL ERP DEBERÁ devolver una respuesta indicando éxito con la fecha y hora de sincronización; Datom actualizará el estado del Albarán a "Sincronizado" con esta información
-5. SI la sincronización falla, EL ERP DEBERÁ devolver una respuesta con el motivo del error; Datom actualizará el estado del Albarán según esta información
+1. WHEN Datom saves or updates a Sales Delivery Note, THE ERP SHALL first validate its state in the External ERP
+2. THE ERP SHALL return the Delivery Note state in the External ERP (invoiced/not invoiced) and, if invoiced, its current total
+3. IF the Delivery Note is not invoiced in the External ERP, THE ERP SHALL search it by Year+Number; IF it exists, THE ERP SHALL update it; IF it does not exist, THE ERP SHALL create it
+4. WHEN synchronization is successful, THE ERP SHALL return a response indicating success with the synchronization date and time; Datom will update the Delivery Note state to "Synchronized" with this information
+5. IF synchronization fails, THE ERP SHALL return a response with the error reason; Datom will update the Delivery Note state according to this information
 
-### RF-7b: Validar Eliminación de Albarán de Venta en ERP Externo
+### RF-7b: Validate Sales Delivery Note Deletion in External ERP
 
-**Historia de Usuario:** Como Sistema, necesito validar si un albarán de venta se puede eliminar del ERP Externo, antes de proceder a la eliminación.
+**User Story:** As System, I need to validate whether a sales delivery note can be deleted from the External ERP, before proceeding with the deletion.
 
-#### Criterios de Aceptación
+#### Acceptance Criteria
 
-1. EL ERP DEBERÁ permitir a Datom validar si un Albarán de Venta se puede eliminar en el ERP Externo
-2. CUANDO Datom solicite la validación, EL ERP DEBERÁ comprobar si el Albarán está facturado en el ERP Externo
-3. SI el Albarán no está facturado, EL ERP DEBERÁ devolver respuesta positiva (OK)
-4. SI el Albarán está facturado, EL ERP DEBERÁ devolver error con el motivo
-5. La validación de RF-7b es orientativa y previa; EL ERP DEBERÁ revalidar el estado en RF-7c antes de eliminar para prevenir condiciones de concurrencia
+1. THE ERP SHALL allow Datom to validate whether a Sales Delivery Note can be deleted in the External ERP
+2. WHEN Datom requests the validation, THE ERP SHALL check whether the Delivery Note is invoiced in the External ERP
+3. IF the Delivery Note is not invoiced, THE ERP SHALL return a positive response (OK)
+4. IF the Delivery Note is invoiced, THE ERP SHALL return an error with the reason
+5. The validation of RF-7b is indicative and preliminary; THE ERP SHALL revalidate the state in RF-7c before deleting in order to prevent race conditions
 
-### RF-7c: Eliminar Albarán de Venta en ERP Externo
+### RF-7c: Delete Sales Delivery Note in External ERP
 
-**Historia de Usuario:** Como Sistema, necesito eliminar un albarán de venta del ERP Externo cuando Datom lo elimine, garantizando que no haya sido facturado entre la validación previa y la eliminación.
+**User Story:** As System, I need to delete a sales delivery note from the External ERP when Datom deletes it, ensuring that it has not been invoiced between the preliminary validation and the deletion.
 
-#### Criterios de Aceptación
+#### Acceptance Criteria
 
-1. CUANDO Datom elimine un Albarán de Venta, EL ERP DEBERÁ revalidar su estado en el ERP Externo antes de proceder a eliminar
-2. SI el Albarán está facturado en el ERP Externo, EL ERP DEBERÁ devolver un error con el motivo; Datom NO DEBERÁ eliminar el Albarán localmente
-3. SI el Albarán no está facturado, EL ERP DEBERÁ eliminarlo del ERP Externo
-4. SI la eliminación falla por otro motivo, EL ERP DEBERÁ devolver una respuesta con el motivo del error; Datom NO DEBERÁ eliminar el Albarán localmente
+1. WHEN Datom deletes a Sales Delivery Note, THE ERP SHALL revalidate its state in the External ERP before proceeding to delete
+2. IF the Delivery Note is invoiced in the External ERP, THE ERP SHALL return an error with the reason; Datom SHALL NOT delete the Delivery Note locally
+3. IF the Delivery Note is not invoiced, THE ERP SHALL delete it from the External ERP
+4. IF deletion fails for another reason, THE ERP SHALL return a response with the error reason; Datom SHALL NOT delete the Delivery Note locally
 
-### RF-8: Sincronización de Albaranes de Compra
+### RF-8: Purchase Delivery Note Synchronization
 
-**Historia de Usuario:** Como Sistema, necesito sincronizar los albaranes de compra de Datom con el ERP Externo, para que puedan ser contabilizados externamente.
+**User Story:** As System, I need to synchronize Datom purchase delivery notes with the External ERP, so that they can be accounted for externally.
 
-#### Criterios de Aceptación
+#### Acceptance Criteria
 
-1. CUANDO Datom guarde o actualice un Albarán de Compra, EL ERP DEBERÁ validar primero su estado en el ERP Externo
-2. EL ERP DEBERÁ devolver el estado del Albarán en el ERP Externo (facturado/no facturado) y, si está facturado, su total actual
-3. SI el Albarán no está facturado en el ERP Externo, EL ERP DEBERÁ buscarlo por Ejercicio+Número; SI existe, EL ERP DEBERÁ actualizarlo; SI no existe, EL ERP DEBERÁ crearlo
-4. CUANDO la sincronización sea exitosa, EL ERP DEBERÁ devolver una respuesta indicando éxito con la fecha y hora de sincronización; Datom actualizará el estado del Albarán a "Sincronizado" con esta información
-5. SI la sincronización falla, EL ERP DEBERÁ devolver una respuesta con el motivo del error; Datom actualizará el estado del Albarán según esta información
+1. WHEN Datom saves or updates a Purchase Delivery Note, THE ERP SHALL first validate its state in the External ERP
+2. THE ERP SHALL return the Delivery Note state in the External ERP (invoiced/not invoiced) and, if invoiced, its current total
+3. IF the Delivery Note is not invoiced in the External ERP, THE ERP SHALL search it by Year+Number; IF it exists, THE ERP SHALL update it; IF it does not exist, THE ERP SHALL create it
+4. WHEN synchronization is successful, THE ERP SHALL return a response indicating success with the synchronization date and time; Datom will update the Delivery Note state to "Synchronized" with this information
+5. IF synchronization fails, THE ERP SHALL return a response with the error reason; Datom will update the Delivery Note state according to this information
 
-### RF-8b: Validar Eliminación de Albarán de Compra en ERP Externo
+### RF-8b: Validate Purchase Delivery Note Deletion in External ERP
 
-**Historia de Usuario:** Como Sistema, necesito validar si un albarán de compra se puede eliminar del ERP Externo, antes de proceder a la eliminación.
+**User Story:** As System, I need to validate whether a purchase delivery note can be deleted from the External ERP, before proceeding with the deletion.
 
-#### Criterios de Aceptación
+#### Acceptance Criteria
 
-1. EL ERP DEBERÁ permitir a Datom validar si un Albarán de Compra se puede eliminar en el ERP Externo
-2. CUANDO Datom solicite la validación, EL ERP DEBERÁ comprobar si el Albarán está facturado en el ERP Externo
-3. SI el Albarán no está facturado, EL ERP DEBERÁ devolver respuesta positiva (OK)
-4. SI el Albarán está facturado, EL ERP DEBERÁ devolver error con el motivo
-5. La validación de RF-8b es orientativa y previa; EL ERP DEBERÁ revalidar el estado en RF-8c antes de eliminar para prevenir condiciones de concurrencia
+1. THE ERP SHALL allow Datom to validate whether a Purchase Delivery Note can be deleted in the External ERP
+2. WHEN Datom requests the validation, THE ERP SHALL check whether the Delivery Note is invoiced in the External ERP
+3. IF the Delivery Note is not invoiced, THE ERP SHALL return a positive response (OK)
+4. IF the Delivery Note is invoiced, THE ERP SHALL return an error with the reason
+5. The validation of RF-8b is indicative and preliminary; THE ERP SHALL revalidate the state in RF-8c before deleting in order to prevent race conditions
 
-### RF-8c: Eliminar Albarán de Compra en ERP Externo
+### RF-8c: Delete Purchase Delivery Note in External ERP
 
-**Historia de Usuario:** Como Sistema, necesito eliminar un albarán de compra del ERP Externo cuando Datom lo elimine, garantizando que no haya sido facturado entre la validación previa y la eliminación.
+**User Story:** As System, I need to delete a purchase delivery note from the External ERP when Datom deletes it, ensuring that it has not been invoiced between the preliminary validation and the deletion.
 
-#### Criterios de Aceptación
+#### Acceptance Criteria
 
-1. CUANDO Datom elimine un Albarán de Compra, EL ERP DEBERÁ revalidar su estado en el ERP Externo antes de proceder a eliminar
-2. SI el Albarán está facturado en el ERP Externo, EL ERP DEBERÁ devolver un error con el motivo; Datom NO DEBERÁ eliminar el Albarán localmente
-3. SI el Albarán no está facturado, EL ERP DEBERÁ eliminarlo del ERP Externo
-4. SI la eliminación falla por otro motivo, EL ERP DEBERÁ devolver una respuesta con el motivo del error; Datom NO DEBERÁ eliminar el Albarán localmente
+1. WHEN Datom deletes a Purchase Delivery Note, THE ERP SHALL revalidate its state in the External ERP before proceeding to delete
+2. IF the Delivery Note is invoiced in the External ERP, THE ERP SHALL return an error with the reason; Datom SHALL NOT delete the Delivery Note locally
+3. IF the Delivery Note is not invoiced, THE ERP SHALL delete it from the External ERP
+4. IF deletion fails for another reason, THE ERP SHALL return a response with the error reason; Datom SHALL NOT delete the Delivery Note locally
 
-### RF-9: Sincronización de Entregas a Cuenta de Ventas
+### RF-9: Sales On-Account Delivery Synchronization
 
-**Historia de Usuario:** Como Sistema, necesito sincronizar las entregas a cuenta de ventas de Datom con el ERP Externo, para que queden registradas contablemente.
+**User Story:** As System, I need to synchronize Datom sales on-account deliveries with the External ERP, so that they are recorded in the accounts.
 
-#### Criterios de Aceptación
+#### Acceptance Criteria
 
-1. CUANDO Datom guarde una Entrega a Cuenta de Venta, EL ERP DEBERÁ sincronizarla con el ERP Externo
-2. CUANDO Datom elimine una Entrega a Cuenta de Venta, EL ERP DEBERÁ eliminarla del ERP Externo
-3. CUANDO la sincronización sea exitosa, EL ERP DEBERÁ devolver una respuesta indicando éxito con la fecha y hora de sincronización; Datom actualizará el estado de la Entrega a Cuenta a "Sincronizado" con esta información
-4. SI la sincronización falla, EL ERP DEBERÁ devolver una respuesta con el motivo del error; Datom actualizará el estado de la Entrega a Cuenta según esta información
-5. CUANDO Datom sincronice un Albarán de Venta que tenga Entregas a Cuenta asociadas, EL ERP DEBERÁ sincronizar también las Entregas a Cuenta en la misma operación
+1. WHEN Datom saves a Sales On-Account Delivery, THE ERP SHALL synchronize it with the External ERP
+2. WHEN Datom deletes a Sales On-Account Delivery, THE ERP SHALL delete it from the External ERP
+3. WHEN synchronization is successful, THE ERP SHALL return a response indicating success with the synchronization date and time; Datom will update the On-Account Delivery state to "Synchronized" with this information
+4. IF synchronization fails, THE ERP SHALL return a response with the error reason; Datom will update the On-Account Delivery state according to this information
+5. WHEN Datom synchronizes a Sales Delivery Note that has associated On-Account Deliveries, THE ERP SHALL also synchronize the On-Account Deliveries in the same operation
 
-### RF-9b: Puntear Entrega a Cuenta de Venta en ERP Externo
+### RF-9b: Reconcile (Puntear) Sales On-Account Delivery in External ERP
 
-**Historia de Usuario:** Como Sistema, necesito sincronizar el punteo de una entrega a cuenta de venta con el ERP Externo, para que el asiento quede marcado como punteado.
+**User Story:** As System, I need to synchronize the reconciliation (punteo) of a sales on-account delivery with the External ERP, so that the accounting entry is marked as reconciled.
 
-#### Criterios de Aceptación
+#### Acceptance Criteria
 
-1. CUANDO Datom puntee una Entrega a Cuenta de Venta, EL ERP DEBERÁ marcar el asiento correspondiente como "Punteado" en el ERP Externo
-2. EL punteo NO requiere validación previa; se puede puntear o despuntear en cualquier momento
-3. CUANDO el punteo sea exitoso, EL ERP DEBERÁ devolver una respuesta indicando éxito
-4. SI el punteo falla, EL ERP DEBERÁ devolver una respuesta con el motivo del error
+1. WHEN Datom reconciles (puntea) a Sales On-Account Delivery, THE ERP SHALL mark the corresponding entry as "Reconciled" (Punteado) in the External ERP
+2. Reconciliation (punteo) does NOT require prior validation; it can be reconciled or unreconciled at any time
+3. WHEN reconciliation is successful, THE ERP SHALL return a response indicating success
+4. IF reconciliation fails, THE ERP SHALL return a response with the error reason
 
-### RF-10: Sincronización de Entregas a Cuenta de Compras
+### RF-10: Purchase On-Account Delivery Synchronization
 
-**Historia de Usuario:** Como Sistema, necesito sincronizar las entregas a cuenta de compras de Datom con el ERP Externo, para que queden registradas contablemente.
+**User Story:** As System, I need to synchronize Datom purchase on-account deliveries with the External ERP, so that they are recorded in the accounts.
 
-#### Criterios de Aceptación
+#### Acceptance Criteria
 
-1. CUANDO Datom guarde una Entrega a Cuenta de Compra, EL ERP DEBERÁ sincronizarla con el ERP Externo
-2. CUANDO Datom elimine una Entrega a Cuenta de Compra, EL ERP DEBERÁ eliminarla del ERP Externo
-3. CUANDO la sincronización sea exitosa, EL ERP DEBERÁ devolver una respuesta indicando éxito con la fecha y hora de sincronización; Datom actualizará el estado de la Entrega a Cuenta a "Sincronizado" con esta información
-4. SI la sincronización falla, EL ERP DEBERÁ devolver una respuesta con el motivo del error; Datom actualizará el estado de la Entrega a Cuenta según esta información
-5. CUANDO Datom sincronice un Albarán de Compra que tenga Entregas a Cuenta asociadas, EL ERP DEBERÁ sincronizar también las Entregas a Cuenta en la misma operación
+1. WHEN Datom saves a Purchase On-Account Delivery, THE ERP SHALL synchronize it with the External ERP
+2. WHEN Datom deletes a Purchase On-Account Delivery, THE ERP SHALL delete it from the External ERP
+3. WHEN synchronization is successful, THE ERP SHALL return a response indicating success with the synchronization date and time; Datom will update the On-Account Delivery state to "Synchronized" with this information
+4. IF synchronization fails, THE ERP SHALL return a response with the error reason; Datom will update the On-Account Delivery state according to this information
+5. WHEN Datom synchronizes a Purchase Delivery Note that has associated On-Account Deliveries, THE ERP SHALL also synchronize the On-Account Deliveries in the same operation
 
-### RF-10b: Puntear Entrega a Cuenta de Compra en ERP Externo
+### RF-10b: Reconcile (Puntear) Purchase On-Account Delivery in External ERP
 
-**Historia de Usuario:** Como Sistema, necesito sincronizar el punteo de una entrega a cuenta de compra con el ERP Externo, para que el asiento quede marcado como punteado.
+**User Story:** As System, I need to synchronize the reconciliation (punteo) of a purchase on-account delivery with the External ERP, so that the accounting entry is marked as reconciled.
 
-#### Criterios de Aceptación
+#### Acceptance Criteria
 
-1. CUANDO Datom puntee una Entrega a Cuenta de Compra, EL ERP DEBERÁ marcar el asiento correspondiente como "Punteado" en el ERP Externo
-2. EL punteo NO requiere validación previa; se puede puntear o despuntear en cualquier momento
-3. CUANDO el punteo sea exitoso, EL ERP DEBERÁ devolver una respuesta indicando éxito
-4. SI el punteo falla, EL ERP DEBERÁ devolver una respuesta con el motivo del error
+1. WHEN Datom reconciles (puntea) a Purchase On-Account Delivery, THE ERP SHALL mark the corresponding entry as "Reconciled" (Punteado) in the External ERP
+2. Reconciliation (punteo) does NOT require prior validation; it can be reconciled or unreconciled at any time
+3. WHEN reconciliation is successful, THE ERP SHALL return a response indicating success
+4. IF reconciliation fails, THE ERP SHALL return a response with the error reason
 
-### RF-11: Sincronización Masiva de Registros Pendientes
+### RF-11: Mass Synchronization of Pending Records
 
-**Historia de Usuario:** Como Datom, quiero sincronizar todos los registros pendientes de forma masiva, para recuperar el estado consistente con el ERP Externo tras una caída.
+**User Story:** As Datom, I want to synchronize all pending records in bulk, in order to recover the consistent state with the External ERP after an outage.
 
-#### Criterios de Aceptación
+#### Acceptance Criteria
 
-1. EL ERP DEBERÁ permitir a Datom solicitar la sincronización de todos los registros en estado "Pendiente"
-2. EL ERP DEBERÁ procesar las sincronizaciones pendientes en orden
-3. CUANDO se complete el proceso, EL ERP DEBERÁ notificar a Datom el resultado (éxitos, fallos)
-4. SI el ERP Externo no responde, EL ERP DEBERÁ mantener el estado "Pendiente" en los registros no procesados
+1. THE ERP SHALL allow Datom to request synchronization of all records in "Pending" state
+2. THE ERP SHALL process pending synchronizations in order
+3. WHEN the process completes, THE ERP SHALL notify Datom of the result (successes, failures)
+4. IF the External ERP does not respond, THE ERP SHALL maintain the "Pending" state on unprocessed records
 
-### RF-12: Consulta de Registros No Sincronizados
+### RF-12: Query of Non-Synchronized Records
 
-**Historia de Usuario:** Como Datom, quiero consultar los registros que están pendientes de sincronizar o que han fallado al sincronizar, para poder gestionarlos manualmente.
+**User Story:** As Datom, I want to query records that are pending synchronization or that have failed to synchronize, so that I can manage them manually.
 
-#### Criterios de Aceptación
+#### Acceptance Criteria
 
-1. EL ERP DEBERÁ permitir a Datom consultar los registros en estado "Pendiente" de sincronización
-2. EL ERP DEBERÁ permitir a Datom filtrar por tipo de entidad (Cliente, Proveedor, Albarán, etc.)
-3. EL ERP DEBERÁ devolver para cada registro el estado, motivo y datos básicos de identificación
+1. THE ERP SHALL allow Datom to query records in "Pending" synchronization state
+2. THE ERP SHALL allow Datom to filter by entity type (Customer, Supplier, Delivery Note, etc.)
+3. THE ERP SHALL return for each record the state, reason, and basic identification data
 
-## Requisitos No Funcionales
+## Non-Functional Requirements
 
-### RNF-1: Rendimiento y Tiempo de Respuesta
+### RNF-1: Performance and Response Time
 
-**Categoría:** Rendimiento
+**Category:** Performance
 
-**Descripción:** El sistema debe proporcionar tiempos de respuesta rápidos para garantizar una experiencia fluida de uso desde Datom y evitar bloqueos en las operaciones del operario.
+**Description:** The system must provide fast response times to guarantee a fluid user experience from Datom and avoid blocking operator operations.
 
-#### Criterios de Aceptación
+#### Acceptance Criteria
 
-1. EL ERP DEBERÁ responder a las búsquedas de facturas (RF-1, RF-2) en menos de 2 segundos bajo condiciones normales de carga
-2. EL ERP DEBERÁ completar la sincronización de una entidad (RF-4 a RF-10) en menos de 1 segundo bajo condiciones normales de carga
-3. EL ERP DEBERÁ completar la solicitud de facturas en PDF (RF-3) en menos de 5 segundos bajo condiciones normales de carga
-4. EL ERP DEBERÁ soportar al menos 30 operaciones concurrentes (mezcla de búsquedas y sincronizaciones) sin degradación significativa del rendimiento
-5. CUANDO el tiempo de respuesta supere los umbrales establecidos, EL ERP DEBERÁ registrar el evento para análisis de rendimiento
+1. THE ERP SHALL respond to invoice searches (RF-1, RF-2) in less than 2 seconds under normal load conditions
+2. THE ERP SHALL complete the synchronization of an entity (RF-4 to RF-10) in less than 1 second under normal load conditions
+3. THE ERP SHALL complete invoice PDF requests (RF-3) in less than 5 seconds under normal load conditions
+4. THE ERP SHALL support at least 30 concurrent operations (mix of searches and synchronizations) without significant performance degradation
+5. WHEN the response time exceeds the established thresholds, THE ERP SHALL log the event for performance analysis
 
-### RNF-2: Disponibilidad y Fiabilidad
+### RNF-2: Availability and Reliability
 
-**Categoría:** Disponibilidad
+**Category:** Availability
 
-**Descripción:** El sistema debe estar disponible de manera continua para permitir que todos los datos queden perfectamente sincronizados en el ERP Externo y minimizar la pérdida de productividad en Datom.
+**Description:** The system must be continuously available to allow all data to remain perfectly synchronized in the External ERP and minimize productivity loss in Datom.
 
-#### Criterios de Aceptación
+#### Acceptance Criteria
 
-1. EL ERP DEBERÁ mantener una disponibilidad del 99.5% mensual (tiempo de inactividad máximo de 3.6 horas al mes)
-2. EL ERP DEBERÁ implementar mecanismos de recuperación automática ante fallos para minimizar el tiempo de inactividad
-3. CUANDO ocurra una caída del sistema, EL ERP DEBERÁ restaurar el servicio en un tiempo máximo de 30 minutos
-4. CUANDO se detecte un error crítico, EL ERP DEBERÁ notificar automáticamente al equipo técnico para su resolución inmediata
+1. THE ERP SHALL maintain 99.5% monthly availability (maximum downtime of 3.6 hours per month)
+2. THE ERP SHALL implement automatic recovery mechanisms upon failure to minimize downtime
+3. WHEN a system outage occurs, THE ERP SHALL restore the service within a maximum of 30 minutes
+4. WHEN a critical error is detected, THE ERP SHALL automatically notify the technical team for immediate resolution
+
+### RNF-3: API Documentation
+
+**Category:** Maintainability / Integration Contract
+
+**Description:** All REST API exposed by the bridge to Datom must be documented with Swagger (SpringDoc OpenAPI) as a living, machine-readable contract. Swagger is the only valid integration contract.
+
+#### Acceptance Criteria
+
+1. THE ERP SHALL expose Swagger UI at `/swagger-ui.html` with the navigable documentation grouped by module (`@Tag`)
+2. THE ERP SHALL expose the OpenAPI contract at `/v3/api-docs` (JSON) and `/v3/api-docs.yaml` (YAML) for automated consumption from Datom or other clients
+3. THE ERP SHALL annotate **every controller** with `@Tag(name = "<module>")` and **every public method** with `@Operation(summary = "...")` in Spanish, in the imperative form
+4. THE ERP SHALL declare **all possible responses** of each endpoint with `@ApiResponse` (minimum: 2xx and all errors from the `Result` that the use case may return)
+5. THE ERP SHALL annotate with `@Schema(description = "...")` those DTO fields whose meaning is not obvious
+6. WHEN a new REST endpoint is added without Swagger annotations, THE ERP SHALL reject the integration in code review — the contract with Datom demands it
