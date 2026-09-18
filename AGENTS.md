@@ -49,8 +49,12 @@ Each **business** module and `shared`:
 <module>/
 ├── domain/           Entities and value objects (pure POJOs / records)
 ├── application/      Use cases + ports (interfaces) + input/output DTOs
-└── infrastructure/   JPA entities + mappers + JPA repositories + controllers + configuration
+└── infrastructure/   external/ (ERP adapters) + http/controller/ + config/
 ```
+
+The `external/` package hosts adapters to the external ERP (one
+sub-package per ERP, e.g. `wingest/` for JDBC against MS SQL, `sqlpyme/`
+for REST). See ADR-004 for the full convention.
 
 **Golden rule** (non-negotiable):
 
@@ -192,6 +196,28 @@ DataSource configuration until the SPEC explicitly requires it.
 Resist the temptation to add `@Data`, `@Builder`, etc. If something seems verbose,
 it's a **signal** that the design wants a `record` or a different pattern.
 
+### 6.4 Multi-module `spring-boot:run` reads the local repo, not `target/classes`
+
+`mvn spring-boot:run -pl app -am` compiles sibling modules into `target/classes`
+but resolves cross-module Maven dependencies from `~/.m2/repository`. If a sibling
+JAR (e.g. `erp-bridge-shared`) is older than its `target/classes`, the running app
+silently uses the stale JAR and ignores freshly added beans — there is no warning.
+
+**Rule of thumb:** before `spring-boot:run` on a module that depends on a sibling,
+run `./mvnw install -DskipTests` if any sibling was touched. Cost ~15–30s on a
+warm cache. If unsure, install.
+
+Quick staleness check:
+
+```bash
+find . -name '*.class' -newer ~/.m2/repository/com/digalco/erp/erp-bridge-shared/0.1.0-SNAPSHOT/erp-bridge-shared-0.1.0-SNAPSHOT.jar -print 2>/dev/null
+```
+
+No output → JAR is current. Any output → install first.
+
+The same trap applies to `mvn spring-boot:run -pl app` from the root or from inside
+`app/`. The `-am` flag does not help — it only ensures compilation, not installation.
+
 ---
 
 ## 7. Living documentation (read before starting)
@@ -202,6 +228,8 @@ it's a **signal** that the design wants a `record` or a different pattern.
 | [`docs/requirements/SPEC.md`](docs/requirements/SPEC.md) | Numbered RF/RNFs (RF-1..RF-8) |
 | [`docs/architecture/adr/ADR-001-...md`](docs/architecture/adr/) | Communication pattern and structure |
 | [`docs/architecture/adr/ADR-002-...md`](docs/architecture/adr/) | Stack decisions (includes Swagger in §2.7 and §9) |
+| [`docs/architecture/adr/ADR-003-...md`](docs/architecture/adr/) | Customer aggregate construction strategy |
+| [`docs/architecture/adr/ADR-004-...md`](docs/architecture/adr/) | Multi-adapter coexistence for the external ERP (Wingest + SQLpyme) |
 | `docs/architecture/adr/ADR-XXX-...md` | Additional ADRs (consult before making technical decisions) |
 
 **Rule**: if an architectural decision is not in an ADR and is relevant,

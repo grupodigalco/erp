@@ -8,6 +8,8 @@ contra el ERP Externo y expone una API REST síncrona a Datom.
 > - [`docs/requirements/SPEC.md`](docs/requirements/SPEC.md) — requisitos funcionales y no funcionales.
 > - [`docs/architecture/adr/ADR-001`](docs/architecture/adr/ADR-001-patrón-comunicacion-persistencia-bridge-erp.md) — patrón de comunicación y estructura.
 > - [`docs/architecture/adr/ADR-002`](docs/architecture/adr/ADR-002-stack-tecnológico.md) — stack tecnológico.
+> - [`docs/architecture/adr/ADR-003`](docs/architecture/adr/ADR-003-estrategia-construccion-customer.md) — estrategia de construcción del aggregate `Customer`.
+> - [`docs/architecture/adr/ADR-004`](docs/architecture/adr/ADR-004-coexistencia-multiples-adaptadores-erp-externo.md) — coexistencia Wingest (JDBC) + SQLpyme (REST) como adaptadores al ERP Externo.
 
 ## Estado
 
@@ -47,7 +49,7 @@ Cada módulo de negocio y `shared` sigue Clean Architecture:
 <modulo>/
 ├── domain/           Entidades + value objects (POJOs / records puros)
 ├── application/      Use cases + ports + DTOs
-└── infrastructure/   JPA entities + mappers + repos + HTTP controllers + config
+└── infrastructure/   external/ (adaptadores al ERP Externo) + http/controller/ + config/
 ```
 
 Regla de oro: `domain` no importa ni Spring ni JPA. La capa de aplicación
@@ -102,6 +104,12 @@ curl http://localhost:8080/actuator/health
 ```
 
 Swagger UI: `http://localhost:8080/swagger-ui.html` (completar en Fase 1).
+
+Toda API REST expuesta por el bridge se documenta con **Swagger** mediante
+SpringDoc OpenAPI (ver [ADR-002 §2.7 y §9](docs/architecture/adr/ADR-002-stack-tecnológico.md)).
+Swagger es el **contrato vivo** que consume Datom: cada endpoint lleva
+`@Tag`, `@Operation` y `@ApiResponse` (ver RNF-3 en
+[`docs/requirements/SPEC.md`](docs/requirements/SPEC.md)).
 
 ## Convenciones
 
