@@ -292,6 +292,76 @@ public class CustomerEntity {
     @Column(name = "TANIRPF", nullable = false, precision = 5, scale = 2)
     private BigDecimal tanirpf;
 
+    // =========================================================================
+    // 11. Comercial / Descuentos (8 fields — 5 Integer codes + 3 BigDecimal
+    //     descuento percentages; tandesco1/2 are precision=6 scale=2, the
+    //     larger scale in the entity so far)
+    // =========================================================================
+    @Column(name = "CODDESFAC", nullable = false, precision = 3, scale = 0)
+    private Integer coddesfac;
+
+    @Column(name = "CODDESPRO", nullable = false, precision = 3, scale = 0)
+    private Integer coddespro;
+
+    @Column(name = "CODPREESP", nullable = false, precision = 3, scale = 0)
+    private Integer codpreesp;
+
+    @Column(name = "CODPROM", nullable = false, precision = 3, scale = 0)
+    private Integer codprom;
+
+    @Column(name = "PROMESP", nullable = false, precision = 1, scale = 0)
+    private Integer promesp;
+
+    @Column(name = "TANDESPRO", nullable = false, precision = 5, scale = 2)
+    private BigDecimal tandespro;
+
+    @Column(name = "TANDESCO1", nullable = false, precision = 6, scale = 2)
+    private BigDecimal tandesco1;
+
+    @Column(name = "TANDESCO2", nullable = false, precision = 6, scale = 2)
+    private BigDecimal tandesco2;
+
+    // =========================================================================
+    // 12. Comercial / Configuración (10 fields — tipfac is the billing type
+    //     (mapped to BillingType by deferred mapper); cuecon is the cuenta
+    //     contable, NOT a doc number)
+    // =========================================================================
+    @Convert(converter = TrimmedStringConverter.class)
+    @Column(name = "TIPFAC", nullable = false, length = 2)
+    private String tipfac;
+
+    @Column(name = "TIPPOR", nullable = false, length = 75)
+    private String tippor;
+
+    @Column(name = "SERFAC", nullable = false, precision = 2, scale = 0)
+    private Integer serfac;
+
+    @Column(name = "COPFAC", nullable = false, precision = 2, scale = 0)
+    private Integer copfac;
+
+    @Column(name = "COPALB", nullable = false, precision = 2, scale = 0)
+    private Integer copalb;
+
+    @Convert(converter = TrimmedStringConverter.class)
+    @Column(name = "CANAL", nullable = false, length = 2)
+    private String canal;
+
+    @Convert(converter = TrimmedStringConverter.class)
+    @Column(name = "CODDIV", nullable = false, length = 3)
+    private String coddiv;
+
+    @Convert(converter = TrimmedStringConverter.class)
+    @Column(name = "CODZON", nullable = false, length = 5)
+    private String codzon;
+
+    @Convert(converter = TrimmedStringConverter.class)
+    @Column(name = "BORNOSERVM", nullable = false, length = 4)
+    private String bornoservm;
+
+    @Convert(converter = TrimmedStringConverter.class)
+    @Column(name = "CUECON", nullable = false, length = 15)
+    private String cuecon;
+
     public Integer getCodcli() { return codcli; }
     public void setCodcli(Integer codcli) { this.codcli = codcli; }
 
@@ -489,4 +559,58 @@ public class CustomerEntity {
 
     public BigDecimal getTanirpf() { return tanirpf; }
     public void setTanirpf(BigDecimal tanirpf) { this.tanirpf = tanirpf; }
+
+    public Integer getCoddesfac() { return coddesfac; }
+    public void setCoddesfac(Integer coddesfac) { this.coddesfac = coddesfac; }
+
+    public Integer getCoddespro() { return coddespro; }
+    public void setCoddespro(Integer coddespro) { this.coddespro = coddespro; }
+
+    public Integer getCodpreesp() { return codpreesp; }
+    public void setCodpreesp(Integer codpreesp) { this.codpreesp = codpreesp; }
+
+    public Integer getCodprom() { return codprom; }
+    public void setCodprom(Integer codprom) { this.codprom = codprom; }
+
+    public Integer getPromesp() { return promesp; }
+    public void setPromesp(Integer promesp) { this.promesp = promesp; }
+
+    public BigDecimal getTandespro() { return tandespro; }
+    public void setTandespro(BigDecimal tandespro) { this.tandespro = tandespro; }
+
+    public BigDecimal getTandesco1() { return tandesco1; }
+    public void setTandesco1(BigDecimal tandesco1) { this.tandesco1 = tandesco1; }
+
+    public BigDecimal getTandesco2() { return tandesco2; }
+    public void setTandesco2(BigDecimal tandesco2) { this.tandesco2 = tandesco2; }
+
+    public String getTipfac() { return tipfac; }
+    public void setTipfac(String tipfac) { this.tipfac = tipfac; }
+
+    public String getTippor() { return tippor; }
+    public void setTippor(String tippor) { this.tippor = tippor; }
+
+    public Integer getSerfac() { return serfac; }
+    public void setSerfac(Integer serfac) { this.serfac = serfac; }
+
+    public Integer getCopfac() { return copfac; }
+    public void setCopfac(Integer copfac) { this.copfac = copfac; }
+
+    public Integer getCopalb() { return copalb; }
+    public void setCopalb(Integer copalb) { this.copalb = copalb; }
+
+    public String getCanal() { return canal; }
+    public void setCanal(String canal) { this.canal = canal; }
+
+    public String getCoddiv() { return coddiv; }
+    public void setCoddiv(String coddiv) { this.coddiv = coddiv; }
+
+    public String getCodzon() { return codzon; }
+    public void setCodzon(String codzon) { this.codzon = codzon; }
+
+    public String getBornoservm() { return bornoservm; }
+    public void setBornoservm(String bornoservm) { this.bornoservm = bornoservm; }
+
+    public String getCuecon() { return cuecon; }
+    public void setCuecon(String cuecon) { this.cuecon = cuecon; }
 }

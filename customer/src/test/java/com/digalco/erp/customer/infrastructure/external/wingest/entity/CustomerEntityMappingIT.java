@@ -280,4 +280,54 @@ class CustomerEntityMappingIT {
         assertThat(found.getTangasfin()).isEqualByComparingTo(new BigDecimal("5.25"));
         assertThat(found.getTanirpf()).isEqualByComparingTo(new BigDecimal("15.00"));
     }
+
+    @Test
+    @DisplayName("round-trips the 18 Comercial Descuentos+Configuración fields (Regions 11-12)")
+    void roundTripsComercialDescuentosConfiguracion() {
+        CustomerEntity e = CustomerEntityMother.aValidCustomer()
+                .withCodcli(1234574)
+                .withCoddesfac(101)
+                .withCoddespro(102)
+                .withCodpreesp(103)
+                .withCodprom(104)
+                .withPromesp(1)
+                .withTandespro(new BigDecimal("2.50"))
+                .withTandesco1(new BigDecimal("15.75"))     // precision=6 scale=2
+                .withTandesco2(new BigDecimal("999.99"))    // max precision=6 scale=2
+                .withTipfac("E")                           // char(2) @Convert
+                .withTippor("DESCUENTO POR PRONTO PAGO")
+                .withSerfac(1)
+                .withCopfac(2)
+                .withCopalb(2)
+                .withCanal("02")
+                .withCoddiv("DIV")
+                .withCodzon("ZONA")
+                .withBornoservm("BSRV")
+                .withCuecon("CTA-001")
+                .build();
+
+        em.persistAndFlush(e);
+        em.clear();
+
+        CustomerEntity found = em.find(CustomerEntity.class, 1234574);
+        assertThat(found).isNotNull();
+        assertThat(found.getCoddesfac()).isEqualTo(101);
+        assertThat(found.getCoddespro()).isEqualTo(102);
+        assertThat(found.getCodpreesp()).isEqualTo(103);
+        assertThat(found.getCodprom()).isEqualTo(104);
+        assertThat(found.getPromesp()).isEqualTo(1);
+        assertThat(found.getTandespro()).isEqualByComparingTo(new BigDecimal("2.50"));
+        assertThat(found.getTandesco1()).isEqualByComparingTo(new BigDecimal("15.75"));
+        assertThat(found.getTandesco2()).isEqualByComparingTo(new BigDecimal("999.99"));
+        assertThat(found.getTipfac()).isEqualTo("E");
+        assertThat(found.getTippor()).isEqualTo("DESCUENTO POR PRONTO PAGO");
+        assertThat(found.getSerfac()).isEqualTo(1);
+        assertThat(found.getCopfac()).isEqualTo(2);
+        assertThat(found.getCopalb()).isEqualTo(2);
+        assertThat(found.getCanal()).isEqualTo("02");
+        assertThat(found.getCoddiv()).isEqualTo("DIV");
+        assertThat(found.getCodzon()).isEqualTo("ZONA");
+        assertThat(found.getBornoservm()).isEqualTo("BSRV");
+        assertThat(found.getCuecon()).isEqualTo("CTA-001");
+    }
 }

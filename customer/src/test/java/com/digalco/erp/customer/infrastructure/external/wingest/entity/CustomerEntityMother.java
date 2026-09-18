@@ -119,6 +119,26 @@ public final class CustomerEntityMother {
     public CustomerEntityMother withTangasfin(BigDecimal tangasfin) { return with("tangasfin", tangasfin); }
     public CustomerEntityMother withTanirpf(BigDecimal tanirpf) { return with("tanirpf", tanirpf); }
 
+    public CustomerEntityMother withCoddesfac(Integer coddesfac) { return with("coddesfac", coddesfac); }
+    public CustomerEntityMother withCoddespro(Integer coddespro) { return with("coddespro", coddespro); }
+    public CustomerEntityMother withCodpreesp(Integer codpreesp) { return with("codpreesp", codpreesp); }
+    public CustomerEntityMother withCodprom(Integer codprom) { return with("codprom", codprom); }
+    public CustomerEntityMother withPromesp(Integer promesp) { return with("promesp", promesp); }
+    public CustomerEntityMother withTandespro(BigDecimal tandespro) { return with("tandespro", tandespro); }
+    public CustomerEntityMother withTandesco1(BigDecimal tandesco1) { return with("tandesco1", tandesco1); }
+    public CustomerEntityMother withTandesco2(BigDecimal tandesco2) { return with("tandesco2", tandesco2); }
+
+    public CustomerEntityMother withTipfac(String tipfac) { return with("tipfac", tipfac); }
+    public CustomerEntityMother withTippor(String tippor) { return with("tippor", tippor); }
+    public CustomerEntityMother withSerfac(Integer serfac) { return with("serfac", serfac); }
+    public CustomerEntityMother withCopfac(Integer copfac) { return with("copfac", copfac); }
+    public CustomerEntityMother withCopalb(Integer copalb) { return with("copalb", copalb); }
+    public CustomerEntityMother withCanal(String canal) { return with("canal", canal); }
+    public CustomerEntityMother withCoddiv(String coddiv) { return with("coddiv", coddiv); }
+    public CustomerEntityMother withCodzon(String codzon) { return with("codzon", codzon); }
+    public CustomerEntityMother withBornoservm(String bornoservm) { return with("bornoservm", bornoservm); }
+    public CustomerEntityMother withCuecon(String cuecon) { return with("cuecon", cuecon); }
+
     public CustomerEntity build() {
         // Apply defaults first, then overrides
         Map<String, Object> merged = new HashMap<>(defaults);
@@ -231,6 +251,28 @@ public final class CustomerEntityMother {
         d.put("tancom3", new BigDecimal("0.00"));
         d.put("tangasfin", new BigDecimal("0.00"));
         d.put("tanirpf", new BigDecimal("0.00"));
+
+        // Region 11 — Comercial / Descuentos
+        d.put("coddesfac", 0);
+        d.put("coddespro", 0);
+        d.put("codpreesp", 0);
+        d.put("codprom", 0);
+        d.put("promesp", 0);
+        d.put("tandespro", new BigDecimal("0.00"));
+        d.put("tandesco1", new BigDecimal("0.00"));
+        d.put("tandesco2", new BigDecimal("0.00"));
+
+        // Region 12 — Comercial / Configuración
+        d.put("tipfac", "E");                     // 1 char — BillingType enum value
+        d.put("tippor", "EN FACTURA");
+        d.put("serfac", 1);                       // DEFAULT 1 per DDL
+        d.put("copfac", 0);
+        d.put("copalb", 0);
+        d.put("canal", "01");                     // 2 chars
+        d.put("coddiv", "DIV");                   // 3 chars
+        d.put("codzon", "ZONA");                  // 5 chars
+        d.put("bornoservm", "BSRV");              // 4 chars
+        d.put("cuecon", "CTA-CONTABLE");          // 12 chars (within char(15))
 
         return d;
     }
