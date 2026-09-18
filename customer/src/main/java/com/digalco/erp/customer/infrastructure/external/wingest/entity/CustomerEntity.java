@@ -179,6 +179,24 @@ public class CustomerEntity {
     @Column(name = "LONGITUDENV", nullable = false, length = 15)
     private String longitudenv;
 
+    // =========================================================================
+    // 6. Dirección / Geolocalización (4 fields — ordgeo1/2 are Long, the ONLY
+    //    Long-typed numeric(N,0) fields in the entity, where N ≥ 10)
+    // =========================================================================
+    @Convert(converter = TrimmedStringConverter.class)
+    @Column(name = "LATITUD", nullable = false, length = 15)
+    private String latitud;
+
+    @Convert(converter = TrimmedStringConverter.class)
+    @Column(name = "LONGITUD", nullable = false, length = 15)
+    private String longitud;
+
+    @Column(name = "ORDGEO1", nullable = false, precision = 19, scale = 0)
+    private Long ordgeo1;
+
+    @Column(name = "ORDGEO2", nullable = false, precision = 19, scale = 0)
+    private Long ordgeo2;
+
     public Integer getCodcli() { return codcli; }
     public void setCodcli(Integer codcli) { this.codcli = codcli; }
 
@@ -295,4 +313,16 @@ public class CustomerEntity {
 
     public String getLongitudenv() { return longitudenv; }
     public void setLongitudenv(String longitudenv) { this.longitudenv = longitudenv; }
+
+    public String getLatitud() { return latitud; }
+    public void setLatitud(String latitud) { this.latitud = latitud; }
+
+    public String getLongitud() { return longitud; }
+    public void setLongitud(String longitud) { this.longitud = longitud; }
+
+    public Long getOrdgeo1() { return ordgeo1; }
+    public void setOrdgeo1(Long ordgeo1) { this.ordgeo1 = ordgeo1; }
+
+    public Long getOrdgeo2() { return ordgeo2; }
+    public void setOrdgeo2(Long ordgeo2) { this.ordgeo2 = ordgeo2; }
 }

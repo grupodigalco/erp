@@ -86,6 +86,11 @@ public final class CustomerEntityMother {
     public CustomerEntityMother withLatitudenv(String latitudenv) { return with("latitudenv", latitudenv); }
     public CustomerEntityMother withLongitudenv(String longitudenv) { return with("longitudenv", longitudenv); }
 
+    public CustomerEntityMother withLatitud(String latitud) { return with("latitud", latitud); }
+    public CustomerEntityMother withLongitud(String longitud) { return with("longitud", longitud); }
+    public CustomerEntityMother withOrdgeo1(Long ordgeo1) { return with("ordgeo1", ordgeo1); }
+    public CustomerEntityMother withOrdgeo2(Long ordgeo2) { return with("ordgeo2", ordgeo2); }
+
     public CustomerEntity build() {
         // Apply defaults first, then overrides
         Map<String, Object> merged = new HashMap<>(defaults);
@@ -161,6 +166,12 @@ public final class CustomerEntityMother {
         d.put("pobenv", "BARCELONA");
         d.put("latitudenv", "40.4168N");
         d.put("longitudenv", "3.7038W");
+
+        // Region 6 — Dirección / Geolocalización
+        d.put("latitud", "0.0000N");
+        d.put("longitud", "0.0000E");
+        d.put("ordgeo1", 0L);
+        d.put("ordgeo2", 0L);
 
         return d;
     }

@@ -179,4 +179,28 @@ class CustomerEntityMappingIT {
         assertThat(found.getLatitudenv()).isEqualTo("41.3851N");
         assertThat(found.getLongitudenv()).isEqualTo("2.1734E");
     }
+
+    @Test
+    @DisplayName("round-trips the 4 Geolocalización fields (Region 6, ordgeo as Long)")
+    void roundTripsGeolocalizacion() {
+        CustomerEntity e = CustomerEntityMother.aValidCustomer()
+                .withCodcli(1234571)
+                .withLatitud("40.4168N")
+                .withLongitud("3.7038W")
+                .withOrdgeo1(Long.MAX_VALUE)   // explicitly Long, not Integer
+                .withOrdgeo2(-1L)
+                .build();
+
+        em.persistAndFlush(e);
+        em.clear();
+
+        CustomerEntity found = em.find(CustomerEntity.class, 1234571);
+        assertThat(found).isNotNull();
+        assertThat(found.getLatitud()).isEqualTo("40.4168N");
+        assertThat(found.getLongitud()).isEqualTo("3.7038W");
+        assertThat(found.getOrdgeo1()).isEqualTo(Long.MAX_VALUE);
+        assertThat(found.getOrdgeo2()).isEqualTo(-1L);
+        // Crucial: ordgeo must round-trip as Long, NOT Integer (which would overflow)
+        assertThat(found.getOrdgeo1()).isInstanceOf(Long.class);
+    }
 }
