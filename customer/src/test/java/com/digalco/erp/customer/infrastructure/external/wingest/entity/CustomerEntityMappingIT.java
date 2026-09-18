@@ -203,4 +203,42 @@ class CustomerEntityMappingIT {
         // Crucial: ordgeo must round-trip as Long, NOT Integer (which would overflow)
         assertThat(found.getOrdgeo1()).isInstanceOf(Long.class);
     }
+
+    @Test
+    @DisplayName("round-trips the 12 Contacto fields (Regions 7-8, incl. new codter)")
+    void roundTripsContacto() {
+        CustomerEntity e = CustomerEntityMother.aValidCustomer()
+                .withCodcli(1234572)
+                .withTel1("+34 911 222 333  ")        // padded — verifies trim
+                .withTel2("+34 911 222 334")
+                .withFax("+34 911 222 335")
+                .withFaxped("+34 911 222 336")
+                .withTelex("TLX99999")
+                .withEmail("contact@test.com")
+                .withPercon("PERSONA TEST")
+                .withAcc("ACC-001")
+                .withLogin("test.user")
+                .withPwd("PWD")
+                .withCodusu("USRX")
+                .withCodter("TERR-001  ")              // padded — verifies trim + new field
+                .build();
+
+        em.persistAndFlush(e);
+        em.clear();
+
+        CustomerEntity found = em.find(CustomerEntity.class, 1234572);
+        assertThat(found).isNotNull();
+        assertThat(found.getTel1()).isEqualTo("+34 911 222 333");  // trimmed
+        assertThat(found.getTel2()).isEqualTo("+34 911 222 334");
+        assertThat(found.getFax()).isEqualTo("+34 911 222 335");
+        assertThat(found.getFaxped()).isEqualTo("+34 911 222 336");
+        assertThat(found.getTelex()).isEqualTo("TLX99999");
+        assertThat(found.getEmail()).isEqualTo("contact@test.com");
+        assertThat(found.getPercon()).isEqualTo("PERSONA TEST");
+        assertThat(found.getAcc()).isEqualTo("ACC-001");
+        assertThat(found.getLogin()).isEqualTo("test.user");
+        assertThat(found.getPwd()).isEqualTo("PWD");
+        assertThat(found.getCodusu()).isEqualTo("USRX");
+        assertThat(found.getCodter()).isEqualTo("TERR-001");      // trimmed + NEW field
+    }
 }

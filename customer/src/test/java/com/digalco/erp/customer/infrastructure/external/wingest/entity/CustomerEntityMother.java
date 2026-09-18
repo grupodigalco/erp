@@ -91,6 +91,20 @@ public final class CustomerEntityMother {
     public CustomerEntityMother withOrdgeo1(Long ordgeo1) { return with("ordgeo1", ordgeo1); }
     public CustomerEntityMother withOrdgeo2(Long ordgeo2) { return with("ordgeo2", ordgeo2); }
 
+    public CustomerEntityMother withTel1(String tel1) { return with("tel1", tel1); }
+    public CustomerEntityMother withTel2(String tel2) { return with("tel2", tel2); }
+    public CustomerEntityMother withFax(String fax) { return with("fax", fax); }
+    public CustomerEntityMother withFaxped(String faxped) { return with("faxped", faxped); }
+    public CustomerEntityMother withTelex(String telex) { return with("telex", telex); }
+    public CustomerEntityMother withEmail(String email) { return with("email", email); }
+
+    public CustomerEntityMother withPercon(String percon) { return with("percon", percon); }
+    public CustomerEntityMother withAcc(String acc) { return with("acc", acc); }
+    public CustomerEntityMother withLogin(String login) { return with("login", login); }
+    public CustomerEntityMother withPwd(String pwd) { return with("pwd", pwd); }
+    public CustomerEntityMother withCodusu(String codusu) { return with("codusu", codusu); }
+    public CustomerEntityMother withCodter(String codter) { return with("codter", codter); }
+
     public CustomerEntity build() {
         // Apply defaults first, then overrides
         Map<String, Object> merged = new HashMap<>(defaults);
@@ -172,6 +186,22 @@ public final class CustomerEntityMother {
         d.put("longitud", "0.0000E");
         d.put("ordgeo1", 0L);
         d.put("ordgeo2", 0L);
+
+        // Region 7 — Contacto / Teléfono-Fax-Email
+        d.put("tel1", "+34 900 000 001");
+        d.put("tel2", "+34 900 000 002");
+        d.put("fax", "+34 900 000 003");
+        d.put("faxped", "+34 900 000 004");
+        d.put("telex", "TLX12345");
+        d.put("email", "default@example.com");
+
+        // Region 8 — Contacto / Persona-Login (incl. NEW codter)
+        d.put("percon", "PERSONA DE CONTACTO DEFAULT");
+        d.put("acc", "CUENTA-DEFAULT");
+        d.put("login", "default.user");
+        d.put("pwd", "PWD");
+        d.put("codusu", "USR");
+        d.put("codter", "TERRDEFAULT");
 
         return d;
     }

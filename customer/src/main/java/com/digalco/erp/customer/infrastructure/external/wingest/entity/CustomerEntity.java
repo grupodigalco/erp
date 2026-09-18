@@ -197,6 +197,58 @@ public class CustomerEntity {
     @Column(name = "ORDGEO2", nullable = false, precision = 19, scale = 0)
     private Long ordgeo2;
 
+    // =========================================================================
+    // 7. Contacto / Teléfono-Fax-Email (6 fields)
+    // =========================================================================
+    @Convert(converter = TrimmedStringConverter.class)
+    @Column(name = "TEL1", nullable = false, length = 20)
+    private String tel1;
+
+    @Convert(converter = TrimmedStringConverter.class)
+    @Column(name = "TEL2", nullable = false, length = 20)
+    private String tel2;
+
+    @Convert(converter = TrimmedStringConverter.class)
+    @Column(name = "FAX", nullable = false, length = 20)
+    private String fax;
+
+    @Convert(converter = TrimmedStringConverter.class)
+    @Column(name = "FAXPED", nullable = false, length = 20)
+    private String faxped;
+
+    @Convert(converter = TrimmedStringConverter.class)
+    @Column(name = "TELEX", nullable = false, length = 12)
+    private String telex;
+
+    @Column(name = "EMAIL", nullable = false, length = 100)
+    private String email;
+
+    // =========================================================================
+    // 8. Contacto / Persona-Login (6 fields — incl. NEW codter added in spec
+    //    revision)
+    // =========================================================================
+    @Column(name = "PERCON", nullable = false, length = 50)
+    private String percon;
+
+    @Convert(converter = TrimmedStringConverter.class)
+    @Column(name = "ACC", nullable = false, length = 15)
+    private String acc;
+
+    @Column(name = "LOGIN", nullable = false, length = 50)
+    private String login;
+
+    @Convert(converter = TrimmedStringConverter.class)
+    @Column(name = "PWD", nullable = false, length = 8)
+    private String pwd;
+
+    @Convert(converter = TrimmedStringConverter.class)
+    @Column(name = "CODUSU", nullable = false, length = 4)
+    private String codusu;
+
+    @Convert(converter = TrimmedStringConverter.class)
+    @Column(name = "CODTER", nullable = false, length = 12)
+    private String codter;
+
     public Integer getCodcli() { return codcli; }
     public void setCodcli(Integer codcli) { this.codcli = codcli; }
 
@@ -325,4 +377,40 @@ public class CustomerEntity {
 
     public Long getOrdgeo2() { return ordgeo2; }
     public void setOrdgeo2(Long ordgeo2) { this.ordgeo2 = ordgeo2; }
+
+    public String getTel1() { return tel1; }
+    public void setTel1(String tel1) { this.tel1 = tel1; }
+
+    public String getTel2() { return tel2; }
+    public void setTel2(String tel2) { this.tel2 = tel2; }
+
+    public String getFax() { return fax; }
+    public void setFax(String fax) { this.fax = fax; }
+
+    public String getFaxped() { return faxped; }
+    public void setFaxped(String faxped) { this.faxped = faxped; }
+
+    public String getTelex() { return telex; }
+    public void setTelex(String telex) { this.telex = telex; }
+
+    public String getEmail() { return email; }
+    public void setEmail(String email) { this.email = email; }
+
+    public String getPercon() { return percon; }
+    public void setPercon(String percon) { this.percon = percon; }
+
+    public String getAcc() { return acc; }
+    public void setAcc(String acc) { this.acc = acc; }
+
+    public String getLogin() { return login; }
+    public void setLogin(String login) { this.login = login; }
+
+    public String getPwd() { return pwd; }
+    public void setPwd(String pwd) { this.pwd = pwd; }
+
+    public String getCodusu() { return codusu; }
+    public void setCodusu(String codusu) { this.codusu = codusu; }
+
+    public String getCodter() { return codter; }
+    public void setCodter(String codter) { this.codter = codter; }
 }
