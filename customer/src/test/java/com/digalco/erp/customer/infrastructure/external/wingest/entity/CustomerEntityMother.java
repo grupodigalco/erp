@@ -139,6 +139,15 @@ public final class CustomerEntityMother {
     public CustomerEntityMother withBornoservm(String bornoservm) { return with("bornoservm", bornoservm); }
     public CustomerEntityMother withCuecon(String cuecon) { return with("cuecon", cuecon); }
 
+    public CustomerEntityMother withForpag(String forpag) { return with("forpag", forpag); }
+    public CustomerEntityMother withPripag(Integer pripag) { return with("pripag", pripag); }
+    public CustomerEntityMother withNumpag(Integer numpag) { return with("numpag", numpag); }
+    public CustomerEntityMother withEntpag(Integer entpag) { return with("entpag", entpag); }
+    public CustomerEntityMother withDiapag1(Integer diapag1) { return with("diapag1", diapag1); }
+    public CustomerEntityMother withDiapag2(Integer diapag2) { return with("diapag2", diapag2); }
+    public CustomerEntityMother withNopagini1(String nopagini1) { return with("nopagini1", nopagini1); }
+    public CustomerEntityMother withNopagfin1(String nopagfin1) { return with("nopagfin1", nopagfin1); }
+
     public CustomerEntity build() {
         // Apply defaults first, then overrides
         Map<String, Object> merged = new HashMap<>(defaults);
@@ -273,6 +282,16 @@ public final class CustomerEntityMother {
         d.put("codzon", "ZONA");                  // 5 chars
         d.put("bornoservm", "BSRV");              // 4 chars
         d.put("cuecon", "CTA-CONTABLE");          // 12 chars (within char(15))
+
+        // Region 13 — Pago / Método y Condiciones
+        d.put("forpag", "00");              // char(2) — payment method default
+        d.put("pripag", 0);
+        d.put("numpag", 1);
+        d.put("entpag", 0);
+        d.put("diapag1", 0);
+        d.put("diapag2", 0);
+        d.put("nopagini1", "00001");       // char(5)
+        d.put("nopagfin1", "00099");       // char(5)
 
         return d;
     }

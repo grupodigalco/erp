@@ -330,4 +330,34 @@ class CustomerEntityMappingIT {
         assertThat(found.getBornoservm()).isEqualTo("BSRV");
         assertThat(found.getCuecon()).isEqualTo("CTA-001");
     }
+
+    @Test
+    @DisplayName("round-trips the 8 Pago Método+Condiciones fields (Region 13)")
+    void roundTripsPago() {
+        CustomerEntity e = CustomerEntityMother.aValidCustomer()
+                .withCodcli(1234575)
+                .withForpag("01")             // char(2) @Convert — payment method
+                .withPripag(30)
+                .withNumpag(3)
+                .withEntpag(15)
+                .withDiapag1(15)
+                .withDiapag2(30)
+                .withNopagini1("00001")
+                .withNopagfin1("00099")
+                .build();
+
+        em.persistAndFlush(e);
+        em.clear();
+
+        CustomerEntity found = em.find(CustomerEntity.class, 1234575);
+        assertThat(found).isNotNull();
+        assertThat(found.getForpag()).isEqualTo("01");
+        assertThat(found.getPripag()).isEqualTo(30);
+        assertThat(found.getNumpag()).isEqualTo(3);
+        assertThat(found.getEntpag()).isEqualTo(15);
+        assertThat(found.getDiapag1()).isEqualTo(15);
+        assertThat(found.getDiapag2()).isEqualTo(30);
+        assertThat(found.getNopagini1()).isEqualTo("00001");
+        assertThat(found.getNopagfin1()).isEqualTo("00099");
+    }
 }

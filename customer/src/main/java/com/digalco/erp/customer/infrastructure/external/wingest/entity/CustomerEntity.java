@@ -362,6 +362,37 @@ public class CustomerEntity {
     @Column(name = "CUECON", nullable = false, length = 15)
     private String cuecon;
 
+    // =========================================================================
+    // 13. Pago / Método y Condiciones (8 fields — payment method + payment
+    //     terms; forpag maps to PaymentMethod enum via deferred mapper)
+    // =========================================================================
+    @Convert(converter = TrimmedStringConverter.class)
+    @Column(name = "FORPAG", nullable = false, length = 2)
+    private String forpag;
+
+    @Column(name = "PRIPAG", nullable = false, precision = 3, scale = 0)
+    private Integer pripag;
+
+    @Column(name = "NUMPAG", nullable = false, precision = 3, scale = 0)
+    private Integer numpag;
+
+    @Column(name = "ENTPAG", nullable = false, precision = 3, scale = 0)
+    private Integer entpag;
+
+    @Column(name = "DIAPAG1", nullable = false, precision = 2, scale = 0)
+    private Integer diapag1;
+
+    @Column(name = "DIAPAG2", nullable = false, precision = 2, scale = 0)
+    private Integer diapag2;
+
+    @Convert(converter = TrimmedStringConverter.class)
+    @Column(name = "NOPAGINI1", nullable = false, length = 5)
+    private String nopagini1;
+
+    @Convert(converter = TrimmedStringConverter.class)
+    @Column(name = "NOPAGFIN1", nullable = false, length = 5)
+    private String nopagfin1;
+
     public Integer getCodcli() { return codcli; }
     public void setCodcli(Integer codcli) { this.codcli = codcli; }
 
@@ -613,4 +644,28 @@ public class CustomerEntity {
 
     public String getCuecon() { return cuecon; }
     public void setCuecon(String cuecon) { this.cuecon = cuecon; }
+
+    public String getForpag() { return forpag; }
+    public void setForpag(String forpag) { this.forpag = forpag; }
+
+    public Integer getPripag() { return pripag; }
+    public void setPripag(Integer pripag) { this.pripag = pripag; }
+
+    public Integer getNumpag() { return numpag; }
+    public void setNumpag(Integer numpag) { this.numpag = numpag; }
+
+    public Integer getEntpag() { return entpag; }
+    public void setEntpag(Integer entpag) { this.entpag = entpag; }
+
+    public Integer getDiapag1() { return diapag1; }
+    public void setDiapag1(Integer diapag1) { this.diapag1 = diapag1; }
+
+    public Integer getDiapag2() { return diapag2; }
+    public void setDiapag2(Integer diapag2) { this.diapag2 = diapag2; }
+
+    public String getNopagini1() { return nopagini1; }
+    public void setNopagini1(String nopagini1) { this.nopagini1 = nopagini1; }
+
+    public String getNopagfin1() { return nopagfin1; }
+    public void setNopagfin1(String nopagfin1) { this.nopagfin1 = nopagfin1; }
 }
