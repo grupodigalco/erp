@@ -412,4 +412,29 @@ class CustomerEntityMappingIT {
         CustomerEntity found = em.find(CustomerEntity.class, 1234577);
         assertThat(found.getMandatofecfir()).isEqualTo(override);
     }
+
+    @Test
+    @DisplayName("round-trips the 4 Crédito/Riesgo fields (Region 15, riecon precision=19 scale=6)")
+    void roundTripsCreditoRiesgo() {
+        BigDecimal bigRisk = new BigDecimal("12345678.901234");
+
+        CustomerEntity e = CustomerEntityMother.aValidCustomer()
+                .withCodcli(1234578)
+                .withRiecon(bigRisk)            // precision=19, scale=6 — fits 12345678.901234
+                .withNumpolcre("POL-2024-001")   // 12 chars (within char(15))
+                .withDiascob(45)
+                .withDudoso(false)
+                .build();
+
+        em.persistAndFlush(e);
+        em.clear();
+
+        CustomerEntity found = em.find(CustomerEntity.class, 1234578);
+        assertThat(found).isNotNull();
+        assertThat(found.getRiecon()).isEqualByComparingTo(bigRisk);
+        assertThat(found.getRiecon()).isInstanceOf(BigDecimal.class);
+        assertThat(found.getNumpolcre()).isEqualTo("POL-2024-001");
+        assertThat(found.getDiascob()).isEqualTo(45);
+        assertThat(found.isDudoso()).isFalse();
+    }
 }

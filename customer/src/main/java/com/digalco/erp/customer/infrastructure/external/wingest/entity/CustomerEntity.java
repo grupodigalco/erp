@@ -438,6 +438,23 @@ public class CustomerEntity {
     @Column(name = "MANDATOFECFIR", nullable = false)
     private LocalDateTime mandatofecfir;
 
+    // =========================================================================
+    // 15. Crédito / Riesgo (4 fields — riecon is numeric(19,6), the BIGGEST
+    //     scale in the entity; numpolcre is the nº póliza de crédito)
+    // =========================================================================
+    @Column(name = "RIECON", nullable = false, precision = 19, scale = 6)
+    private BigDecimal riecon;
+
+    @Convert(converter = TrimmedStringConverter.class)
+    @Column(name = "NUMPOLCRE", nullable = false, length = 15)
+    private String numpolcre;
+
+    @Column(name = "DIASCOB", nullable = false, precision = 3, scale = 0)
+    private Integer diascob;
+
+    @Column(name = "DUDOSO", nullable = false)
+    private boolean dudoso;
+
     public Integer getCodcli() { return codcli; }
     public void setCodcli(Integer codcli) { this.codcli = codcli; }
 
@@ -740,4 +757,16 @@ public class CustomerEntity {
 
     public LocalDateTime getMandatofecfir() { return mandatofecfir; }
     public void setMandatofecfir(LocalDateTime mandatofecfir) { this.mandatofecfir = mandatofecfir; }
+
+    public BigDecimal getRiecon() { return riecon; }
+    public void setRiecon(BigDecimal riecon) { this.riecon = riecon; }
+
+    public String getNumpolcre() { return numpolcre; }
+    public void setNumpolcre(String numpolcre) { this.numpolcre = numpolcre; }
+
+    public Integer getDiascob() { return diascob; }
+    public void setDiascob(Integer diascob) { this.diascob = diascob; }
+
+    public boolean isDudoso() { return dudoso; }
+    public void setDudoso(boolean dudoso) { this.dudoso = dudoso; }
 }

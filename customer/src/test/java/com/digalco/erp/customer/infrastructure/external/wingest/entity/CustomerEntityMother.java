@@ -159,6 +159,11 @@ public final class CustomerEntityMother {
     public CustomerEntityMother withMandatonum(String mandatonum) { return with("mandatonum", mandatonum); }
     public CustomerEntityMother withMandatofecfir(LocalDateTime mandatofecfir) { return with("mandatofecfir", mandatofecfir); }
 
+    public CustomerEntityMother withRiecon(BigDecimal riecon) { return with("riecon", riecon); }
+    public CustomerEntityMother withNumpolcre(String numpolcre) { return with("numpolcre", numpolcre); }
+    public CustomerEntityMother withDiascob(Integer diascob) { return with("diascob", diascob); }
+    public CustomerEntityMother withDudoso(boolean dudoso) { return with("dudoso", dudoso); }
+
     public CustomerEntity build() {
         // Apply defaults first, then overrides
         Map<String, Object> merged = new HashMap<>(defaults);
@@ -314,6 +319,12 @@ public final class CustomerEntityMother {
         d.put("swift", "SWIFTDEF001");   // char(11) — exactly fills; converter trims padding
         d.put("mandatonum", "MANDATO-DEFAULT");
         d.put("mandatofecfir", LocalDateTime.of(1900, 1, 1, 0, 0));   // matches constructor sentinel
+
+        // Region 15 — Crédito / Riesgo
+        d.put("riecon", new BigDecimal("0.000000"));   // scale=6 to match column
+        d.put("numpolcre", "POL-00000000001");        // 15 chars exactly
+        d.put("diascob", 0);
+        d.put("dudoso", false);
 
         return d;
     }
