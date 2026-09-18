@@ -21,17 +21,17 @@ import static org.assertj.core.api.Assertions.assertThat;
  * project-wide profile, mirrored here so the customer module test classpath
  * can resolve it without depending on {@code app/}).
  *
- * <p>TASK-001 only verifies the test slice boots with H2 + JPA. The
- * {@code @EntityScan} and {@code @Import(CustomerEntity.class)} are wired
- * to {@code com.digalco.erp.customer.domain} — a package with no JPA entities
- * — so Hibernate skips the {@code CustomerEntity} class (which lacks an
- * {@code @Id} in this task). TASK-003 will retarget the scan to the entity
- * package once {@code codcli} is declared.
+ * <p>TASK-001 verified the test slice boots with H2 + JPA. TASK-003
+ * retargeted {@code @EntityScan} to {@code com.digalco.erp.customer
+ * .infrastructure.external.wingest.entity} (where {@link CustomerEntity} now
+ * lives) and added the first field-mapped round-trip scenario
+ * ({@code roundTripsIdentificacionPk}) covering Region 1 (Identificación / PK,
+ * 4 fields).
  */
 @DataJpaTest(showSql = true)
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @ActiveProfiles("test")
-@EntityScan(basePackages = "com.digalco.erp.customer.domain")
+@EntityScan(basePackages = "com.digalco.erp.customer.infrastructure.external.wingest.entity")
 @Import(CustomerJpaTestConfiguration.class)
 class CustomerEntityMappingIT {
 
@@ -42,5 +42,36 @@ class CustomerEntityMappingIT {
     @DisplayName("Spring context boots with H2 + JPA (test profile, customer slice)")
     void contextBoots() {
         assertThat(em).isNotNull();
+    }
+
+    @Test
+    @DisplayName("round-trips the 4 Identificación / PK fields (codcli, nom, nomcom, cif)")
+    void roundTripsIdentificacionPk() throws Exception {
+        CustomerEntity e = new CustomerEntity();
+        setField(e, "codcli", 1234567);
+        setField(e, "nom", "ACME S.L.");
+        setField(e, "nomcom", "ACME COMERCIAL");
+        setField(e, "cif", "B12345678");
+
+        em.persistAndFlush(e);
+        em.clear();
+
+        CustomerEntity found = em.find(CustomerEntity.class, Integer.valueOf(1234567));
+        assertThat(found).isNotNull();
+        assertThat(getField(found, "nom")).isEqualTo("ACME S.L.");
+        assertThat(getField(found, "nomcom")).isEqualTo("ACME COMERCIAL");
+        assertThat(getField(found, "cif")).isEqualTo("B12345678");
+    }
+
+    private static void setField(Object target, String name, Object value) throws Exception {
+        java.lang.reflect.Field f = target.getClass().getDeclaredField(name);
+        f.setAccessible(true);
+        f.set(target, value);
+    }
+
+    private static Object getField(Object target, String name) throws Exception {
+        java.lang.reflect.Field f = target.getClass().getDeclaredField(name);
+        f.setAccessible(true);
+        return f.get(target);
     }
 }
