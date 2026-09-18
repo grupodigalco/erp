@@ -49,6 +49,52 @@ public class CustomerEntity {
     @Column(name = "CIF", nullable = false, length = 20)
     private String cif;
 
+    // =========================================================================
+    // 2. Identificación / Fiscal (12 fields)
+    // =========================================================================
+    @Convert(converter = TrimmedStringConverter.class)
+    @Column(name = "TIPIVACLI", nullable = false, length = 1)
+    private String tipivacli;
+
+    @Column(name = "TIPIVACL2", nullable = false, precision = 1, scale = 0)
+    private Integer tipivacl2;
+
+    @Convert(converter = TrimmedStringConverter.class)
+    @Column(name = "REGIVA", nullable = false, length = 3)
+    private String regiva;
+
+    @Convert(converter = TrimmedStringConverter.class)
+    @Column(name = "IDTAX1", nullable = false, length = 5)
+    private String idtax1;
+
+    @Convert(converter = TrimmedStringConverter.class)
+    @Column(name = "IDTAX2", nullable = false, length = 5)
+    private String idtax2;
+
+    @Convert(converter = TrimmedStringConverter.class)
+    @Column(name = "IDTAX3", nullable = false, length = 5)
+    private String idtax3;
+
+    @Column(name = "TIPODNI", nullable = false, precision = 1, scale = 0)
+    private Integer tipodni;
+
+    @Column(name = "IRPFBASTOT", nullable = false, precision = 1, scale = 0)
+    private Integer irpfbastot;
+
+    @Convert(converter = TrimmedStringConverter.class)
+    @Column(name = "CODACT", nullable = false, length = 12)
+    private String codact;
+
+    @Convert(converter = TrimmedStringConverter.class)
+    @Column(name = "CODEAN", nullable = false, length = 13)
+    private String codean;
+
+    @Column(name = "REGMERC", nullable = false, length = 50)
+    private String regmerc;
+
+    @Column(name = "ACTIVIDAD", nullable = false, length = 75)
+    private String actividad;
+
     public Integer getCodcli() { return codcli; }
     public void setCodcli(Integer codcli) { this.codcli = codcli; }
 
@@ -60,4 +106,40 @@ public class CustomerEntity {
 
     public String getCif() { return cif; }
     public void setCif(String cif) { this.cif = cif; }
+
+    public String getTipivacli() { return tipivacli; }
+    public void setTipivacli(String tipivacli) { this.tipivacli = tipivacli; }
+
+    public Integer getTipivacl2() { return tipivacl2; }
+    public void setTipivacl2(Integer tipivacl2) { this.tipivacl2 = tipivacl2; }
+
+    public String getRegiva() { return regiva; }
+    public void setRegiva(String regiva) { this.regiva = regiva; }
+
+    public String getIdtax1() { return idtax1; }
+    public void setIdtax1(String idtax1) { this.idtax1 = idtax1; }
+
+    public String getIdtax2() { return idtax2; }
+    public void setIdtax2(String idtax2) { this.idtax2 = idtax2; }
+
+    public String getIdtax3() { return idtax3; }
+    public void setIdtax3(String idtax3) { this.idtax3 = idtax3; }
+
+    public Integer getTipodni() { return tipodni; }
+    public void setTipodni(Integer tipodni) { this.tipodni = tipodni; }
+
+    public Integer getIrpfbastot() { return irpfbastot; }
+    public void setIrpfbastot(Integer irpfbastot) { this.irpfbastot = irpfbastot; }
+
+    public String getCodact() { return codact; }
+    public void setCodact(String codact) { this.codact = codact; }
+
+    public String getCodean() { return codean; }
+    public void setCodean(String codean) { this.codean = codean; }
+
+    public String getRegmerc() { return regmerc; }
+    public void setRegmerc(String regmerc) { this.regmerc = regmerc; }
+
+    public String getActividad() { return actividad; }
+    public void setActividad(String actividad) { this.actividad = actividad; }
 }

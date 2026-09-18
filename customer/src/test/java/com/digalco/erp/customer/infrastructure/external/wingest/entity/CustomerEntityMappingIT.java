@@ -63,6 +63,46 @@ class CustomerEntityMappingIT {
         assertThat(getField(found, "cif")).isEqualTo("B12345678");
     }
 
+    @Test
+    @DisplayName("round-trips the 12 Identificación / Fiscal fields (Region 2)")
+    void roundTripsIdentificacionFiscal() throws Exception {
+        CustomerEntity e = new CustomerEntity();
+        setField(e, "codcli", 1234568); // different PK from Region 1 scenario
+        setField(e, "nom", "FISCAL S.L.");
+        setField(e, "nomcom", "FISCAL COMERCIAL");
+        setField(e, "cif", "B99999999");
+        setField(e, "tipivacli", "M");
+        setField(e, "tipivacl2", 1);
+        setField(e, "regiva", "R1");
+        setField(e, "idtax1", "ES01");
+        setField(e, "idtax2", "ES02");
+        setField(e, "idtax3", "ES03");
+        setField(e, "tipodni", 1);
+        setField(e, "irpfbastot", 1);
+        setField(e, "codact", "ACT123456789");
+        setField(e, "codean", "8400000000017");
+        setField(e, "regmerc", "REGISTRO MERCANTIL MADRID");
+        setField(e, "actividad", "COMERCIO AL POR MAYOR");
+
+        em.persistAndFlush(e);
+        em.clear();
+
+        CustomerEntity found = em.find(CustomerEntity.class, 1234568);
+        assertThat(found).isNotNull();
+        assertThat(getField(found, "tipivacli")).isEqualTo("M");
+        assertThat(getField(found, "tipivacl2")).isEqualTo(1);
+        assertThat(getField(found, "regiva")).isEqualTo("R1");
+        assertThat(getField(found, "idtax1")).isEqualTo("ES01");
+        assertThat(getField(found, "idtax2")).isEqualTo("ES02");
+        assertThat(getField(found, "idtax3")).isEqualTo("ES03");
+        assertThat(getField(found, "tipodni")).isEqualTo(1);
+        assertThat(getField(found, "irpfbastot")).isEqualTo(1);
+        assertThat(getField(found, "codact")).isEqualTo("ACT123456789");
+        assertThat(getField(found, "codean")).isEqualTo("8400000000017");
+        assertThat(getField(found, "regmerc")).isEqualTo("REGISTRO MERCANTIL MADRID");
+        assertThat(getField(found, "actividad")).isEqualTo("COMERCIO AL POR MAYOR");
+    }
+
     private static void setField(Object target, String name, Object value) throws Exception {
         java.lang.reflect.Field f = target.getClass().getDeclaredField(name);
         f.setAccessible(true);
