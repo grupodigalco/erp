@@ -103,6 +103,57 @@ class CustomerEntityMappingIT {
         assertThat(getField(found, "actividad")).isEqualTo("COMERCIO AL POR MAYOR");
     }
 
+    @Test
+    @DisplayName("round-trips the 10 Tipo / Clasificación fields (Region 3, includes booleans)")
+    void roundTripsTipoClasificacion() throws Exception {
+        CustomerEntity e = new CustomerEntity();
+        // Region 1 (PK + name) — required as NOT NULL identifiers
+        setField(e, "codcli", 1234569);
+        setField(e, "nom", "TIPO S.L.");
+        setField(e, "nomcom", "TIPO COMERCIAL");
+        setField(e, "cif", "B11111111");
+        // Region 2 — required as NOT NULL fields carried over for context
+        setField(e, "tipivacli", "G");
+        setField(e, "tipivacl2", 1);
+        setField(e, "regiva", "R2");
+        setField(e, "idtax1", "ES11");
+        setField(e, "idtax2", "ES12");
+        setField(e, "idtax3", "ES13");
+        setField(e, "tipodni", 1);
+        setField(e, "irpfbastot", 1);
+        setField(e, "codact", "ACT987654321");
+        setField(e, "codean", "8400000000024");
+        setField(e, "regmerc", "REGISTRO MERCANTIL BARCELONA");
+        setField(e, "actividad", "COMERCIO AL POR MENOR");
+        // Region 3 — the actual subject of this scenario
+        setField(e, "tipcli", "PAR");
+        setField(e, "tarcli", 6);
+        setField(e, "actcom", true);
+        setField(e, "grufac", false);
+        setField(e, "enviado", true);
+        setField(e, "especial", false);
+        setField(e, "bloquear", true);
+        setField(e, "cliint", false);
+        setField(e, "inpararan", true);
+        setField(e, "punver", false);
+
+        em.persistAndFlush(e);
+        em.clear();
+
+        CustomerEntity found = em.find(CustomerEntity.class, 1234569);
+        assertThat(found).isNotNull();
+        assertThat(getField(found, "tipcli")).isEqualTo("PAR");
+        assertThat(getField(found, "tarcli")).isEqualTo(6);
+        assertThat(getField(found, "actcom")).isEqualTo(true);
+        assertThat(getField(found, "grufac")).isEqualTo(false);
+        assertThat(getField(found, "enviado")).isEqualTo(true);
+        assertThat(getField(found, "especial")).isEqualTo(false);
+        assertThat(getField(found, "bloquear")).isEqualTo(true);
+        assertThat(getField(found, "cliint")).isEqualTo(false);
+        assertThat(getField(found, "inpararan")).isEqualTo(true);
+        assertThat(getField(found, "punver")).isEqualTo(false);
+    }
+
     private static void setField(Object target, String name, Object value) throws Exception {
         java.lang.reflect.Field f = target.getClass().getDeclaredField(name);
         f.setAccessible(true);

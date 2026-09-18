@@ -95,6 +95,40 @@ public class CustomerEntity {
     @Column(name = "ACTIVIDAD", nullable = false, length = 75)
     private String actividad;
 
+    // =========================================================================
+    // 3. Tipo / Clasificación (10 fields)
+    // =========================================================================
+    @Convert(converter = TrimmedStringConverter.class)
+    @Column(name = "TIPCLI", nullable = false, length = 5)
+    private String tipcli;
+
+    @Column(name = "TARCLI", nullable = false, precision = 2, scale = 0)
+    private Integer tarcli;
+
+    @Column(name = "ACTCOM", nullable = false)
+    private boolean actcom;
+
+    @Column(name = "GRUFAC", nullable = false)
+    private boolean grufac;
+
+    @Column(name = "ENVIADO", nullable = false)
+    private boolean enviado;
+
+    @Column(name = "ESPECIAL", nullable = false)
+    private boolean especial;
+
+    @Column(name = "BLOQUEAR", nullable = false)
+    private boolean bloquear;
+
+    @Column(name = "CLIINT", nullable = false)
+    private boolean cliint;
+
+    @Column(name = "INPARARAN", nullable = false)
+    private boolean inpararan;
+
+    @Column(name = "PUNVER", nullable = false)
+    private boolean punver;
+
     public Integer getCodcli() { return codcli; }
     public void setCodcli(Integer codcli) { this.codcli = codcli; }
 
@@ -142,4 +176,34 @@ public class CustomerEntity {
 
     public String getActividad() { return actividad; }
     public void setActividad(String actividad) { this.actividad = actividad; }
+
+    public String getTipcli() { return tipcli; }
+    public void setTipcli(String tipcli) { this.tipcli = tipcli; }
+
+    public Integer getTarcli() { return tarcli; }
+    public void setTarcli(Integer tarcli) { this.tarcli = tarcli; }
+
+    public boolean isActcom() { return actcom; }
+    public void setActcom(boolean actcom) { this.actcom = actcom; }
+
+    public boolean isGrufac() { return grufac; }
+    public void setGrufac(boolean grufac) { this.grufac = grufac; }
+
+    public boolean isEnviado() { return enviado; }
+    public void setEnviado(boolean enviado) { this.enviado = enviado; }
+
+    public boolean isEspecial() { return especial; }
+    public void setEspecial(boolean especial) { this.especial = especial; }
+
+    public boolean isBloquear() { return bloquear; }
+    public void setBloquear(boolean bloquear) { this.bloquear = bloquear; }
+
+    public boolean isCliint() { return cliint; }
+    public void setCliint(boolean cliint) { this.cliint = cliint; }
+
+    public boolean isInpararan() { return inpararan; }
+    public void setInpararan(boolean inpararan) { this.inpararan = inpararan; }
+
+    public boolean isPunver() { return punver; }
+    public void setPunver(boolean punver) { this.punver = punver; }
 }
