@@ -1,0 +1,46 @@
+package com.digalco.erp.customer.application.dto;
+
+import com.fasterxml.jackson.annotation.JsonFormat;
+import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
+
+import java.time.LocalDateTime;
+
+/**
+ * Datos de un cliente enviado por Datom para sincronizarlo en el ERP Externo.
+ * Estructura anidada en 4 DTOs temáticos (identificación, comercial,
+ * dirección de facturación, contacto) más metadatos sueltos (fecha de alta,
+ * notas).
+ */
+@Schema(description = "Datos de un cliente enviado por Datom para sincronizarlo en el ERP Externo.")
+public record CustomerDto(
+
+        @NotNull
+        @Valid
+        @Schema(description = "Identificación fiscal y nombres legales del cliente.")
+        CustomerIdentificationDto identification,
+
+        @NotNull
+        @Valid
+        @Schema(description = "Datos comerciales y de facturación del cliente.")
+        CustomerCommercialDto commercial,
+
+        @NotNull
+        @Valid
+        @Schema(description = "Dirección postal del cliente.")
+        CustomerAddressDto billingAddress,
+
+        @NotNull
+        @Valid
+        @Schema(description = "Datos de contacto del cliente.")
+        CustomerContactDto contact,
+
+        @Schema(description = "Fecha de alta del cliente en Datom", example = "15-01-2024 09:30:00", type = "string")
+        @JsonFormat(pattern = "dd-MM-yyyy HH:mm:ss")
+        LocalDateTime registrationDate,
+
+        @Schema(description = "Observaciones o notas libres del cliente (sin límite de longitud)")
+        String notes
+) {
+}

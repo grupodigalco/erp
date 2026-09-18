@@ -1,0 +1,51 @@
+package com.digalco.erp.customer.application.dto;
+
+import com.digalco.erp.customer.domain.valueobjects.IdentificationType;
+import com.digalco.erp.customer.domain.valueobjects.PersonType;
+import com.digalco.erp.customer.domain.valueobjects.ResidenceType;
+import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.Digits;
+import jakarta.validation.constraints.NotNull;
+
+import java.math.BigDecimal;
+
+/**
+ * Identificación fiscal del cliente: códigos, tipo de persona, residencia
+ * fiscal, régimen de IVA, retenciones y nombres legales.
+ */
+@Schema(description = "Identificación fiscal y nombres legales del cliente.")
+public record CustomerIdentificationDto(
+
+        @Schema(description = "Código interno del cliente en Datom", example = "1")
+        Integer code,
+
+        @Schema(description = "Código ISO del país fiscal en formato alfa-2 (mayúsculas)", example = "ES")
+        String countryCode,
+
+        @Schema(description = "Tipo de residencia fiscal del cliente (SPAIN, EU, NON_EU, CANARY_ISLANDS)", example = "SPAIN")
+        ResidenceType residenceType,
+
+        @Schema(description = "Número de identificación fiscal del cliente (NIF/CIF/VAT) sin prefijo de país", example = "12345678")
+        String vatNumber,
+
+        @Schema(description = "Tipo de documento de identificación fiscal del cliente (NIF_CIF_NIE, NIF_IVA, PASSPORT, OFFICIAL_DOCUMENT, RESIDENCE_CERTIFICATE, OTHER_DOCUMENT, NOT_CENSUSED)", example = "NIF_CIF_NIE")
+        IdentificationType identificationType,
+
+        @Schema(description = "Tipo de persona del cliente (PHYSICAL = física, LEGAL = jurídica)", example = "LEGAL")
+        PersonType personType,
+
+        @Schema(description = "Régimen de IVA del cliente en Datom (códigos de 2 caracteres: R1-R9, S1-SD, C1-C6, V1-V5). El mapeo al ERP Externo se resuelve en el use case; valores fuera del mapa lanzan error.")
+        String vatRegime,
+
+        @Schema(description = "Porcentaje de retención IRPF del cliente (0.00 a 100.00, 2 decimales)", example = "15.00")
+        @Digits(integer = 3, fraction = 2)
+        BigDecimal withholdings,
+
+        @Schema(description = "Razón social o nombre legal del cliente (obligatorio)", example = "Acme S.L.")
+        @NotNull
+        String legalName,
+
+        @Schema(description = "Nombre comercial del cliente. Si es nulo se replica el valor de legalName", example = "Acme")
+        String tradeName
+) {
+}
