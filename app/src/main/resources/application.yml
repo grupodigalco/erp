@@ -1,17 +1,10 @@
 spring:
-  application:
-    name: erp-bridge
-  threads:
-    virtual:
-      enabled: true
-  main:
-    keep-alive: true
+  profiles:
+    active: local-test
 
-server:
-  port: 8080
-
-management:
-  endpoints:
-    web:
-      exposure:
-        include: health
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+    try-it-out-enabled: true
+  api-docs:
+    path: /v3/api-docs

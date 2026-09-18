@@ -1,0 +1,17 @@
+spring:
+  application:
+    name: erp-bridge
+  threads:
+    virtual:
+      enabled: true
+  main:
+    keep-alive: true
+
+server:
+  port: 8080
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
