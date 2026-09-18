@@ -11,6 +11,8 @@ import org.springframework.boot.persistence.autoconfigure.EntityScan;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ActiveProfiles;
 
+import java.math.BigDecimal;
+
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
@@ -240,5 +242,42 @@ class CustomerEntityMappingIT {
         assertThat(found.getPwd()).isEqualTo("PWD");
         assertThat(found.getCodusu()).isEqualTo("USRX");
         assertThat(found.getCodter()).isEqualTo("TERR-001");      // trimmed + NEW field
+    }
+
+    @Test
+    @DisplayName("round-trips the 11 Comercial fields (Regions 9-10, first BigDecimal slice)")
+    void roundTripsComercialRepsComisiones() {
+        CustomerEntity e = CustomerEntityMother.aValidCustomer()
+                .withCodcli(1234573)
+                .withCodrep(101)
+                .withCodrep2(102)
+                .withCodrep3(103)
+                .withCodtra(201)               // transportista
+                .withCodruta(50)
+                .withRecorrido(1500)
+                .withTancom(new BigDecimal("12.50"))
+                .withTancom2(new BigDecimal("8.75"))
+                .withTancom3(new BigDecimal("0.00"))
+                .withTangasfin(new BigDecimal("5.25"))
+                .withTanirpf(new BigDecimal("15.00"))
+                .build();
+
+        em.persistAndFlush(e);
+        em.clear();
+
+        CustomerEntity found = em.find(CustomerEntity.class, 1234573);
+        assertThat(found).isNotNull();
+        assertThat(found.getCodrep()).isEqualTo(101);
+        assertThat(found.getCodrep2()).isEqualTo(102);
+        assertThat(found.getCodrep3()).isEqualTo(103);
+        assertThat(found.getCodtra()).isEqualTo(201);
+        assertThat(found.getCodruta()).isEqualTo(50);
+        assertThat(found.getRecorrido()).isEqualTo(1500);
+        assertThat(found.getTancom()).isEqualByComparingTo(new BigDecimal("12.50"));
+        assertThat(found.getTancom()).isInstanceOf(BigDecimal.class);
+        assertThat(found.getTancom2()).isEqualByComparingTo(new BigDecimal("8.75"));
+        assertThat(found.getTancom3()).isEqualByComparingTo(new BigDecimal("0.00"));
+        assertThat(found.getTangasfin()).isEqualByComparingTo(new BigDecimal("5.25"));
+        assertThat(found.getTanirpf()).isEqualByComparingTo(new BigDecimal("15.00"));
     }
 }

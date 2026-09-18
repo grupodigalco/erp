@@ -1,5 +1,6 @@
 package com.digalco.erp.customer.infrastructure.external.wingest.entity;
 
+import java.math.BigDecimal;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -105,6 +106,19 @@ public final class CustomerEntityMother {
     public CustomerEntityMother withCodusu(String codusu) { return with("codusu", codusu); }
     public CustomerEntityMother withCodter(String codter) { return with("codter", codter); }
 
+    public CustomerEntityMother withCodrep(Integer codrep) { return with("codrep", codrep); }
+    public CustomerEntityMother withCodrep2(Integer codrep2) { return with("codrep2", codrep2); }
+    public CustomerEntityMother withCodrep3(Integer codrep3) { return with("codrep3", codrep3); }
+    public CustomerEntityMother withCodtra(Integer codtra) { return with("codtra", codtra); }
+    public CustomerEntityMother withCodruta(Integer codruta) { return with("codruta", codruta); }
+    public CustomerEntityMother withRecorrido(Integer recorrido) { return with("recorrido", recorrido); }
+
+    public CustomerEntityMother withTancom(BigDecimal tancom) { return with("tancom", tancom); }
+    public CustomerEntityMother withTancom2(BigDecimal tancom2) { return with("tancom2", tancom2); }
+    public CustomerEntityMother withTancom3(BigDecimal tancom3) { return with("tancom3", tancom3); }
+    public CustomerEntityMother withTangasfin(BigDecimal tangasfin) { return with("tangasfin", tangasfin); }
+    public CustomerEntityMother withTanirpf(BigDecimal tanirpf) { return with("tanirpf", tanirpf); }
+
     public CustomerEntity build() {
         // Apply defaults first, then overrides
         Map<String, Object> merged = new HashMap<>(defaults);
@@ -202,6 +216,21 @@ public final class CustomerEntityMother {
         d.put("pwd", "PWD");
         d.put("codusu", "USR");
         d.put("codter", "TERRDEFAULT");
+
+        // Region 9 — Comercial / Representantes
+        d.put("codrep", 0);
+        d.put("codrep2", 0);
+        d.put("codrep3", 0);
+        d.put("codtra", 0);
+        d.put("codruta", 0);
+        d.put("recorrido", 0);
+
+        // Region 10 — Comercial / Comisiones (BigDecimal defaults)
+        d.put("tancom", new BigDecimal("0.00"));
+        d.put("tancom2", new BigDecimal("0.00"));
+        d.put("tancom3", new BigDecimal("0.00"));
+        d.put("tangasfin", new BigDecimal("0.00"));
+        d.put("tanirpf", new BigDecimal("0.00"));
 
         return d;
     }

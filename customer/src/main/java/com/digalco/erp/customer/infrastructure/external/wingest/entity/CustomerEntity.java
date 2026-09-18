@@ -7,6 +7,8 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
+import java.math.BigDecimal;
+
 /**
  * JPA mirror of the Wingest SQL Server {@code clientes} table (163 mapped columns,
  * 25 regions). Lives in {@code infrastructure/external/wingest/entity/} per ADR-004
@@ -249,6 +251,47 @@ public class CustomerEntity {
     @Column(name = "CODTER", nullable = false, length = 12)
     private String codter;
 
+    // =========================================================================
+    // 9. Comercial / Representantes (6 fields — all Integer; codtra is the
+    //    transportista code, NOT a doc-related field)
+    // =========================================================================
+    @Column(name = "CODREP", nullable = false, precision = 7, scale = 0)
+    private Integer codrep;
+
+    @Column(name = "CODREP2", nullable = false, precision = 7, scale = 0)
+    private Integer codrep2;
+
+    @Column(name = "CODREP3", nullable = false, precision = 7, scale = 0)
+    private Integer codrep3;
+
+    @Column(name = "CODTRA", nullable = false, precision = 7, scale = 0)
+    private Integer codtra;
+
+    @Column(name = "CODRUTA", nullable = false, precision = 4, scale = 0)
+    private Integer codruta;
+
+    @Column(name = "RECORRIDO", nullable = false, precision = 7, scale = 0)
+    private Integer recorrido;
+
+    // =========================================================================
+    // 10. Comercial / Comisiones (5 fields — ALL BigDecimal; first BigDecimal
+    //     slice in the entity. precision=5 scale=2 per Wingest DDL)
+    // =========================================================================
+    @Column(name = "TANCOM", nullable = false, precision = 5, scale = 2)
+    private BigDecimal tancom;
+
+    @Column(name = "TANCOM2", nullable = false, precision = 5, scale = 2)
+    private BigDecimal tancom2;
+
+    @Column(name = "TANCOM3", nullable = false, precision = 5, scale = 2)
+    private BigDecimal tancom3;
+
+    @Column(name = "TANGASFIN", nullable = false, precision = 5, scale = 2)
+    private BigDecimal tangasfin;
+
+    @Column(name = "TANIRPF", nullable = false, precision = 5, scale = 2)
+    private BigDecimal tanirpf;
+
     public Integer getCodcli() { return codcli; }
     public void setCodcli(Integer codcli) { this.codcli = codcli; }
 
@@ -413,4 +456,37 @@ public class CustomerEntity {
 
     public String getCodter() { return codter; }
     public void setCodter(String codter) { this.codter = codter; }
+
+    public Integer getCodrep() { return codrep; }
+    public void setCodrep(Integer codrep) { this.codrep = codrep; }
+
+    public Integer getCodrep2() { return codrep2; }
+    public void setCodrep2(Integer codrep2) { this.codrep2 = codrep2; }
+
+    public Integer getCodrep3() { return codrep3; }
+    public void setCodrep3(Integer codrep3) { this.codrep3 = codrep3; }
+
+    public Integer getCodtra() { return codtra; }
+    public void setCodtra(Integer codtra) { this.codtra = codtra; }
+
+    public Integer getCodruta() { return codruta; }
+    public void setCodruta(Integer codruta) { this.codruta = codruta; }
+
+    public Integer getRecorrido() { return recorrido; }
+    public void setRecorrido(Integer recorrido) { this.recorrido = recorrido; }
+
+    public BigDecimal getTancom() { return tancom; }
+    public void setTancom(BigDecimal tancom) { this.tancom = tancom; }
+
+    public BigDecimal getTancom2() { return tancom2; }
+    public void setTancom2(BigDecimal tancom2) { this.tancom2 = tancom2; }
+
+    public BigDecimal getTancom3() { return tancom3; }
+    public void setTancom3(BigDecimal tancom3) { this.tancom3 = tancom3; }
+
+    public BigDecimal getTangasfin() { return tangasfin; }
+    public void setTangasfin(BigDecimal tangasfin) { this.tangasfin = tangasfin; }
+
+    public BigDecimal getTanirpf() { return tanirpf; }
+    public void setTanirpf(BigDecimal tanirpf) { this.tanirpf = tanirpf; }
 }
