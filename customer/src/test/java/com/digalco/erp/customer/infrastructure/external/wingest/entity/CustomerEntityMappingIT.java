@@ -139,4 +139,44 @@ class CustomerEntityMappingIT {
         assertThat(found.isInpararan()).isTrue();
         assertThat(found.isPunver()).isFalse();
     }
+
+    @Test
+    @DisplayName("round-trips the 13 Dirección / Principal + Envío fields (Regions 4-5)")
+    void roundTripsDireccionPrincipalEnvio() {
+        CustomerEntity e = CustomerEntityMother.aValidCustomer()
+                .withCodcli(1234570)
+                .withCal1("CALLE REAL 1")
+                .withCal2("PISO 2, OFICINA B")
+                .withCodpos("28013")
+                .withPob("MADRID")
+                .withCodpais(34)
+                .withEstado("MADRID")
+                .withPais("ESPAÑA")
+                .withCalenv("ALMACÉN NORTE")
+                .withCalenv2("NAVE 5")
+                .withCodposenv("08001")
+                .withPobenv("BARCELONA")
+                .withLatitudenv("41.3851N")
+                .withLongitudenv("2.1734E")
+                .build();
+
+        em.persistAndFlush(e);
+        em.clear();
+
+        CustomerEntity found = em.find(CustomerEntity.class, 1234570);
+        assertThat(found).isNotNull();
+        assertThat(found.getCal1()).isEqualTo("CALLE REAL 1");
+        assertThat(found.getCal2()).isEqualTo("PISO 2, OFICINA B");
+        assertThat(found.getCodpos()).isEqualTo("28013");
+        assertThat(found.getPob()).isEqualTo("MADRID");
+        assertThat(found.getCodpais()).isEqualTo(34);
+        assertThat(found.getEstado()).isEqualTo("MADRID");
+        assertThat(found.getPais()).isEqualTo("ESPAÑA");
+        assertThat(found.getCalenv()).isEqualTo("ALMACÉN NORTE");
+        assertThat(found.getCalenv2()).isEqualTo("NAVE 5");
+        assertThat(found.getCodposenv()).isEqualTo("08001");
+        assertThat(found.getPobenv()).isEqualTo("BARCELONA");
+        assertThat(found.getLatitudenv()).isEqualTo("41.3851N");
+        assertThat(found.getLongitudenv()).isEqualTo("2.1734E");
+    }
 }

@@ -129,6 +129,56 @@ public class CustomerEntity {
     @Column(name = "PUNVER", nullable = false)
     private boolean punver;
 
+    // =========================================================================
+    // 4. Dirección / Principal (7 fields)
+    // =========================================================================
+    @Column(name = "CAL1", nullable = false, length = 100)
+    private String cal1;
+
+    @Column(name = "CAL2", nullable = false, length = 100)
+    private String cal2;
+
+    @Convert(converter = TrimmedStringConverter.class)
+    @Column(name = "CODPOS", nullable = false, length = 10)
+    private String codpos;
+
+    @Column(name = "POB", nullable = false, length = 50)
+    private String pob;
+
+    @Column(name = "CODPAIS", nullable = false)
+    private Integer codpais;
+
+    @Column(name = "ESTADO", nullable = false, length = 25)
+    private String estado;
+
+    @Column(name = "PAIS", nullable = false, length = 25)
+    private String pais;
+
+    // =========================================================================
+    // 5. Dirección / Envío (6 fields)
+    // =========================================================================
+    @Convert(converter = TrimmedStringConverter.class)
+    @Column(name = "CALENV", nullable = false, length = 100)
+    private String calenv;
+
+    @Column(name = "CALENV2", nullable = false, length = 100)
+    private String calenv2;
+
+    @Convert(converter = TrimmedStringConverter.class)
+    @Column(name = "CODPOSENV", nullable = false, length = 10)
+    private String codposenv;
+
+    @Column(name = "POBENV", nullable = false, length = 25)
+    private String pobenv;
+
+    @Convert(converter = TrimmedStringConverter.class)
+    @Column(name = "LATITUDENV", nullable = false, length = 15)
+    private String latitudenv;
+
+    @Convert(converter = TrimmedStringConverter.class)
+    @Column(name = "LONGITUDENV", nullable = false, length = 15)
+    private String longitudenv;
+
     public Integer getCodcli() { return codcli; }
     public void setCodcli(Integer codcli) { this.codcli = codcli; }
 
@@ -206,4 +256,43 @@ public class CustomerEntity {
 
     public boolean isPunver() { return punver; }
     public void setPunver(boolean punver) { this.punver = punver; }
+
+    public String getCal1() { return cal1; }
+    public void setCal1(String cal1) { this.cal1 = cal1; }
+
+    public String getCal2() { return cal2; }
+    public void setCal2(String cal2) { this.cal2 = cal2; }
+
+    public String getCodpos() { return codpos; }
+    public void setCodpos(String codpos) { this.codpos = codpos; }
+
+    public String getPob() { return pob; }
+    public void setPob(String pob) { this.pob = pob; }
+
+    public Integer getCodpais() { return codpais; }
+    public void setCodpais(Integer codpais) { this.codpais = codpais; }
+
+    public String getEstado() { return estado; }
+    public void setEstado(String estado) { this.estado = estado; }
+
+    public String getPais() { return pais; }
+    public void setPais(String pais) { this.pais = pais; }
+
+    public String getCalenv() { return calenv; }
+    public void setCalenv(String calenv) { this.calenv = calenv; }
+
+    public String getCalenv2() { return calenv2; }
+    public void setCalenv2(String calenv2) { this.calenv2 = calenv2; }
+
+    public String getCodposenv() { return codposenv; }
+    public void setCodposenv(String codposenv) { this.codposenv = codposenv; }
+
+    public String getPobenv() { return pobenv; }
+    public void setPobenv(String pobenv) { this.pobenv = pobenv; }
+
+    public String getLatitudenv() { return latitudenv; }
+    public void setLatitudenv(String latitudenv) { this.latitudenv = latitudenv; }
+
+    public String getLongitudenv() { return longitudenv; }
+    public void setLongitudenv(String longitudenv) { this.longitudenv = longitudenv; }
 }

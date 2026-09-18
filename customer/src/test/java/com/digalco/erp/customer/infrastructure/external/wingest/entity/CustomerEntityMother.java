@@ -71,6 +71,21 @@ public final class CustomerEntityMother {
     public CustomerEntityMother withInpararan(boolean inpararan) { return with("inpararan", inpararan); }
     public CustomerEntityMother withPunver(boolean punver) { return with("punver", punver); }
 
+    public CustomerEntityMother withCal1(String cal1) { return with("cal1", cal1); }
+    public CustomerEntityMother withCal2(String cal2) { return with("cal2", cal2); }
+    public CustomerEntityMother withCodpos(String codpos) { return with("codpos", codpos); }
+    public CustomerEntityMother withPob(String pob) { return with("pob", pob); }
+    public CustomerEntityMother withCodpais(Integer codpais) { return with("codpais", codpais); }
+    public CustomerEntityMother withEstado(String estado) { return with("estado", estado); }
+    public CustomerEntityMother withPais(String pais) { return with("pais", pais); }
+
+    public CustomerEntityMother withCalenv(String calenv) { return with("calenv", calenv); }
+    public CustomerEntityMother withCalenv2(String calenv2) { return with("calenv2", calenv2); }
+    public CustomerEntityMother withCodposenv(String codposenv) { return with("codposenv", codposenv); }
+    public CustomerEntityMother withPobenv(String pobenv) { return with("pobenv", pobenv); }
+    public CustomerEntityMother withLatitudenv(String latitudenv) { return with("latitudenv", latitudenv); }
+    public CustomerEntityMother withLongitudenv(String longitudenv) { return with("longitudenv", longitudenv); }
+
     public CustomerEntity build() {
         // Apply defaults first, then overrides
         Map<String, Object> merged = new HashMap<>(defaults);
@@ -129,6 +144,23 @@ public final class CustomerEntityMother {
         d.put("cliint", false);
         d.put("inpararan", false);
         d.put("punver", false);
+
+        // Region 4 — Dirección / Principal
+        d.put("cal1", "CALLE DEFAULT 1, 1");
+        d.put("cal2", "CALLE DEFAULT 2, 2");
+        d.put("codpos", "28001");
+        d.put("pob", "MADRID");
+        d.put("codpais", 1);
+        d.put("estado", "MADRID");
+        d.put("pais", "ESPAÑA");
+
+        // Region 5 — Dirección / Envío
+        d.put("calenv", "ENVIO DEFAULT 1");
+        d.put("calenv2", "ENVIO DEFAULT 2");
+        d.put("codposenv", "28002");
+        d.put("pobenv", "BARCELONA");
+        d.put("latitudenv", "40.4168N");
+        d.put("longitudenv", "3.7038W");
 
         return d;
     }
