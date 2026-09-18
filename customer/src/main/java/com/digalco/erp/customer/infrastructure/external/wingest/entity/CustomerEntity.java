@@ -455,6 +455,21 @@ public class CustomerEntity {
     @Column(name = "DUDOSO", nullable = false)
     private boolean dudoso;
 
+    // =========================================================================
+    // 16. Almacén / Origen (3 fields — codalm is the warehouse code, origen is
+    //     the origin; bornoserv is a flag for burofax-no-service)
+    // =========================================================================
+    @Convert(converter = TrimmedStringConverter.class)
+    @Column(name = "CODALM", nullable = false, length = 5)
+    private String codalm;
+
+    @Convert(converter = TrimmedStringConverter.class)
+    @Column(name = "ORIGEN", nullable = false, length = 4)
+    private String origen;
+
+    @Column(name = "BORNOSERV", nullable = false)
+    private boolean bornoserv;
+
     public Integer getCodcli() { return codcli; }
     public void setCodcli(Integer codcli) { this.codcli = codcli; }
 
@@ -769,4 +784,13 @@ public class CustomerEntity {
 
     public boolean isDudoso() { return dudoso; }
     public void setDudoso(boolean dudoso) { this.dudoso = dudoso; }
+
+    public String getCodalm() { return codalm; }
+    public void setCodalm(String codalm) { this.codalm = codalm; }
+
+    public String getOrigen() { return origen; }
+    public void setOrigen(String origen) { this.origen = origen; }
+
+    public boolean isBornoserv() { return bornoserv; }
+    public void setBornoserv(boolean bornoserv) { this.bornoserv = bornoserv; }
 }

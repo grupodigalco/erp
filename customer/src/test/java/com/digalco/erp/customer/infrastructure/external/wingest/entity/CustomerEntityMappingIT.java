@@ -437,4 +437,24 @@ class CustomerEntityMappingIT {
         assertThat(found.getDiascob()).isEqualTo(45);
         assertThat(found.isDudoso()).isFalse();
     }
+
+    @Test
+    @DisplayName("round-trips the 3 Almacén/Origen fields (Region 16)")
+    void roundTripsAlmacenOrigen() {
+        CustomerEntity e = CustomerEntityMother.aValidCustomer()
+                .withCodcli(1234579)
+                .withCodalm("ALM02")           // 5 chars
+                .withOrigen("WEB")             // 4 chars
+                .withBornoserv(true)
+                .build();
+
+        em.persistAndFlush(e);
+        em.clear();
+
+        CustomerEntity found = em.find(CustomerEntity.class, 1234579);
+        assertThat(found).isNotNull();
+        assertThat(found.getCodalm()).isEqualTo("ALM02");
+        assertThat(found.getOrigen()).isEqualTo("WEB");
+        assertThat(found.isBornoserv()).isTrue();
+    }
 }

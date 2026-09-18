@@ -164,6 +164,10 @@ public final class CustomerEntityMother {
     public CustomerEntityMother withDiascob(Integer diascob) { return with("diascob", diascob); }
     public CustomerEntityMother withDudoso(boolean dudoso) { return with("dudoso", dudoso); }
 
+    public CustomerEntityMother withCodalm(String codalm) { return with("codalm", codalm); }
+    public CustomerEntityMother withOrigen(String origen) { return with("origen", origen); }
+    public CustomerEntityMother withBornoserv(boolean bornoserv) { return with("bornoserv", bornoserv); }
+
     public CustomerEntity build() {
         // Apply defaults first, then overrides
         Map<String, Object> merged = new HashMap<>(defaults);
@@ -325,6 +329,11 @@ public final class CustomerEntityMother {
         d.put("numpolcre", "POL-00000000001");        // 15 chars exactly
         d.put("diascob", 0);
         d.put("dudoso", false);
+
+        // Region 16 — Almacén / Origen
+        d.put("codalm", "ALM01");           // 5 chars exactly
+        d.put("origen", "ORIG");            // 4 chars exactly
+        d.put("bornoserv", false);
 
         return d;
     }
