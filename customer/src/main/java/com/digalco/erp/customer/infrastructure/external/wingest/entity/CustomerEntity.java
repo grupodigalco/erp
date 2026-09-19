@@ -605,6 +605,52 @@ public class CustomerEntity {
     @Column(name = "EMAILFAC", nullable = false, length = 100)
     private String emailfac;
 
+    // =========================================================================
+    // 24. Flags e-factura (14 boolean fields — all e-invoicing flags;
+    //     the bridge passes them through transparently)
+    // =========================================================================
+    @Column(name = "IVAINCV", nullable = false)
+    private boolean ivaincv;
+
+    @Column(name = "FACMAIL", nullable = false)
+    private boolean facmail;
+
+    @Column(name = "FORFAC", nullable = false)
+    private boolean forfac;
+
+    @Column(name = "FACFIRDIG", nullable = false)
+    private boolean facfirdig;
+
+    @Column(name = "FACTURAE", nullable = false)
+    private boolean facturae;
+
+    @Column(name = "FORINT", nullable = false)
+    private boolean forint;
+
+    @Column(name = "FACCLIFAC", nullable = false)
+    private boolean facclifac;
+
+    @Column(name = "ALBMAIL", nullable = false)
+    private boolean albmail;
+
+    @Column(name = "ALBNOVAL", nullable = false)
+    private boolean albnoval;
+
+    @Column(name = "ENTPAR", nullable = false)
+    private boolean entpar;
+
+    @Column(name = "SCRAP", nullable = false)
+    private boolean scrap;
+
+    @Column(name = "PACKING", nullable = false)
+    private boolean packing;
+
+    @Column(name = "OBSOLETO", nullable = false)
+    private boolean obsoleto;
+
+    @Column(name = "ESVIES", nullable = false)
+    private boolean esvies;
+
     public Integer getCodcli() { return codcli; }
     public void setCodcli(Integer codcli) { this.codcli = codcli; }
 
@@ -1015,4 +1061,46 @@ public class CustomerEntity {
 
     public String getEmailfac() { return emailfac; }
     public void setEmailfac(String emailfac) { this.emailfac = emailfac; }
+
+    public boolean isIvaincv() { return ivaincv; }
+    public void setIvaincv(boolean ivaincv) { this.ivaincv = ivaincv; }
+
+    public boolean isFacmail() { return facmail; }
+    public void setFacmail(boolean facmail) { this.facmail = facmail; }
+
+    public boolean isForfac() { return forfac; }
+    public void setForfac(boolean forfac) { this.forfac = forfac; }
+
+    public boolean isFacfirdig() { return facfirdig; }
+    public void setFacfirdig(boolean facfirdig) { this.facfirdig = facfirdig; }
+
+    public boolean isFacturae() { return facturae; }
+    public void setFacturae(boolean facturae) { this.facturae = facturae; }
+
+    public boolean isForint() { return forint; }
+    public void setForint(boolean forint) { this.forint = forint; }
+
+    public boolean isFacclifac() { return facclifac; }
+    public void setFacclifac(boolean facclifac) { this.facclifac = facclifac; }
+
+    public boolean isAlbmail() { return albmail; }
+    public void setAlbmail(boolean albmail) { this.albmail = albmail; }
+
+    public boolean isAlbnoval() { return albnoval; }
+    public void setAlbnoval(boolean albnoval) { this.albnoval = albnoval; }
+
+    public boolean isEntpar() { return entpar; }
+    public void setEntpar(boolean entpar) { this.entpar = entpar; }
+
+    public boolean isScrap() { return scrap; }
+    public void setScrap(boolean scrap) { this.scrap = scrap; }
+
+    public boolean isPacking() { return packing; }
+    public void setPacking(boolean packing) { this.packing = packing; }
+
+    public boolean isObsoleto() { return obsoleto; }
+    public void setObsoleto(boolean obsoleto) { this.obsoleto = obsoleto; }
+
+    public boolean isEsvies() { return esvies; }
+    public void setEsvies(boolean esvies) { this.esvies = esvies; }
 }

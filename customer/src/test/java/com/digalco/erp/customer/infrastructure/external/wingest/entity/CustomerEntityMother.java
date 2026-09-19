@@ -203,6 +203,21 @@ public final class CustomerEntityMother {
     public CustomerEntityMother withEtifrx(String etifrx) { return with("etifrx", etifrx); }
     public CustomerEntityMother withEmailfac(String emailfac) { return with("emailfac", emailfac); }
 
+    public CustomerEntityMother withIvaincv(boolean ivaincv) { return with("ivaincv", ivaincv); }
+    public CustomerEntityMother withFacmail(boolean facmail) { return with("facmail", facmail); }
+    public CustomerEntityMother withForfac(boolean forfac) { return with("forfac", forfac); }
+    public CustomerEntityMother withFacfirdig(boolean facfirdig) { return with("facfirdig", facfirdig); }
+    public CustomerEntityMother withFacturae(boolean facturae) { return with("facturae", facturae); }
+    public CustomerEntityMother withForint(boolean forint) { return with("forint", forint); }
+    public CustomerEntityMother withFacclifac(boolean facclifac) { return with("facclifac", facclifac); }
+    public CustomerEntityMother withAlbmail(boolean albmail) { return with("albmail", albmail); }
+    public CustomerEntityMother withAlbnoval(boolean albnoval) { return with("albnoval", albnoval); }
+    public CustomerEntityMother withEntpar(boolean entpar) { return with("entpar", entpar); }
+    public CustomerEntityMother withScrap(boolean scrap) { return with("scrap", scrap); }
+    public CustomerEntityMother withPacking(boolean packing) { return with("packing", packing); }
+    public CustomerEntityMother withObsoleto(boolean obsoleto) { return with("obsoleto", obsoleto); }
+    public CustomerEntityMother withEsvies(boolean esvies) { return with("esvies", esvies); }
+
     public CustomerEntity build() {
         // Apply defaults first, then overrides
         Map<String, Object> merged = new HashMap<>(defaults);
@@ -414,6 +429,22 @@ public final class CustomerEntityMother {
         d.put("horarioent", "HORARIO DEFAULT");
         d.put("etifrx", "ETIQUETA FRX DEFAULT");
         d.put("emailfac", "default.factura@example.com");
+
+        // Region 24 — Flags e-factura (all default false)
+        d.put("ivaincv", false);
+        d.put("facmail", false);
+        d.put("forfac", false);
+        d.put("facfirdig", false);
+        d.put("facturae", false);
+        d.put("forint", false);
+        d.put("facclifac", false);
+        d.put("albmail", false);
+        d.put("albnoval", false);
+        d.put("entpar", false);
+        d.put("scrap", false);
+        d.put("packing", false);
+        d.put("obsoleto", false);
+        d.put("esvies", false);
 
         return d;
     }

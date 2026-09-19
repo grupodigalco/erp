@@ -640,4 +640,73 @@ class CustomerEntityMappingIT {
         assertThat(found.getEtifrx()).isEqualTo("ETIQUETA FRX TEST");
         assertThat(found.getEmailfac()).isEqualTo("facturas@example.com");
     }
+
+    @Test
+    @DisplayName("round-trips the 14 Flags e-factura fields (Region 24, all boolean)")
+    void roundTripsFlagsEFactura() {
+        // Two rows with opposite boolean patterns to prove all 14 booleans
+        // are independently settable and round-trippable.
+        CustomerEntity row1 = CustomerEntityMother.aValidCustomer()
+                .withCodcli(1234586)
+                .withIvaincv(true)
+                .withFacmail(true)
+                .withForfac(true)
+                .withFacfirdig(true)
+                .withFacturae(true)
+                .withForint(true)
+                .withFacclifac(true)
+                .withAlbmail(true)
+                .withAlbnoval(true)
+                .withEntpar(true)
+                .withScrap(true)
+                .withPacking(true)
+                .withObsoleto(true)
+                .withEsvies(true)
+                .build();
+
+        em.persistAndFlush(row1);
+        em.clear();
+
+        CustomerEntity found1 = em.find(CustomerEntity.class, 1234586);
+        assertThat(found1).isNotNull();
+        assertThat(found1.isIvaincv()).isTrue();
+        assertThat(found1.isFacmail()).isTrue();
+        assertThat(found1.isForfac()).isTrue();
+        assertThat(found1.isFacfirdig()).isTrue();
+        assertThat(found1.isFacturae()).isTrue();
+        assertThat(found1.isForint()).isTrue();
+        assertThat(found1.isFacclifac()).isTrue();
+        assertThat(found1.isAlbmail()).isTrue();
+        assertThat(found1.isAlbnoval()).isTrue();
+        assertThat(found1.isEntpar()).isTrue();
+        assertThat(found1.isScrap()).isTrue();
+        assertThat(found1.isPacking()).isTrue();
+        assertThat(found1.isObsoleto()).isTrue();
+        assertThat(found1.isEsvies()).isTrue();
+
+        // A second row with the OPPOSITE pattern to prove all 14 are independently settable
+        CustomerEntity row2 = CustomerEntityMother.aValidCustomer()
+                .withCodcli(1234587)
+                // Defaults for all 14 are false (per Mother's defaultFieldValues)
+                .build();
+
+        em.persistAndFlush(row2);
+        em.clear();
+
+        CustomerEntity found2 = em.find(CustomerEntity.class, 1234587);
+        assertThat(found2.isIvaincv()).isFalse();
+        assertThat(found2.isFacmail()).isFalse();
+        assertThat(found2.isForfac()).isFalse();
+        assertThat(found2.isFacfirdig()).isFalse();
+        assertThat(found2.isFacturae()).isFalse();
+        assertThat(found2.isForint()).isFalse();
+        assertThat(found2.isFacclifac()).isFalse();
+        assertThat(found2.isAlbmail()).isFalse();
+        assertThat(found2.isAlbnoval()).isFalse();
+        assertThat(found2.isEntpar()).isFalse();
+        assertThat(found2.isScrap()).isFalse();
+        assertThat(found2.isPacking()).isFalse();
+        assertThat(found2.isObsoleto()).isFalse();
+        assertThat(found2.isEsvies()).isFalse();
+    }
 }
