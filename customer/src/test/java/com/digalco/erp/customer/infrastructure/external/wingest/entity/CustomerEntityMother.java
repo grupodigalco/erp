@@ -168,6 +168,11 @@ public final class CustomerEntityMother {
     public CustomerEntityMother withOrigen(String origen) { return with("origen", origen); }
     public CustomerEntityMother withBornoserv(boolean bornoserv) { return with("bornoserv", bornoserv); }
 
+    public CustomerEntityMother withCodidi(String codidi) { return with("codidi", codidi); }
+    public CustomerEntityMother withWebderech(Integer webderech) { return with("webderech", webderech); }
+    public CustomerEntityMother withWebnivel(Integer webnivel) { return with("webnivel", webnivel); }
+    public CustomerEntityMother withPagweb(String pagweb) { return with("pagweb", pagweb); }
+
     public CustomerEntity build() {
         // Apply defaults first, then overrides
         Map<String, Object> merged = new HashMap<>(defaults);
@@ -334,6 +339,12 @@ public final class CustomerEntityMother {
         d.put("codalm", "ALM01");           // 5 chars exactly
         d.put("origen", "ORIG");            // 4 chars exactly
         d.put("bornoserv", false);
+
+        // Region 17 — Web / Portal
+        d.put("codidi", "ESP");              // 3 chars exactly (Spanish default)
+        d.put("webderech", 0);
+        d.put("webnivel", 0);
+        d.put("pagweb", "https://www.example.com");
 
         return d;
     }

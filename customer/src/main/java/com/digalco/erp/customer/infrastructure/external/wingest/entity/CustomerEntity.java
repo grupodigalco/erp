@@ -470,6 +470,23 @@ public class CustomerEntity {
     @Column(name = "BORNOSERV", nullable = false)
     private boolean bornoserv;
 
+    // =========================================================================
+    // 17. Web / Portal (4 fields — codidi is the language code, pagweb the
+    //     web page; webderech/webnivel are access levels)
+    // =========================================================================
+    @Convert(converter = TrimmedStringConverter.class)
+    @Column(name = "CODIDI", nullable = false, length = 3)
+    private String codidi;
+
+    @Column(name = "WEBDERECH", nullable = false, precision = 2, scale = 0)
+    private Integer webderech;
+
+    @Column(name = "WEBNIVEL", nullable = false, precision = 2, scale = 0)
+    private Integer webnivel;
+
+    @Column(name = "PAGWEB", nullable = false, length = 100)
+    private String pagweb;
+
     public Integer getCodcli() { return codcli; }
     public void setCodcli(Integer codcli) { this.codcli = codcli; }
 
@@ -793,4 +810,16 @@ public class CustomerEntity {
 
     public boolean isBornoserv() { return bornoserv; }
     public void setBornoserv(boolean bornoserv) { this.bornoserv = bornoserv; }
+
+    public String getCodidi() { return codidi; }
+    public void setCodidi(String codidi) { this.codidi = codidi; }
+
+    public Integer getWebderech() { return webderech; }
+    public void setWebderech(Integer webderech) { this.webderech = webderech; }
+
+    public Integer getWebnivel() { return webnivel; }
+    public void setWebnivel(Integer webnivel) { this.webnivel = webnivel; }
+
+    public String getPagweb() { return pagweb; }
+    public void setPagweb(String pagweb) { this.pagweb = pagweb; }
 }

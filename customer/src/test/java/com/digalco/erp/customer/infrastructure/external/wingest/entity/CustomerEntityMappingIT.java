@@ -457,4 +457,26 @@ class CustomerEntityMappingIT {
         assertThat(found.getOrigen()).isEqualTo("WEB");
         assertThat(found.isBornoserv()).isTrue();
     }
+
+    @Test
+    @DisplayName("round-trips the 4 Web/Portal fields (Region 17)")
+    void roundTripsWebPortal() {
+        CustomerEntity e = CustomerEntityMother.aValidCustomer()
+                .withCodcli(1234580)
+                .withCodidi("ENG")             // 3 chars (English)
+                .withWebderech(5)
+                .withWebnivel(3)
+                .withPagweb("https://www.acme.com")
+                .build();
+
+        em.persistAndFlush(e);
+        em.clear();
+
+        CustomerEntity found = em.find(CustomerEntity.class, 1234580);
+        assertThat(found).isNotNull();
+        assertThat(found.getCodidi()).isEqualTo("ENG");
+        assertThat(found.getWebderech()).isEqualTo(5);
+        assertThat(found.getWebnivel()).isEqualTo(3);
+        assertThat(found.getPagweb()).isEqualTo("https://www.acme.com");
+    }
 }
