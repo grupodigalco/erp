@@ -709,4 +709,42 @@ class CustomerEntityMappingIT {
         assertThat(found2.isObsoleto()).isFalse();
         assertThat(found2.isEsvies()).isFalse();
     }
+
+    @Test
+    @DisplayName("round-trips the 12 Otros fields (Region 25, incl. snake_case + new fields)")
+    void roundTripsOtros() {
+        CustomerEntity e = CustomerEntityMother.aValidCustomer()
+                .withCodcli(1234588)
+                .withCondentr("OPER")                         // 4 chars (within char(4))
+                .withMargenstock(15)
+                .withCodope(999)
+                .withCodserSeur(1001)                          // snake_case column
+                .withCodproSeur(2002)                          // snake_case column
+                .withConrie(true)
+                .withInchscode(true)
+                .withEditable(true)
+                .withIpnr(false)
+                .withDesope("OPERACION ESPECIAL")
+                .withCodclifac(7777777)                        // NEW in spec revision
+                .withSiiclasope(1)                              // NEW in spec revision
+                .build();
+
+        em.persistAndFlush(e);
+        em.clear();
+
+        CustomerEntity found = em.find(CustomerEntity.class, 1234588);
+        assertThat(found).isNotNull();
+        assertThat(found.getCondentr()).isEqualTo("OPER");
+        assertThat(found.getMargenstock()).isEqualTo(15);
+        assertThat(found.getCodope()).isEqualTo(999);
+        assertThat(found.getCodserSeur()).isEqualTo(1001);
+        assertThat(found.getCodproSeur()).isEqualTo(2002);
+        assertThat(found.isConrie()).isTrue();
+        assertThat(found.isInchscode()).isTrue();
+        assertThat(found.isEditable()).isTrue();
+        assertThat(found.isIpnr()).isFalse();
+        assertThat(found.getDesope()).isEqualTo("OPERACION ESPECIAL");
+        assertThat(found.getCodclifac()).isEqualTo(7777777);
+        assertThat(found.getSiiclasope()).isEqualTo(1);
+    }
 }

@@ -651,6 +651,49 @@ public class CustomerEntity {
     @Column(name = "ESVIES", nullable = false)
     private boolean esvies;
 
+    // =========================================================================
+    // 25. Otros (12 fields — final region; mixed types; snake_case columns
+    //     CODSER_SEUR/CODPRO_SEUR mapped to camelCase codserSeur/codproSeur;
+    //     condentr was renamed from typo codentr in spec #502 revision;
+    //     codclifac and siiclasope were ADDED in spec #502 revision)
+    // =========================================================================
+    @Convert(converter = TrimmedStringConverter.class)
+    @Column(name = "CONDENTR", nullable = false, length = 4)
+    private String condentr;
+
+    @Column(name = "MARGENSTOCK", nullable = false, precision = 3, scale = 0)
+    private Integer margenstock;
+
+    @Column(name = "CODOPE", nullable = false, precision = 7, scale = 0)
+    private Integer codope;
+
+    @Column(name = "CODSER_SEUR", nullable = false, precision = 4, scale = 0)
+    private Integer codserSeur;
+
+    @Column(name = "CODPRO_SEUR", nullable = false, precision = 4, scale = 0)
+    private Integer codproSeur;
+
+    @Column(name = "CONRIE", nullable = false)
+    private boolean conrie;
+
+    @Column(name = "INCHSCODE", nullable = false)
+    private boolean inchscode;
+
+    @Column(name = "EDITABLE", nullable = false)
+    private boolean editable;
+
+    @Column(name = "IPNR", nullable = false)
+    private boolean ipnr;
+
+    @Column(name = "DESOPE", nullable = false, length = 200)
+    private String desope;
+
+    @Column(name = "CODCLIFAC", nullable = false, precision = 7, scale = 0)
+    private Integer codclifac;
+
+    @Column(name = "SIICLASOPE", nullable = false, precision = 1, scale = 0)
+    private Integer siiclasope;
+
     public Integer getCodcli() { return codcli; }
     public void setCodcli(Integer codcli) { this.codcli = codcli; }
 
@@ -1103,4 +1146,40 @@ public class CustomerEntity {
 
     public boolean isEsvies() { return esvies; }
     public void setEsvies(boolean esvies) { this.esvies = esvies; }
+
+    public String getCondentr() { return condentr; }
+    public void setCondentr(String condentr) { this.condentr = condentr; }
+
+    public Integer getMargenstock() { return margenstock; }
+    public void setMargenstock(Integer margenstock) { this.margenstock = margenstock; }
+
+    public Integer getCodope() { return codope; }
+    public void setCodope(Integer codope) { this.codope = codope; }
+
+    public Integer getCodserSeur() { return codserSeur; }
+    public void setCodserSeur(Integer codserSeur) { this.codserSeur = codserSeur; }
+
+    public Integer getCodproSeur() { return codproSeur; }
+    public void setCodproSeur(Integer codproSeur) { this.codproSeur = codproSeur; }
+
+    public boolean isConrie() { return conrie; }
+    public void setConrie(boolean conrie) { this.conrie = conrie; }
+
+    public boolean isInchscode() { return inchscode; }
+    public void setInchscode(boolean inchscode) { this.inchscode = inchscode; }
+
+    public boolean isEditable() { return editable; }
+    public void setEditable(boolean editable) { this.editable = editable; }
+
+    public boolean isIpnr() { return ipnr; }
+    public void setIpnr(boolean ipnr) { this.ipnr = ipnr; }
+
+    public String getDesope() { return desope; }
+    public void setDesope(String desope) { this.desope = desope; }
+
+    public Integer getCodclifac() { return codclifac; }
+    public void setCodclifac(Integer codclifac) { this.codclifac = codclifac; }
+
+    public Integer getSiiclasope() { return siiclasope; }
+    public void setSiiclasope(Integer siiclasope) { this.siiclasope = siiclasope; }
 }

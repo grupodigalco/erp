@@ -218,6 +218,20 @@ public final class CustomerEntityMother {
     public CustomerEntityMother withObsoleto(boolean obsoleto) { return with("obsoleto", obsoleto); }
     public CustomerEntityMother withEsvies(boolean esvies) { return with("esvies", esvies); }
 
+    public CustomerEntityMother withCondentr(String condentr) { return with("condentr", condentr); }
+    public CustomerEntityMother withMargenstock(Integer margenstock) { return with("margenstock", margenstock); }
+    public CustomerEntityMother withCodope(Integer codope) { return with("codope", codope); }
+    public CustomerEntityMother withCodserSeur(Integer codserSeur) { return with("codserSeur", codserSeur); }
+    public CustomerEntityMother withCodproSeur(Integer codproSeur) { return with("codproSeur", codproSeur); }
+
+    public CustomerEntityMother withConrie(boolean conrie) { return with("conrie", conrie); }
+    public CustomerEntityMother withInchscode(boolean inchscode) { return with("inchscode", inchscode); }
+    public CustomerEntityMother withEditable(boolean editable) { return with("editable", editable); }
+    public CustomerEntityMother withIpnr(boolean ipnr) { return with("ipnr", ipnr); }
+    public CustomerEntityMother withDesope(String desope) { return with("desope", desope); }
+    public CustomerEntityMother withCodclifac(Integer codclifac) { return with("codclifac", codclifac); }
+    public CustomerEntityMother withSiiclasope(Integer siiclasope) { return with("siiclasope", siiclasope); }
+
     public CustomerEntity build() {
         // Apply defaults first, then overrides
         Map<String, Object> merged = new HashMap<>(defaults);
@@ -445,6 +459,20 @@ public final class CustomerEntityMother {
         d.put("packing", false);
         d.put("obsoleto", false);
         d.put("esvies", false);
+
+        // Region 25 — Otros
+        d.put("condentr", "CDEN");             // 4 chars exactly
+        d.put("margenstock", 0);
+        d.put("codope", 0);
+        d.put("codserSeur", 0);
+        d.put("codproSeur", 0);
+        d.put("conrie", false);
+        d.put("inchscode", false);
+        d.put("editable", false);
+        d.put("ipnr", false);
+        d.put("desope", "DESCRIPCION OPERACION DEFAULT");
+        d.put("codclifac", 0);                  // NEW in spec #502 revision
+        d.put("siiclasope", 0);                 // NEW in spec #502 revision (DEFAULT 1 in DDL but we override)
 
         return d;
     }
