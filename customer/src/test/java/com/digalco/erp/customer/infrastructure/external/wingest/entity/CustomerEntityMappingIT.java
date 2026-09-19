@@ -610,4 +610,34 @@ class CustomerEntityMappingIT {
         assertThat(found.getObsint()).isEqualTo("OBSINT-TEST");
         assertThat(found.getAvisopick()).isEqualTo("AVISOPICK-TEST");
     }
+
+    @Test
+    @DisplayName("round-trips the 8 Formatos+Custom-extra fields (Regions 22-23)")
+    void roundTripsFormatosCustomExtra() {
+        CustomerEntity e = CustomerEntityMother.aValidCustomer()
+                .withCodcli(1234585)
+                .withFormatofac("FMT-FAC-A4")
+                .withFormatoalb("FMT-ALB-A5")
+                .withFormatoped("FMT-PED-A4")
+                .withFormatopre("FMT-PRE-LETTER")
+                .withUsuprop("DEFAULT USER PROP")                  // varchar(MAX)
+                .withHorarioent("L-V 09:00-18:00")
+                .withEtifrx("ETIQUETA FRX TEST")
+                .withEmailfac("facturas@example.com")              // varchar(100) up to 100 chars
+                .build();
+
+        em.persistAndFlush(e);
+        em.clear();
+
+        CustomerEntity found = em.find(CustomerEntity.class, 1234585);
+        assertThat(found).isNotNull();
+        assertThat(found.getFormatofac()).isEqualTo("FMT-FAC-A4");
+        assertThat(found.getFormatoalb()).isEqualTo("FMT-ALB-A5");
+        assertThat(found.getFormatoped()).isEqualTo("FMT-PED-A4");
+        assertThat(found.getFormatopre()).isEqualTo("FMT-PRE-LETTER");
+        assertThat(found.getUsuprop()).isEqualTo("DEFAULT USER PROP");
+        assertThat(found.getHorarioent()).isEqualTo("L-V 09:00-18:00");
+        assertThat(found.getEtifrx()).isEqualTo("ETIQUETA FRX TEST");
+        assertThat(found.getEmailfac()).isEqualTo("facturas@example.com");
+    }
 }

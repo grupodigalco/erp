@@ -574,6 +574,37 @@ public class CustomerEntity {
     @Column(name = "AVISOPICK", nullable = false, length = 1048576)
     private String avisopick;
 
+    // =========================================================================
+    // 22. Formatos documentos (4 varchar(50) — per-document print format
+    //     templates; the bridge passes them through transparently)
+    // =========================================================================
+    @Column(name = "FORMATOFAC", nullable = false, length = 50)
+    private String formatofac;
+
+    @Column(name = "FORMATOALB", nullable = false, length = 50)
+    private String formatoalb;
+
+    @Column(name = "FORMATOPED", nullable = false, length = 50)
+    private String formatoped;
+
+    @Column(name = "FORMATOPRE", nullable = false, length = 50)
+    private String formatopre;
+
+    // =========================================================================
+    // 23. Custom-extra (4 fields: 1 varchar(MAX) usuprop + 3 varchar)
+    // =========================================================================
+    @Column(name = "USUPROP", nullable = false, length = 1048576)
+    private String usuprop;
+
+    @Column(name = "HORARIOENT", nullable = false, length = 50)
+    private String horarioent;
+
+    @Column(name = "ETIFRX", nullable = false, length = 50)
+    private String etifrx;
+
+    @Column(name = "EMAILFAC", nullable = false, length = 100)
+    private String emailfac;
+
     public Integer getCodcli() { return codcli; }
     public void setCodcli(Integer codcli) { this.codcli = codcli; }
 
@@ -960,4 +991,28 @@ public class CustomerEntity {
 
     public String getAvisopick() { return avisopick; }
     public void setAvisopick(String avisopick) { this.avisopick = avisopick; }
+
+    public String getFormatofac() { return formatofac; }
+    public void setFormatofac(String formatofac) { this.formatofac = formatofac; }
+
+    public String getFormatoalb() { return formatoalb; }
+    public void setFormatoalb(String formatoalb) { this.formatoalb = formatoalb; }
+
+    public String getFormatoped() { return formatoped; }
+    public void setFormatoped(String formatoped) { this.formatoped = formatoped; }
+
+    public String getFormatopre() { return formatopre; }
+    public void setFormatopre(String formatopre) { this.formatopre = formatopre; }
+
+    public String getUsuprop() { return usuprop; }
+    public void setUsuprop(String usuprop) { this.usuprop = usuprop; }
+
+    public String getHorarioent() { return horarioent; }
+    public void setHorarioent(String horarioent) { this.horarioent = horarioent; }
+
+    public String getEtifrx() { return etifrx; }
+    public void setEtifrx(String etifrx) { this.etifrx = etifrx; }
+
+    public String getEmailfac() { return emailfac; }
+    public void setEmailfac(String emailfac) { this.emailfac = emailfac; }
 }

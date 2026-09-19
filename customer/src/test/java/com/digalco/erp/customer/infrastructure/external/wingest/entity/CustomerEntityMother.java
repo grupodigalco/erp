@@ -193,6 +193,16 @@ public final class CustomerEntityMother {
     public CustomerEntityMother withObsint(String obsint) { return with("obsint", obsint); }
     public CustomerEntityMother withAvisopick(String avisopick) { return with("avisopick", avisopick); }
 
+    public CustomerEntityMother withFormatofac(String formatofac) { return with("formatofac", formatofac); }
+    public CustomerEntityMother withFormatoalb(String formatoalb) { return with("formatoalb", formatoalb); }
+    public CustomerEntityMother withFormatoped(String formatoped) { return with("formatoped", formatoped); }
+    public CustomerEntityMother withFormatopre(String formatopre) { return with("formatopre", formatopre); }
+
+    public CustomerEntityMother withUsuprop(String usuprop) { return with("usuprop", usuprop); }
+    public CustomerEntityMother withHorarioent(String horarioent) { return with("horarioent", horarioent); }
+    public CustomerEntityMother withEtifrx(String etifrx) { return with("etifrx", etifrx); }
+    public CustomerEntityMother withEmailfac(String emailfac) { return with("emailfac", emailfac); }
+
     public CustomerEntity build() {
         // Apply defaults first, then overrides
         Map<String, Object> merged = new HashMap<>(defaults);
@@ -392,6 +402,18 @@ public final class CustomerEntityMother {
         d.put("avisoadm", "DEFAULT AVISO ADMIN");
         d.put("obsint", "DEFAULT OBS INTERNO");
         d.put("avisopick", "DEFAULT AVISO PICKING");
+
+        // Region 22 — Formatos documentos (4 varchar(50))
+        d.put("formatofac", "FORMATO FACTURA DEFAULT");
+        d.put("formatoalb", "FORMATO ALBARAN DEFAULT");
+        d.put("formatoped", "FORMATO PEDIDO DEFAULT");
+        d.put("formatopre", "FORMATO PRESUPUESTO DEFAULT");
+
+        // Region 23 — Custom-extra
+        d.put("usuprop", "DEFAULT USUARIO PROPIETARIO");
+        d.put("horarioent", "HORARIO DEFAULT");
+        d.put("etifrx", "ETIQUETA FRX DEFAULT");
+        d.put("emailfac", "default.factura@example.com");
 
         return d;
     }
