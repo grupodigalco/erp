@@ -479,4 +479,98 @@ class CustomerEntityMappingIT {
         assertThat(found.getWebnivel()).isEqualTo(3);
         assertThat(found.getPagweb()).isEqualTo("https://www.acme.com");
     }
+
+    @Test
+    @DisplayName("audit datetime fields default to LocalDateTime.now() and sentinel fields default to 1900-01-01 (interpretation B)")
+    void fechasAuditoriaConstructorDefaults() {
+        LocalDateTime before = LocalDateTime.now().minusSeconds(1);
+
+        // Construct entity DIRECTLY (not via the Mother) so the constructor's
+        // default values are NOT overwritten by the Mother's deterministic
+        // defaults. The Mother uses fixed values for audit fields so other
+        // tests are reproducible; for this test we need the constructor's
+        // actual values.
+        CustomerEntity fresh = new CustomerEntity();
+        LocalDateTime after = LocalDateTime.now().plusSeconds(1);
+
+        // 5 audit fields are non-null and within ±1s of "now" (we capture
+        // before/after around the constructor call to give a small tolerance
+        // window). Use typed getters — the getField reflection helper was
+        // removed in TASK-005a when the Mother was introduced.
+        assertThat(fresh.getFecalt()).isNotNull();
+        assertThat(fresh.getFecalt()).isBetween(before, after);
+        assertThat(fresh.getTs()).isNotNull();
+        assertThat(fresh.getTs()).isBetween(before, after);
+        assertThat(fresh.getComts()).isNotNull();
+        assertThat(fresh.getComts()).isBetween(before, after);
+        assertThat(fresh.getTsenvsrv()).isNotNull();
+        assertThat(fresh.getTsenvsrv()).isBetween(before, after);
+        assertThat(fresh.getFecclinac()).isNotNull();
+        assertThat(fresh.getFecclinac()).isBetween(before, after);
+
+        // 3 sentinel fields are 1900-01-01T00:00 (mandatofecfir from
+        // TASK-012, plus priven/ultven from this task)
+        LocalDateTime sentinel = LocalDateTime.of(1900, 1, 1, 0, 0);
+        assertThat(fresh.getMandatofecfir()).isEqualTo(sentinel);
+        assertThat(fresh.getPriven()).isEqualTo(sentinel);
+        assertThat(fresh.getUltven()).isEqualTo(sentinel);
+
+        // Also verify the 3 sentinel values PERSIST through Hibernate
+        // (constructor's sentinel reaches the DB). Persist via the Mother;
+        // Mother's defaults for priven/ultven also equal the sentinel.
+        CustomerEntity e = CustomerEntityMother.aValidCustomer()
+                .withCodcli(1234581)
+                .build();
+        em.persistAndFlush(e);
+        em.clear();
+
+        CustomerEntity found = em.find(CustomerEntity.class, 1234581);
+        assertThat(found.getMandatofecfir()).isEqualTo(sentinel);
+        assertThat(found.getPriven()).isEqualTo(sentinel);
+        assertThat(found.getUltven()).isEqualTo(sentinel);
+    }
+
+    @Test
+    @DisplayName("COMTS is automatically stamped on UPDATE (Hibernate @UpdateTimestamp)")
+    void comtsStampedOnUpdate() throws Exception {
+        // Set up with a fixed comts value, persist, then modify a field and
+        // verify comts is updated
+        LocalDateTime initialComts = LocalDateTime.of(2020, 1, 1, 0, 0, 0);
+        CustomerEntity e = CustomerEntityMother.aValidCustomer()
+                .withCodcli(1234582)
+                .withComts(initialComts)
+                .build();
+        em.persistAndFlush(e);
+        em.clear();
+
+        CustomerEntity found = em.find(CustomerEntity.class, 1234582);
+        // Force the value to something else to confirm @UpdateTimestamp
+        // overwrites it
+        Thread.sleep(50);
+        found.setNom("NEW NAME");
+        em.persistAndFlush(found);
+        em.clear();
+
+        CustomerEntity updated = em.find(CustomerEntity.class, 1234582);
+        // comts should be >= initialComts + 50ms (Hibernate updates it on the
+        // UPDATE statement)
+        assertThat(updated.getComts()).isAfter(initialComts);
+    }
+
+    @Test
+    @DisplayName("priven is writable from Java — setter overrides the constructor sentinel")
+    void privenWritableFromJava() {
+        LocalDateTime override = LocalDateTime.of(2024, 6, 15, 10, 30, 0);
+
+        CustomerEntity e = CustomerEntityMother.aValidCustomer()
+                .withCodcli(1234583)
+                .withPriven(override)
+                .build();
+
+        em.persistAndFlush(e);
+        em.clear();
+
+        CustomerEntity found = em.find(CustomerEntity.class, 1234583);
+        assertThat(found.getPriven()).isEqualTo(override);
+    }
 }

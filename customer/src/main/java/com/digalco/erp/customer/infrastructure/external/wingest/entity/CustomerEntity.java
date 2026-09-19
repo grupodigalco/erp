@@ -6,6 +6,7 @@ import jakarta.persistence.Convert;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import org.hibernate.annotations.UpdateTimestamp;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -32,16 +33,28 @@ public class CustomerEntity {
 
     public CustomerEntity() {
         // Hibernate requires a no-arg constructor.
-        // Interpretation B (engram #507): the bridge is NEVER a passive consumer;
-        // it always sets explicit values. The constructor provides safe defaults
-        // so the entity is valid out-of-the-box. The mapper (deferred to
-        // wingest-customer-adapter) overrides these with real Datom values.
+        // Interpretation B (engram #507): the bridge is NEVER a passive
+        // consumer; it always sets explicit values. The constructor provides
+        // safe defaults so the entity is valid out-of-the-box. The mapper
+        // (deferred to wingest-customer-adapter) overrides these with real
+        // Datom values.
         //
-        // Audit datetime fields (fecalt, ts, comts, tsenvsrv, fecclinac) and
-        // sales datetime fields (priven, ultven) are added in TASK-016 with
-        // their own defaults. mandatofecfir lives in Banco (this region) and
-        // uses the same 1900-01-01 sentinel as priven/ultven.
-        this.mandatofecfir = LocalDateTime.of(1900, 1, 1, 0, 0);
+        // 5 audit datetime fields — initialized to "now" so a freshly built
+        // entity is always valid. Hibernate's @UpdateTimestamp on comts
+        // overrides the constructor value on UPDATE.
+        LocalDateTime now = LocalDateTime.now();
+        this.fecalt = now;
+        this.ts = now;
+        this.comts = now;
+        this.tsenvsrv = now;
+        this.fecclinac = now;
+        // 3 sentinel datetime fields (DB DEFAULT '19000101' / BD-side
+        // "no value yet"). The bridge doesn't write these — sales stats live
+        // in Datom, not Wingest.
+        LocalDateTime sentinel = LocalDateTime.of(1900, 1, 1, 0, 0);
+        this.mandatofecfir = sentinel;  // added in TASK-012 (Banco region)
+        this.priven = sentinel;
+        this.ultven = sentinel;
     }
 
     // =========================================================================
@@ -470,9 +483,9 @@ public class CustomerEntity {
     @Column(name = "BORNOSERV", nullable = false)
     private boolean bornoserv;
 
-    // =========================================================================
+// =========================================================================
     // 17. Web / Portal (4 fields — codidi is the language code, pagweb the
-    //     web page; webderech/webnivel are access levels)
+    //    web page; webderech/webnivel are access levels)
     // =========================================================================
     @Convert(converter = TrimmedStringConverter.class)
     @Column(name = "CODIDI", nullable = false, length = 3)
@@ -486,6 +499,40 @@ public class CustomerEntity {
 
     @Column(name = "PAGWEB", nullable = false, length = 100)
     private String pagweb;
+
+    // =========================================================================
+    // 18. Fechas / Auditoría (5 fields — all constructor-defaulted to
+    //     LocalDateTime.now(); comts carries @UpdateTimestamp so Hibernate
+    //     overwrites on UPDATE; interpretation B per #507 — bridge always
+    //     sets explicit values, DB defaults are for native Wingest clients)
+    // =========================================================================
+    @Column(name = "FECALT", nullable = false)
+    private LocalDateTime fecalt;
+
+    @Column(name = "TS", nullable = false)
+    private LocalDateTime ts;
+
+    @UpdateTimestamp
+    @Column(name = "COMTS", nullable = false)
+    private LocalDateTime comts;
+
+    @Column(name = "TSENVSRV", nullable = false)
+    private LocalDateTime tsenvsrv;
+
+    @Column(name = "FECCLINAC", nullable = false)
+    private LocalDateTime fecclinac;
+
+    // =========================================================================
+    // 19. Fechas / Ventas (2 fields — constructor-defaulted to sentinel
+    //     1900-01-01T00:00 matching the DB DEFAULT '19000101' per #507;
+    //     sales statistics live in Datom, not Wingest — the bridge does not
+    //     write these fields in normal operation)
+    // =========================================================================
+    @Column(name = "PRIVEN", nullable = false)
+    private LocalDateTime priven;
+
+    @Column(name = "ULTVEN", nullable = false)
+    private LocalDateTime ultven;
 
     public Integer getCodcli() { return codcli; }
     public void setCodcli(Integer codcli) { this.codcli = codcli; }
@@ -822,4 +869,25 @@ public class CustomerEntity {
 
     public String getPagweb() { return pagweb; }
     public void setPagweb(String pagweb) { this.pagweb = pagweb; }
+
+    public LocalDateTime getFecalt() { return fecalt; }
+    public void setFecalt(LocalDateTime fecalt) { this.fecalt = fecalt; }
+
+    public LocalDateTime getTs() { return ts; }
+    public void setTs(LocalDateTime ts) { this.ts = ts; }
+
+    public LocalDateTime getComts() { return comts; }
+    public void setComts(LocalDateTime comts) { this.comts = comts; }
+
+    public LocalDateTime getTsenvsrv() { return tsenvsrv; }
+    public void setTsenvsrv(LocalDateTime tsenvsrv) { this.tsenvsrv = tsenvsrv; }
+
+    public LocalDateTime getFecclinac() { return fecclinac; }
+    public void setFecclinac(LocalDateTime fecclinac) { this.fecclinac = fecclinac; }
+
+    public LocalDateTime getPriven() { return priven; }
+    public void setPriven(LocalDateTime priven) { this.priven = priven; }
+
+    public LocalDateTime getUltven() { return ultven; }
+    public void setUltven(LocalDateTime ultven) { this.ultven = ultven; }
 }

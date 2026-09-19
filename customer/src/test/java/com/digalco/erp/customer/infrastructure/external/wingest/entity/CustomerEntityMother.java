@@ -173,6 +173,14 @@ public final class CustomerEntityMother {
     public CustomerEntityMother withWebnivel(Integer webnivel) { return with("webnivel", webnivel); }
     public CustomerEntityMother withPagweb(String pagweb) { return with("pagweb", pagweb); }
 
+    public CustomerEntityMother withFecalt(LocalDateTime fecalt) { return with("fecalt", fecalt); }
+    public CustomerEntityMother withTs(LocalDateTime ts) { return with("ts", ts); }
+    public CustomerEntityMother withComts(LocalDateTime comts) { return with("comts", comts); }
+    public CustomerEntityMother withTsenvsrv(LocalDateTime tsenvsrv) { return with("tsenvsrv", tsenvsrv); }
+    public CustomerEntityMother withFecclinac(LocalDateTime fecclinac) { return with("fecclinac", fecclinac); }
+    public CustomerEntityMother withPriven(LocalDateTime priven) { return with("priven", priven); }
+    public CustomerEntityMother withUltven(LocalDateTime ultven) { return with("ultven", ultven); }
+
     public CustomerEntity build() {
         // Apply defaults first, then overrides
         Map<String, Object> merged = new HashMap<>(defaults);
@@ -345,6 +353,19 @@ public final class CustomerEntityMother {
         d.put("webderech", 0);
         d.put("webnivel", 0);
         d.put("pagweb", "https://www.example.com");
+
+        // Region 18 — Fechas / Auditoría (5 datetime fields; constructor
+        // initializes to LocalDateTime.now(); Mother mirrors that for tests
+        // that don't care about the value)
+        d.put("fecalt", LocalDateTime.of(2024, 1, 1, 12, 0, 0));  // fixed value so tests are deterministic
+        d.put("ts", LocalDateTime.of(2024, 1, 1, 12, 0, 0));
+        d.put("comts", LocalDateTime.of(2024, 1, 1, 12, 0, 0));
+        d.put("tsenvsrv", LocalDateTime.of(2024, 1, 1, 12, 0, 0));
+        d.put("fecclinac", LocalDateTime.of(2024, 1, 1, 12, 0, 0));
+
+        // Region 19 — Fechas / Ventas (2 sentinel datetime fields)
+        d.put("priven", LocalDateTime.of(1900, 1, 1, 0, 0));
+        d.put("ultven", LocalDateTime.of(1900, 1, 1, 0, 0));
 
         return d;
     }
