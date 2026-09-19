@@ -573,4 +573,41 @@ class CustomerEntityMappingIT {
         CustomerEntity found = em.find(CustomerEntity.class, 1234583);
         assertThat(found.getPriven()).isEqualTo(override);
     }
+
+    @Test
+    @DisplayName("round-trips the 10 Libres+Observaciones MAX fields (Regions 20-21)")
+    void roundTripsLibresObservaciones() {
+        // Build a long string (1000 chars) to prove MAX storage works
+        String longObs = "X".repeat(1000);
+
+        CustomerEntity e = CustomerEntityMother.aValidCustomer()
+                .withCodcli(1234584)
+                .withLibre1("LIBRE1-TEST")
+                .withLibre2("LIBRE2-TEST")
+                .withLibre3("LIBRE3-TEST")
+                .withLibre4("LIBRE4-TEST")
+                .withLibre5("LIBRE5-TEST")
+                .withObs(longObs)
+                .withAviso("AVISO-TEST")
+                .withAvisoadm("AVISOADM-TEST")
+                .withObsint("OBSINT-TEST")
+                .withAvisopick("AVISOPICK-TEST")
+                .build();
+
+        em.persistAndFlush(e);
+        em.clear();
+
+        CustomerEntity found = em.find(CustomerEntity.class, 1234584);
+        assertThat(found).isNotNull();
+        assertThat(found.getLibre1()).isEqualTo("LIBRE1-TEST");
+        assertThat(found.getLibre2()).isEqualTo("LIBRE2-TEST");
+        assertThat(found.getLibre3()).isEqualTo("LIBRE3-TEST");
+        assertThat(found.getLibre4()).isEqualTo("LIBRE4-TEST");
+        assertThat(found.getLibre5()).isEqualTo("LIBRE5-TEST");
+        assertThat(found.getObs()).hasSize(1000).isEqualTo(longObs);
+        assertThat(found.getAviso()).isEqualTo("AVISO-TEST");
+        assertThat(found.getAvisoadm()).isEqualTo("AVISOADM-TEST");
+        assertThat(found.getObsint()).isEqualTo("OBSINT-TEST");
+        assertThat(found.getAvisopick()).isEqualTo("AVISOPICK-TEST");
+    }
 }

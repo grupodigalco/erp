@@ -534,6 +534,46 @@ public class CustomerEntity {
     @Column(name = "ULTVEN", nullable = false)
     private LocalDateTime ultven;
 
+    // =========================================================================
+    // 20. Libres (5 varchar(50) — Wingest free-form user fields; the bridge
+    //     passes them through transparently)
+    // =========================================================================
+    @Column(name = "LIBRE1", nullable = false, length = 50)
+    private String libre1;
+
+    @Column(name = "LIBRE2", nullable = false, length = 50)
+    private String libre2;
+
+    @Column(name = "LIBRE3", nullable = false, length = 50)
+    private String libre3;
+
+    @Column(name = "LIBRE4", nullable = false, length = 50)
+    private String libre4;
+
+    @Column(name = "LIBRE5", nullable = false, length = 50)
+    private String libre5;
+
+    // =========================================================================
+    // 21. Observaciones (5 varchar(MAX) — long-form text fields. The Wingest
+    //     DDL declares varchar(MAX); we approximate as length=1048576 (1MB) per
+    //     design open question #3 (H2 + MSSQL both accept this; production
+    //     schema owned by Wingest is the source of truth)
+    // =========================================================================
+    @Column(name = "OBS", nullable = false, length = 1048576)
+    private String obs;
+
+    @Column(name = "AVISO", nullable = false, length = 1048576)
+    private String aviso;
+
+    @Column(name = "AVISOADM", nullable = false, length = 1048576)
+    private String avisoadm;
+
+    @Column(name = "OBSINT", nullable = false, length = 1048576)
+    private String obsint;
+
+    @Column(name = "AVISOPICK", nullable = false, length = 1048576)
+    private String avisopick;
+
     public Integer getCodcli() { return codcli; }
     public void setCodcli(Integer codcli) { this.codcli = codcli; }
 
@@ -890,4 +930,34 @@ public class CustomerEntity {
 
     public LocalDateTime getUltven() { return ultven; }
     public void setUltven(LocalDateTime ultven) { this.ultven = ultven; }
+
+    public String getLibre1() { return libre1; }
+    public void setLibre1(String libre1) { this.libre1 = libre1; }
+
+    public String getLibre2() { return libre2; }
+    public void setLibre2(String libre2) { this.libre2 = libre2; }
+
+    public String getLibre3() { return libre3; }
+    public void setLibre3(String libre3) { this.libre3 = libre3; }
+
+    public String getLibre4() { return libre4; }
+    public void setLibre4(String libre4) { this.libre4 = libre4; }
+
+    public String getLibre5() { return libre5; }
+    public void setLibre5(String libre5) { this.libre5 = libre5; }
+
+    public String getObs() { return obs; }
+    public void setObs(String obs) { this.obs = obs; }
+
+    public String getAviso() { return aviso; }
+    public void setAviso(String aviso) { this.aviso = aviso; }
+
+    public String getAvisoadm() { return avisoadm; }
+    public void setAvisoadm(String avisoadm) { this.avisoadm = avisoadm; }
+
+    public String getObsint() { return obsint; }
+    public void setObsint(String obsint) { this.obsint = obsint; }
+
+    public String getAvisopick() { return avisopick; }
+    public void setAvisopick(String avisopick) { this.avisopick = avisopick; }
 }

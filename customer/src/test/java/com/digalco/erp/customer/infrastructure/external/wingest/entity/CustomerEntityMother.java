@@ -181,6 +181,18 @@ public final class CustomerEntityMother {
     public CustomerEntityMother withPriven(LocalDateTime priven) { return with("priven", priven); }
     public CustomerEntityMother withUltven(LocalDateTime ultven) { return with("ultven", ultven); }
 
+    public CustomerEntityMother withLibre1(String libre1) { return with("libre1", libre1); }
+    public CustomerEntityMother withLibre2(String libre2) { return with("libre2", libre2); }
+    public CustomerEntityMother withLibre3(String libre3) { return with("libre3", libre3); }
+    public CustomerEntityMother withLibre4(String libre4) { return with("libre4", libre4); }
+    public CustomerEntityMother withLibre5(String libre5) { return with("libre5", libre5); }
+
+    public CustomerEntityMother withObs(String obs) { return with("obs", obs); }
+    public CustomerEntityMother withAviso(String aviso) { return with("aviso", aviso); }
+    public CustomerEntityMother withAvisoadm(String avisoadm) { return with("avisoadm", avisoadm); }
+    public CustomerEntityMother withObsint(String obsint) { return with("obsint", obsint); }
+    public CustomerEntityMother withAvisopick(String avisopick) { return with("avisopick", avisopick); }
+
     public CustomerEntity build() {
         // Apply defaults first, then overrides
         Map<String, Object> merged = new HashMap<>(defaults);
@@ -366,6 +378,20 @@ public final class CustomerEntityMother {
         // Region 19 — Fechas / Ventas (2 sentinel datetime fields)
         d.put("priven", LocalDateTime.of(1900, 1, 1, 0, 0));
         d.put("ultven", LocalDateTime.of(1900, 1, 1, 0, 0));
+
+        // Region 20 — Libres (5 varchar(50))
+        d.put("libre1", "LIBRE1-DEFAULT");
+        d.put("libre2", "LIBRE2-DEFAULT");
+        d.put("libre3", "LIBRE3-DEFAULT");
+        d.put("libre4", "LIBRE4-DEFAULT");
+        d.put("libre5", "LIBRE5-DEFAULT");
+
+        // Region 21 — Observaciones (varchar(MAX) — no length constraint)
+        d.put("obs", "DEFAULT OBSERVACIONES");
+        d.put("aviso", "DEFAULT AVISO");
+        d.put("avisoadm", "DEFAULT AVISO ADMIN");
+        d.put("obsint", "DEFAULT OBS INTERNO");
+        d.put("avisopick", "DEFAULT AVISO PICKING");
 
         return d;
     }
