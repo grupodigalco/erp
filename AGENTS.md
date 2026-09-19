@@ -61,6 +61,8 @@ for REST). See ADR-004 for the full convention.
 - `domain` does **NOT** import Spring or JPA. Pure Java code.
 - `application` depends only on `domain`. Defines the `ports` (interfaces).
 - `infrastructure` implements the `ports` and contains framework dependencies.
+- **Ports return domain types only.** The use case maps domain ↔ DTO for the
+  transport layer. The adapter never imports a class from `application/dto/`.
 - In `app/` everything is wired with `@Configuration`/`@Bean` and the HTTP server is mounted.
 
 If a domain class needs `@Entity`, it's in the wrong layer.
@@ -190,6 +192,8 @@ If you see compilation errors with `release 25`, check this first.
 
 `mssql-jdbc` is referenced but **not used in Phase 0**. Do not add
 DataSource configuration until the SPEC explicitly requires it.
+
+- `customer_entity` uses H2 in `MODE=MSSQLServer` for tests (no MSSQL driver, no Testcontainers). MSSQL JDBC activation is deferred to the `wingest-customer-adapter` change (test profile swap to Testcontainers MSSQL). 163 fields mapped; no production wiring yet.
 
 ### 6.3 No Lombok
 

@@ -12,20 +12,73 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 /**
- * JPA mirror of the Wingest SQL Server {@code clientes} table (163 mapped columns,
- * 25 regions). Lives in {@code infrastructure/external/wingest/entity/} per ADR-004
- * §2.2 + §2.6.
+ * JPA mirror of the Wingest SQL Server {@code clientes} table — 163 mapped columns
+ * across 25 logical regions. Lives in {@code infrastructure/external/wingest/entity/}
+ * per ADR-004 §2.2 + §2.6 (the entity is adapter-specific because its column
+ * names mirror the Wingest DDL verbatim).
  *
  * <h2>Annotation conventions</h2>
+ *
  * <ul>
- *   <li>{@code @Id} only on {@code codcli} (REQ-CE-002). No {@code @GeneratedValue}.</li>
- *   <li>{@code @Convert(TrimmedStringConverter.class)} on every {@code char(N)} field
- *       (REQ-CE-006).</li>
+ *   <li>{@code @Id} only on {@code codcli} (REQ-CE-002). No {@code @GeneratedValue}
+ *       — Datom supplies the natural client code.</li>
+ *   <li>{@code @Convert(TrimmedStringConverter.class)} on all 43 {@code char(N)}
+ *       fields (REQ-CE-006). Varchar fields MUST NOT have {@code @Convert}.</li>
+ *   <li>{@code @UpdateTimestamp} (org.hibernate.annotations) on {@code comts} only
+ *       (REQ-CE-007) — Hibernate stamps the JVM-clock LocalDateTime on every
+ *       UPDATE. Other write paths (Wingest native clients) may diverge in
+ *       clock source; accepted per session 2026-09-18.</li>
+ *   <li>All 8 datetime fields ({@code fecalt}, {@code ts}, {@code comts},
+ *       {@code tsenvsrv}, {@code fecclinac}, {@code priven}, {@code ultven},
+ *       {@code mandatofecfir}) are constructor-defaulted and writable from
+ *       Java. NO {@code @Generated(INSERT)}, NO {@code @ColumnDefault} (per
+ *       interpretation B, engram #507). See constructor javadoc for the
+ *       exact split: 5 audit fields &rarr; {@code LocalDateTime.now()}; 3 sentinel
+ *       fields &rarr; {@code LocalDateTime.of(1900, 1, 1, 0, 0)} matching the DB
+ *       DEFAULT '19000101'.</li>
  * </ul>
  *
- * <h2>Excluded columns</h2>
- * {@code IDRECNO} (internal surrogate), {@code UTS} (rowversion),
- * {@code CODTIP} (always 'CLI') — NOT mapped.
+ * <h2>Excluded columns (3)</h2>
+ *
+ * The following DDL columns are NOT mapped to Java fields and MUST NOT appear
+ * in generated INSERT/UPDATE SQL:
+ *
+ * <ul>
+ *   <li>{@code IDRECNO} — {@code int IDENTITY(1,1)} — Wingest internal
+ *       surrogate key; the bridge never queries it.</li>
+ *   <li>{@code UTS} — {@code timestamp} (SQL Server {@code rowversion}) —
+ *       binary; no clean Java representation.</li>
+ *   <li>{@code CODTIP} — {@code char(3) DEFAULT 'CLI'} — always 'CLI';
+ *       Wingest-schema discriminator, not a domain concept.</li>
+ * </ul>
+ *
+ * <h2>Date semantics</h2>
+ *
+ * The constructor body initializes 8 datetime fields with safe defaults so the
+ * entity is valid out-of-the-box. The deferred {@code CustomerEntityMapper}
+ * (in the {@code wingest-customer-adapter} change) overrides these with
+ * real Datom values. Sales statistics ({@code priven}, {@code ultven}) live in
+ * Datom, not Wingest — the bridge does not write these fields in normal
+ * operation; the sentinel 1900-01-01 default signals "no value yet" and
+ * matches the DB DEFAULT.
+ *
+ * <h2>Field naming convention</h2>
+ *
+ * Java field names are LOWERCASE Wingest column names verbatim:
+ * {@code CODCLI} &rarr; {@code codcli}, {@code CIF} &rarr; {@code cif},
+ * {@code MANDATOFECFIR} &rarr; {@code mandatofecfir}, etc. Snake_case DDL
+ * columns ({@code CODSER_SEUR}, {@code CODPRO_SEUR}, {@code MANDATOFECFIR})
+ * are mapped via {@code @Column(name = "...")} — the Java identifier is
+ * camelCase ({@code codserSeur}, {@code codproSeur},
+ * {@code mandatofecfir}); the DB column is UPPER_SNAKE_CASE.
+ *
+ * <h2>Test profile (H2 in-memory)</h2>
+ *
+ * The 29 IT scenarios in {@code CustomerEntityMappingIT} use H2 in
+ * {@code MODE=MSSQLServer} via the test profile in
+ * {@code app/src/main/resources/application-test.yml}. MSSQL activation
+ * (the {@code wingest-customer-adapter} change) will replace this with
+ * Testcontainers MSSQL.
  */
 @Entity
 @Table(name = "clientes")
