@@ -1,6 +1,8 @@
 package com.digalco.erp.customer.infrastructure.external.wingest.entity;
 
 import com.digalco.erp.customer.infrastructure.external.wingest.CustomerJpaTestConfiguration;
+import com.digalco.erp.customer.infrastructure.external.wingest.converter.TrimmedStringConverter;
+import com.digalco.erp.customer.infrastructure.external.wingest.testutil.SqlCapture;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -15,6 +17,7 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * Integration tests for {@link CustomerEntity}.
@@ -746,5 +749,199 @@ class CustomerEntityMappingIT {
         assertThat(found.getDesope()).isEqualTo("OPERACION ESPECIAL");
         assertThat(found.getCodclifac()).isEqualTo(7777777);
         assertThat(found.getSiiclasope()).isEqualTo(1);
+    }
+
+    // =========================================================================
+    // Full-assertion scenarios (TASK-021) — verify the entity matches the spec
+    // from outside-in, independent of any per-region IT scenario.
+    // =========================================================================
+
+    @Test
+    @DisplayName("declares exactly 163 persistent fields (reflection count)")
+    void declaresExactly163Fields() {
+        long count = java.util.Arrays.stream(CustomerEntity.class.getDeclaredFields())
+                .filter(f -> !java.lang.reflect.Modifier.isStatic(f.getModifiers()))
+                .filter(f -> !f.isSynthetic())
+                .count();
+        assertThat(count).isEqualTo(163);
+    }
+
+    @Test
+    @DisplayName("@Convert present on all 43 char(N) fields")
+    void convertPresentOnCharFields() {
+        // 43 char(N) fields per REQ-CE-006 positive list (locked in spec #502 revision)
+        String[] charFields = {
+            // Region 1
+            "cif",
+            // Region 2
+            "tipivacli", "regiva", "idtax1", "idtax2", "idtax3", "codact", "codean",
+            // Region 3
+            "tipcli",
+            // Region 4 + 5
+            "codpos", "calenv", "codposenv", "latitudenv", "longitudenv",
+            // Region 6
+            "latitud", "longitud",
+            // Region 7 + 8
+            "tel1", "tel2", "fax", "faxped", "telex",
+            "acc", "pwd", "codusu", "codter",
+            // Region 12
+            "tipfac", "canal", "coddiv", "codzon", "bornoservm", "cuecon",
+            // Region 13
+            "forpag", "nopagini1", "nopagfin1",
+            // Region 14
+            "codban", "codposban", "compte", "swift",
+            // Region 15
+            "numpolcre",
+            // Region 16
+            "codalm", "origen",
+            // Region 17
+            "codidi",
+            // Region 25
+            "condentr"
+        };
+        assertThat(charFields).hasSize(43);
+
+        for (String name : charFields) {
+            java.lang.reflect.Field f;
+            try {
+                f = CustomerEntity.class.getDeclaredField(name);
+            } catch (NoSuchFieldException e) {
+                throw new AssertionError("Missing field: " + name, e);
+            }
+            jakarta.persistence.Convert conv = f.getAnnotation(jakarta.persistence.Convert.class);
+            assertThat(conv)
+                .as("@Convert missing on char(N) field '%s'", name)
+                .isNotNull();
+            assertThat(conv.converter()).isEqualTo(TrimmedStringConverter.class);
+        }
+    }
+
+    @Test
+    @DisplayName("@Convert absent on all 39 varchar/varchar(MAX) fields")
+    void convertAbsentOnVarcharFields() {
+        // 39 varchar/varchar(MAX) fields per REQ-CE-006 negative list (locked in spec #502 revision).
+        // NOTE: the orchestrator's draft of this scenario claimed 43 fields, but the spec
+        // authoritative count is 39; this list reflects the spec exactly. Added `desope`
+        // (Region 25, varchar(200)) which was missing from the orchestrator's draft.
+        String[] varcharFields = {
+            // Region 1
+            "nom", "nomcom",
+            // Region 2
+            "regmerc", "actividad",
+            // Region 4 + 5
+            "cal1", "cal2", "calenv2", "pob", "pobenv", "estado", "pais",
+            // Region 7 + 8
+            "email", "percon", "login",
+            // Region 12
+            "tippor",
+            // Region 14
+            "nomban", "calban", "iban", "mandatonum",
+            // Region 17
+            "pagweb",
+            // Region 20 — Libres
+            "libre1", "libre2", "libre3", "libre4", "libre5",
+            // Region 21 — Observaciones MAX (5)
+            "obs", "aviso", "avisoadm", "obsint", "avisopick",
+            // Region 22 — Formatos
+            "formatofac", "formatoalb", "formatoped", "formatopre",
+            // Region 23 — Custom-extra (incl. usuprop MAX)
+            "usuprop", "horarioent", "etifrx", "emailfac",
+            // Region 25 — Otros (desope is the only varchar field added by Region 25)
+            "desope"
+        };
+        assertThat(varcharFields).hasSize(39);
+
+        for (String name : varcharFields) {
+            java.lang.reflect.Field f;
+            try {
+                f = CustomerEntity.class.getDeclaredField(name);
+            } catch (NoSuchFieldException e) {
+                throw new AssertionError("Missing field: " + name, e);
+            }
+            assertThat(f.isAnnotationPresent(jakarta.persistence.Convert.class))
+                .as("@Convert should NOT be on varchar field '%s'", name)
+                .isFalse();
+        }
+    }
+
+    @Test
+    @DisplayName("inserting null into a NOT NULL column throws a constraint violation")
+    void notNullViolationThrows() throws Exception {
+        CustomerEntity e = new CustomerEntity();
+        // Set PK (required) but leave 'nom' null — NOM is NOT NULL varchar(120)
+        setField(e, "codcli", 7777);
+        assertThatThrownBy(() -> em.persistAndFlush(e))
+            .isInstanceOfAny(
+                org.springframework.dao.DataIntegrityViolationException.class,
+                jakarta.persistence.PersistenceException.class,
+                org.hibernate.exception.ConstraintViolationException.class);
+    }
+
+    @Test
+    @DisplayName("source declares exactly 25 region marker comments")
+    void declares25RegionMarkers() throws java.io.IOException {
+        // NOTE: the orchestrator's draft used the pattern `// --- ... ---`, but the actual
+        // entity uses `// N. <Region name>` headers (one per region, N from 1 to 25).
+        // Adjusted the regex to match the real entity pattern; the assertion still
+        // verifies 25 regions exist, which is the spirit of REQ-CE-011.
+        String src = new String(
+            java.nio.file.Files.readAllBytes(
+                java.nio.file.Path.of("src/main/java/com/digalco/erp/customer/infrastructure/external/wingest/entity/CustomerEntity.java")),
+            java.nio.charset.StandardCharsets.UTF_8);
+        long regionCount = src.lines()
+            .filter(l -> l.matches(".*//\\s+\\d+\\.\\s.*"))
+            .count();
+        assertThat(regionCount).isEqualTo(25);
+    }
+
+    @Test
+    @DisplayName("snake_case columns preserved (CODSER_SEUR, CODPRO_SEUR, MANDATOFECFIR) appear in generated SQL")
+    void snakeCaseColumnsPreserved() {
+        SqlCapture capture = SqlCapture.start();
+
+        CustomerEntity e = CustomerEntityMother.aValidCustomer()
+                .withCodcli(7777)
+                .build();
+        em.persistAndFlush(e);
+        em.clear();
+
+        // Verify SQL mentions the snake_case columns with EXACT DDL casing
+        String allSql = String.join("\n", capture.stop()).toUpperCase();
+        assertThat(allSql)
+            .contains("CODSER_SEUR")
+            .contains("CODPRO_SEUR")
+            .contains("MANDATOFECFIR");
+    }
+
+    @Test
+    @DisplayName("excluded columns do NOT appear in generated SQL (IDRECNO, UTS, CODTIP)")
+    void excludedColumnsAbsentFromGeneratedSQL() {
+        SqlCapture capture = SqlCapture.start();
+
+        CustomerEntity e = CustomerEntityMother.aValidCustomer()
+                .withCodcli(8888)
+                .build();
+        em.persistAndFlush(e);
+        em.clear();
+
+        String allSql = String.join("\n", capture.stop()).toUpperCase();
+        // Excluded per spec #502 §"Excluded Columns"
+        assertThat(allSql)
+            .doesNotContain("IDRECNO")
+            .doesNotContain("UTS ")        // trailing space — UTS is a token boundary
+            .doesNotContain("CODTIP");
+    }
+
+    /**
+     * Reflection helper used ONLY by {@link #notNullViolationThrows()} to set
+     * {@code codcli} directly without going through the Mother (which would
+     * set ALL 163 fields and mask the null-violation check). Removed in
+     * TASK-005a when the Mother was introduced; re-added here for TASK-021's
+     * global-verification scenarios.
+     */
+    private static void setField(Object target, String name, Object value) throws Exception {
+        java.lang.reflect.Field f = target.getClass().getDeclaredField(name);
+        f.setAccessible(true);
+        f.set(target, value);
     }
 }
