@@ -4,9 +4,8 @@ import com.digalco.erp.customer.domain.valueobjects.CustomerAddress;
 import com.digalco.erp.customer.domain.valueobjects.CustomerCommercial;
 import com.digalco.erp.customer.domain.valueobjects.CustomerContact;
 import com.digalco.erp.customer.domain.valueobjects.CustomerIdentification;
+import com.digalco.erp.customer.domain.valueobjects.RegistrationDate;
 import com.digalco.erp.shared.domain.exception.InvalidCustomerException;
-
-import java.time.LocalDateTime;
 
 /**
  * Aggregate root for the {@code Customer} concept.
@@ -44,7 +43,7 @@ public final class Customer {
     private final CustomerCommercial commercial;
     private final CustomerAddress billingAddress;
     private final CustomerContact contact;
-    private final LocalDateTime registrationDate;
+    private final RegistrationDate registrationDate;
     private final String notes;
     private final boolean active;
 
@@ -52,14 +51,15 @@ public final class Customer {
                      CustomerCommercial commercial,
                      CustomerAddress billingAddress,
                      CustomerContact contact,
-                     LocalDateTime registrationDate,
+                     RegistrationDate registrationDate,
                      String notes,
                      boolean active) {
         this.identification = require(identification, "identification");
         this.commercial = require(commercial, "commercial");
         this.billingAddress = require(billingAddress, "billingAddress");
         this.contact = require(contact, "contact");
-        // registrationDate and notes are free-form scalars; no validation.
+        // registrationDate is a VO with its own invariant (not in future);
+        // notes is a free-form scalar; no validation here.
         this.registrationDate = registrationDate;
         this.notes = notes;
         // active is a primitive boolean — no nullability, no validation.
@@ -83,7 +83,9 @@ public final class Customer {
      * @param commercial       invoicing & payment attributes
      * @param billingAddress   postal address of the customer
      * @param contact          contact attributes (all fields optional)
-     * @param registrationDate registration timestamp in Datom (nullable)
+     * @param registrationDate registration timestamp in Datom (nullable,
+     *                            validated by {@link RegistrationDate} —
+     *                            rejects future timestamps)
      * @param notes            free-form notes (nullable, any length)
      * @param active           whether the customer is currently active in Datom
      * @return a new {@code Customer}
@@ -93,7 +95,7 @@ public final class Customer {
                                   CustomerCommercial commercial,
                                   CustomerAddress billingAddress,
                                   CustomerContact contact,
-                                  LocalDateTime registrationDate,
+                                  RegistrationDate registrationDate,
                                   String notes,
                                   boolean active) {
         return new Customer(identification, commercial, billingAddress, contact,
@@ -116,7 +118,7 @@ public final class Customer {
         return contact;
     }
 
-    public LocalDateTime registrationDate() {
+    public RegistrationDate registrationDate() {
         return registrationDate;
     }
 

@@ -10,9 +10,12 @@ import com.digalco.erp.customer.domain.valueobjects.CustomerAddress;
 import com.digalco.erp.customer.domain.valueobjects.CustomerCommercial;
 import com.digalco.erp.customer.domain.valueobjects.CustomerContact;
 import com.digalco.erp.customer.domain.valueobjects.CustomerIdentification;
+import com.digalco.erp.customer.domain.valueobjects.RegistrationDate;
 import com.digalco.erp.customer.domain.valueobjects.VatRegime;
 import com.digalco.erp.shared.domain.valueobjects.Code;
 import com.digalco.erp.shared.domain.valueobjects.Country;
+import com.digalco.erp.shared.domain.valueobjects.DateTime;
+import com.digalco.erp.shared.domain.valueobjects.WithholdingRate;
 import com.digalco.erp.shared.domain.valueobjects.LegalName;
 import com.digalco.erp.shared.domain.valueobjects.TradeName;
 import com.digalco.erp.shared.domain.valueobjects.VatNumber;
@@ -117,7 +120,7 @@ public final class CustomerMapper {
                 commercial,
                 billingAddress,
                 contact,
-                dto.registrationDate(),
+                RegistrationDate.of(DateTime.of(dto.registrationDate())),
                 dto.notes(),
                 dto.active());
     }
@@ -125,8 +128,10 @@ public final class CustomerMapper {
     /**
      * Inverse of {@link #toDomain(CustomerDto)}: projects a domain
      * {@link Customer} back into its serialisable DTO form. Country
-     * codes are emitted upper-cased via {@link Enum#name()}; the three
-     * free-form scalars ({@code registrationDate}, {@code notes},
+     * codes are emitted upper-cased via {@link Enum#name()}; the
+     * {@code registrationDate} VO is unwrapped via
+     * {@code .dateTime().value()} so Jackson can format it with
+     * {@code DateTime.FORMAT}. The remaining scalars ({@code notes},
      * {@code active}) pass through verbatim, including {@code null}.
      *
      * @param customer the domain aggregate (must be non-null)
@@ -138,7 +143,9 @@ public final class CustomerMapper {
                 CustomerCommercialDto.from(customer.commercial()),
                 CustomerAddressDto.from(customer.billingAddress()),
                 CustomerContactDto.from(customer.contact()),
-                customer.registrationDate(),
+                customer.registrationDate() == null
+                        ? null
+                        : customer.registrationDate().dateTime().value(),
                 customer.notes(),
                 customer.active()
         );

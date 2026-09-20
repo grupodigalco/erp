@@ -5,7 +5,15 @@ import com.digalco.erp.customer.domain.valueobjects.CustomerAddress;
 import com.digalco.erp.customer.domain.valueobjects.CustomerCommercial;
 import com.digalco.erp.customer.domain.valueobjects.CustomerContact;
 import com.digalco.erp.customer.domain.valueobjects.CustomerIdentification;
+import com.digalco.erp.customer.domain.valueobjects.Activity;
+import com.digalco.erp.shared.domain.valueobjects.IdentificationType;
+import com.digalco.erp.shared.domain.valueobjects.PersonType;
+import com.digalco.erp.customer.domain.valueobjects.RegistrationDate;
+import com.digalco.erp.shared.domain.valueobjects.ResidenceType;
+import com.digalco.erp.shared.domain.valueobjects.TransportType;
+
 import com.digalco.erp.customer.domain.valueobjects.VatRegime;
+import com.digalco.erp.shared.domain.valueobjects.DateTime;
 import com.digalco.erp.shared.domain.valueobjects.WithholdingRate;
 import com.digalco.erp.customer.domain.valueobjects.Activity;
 import com.digalco.erp.shared.domain.valueobjects.IdentificationType;
@@ -93,7 +101,8 @@ class CustomerTest {
         @Test
         @DisplayName("create(...) preserves every composite VO and both scalars")
         void create_preservesEverything() {
-            LocalDateTime regDate = LocalDateTime.of(2024, 1, 15, 9, 30);
+            RegistrationDate regDate = RegistrationDate.of(
+                    DateTime.of(java.time.LocalDateTime.of(2024, 1, 15, 9, 30)));
             Customer c = Customer.create(
                     identification(), commercial(), address(), contact(),
                     regDate, "VIP customer", true);

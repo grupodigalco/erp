@@ -11,11 +11,14 @@ import com.digalco.erp.customer.domain.valueobjects.CustomerAddress;
 import com.digalco.erp.customer.domain.valueobjects.CustomerCommercial;
 import com.digalco.erp.customer.domain.valueobjects.CustomerContact;
 import com.digalco.erp.customer.domain.valueobjects.CustomerIdentification;
+import com.digalco.erp.customer.domain.valueobjects.RegistrationDate;
+import com.digalco.erp.shared.domain.valueobjects.Country;
+import com.digalco.erp.shared.domain.valueobjects.DateTime;
 import com.digalco.erp.shared.domain.valueobjects.IdentificationType;
 import com.digalco.erp.shared.domain.valueobjects.PersonType;
 import com.digalco.erp.shared.domain.valueobjects.ResidenceType;
 import com.digalco.erp.shared.domain.valueobjects.TransportType;
-import com.digalco.erp.shared.domain.valueobjects.Country;
+import com.digalco.erp.shared.domain.valueobjects.WithholdingRate;
 import com.digalco.erp.shared.domain.valueobjects.TradeName;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -188,11 +191,12 @@ class CustomerMapperTest {
         @Test
         @DisplayName("registrationDate and notes are preserved verbatim")
         void scalarsPreserved() {
-            LocalDateTime regDate = LocalDateTime.of(2024, 1, 15, 9, 30);
+            RegistrationDate regDate = RegistrationDate.of(
+                    DateTime.of(LocalDateTime.of(2024, 1, 15, 9, 30)));
             CustomerDto d = new CustomerDto(
                     idDto(null), commercialDto(),
                     addressDto(), contactDto(),
-                    regDate, "VIP customer", true);
+                    regDate.dateTime().value(), "VIP customer", true);
             Customer c = CustomerMapper.toDomain(d);
             assertThat(c.registrationDate()).isEqualTo(regDate);
             assertThat(c.notes()).isEqualTo("VIP customer");
