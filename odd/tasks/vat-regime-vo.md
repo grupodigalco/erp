@@ -58,7 +58,7 @@ passes.
        `VatRegime.of(...)`.
 - [x] **T7** Verify: `./mvnw -pl customer test` green.
 - [x] **T8** Verify: `./mvnw -pl customer verify` green (Testcontainers).
-- [ ] **T9** Work-unit commit on feature branch.
+- [x] **T9** Work-unit commit on feature branch.
 
 ## Progress
 
@@ -66,11 +66,17 @@ passes.
 - 2026-09-20: T1–T8 complete. 96 tests green (67 unit + 29 integration
   `CustomerEntityMappingIT`). VatRegime VO enforces `[A-Z0-9]{2}` and
   nullability. CustomerIdentification is symmetric (no more raw `String`
-  fields). Pending: commit on feature branch.
+  fields).
+- 2026-09-20: branch `refactor/vat-regime-vo` created. Two commits:
+  prerequisite `refactor(customer): ports speak domain types`
+  (`eaa35c7`) + main refactor `refactor(customer): extract VatRegime`
+  (`c346e8f`). 9 files in the VatRegime commit; 9 files in the
+  prerequisite.
 
 ## Next step
 
-T9 — create branch `refactor/vat-regime-vo` and commit.
+None — feature complete on the branch. Awaiting user review of the
+two commits before merge to main.
 
 ## Acceptance criteria
 

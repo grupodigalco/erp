@@ -8,11 +8,13 @@ import com.digalco.erp.shared.domain.exception.InvalidCustomerException;
 import com.digalco.erp.shared.domain.exception.InvalidNameException;
 import com.digalco.erp.shared.domain.exception.InvalidVatNumberException;
 import com.digalco.erp.shared.domain.exception.InvalidVatRegimeException;
+import com.digalco.erp.shared.domain.exception.InvalidWithholdingRateException;
 import com.digalco.erp.shared.domain.valueobjects.Code;
 import com.digalco.erp.shared.domain.valueobjects.Country;
 import com.digalco.erp.shared.domain.valueobjects.LegalName;
 import com.digalco.erp.shared.domain.valueobjects.TradeName;
 import com.digalco.erp.shared.domain.valueobjects.VatNumber;
+import com.digalco.erp.shared.domain.valueobjects.WithholdingRate;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -67,7 +69,8 @@ class CustomerIdentificationTest {
             CustomerIdentification id = CustomerIdentification.create(
                     code(), new Country("ES"), ResidenceType.SPAIN,
                     vat(), IdentificationType.NIF_CIF_NIE,
-                    PersonType.LEGAL, VatRegime.of("R1"), new BigDecimal("15.00"),
+                    PersonType.LEGAL, VatRegime.of("R1"),
+                    WithholdingRate.of(new BigDecimal("15.00")),
                     legalName(), tradeName());
             assertThat(id.code()).isEqualTo(code());
             assertThat(id.countryCode()).isEqualTo(new Country("ES"));
@@ -76,7 +79,7 @@ class CustomerIdentificationTest {
             assertThat(id.identificationType()).isEqualTo(IdentificationType.NIF_CIF_NIE);
             assertThat(id.personType()).isEqualTo(PersonType.LEGAL);
             assertThat(id.vatRegime()).isEqualTo(VatRegime.of("R1"));
-            assertThat(id.withholdings()).isEqualByComparingTo("15.00");
+            assertThat(id.withholdings()).isEqualTo(WithholdingRate.of(new BigDecimal("15.00")));
             assertThat(id.legalName()).isEqualTo(legalName());
             assertThat(id.tradeName()).isEqualTo(tradeName());
         }
@@ -156,6 +159,21 @@ class CustomerIdentificationTest {
                     PersonType.LEGAL, VatRegime.of("r1"), null,
                     legalName(), tradeName()))
                     .isInstanceOf(InvalidVatRegimeException.class);
+        }
+
+        @Test
+        @DisplayName("InvalidWithholdingRateException: out-of-range withholding rate")
+        void invalidWithholdingRate_propagates() {
+            // Pass a malformed WithholdingRate on the fly to assert propagation:
+            // WithholdingRate.of(new BigDecimal("150.00")) (above 100)
+            // escapes from CustomerIdentification.of(...) unchanged.
+            assertThatThrownBy(() -> CustomerIdentification.create(
+                    code(), new Country("ES"), ResidenceType.SPAIN,
+                    vat(), IdentificationType.NIF_CIF_NIE,
+                    PersonType.LEGAL, null,
+                    WithholdingRate.of(new BigDecimal("150.00")),
+                    legalName(), tradeName()))
+                    .isInstanceOf(InvalidWithholdingRateException.class);
         }
     }
 

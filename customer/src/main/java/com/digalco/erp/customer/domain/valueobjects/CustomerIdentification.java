@@ -9,8 +9,8 @@ import com.digalco.erp.shared.domain.valueobjects.PersonType;
 import com.digalco.erp.shared.domain.valueobjects.ResidenceType;
 import com.digalco.erp.shared.domain.valueobjects.TradeName;
 import com.digalco.erp.shared.domain.valueobjects.VatNumber;
+import com.digalco.erp.shared.domain.valueobjects.WithholdingRate;
 
-import java.math.BigDecimal;
 
 /**
  * Composite value object that groups every attribute that defines the
@@ -45,7 +45,7 @@ public record CustomerIdentification(
         IdentificationType identificationType,
         PersonType personType,
         VatRegime vatRegime,
-        BigDecimal withholdings,
+        WithholdingRate withholdings,
         LegalName legalName,
         TradeName tradeName) {
 
@@ -88,7 +88,7 @@ public record CustomerIdentification(
             IdentificationType identificationType,
             PersonType personType,
             VatRegime vatRegime,
-            BigDecimal withholdings,
+            WithholdingRate withholdings,
             LegalName legalName,
             TradeName tradeName) {
         return new CustomerIdentification(

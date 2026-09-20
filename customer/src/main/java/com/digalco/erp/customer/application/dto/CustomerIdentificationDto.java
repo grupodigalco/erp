@@ -65,7 +65,7 @@ public record CustomerIdentificationDto(
                 id.identificationType(),
                 id.personType(),
                 id.vatRegime() == null ? null : id.vatRegime().code(),
-                id.withholdings(),
+                id.withholdings() == null ? null : id.withholdings().value(),
                 id.legalName().value(),
                 id.tradeName().value()
         );

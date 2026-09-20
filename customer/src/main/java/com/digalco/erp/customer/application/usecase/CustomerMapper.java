@@ -6,6 +6,7 @@ import com.digalco.erp.customer.domain.valueobjects.CustomerAddress;
 import com.digalco.erp.customer.domain.valueobjects.CustomerCommercial;
 import com.digalco.erp.customer.domain.valueobjects.CustomerContact;
 import com.digalco.erp.customer.domain.valueobjects.CustomerIdentification;
+import com.digalco.erp.shared.domain.valueobjects.WithholdingRate;
 import com.digalco.erp.customer.domain.valueobjects.VatRegime;
 import com.digalco.erp.shared.domain.valueobjects.Code;
 import com.digalco.erp.shared.domain.valueobjects.Country;
@@ -67,7 +68,7 @@ public final class CustomerMapper {
                 idDto.identificationType(),
                 idDto.personType(),
                 VatRegime.of(idDto.vatRegime()),
-                idDto.withholdings(),
+                WithholdingRate.of(idDto.withholdings()),
                 legalName,
                 tradeName);
 
