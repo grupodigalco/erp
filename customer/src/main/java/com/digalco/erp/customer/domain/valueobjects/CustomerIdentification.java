@@ -21,10 +21,10 @@ import java.math.BigDecimal;
  * The compact constructor rejects any {@code null} component by throwing
  * {@link InvalidCustomerException} with the offending field name. The
  * inner VOs ({@link Code}, {@link VatNumber}, {@link LegalName},
- * {@link TradeName}) are expected to be <em>already validated</em> by their
- * own factories — this class does not re-check their invariants. If a
- * caller passes a malformed inner VO, its own exception (a
- * {@code DomainException} subclass) propagates up.
+ * {@link TradeName}, {@link VatRegime}) are expected to be <em>already
+ * validated</em> by their own factories — this class does not re-check
+ * their invariants. If a caller passes a malformed inner VO, its own
+ * exception (a {@code DomainException} subclass) propagates up.
  *
  * @param code               natural identifier assigned by Datom
  * @param countryCode        issuing country (fiscal)
@@ -32,7 +32,7 @@ import java.math.BigDecimal;
  * @param vatNumber          country-specific tax identifier
  * @param identificationType document type that supports the VAT
  * @param personType         physical or legal entity
- * @param vatRegime          VAT regime code from Datom (free-form, 2 chars)
+ * @param vatRegime          VAT regime code from Datom auxiliary table (nullable)
  * @param withholdings       IRPF withholding percentage (nullable, free-form)
  * @param legalName          legal / registered name
  * @param tradeName          trade / commercial name
@@ -44,7 +44,7 @@ public record CustomerIdentification(
         VatNumber vatNumber,
         IdentificationType identificationType,
         PersonType personType,
-        String vatRegime,
+        VatRegime vatRegime,
         BigDecimal withholdings,
         LegalName legalName,
         TradeName tradeName) {
@@ -72,7 +72,8 @@ public record CustomerIdentification(
      * @param vatNumber          country-specific tax identifier
      * @param identificationType document type that supports the VAT
      * @param personType         physical or legal entity
-     * @param vatRegime          VAT regime code from Datom (nullable)
+     * @param vatRegime          VAT regime code from Datom auxiliary table
+     *                            (nullable; validated by {@link VatRegime})
      * @param withholdings       IRPF withholding percentage (nullable)
      * @param legalName          legal / registered name
      * @param tradeName          trade / commercial name
@@ -86,7 +87,7 @@ public record CustomerIdentification(
             VatNumber vatNumber,
             IdentificationType identificationType,
             PersonType personType,
-            String vatRegime,
+            VatRegime vatRegime,
             BigDecimal withholdings,
             LegalName legalName,
             TradeName tradeName) {

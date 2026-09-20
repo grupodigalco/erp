@@ -5,6 +5,7 @@ import com.digalco.erp.customer.domain.valueobjects.CustomerAddress;
 import com.digalco.erp.customer.domain.valueobjects.CustomerCommercial;
 import com.digalco.erp.customer.domain.valueobjects.CustomerContact;
 import com.digalco.erp.customer.domain.valueobjects.CustomerIdentification;
+import com.digalco.erp.customer.domain.valueobjects.VatRegime;
 import com.digalco.erp.shared.domain.valueobjects.IdentificationType;
 import com.digalco.erp.shared.domain.valueobjects.PersonType;
 import com.digalco.erp.shared.domain.valueobjects.ResidenceType;
@@ -50,7 +51,7 @@ class CustomerTest {
                 VatNumber.create(new Country("ES"), "12345678E"),
                 IdentificationType.NIF_CIF_NIE,
                 PersonType.LEGAL,
-                "R1",
+                VatRegime.of("R1"),
                 new BigDecimal("15.00"),
                 new LegalName("Acme S.L."),
                 new TradeName("Acme"));
@@ -176,13 +177,13 @@ class CustomerTest {
                     Code.create(42), new Country("ES"), ResidenceType.SPAIN,
                     VatNumber.create(new Country("ES"), "12345678E"),
                     IdentificationType.NIF_CIF_NIE, PersonType.LEGAL,
-                    "R1", new BigDecimal("0"),
+                    VatRegime.of("R1"), new BigDecimal("0"),
                     new LegalName("Acme S.A."), new TradeName("Acme"));
             CustomerIdentification bId = CustomerIdentification.create(
                     Code.create(42), new Country("PT"), ResidenceType.EU,
                     VatNumber.create(new Country("PT"), "123456789"),
                     IdentificationType.NIF_IVA, PersonType.PHYSICAL,
-                    "S1", new BigDecimal("10.00"),
+                    VatRegime.of("S1"), new BigDecimal("10.00"),
                     new LegalName("Other S.L."), new TradeName("Other"));
             Customer a = Customer.create(aId, commercial(), address(), contact(), null, null);
             Customer b = Customer.create(bId, commercial(), address(), contact(), null, null);

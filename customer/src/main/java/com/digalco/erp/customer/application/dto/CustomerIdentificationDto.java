@@ -1,5 +1,6 @@
 package com.digalco.erp.customer.application.dto;
 
+import com.digalco.erp.customer.domain.valueobjects.CustomerIdentification;
 import com.digalco.erp.shared.domain.valueobjects.IdentificationType;
 import com.digalco.erp.shared.domain.valueobjects.PersonType;
 import com.digalco.erp.shared.domain.valueobjects.ResidenceType;
@@ -48,4 +49,25 @@ public record CustomerIdentificationDto(
         @Schema(description = "Nombre comercial del cliente. Si es nulo se replica el valor de legalName", example = "Acme")
         String tradeName
 ) {
+
+    /**
+     * Builds a DTO from a domain {@link CustomerIdentification}. Inverse of
+     * the validation performed by {@code CustomerMapper.toDomain}: unwraps
+     * the inner VOs to their primitive form and emits the ISO country code
+     * upper-cased ({@link CustomerIdentification#countryCode()}.{@code name()}).
+     */
+    public static CustomerIdentificationDto from(CustomerIdentification id) {
+        return new CustomerIdentificationDto(
+                id.code().value(),
+                id.countryCode().code(),
+                id.residenceType(),
+                id.vatNumber().value(),
+                id.identificationType(),
+                id.personType(),
+                id.vatRegime() == null ? null : id.vatRegime().code(),
+                id.withholdings(),
+                id.legalName().value(),
+                id.tradeName().value()
+        );
+    }
 }

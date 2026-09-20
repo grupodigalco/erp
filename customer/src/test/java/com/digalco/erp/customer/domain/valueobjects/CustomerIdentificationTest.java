@@ -7,6 +7,7 @@ import com.digalco.erp.shared.domain.exception.InvalidCodeException;
 import com.digalco.erp.shared.domain.exception.InvalidCustomerException;
 import com.digalco.erp.shared.domain.exception.InvalidNameException;
 import com.digalco.erp.shared.domain.exception.InvalidVatNumberException;
+import com.digalco.erp.shared.domain.exception.InvalidVatRegimeException;
 import com.digalco.erp.shared.domain.valueobjects.Code;
 import com.digalco.erp.shared.domain.valueobjects.Country;
 import com.digalco.erp.shared.domain.valueobjects.LegalName;
@@ -66,7 +67,7 @@ class CustomerIdentificationTest {
             CustomerIdentification id = CustomerIdentification.create(
                     code(), new Country("ES"), ResidenceType.SPAIN,
                     vat(), IdentificationType.NIF_CIF_NIE,
-                    PersonType.LEGAL, "R1", new BigDecimal("15.00"),
+                    PersonType.LEGAL, VatRegime.of("R1"), new BigDecimal("15.00"),
                     legalName(), tradeName());
             assertThat(id.code()).isEqualTo(code());
             assertThat(id.countryCode()).isEqualTo(new Country("ES"));
@@ -74,7 +75,7 @@ class CustomerIdentificationTest {
             assertThat(id.vatNumber()).isEqualTo(vat());
             assertThat(id.identificationType()).isEqualTo(IdentificationType.NIF_CIF_NIE);
             assertThat(id.personType()).isEqualTo(PersonType.LEGAL);
-            assertThat(id.vatRegime()).isEqualTo("R1");
+            assertThat(id.vatRegime()).isEqualTo(VatRegime.of("R1"));
             assertThat(id.withholdings()).isEqualByComparingTo("15.00");
             assertThat(id.legalName()).isEqualTo(legalName());
             assertThat(id.tradeName()).isEqualTo(tradeName());
@@ -99,7 +100,7 @@ class CustomerIdentificationTest {
                     code(), new Country("IT"), ResidenceType.EU,
                     VatNumber.create(new Country("IT"), "IT12345678901"),
                     IdentificationType.NIF_IVA, PersonType.LEGAL,
-                    "R1", null,
+                    VatRegime.of("R1"), null,
                     legalName(), tradeName());
             assertThat(id.countryCode()).isEqualTo(new Country("IT"));
         }
@@ -141,6 +142,20 @@ class CustomerIdentificationTest {
             // arguments. A null VALUE still throws — this test pins that.
             assertThatThrownBy(() -> VatNumber.create(new Country("ES"), null))
                     .isInstanceOf(InvalidVatNumberException.class);
+        }
+
+        @Test
+        @DisplayName("InvalidVatRegimeException: malformed vatRegime code")
+        void invalidVatRegime_propagates() {
+            // Pass a malformed VatRegime on the fly to assert propagation:
+            // VatRegime.of("r1") (lowercase) escapes from
+            // CustomerIdentification.create(...) unchanged.
+            assertThatThrownBy(() -> CustomerIdentification.create(
+                    code(), new Country("ES"), ResidenceType.SPAIN,
+                    vat(), IdentificationType.NIF_CIF_NIE,
+                    PersonType.LEGAL, VatRegime.of("r1"), null,
+                    legalName(), tradeName()))
+                    .isInstanceOf(InvalidVatRegimeException.class);
         }
     }
 
