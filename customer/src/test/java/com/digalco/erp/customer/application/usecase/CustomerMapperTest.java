@@ -43,7 +43,7 @@ class CustomerMapperTest {
                 1, "es", ResidenceType.SPAIN, "12345678E",
                 IdentificationType.NIF_CIF_NIE, PersonType.LEGAL,
                 "R1", new BigDecimal("15.00"),
-                "Acme S.L.", tradeName);
+                "Acme S.L.", tradeName, "Empresa");
     }
 
     private static CustomerCommercialDto commercialDto() {
@@ -71,7 +71,7 @@ class CustomerMapperTest {
                 idDto(tradeName), commercialDto(),
                 addressDto(), contactDto(),
                 LocalDateTime.of(2024, 1, 15, 9, 30),
-                "VIP");
+                "VIP", true);
     }
 
     @Nested
@@ -124,14 +124,14 @@ class CustomerMapperTest {
                             2, "IT", ResidenceType.EU, "IT12345678901",
                             IdentificationType.NIF_IVA, PersonType.LEGAL,
                             "R1", new BigDecimal("15.00"),
-                            "Acme IT S.R.L.", "Acme IT"),
+                            "Acme IT S.R.L.", "Acme IT", "Empresa"),
                     commercialDto(),
                     new CustomerAddressDto(
                             "VIA", "Condotti", "1", null, null,
                             "Roma", "00100", "IT"),
                     contactDto(),
                     LocalDateTime.of(2024, 1, 15, 9, 30),
-                    "VIP");
+                    "VIP", true);
             Customer c = CustomerMapper.toDomain(d);
             assertThat(c.identification().countryCode()).isEqualTo(new Country("IT"));
             assertThat(c.billingAddress().countryCode()).isEqualTo(new Country("IT"));
@@ -150,12 +150,12 @@ class CustomerMapperTest {
                             3, "ITA", ResidenceType.EU, "IT12345678901",
                             IdentificationType.NIF_IVA, PersonType.LEGAL,
                             "R1", new BigDecimal("15.00"),
-                            "Acme IT S.R.L.", "Acme IT"),
+                            "Acme IT S.R.L.", "Acme IT", "Empresa"),
                     commercialDto(),
                     addressDto(),
                     contactDto(),
                     LocalDateTime.of(2024, 1, 15, 9, 30),
-                    "VIP");
+                    "VIP", true);
             // The mapper itself throws DomainException (InvalidCountryException)
             // — the use case's catch(DomainException) translates it to 422.
             org.assertj.core.api.Assertions.assertThatThrownBy(() -> CustomerMapper.toDomain(d))
@@ -170,12 +170,12 @@ class CustomerMapperTest {
                             4, null, ResidenceType.EU, "IT12345678901",
                             IdentificationType.NIF_IVA, PersonType.LEGAL,
                             "R1", new BigDecimal("15.00"),
-                            "Acme IT S.R.L.", "Acme IT"),
+                            "Acme IT S.R.L.", "Acme IT", "Empresa"),
                     commercialDto(),
                     addressDto(),
                     contactDto(),
                     LocalDateTime.of(2024, 1, 15, 9, 30),
-                    "VIP");
+                    "VIP", true);
             org.assertj.core.api.Assertions.assertThatThrownBy(() -> CustomerMapper.toDomain(d))
                     .isInstanceOf(com.digalco.erp.shared.domain.exception.InvalidCountryException.class);
         }
@@ -192,7 +192,7 @@ class CustomerMapperTest {
             CustomerDto d = new CustomerDto(
                     idDto(null), commercialDto(),
                     addressDto(), contactDto(),
-                    regDate, "VIP customer");
+                    regDate, "VIP customer", true);
             Customer c = CustomerMapper.toDomain(d);
             assertThat(c.registrationDate()).isEqualTo(regDate);
             assertThat(c.notes()).isEqualTo("VIP customer");
@@ -204,7 +204,7 @@ class CustomerMapperTest {
             CustomerDto d = new CustomerDto(
                     idDto(null), commercialDto(),
                     addressDto(), contactDto(),
-                    null, null);
+                    null, null, true);
             Customer c = CustomerMapper.toDomain(d);
             assertThat(c.registrationDate()).isNull();
             assertThat(c.notes()).isNull();

@@ -41,4 +41,22 @@ public record CustomerCommercialDto(
         @Schema(description = "Servicio de envío del cliente (texto libre de Datom). El ERP Externo actual no gestiona envíos, por lo que el bridge siempre mapea este valor a 'Servicio Normal'. Si el ERP Externo futuro requiere sincronizar servicios de envío, este campo será el origen.", example = "Servicio Normal")
         String shippingService
 ) {
+
+    /**
+     * Builds a DTO from a domain {@link com.digalco.erp.customer.domain.valueobjects.CustomerCommercial}.
+     * All fields are already primitive in the domain VO; the mapping is
+     * a pass-through.
+     */
+    public static CustomerCommercialDto from(com.digalco.erp.customer.domain.valueobjects.CustomerCommercial commercial) {
+        return new CustomerCommercialDto(
+                commercial.billingType(),
+                commercial.paymentMethod(),
+                commercial.paymentDays(),
+                commercial.creditRisk(),
+                commercial.customerType(),
+                commercial.agent(),
+                commercial.transportType(),
+                commercial.shippingService()
+        );
+    }
 }

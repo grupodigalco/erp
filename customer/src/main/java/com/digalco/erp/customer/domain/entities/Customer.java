@@ -18,9 +18,11 @@ import java.time.LocalDateTime;
  * <p>
  * The aggregate is composed of four composite VOs
  * ({@link CustomerIdentification}, {@link CustomerCommercial},
- * {@link CustomerAddress}, {@link CustomerContact}) plus two free-form
- * scalars ({@code registrationDate}, {@code notes}). Each composite VO
- * is required; the scalars are nullable.
+ * {@link CustomerAddress}, {@link CustomerContact}) plus three free-form
+ * scalars ({@code registrationDate}, {@code notes}, {@code active}).
+ * Each composite VO is required; the scalars are nullable except for
+ * {@code active}, which is a primitive boolean and therefore always has
+ * a value (Datom sends {@code true}/{@code false} for every customer).
  * <p>
  * <strong>Resilience note</strong>: this class throws
  * <strong>ONLY</strong> on structural invalid input ({@code null}
@@ -32,7 +34,9 @@ import java.time.LocalDateTime;
  * Equality is intentionally based on the natural identifier
  * ({@code identification.code()}, the Datom-assigned code), not on every
  * field. Two {@code Customer} instances representing the same business
- * customer are equal regardless of which attribute snapshot they carry.
+ * customer are equal regardless of which attribute snapshot they carry
+ * (including the {@code active} flag — a deactivated customer is still
+ * the same business entity).
  */
 public final class Customer {
 
@@ -42,13 +46,15 @@ public final class Customer {
     private final CustomerContact contact;
     private final LocalDateTime registrationDate;
     private final String notes;
+    private final boolean active;
 
     private Customer(CustomerIdentification identification,
                      CustomerCommercial commercial,
                      CustomerAddress billingAddress,
                      CustomerContact contact,
                      LocalDateTime registrationDate,
-                     String notes) {
+                     String notes,
+                     boolean active) {
         this.identification = require(identification, "identification");
         this.commercial = require(commercial, "commercial");
         this.billingAddress = require(billingAddress, "billingAddress");
@@ -56,6 +62,8 @@ public final class Customer {
         // registrationDate and notes are free-form scalars; no validation.
         this.registrationDate = registrationDate;
         this.notes = notes;
+        // active is a primitive boolean — no nullability, no validation.
+        this.active = active;
     }
 
     private static <T> T require(T value, String fieldName) {
@@ -66,9 +74,10 @@ public final class Customer {
     }
 
     /**
-     * Canonical factory. Accepts the four composite VOs and the two
-     * free-form scalars. Each composite VO must be non-null; scalars
-     * accept {@code null}.
+     * Canonical factory. Accepts the four composite VOs and the three
+     * scalars. Each composite VO must be non-null; {@code registrationDate}
+     * and {@code notes} accept {@code null}; {@code active} is a primitive
+     * boolean (Datom sends {@code true}/{@code false} for every customer).
      *
      * @param identification   fiscal/legal identification (contains the code)
      * @param commercial       invoicing & payment attributes
@@ -76,6 +85,7 @@ public final class Customer {
      * @param contact          contact attributes (all fields optional)
      * @param registrationDate registration timestamp in Datom (nullable)
      * @param notes            free-form notes (nullable, any length)
+     * @param active           whether the customer is currently active in Datom
      * @return a new {@code Customer}
      * @throws InvalidCustomerException if any composite VO is {@code null}
      */
@@ -84,9 +94,10 @@ public final class Customer {
                                   CustomerAddress billingAddress,
                                   CustomerContact contact,
                                   LocalDateTime registrationDate,
-                                  String notes) {
+                                  String notes,
+                                  boolean active) {
         return new Customer(identification, commercial, billingAddress, contact,
-                registrationDate, notes);
+                registrationDate, notes, active);
     }
 
     public CustomerIdentification identification() {
@@ -113,6 +124,17 @@ public final class Customer {
         return notes;
     }
 
+    /**
+     * Whether the customer is currently active in Datom. Inactive customers
+     * are still valid {@code Customer} entities (the natural identifier
+     * identifies them uniquely); the flag only describes lifecycle state.
+     *
+     * @return {@code true} if the customer is active, {@code false} otherwise
+     */
+    public boolean active() {
+        return active;
+    }
+
     @Override
     public boolean equals(Object o) {
         return o instanceof Customer other
@@ -130,6 +152,7 @@ public final class Customer {
                 + ", legalName=" + identification.legalName().value()
                 + ", tradeName=" + identification.tradeName().value()
                 + ", vatNumber=" + identification.vatNumber().value()
-                + ", billingType=" + commercial.billingType() + "}";
+                + ", billingType=" + commercial.billingType()
+                + ", active=" + active + "}";
     }
 }

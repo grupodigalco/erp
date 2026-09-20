@@ -6,6 +6,7 @@ import com.digalco.erp.shared.domain.valueobjects.PersonType;
 import com.digalco.erp.shared.domain.valueobjects.ResidenceType;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Digits;
+import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 
 import java.math.BigDecimal;
@@ -47,7 +48,11 @@ public record CustomerIdentificationDto(
         String legalName,
 
         @Schema(description = "Nombre comercial del cliente. Si es nulo se replica el valor de legalName", example = "Acme")
-        String tradeName
+        String tradeName,
+
+        @Schema(description = "Actividad del cliente en Datom (lista abierta: 'Particular', 'Empresa', 'Organismo Público', etc.). Se valida como cadena no vacía; los valores específicos se mapean en el use case al ERP Externo.", example = "Empresa")
+        @NotBlank
+        String activity
 ) {
 
     /**
@@ -67,7 +72,8 @@ public record CustomerIdentificationDto(
                 id.vatRegime() == null ? null : id.vatRegime().code(),
                 id.withholdings() == null ? null : id.withholdings().value(),
                 id.legalName().value(),
-                id.tradeName().value()
+                id.tradeName().value(),
+                id.activity().value()
         );
     }
 }

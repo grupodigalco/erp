@@ -1,39 +1,45 @@
 package com.digalco.erp.customer.application.usecase;
 
+import com.digalco.erp.customer.application.dto.CustomerAddressDto;
+import com.digalco.erp.customer.application.dto.CustomerCommercialDto;
+import com.digalco.erp.customer.application.dto.CustomerContactDto;
 import com.digalco.erp.customer.application.dto.CustomerDto;
+import com.digalco.erp.customer.application.dto.CustomerIdentificationDto;
 import com.digalco.erp.customer.domain.entities.Customer;
 import com.digalco.erp.customer.domain.valueobjects.CustomerAddress;
 import com.digalco.erp.customer.domain.valueobjects.CustomerCommercial;
 import com.digalco.erp.customer.domain.valueobjects.CustomerContact;
 import com.digalco.erp.customer.domain.valueobjects.CustomerIdentification;
-import com.digalco.erp.shared.domain.valueobjects.WithholdingRate;
 import com.digalco.erp.customer.domain.valueobjects.VatRegime;
 import com.digalco.erp.shared.domain.valueobjects.Code;
 import com.digalco.erp.shared.domain.valueobjects.Country;
 import com.digalco.erp.shared.domain.valueobjects.LegalName;
 import com.digalco.erp.shared.domain.valueobjects.TradeName;
 import com.digalco.erp.shared.domain.valueobjects.VatNumber;
+import com.digalco.erp.shared.domain.valueobjects.WithholdingRate;
 
 /**
- * Pure static mapper from {@link CustomerDto} (HTTP-layer DTO) to
+ * Pure static mapper between {@link CustomerDto} (HTTP-layer DTO) and
  * {@link Customer} (domain aggregate). Side-effect-free, Spring-free.
  * <p>
- * Responsibilities:
+ * Two directions:
  * <ul>
- *   <li>Build the four composite VOs ({@link CustomerIdentification},
- *       {@link CustomerCommercial}, {@link CustomerAddress},
- *       {@link CustomerContact}) from the nested DTOs.</li>
- *   <li>Replicate {@code tradeName} from {@code legalName} when the
- *       former is {@code null}.</li>
- *   <li>Parse the {@code identification.countryCode} and the
- *       {@code addressCountryCode} through the {@link Country} value
- *       object (alpha-2 ISO 3166-1 invariant — see ADR-006 §2).</li>
+ *   <li>{@link #toDomain(CustomerDto)} — DTO → domain. Performs the
+ *       bridge-policy translations (replicating {@code tradeName} from
+ *       {@code legalName} when null, upper-casing the country codes).
+ *       Does NOT validate: every VO factory enforces its own invariants
+ *       and throws {@code DomainException} on failure, which bubbles up
+ *       to the use case for {@code Result.error(...)} translation.</li>
+ *   <li>{@link #toDto(Customer)} — domain → DTO. Inverse projection:
+ *       unwraps the inner VOs to their primitive form and emits ISO
+ *       country codes upper-cased. Used after the repository returns a
+ *       domain {@code Customer} so the controller has a serializable
+ *       DTO to hand to Spring.</li>
  * </ul>
- * The mapper performs <strong>no validation</strong>: every VO factory
- * enforces its own invariants and throws the corresponding
- * {@code DomainException} subclass on failure. The mapper does not catch
- * them — they bubble up to the use case for {@code Result.error(...)}
- * translation.
+ * Round-trip is NOT bit-identical: the forward direction normalises
+ * inputs (upper-casing, {@code tradeName} replication), so
+ * {@code toDomain(d)} followed by {@code toDto(...)} is idempotent and
+ * produces a stable representation of {@code d}.
  */
 public final class CustomerMapper {
 
@@ -70,7 +76,8 @@ public final class CustomerMapper {
                 VatRegime.of(idDto.vatRegime()),
                 WithholdingRate.of(idDto.withholdings()),
                 legalName,
-                tradeName);
+                tradeName,
+                idDto.activity() == null ? null : new com.digalco.erp.customer.domain.valueobjects.Activity(idDto.activity()));
 
         // --- Commercial ---------------------------------------------------
         var cDto = dto.commercial();
@@ -111,6 +118,29 @@ public final class CustomerMapper {
                 billingAddress,
                 contact,
                 dto.registrationDate(),
-                dto.notes());
+                dto.notes(),
+                dto.active());
+    }
+
+    /**
+     * Inverse of {@link #toDomain(CustomerDto)}: projects a domain
+     * {@link Customer} back into its serialisable DTO form. Country
+     * codes are emitted upper-cased via {@link Enum#name()}; the three
+     * free-form scalars ({@code registrationDate}, {@code notes},
+     * {@code active}) pass through verbatim, including {@code null}.
+     *
+     * @param customer the domain aggregate (must be non-null)
+     * @return a fully-populated {@link CustomerDto}
+     */
+    public static CustomerDto toDto(Customer customer) {
+        return new CustomerDto(
+                CustomerIdentificationDto.from(customer.identification()),
+                CustomerCommercialDto.from(customer.commercial()),
+                CustomerAddressDto.from(customer.billingAddress()),
+                CustomerContactDto.from(customer.contact()),
+                customer.registrationDate(),
+                customer.notes(),
+                customer.active()
+        );
     }
 }

@@ -57,6 +57,10 @@ class CustomerIdentificationTest {
         return new TradeName("Acme");
     }
 
+    private static Activity activity() {
+        return new Activity("Empresa");
+    }
+
     // --- Happy path --------------------------------------------------------
 
     @Nested
@@ -71,7 +75,7 @@ class CustomerIdentificationTest {
                     vat(), IdentificationType.NIF_CIF_NIE,
                     PersonType.LEGAL, VatRegime.of("R1"),
                     WithholdingRate.of(new BigDecimal("15.00")),
-                    legalName(), tradeName());
+                    legalName(), tradeName(), activity());
             assertThat(id.code()).isEqualTo(code());
             assertThat(id.countryCode()).isEqualTo(new Country("ES"));
             assertThat(id.residenceType()).isEqualTo(ResidenceType.SPAIN);
@@ -82,6 +86,7 @@ class CustomerIdentificationTest {
             assertThat(id.withholdings()).isEqualTo(WithholdingRate.of(new BigDecimal("15.00")));
             assertThat(id.legalName()).isEqualTo(legalName());
             assertThat(id.tradeName()).isEqualTo(tradeName());
+            assertThat(id.activity()).isEqualTo(activity());
         }
 
         @Test
@@ -91,7 +96,7 @@ class CustomerIdentificationTest {
                     code(), new Country("ES"), ResidenceType.SPAIN,
                     vat(), IdentificationType.NIF_CIF_NIE,
                     PersonType.LEGAL, null, null,
-                    legalName(), tradeName());
+                    legalName(), tradeName(), activity());
             assertThat(id.withholdings()).isNull();
             assertThat(id.vatRegime()).isNull();
         }
@@ -104,7 +109,7 @@ class CustomerIdentificationTest {
                     VatNumber.create(new Country("IT"), "IT12345678901"),
                     IdentificationType.NIF_IVA, PersonType.LEGAL,
                     VatRegime.of("R1"), null,
-                    legalName(), tradeName());
+                    legalName(), tradeName(), new com.digalco.erp.customer.domain.valueobjects.Activity("Empresa"));
             assertThat(id.countryCode()).isEqualTo(new Country("IT"));
         }
     }
@@ -122,7 +127,7 @@ class CustomerIdentificationTest {
                     Code.create(0), new Country("ES"), ResidenceType.SPAIN,
                     vat(), IdentificationType.NIF_CIF_NIE,
                     PersonType.LEGAL, null, null,
-                    legalName(), tradeName()))
+                    legalName(), tradeName(), activity()))
                     .isInstanceOf(InvalidCodeException.class);
         }
 
@@ -134,7 +139,7 @@ class CustomerIdentificationTest {
                     code(), new Country("ES"), ResidenceType.SPAIN,
                     vat(), IdentificationType.NIF_CIF_NIE,
                     PersonType.LEGAL, null, null,
-                    new LegalName(""), tradeName()))
+                    new LegalName(""), tradeName(), activity()))
                     .isInstanceOf(InvalidNameException.class);
         }
 
@@ -157,7 +162,7 @@ class CustomerIdentificationTest {
                     code(), new Country("ES"), ResidenceType.SPAIN,
                     vat(), IdentificationType.NIF_CIF_NIE,
                     PersonType.LEGAL, VatRegime.of("r1"), null,
-                    legalName(), tradeName()))
+                    legalName(), tradeName(), activity()))
                     .isInstanceOf(InvalidVatRegimeException.class);
         }
 
@@ -172,7 +177,7 @@ class CustomerIdentificationTest {
                     vat(), IdentificationType.NIF_CIF_NIE,
                     PersonType.LEGAL, null,
                     WithholdingRate.of(new BigDecimal("150.00")),
-                    legalName(), tradeName()))
+                    legalName(), tradeName(), activity()))
                     .isInstanceOf(InvalidWithholdingRateException.class);
         }
     }
@@ -190,7 +195,7 @@ class CustomerIdentificationTest {
                     null, new Country("ES"), ResidenceType.SPAIN,
                     vat(), IdentificationType.NIF_CIF_NIE,
                     PersonType.LEGAL, null, null,
-                    legalName(), tradeName()))
+                    legalName(), tradeName(), activity()))
                     .isInstanceOf(InvalidCustomerException.class)
                     .satisfies(ex -> assertThat(((InvalidCustomerException) ex).fieldName())
                             .isEqualTo("code"));
@@ -203,7 +208,7 @@ class CustomerIdentificationTest {
                     code(), null, ResidenceType.SPAIN,
                     vat(), IdentificationType.NIF_CIF_NIE,
                     PersonType.LEGAL, null, null,
-                    legalName(), tradeName()))
+                    legalName(), tradeName(), activity()))
                     .isInstanceOf(InvalidCustomerException.class)
                     .satisfies(ex -> assertThat(((InvalidCustomerException) ex).fieldName())
                             .isEqualTo("countryCode"));
@@ -216,7 +221,7 @@ class CustomerIdentificationTest {
                     code(), new Country("ES"), ResidenceType.SPAIN,
                     null, IdentificationType.NIF_CIF_NIE,
                     PersonType.LEGAL, null, null,
-                    legalName(), tradeName()))
+                    legalName(), tradeName(), activity()))
                     .isInstanceOf(InvalidCustomerException.class)
                     .satisfies(ex -> assertThat(((InvalidCustomerException) ex).fieldName())
                             .isEqualTo("vatNumber"));
@@ -229,7 +234,7 @@ class CustomerIdentificationTest {
                     code(), new Country("ES"), ResidenceType.SPAIN,
                     vat(), IdentificationType.NIF_CIF_NIE,
                     PersonType.LEGAL, null, null,
-                    null, tradeName()))
+                    null, tradeName(), activity()))
                     .isInstanceOf(InvalidCustomerException.class)
                     .satisfies(ex -> assertThat(((InvalidCustomerException) ex).fieldName())
                             .isEqualTo("legalName"));
@@ -242,7 +247,7 @@ class CustomerIdentificationTest {
                     code(), new Country("ES"), ResidenceType.SPAIN,
                     vat(), IdentificationType.NIF_CIF_NIE,
                     PersonType.LEGAL, null, null,
-                    legalName(), null))
+                    legalName(), null, activity()))
                     .isInstanceOf(InvalidCustomerException.class)
                     .satisfies(ex -> assertThat(((InvalidCustomerException) ex).fieldName())
                             .isEqualTo("tradeName"));

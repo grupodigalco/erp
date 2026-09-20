@@ -59,7 +59,7 @@ class CustomerControllerSecurityTest {
                         1, "ES", ResidenceType.SPAIN, "12345678E",
                         IdentificationType.NIF_CIF_NIE, PersonType.LEGAL,
                         null, null,
-                        "Acme S.L.", "Acme"),
+                        "Acme S.L.", "Acme", "Empresa"),
                 new CustomerCommercialDto(
                         BillingType.DAILY, "Recibo 30 dias", List.of(15, 30),
                         null, null, null, TransportType.PAID, null),
@@ -68,7 +68,7 @@ class CustomerControllerSecurityTest {
                         "A Coruña", "15010", "ES"),
                 new CustomerContactDto(
                         "981123456", null, null, null),
-                null, null);
+                null, null, true);
         when(useCase.execute(any())).thenReturn(new Result.Ok<>(echoedDto));
     }
 
@@ -87,7 +87,8 @@ class CustomerControllerSecurityTest {
                     "identificationType": "NIF_CIF_NIE",
                     "personType": "LEGAL",
                     "legalName": "Acme S.L.",
-                    "tradeName": "Acme"
+                    "tradeName": "Acme",
+                    "activity": "Empresa"
                   },
                   "commercial": {
                     "billingType": "DAILY",
@@ -104,7 +105,8 @@ class CustomerControllerSecurityTest {
                   },
                   "contact": {
                     "phone": "981123456"
-                  }
+                  },
+                  "active": true
                 }
                 """;
         mvc.perform(post("/api/customers/sync")

@@ -11,7 +11,7 @@ import java.time.LocalDateTime;
  * Datos de un cliente enviado por Datom para sincronizarlo en el ERP Externo.
  * Estructura anidada en 4 DTOs temáticos (identificación, comercial,
  * dirección de facturación, contacto) más metadatos sueltos (fecha de alta,
- * notas).
+ * notas, estado activo).
  */
 @Schema(description = "Datos de un cliente enviado por Datom para sincronizarlo en el ERP Externo.")
 public record CustomerDto(
@@ -41,6 +41,9 @@ public record CustomerDto(
         LocalDateTime registrationDate,
 
         @Schema(description = "Observaciones o notas libres del cliente (sin límite de longitud)")
-        String notes
+        String notes,
+
+        @Schema(description = "Indica si el cliente está activo en Datom (true) o de baja lógica (false)", example = "true")
+        boolean active
 ) {
 }

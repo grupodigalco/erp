@@ -33,4 +33,22 @@ public record CustomerAddressDto(
         @Schema(description = "Código ISO del país de la dirección postal en formato alfa-2 (mayúsculas). Puede diferir del país fiscal del cliente (identification.countryCode).", example = "ES")
         String addressCountryCode
 ) {
+
+    /**
+     * Builds a DTO from a domain {@link com.digalco.erp.customer.domain.valueobjects.CustomerAddress}.
+     * The ISO country code is upper-cased via
+     * {@link com.digalco.erp.shared.domain.valueobjects.Country#code()}.
+     */
+    public static CustomerAddressDto from(com.digalco.erp.customer.domain.valueobjects.CustomerAddress address) {
+        return new CustomerAddressDto(
+                address.streetType(),
+                address.streetName(),
+                address.streetNumber(),
+                address.floor(),
+                address.apartment(),
+                address.city(),
+                address.postalCode(),
+                address.countryCode().code()
+        );
+    }
 }

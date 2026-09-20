@@ -7,6 +7,7 @@ import com.digalco.erp.customer.domain.valueobjects.CustomerContact;
 import com.digalco.erp.customer.domain.valueobjects.CustomerIdentification;
 import com.digalco.erp.customer.domain.valueobjects.VatRegime;
 import com.digalco.erp.shared.domain.valueobjects.WithholdingRate;
+import com.digalco.erp.customer.domain.valueobjects.Activity;
 import com.digalco.erp.shared.domain.valueobjects.IdentificationType;
 import com.digalco.erp.shared.domain.valueobjects.PersonType;
 import com.digalco.erp.shared.domain.valueobjects.ResidenceType;
@@ -55,7 +56,8 @@ class CustomerTest {
                 VatRegime.of("R1"),
                 WithholdingRate.of(new BigDecimal("15.00")),
                 new LegalName("Acme S.L."),
-                new TradeName("Acme"));
+                new TradeName("Acme"),
+                new Activity("Empresa"));
     }
 
     private static CustomerCommercial commercial() {
@@ -94,7 +96,7 @@ class CustomerTest {
             LocalDateTime regDate = LocalDateTime.of(2024, 1, 15, 9, 30);
             Customer c = Customer.create(
                     identification(), commercial(), address(), contact(),
-                    regDate, "VIP customer");
+                    regDate, "VIP customer", true);
             assertThat(c.identification()).isEqualTo(identification());
             assertThat(c.commercial()).isEqualTo(commercial());
             assertThat(c.billingAddress()).isEqualTo(address());
@@ -108,7 +110,7 @@ class CustomerTest {
         void scalars_nullable() {
             Customer c = Customer.create(
                     identification(), commercial(), address(), contact(),
-                    null, null);
+                    null, null, true);
             assertThat(c.registrationDate()).isNull();
             assertThat(c.notes()).isNull();
         }
@@ -125,7 +127,7 @@ class CustomerTest {
         void nullIdentification_rejected() {
             assertThatThrownBy(() -> Customer.create(
                     null, commercial(), address(), contact(),
-                    null, null))
+                    null, null, true))
                     .isInstanceOf(InvalidCustomerException.class)
                     .satisfies(ex -> assertThat(((InvalidCustomerException) ex).fieldName())
                             .isEqualTo("identification"));
@@ -136,7 +138,7 @@ class CustomerTest {
         void nullCommercial_rejected() {
             assertThatThrownBy(() -> Customer.create(
                     identification(), null, address(), contact(),
-                    null, null))
+                    null, null, true))
                     .isInstanceOf(InvalidCustomerException.class)
                     .satisfies(ex -> assertThat(((InvalidCustomerException) ex).fieldName())
                             .isEqualTo("commercial"));
@@ -147,7 +149,7 @@ class CustomerTest {
         void nullBillingAddress_rejected() {
             assertThatThrownBy(() -> Customer.create(
                     identification(), commercial(), null, contact(),
-                    null, null))
+                    null, null, true))
                     .isInstanceOf(InvalidCustomerException.class)
                     .satisfies(ex -> assertThat(((InvalidCustomerException) ex).fieldName())
                             .isEqualTo("billingAddress"));
@@ -158,7 +160,7 @@ class CustomerTest {
         void nullContact_rejected() {
             assertThatThrownBy(() -> Customer.create(
                     identification(), commercial(), address(), null,
-                    null, null))
+                    null, null, true))
                     .isInstanceOf(InvalidCustomerException.class)
                     .satisfies(ex -> assertThat(((InvalidCustomerException) ex).fieldName())
                             .isEqualTo("contact"));
@@ -179,15 +181,15 @@ class CustomerTest {
                     VatNumber.create(new Country("ES"), "12345678E"),
                     IdentificationType.NIF_CIF_NIE, PersonType.LEGAL,
                     VatRegime.of("R1"), WithholdingRate.of(new BigDecimal("0")),
-                    new LegalName("Acme S.A."), new TradeName("Acme"));
+                    new LegalName("Acme S.A."), new TradeName("Acme"), new Activity("Empresa"));
             CustomerIdentification bId = CustomerIdentification.create(
                     Code.create(42), new Country("PT"), ResidenceType.EU,
                     VatNumber.create(new Country("PT"), "123456789"),
                     IdentificationType.NIF_IVA, PersonType.PHYSICAL,
                     VatRegime.of("S1"), WithholdingRate.of(new BigDecimal("10.00")),
-                    new LegalName("Other S.L."), new TradeName("Other"));
-            Customer a = Customer.create(aId, commercial(), address(), contact(), null, null);
-            Customer b = Customer.create(bId, commercial(), address(), contact(), null, null);
+                    new LegalName("Other S.L."), new TradeName("Other"), new Activity("Particular"));
+            Customer a = Customer.create(aId, commercial(), address(), contact(), null, null, true);
+            Customer b = Customer.create(bId, commercial(), address(), contact(), null, null, true);
             assertThat(a).isEqualTo(b);
             assertThat(a.hashCode()).isEqualTo(b.hashCode());
         }
@@ -200,15 +202,15 @@ class CustomerTest {
                     VatNumber.create(new Country("ES"), "12345678E"),
                     IdentificationType.NIF_CIF_NIE, PersonType.LEGAL,
                     null, null,
-                    new LegalName("Acme S.A."), new TradeName("Acme"));
+                    new LegalName("Acme S.A."), new TradeName("Acme"), new Activity("Empresa"));
             CustomerIdentification idB = CustomerIdentification.create(
                     Code.create(2), new Country("ES"), ResidenceType.SPAIN,
                     VatNumber.create(new Country("ES"), "12345678E"),
                     IdentificationType.NIF_CIF_NIE, PersonType.LEGAL,
                     null, null,
-                    new LegalName("Acme S.A."), new TradeName("Acme"));
-            Customer a = Customer.create(idA, commercial(), address(), contact(), null, null);
-            Customer b = Customer.create(idB, commercial(), address(), contact(), null, null);
+                    new LegalName("Acme S.A."), new TradeName("Acme"), new Activity("Empresa"));
+            Customer a = Customer.create(idA, commercial(), address(), contact(), null, null, true);
+            Customer b = Customer.create(idB, commercial(), address(), contact(), null, null, true);
             assertThat(a).isNotEqualTo(b);
         }
 
@@ -216,7 +218,7 @@ class CustomerTest {
         @DisplayName("Customer is not equal to null or other types")
         void inequality_otherTypes() {
             Customer c = Customer.create(identification(), commercial(), address(), contact(),
-                    null, null);
+                    null, null, true);
             assertThat(c).isNotEqualTo(null);
             assertThat(c).isNotEqualTo("Customer");
         }

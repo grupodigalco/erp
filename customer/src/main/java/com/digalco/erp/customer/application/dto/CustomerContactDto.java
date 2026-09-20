@@ -27,4 +27,17 @@ public record CustomerContactDto(
         @Schema(description = "Apellido de la persona de contacto del cliente", example = "Pérez")
         String contactPersonLastName
 ) {
+
+    /**
+     * Builds a DTO from a domain {@link com.digalco.erp.customer.domain.valueobjects.CustomerContact}.
+     * All fields are nullable primitives in the domain VO; pass-through.
+     */
+    public static CustomerContactDto from(com.digalco.erp.customer.domain.valueobjects.CustomerContact contact) {
+        return new CustomerContactDto(
+                contact.phone(),
+                contact.email(),
+                contact.contactPersonFirstName(),
+                contact.contactPersonLastName()
+        );
+    }
 }

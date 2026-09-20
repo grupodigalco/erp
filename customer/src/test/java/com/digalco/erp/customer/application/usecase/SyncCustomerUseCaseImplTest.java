@@ -74,7 +74,7 @@ class SyncCustomerUseCaseImplTest {
                         1, "ES", ResidenceType.SPAIN, "12345678E",
                         IdentificationType.NIF_CIF_NIE, PersonType.LEGAL,
                         "R1", new BigDecimal("15.00"),
-                        "Acme S.L.", "Acme"),
+                        "Acme S.L.", "Acme", "Empresa"),
                 new com.digalco.erp.customer.application.dto.CustomerCommercialDto(
                         BillingType.MONTHLY, "Recibo 30 días", List.of(15, 30),
                         new BigDecimal("1500.00"), "Cliente Final",
@@ -85,7 +85,7 @@ class SyncCustomerUseCaseImplTest {
                 new com.digalco.erp.customer.application.dto.CustomerContactDto(
                         "981123456", "u" + "@" + "example.com",
                         "Juan", "Pérez"),
-                null, null);
+                null, null, true);
     }
 
     private static CustomerDto dtoWithTooManyPaymentDays() {
@@ -97,7 +97,7 @@ class SyncCustomerUseCaseImplTest {
                         "Zoca", TransportType.PAID, "Servicio Normal"),
                 validDto().billingAddress(),
                 validDto().contact(),
-                null, null);
+                null, null, true);
     }
 
     private static CustomerDto dtoWithMalformedVat() {
@@ -107,11 +107,11 @@ class SyncCustomerUseCaseImplTest {
                         1, "ES", ResidenceType.SPAIN, "123", // malformed but carrier-accepted
                         IdentificationType.NIF_CIF_NIE, PersonType.LEGAL,
                         null, null,
-                        "Acme S.L.", "Acme"),
+                        "Acme S.L.", "Acme", "Empresa"),
                 validDto().commercial(),
                 validDto().billingAddress(),
                 validDto().contact(),
-                null, null);
+                null, null, true);
     }
 
     private static CustomerDto dtoWithBlankLegalName() {
@@ -121,11 +121,11 @@ class SyncCustomerUseCaseImplTest {
                         IdentificationType.NIF_CIF_NIE, PersonType.LEGAL,
                         null, null,
                         "", // blank → InvalidNameException
-                        "Acme"),
+                        "Acme", "Empresa"),
                 validDto().commercial(),
                 validDto().billingAddress(),
                 validDto().contact(),
-                null, null);
+                null, null, true);
     }
 
     private static PostalCodeProjection anyProjection() {

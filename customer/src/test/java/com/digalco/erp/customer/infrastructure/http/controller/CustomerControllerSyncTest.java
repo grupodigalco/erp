@@ -93,7 +93,8 @@ class CustomerControllerSyncTest {
                 "vatRegime": "R1",
                 "withholdings": 15.00,
                 "legalName": "Acme S.L.",
-                "tradeName": "Acme"
+                "tradeName": "Acme",
+                "activity": "Empresa"
               },
               "commercial": {
                 "billingType": "DAILY",
@@ -122,7 +123,8 @@ class CustomerControllerSyncTest {
                 "contactPersonLastName": "Perez"
               },
               "registrationDate": "15-01-2024 09:30:00",
-              "notes": "VIP"
+              "notes": "VIP",
+              "active": true
             }
             """;
 
@@ -212,7 +214,8 @@ class CustomerControllerSyncTest {
                     "vatRegime": "R1",
                     "withholdings": 15.00,
                     "legalName": "Acme IT S.R.L.",
-                    "tradeName": "Acme IT"
+                    "tradeName": "Acme IT",
+                    "activity": "Empresa"
                   },
                   "commercial": {
                     "billingType": "DAILY",
@@ -241,7 +244,8 @@ class CustomerControllerSyncTest {
                     "contactPersonLastName": "Rossi"
                   },
                   "registrationDate": "15-01-2024 09:30:00",
-                  "notes": "VIP"
+                  "notes": "VIP",
+                  "active": true
                 }
                 """;
 
