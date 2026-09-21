@@ -24,9 +24,11 @@ Each delivery note sent from Datom remains in "pending to invoice" state until s
 
 Synchronization must respect a logical order: independent entities (Customers, Suppliers, Products) are synchronized first, and then dependent entities (Delivery Notes, On-Account Deliveries). If a Delivery Note references a Product or Customer that does not yet exist in the External ERP, synchronization will fail and the error will be detected in the mass validation.
 
-**Auxiliary Tables (Payment Methods, VAT Regimes)**
+**Auxiliary Tables (Payment Methods, VAT Regimes, Postal Codes)**
 
 Auxiliary tables are not synchronized with the external ERP. They are managed through a technical mapping when saving Customer, Supplier, Delivery Note, or other entity in the external ERP. For example, a payment method "30-day Receipt" in Datom will be mapped to the corresponding identifier in the external ERP.
+
+Postal codes are an additional auxiliary table: they are read-only reference data owned by the external ERP and queried by the bridge when materializing the address fields of Customer (RF-4), Supplier (RF-5), Sales Delivery Note (RF-7) and Purchase Delivery Note (RF-8). They follow the reference-data projection pattern documented in [ADR-005](../architecture/adr/ADR-005-cross-erp-lookup-adapter-convention.md) — the bridge never creates, modifies or validates business rules on the `poblacio` rows, only projects them. The next cross-module auxiliary lookup (Formas de pago) should reuse the same pattern when a second consumer appears.
 
 **Communication with the External ERP**
 

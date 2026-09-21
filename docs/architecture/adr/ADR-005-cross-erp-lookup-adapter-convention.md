@@ -259,8 +259,20 @@ post-filter in Java — and lets the use case swap in additional steps
 - **ADR-002 §5** (Clean Architecture three-layer split) — the
   dependency direction (`infrastructure → application → domain`)
   that the `shared/` subtree inherits.
+- **AGENTS.md §2.1 exception clause** — the policy line that
+  authorises the "reference-data projections" pattern: ports that
+  read external reference data may return projection types from
+  `infrastructure/projection/` instead of domain types. The
+  reference-data section above is the documented shape of that
+  exception; this ADR is its formal definition.
+- **AGENTS.md §2** (module layout) and **§6.2** (MSSQL not yet in
+  use) — `shared/` is no longer purely cross-cutting types and
+  ships reference-data adapters; the wording update for that
+  shift lives in this change alongside the AGENTS.md edits.
 - **SPEC.md** — RF-4 (customer city/province derivation), RF-5
   (supplier), RF-7 / RF-8 (sales / purchase delivery notes) — the
-  four consumers that justify this ADR.
+  four consumers that justify this ADR. The SPEC's "Auxiliary
+  Tables (Payment Methods, VAT Regimes)" section lists postal
+  codes as an additional auxiliary table sourced by this pattern.
 
 *End of ADR-005.*

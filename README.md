@@ -10,6 +10,7 @@ contra el ERP Externo y expone una API REST síncrona a Datom.
 > - [`docs/architecture/adr/ADR-002`](docs/architecture/adr/ADR-002-stack-tecnológico.md) — stack tecnológico.
 > - [`docs/architecture/adr/ADR-003`](docs/architecture/adr/ADR-003-estrategia-construccion-customer.md) — estrategia de construcción del aggregate `Customer`.
 > - [`docs/architecture/adr/ADR-004`](docs/architecture/adr/ADR-004-coexistencia-multiples-adaptadores-erp-externo.md) — coexistencia Wingest (JDBC) + SQLpyme (REST) como adaptadores al ERP Externo.
+> - [`docs/architecture/adr/ADR-005`](docs/architecture/adr/ADR-005-cross-erp-lookup-adapter-convention.md) — convención de adaptadores de lookup cross-module en `shared/` + patrón de proyecciones para datos de referencia (códigos postales, formas de pago).
 
 ## Estado
 
@@ -18,6 +19,13 @@ contra el ERP Externo y expone una API REST síncrona a Datom.
 Estructura multi-módulo Maven operativa, sin lógica de negocio. La aplicación
 arranca y expone `/actuator/health`. Próxima fase: RF-4 (sincronización de
 clientes) en el módulo `customer`.
+
+**Primera capacidad transversal en `shared/`** — `wingest_postal_codes`
+(T-C0..T-C6, T-C8, T-C9): lookup de códigos postales siguiendo el patrón
+de proyección de datos de referencia documentado en
+[ADR-005](docs/architecture/adr/ADR-005-cross-erp-lookup-adapter-convention.md).
+Es consulta read-only, no lógica de dominio; el resto del bridge (RF-4..RF-8)
+queda pendiente.
 
 ## Stack
 

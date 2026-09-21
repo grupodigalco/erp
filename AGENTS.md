@@ -33,7 +33,7 @@ Dependencies and versions are managed in the `<dependencyManagement>` of the
 ```
 erp/
 ├── app/          Spring Boot entry point + HTTP transport (the only layer with @RestController)
-├── shared/       Cross-cutting types: Result<T,E>, base errors, framework exceptions
+├── shared/       Cross-cutting types: Result<T,E>, base errors, framework exceptions, and cross-module ERP adapter subtrees for reference-data lookups (see ADR-005)
 ├── customer/     RF-4, RF-4b, RF-4c          ← next body of work
 ├── provider/     RF-5, RF-5b, RF-5c
 ├── catalog/      RF-6, RF-6b, RF-6c  (products)
@@ -49,12 +49,14 @@ Each **business** module and `shared`:
 <module>/
 ├── domain/           Entities and value objects (pure POJOs / records)
 ├── application/      Use cases + ports (interfaces) + input/output DTOs
-└── infrastructure/   external/ (ERP adapters) + http/controller/ + config/
+└── infrastructure/   external/ (ERP adapters) + http/controller/ + config/ + projection/ (reference-data lookups; see §2.1 exception clause)
 ```
 
 The `external/` package hosts adapters to the external ERP (one
 sub-package per ERP, e.g. `wingest/` for JDBC against MS SQL, `sqlpyme/`
-for REST). See ADR-004 for the full convention.
+for REST). See ADR-004 for the full convention and ADR-005 for the
+cross-module variant that lives under `shared/` when a lookup is
+consumed by ≥ 2 business modules.
 
 **Golden rule** (non-negotiable):
 
@@ -196,6 +198,7 @@ If you see compilation errors with `release 25`, check this first.
 DataSource configuration until the SPEC explicitly requires it.
 
 - `customer_entity` uses H2 in `MODE=MSSQLServer` for tests (no MSSQL driver, no Testcontainers). MSSQL JDBC activation is deferred to the `wingest-customer-adapter` change (test profile swap to Testcontainers MSSQL). 163 fields mapped; no production wiring yet.
+- `shared/` ships the Wingest JPA adapter for the `poblacio` table (`wingest_postal_codes`, T-C0..T-C6, T-C8, T-C9) wired against an H2 in-memory test profile (`MODE=MSSQLServer`). It is **not** domain logic — it implements the reference-data projection pattern from [ADR-005](docs/architecture/adr/ADR-005-cross-erp-lookup-adapter-convention.md) under the §2.1 exception clause. The production `DataSource` for `shared/` is deferred to the `wingest-postal-codes-adapter` follow-up.
 
 ### 6.3 No Lombok
 
@@ -236,6 +239,7 @@ The same trap applies to `mvn spring-boot:run -pl app` from the root or from ins
 | [`docs/architecture/adr/ADR-002-...md`](docs/architecture/adr/) | Stack decisions (includes Swagger in §2.7 and §9) |
 | [`docs/architecture/adr/ADR-003-...md`](docs/architecture/adr/) | Customer aggregate construction strategy |
 | [`docs/architecture/adr/ADR-004-...md`](docs/architecture/adr/) | Multi-adapter coexistence for the external ERP (Wingest + SQLpyme) |
+| [`docs/architecture/adr/ADR-005-...md`](docs/architecture/adr/) | Cross-ERP lookup adapter convention (cross-module subtrees in `shared/`) + reference-data projections (§2.1 exception clause) |
 | `docs/architecture/adr/ADR-XXX-...md` | Additional ADRs (consult before making technical decisions) |
 
 **Rule**: if an architectural decision is not in an ADR and is relevant,
