@@ -43,7 +43,7 @@ We adopt the following convention for cross-module ERP adapters under
 `shared/`:
 
 1. **The port lives in `shared/application/ports/`** and uses domain
-   types only — `Poblacion`, `Pais`, `PostalCode`, `Optional`, `Result`.
+   types only — `PostalCodeEntry`, `Country`, `PostalCode`, `Optional`, `Result`.
    No `String` raw types outside the VOs; no JPA, JDBC, or HTTP types
    in signatures.
 
@@ -73,9 +73,9 @@ How a business module (`customer/SyncCustomerUseCaseImpl`) injects the
 cross-module bean:
 
 1. The business module declares a dependency on the `shared` port
-   interface in `application/ports/` (e.g., `PoblacionRepository`).
+   interface in `application/ports/` (e.g., `PostalCodeRepository`).
 2. `shared/infrastructure/config/SharedConfiguration` provides the
-   `@Bean` for the use case (e.g., `BuscarPoblacionUseCase`) wired
+   `@Bean` for the use case (e.g., `LocatePostalCodeUseCase`) wired
    with the adapter.
 3. The business module does **NOT** import any adapter — neither
    `wingest` nor `sqlpyme`. Its imports end at the port and the use
@@ -83,10 +83,10 @@ cross-module bean:
 
 This means the four business modules only ever see:
 
-- `Poblacion` (domain VO).
-- `PoblacionRepository` (port).
-- `BuscarPoblacionUseCase` (use case).
-- `Result<Poblacion, ErrorPostalCode>` (outcome).
+- `PostalCodeEntry` (domain VO).
+- `PostalCodeRepository` (port).
+- `LocatePostalCodeUseCase` (use case).
+- `Result<PostalCodeEntry, PostalCodeError>` (outcome).
 
 The Wingest / SQLpyme choice is invisible to them.
 

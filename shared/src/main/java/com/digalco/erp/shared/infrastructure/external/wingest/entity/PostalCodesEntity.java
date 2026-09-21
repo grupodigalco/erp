@@ -41,7 +41,7 @@ import jakarta.persistence.Table;
  *       {@code @GeneratedValue} &mdash; upstream supplies the postal code.
  *       JPA does NOT allow {@code @Convert} on a field annotated
  *       {@code @Id}, so the {@code codpos} field is read raw; the
- *       {@code PoblacionJpaMapper.toDomain} method (T-C4b) trims defensively
+ *       {@code PostalCodesEntityMapper.toDomain} method (T-C4b) trims defensively
  *       as the second layer (per design §6.4: trim at TWO layers).</li>
  *   <li>{@code @Convert(TrimmedStringConverter)} on every other
  *       {@code char(N)} field ({@code codpais}). Varchar fields MUST NOT
@@ -52,7 +52,7 @@ import jakarta.persistence.Table;
  *
  * The following DDL columns are NOT mapped to Java fields and MUST NOT
  * appear in generated INSERT/UPDATE SQL (verified by
- * {@code PoblacionEntityMappingIT#excludedColumnsAbsentFromGeneratedSQL}):
+ * {@code PostalCodesEntityMappingIT#excludedColumnsAbsentFromGeneratedSQL}):
  *
  * <ul>
  *   <li>{@code TS} &mdash; {@code timestamp} (SQL Server {@code rowversion})
@@ -65,7 +65,7 @@ import jakarta.persistence.Table;
  *
  * <h2>Test profile (H2 in-memory)</h2>
  *
- * The 10 IT scenarios in {@code PoblacionEntityMappingIT} use H2 in
+ * The 10 IT scenarios in {@code PostalCodesEntityMappingIT} use H2 in
  * {@code MODE=MSSQLServer} via the test profile in
  * {@code shared/src/test/resources/application-test.yml}. The H2 collation
  * differs from MSSQL {@code Modern_Spanish_CI_AS}; per design §10.2 the
@@ -75,9 +75,9 @@ import jakarta.persistence.Table;
  */
 @Entity
 @Table(name = "poblacio")
-public class PoblacionEntity {
+public class PostalCodesEntity {
 
-    public PoblacionEntity() {
+    public PostalCodesEntity() {
         // Hibernate requires a no-arg constructor. Initialise char(N) fields
         // to "" (the converter trims "" to "" on write — the safe default).
         this.codpos = "";
@@ -128,11 +128,11 @@ public class PoblacionEntity {
         this.prov = prov;
     }
 
-    public String getPais() {
+    public String getCountry() {
         return pais;
     }
 
-    public void setPais(String pais) {
+    public void setCountry(String pais) {
         this.pais = pais;
     }
 

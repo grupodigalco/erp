@@ -19,7 +19,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
- * Integration tests for {@link PoblacionEntity}.
+ * Integration tests for {@link PostalCodesEntity}.
  *
  * <p>Uses {@code @DataJpaTest} with the H2 in-memory DataSource configured in
  * {@code shared/src/test/resources/application-test.yml} (H2
@@ -27,7 +27,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  * §6.2). Ten scenarios per design §7.2.
  *
  * <p>Note: scenario {@code #9 prefixQueryFindsEVariant} exercises the
- * {@code @Query} clause that lives in {@code PoblacionJpaRepository} —
+ * {@code @Query} clause that lives in {@code PostalCodesJpaRepository} —
  * that query is added in T-C5. Until then, the scenario is documented but
  * the entity / repository test for the E-variant lands together.
  * For C4a the entity is pinned and the IT verifies entity behaviour; the
@@ -38,7 +38,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @ActiveProfiles("test")
 @EntityScan(basePackages = "com.digalco.erp.shared.infrastructure.external.wingest.entity")
 @Import(SharedJpaTestConfiguration.class)
-class PoblacionEntityMappingIT {
+class PostalCodesEntityMappingIT {
 
     @Autowired
     private TestEntityManager em;
@@ -52,30 +52,30 @@ class PoblacionEntityMappingIT {
     @Test
     @DisplayName("round-trips the 5 mapped columns (CODPOS, POB, PROV, PAIS, CODPAIS)")
     void roundTripsFiveColumns() {
-        PoblacionEntity e = PoblacionEntityMother.aValidPoblacion()
+        PostalCodesEntity e = PostalCodesEntityMother.aValidPostalCodeEntry()
                 .withCodpos("15165")
                 .withPob("A Coruña")
                 .withProv("A Coruña")
-                .withPais("España")
+                .withCountry("España")
                 .withCodpais("ESP")
                 .build();
 
         em.persistAndFlush(e);
         em.clear();
 
-        PoblacionEntity found = em.find(PoblacionEntity.class, "15165");
+        PostalCodesEntity found = em.find(PostalCodesEntity.class, "15165");
         assertThat(found).isNotNull();
         assertThat(found.getCodpos()).isEqualTo("15165");
         assertThat(found.getPob()).isEqualTo("A Coruña");
         assertThat(found.getProv()).isEqualTo("A Coruña");
-        assertThat(found.getPais()).isEqualTo("España");
+        assertThat(found.getCountry()).isEqualTo("España");
         assertThat(found.getCodpais()).isEqualTo("ESP");
     }
 
     @Test
     @DisplayName("CODPOS char(10) is trimmed on read by TrimmedStringConverter")
     void codposCharIsTrimmedOnRead() {
-        PoblacionEntity e = PoblacionEntityMother.aValidPoblacion()
+        PostalCodesEntity e = PostalCodesEntityMother.aValidPostalCodeEntry()
                 .withCodpos("15165")
                 .withCodpais("ESP")
                 .build();
@@ -83,7 +83,7 @@ class PoblacionEntityMappingIT {
         em.persistAndFlush(e);
         em.clear();
 
-        PoblacionEntity found = em.find(PoblacionEntity.class, "15165");
+        PostalCodesEntity found = em.find(PostalCodesEntity.class, "15165");
         // The char(10) column would yield "15165     " (with 5 trailing spaces)
         // if the converter were absent. The converter trims on read.
         assertThat(found.getCodpos()).isEqualTo("15165");
@@ -93,7 +93,7 @@ class PoblacionEntityMappingIT {
     @Test
     @DisplayName("CODPAIS char(3) is trimmed on read by TrimmedStringConverter")
     void codpaisCharIsTrimmedOnRead() {
-        PoblacionEntity e = PoblacionEntityMother.aValidPoblacion()
+        PostalCodesEntity e = PostalCodesEntityMother.aValidPostalCodeEntry()
                 .withCodpos("15165")
                 .withCodpais("ESP")
                 .build();
@@ -101,7 +101,7 @@ class PoblacionEntityMappingIT {
         em.persistAndFlush(e);
         em.clear();
 
-        PoblacionEntity found = em.find(PoblacionEntity.class, "15165");
+        PostalCodesEntity found = em.find(PostalCodesEntity.class, "15165");
         assertThat(found.getCodpais()).isEqualTo("ESP");
         assertThat(found.getCodpais()).doesNotEndWith(" ");
     }
@@ -109,18 +109,18 @@ class PoblacionEntityMappingIT {
     @Test
     @DisplayName("PAIS varchar preserves leading/trailing spaces — @Convert is NOT applied to varchar")
     void paisVarcharNotTrimmed() {
-        PoblacionEntity e = PoblacionEntityMother.aValidPoblacion()
+        PostalCodesEntity e = PostalCodesEntityMother.aValidPostalCodeEntry()
                 .withCodpos("15165")
                 .withCodpais("ESP")
-                .withPais("  España  ")
+                .withCountry("  España  ")
                 .build();
 
         em.persistAndFlush(e);
         em.clear();
 
-        PoblacionEntity found = em.find(PoblacionEntity.class, "15165");
+        PostalCodesEntity found = em.find(PostalCodesEntity.class, "15165");
         // PAIS is varchar — no trim converter. Leading/trailing spaces preserved.
-        assertThat(found.getPais()).isEqualTo("  España  ");
+        assertThat(found.getCountry()).isEqualTo("  España  ");
     }
 
     @Test
@@ -128,7 +128,7 @@ class PoblacionEntityMappingIT {
     void excludedColumnsAbsentFromGeneratedSQL() {
         SqlCapture capture = SqlCapture.start();
 
-        PoblacionEntity e = PoblacionEntityMother.aValidPoblacion()
+        PostalCodesEntity e = PostalCodesEntityMother.aValidPostalCodeEntry()
                 .withCodpos("15165")
                 .withCodpais("ESP")
                 .build();
@@ -147,7 +147,7 @@ class PoblacionEntityMappingIT {
     @Test
     @DisplayName("H2 MODE=MSSQLServer matches a row by UPPER(codpais) — pins case-insensitive country match")
     void caseInsensitiveCountryMatch() {
-        PoblacionEntity e = PoblacionEntityMother.aValidPoblacion()
+        PostalCodesEntity e = PostalCodesEntityMother.aValidPostalCodeEntry()
                 .withCodpos("15165")
                 .withCodpais("ESP")
                 .build();
@@ -157,11 +157,11 @@ class PoblacionEntityMappingIT {
 
         // Match the production mitigation from design §10.2:
         // WHERE UPPER(p.codpais) = UPPER('esp')  — both sides upper-cased.
-        List<PoblacionEntity> hits = em.getEntityManager()
+        List<PostalCodesEntity> hits = em.getEntityManager()
                 .createQuery(
-                    "SELECT p FROM PoblacionEntity p "
+                    "SELECT p FROM PostalCodesEntity p "
                   + "WHERE UPPER(p.codpais) = UPPER('esp')",
-                    PoblacionEntity.class)
+                    PostalCodesEntity.class)
                 .getResultList();
 
         assertThat(hits).hasSize(1);
@@ -171,13 +171,13 @@ class PoblacionEntityMappingIT {
     @Test
     @DisplayName("@Id is on CODPOS — duplicate CODPOS throws on persist")
     void primaryKeyIsCodpos() {
-        PoblacionEntity first = PoblacionEntityMother.aValidPoblacion()
+        PostalCodesEntity first = PostalCodesEntityMother.aValidPostalCodeEntry()
                 .withCodpos("15165")
                 .withCodpais("ESP")
                 .build();
         em.persistAndFlush(first);
 
-        PoblacionEntity duplicate = PoblacionEntityMother.aValidPoblacion()
+        PostalCodesEntity duplicate = PostalCodesEntityMother.aValidPostalCodeEntry()
                 .withCodpos("15165")
                 .withCodpais("FRA")
                 .withPob("OTHER")
@@ -191,10 +191,10 @@ class PoblacionEntityMappingIT {
     @DisplayName("case-insensitive country query: WHERE UPPER(codpais) = 'ESP' matches 'ESP' stored row")
     void prefixQueryFindsEVariant() {
         // Pinned by design §7.2 scenario 12: a row with CODPOS='E15165' is found
-        // by findByPaisPrefijo('ESP', '15'). The repository lands in T-C5; this
+        // by findByCountryPrefijo('ESP', '15'). The repository lands in T-C5; this
         // entity-level scenario proves the column data shape (no entity
         // distinction between 15165 and E15165 — same 5 columns).
-        PoblacionEntity eVariant = PoblacionEntityMother.aValidPoblacion()
+        PostalCodesEntity eVariant = PostalCodesEntityMother.aValidPostalCodeEntry()
                 .withCodpos("E15165")
                 .withPob("A Coruña")
                 .withProv("A Coruña")
@@ -203,7 +203,7 @@ class PoblacionEntityMappingIT {
         em.persistAndFlush(eVariant);
         em.clear();
 
-        PoblacionEntity found = em.find(PoblacionEntity.class, "E15165");
+        PostalCodesEntity found = em.find(PostalCodesEntity.class, "E15165");
         assertThat(found).isNotNull();
         assertThat(found.getCodpos()).isEqualTo("E15165");
         assertThat(found.getCodpais()).isEqualTo("ESP");
@@ -212,20 +212,20 @@ class PoblacionEntityMappingIT {
     @Test
     @DisplayName("country-only first-by-order: ORDER BY codpos ASC is deterministic")
     void countryOnlyReturnsFirstByOrder() {
-        em.persistAndFlush(PoblacionEntityMother.aValidPoblacion()
+        em.persistAndFlush(PostalCodesEntityMother.aValidPostalCodeEntry()
                 .withCodpos("30000").withCodpais("ESP").build());
-        em.persistAndFlush(PoblacionEntityMother.aValidPoblacion()
+        em.persistAndFlush(PostalCodesEntityMother.aValidPostalCodeEntry()
                 .withCodpos("10000").withCodpais("ESP").build());
-        em.persistAndFlush(PoblacionEntityMother.aValidPoblacion()
+        em.persistAndFlush(PostalCodesEntityMother.aValidPostalCodeEntry()
                 .withCodpos("20000").withCodpais("ESP").build());
         em.clear();
 
-        List<PoblacionEntity> hits = em.getEntityManager()
+        List<PostalCodesEntity> hits = em.getEntityManager()
                 .createQuery(
-                    "SELECT p FROM PoblacionEntity p "
+                    "SELECT p FROM PostalCodesEntity p "
                   + "WHERE UPPER(p.codpais) = UPPER('ESP') "
                   + "ORDER BY p.codpos ASC",
-                    PoblacionEntity.class)
+                    PostalCodesEntity.class)
                 .getResultList();
 
         assertThat(hits).hasSize(3);

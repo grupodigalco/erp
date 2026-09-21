@@ -5,14 +5,14 @@
  *
  * <p>Pattern:
  * <ul>
- *   <li>{@code PoblacionJpaRepository} &mdash; {@code JpaRepository<Entity, ID>}
+ *   <li>{@code PostalCodesJpaRepository} &mdash; {@code JpaRepository<Entity, ID>}
  *       interface with derived queries + {@code @Query} annotations. The
  *       Spring Data proxy translates method calls into JPA / SQL.</li>
- *   <li>{@code PoblacionWingestAdapter} &mdash; {@code @Component} implementing
- *       the {@link com.digalco.erp.shared.application.ports.PoblacionRepository}
+ *   <li>{@code WingestPostalCodeAdapter} &mdash; {@code @Component} implementing
+ *       the {@link com.digalco.erp.shared.application.ports.PostalCodeRepository}
  *       port. Delegates to the Spring Data repo; translates
  *       {@code DataAccessException} &rarr;
- *       {@code ErrorPostalCode.TechnicalError}.</li>
+ *       {@code PostalCodeError.TechnicalError}.</li>
  * </ul>
  *
  * <p><strong>Precedence contract</strong>: this {@code @Component} ships

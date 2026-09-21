@@ -1,8 +1,8 @@
 package com.digalco.erp.shared.infrastructure.config;
 
-import com.digalco.erp.shared.application.ports.PoblacionRepository;
-import com.digalco.erp.shared.application.usecase.BuscarPoblacionUseCase;
-import com.digalco.erp.shared.application.usecase.BuscarPoblacionUseCaseImpl;
+import com.digalco.erp.shared.application.ports.PostalCodeRepository;
+import com.digalco.erp.shared.application.usecase.LocatePostalCodeUseCase;
+import com.digalco.erp.shared.application.usecase.LocatePostalCodeUseCaseImpl;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -29,7 +29,7 @@ import org.springframework.context.annotation.Configuration;
 public class SharedConfiguration {
 
     @Bean
-    public BuscarPoblacionUseCase buscarPoblacionUseCase(PoblacionRepository repo) {
-        return new BuscarPoblacionUseCaseImpl(repo);
+    public LocatePostalCodeUseCase locatePostalCodeUseCase(PostalCodeRepository repo) {
+        return new LocatePostalCodeUseCaseImpl(repo);
     }
 }

@@ -5,7 +5,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * Object Mother for {@link PoblacionEntity}.
+ * Object Mother for {@link PostalCodesEntity}.
  *
  * <p>Five columns only (the {@code poblacio} table is small). Provides a
  * builder that starts from a "valid baseline" entity with sensible defaults
@@ -14,66 +14,66 @@ import java.util.Map;
  *
  * <p>Usage:
  * <pre>
- * PoblacionEntity e = PoblacionEntityMother.aValidPoblacion()
+ * PostalCodesEntity e = PostalCodesEntityMother.aValidPostalCodeEntry()
  *     .withCodpos("15165")
  *     .withPob("A Coruña")
  *     .withProv("A Coruña")
- *     .withPais("España")
+ *     .withCountry("España")
  *     .withCodpais("ESP")
  *     .build();
  * </pre>
  */
-public final class PoblacionEntityMother {
+public final class PostalCodesEntityMother {
 
     private final Map<String, Object> overrides = new HashMap<>();
     private final Map<String, Object> defaults = defaultFieldValues();
 
-    private PoblacionEntityMother() {
+    private PostalCodesEntityMother() {
     }
 
-    public static PoblacionEntityMother aValidPoblacion() {
-        return new PoblacionEntityMother();
+    public static PostalCodesEntityMother aValidPostalCodeEntry() {
+        return new PostalCodesEntityMother();
     }
 
-    public PoblacionEntityMother with(String fieldName, Object value) {
+    public PostalCodesEntityMother with(String fieldName, Object value) {
         overrides.put(fieldName, value);
         return this;
     }
 
-    public PoblacionEntityMother withCodpos(String codpos) {
+    public PostalCodesEntityMother withCodpos(String codpos) {
         return with("codpos", codpos);
     }
 
-    public PoblacionEntityMother withPob(String pob) {
+    public PostalCodesEntityMother withPob(String pob) {
         return with("pob", pob);
     }
 
-    public PoblacionEntityMother withProv(String prov) {
+    public PostalCodesEntityMother withProv(String prov) {
         return with("prov", prov);
     }
 
-    public PoblacionEntityMother withPais(String pais) {
+    public PostalCodesEntityMother withCountry(String pais) {
         return with("pais", pais);
     }
 
-    public PoblacionEntityMother withCodpais(String codpais) {
+    public PostalCodesEntityMother withCodpais(String codpais) {
         return with("codpais", codpais);
     }
 
-    public PoblacionEntity build() {
+    public PostalCodesEntity build() {
         Map<String, Object> merged = new HashMap<>(defaults);
         merged.putAll(overrides);
 
-        PoblacionEntity e = new PoblacionEntity();
+        PostalCodesEntity e = new PostalCodesEntity();
         for (Map.Entry<String, Object> entry : merged.entrySet()) {
             try {
-                Field f = PoblacionEntity.class.getDeclaredField(entry.getKey());
+                Field f = PostalCodesEntity.class.getDeclaredField(entry.getKey());
                 f.setAccessible(true);
                 f.set(e, entry.getValue());
             } catch (NoSuchFieldException ex) {
                 throw new IllegalStateException(
-                    "PoblacionEntityMother references field '" + entry.getKey()
-                        + "' which doesn't exist on PoblacionEntity. "
+                    "PostalCodesEntityMother references field '" + entry.getKey()
+                        + "' which doesn't exist on PostalCodesEntity. "
                         + "Update the defaults map when fields are added/renamed.",
                     ex);
             } catch (IllegalAccessException ex) {

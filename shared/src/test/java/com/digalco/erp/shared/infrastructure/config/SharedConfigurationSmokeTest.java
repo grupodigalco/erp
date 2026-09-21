@@ -1,10 +1,10 @@
 package com.digalco.erp.shared.infrastructure.config;
 
-import com.digalco.erp.shared.application.ports.PoblacionRepository;
-import com.digalco.erp.shared.application.usecase.BuscarPoblacionUseCase;
-import com.digalco.erp.shared.infrastructure.external.wingest.entity.PoblacionEntity;
-import com.digalco.erp.shared.infrastructure.external.wingest.repository.PoblacionJpaRepository;
-import com.digalco.erp.shared.infrastructure.external.wingest.repository.PoblacionWingestAdapter;
+import com.digalco.erp.shared.application.ports.PostalCodeRepository;
+import com.digalco.erp.shared.application.usecase.LocatePostalCodeUseCase;
+import com.digalco.erp.shared.infrastructure.external.wingest.entity.PostalCodesEntity;
+import com.digalco.erp.shared.infrastructure.external.wingest.repository.PostalCodesJpaRepository;
+import com.digalco.erp.shared.infrastructure.external.wingest.repository.WingestPostalCodeAdapter;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -20,7 +20,7 @@ import org.springframework.test.context.ActiveProfiles;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Spring context smoke test for the {@code BuscarPoblacionUseCase} bean
+ * Spring context smoke test for the {@code LocatePostalCodeUseCase} bean
  * wired by {@link SharedConfiguration}.
  * <p>
  * Verifies the wiring without standing up the full app — loads only the
@@ -31,10 +31,10 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 @DataJpaTest
 @EntityScan(basePackages = "com.digalco.erp.shared.infrastructure.external.wingest.entity")
-@Import({SharedConfiguration.class, PoblacionWingestAdapter.class})
+@Import({SharedConfiguration.class, WingestPostalCodeAdapter.class})
 @EnableJpaRepositories(basePackages = "com.digalco.erp.shared.infrastructure.external.wingest.repository")
 @ActiveProfiles("test")
-@DisplayName("SharedConfiguration wires BuscarPoblacionUseCase")
+@DisplayName("SharedConfiguration wires LocatePostalCodeUseCase")
 class SharedConfigurationSmokeTest {
 
     @SpringBootConfiguration
@@ -43,19 +43,19 @@ class SharedConfigurationSmokeTest {
     }
 
     @Autowired
-    private BuscarPoblacionUseCase useCase;
+    private LocatePostalCodeUseCase useCase;
 
     @Autowired
-    private PoblacionRepository repo;
+    private PostalCodeRepository repo;
 
     @Autowired
-    private PoblacionJpaRepository springData;
+    private PostalCodesJpaRepository springData;
 
     @Autowired
     private TestEntityManager em;
 
     @Test
-    @DisplayName("Spring context boots and the @Bean for BuscarPoblacionUseCase is wired")
+    @DisplayName("Spring context boots and the @Bean for LocatePostalCodeUseCase is wired")
     void beanIsPresent() {
         assertThat(useCase).isNotNull();
         assertThat(repo).isNotNull();
@@ -65,20 +65,20 @@ class SharedConfigurationSmokeTest {
     @Test
     @DisplayName("the bean is the cascade-orchestrating impl, not the port interface itself")
     void beanIsTheImpl() {
-        // The use case bean is BuscarPoblacionUseCaseImpl (the orchestrator),
+        // The use case bean is LocatePostalCodeUseCaseImpl (the orchestrator),
         // not a stub of the interface. The port adapter is a separate bean.
         assertThat(useCase.getClass().getSimpleName())
-                .isEqualTo("BuscarPoblacionUseCaseImpl");
+                .isEqualTo("LocatePostalCodeUseCaseImpl");
     }
 
     @Test
     @DisplayName("H2 test slice + JPA wired — sanity for the IT scenarios in T-C4a")
     void jpaSliceWorks() {
         assertThat(em).isNotNull();
-        PoblacionEntity entity = new PoblacionEntity();
+        PostalCodesEntity entity = new PostalCodesEntity();
         entity.setCodpos("99999");
         entity.setCodpais("ESP");
         em.persistAndFlush(entity);
-        assertThat(em.find(PoblacionEntity.class, "99999")).isNotNull();
+        assertThat(em.find(PostalCodesEntity.class, "99999")).isNotNull();
     }
 }

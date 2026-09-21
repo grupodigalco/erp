@@ -1,6 +1,6 @@
 package com.digalco.erp.shared.infrastructure.external.wingest.repository;
 
-import com.digalco.erp.shared.infrastructure.external.wingest.entity.PoblacionEntity;
+import com.digalco.erp.shared.infrastructure.external.wingest.entity.PostalCodesEntity;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -14,7 +14,7 @@ import java.util.Optional;
  * <ol>
  *   <li>{@link #findByCodpaisAndCodpos} &mdash; exact match on
  *       {@code (codpais, codpos)}. Step 1 of the cascade.</li>
- *   <li>{@link #findByPaisPrefijo} &mdash; prefix match on the first two
+ *   <li>{@link #findByCountryPrefijo} &mdash; prefix match on the first two
  *       characters of the postal code, with the {@code E}-letter fallback
  *       resolved INSIDE the {@code @Query}. Step 2.</li>
  *   <li>{@link #findFirstByCodpaisOrderByCodposAsc} &mdash; first row for the
@@ -25,10 +25,10 @@ import java.util.Optional;
  * country filter wraps both sides in {@code UPPER(...)} so the query is
  * collation-independent across MSSQL {@code Modern_Spanish_CI_AS}, H2
  * {@code MODE=MSSQLServer}, and any future adapter backend. The
- * {@code Pais} VO already upper-cases by contract; the column wrap is the
+ * {@code Country} VO already upper-cases by contract; the column wrap is the
  * only runtime work.
  */
-public interface PoblacionJpaRepository extends JpaRepository<PoblacionEntity, String> {
+public interface PostalCodesJpaRepository extends JpaRepository<PostalCodesEntity, String> {
 
     /**
      * Step 1 &mdash; exact match on {@code (codpais, codpos)}. The derived
@@ -37,13 +37,13 @@ public interface PoblacionJpaRepository extends JpaRepository<PoblacionEntity, S
      * <p>
      * NOTE: Spring Data derived queries cannot wrap a parameter in
      * {@code UPPER(...)}, so this method uses plain equality. In practice,
-     * both the parameter ({@code Pais.value()}) and the column value are
+     * both the parameter ({@code Country.code()}) and the column value are
      * upper-case by contract (Wingest stores {@code CODPAIS} in upper-case;
      * the VO enforces it on input). If production MSSQL proves to be
      * case-sensitive despite the contract, override this with an
      * {@code @Query} that wraps both sides in {@code UPPER(...)}.
      */
-    Optional<PoblacionEntity> findByCodpaisAndCodpos(String codpais, String codpos);
+    Optional<PostalCodesEntity> findByCodpaisAndCodpos(String codpais, String codpos);
 
     /**
      * Step 2 &mdash; prefix match on the first two characters of the postal
@@ -55,13 +55,13 @@ public interface PoblacionJpaRepository extends JpaRepository<PoblacionEntity, S
      * pick the first row deterministically.
      */
     @Query("""
-            SELECT p FROM PoblacionEntity p
+            SELECT p FROM PostalCodesEntity p
             WHERE p.codpais = :codpais
               AND (p.codpos LIKE CONCAT(:prefijo, '%')
                    OR p.codpos LIKE CONCAT('E', :prefijo, '%'))
             ORDER BY p.codpos
             """)
-    List<PoblacionEntity> findByPaisPrefijo(@Param("codpais") String codpais,
+    List<PostalCodesEntity> findByCountryPrefijo(@Param("codpais") String codpais,
                                             @Param("prefijo") String prefijo);
 
     /**
@@ -70,5 +70,5 @@ public interface PoblacionJpaRepository extends JpaRepository<PoblacionEntity, S
      * production. The {@code findFirstBy...OrderBy...} pattern returns
      * {@code Optional} with {@code LIMIT 1} semantics.
      */
-    Optional<PoblacionEntity> findFirstByCodpaisOrderByCodposAsc(String codpais);
+    Optional<PostalCodesEntity> findFirstByCodpaisOrderByCodposAsc(String codpais);
 }
