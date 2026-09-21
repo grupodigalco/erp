@@ -2,7 +2,8 @@ package com.digalco.erp.shared.application.usecase;
 
 /**
  * Sealed error hierarchy for the {@code postal-code-lookup} capability
- * (cascading-fallback lookup of a {@link com.digalco.erp.shared.domain.valueobjects.PostalCodeEntry}
+ * (cascading-fallback lookup of a
+ * {@link com.digalco.erp.shared.infrastructure.projection.PostalCodeProjection}
  * from a country + postal-code pair).
  * <p>
  * Mirrors the {@code ErrorSincronizacion} precedent: three closed variants
@@ -14,11 +15,16 @@ package com.digalco.erp.shared.application.usecase;
  *   <li>{@link NotFound} &mdash; every lookup step returned an empty {@code Optional}.
  *       This is a legitimate business outcome; the postal code really does not exist.</li>
  *   <li>{@link Validation} &mdash; the use case caught a caller-supplied invalid
- *       input that the VO layer should have rejected (defensive guard).</li>
- *   <li>{@link Technical} &mdash; the port returned a framework failure
- *       ({@code DataAccessException}, JDBC timeout, etc.). The use case
- *       propagates this without cascading past the failure.</li>
+ *       input that the input validation layer should have rejected (defensive guard).</li>
  * </ul>
+ *
+ * <p><strong>Note on framework failures</strong>: with the
+ * reference-data-projection port (T-C9), the adapter no longer wraps JDBC /
+ * JPA exceptions in {@code PostalCodeError.Technical}; they propagate as
+ * unchecked exceptions and the HTTP layer handles them. The
+ * {@link Technical} variant is therefore unused at the use-case boundary
+ * today but kept in the sealed hierarchy so a future port that returns
+ * {@code Result} can opt back in without breaking the contract.
  */
 public sealed interface PostalCodeError
         permits PostalCodeError.NotFound,

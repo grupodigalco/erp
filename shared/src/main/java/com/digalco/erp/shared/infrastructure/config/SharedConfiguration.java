@@ -1,6 +1,6 @@
 package com.digalco.erp.shared.infrastructure.config;
 
-import com.digalco.erp.shared.application.ports.PostalCodeRepository;
+import com.digalco.erp.shared.application.ports.ExternalPostalCodeQuery;
 import com.digalco.erp.shared.application.usecase.LocatePostalCodeUseCase;
 import com.digalco.erp.shared.application.usecase.LocatePostalCodeUseCaseImpl;
 import org.springframework.context.annotation.Bean;
@@ -29,7 +29,7 @@ import org.springframework.context.annotation.Configuration;
 public class SharedConfiguration {
 
     @Bean
-    public LocatePostalCodeUseCase locatePostalCodeUseCase(PostalCodeRepository repo) {
-        return new LocatePostalCodeUseCaseImpl(repo);
+    public LocatePostalCodeUseCase locatePostalCodeUseCase(ExternalPostalCodeQuery query) {
+        return new LocatePostalCodeUseCaseImpl(query);
     }
 }

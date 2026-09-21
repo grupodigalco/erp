@@ -1,10 +1,10 @@
 package com.digalco.erp.shared.infrastructure.config;
 
-import com.digalco.erp.shared.application.ports.PostalCodeRepository;
+import com.digalco.erp.shared.application.ports.ExternalPostalCodeQuery;
 import com.digalco.erp.shared.application.usecase.LocatePostalCodeUseCase;
 import com.digalco.erp.shared.infrastructure.external.wingest.entity.PostalCodesEntity;
 import com.digalco.erp.shared.infrastructure.external.wingest.repository.PostalCodesJpaRepository;
-import com.digalco.erp.shared.infrastructure.external.wingest.repository.WingestPostalCodeAdapter;
+import com.digalco.erp.shared.infrastructure.external.wingest.repository.WingestPostCodeQueryAdapter;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -23,7 +23,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * Spring context smoke test for the {@code LocatePostalCodeUseCase} bean
  * wired by {@link SharedConfiguration}.
  * <p>
- * Verifies the wiring without standing up the full app — loads only the
+ * Verifies the wiring without standing up the full app &mdash; loads only the
  * beans the wiring needs (use case impl + Wingest adapter + Spring Data
  * repo + H2 DataSource from the test profile). The {@code @DataJpaTest}
  * slice boots the embedded H2 + JPA layer; the {@code SharedConfiguration}
@@ -31,7 +31,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 @DataJpaTest
 @EntityScan(basePackages = "com.digalco.erp.shared.infrastructure.external.wingest.entity")
-@Import({SharedConfiguration.class, WingestPostalCodeAdapter.class})
+@Import({SharedConfiguration.class, WingestPostCodeQueryAdapter.class})
 @EnableJpaRepositories(basePackages = "com.digalco.erp.shared.infrastructure.external.wingest.repository")
 @ActiveProfiles("test")
 @DisplayName("SharedConfiguration wires LocatePostalCodeUseCase")
@@ -46,7 +46,7 @@ class SharedConfigurationSmokeTest {
     private LocatePostalCodeUseCase useCase;
 
     @Autowired
-    private PostalCodeRepository repo;
+    private ExternalPostalCodeQuery query;
 
     @Autowired
     private PostalCodesJpaRepository springData;
@@ -58,7 +58,7 @@ class SharedConfigurationSmokeTest {
     @DisplayName("Spring context boots and the @Bean for LocatePostalCodeUseCase is wired")
     void beanIsPresent() {
         assertThat(useCase).isNotNull();
-        assertThat(repo).isNotNull();
+        assertThat(query).isNotNull();
         assertThat(springData).isNotNull();
     }
 

@@ -52,7 +52,7 @@ class PostalCodesEntityMappingIT {
     @Test
     @DisplayName("round-trips the 5 mapped columns (CODPOS, POB, PROV, PAIS, CODPAIS)")
     void roundTripsFiveColumns() {
-        PostalCodesEntity e = PostalCodesEntityMother.aValidPostalCodeEntry()
+        PostalCodesEntity e = PostalCodesEntityMother.aValidPostalCodeRow()
                 .withCodpos("15165")
                 .withPob("A Coruña")
                 .withProv("A Coruña")
@@ -75,7 +75,7 @@ class PostalCodesEntityMappingIT {
     @Test
     @DisplayName("CODPOS char(10) is trimmed on read by TrimmedStringConverter")
     void codposCharIsTrimmedOnRead() {
-        PostalCodesEntity e = PostalCodesEntityMother.aValidPostalCodeEntry()
+        PostalCodesEntity e = PostalCodesEntityMother.aValidPostalCodeRow()
                 .withCodpos("15165")
                 .withCodpais("ESP")
                 .build();
@@ -93,7 +93,7 @@ class PostalCodesEntityMappingIT {
     @Test
     @DisplayName("CODPAIS char(3) is trimmed on read by TrimmedStringConverter")
     void codpaisCharIsTrimmedOnRead() {
-        PostalCodesEntity e = PostalCodesEntityMother.aValidPostalCodeEntry()
+        PostalCodesEntity e = PostalCodesEntityMother.aValidPostalCodeRow()
                 .withCodpos("15165")
                 .withCodpais("ESP")
                 .build();
@@ -109,7 +109,7 @@ class PostalCodesEntityMappingIT {
     @Test
     @DisplayName("PAIS varchar preserves leading/trailing spaces — @Convert is NOT applied to varchar")
     void paisVarcharNotTrimmed() {
-        PostalCodesEntity e = PostalCodesEntityMother.aValidPostalCodeEntry()
+        PostalCodesEntity e = PostalCodesEntityMother.aValidPostalCodeRow()
                 .withCodpos("15165")
                 .withCodpais("ESP")
                 .withCountry("  España  ")
@@ -128,7 +128,7 @@ class PostalCodesEntityMappingIT {
     void excludedColumnsAbsentFromGeneratedSQL() {
         SqlCapture capture = SqlCapture.start();
 
-        PostalCodesEntity e = PostalCodesEntityMother.aValidPostalCodeEntry()
+        PostalCodesEntity e = PostalCodesEntityMother.aValidPostalCodeRow()
                 .withCodpos("15165")
                 .withCodpais("ESP")
                 .build();
@@ -147,7 +147,7 @@ class PostalCodesEntityMappingIT {
     @Test
     @DisplayName("H2 MODE=MSSQLServer matches a row by UPPER(codpais) — pins case-insensitive country match")
     void caseInsensitiveCountryMatch() {
-        PostalCodesEntity e = PostalCodesEntityMother.aValidPostalCodeEntry()
+        PostalCodesEntity e = PostalCodesEntityMother.aValidPostalCodeRow()
                 .withCodpos("15165")
                 .withCodpais("ESP")
                 .build();
@@ -171,13 +171,13 @@ class PostalCodesEntityMappingIT {
     @Test
     @DisplayName("@Id is on CODPOS — duplicate CODPOS throws on persist")
     void primaryKeyIsCodpos() {
-        PostalCodesEntity first = PostalCodesEntityMother.aValidPostalCodeEntry()
+        PostalCodesEntity first = PostalCodesEntityMother.aValidPostalCodeRow()
                 .withCodpos("15165")
                 .withCodpais("ESP")
                 .build();
         em.persistAndFlush(first);
 
-        PostalCodesEntity duplicate = PostalCodesEntityMother.aValidPostalCodeEntry()
+        PostalCodesEntity duplicate = PostalCodesEntityMother.aValidPostalCodeRow()
                 .withCodpos("15165")
                 .withCodpais("FRA")
                 .withPob("OTHER")
@@ -194,7 +194,7 @@ class PostalCodesEntityMappingIT {
         // by findByCountryPrefijo('ESP', '15'). The repository lands in T-C5; this
         // entity-level scenario proves the column data shape (no entity
         // distinction between 15165 and E15165 — same 5 columns).
-        PostalCodesEntity eVariant = PostalCodesEntityMother.aValidPostalCodeEntry()
+        PostalCodesEntity eVariant = PostalCodesEntityMother.aValidPostalCodeRow()
                 .withCodpos("E15165")
                 .withPob("A Coruña")
                 .withProv("A Coruña")
@@ -212,11 +212,11 @@ class PostalCodesEntityMappingIT {
     @Test
     @DisplayName("country-only first-by-order: ORDER BY codpos ASC is deterministic")
     void countryOnlyReturnsFirstByOrder() {
-        em.persistAndFlush(PostalCodesEntityMother.aValidPostalCodeEntry()
+        em.persistAndFlush(PostalCodesEntityMother.aValidPostalCodeRow()
                 .withCodpos("30000").withCodpais("ESP").build());
-        em.persistAndFlush(PostalCodesEntityMother.aValidPostalCodeEntry()
+        em.persistAndFlush(PostalCodesEntityMother.aValidPostalCodeRow()
                 .withCodpos("10000").withCodpais("ESP").build());
-        em.persistAndFlush(PostalCodesEntityMother.aValidPostalCodeEntry()
+        em.persistAndFlush(PostalCodesEntityMother.aValidPostalCodeRow()
                 .withCodpos("20000").withCodpais("ESP").build());
         em.clear();
 

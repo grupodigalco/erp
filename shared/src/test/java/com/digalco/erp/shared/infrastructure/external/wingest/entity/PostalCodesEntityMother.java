@@ -12,9 +12,13 @@ import java.util.Map;
  * for every NOT NULL field, so each IT scenario only overrides the fields it
  * actually cares about.
  *
+ * <p>Post T-C9 the factory is named {@code aValidPostalCodeRow} (not
+ * {@code aValidPostalCodeProjection}): the mother builds the JPA entity, not
+ * the reference-data projection. Naming reflects what the method returns.
+ *
  * <p>Usage:
  * <pre>
- * PostalCodesEntity e = PostalCodesEntityMother.aValidPostalCodeEntry()
+ * PostalCodesEntity e = PostalCodesEntityMother.aValidPostalCodeRow()
  *     .withCodpos("15165")
  *     .withPob("A Coruña")
  *     .withProv("A Coruña")
@@ -31,7 +35,7 @@ public final class PostalCodesEntityMother {
     private PostalCodesEntityMother() {
     }
 
-    public static PostalCodesEntityMother aValidPostalCodeEntry() {
+    public static PostalCodesEntityMother aValidPostalCodeRow() {
         return new PostalCodesEntityMother();
     }
 

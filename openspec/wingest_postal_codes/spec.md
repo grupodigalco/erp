@@ -1,4 +1,17 @@
-# Spec: `postal-code-lookup` — Postal Code Lookup (PostalCodeEntryes)
+# Spec: `postal-code-lookup` — Postal Code Lookup (PostalCodeProjectiones)
+
+> **T-C9 — structural correction (2026-09-21)**: the lookup output is
+> **reference data**, not domain logic. The output type moved from
+> `domain/valueobjects/PostalCodeProjection` to
+> `infrastructure/projection/PostalCodeProjection`; the input `PostalCode`
+> VO dropped in favour of a raw `String`; the port renamed to
+> `ExternalPostalCodeQuery` and returns `Optional<PostalCodeProjection>`
+> directly. AGENTS.md §2.1 received an exception clause; ADR-005 received a
+> "Reference-data projections" section. **Behaviour is unchanged** — the
+> Given/When/Then scenarios below stay in Spanish per AGENTS.md §3 and
+> apply identically to the new types. The original spec narrative is
+> preserved as the historical record; the T-C9 mapping wins where they
+> conflict.
 
 > Change: `wingest_postal_codes`
 > Capability: **`postal-code-lookup`** (NEW capability)
@@ -34,10 +47,10 @@ postal-codes REST endpoint) is being rolled out.
 ### Requirement: Búsqueda de código postal con cascada de fallback
 
 The system SHALL provide a use case `locatePostalCode(country, postalCode)`
-that, given a country and a postal code, returns the matching `PostalCodeEntry`
+that, given a country and a postal code, returns the matching `PostalCodeProjection`
 record (city, province and country name). When the postal code is non-null,
 the use case SHALL orchestrate a three-step cascading fallback through the
-`PostalCodeRepository` port, in this exact order: (1) exact match on
+`ExternalPostalCodeQuery` port, in this exact order: (1) exact match on
 (country, postal code), (2) prefix match on the first two characters of
 the postal code, with an `E`-letter variant resolved inside the adapter,
 (3) any row for the country. When the postal code is null, the use case
@@ -77,7 +90,7 @@ contract with a single REST call + post-filter.
   `CODPOS` igual a `15165` (precedida o seguida de espacios en blanco si la
   columna es `char(10)`)
 - **WHEN** se invoca `locatePostalCode(Country('ESP'), PostalCode('15165'))`
-- **THEN** el caso de uso devuelve `Result.ok(PostalCodeEntry(...))` con los
+- **THEN** el caso de uso devuelve `Result.ok(PostalCodeProjection(...))` con los
   datos de esa fila
 - **AND** el puerto fue invocado exactamente UNA vez, con
   `findByFullCode(Country('ESP'), PostalCode('15165'))`
@@ -91,7 +104,7 @@ contract with a single REST call + post-filter.
 - **AND** existe una fila con `CODPOS` que comienza por `15` (prefijo de
   dos dígitos) bajo `CODPAIS='ESP'`
 - **WHEN** se invoca `locatePostalCode(Country('ESP'), PostalCode('15165'))`
-- **THEN** el caso de uso devuelve `Result.ok(PostalCodeEntry(...))` con los
+- **THEN** el caso de uso devuelve `Result.ok(PostalCodeProjection(...))` con los
   datos de esa fila
 - **AND** el puerto fue invocado PRIMERO con
   `findByFullCode(Country('ESP'), PostalCode('15165'))`, que devolvió
@@ -106,7 +119,7 @@ contract with a single REST call + post-filter.
 - **AND** existe una fila en `poblacio` con `CODPOS='E15165'` (prefijo con
   letra `E` mayúscula) bajo `CODPAIS='ESP'`
 - **WHEN** se invoca `locatePostalCode(Country('ESP'), PostalCode('15165'))`
-- **THEN** el caso de uso devuelve `Result.ok(PostalCodeEntry(...))` con los
+- **THEN** el caso de uso devuelve `Result.ok(PostalCodeProjection(...))` con los
   datos de esa fila
 - **AND** la captura se produce porque la consulta SQL del adapter
   Wingest para el método de prefijo incluye una cláusula
@@ -120,7 +133,7 @@ contract with a single REST call + post-filter.
 - **AND** existe AL MENOS una fila en `poblacio` con `CODPAIS='ESP'`
   (con cualquier valor de `CODPOS`)
 - **WHEN** se invoca `locatePostalCode(Country('ESP'), PostalCode('15165'))`
-- **THEN** el caso de uso devuelve `Result.ok(PostalCodeEntry(...))` con la
+- **THEN** el caso de uso devuelve `Result.ok(PostalCodeProjection(...))` con la
   primera fila encontrada para ese país
 - **AND** el puerto fue invocado en orden con `findByFullCode`
   (vacío), `findByPrefix('15')` (vacío) y
@@ -141,7 +154,7 @@ contract with a single REST call + post-filter.
   `locatePostalCode(Country('ESP'), null)`
 - **WHEN** el caso de uso evalúa la entrada antes de cualquier llamada al
   puerto
-- **THEN** NO se invoca NINGÚN método del puerto `PostalCodeRepository`
+- **THEN** NO se invoca NINGÚN método del puerto `ExternalPostalCodeQuery`
   (verificado vía Mockito `verify(repo, never())` para los tres métodos)
 - **AND** el caso de uso devuelve
   `Result.error(PostalCodeError.Validation)` — un estado "sin
@@ -166,18 +179,18 @@ contract with a single REST call + post-filter.
 #### Scenario: Dominio y puerto permanecen ERP-agnósticos
 
 - **GIVEN** el caso de uso `locatePostalCode`, el puerto
-  `PostalCodeRepository` y los value objects `PostalCodeEntry`, `Country`,
+  `ExternalPostalCodeQuery` y los value objects `PostalCodeProjection`, `Country`,
   `PostalCode` en el módulo `shared/`
 - **WHEN** se inspeccionan sus declaraciones (paquetes, firmas de métodos,
   atributos, imports) y se hace `grep` en sus archivos fuente
-- **THEN** ni `PostalCodeEntry`, ni `Country`, ni `PostalCode` exponen detalles del
+- **THEN** ni `PostalCodeProjection`, ni `Country`, ni `PostalCode` exponen detalles del
   esquema Wingest
 - **AND** NO aparecen referencias a `char(10)`, a `CODPOS` / `CODPAIS` /
   `CODPAIS3`, a prefijos con letra `E`, ni a la collation
   `Modern_Spanish_CI_AS`
-- **AND** el puerto `PostalCodeRepository` declara SOLO tipos del dominio
+- **AND** el puerto `ExternalPostalCodeQuery` declara SOLO tipos del dominio
   en sus firmas (parámetros y retornos son `Country`, `PostalCode`,
-  `PostalCodeEntry`, `Optional`, `Result`) — sin `String` primitivo fuera de
+  `PostalCodeProjection`, `Optional`, `Result`) — sin `String` primitivo fuera de
   VOs, sin tipos de JPA, sin anotaciones de Spring ni JPA
 - **AND** esta invariante protege el futuro swap a un adapter SQLpyme (o
   cualquier otro ERP) sin tocar el dominio, el puerto ni el caso de uso
@@ -249,7 +262,7 @@ database before code is written:
 
 3. **Production DataSource wiring is OUT of scope.** No
    `@ConditionalOnProperty`, no `application-wingest.yml`, no
-   `WingestPostalCodeEntryDataSourceConfig` ships in this change. The design
+   `WingestPostalCodeProjectionDataSourceConfig` ships in this change. The design
    phase decides whether to introduce an ADR-005 formalising the
    `shared/infrastructure/external/<erp>/` cross-module adapter
    convention.

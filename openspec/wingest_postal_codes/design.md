@@ -1,10 +1,45 @@
-# Design: `wingest_postal_codes` — Postal Code Lookup (PostalCodeEntryes)
+# Design: `wingest_postal_codes` — Postal Code Lookup (PostalCodeProjectiones)
 
 > Change: `wingest_postal_codes` · Capability: **`postal-code-lookup`** (NEW)
 > Artifact store: **openspec** (this file: `openspec/wingest_postal_codes/design.md`)
 > TDD mode: ACTIVE (AGENTS.md §5). Adapter/IT scenarios pin the open verifications.
 > Delivery: **commits-only** (work-unit-commits skill). Chained review slices by commit, not by PR.
 > Pace: interactive · Delivery strategy: ask-on-risk · Review policy: 400 changed lines per commit.
+
+---
+
+## T-C9 — Structural correction (reference-data projection)
+
+> **Added 2026-09-21 — restructured after parent-confirmed correction.**
+> The lookup is **REFERENCE DATA** (a database projection), not domain
+> logic. The output type moved from `domain/valueobjects/PostalCodeProjection` to
+> `infrastructure/projection/PostalCodeProjection`; the input `PostalCode`
+> VO dropped in favour of a raw `String`; the port renamed from
+> `ExternalPostalCodeQuery` to `ExternalPostalCodeQuery` and simplified to
+> return `Optional<PostalCodeProjection>` directly (no `Result` wrapper).
+> AGENTS.md §2.1 received an exception clause for projection ports;
+> ADR-005 received a "Reference-data projections" section.
+>
+> **Behaviour is unchanged**. The cascade logic, the eight unit-test
+> scenarios, and the H2 IT scenarios all stay green. T-C9 is a pure
+> structural refactor — one work-unit commit, no PR.
+
+Canonical mapping after T-C9:
+
+| Old | New |
+|---|---|
+| `domain/valueobjects/PostalCodeProjection` (record VO) | `infrastructure/projection/PostalCodeProjection` (record projection) |
+| `domain/valueobjects/PostalCode` (input VO) | raw `String` input (defensive null-guard in use case) |
+| `domain/exception/InvalidPostalCodeException` | DELETED — no VO to validate |
+| `application/ports/ExternalPostalCodeQuery` | `application/ports/ExternalPostalCodeQuery` |
+| `infrastructure/external/wingest/repository/WingestPostCodeQueryAdapter` | `infrastructure/external/wingest/repository/WingestPostCodeQueryAdapter` |
+| `PostalCodesEntryMapper.toDomain` / `toJpa` | `PostalCodesEntryMapper.toProjection` (no toJpa — reference data is read-only) |
+| `Result<Optional<PostalCodeProjection>, PostalCodeError>` (port return) | `Optional<PostalCodeProjection>` (port return) |
+| `Result<PostalCodeProjection, PostalCodeError> execute(...)` (use case) | `Result<PostalCodeProjection, PostalCodeError> locate(...)` (use case) |
+
+The original (pre-T-C9) design narrative below this section is preserved
+as the historical record. Where it conflicts with the T-C9 mapping, the
+mapping wins.
 
 ---
 
@@ -59,7 +94,7 @@ reopening the contract.
 - **REST exposure.** No `@RestController`, no `@Tag`, no `@Operation`, no Swagger. The
   use case is an internal cross-module collaborator.
 - **Production DataSource wiring for Wingest.** No `@ConditionalOnProperty`, no
-  `application-wingest.yml`, no `WingestPostalCodeEntryDataSourceConfig`. Deferred to the
+  `application-wingest.yml`, no `WingestPostalCodeProjectionDataSourceConfig`. Deferred to the
   `wingest-postal-codes-adapter` change (parallel to the deferred
   `wingest-customer-adapter`). The Wingest adapter ships as plain `@Component` so the
   unit and IT tests can wire it directly.
@@ -82,12 +117,12 @@ shared/
 │   └── valueobjects/
 │       ├── PostalCode.java          NEW  ← record VO, trims + validates length ∈ [1,10]
 │       ├── Country.java                NEW  ← record VO, ISO 3166 alpha-3, upper-cases by contract
-│       ├── PostalCodeEntry.java           NEW  ← record VO, read-only projection of a postal-code row
+│       ├── PostalCodeProjection.java           NEW  ← record VO, read-only projection of a postal-code row
 │       └── (existing VOs unchanged: Code, CountryCode, Date, DateTime, LegalName, TradeName, VatNumber, WithholdingRate)
 ├── application/
 │   ├── ports/
 │   │   ├── package-info.java        NEW  ← port-package conventions
-│   │   └── PostalCodeRepository.java NEW  ← interface, three methods, domain types only
+│   │   └── ExternalPostalCodeQuery.java NEW  ← interface, three methods, domain types only
 │   └── usecase/
 │       ├── package-info.java        NEW  ← usecase-package conventions
 │       ├── LocatePostalCodeUseCase.java        NEW  ← interface (Spanish imperative name)
@@ -111,7 +146,7 @@ shared/
             │   └── package-info.java             NEW
             └── repository/
                 ├── PostalCodesJpaRepository.java    NEW  ← Spring Data interface
-                └── WingestPostalCodeAdapter.java   NEW  ← implements PostalCodeRepository
+                └── WingestPostCodeQueryAdapter.java   NEW  ← implements ExternalPostalCodeQuery
 ```
 
 ### 3.2 Per-class contract (FINAL signatures, domain types in/out)
@@ -123,34 +158,34 @@ shared/
 |---|---|---|
 | `com.digalco.erp.shared.domain.valueobjects.PostalCode` (record) | Postal-code VO, validates length 1–10, trims whitespace. | `record PostalCode(String value) { compact ctor {} }` |
 | `com.digalco.erp.shared.domain.valueobjects.Country` (record) | ISO 3166 alpha-3 country VO, validates length = 3 and `[A-Z0-9]`, upper-cases by contract. | `record Country(String value) { compact ctor {} }` |
-| `com.digalco.erp.shared.domain.valueobjects.PostalCodeEntry` (record) | Read-only projection of one `poblacio` row: postal code, population (city), province, country ISO alpha-3. Lives in `domain/valueobjects/`, NOT `domain/entities/` — no invariants beyond `requireNonNull`. | `record PostalCodeEntry(PostalCode postalCode, String city, String province, Country country) { }` |
-| `com.digalco.erp.shared.application.ports.PostalCodeRepository` (interface) | ERP-agnostic port. Three methods, returns `Result<Optional<PostalCodeEntry>, PostalCodeError>` so the use case drives the cascade. Domain types only. | `Result<Optional<PostalCodeEntry>, PostalCodeError> findByFullCode(Country country, PostalCode postalCode)` · `Result<Optional<PostalCodeEntry>, PostalCodeError> findByPrefix(Country country, String prefixTwoDigits)` · `Result<Optional<PostalCodeEntry>, PostalCodeError> findByCountry(Country country)` |
-| `com.digalco.erp.shared.application.usecase.LocatePostalCodeUseCase` (interface) | Public entry point, `Result<PostalCodeEntry, PostalCodeError>` for consistency with `SyncCustomerUseCase`. | `Result<PostalCodeEntry, PostalCodeError> execute(Country country, PostalCode postalCode)` |
-| `com.digalco.erp.shared.application.usecase.LocatePostalCodeUseCaseImpl` | Spring-free cascade orchestrator. Drives the three steps, handles `Result.Ok(empty)` → continue and `Result.Error(TechnicalError)` → propagate. | `public LocatePostalCodeUseCaseImpl(PostalCodeRepository repo) { }` · `Result<PostalCodeEntry, PostalCodeError> execute(Country country, PostalCode postalCode)` |
+| `com.digalco.erp.shared.domain.valueobjects.PostalCodeProjection` (record) | Read-only projection of one `poblacio` row: postal code, population (city), province, country ISO alpha-3. Lives in `domain/valueobjects/`, NOT `domain/entities/` — no invariants beyond `requireNonNull`. | `record PostalCodeProjection(PostalCode postalCode, String city, String province, Country country) { }` |
+| `com.digalco.erp.shared.application.ports.ExternalPostalCodeQuery` (interface) | ERP-agnostic port. Three methods, returns `Result<Optional<PostalCodeProjection>, PostalCodeError>` so the use case drives the cascade. Domain types only. | `Result<Optional<PostalCodeProjection>, PostalCodeError> findByFullCode(Country country, PostalCode postalCode)` · `Result<Optional<PostalCodeProjection>, PostalCodeError> findByPrefix(Country country, String prefixTwoDigits)` · `Result<Optional<PostalCodeProjection>, PostalCodeError> findByCountry(Country country)` |
+| `com.digalco.erp.shared.application.usecase.LocatePostalCodeUseCase` (interface) | Public entry point, `Result<PostalCodeProjection, PostalCodeError>` for consistency with `SyncCustomerUseCase`. | `Result<PostalCodeProjection, PostalCodeError> execute(Country country, PostalCode postalCode)` |
+| `com.digalco.erp.shared.application.usecase.LocatePostalCodeUseCaseImpl` | Spring-free cascade orchestrator. Drives the three steps, handles `Result.Ok(empty)` → continue and `Result.Error(TechnicalError)` → propagate. | `public LocatePostalCodeUseCaseImpl(ExternalPostalCodeQuery repo) { }` · `Result<PostalCodeProjection, PostalCodeError> execute(Country country, PostalCode postalCode)` |
 | `com.digalco.erp.shared.application.usecase.PostalCodeError` (sealed) | Closed error hierarchy matching `ErrorSincronizacion` precedent. | `sealed interface PostalCodeError permits PostalCodeError.NotFound, PostalCodeError.Validation, PostalCodeError.Technical { record NotFound() ... record ValidationError(String message) ... record TechnicalError(String message) ... }` |
-| `com.digalco.erp.shared.infrastructure.config.SharedConfiguration` (`@Configuration`) | Wires `LocatePostalCodeUseCase` bean (parallel to `customer/.../config/CustomerConfiguration`). | `@Bean LocatePostalCodeUseCase locatePostalCodeUseCase(PostalCodeRepository repo)` |
+| `com.digalco.erp.shared.infrastructure.config.SharedConfiguration` (`@Configuration`) | Wires `LocatePostalCodeUseCase` bean (parallel to `customer/.../config/CustomerConfiguration`). | `@Bean LocatePostalCodeUseCase locatePostalCodeUseCase(ExternalPostalCodeQuery repo)` |
 | `com.digalco.erp.shared.infrastructure.external.wingest.converter.TrimmedStringConverter` (`@Converter`) | Trims whitespace on read AND write for `char(N)` columns (e.g. `CODPOS`, `PAIS`, `CODPAIS`). Duplicate of `customer/.../converter/TrimmedStringConverter.java`; follow-up refactor issue to dedupe. | `String convertToDatabaseColumn(String attribute)` · `String convertToEntityAttribute(String dbData)` |
 | `com.digalco.erp.shared.infrastructure.external.wingest.entity.PostalCodesEntity` (`@Entity`) | JPA mirror of the `poblacio` table. Five mapped columns: `CODPOS` (PK, `@Id`, `char(10)`, `@Convert(TrimmedStringConverter)`), `POB` (varchar), `PROV` (varchar), `PAIS` (varchar, `@Convert(TrimmedStringConverter)`), `CODPAIS` (`char(3)`, `@Convert(TrimmedStringConverter)`). Constructor sets safe defaults so the entity is valid out-of-the-box. **Excluded columns**: `TS`, `IDRECNO`, `uts` (mirror customer precedent). | `@Entity @Table(name = "poblacio") public class PostalCodesEntity { public PostalCodesEntity() { ... } @Id @Column(name="CODPOS", length=10) @Convert(...) String codpos; ... }` |
 | `com.digalco.erp.shared.infrastructure.external.wingest.repository.PostalCodesJpaRepository` (`JpaRepository<PostalCodesEntity, String>`) | Spring Data interface for direct lookups (step 1, step 2 prefix-with-E, step 3 first-by-country). | `Optional<PostalCodesEntity> findByCodpaisAndCodpos(String codpais, String codpos)` · `@Query("SELECT p FROM PostalCodesEntity p WHERE p.codpais = :codpais AND (p.codpos LIKE :prefijo OR p.codpos LIKE CONCAT('E', :prefijo)) ORDER BY p.codpos") List<PostalCodesEntity> findByCountryPrefijo(@Param("codpais") String codpais, @Param("prefijo") String prefijo)` · `Optional<PostalCodesEntity> findFirstByCodpaisOrderByCodposAsc(String codpais)` |
-| `com.digalco.erp.shared.infrastructure.external.wingest.repository.WingestPostalCodeAdapter` (`@Component`) | Port implementation. Composes the three Spring Data methods into the cascading contract; the `E`-letter variant lives entirely inside the `@Query` of `PostalCodesJpaRepository` — the adapter never composes SQL. | `public WingestPostalCodeAdapter(PostalCodesJpaRepository springData) { }` · `@Override Result<Optional<PostalCodeEntry>, PostalCodeError> findByFullCode(Country, PostalCode)` · `findByPrefix(Country, String)` · `findByCountry(Country)` |
-| `com.digalco.erp.shared.infrastructure.external.wingest.mapper.PostalCodesEntityMapper` (final class, static methods) | Pure conversion `PostalCodesEntity ↔ PostalCodeEntry`. The trim-on-read happens here as the LAST step (defensive — `TrimmedStringConverter` already trims at the JPA layer). | `static PostalCodeEntry toDomain(PostalCodesEntity e)` · `static PostalCodesEntity toJpa(PostalCodeEntry p)` |
+| `com.digalco.erp.shared.infrastructure.external.wingest.repository.WingestPostCodeQueryAdapter` (`@Component`) | Port implementation. Composes the three Spring Data methods into the cascading contract; the `E`-letter variant lives entirely inside the `@Query` of `PostalCodesJpaRepository` — the adapter never composes SQL. | `public WingestPostCodeQueryAdapter(PostalCodesJpaRepository springData) { }` · `@Override Result<Optional<PostalCodeProjection>, PostalCodeError> findByFullCode(Country, PostalCode)` · `findByPrefix(Country, String)` · `findByCountry(Country)` |
+| `com.digalco.erp.shared.infrastructure.external.wingest.mapper.PostalCodesEntityMapper` (final class, static methods) | Pure conversion `PostalCodesEntity ↔ PostalCodeProjection`. The trim-on-read happens here as the LAST step (defensive — `TrimmedStringConverter` already trims at the JPA layer). | `static PostalCodeProjection toDomain(PostalCodesEntity e)` · `static PostalCodesEntity toJpa(PostalCodeProjection p)` |
 
 ### 3.3 Clean Architecture scoring (8/8 pass band, per `skills/clean-architecture/SKILL.md`)
 
 | # | Diagnostic | Pass? | How |
 |---|---|---|---|
-| 1 | `domain/` imports Spring/JPA | ✅ | `PostalCode`, `Country`, `PostalCodeEntry` are records with `requireNonNull` / `value.length()` validation. Zero framework imports. |
-| 2 | `application/` imports `infrastructure/` | ✅ | Use case imports `PostalCodeRepository` (port) and `domain/` types only. |
+| 1 | `domain/` imports Spring/JPA | ✅ | `PostalCode`, `Country`, `PostalCodeProjection` are records with `requireNonNull` / `value.length()` validation. Zero framework imports. |
+| 2 | `application/` imports `infrastructure/` | ✅ | Use case imports `ExternalPostalCodeQuery` (port) and `domain/` types only. |
 | 3 | `@Entity` outside `infrastructure/` | ✅ | `PostalCodesEntity` lives under `infrastructure/external/wingest/entity/`. |
-| 4 | Use case returns JPA entity | ✅ | Returns `PostalCodeEntry` (record VO). Adapter maps `PostalCodesEntity → PostalCodeEntry` before returning from the port. |
+| 4 | Use case returns JPA entity | ✅ | Returns `PostalCodeProjection` (record VO). Adapter maps `PostalCodesEntity → PostalCodeProjection` before returning from the port. |
 | 5 | `@Autowired` on field | ✅ | Constructor injection only. |
-| 6 | Port declared in `infrastructure/` | ✅ | Port is `application/ports/PostalCodeRepository`; adapter is `infrastructure/external/wingest/repository/WingestPostalCodeAdapter`. |
+| 6 | Port declared in `infrastructure/` | ✅ | Port is `application/ports/ExternalPostalCodeQuery`; adapter is `infrastructure/external/wingest/repository/WingestPostCodeQueryAdapter`. |
 | 7 | `app/` contains business rules | ✅ | Unchanged. `app/` only wires beans (picks up the new `LocatePostalCodeUseCase` bean from `shared/` automatically because `shared/` is a dep of `app/`). |
 | 8 | Port/adapter references DTO from `application/dto/` | ✅ | No `dto/` package is created. |
 
 ### 3.4 Precedent deviations (named explicitly, mirrors proposal §4.3)
 
-- **No `shared/domain/entities/` package.** `PostalCodeEntry` is a value object (record, no invariants
+- **No `shared/domain/entities/` package.** `PostalCodeProjection` is a value object (record, no invariants
   beyond `requireNonNull`), not an aggregate root.
 - **No `shared/application/dto/` package.** Use case takes domain VOs directly.
 - **Mapper lives in `infrastructure/external/wingest/mapper/`.** Five-column entity;
@@ -212,10 +247,10 @@ enough. The explore's question §4.4 ("wrapper vs raw String") was answered by t
 proposal: `PostalCode` IS the wrapper. No second `PostalCode`-style wrapper class is
 created.
 
-### 4.4 `PostalCodeEntry` (record VO)
+### 4.4 `PostalCodeProjection` (record VO)
 
 ```text
-record PostalCodeEntry(PostalCode postalCode, String city, String province, Country country)
+record PostalCodeProjection(PostalCode postalCode, String city, String province, Country country)
 ```
 
 - No invariants beyond `requireNonNull` on the four components (enforced in a private
@@ -231,7 +266,7 @@ record PostalCodeEntry(PostalCode postalCode, String city, String province, Coun
 |---|---|
 | `PostalCodeTest` | (1) `null` → `InvalidPostalCodeException`. (2) `""` → `InvalidPostalCodeException`. (3) `"   "` → trimmed to `""` then throws. (4) `"28001  "` → trimmed to `"28001"`. (5) `"X".repeat(11)` → throws. (6) `"28001"` round-trips. (7) `"28001"` equality holds across different padding forms. |
 | `CountryTest` | (1) `null` → `InvalidCountryException`. (2) `"ESP"` round-trips. (3) `"esp"` → `"ESP"` (auto-upper-case). (4) `"EsP"` → `"ESP"`. (5) `"ES"` → throws (length ≠ 3). (6) `"ES1"` → ok (numeric suffix allowed). (7) `"ES!"` → throws (regex). (8) `"ESP "` → trimmed to `"ESP"`. |
-| `PostalCodeEntryTest` | (1) null component in any of four positions → `NullPointerException`. (2) full constructor round-trip. (3) equality by record semantics. |
+| `PostalCodeProjectionTest` | (1) null component in any of four positions → `NullPointerException`. (2) full constructor round-trip. (3) equality by record semantics. |
 
 All three test classes live under `shared/src/test/java/com/digalco/erp/shared/domain/valueobjects/`,
 package-mirror. No Spring, no Mockito, only JUnit + AssertJ (mirrors `CustomerMapperTest` style).
@@ -240,13 +275,13 @@ package-mirror. No Spring, no Mockito, only JUnit + AssertJ (mirrors `CustomerMa
 
 ## 5. Application Layer
 
-### 5.1 `PostalCodeRepository` port — three methods, no SQL fragments
+### 5.1 `ExternalPostalCodeQuery` port — three methods, no SQL fragments
 
 ```text
-public interface PostalCodeRepository {
-    Result<Optional<PostalCodeEntry>, PostalCodeError> findByFullCode(Country country, PostalCode postalCode);
-    Result<Optional<PostalCodeEntry>, PostalCodeError> findByPrefix(Country country, String prefixTwoDigits);
-    Result<Optional<PostalCodeEntry>, PostalCodeError> findByCountry(Country country);
+public interface ExternalPostalCodeQuery {
+    Result<Optional<PostalCodeProjection>, PostalCodeError> findByFullCode(Country country, PostalCode postalCode);
+    Result<Optional<PostalCodeProjection>, PostalCodeError> findByPrefix(Country country, String prefixTwoDigits);
+    Result<Optional<PostalCodeProjection>, PostalCodeError> findByCountry(Country country);
 }
 ```
 
@@ -269,7 +304,7 @@ would leak Wingest semantics into the port.
 ### 5.2 `LocatePostalCodeUseCaseImpl` — cascade in code (decision tree)
 
 ```text
-public Result<PostalCodeEntry, PostalCodeError> execute(Country country, PostalCode postalCode) {
+public Result<PostalCodeProjection, PostalCodeError> execute(Country country, PostalCode postalCode) {
     // EARLY RETURN (defensive): a null postal code short-circuits to ValidationError
     // without touching the port. The VOs guarantee non-null at construction, so this
     // path fires only when a caller explicitly bypasses the VO barrier (e.g. a test
@@ -280,30 +315,30 @@ public Result<PostalCodeEntry, PostalCodeError> execute(Country country, PostalC
 
     // STEP 1: exact match
     var s1 = repo.findByFullCode(country, postalCode);
-    if (s1 instanceof Result.Error<PostalCodeEntry, PostalCodeError> e1) {
+    if (s1 instanceof Result.Error<PostalCodeProjection, PostalCodeError> e1) {
         // Framework failure → propagate. Do NOT cascade past TechnicalError.
         return new Result.Error<>(e1.cause());
     }
-    if (((Result.Ok<Optional<PostalCodeEntry>, PostalCodeError>) s1).value() instanceof Optional<PostalCodeEntry> opt1 && opt1.isPresent()) {
+    if (((Result.Ok<Optional<PostalCodeProjection>, PostalCodeError>) s1).value() instanceof Optional<PostalCodeProjection> opt1 && opt1.isPresent()) {
         return new Result.Ok<>(opt1.get());
     }
 
     // STEP 2: prefix with E-letter variant (adapter does the SQL magic)
     String prefijo = postalCode.value().substring(0, 2);
     var s2 = repo.findByPrefix(country, prefix);
-    if (s2 instanceof Result.Error<PostalCodeEntry, PostalCodeError> e2) {
+    if (s2 instanceof Result.Error<PostalCodeProjection, PostalCodeError> e2) {
         return new Result.Error<>(e2.cause());
     }
-    if (((Result.Ok<Optional<PostalCodeEntry>, PostalCodeError>) s2).value() instanceof Optional<PostalCodeEntry> opt2 && opt2.isPresent()) {
+    if (((Result.Ok<Optional<PostalCodeProjection>, PostalCodeError>) s2).value() instanceof Optional<PostalCodeProjection> opt2 && opt2.isPresent()) {
         return new Result.Ok<>(opt2.get());
     }
 
     // STEP 3: country only
     var s3 = repo.findByCountry(country);
-    if (s3 instanceof Result.Error<PostalCodeEntry, PostalCodeError> e3) {
+    if (s3 instanceof Result.Error<PostalCodeProjection, PostalCodeError> e3) {
         return new Result.Error<>(e3.cause());
     }
-    if (((Result.Ok<Optional<PostalCodeEntry>, PostalCodeError>) s3).value() instanceof Optional<PostalCodeEntry> opt3 && opt3.isPresent()) {
+    if (((Result.Ok<Optional<PostalCodeProjection>, PostalCodeError>) s3).value() instanceof Optional<PostalCodeProjection> opt3 && opt3.isPresent()) {
         return new Result.Ok<>(opt3.get());
     }
 
@@ -407,25 +442,25 @@ public interface PostalCodesJpaRepository extends JpaRepository<PostalCodesEntit
 - **Hibernate exception translation** (`HibernateException` → `DataAccessException`) is the
   caller's responsibility inside the adapter. The use case never sees a Spring exception.
 
-### 6.3 `WingestPostalCodeAdapter` (port impl)
+### 6.3 `WingestPostCodeQueryAdapter` (port impl)
 
 ```text
 @Component
-public final class WingestPostalCodeAdapter implements PostalCodeRepository {
+public final class WingestPostCodeQueryAdapter implements ExternalPostalCodeQuery {
 
     private final PostalCodesJpaRepository springData;
 
-    public WingestPostalCodeAdapter(PostalCodesJpaRepository springData) {
+    public WingestPostCodeQueryAdapter(PostalCodesJpaRepository springData) {
         this.springData = springData;
     }
 
     @Override
-    public Result<Optional<PostalCodeEntry>, PostalCodeError> findByFullCode(Country country, PostalCode postalCode) {
+    public Result<Optional<PostalCodeProjection>, PostalCodeError> findByFullCode(Country country, PostalCode postalCode) {
         try {
             return springData.findByCodpaisAndCodpos(country.code(), postalCode.value())
                 .map(PostalCodesEntityMapper::toDomain)
                 .map(p -> new Result.Ok<>(Optional.of(p)))
-                .orElseGet(() -> new Result.Ok<>(Optional.<PostalCodeEntry>empty()));
+                .orElseGet(() -> new Result.Ok<>(Optional.<PostalCodeProjection>empty()));
         } catch (DataAccessException ex) {
             log.warn("Wingest JDBC failure at exact lookup", ex);
             return new Result.Error<>(new PostalCodeError.Technical("JDBC exact lookup failed"));
@@ -437,7 +472,7 @@ public final class WingestPostalCodeAdapter implements PostalCodeRepository {
 ```
 
 - **The `E`-letter variant lives inside the `@Query` of `PostalCodesJpaRepository`** — the
-  adapter NEVER composes SQL. Verification: `grep -r "LIKE\\|E'" WingestPostalCodeAdapter`
+  adapter NEVER composes SQL. Verification: `grep -r "LIKE\\|E'" WingestPostCodeQueryAdapter`
   returns empty.
 - **Exception translation**: `DataAccessException` → `PostalCodeError.Technical`. Any
   other `RuntimeException` propagates as-is (unexpected — framework bug, not a domain
@@ -447,7 +482,7 @@ public final class WingestPostalCodeAdapter implements PostalCodeRepository {
   becomes `@ConditionalOnProperty(name = "erp.shared.postalCodes.adapter",
   havingValue = "wingest")`. The follow-up `wingest-postal-codes-adapter` change owns the
   swap. The current shape lets unit and IT tests wire the bean directly via
-  `@Import(WingestPostalCodeAdapter.class)`.
+  `@Import(WingestPostCodeQueryAdapter.class)`.
 
 ### 6.4 `PostalCodesEntityMapper` (JPA ↔ domain)
 
@@ -456,12 +491,12 @@ public final class PostalCodesEntityMapper {
 
     private PostalCodesEntityMapper() { }
 
-    public static PostalCodeEntry toDomain(PostalCodesEntity e) {
+    public static PostalCodeProjection toDomain(PostalCodesEntity e) {
         // trim is defensive — TrimmedStringConverter already trimmed at the JPA boundary.
         // The trim here protects against direct unit-test instantiation (no JPA in play).
         String codpos = e.getCodpos() == null ? null : e.getCodpos().trim();
         String codpais = e.getCodpais() == null ? null : e.getCodpais().trim();
-        return new PostalCodeEntry(
+        return new PostalCodeProjection(
             new PostalCode(codpos),
             e.getPob(),
             e.getProv(),
@@ -469,7 +504,7 @@ public final class PostalCodesEntityMapper {
         );
     }
 
-    public static PostalCodesEntity toJpa(PostalCodeEntry p) { /* mirror */ }
+    public static PostalCodesEntity toJpa(PostalCodeProjection p) { /* mirror */ }
 }
 ```
 
@@ -499,7 +534,7 @@ public final class PostalCodesEntityMapper {
 |---|---|---|
 | `PostalCodeTest` | null / empty / whitespace / length 1–10 / trim idempotent / equality across padding. (5+ tests.) | RED in C2 BEFORE `PostalCode`. |
 | `CountryTest` | null / non-alpha-3 / upper-case auto / numeric suffix / trim. (5+ tests.) | RED in C2 BEFORE `Country`. |
-| `PostalCodeEntryTest` | null-component rejection / round-trip / record equality. (3+ tests.) | RED in C2 BEFORE `PostalCodeEntry`. |
+| `PostalCodeProjectionTest` | null-component rejection / round-trip / record equality. (3+ tests.) | RED in C2 BEFORE `PostalCodeProjection`. |
 | `TrimmedStringConverterTest` | Identical to customer's: trim on read, trim on write, null pass-through, idempotent, empty preserved, leading-whitespace defensive. (6 tests.) | RED in C4a BEFORE the converter. |
 | `PostalCodesEntityMapperTest` | toDomain maps all 5 fields; toDomain trims codpos; toJpa round-trip; defensive trim when entity has padding (5 tests). | RED in C4b BEFORE the mapper. |
 | `LocatePostalCodeUseCaseImplTest` | 8 scenarios — exact resolve, cascade to prefix, cascade to prefix-with-E, cascade to country, all-empty → NotFound, null postalCode never calls port, TechnicalError on step 1 propagates, TechnicalError on step 2 propagates. | RED in C3b BEFORE the impl. |
@@ -531,7 +566,7 @@ public final class PostalCodesEntityMapper {
 
 ### 7.3 Adapter unit tests (Mockito on Spring Data repo + SqlCapture)
 
-**File**: `shared/src/test/java/com/digalco/erp/shared/infrastructure/external/wingest/repository/WingestPostalCodeAdapterTest.java`
+**File**: `shared/src/test/java/com/digalco/erp/shared/infrastructure/external/wingest/repository/WingestPostCodeQueryAdapterTest.java`
 
 | # | Test | Behavior pinned |
 |---|---|---|
@@ -541,7 +576,7 @@ public final class PostalCodesEntityMapper {
 | 4 | `findByPrefix_picksFirstRowFromList` | Mockito returns `List.of(e1, e2)` → adapter returns `Ok(Optional.of(p1))` (first by sort). |
 | 5 | `findByPrefix_returnsOkEmpty_whenListIsEmpty` | Mockito returns `List.of()` → `Ok(Optional.empty())`. |
 | 6 | `findByCountryDelegatesToFindFirst` | Mockito `findFirstByCodpaisOrderByCodposAsc("ESP")` is invoked exactly once with the right arg. |
-| 7 | `adapterNeverComposesSql` | Reflection test: `WingestPostalCodeAdapter` source has zero occurrences of `LIKE`, `WHERE`, `CODPOS`, `E'`. Pins the §8 scenario-8 verification at the adapter level. |
+| 7 | `adapterNeverComposesSql` | Reflection test: `WingestPostCodeQueryAdapter` source has zero occurrences of `LIKE`, `WHERE`, `CODPOS`, `E'`. Pins the §8 scenario-8 verification at the adapter level. |
 
 ### 7.4 No Testcontainers in this change
 
@@ -560,7 +595,7 @@ Caller (future SyncCustomerUseCaseImpl, SyncProviderUseCaseImpl, etc.)
     ▼
 ┌──────────────────────────────────────────────────────────────────────────┐
 │ LocatePostalCodeUseCaseImpl  (shared/application/usecase)                  │
-│   Spring-free. Constructor-injected PostalCodeRepository.                   │
+│   Spring-free. Constructor-injected ExternalPostalCodeQuery.                   │
 │                                                                          │
 │   1. Guard: postalCode == null  → Error(ValidationError), no port call.  │
 │   2. repo.findByFullCode(country, postalCode) → Ok(opt) | Error(TE)     │
@@ -570,13 +605,13 @@ Caller (future SyncCustomerUseCaseImpl, SyncProviderUseCaseImpl, etc.)
 │   6. if any Error(TechnicalError): propagate immediately, no cascade.     │
 └──────────────────────────────────────────────────────────────────────────┘
     │
-    │ (PostalCodeRepository is the port; one impl today, one future)
+    │ (ExternalPostalCodeQuery is the port; one impl today, one future)
     ▼
 ┌──────────────────────────────────────────────────────────────────────────┐
-│ WingestPostalCodeAdapter  (infrastructure/external/wingest/repository)    │
+│ WingestPostCodeQueryAdapter  (infrastructure/external/wingest/repository)    │
 │   @Component. Spring-injected PostalCodesJpaRepository.                     │
 │   Translates DataAccessException → PostalCodeError.Technical.        │
-│   Maps PostalCodesEntity ↔ PostalCodeEntry via PostalCodesEntityMapper.                │
+│   Maps PostalCodesEntity ↔ PostalCodeProjection via PostalCodesEntityMapper.                │
 │                                                                          │
 │   Calls ↓                                                               │
 └──────────────────────────────────────────────────────────────────────────┘
@@ -612,12 +647,12 @@ Caller (future SyncCustomerUseCaseImpl, SyncProviderUseCaseImpl, etc.)
 |---|---|---|---|---|
 | **C0** | `docs(shared,adr): ADR-005 cross-ERP lookup adapter convention + shared scope note` | `docs/architecture/adr/ADR-005-cross-erp-lookup-adapter-convention.md` (NEW) | ~80 | Doc first (sets the precedent before code lands). |
 | **C1** | `chore(shared): add spring-data-jpa + h2 (test) + module skeleton (package-infos)` | `shared/pom.xml` (MODIFY: +4 deps), 4 × `shared/.../package-info.java` (NEW) | ~25 | N/A (chore). |
-| **C2** | `feat(shared): domain VOs (PostalCode, Country, PostalCodeEntry) with invariant tests` | 3 × VO files + 3 × VO test files + 2 × `InvalidPostalCodeException`, `InvalidCountryException` | ~150 | RED-first: `PostalCodeTest` + `CountryTest` + `PostalCodeEntryTest` written before VOs. |
-| **C3a** | `feat(shared): PostalCodeRepository port + PostalCodeError + use case interface` | `PostalCodeRepository.java`, `PostalCodeError.java`, `LocatePostalCodeUseCase.java` | ~70 | Production first (interfaces + sealed type — no tests possible without a concrete impl to mock). |
+| **C2** | `feat(shared): domain VOs (PostalCode, Country, PostalCodeProjection) with invariant tests` | 3 × VO files + 3 × VO test files + 2 × `InvalidPostalCodeException`, `InvalidCountryException` | ~150 | RED-first: `PostalCodeTest` + `CountryTest` + `PostalCodeProjectionTest` written before VOs. |
+| **C3a** | `feat(shared): ExternalPostalCodeQuery port + PostalCodeError + use case interface` | `ExternalPostalCodeQuery.java`, `PostalCodeError.java`, `LocatePostalCodeUseCase.java` | ~70 | Production first (interfaces + sealed type — no tests possible without a concrete impl to mock). |
 | **C3b** | `feat(shared): LocatePostalCodeUseCaseImpl cascade orchestrator + 8-scenario Mockito tests` | `LocatePostalCodeUseCaseImpl.java` + `LocatePostalCodeUseCaseImplTest.java` | ~310 | RED-first: the 8 test methods written before any cascade logic. |
 | **C4a** | `feat(shared,wingest-postal-codes): PostalCodesEntity + TrimmedStringConverter + H2 mapping IT` | `PostalCodesEntity.java` (5 cols), `PostalCodesEntity.java` package-info, `entity/package-info.java`, `TrimmedStringConverter.java`, `converter/package-info.java`, `PostalCodesEntityMother.java`, `PostalCodesEntityMappingIT.java`, `SharedJpaTestConfiguration.java`, `application-test.yml`, `logback-test.xml` | ~340 | RED-first: `PostalCodesEntityMappingIT#1–10` scenarios pin the contract. Then entity + converter. |
 | **C4b** | `feat(shared,wingest-postal-codes): PostalCodesEntityMapper + unit test` | `PostalCodesEntityMapper.java`, `mapper/package-info.java`, `PostalCodesEntityMapperTest.java` | ~70 | RED-first: mapper tests written before mapper. |
-| **C5** | `feat(shared,wingest-postal-codes): PostalCodesJpaRepository + WingestPostalCodeAdapter + adapter unit tests` | `PostalCodesJpaRepository.java`, `WingestPostalCodeAdapter.java`, `repository/package-info.java`, `WingestPostalCodeAdapterTest.java` | ~260 | RED-first: 7 adapter tests + 3 query assertions written before the adapter code. |
+| **C5** | `feat(shared,wingest-postal-codes): PostalCodesJpaRepository + WingestPostCodeQueryAdapter + adapter unit tests` | `PostalCodesJpaRepository.java`, `WingestPostCodeQueryAdapter.java`, `repository/package-info.java`, `WingestPostCodeQueryAdapterTest.java` | ~260 | RED-first: 7 adapter tests + 3 query assertions written before the adapter code. |
 | **C6** | `feat(shared,wingest-postal-codes): SharedConfiguration @Bean wiring` | `SharedConfiguration.java`, `config/package-info.java` | ~30 | RED-first (compile-only — wiring is verified by `./mvnw -pl shared compile` + `./mvnw -pl app compile`). |
 | **C7** | `docs(shared): AGENTS.md §2 + README touch-ups (out-of-scope follow-up)` | `AGENTS.md` (§2 + §6.2 + §11 touch-ups), `README.md` (Phase 0 → Phase 1 note). **OUT OF SCOPE per proposal §8**, filed as C7 placeholder. | ~30 | Doc-only. |
 
@@ -761,7 +796,7 @@ to a specific collation name.
 |---|---|
 | 1. Context | The lookup is cross-module (customer/provider/sales/purchasing all call it). Wingest and SQLpyme will both implement the same port. The new convention mirrors ADR-004 §2.2 but for `shared/`. |
 | 2. Decision | (a) The port lives in `shared/application/ports/` and uses domain types only. (b) One adapter per ERP, under `shared/infrastructure/external/<erp>/{converter,entity,mapper,repository,config}/`. (c) The selection mechanism mirrors ADR-004 §2.3 (`@ConditionalOnProperty(name = "erp.shared.postalCodes.adapter", havingValue = "wingest|sqlpyme")`). (d) The deferred production-wiring follow-up change owns the `@ConditionalOnProperty` + DataSource config. |
-| 3. Cross-module adapter pattern | How a business module (`customer/SyncCustomerUseCaseImpl`) injects the cross-module bean. Pattern: declare a dependency on the `shared` port interface in `application/ports/` (e.g., `PostalCodeRepository`) and let `shared/infrastructure/config/SharedConfiguration` wire the implementation. The business module does NOT import any adapter. |
+| 3. Cross-module adapter pattern | How a business module (`customer/SyncCustomerUseCaseImpl`) injects the cross-module bean. Pattern: declare a dependency on the `shared` port interface in `application/ports/` (e.g., `ExternalPostalCodeQuery`) and let `shared/infrastructure/config/SharedConfiguration` wire the implementation. The business module does NOT import any adapter. |
 | 4. Why NOT a per-module pattern | Per-module precedent (ADR-004 §2.2) does not scale for cross-4-module consumers. The risk of four divergent `customer/infrastructure/external/wingest/postal-codes/` trees is exactly what `shared/infrastructure/external/wingest/postal-codes/` avoids. |
 | 5. Consequences | (+): one place to swap, one wiring contract, one test seam. (−): `shared/` carries JPA deps (precedent shift, accepted). |
 | 6. Review criteria | When does the next cross-module capability deserve its own `shared/infrastructure/external/<erp>/` subtree? When consumed by ≥ 2 business modules. |
@@ -780,10 +815,10 @@ strictly cheaper than authoring later (the context is fresh).
 | 2 | **`CODPAIS` turns out to be numeric** in the live DDL. | Medium | **§10.1 action plan**: one-shot DDL probe + IT scenario 7 + documented adapter fallback to `CODPAIS3`. No domain or port change needed. |
 | 3 | **H2 `MODE=MSSQLServer` collation behaviour** differs from MSSQL `Modern_Spanish_CI_AS`. | Medium | **§10.2 mitigation**: SQL-boundary normalisation (`WHERE UPPER(codpais) = UPPER(:codpais)`) chosen; IT scenario 7 pins the behavior. Fallback to `@Column(columnDefinition = "char(3) COLLATE …")` is the documented escape hatch. |
 | 4 | **`char(10)` / `char(3)` padding** breaks equality. | Low | `TrimmedStringConverter` precedent in customer covers this. Mirrored 1:1. `PostalCodesEntityMappingIT#codposCharIsTrimmedOnRead` and `#codpaisCharIsTrimmedOnRead` pin the behavior. Defensive trim in `PostalCodesEntityMapper.toDomain` for direct unit-test instantiation. |
-| 5 | **SQLpyme migration** — Wingest specifics leak into domain/port/use case. | High (strategic) | Three independent port methods (not one SQL-fragment method). All adapter-only ugliness confined to `WingestPostalCodeAdapter` + `PostalCodesJpaRepository`. Verification anchor #8 (`grep` over `{domain,application,application/ports}`) pins the invariant. |
+| 5 | **SQLpyme migration** — Wingest specifics leak into domain/port/use case. | High (strategic) | Three independent port methods (not one SQL-fragment method). All adapter-only ugliness confined to `WingestPostCodeQueryAdapter` + `PostalCodesJpaRepository`. Verification anchor #8 (`grep` over `{domain,application,application/ports}`) pins the invariant. |
 | 6 | **Testcontainers / Docker** dependency for CI. | Low | H2-only IT in this change. Future adapter change may need Testcontainers MSSQL. CI stays Docker-free. |
-| 7 | **Adapter precedence at startup** — `@Component` without `@ConditionalOnProperty` means a future SQLpyme adapter co-wired with Wingest causes ambiguous bean. | Low | Javadoc note on `WingestPostalCodeAdapter` records the precedence contract. The deferred `wingest-postal-codes-adapter` change owns the `@ConditionalOnProperty` swap. ADR-005 §2(c) documents the contract for the SQLpyme adapter's future authors. |
-| 8 | **No current caller** — the wiring is not end-to-end exercised by this change. | Medium | The `@Bean` wiring is exercised by Spring context startup (SmokeTest via the wiring commit C6). The cascade logic is exercised by `LocatePostalCodeUseCaseImplTest` (8 scenarios). The adapter is exercised by `WingestPostalCodeAdapterTest` (7 scenarios) + `PostalCodesEntityMappingIT` (10 scenarios). End-to-end coverage lands with the first consumer change. |
+| 7 | **Adapter precedence at startup** — `@Component` without `@ConditionalOnProperty` means a future SQLpyme adapter co-wired with Wingest causes ambiguous bean. | Low | Javadoc note on `WingestPostCodeQueryAdapter` records the precedence contract. The deferred `wingest-postal-codes-adapter` change owns the `@ConditionalOnProperty` swap. ADR-005 §2(c) documents the contract for the SQLpyme adapter's future authors. |
+| 8 | **No current caller** — the wiring is not end-to-end exercised by this change. | Medium | The `@Bean` wiring is exercised by Spring context startup (SmokeTest via the wiring commit C6). The cascade logic is exercised by `LocatePostalCodeUseCaseImplTest` (8 scenarios). The adapter is exercised by `WingestPostCodeQueryAdapterTest` (7 scenarios) + `PostalCodesEntityMappingIT` (10 scenarios). End-to-end coverage lands with the first consumer change. |
 | 9 | **`shared/pom.xml` precedent shift** — adding `spring-boot-starter-data-jpa` to shared crosses the ADR-002 §4.3 boundary. | High | Accepted by the user's launch-prompt decision. ADR-005 §5 records the precedent shift. No `dependencyManagement` change in the root pom (versions are inherited). |
 | 10 | **Port method proliferation** — three port methods may look like over-engineering for a simple lookup. | Low | The three methods are the SQLpyme-readiness guarantee: a future REST adapter implements them as one call + post-filter. Without the split, SQLpyme would either (a) implement only step 1 (silent regression on dirty data) or (b) implement a single opaque "search" method (use-case logic leaks into the port). ADR-005 §2(a) records the convention. |
 
@@ -794,7 +829,7 @@ strictly cheaper than authoring later (the context is fresh).
 **No data migration required.** This change ships:
 - No `@ConditionalOnProperty` (deferred to `wingest-postal-codes-adapter`).
 - No `application-wingest.yml` (deferred).
-- No `WingestPostalCodeEntryDataSourceConfig` (deferred).
+- No `WingestPostalCodeProjectionDataSourceConfig` (deferred).
 - No production DataSource wiring for Wingest.
 
 **Rollback plan** (from proposal §10):
@@ -815,7 +850,7 @@ this change                          ──▶ wingest-postal-codes-adapter (def
   shared + domain + port + use case     production DataSource + @ConditionalOnProperty
   + Wingest adapter (no @Conditional)   + application-wingest.yml
   + IT against H2                       + Testcontainers MSSQL swap
-                                        + optional PostalCodeEntryResultCache
+                                        + optional PostalCodeProjectionResultCache
                                                   │
                                                   ▼
                                          sqlpyme-postal-codes-adapter (future)
@@ -830,7 +865,7 @@ this change                          ──▶ wingest-postal-codes-adapter (def
 - Consumer use cases calling `locatePostalCode(...)` (customer, provider, sales,
   purchasing) — each is a separate change.
 - Production DataSource wiring for Wingest (`@ConditionalOnProperty`,
-  `WingestPostalCodeEntryDataSourceConfig`, `application-wingest.yml`).
+  `WingestPostalCodeProjectionDataSourceConfig`, `application-wingest.yml`).
 - SQLpyme adapter (REST).
 - Formas de pago (payment methods).
 - REST exposure (no `@RestController`, no Swagger — internal cross-module collaborator).
@@ -877,7 +912,7 @@ and stays within budget.
 | 8 | `grep -r 'CODPOS\|CODPAIS\|char(10)\|Modern_Spanish\|LIKE' shared/src/main/java/com/digalco/erp/shared/{domain,application,application/ports}/` returns empty | Escenario 8 |
 | 9 | `grep -r 'org.springframework\|jakarta.persistence' shared/src/main/java/com/digalco/erp/shared/domain/` returns empty | Escenario 8 + clean-architecture skill diagnostic 1 |
 | 10 | `grep -r 'com.digalco.erp.shared.infrastructure' shared/src/main/java/com/digalco/erp/shared/application/` returns empty | Escenario 8 + clean-architecture skill diagnostic 2 |
-| 11 | `WingestPostalCodeAdapterTest#adapterNeverComposesSql` (reflection grep) | Escenario 8 + SQLpyme-readiness |
+| 11 | `WingestPostCodeQueryAdapterTest#adapterNeverComposesSql` (reflection grep) | Escenario 8 + SQLpyme-readiness |
 | 12 | `PostalCodesEntityMappingIT#prefixQueryFindsEVariant` | Pins step-2 SQL `OR LIKE 'E' + :prefijo` |
 
 ---

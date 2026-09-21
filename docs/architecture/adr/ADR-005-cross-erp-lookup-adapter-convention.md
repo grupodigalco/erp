@@ -43,9 +43,11 @@ We adopt the following convention for cross-module ERP adapters under
 `shared/`:
 
 1. **The port lives in `shared/application/ports/`** and uses domain
-   types only — `PostalCodeEntry`, `Country`, `PostalCode`, `Optional`, `Result`.
-   No `String` raw types outside the VOs; no JPA, JDBC, or HTTP types
-   in signatures.
+   types for stable concepts (`Country`, `Optional`) plus raw `String`
+   for transient, runtime-validated inputs (e.g. the postal code typed
+   by the operator). No JPA, JDBC, or HTTP types in signatures.
+   Reference-data ports return `Optional<...Projection>` directly
+   (see "Reference-data projections" below) instead of `Result`.
 
 2. **One adapter per ERP**, under
    `shared/infrastructure/external/<erp>/{converter,entity,mapper,repository,config}/`.
@@ -73,7 +75,7 @@ How a business module (`customer/SyncCustomerUseCaseImpl`) injects the
 cross-module bean:
 
 1. The business module declares a dependency on the `shared` port
-   interface in `application/ports/` (e.g., `PostalCodeRepository`).
+   interface in `application/ports/` (e.g., `ExternalPostalCodeQuery`).
 2. `shared/infrastructure/config/SharedConfiguration` provides the
    `@Bean` for the use case (e.g., `LocatePostalCodeUseCase`) wired
    with the adapter.
@@ -83,10 +85,10 @@ cross-module bean:
 
 This means the four business modules only ever see:
 
-- `PostalCodeEntry` (domain VO).
-- `PostalCodeRepository` (port).
+- `PostalCodeProjection` (reference-data projection — see below).
+- `ExternalPostalCodeQuery` (port).
 - `LocatePostalCodeUseCase` (use case).
-- `Result<PostalCodeEntry, PostalCodeError>` (outcome).
+- `Result<PostalCodeProjection, PostalCodeError>` (outcome).
 
 The Wingest / SQLpyme choice is invisible to them.
 
@@ -167,6 +169,84 @@ Examples that would NOT qualify (stay per-module, per ADR-004 §2.2):
 
 When in doubt: ask. The default is to keep per-module; cross-module is
 the exception.
+
+---
+
+## Reference-data projections
+
+When a cross-module adapter reads **external reference data** (postal codes,
+payment methods, tax tables, exchange rates — data that lives in the
+external ERP and is fetched read-only by the bridge), the row shape carries
+no domain invariants of its own: `poblacio` columns are whatever Wingest
+decided, and the projection has no aggregate to belong to. Lifting it into
+`domain/valueobjects/` mixes the ERP's storage decisions with the bridge's
+business rules and is not worth the import gymnastics (the projection's
+fields are `String`s, not VOs, and adding VO wrappers here would
+re-introduce validation that the use case does not own).
+
+The convention is therefore:
+
+- **Projection type**: `shared/infrastructure/projection/<Name>Projection.java`
+  — a `record` with one component per external column of interest.
+  Examples today: `PostalCodeProjection` (the `poblacio` row shape).
+- **Port**: declares a return type of `Optional<NameProjection>` from the
+  projection package. The port's inputs are domain types for stable concepts
+  (e.g. `Country`) and raw `String` for transient inputs (e.g. the postal
+  code typed by the operator).
+- **Use case**: orchestrates any business-level fallback logic (cascade,
+  default-on-empty, etc.) on top of the port. Always returns the projection,
+  never the raw adapter exception — framework failures propagate to the
+  HTTP layer, which translates them.
+- **Adapter**: maps JPA / REST / JDBC entity to the projection via a local
+  mapper. The mapper lives next to the adapter (`infrastructure/external/<erp>/mapper/`).
+
+### Why ports do NOT wrap reference-data reads in `Result<T, E>`
+
+The original T-C3..C5 design wrapped port calls in
+`Result<Optional<Post..., PostalCodeError>` so the use case could distinguish
+"NotFound" from "Technical framework failure". T-C9 removes that wrapping
+because:
+
+1. The projection is read-only reference data. There is no business-level
+   recovery from a JDBC failure — letting the HTTP layer handle a 503 is
+   the right behaviour, not silently falling back to a stale projection.
+2. The `Optional.empty()` return already communicates "not found" cleanly;
+   the `Result` wrapper was paying for itself only in the framework-failure
+   path, which the HTTP layer now owns.
+3. `PostalCodeError.Technical` stays in the sealed hierarchy for future
+   ports that may want to opt back into `Result`-wrapped semantics, but the
+   current lookup-port contract is `Optional<...>` directly.
+
+### Postal-code lookup as the canonical example
+
+The `shared/` module's first reference-data projection is
+`PostalCodeProjection`, declared at
+`shared/infrastructure/projection/PostalCodeProjection.java` (T-C9).
+
+```
+shared/
+├── application/
+│   ├── ports/
+│   │   └── ExternalPostalCodeQuery.java     ← Optional<PostalCodeProjection>
+│   └── usecase/
+│       ├── LocatePostalCodeUseCase.java    ← Result<PostalCodeProjection, PostalCodeError>
+│       └── LocatePostalCodeUseCaseImpl.java ← cascade orchestrator
+├── infrastructure/
+│   ├── projection/
+│   │   └── PostalCodeProjection.java       ← record (5 fields from poblacio)
+│   └── external/wingest/
+│       ├── PostalCodesEntity.java          ← JPA (unchanged)
+│       ├── PostalCodesJpaRepository.java   ← Spring Data (unchanged)
+│       ├── WingestPostCodeQueryAdapter.java ← implements ExternalPostalCodeQuery
+│       └── PostalCodesEntityMapper.java    ← entity -> PostalCodeProjection
+```
+
+The cascade (`findByFullCode` → `findByPrefix` → `findByCountry`) is owned
+by the use case, not the port. The port exposes the three primitive
+lookups; the use case composes them. This separation keeps a future SQLpyme
+adapter honest — it implements the same three primitives via REST + a
+post-filter in Java — and lets the use case swap in additional steps
+(e.g. a future `findByCity`) without touching the port.
 
 ---
 

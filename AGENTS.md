@@ -65,6 +65,8 @@ for REST). See ADR-004 for the full convention.
   transport layer. The adapter never imports a class from `application/dto/`.
 - In `app/` everything is wired with `@Configuration`/`@Bean` and the HTTP server is mounted.
 
+*Exception*: ports may return projection types from `infrastructure/projection/` when the operation is a read-only lookup of external reference data (e.g., postal codes, payment methods). The projection type makes the reference-data origin explicit at the type level. Projection ports always have a corresponding use case that orchestrates any business-level fallback logic.
+
 If a domain class needs `@Entity`, it's in the wrong layer.
 
 ---

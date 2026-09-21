@@ -1,9 +1,8 @@
 package com.digalco.erp.shared.application.usecase;
 
-import com.digalco.erp.shared.application.ports.PostalCodeRepository;
+import com.digalco.erp.shared.application.ports.ExternalPostalCodeQuery;
 import com.digalco.erp.shared.domain.valueobjects.Country;
-import com.digalco.erp.shared.domain.valueobjects.PostalCodeEntry;
-import com.digalco.erp.shared.domain.valueobjects.PostalCode;
+import com.digalco.erp.shared.infrastructure.projection.PostalCodeProjection;
 import com.digalco.erp.shared.result.Result;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -26,25 +25,31 @@ import static org.mockito.Mockito.when;
  * Unit tests for {@link LocatePostalCodeUseCaseImpl}.
  * <p>
  * Eight scenarios per spec &sect;"Verification anchors" 1&ndash;6 and design &sect;5.2
- * cascade decision tree. Uses Mockito on the {@link PostalCodeRepository}
+ * cascade decision tree. Uses Mockito on the {@link ExternalPostalCodeQuery}
  * port &mdash; the use case is Spring-free and constructor-injected.
+ * <p>
+ * Behaviour pinned (T-C9): the cascade now operates on raw {@code String}
+ * input (no {@code PostalCode} VO) and the projection is a row-shaped record
+ * ({@code PostalCodeProjection}), not a domain value object. The cascade
+ * logic and the eight scenarios are unchanged in behaviour.
  */
 @ExtendWith(MockitoExtension.class)
 @DisplayName("LocatePostalCodeUseCaseImpl cascade orchestrator")
 class LocatePostalCodeUseCaseImplTest {
 
     private static final Country ESP = new Country("ESP");
-    private static final PostalCode POSTAL_15165 = new PostalCode("15165");
-    private static final PostalCodeEntry ENTRY = new PostalCodeEntry(POSTAL_15165, "A Coruña", "A Coruña", ESP);
+    private static final String POSTAL_15165 = "15165";
+    private static final PostalCodeProjection PROJECTION =
+            new PostalCodeProjection(POSTAL_15165, "A Coruña", "A Coruña", "España", "ESP");
 
     @Mock
-    private PostalCodeRepository repo;
+    private ExternalPostalCodeQuery query;
 
     @InjectMocks
     private LocatePostalCodeUseCaseImpl useCase;
 
-    private PostalCodeEntry givenRow() {
-        return new PostalCodeEntry(POSTAL_15165, "A Coruña", "A Coruña", ESP);
+    private PostalCodeProjection givenProjection() {
+        return new PostalCodeProjection(POSTAL_15165, "A Coruña", "A Coruña", "España", "ESP");
     }
 
     @BeforeEach
@@ -55,155 +60,152 @@ class LocatePostalCodeUseCaseImplTest {
     @Test
     @DisplayName("scenario 1: exact match resolves and short-circuits the cascade")
     void exactMatchFindsEntry() {
-        when(repo.findByFullCode(ESP, POSTAL_15165))
-                .thenReturn(new Result.Ok<>(Optional.of(givenRow())));
+        when(query.findByFullCode(ESP, POSTAL_15165))
+                .thenReturn(Optional.of(givenProjection()));
 
-        Result<PostalCodeEntry, PostalCodeError> result = useCase.execute(ESP, POSTAL_15165);
+        Result<PostalCodeProjection, PostalCodeError> result = useCase.locate(ESP, POSTAL_15165);
 
         assertThat(result).isInstanceOf(Result.Ok.class);
-        assertThat(((Result.Ok<PostalCodeEntry, PostalCodeError>) result).value()).isEqualTo(givenRow());
+        assertThat(((Result.Ok<PostalCodeProjection, PostalCodeError>) result).value())
+                .isEqualTo(givenProjection());
 
-        verify(repo, times(1)).findByFullCode(ESP, POSTAL_15165);
-        verify(repo, never()).findByPrefix(ESP, "15");
-        verify(repo, never()).findByCountry(ESP);
-        verifyNoMoreInteractions(repo);
+        verify(query, times(1)).findByFullCode(ESP, POSTAL_15165);
+        verify(query, never()).findByPrefix(ESP, "15");
+        verify(query, never()).findByCountry(ESP);
+        verifyNoMoreInteractions(query);
     }
 
     @Test
     @DisplayName("scenario 2: exact empty, prefix hit — step 2 resolves; step 3 NOT invoked")
     void prefixMatchFindsEntry() {
-        PostalCodeEntry prefixHit = new PostalCodeEntry(POSTAL_15165, "A Coruña", "A Coruña", ESP);
+        PostalCodeProjection prefixHit = givenProjection();
 
-        when(repo.findByFullCode(ESP, POSTAL_15165))
-                .thenReturn(new Result.Ok<>(Optional.empty()));
-        when(repo.findByPrefix(ESP, "15"))
-                .thenReturn(new Result.Ok<>(Optional.of(prefixHit)));
+        when(query.findByFullCode(ESP, POSTAL_15165))
+                .thenReturn(Optional.empty());
+        when(query.findByPrefix(ESP, "15"))
+                .thenReturn(Optional.of(prefixHit));
 
-        Result<PostalCodeEntry, PostalCodeError> result = useCase.execute(ESP, POSTAL_15165);
+        Result<PostalCodeProjection, PostalCodeError> result = useCase.locate(ESP, POSTAL_15165);
 
         assertThat(result).isInstanceOf(Result.Ok.class);
-        assertThat(((Result.Ok<PostalCodeEntry, PostalCodeError>) result).value()).isEqualTo(prefixHit);
+        assertThat(((Result.Ok<PostalCodeProjection, PostalCodeError>) result).value())
+                .isEqualTo(prefixHit);
 
-        verify(repo).findByFullCode(ESP, POSTAL_15165);
-        verify(repo).findByPrefix(ESP, "15");
-        verify(repo, never()).findByCountry(ESP);
+        verify(query).findByFullCode(ESP, POSTAL_15165);
+        verify(query).findByPrefix(ESP, "15");
+        verify(query, never()).findByCountry(ESP);
     }
 
     @Test
     @DisplayName("scenario 3: prefix-with-E variant — step 2 invocation uses first-2-chars prefix")
     void prefixWithEVariant() {
-        PostalCode postalE = new PostalCode("E15165");
-        PostalCodeEntry eVariant = new PostalCodeEntry(postalE, "A Coruña", "A Coruña", ESP);
+        PostalCodeProjection eVariant = new PostalCodeProjection("E15165", "A Coruña", "A Coruña", "España", "ESP");
 
-        when(repo.findByFullCode(ESP, new PostalCode("E15165")))
-                .thenReturn(new Result.Ok<>(Optional.empty()));
-        when(repo.findByPrefix(ESP, "E1"))
-                .thenReturn(new Result.Ok<>(Optional.of(eVariant)));
+        when(query.findByFullCode(ESP, "E15165"))
+                .thenReturn(Optional.empty());
+        when(query.findByPrefix(ESP, "E1"))
+                .thenReturn(Optional.of(eVariant));
 
-        Result<PostalCodeEntry, PostalCodeError> result = useCase.execute(ESP, new PostalCode("E15165"));
+        Result<PostalCodeProjection, PostalCodeError> result = useCase.locate(ESP, "E15165");
 
         assertThat(result).isInstanceOf(Result.Ok.class);
-        assertThat(((Result.Ok<PostalCodeEntry, PostalCodeError>) result).value()).isEqualTo(eVariant);
+        assertThat(((Result.Ok<PostalCodeProjection, PostalCodeError>) result).value())
+                .isEqualTo(eVariant);
 
         // The use case sends the FIRST TWO chars of the postal code as the prefix.
         // The E-letter fallback lives INSIDE the adapter (@Query in C5).
-        verify(repo).findByPrefix(ESP, "E1");
-        verify(repo, never()).findByCountry(ESP);
+        verify(query).findByPrefix(ESP, "E1");
+        verify(query, never()).findByCountry(ESP);
     }
 
     @Test
     @DisplayName("scenario 4: exact + prefix empty, country hit — step 3 resolves")
     void countryFallbackFindsEntry() {
-        PostalCodeEntry countryHit = new PostalCodeEntry(POSTAL_15165, "A Coruña", "A Coruña", ESP);
+        PostalCodeProjection countryHit = givenProjection();
 
-        when(repo.findByFullCode(ESP, POSTAL_15165))
-                .thenReturn(new Result.Ok<>(Optional.empty()));
-        when(repo.findByPrefix(ESP, "15"))
-                .thenReturn(new Result.Ok<>(Optional.empty()));
-        when(repo.findByCountry(ESP))
-                .thenReturn(new Result.Ok<>(Optional.of(countryHit)));
+        when(query.findByFullCode(ESP, POSTAL_15165))
+                .thenReturn(Optional.empty());
+        when(query.findByPrefix(ESP, "15"))
+                .thenReturn(Optional.empty());
+        when(query.findByCountry(ESP))
+                .thenReturn(Optional.of(countryHit));
 
-        Result<PostalCodeEntry, PostalCodeError> result = useCase.execute(ESP, POSTAL_15165);
+        Result<PostalCodeProjection, PostalCodeError> result = useCase.locate(ESP, POSTAL_15165);
 
         assertThat(result).isInstanceOf(Result.Ok.class);
-        assertThat(((Result.Ok<PostalCodeEntry, PostalCodeError>) result).value()).isEqualTo(countryHit);
+        assertThat(((Result.Ok<PostalCodeProjection, PostalCodeError>) result).value())
+                .isEqualTo(countryHit);
 
-        verify(repo).findByFullCode(ESP, POSTAL_15165);
-        verify(repo).findByPrefix(ESP, "15");
-        verify(repo).findByCountry(ESP);
+        verify(query).findByFullCode(ESP, POSTAL_15165);
+        verify(query).findByPrefix(ESP, "15");
+        verify(query).findByCountry(ESP);
     }
 
     @Test
     @DisplayName("scenario 5: all three steps empty → Error(NotFound); port invoked in order")
     void allStepsReturnNotFound() {
-        when(repo.findByFullCode(ESP, POSTAL_15165))
-                .thenReturn(new Result.Ok<>(Optional.empty()));
-        when(repo.findByPrefix(ESP, "15"))
-                .thenReturn(new Result.Ok<>(Optional.empty()));
-        when(repo.findByCountry(ESP))
-                .thenReturn(new Result.Ok<>(Optional.empty()));
+        when(query.findByFullCode(ESP, POSTAL_15165))
+                .thenReturn(Optional.empty());
+        when(query.findByPrefix(ESP, "15"))
+                .thenReturn(Optional.empty());
+        when(query.findByCountry(ESP))
+                .thenReturn(Optional.empty());
 
-        Result<PostalCodeEntry, PostalCodeError> result = useCase.execute(ESP, POSTAL_15165);
+        Result<PostalCodeProjection, PostalCodeError> result = useCase.locate(ESP, POSTAL_15165);
 
         assertThat(result).isInstanceOf(Result.Error.class);
-        assertThat(((Result.Error<PostalCodeEntry, PostalCodeError>) result).cause())
+        assertThat(((Result.Error<PostalCodeProjection, PostalCodeError>) result).cause())
                 .isInstanceOf(PostalCodeError.NotFound.class);
 
-        verify(repo).findByFullCode(ESP, POSTAL_15165);
-        verify(repo).findByPrefix(ESP, "15");
-        verify(repo).findByCountry(ESP);
+        verify(query).findByFullCode(ESP, POSTAL_15165);
+        verify(query).findByPrefix(ESP, "15");
+        verify(query).findByCountry(ESP);
     }
 
     @Test
     @DisplayName("scenario 6: null postal code short-circuits to Validation; port NEVER invoked")
     void nullPostalCodeShortCircuitsToValidation() {
-        Result<PostalCodeEntry, PostalCodeError> result = useCase.execute(ESP, null);
+        Result<PostalCodeProjection, PostalCodeError> result = useCase.locate(ESP, null);
 
         assertThat(result).isInstanceOf(Result.Error.class);
-        assertThat(((Result.Error<PostalCodeEntry, PostalCodeError>) result).cause())
+        assertThat(((Result.Error<PostalCodeProjection, PostalCodeError>) result).cause())
                 .isInstanceOf(PostalCodeError.Validation.class);
 
-        verify(repo, never()).findByFullCode(ESP, null);
-        verify(repo, never()).findByPrefix(ESP, "15");
-        verify(repo, never()).findByCountry(ESP);
-        verifyNoMoreInteractions(repo);
+        verify(query, never()).findByFullCode(ESP, null);
+        verify(query, never()).findByPrefix(ESP, "15");
+        verify(query, never()).findByCountry(ESP);
+        verifyNoMoreInteractions(query);
     }
 
     @Test
-    @DisplayName("scenario 7: Technical on step 1 propagates WITHOUT cascading")
+    @DisplayName("scenario 7: framework exception on step 1 propagates WITHOUT cascading")
     void technicalErrorOnStep1HaltsCascade() {
-        PostalCodeError.Technical te = new PostalCodeError.Technical("JDBC failure");
-        when(repo.findByFullCode(ESP, POSTAL_15165))
-                .thenReturn(new Result.Error<>(te));
+        // Post T-C9: the port returns Optional, not Result. Framework failures
+        // propagate as unchecked exceptions. The use case does NOT translate.
+        when(query.findByFullCode(ESP, POSTAL_15165))
+                .thenThrow(new org.springframework.dao.DataAccessResourceFailureException("connection refused"));
 
-        Result<PostalCodeEntry, PostalCodeError> result = useCase.execute(ESP, POSTAL_15165);
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> useCase.locate(ESP, POSTAL_15165))
+                .isInstanceOf(org.springframework.dao.DataAccessResourceFailureException.class);
 
-        assertThat(result).isInstanceOf(Result.Error.class);
-        assertThat(((Result.Error<PostalCodeEntry, PostalCodeError>) result).cause())
-                .isSameAs(te);
-
-        verify(repo).findByFullCode(ESP, POSTAL_15165);
-        verify(repo, never()).findByPrefix(ESP, "15");
-        verify(repo, never()).findByCountry(ESP);
+        verify(query).findByFullCode(ESP, POSTAL_15165);
+        verify(query, never()).findByPrefix(ESP, "15");
+        verify(query, never()).findByCountry(ESP);
     }
 
     @Test
-    @DisplayName("scenario 8: Technical on step 2 propagates WITHOUT reaching step 3")
+    @DisplayName("scenario 8: framework exception on step 2 propagates WITHOUT reaching step 3")
     void technicalErrorOnStep2HaltsCascade() {
-        PostalCodeError.Technical te = new PostalCodeError.Technical("JDBC failure");
-        when(repo.findByFullCode(ESP, POSTAL_15165))
-                .thenReturn(new Result.Ok<>(Optional.empty()));
-        when(repo.findByPrefix(ESP, "15"))
-                .thenReturn(new Result.Error<>(te));
+        when(query.findByFullCode(ESP, POSTAL_15165))
+                .thenReturn(Optional.empty());
+        when(query.findByPrefix(ESP, "15"))
+                .thenThrow(new org.springframework.dao.DataAccessResourceFailureException("connection refused"));
 
-        Result<PostalCodeEntry, PostalCodeError> result = useCase.execute(ESP, POSTAL_15165);
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> useCase.locate(ESP, POSTAL_15165))
+                .isInstanceOf(org.springframework.dao.DataAccessResourceFailureException.class);
 
-        assertThat(result).isInstanceOf(Result.Error.class);
-        assertThat(((Result.Error<PostalCodeEntry, PostalCodeError>) result).cause())
-                .isSameAs(te);
-
-        verify(repo).findByFullCode(ESP, POSTAL_15165);
-        verify(repo).findByPrefix(ESP, "15");
-        verify(repo, never()).findByCountry(ESP);
+        verify(query).findByFullCode(ESP, POSTAL_15165);
+        verify(query).findByPrefix(ESP, "15");
+        verify(query, never()).findByCountry(ESP);
     }
 }

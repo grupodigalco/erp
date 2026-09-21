@@ -8,11 +8,10 @@
  *   <li>{@code PostalCodesJpaRepository} &mdash; {@code JpaRepository<Entity, ID>}
  *       interface with derived queries + {@code @Query} annotations. The
  *       Spring Data proxy translates method calls into JPA / SQL.</li>
- *   <li>{@code WingestPostalCodeAdapter} &mdash; {@code @Component} implementing
- *       the {@link com.digalco.erp.shared.application.ports.PostalCodeRepository}
- *       port. Delegates to the Spring Data repo; translates
- *       {@code DataAccessException} &rarr;
- *       {@code PostalCodeError.TechnicalError}.</li>
+ *   <li>{@code WingestPostCodeQueryAdapter} &mdash; {@code @Component} implementing
+ *       the {@link com.digalco.erp.shared.application.ports.ExternalPostalCodeQuery}
+ *       port. Delegates to the Spring Data repo; JDBC / JPA exceptions
+ *       propagate unchecked to the caller.</li>
  * </ul>
  *
  * <p><strong>Precedence contract</strong>: this {@code @Component} ships
