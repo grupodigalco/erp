@@ -259,6 +259,15 @@ post-filter in Java — and lets the use case swap in additional steps
 - **ADR-002 §5** (Clean Architecture three-layer split) — the
   dependency direction (`infrastructure → application → domain`)
   that the `shared/` subtree inherits.
+- **[ADR-006](./ADR-006-open-country-code-in-customer-sync.md)**
+  (open country code in customer sync) — formal record that the
+  `Country` VO accepts **ISO 3166-1 alpha-2** (`[A-Z]{2}`), not
+  the alpha-3 (`[A-Z0-9]{3}`) the archived `wingest_postal_codes`
+  change initially locked in. The reference-data projections
+  pattern in this ADR is unaffected by the format (it carries
+  `Country` as a domain type, regardless of length), but readers
+  looking up "what does `Country` accept?" should consult ADR-006
+  for the current contract and the precedent correction.
 - **AGENTS.md §2.1 exception clause** — the policy line that
   authorises the "reference-data projections" pattern: ports that
   read external reference data may return projection types from

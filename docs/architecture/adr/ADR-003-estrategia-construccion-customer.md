@@ -82,7 +82,7 @@ public static Customer create(Code code, LegalName legalName,
 
 ```java
 public record Contact(Address address, City city, PostalCode postalCode,
-                      CountryCode country, PhoneNumber phone, Email email) { ... }
+                      Country country, PhoneNumber phone, Email email) { ... }
 
 public record CommercialProfile(LegalName legalName, TradeName tradeName,
                                 VatNumber vatNumber, BillingType billingType) { ... }
