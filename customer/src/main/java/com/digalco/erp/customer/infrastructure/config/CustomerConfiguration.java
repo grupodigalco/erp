@@ -3,6 +3,7 @@ package com.digalco.erp.customer.infrastructure.config;
 import com.digalco.erp.customer.application.ports.ExternalCustomerRepository;
 import com.digalco.erp.customer.application.usecase.SyncCustomerUseCase;
 import com.digalco.erp.customer.application.usecase.SyncCustomerUseCaseImpl;
+import com.digalco.erp.shared.application.usecase.LocatePostalCodeUseCase;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -17,6 +18,11 @@ import org.springframework.context.annotation.Configuration;
  * {@code infrastructure/external/} (e.g. {@code wingest} for JDBC against
  * the current ERP Externo, {@code sqlpyme} for REST against the new one).
  * <p>
+ * The {@link LocatePostalCodeUseCase} bean is provided by
+ * {@code shared/.../SharedConfiguration} and resolved here by Spring's
+ * component scan (see {@code app/.../ErpBridgeApplication.scanBasePackages
+ * = "com.digalco.erp"}).
+ * <p>
  * Which adapter is wired is decided by configuration
  * ({@code erp.customer.external.adapter}); only one adapter is active at a
  * time. If neither is configured, the application context will fail to
@@ -26,7 +32,9 @@ import org.springframework.context.annotation.Configuration;
 public class CustomerConfiguration {
 
     @Bean
-    public SyncCustomerUseCase syncCustomerUseCase(ExternalCustomerRepository repository) {
-        return new SyncCustomerUseCaseImpl(repository);
+    public SyncCustomerUseCase syncCustomerUseCase(
+            ExternalCustomerRepository repository,
+            LocatePostalCodeUseCase locatePostalCodeUseCase) {
+        return new SyncCustomerUseCaseImpl(repository, locatePostalCodeUseCase);
     }
 }

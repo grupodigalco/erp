@@ -3,6 +3,7 @@ package com.digalco.erp.customer.infrastructure.http.controller;
 import com.digalco.erp.customer.application.dto.CustomerDto;
 import com.digalco.erp.customer.application.usecase.ErrorSincronizacion;
 import com.digalco.erp.customer.application.usecase.SyncCustomerUseCase;
+import com.digalco.erp.shared.application.usecase.LocatePostalCodeUseCase;
 import com.digalco.erp.shared.infrastructure.util.LogSanitizer;
 import com.digalco.erp.shared.result.Result;
 import org.junit.jupiter.api.BeforeEach;
@@ -20,6 +21,7 @@ import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import com.digalco.erp.shared.application.usecase.LocatePostalCodeUseCase;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.mockito.ArgumentMatchers.any;
@@ -56,6 +58,9 @@ class CustomerControllerSyncTest {
 
     @MockitoBean
     SyncCustomerUseCase useCase;
+
+    @MockitoBean
+    LocatePostalCodeUseCase locatePostalCodeUseCase;
 
     @TestConfiguration
     static class TestBeans {
@@ -188,6 +193,74 @@ class CustomerControllerSyncTest {
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(VALID_PAYLOAD))
                     .andExpect(status().isServiceUnavailable());
+        }
+    }
+
+    @Nested
+    @DisplayName("postal-code lookup (ADR-006 §2 #5)")
+    class PostalCodeLookup {
+
+        private static final String IT_PAYLOAD = """
+                {
+                  "identification": {
+                    "code": 1,
+                    "countryCode": "IT",
+                    "residenceType": "EU",
+                    "vatNumber": "IT12345678901",
+                    "identificationType": "NIF_IVA",
+                    "personType": "LEGAL",
+                    "vatRegime": "R1",
+                    "withholdings": 15.00,
+                    "legalName": "Acme IT S.R.L.",
+                    "tradeName": "Acme IT"
+                  },
+                  "commercial": {
+                    "billingType": "DAILY",
+                    "paymentMethod": "Recibo 30 dias",
+                    "paymentDays": [15, 30],
+                    "creditRisk": 1500.00,
+                    "customerType": "Cliente Final",
+                    "agent": "Zoca",
+                    "transportType": "PAID",
+                    "shippingService": "Servicio Normal"
+                  },
+                  "billingAddress": {
+                    "streetType": "VIA",
+                    "streetName": "Condotti",
+                    "streetNumber": "1",
+                    "floor": null,
+                    "apartment": null,
+                    "city": "Roma",
+                    "postalCode": "99999",
+                    "addressCountryCode": "IT"
+                  },
+                  "contact": {
+                    "phone": "981123456",
+                    "email": "user@example.com",
+                    "contactPersonFirstName": "Mario",
+                    "contactPersonLastName": "Rossi"
+                  },
+                  "registrationDate": "15-01-2024 09:30:00",
+                  "notes": "VIP"
+                }
+                """;
+
+        @Test
+        @DisplayName("postal code missing in Wingest (Italy) → 422 with country code in the message (ADR-006 case study)")
+        void itCustomer_postcodeMissing_returns422() throws Exception {
+            when(useCase.execute(any(CustomerDto.class)))
+                    .thenReturn(new Result.Error<>(
+                            new ErrorSincronizacion.ValidationError(
+                                    "ERP Externo no tiene códigos postales para el país 'IT'")));
+
+            mvc.perform(post("/api/customers/sync")
+                            .header("Authorization", "Bearer " + TOKEN)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(IT_PAYLOAD))
+                    .andExpect(status().isUnprocessableContent())
+                    .andExpect(jsonPath("$.error").value("validation"))
+                    .andExpect(jsonPath("$.message").value(
+                            containsString("ERP Externo no tiene códigos postales para el país 'IT'")));
         }
     }
 
