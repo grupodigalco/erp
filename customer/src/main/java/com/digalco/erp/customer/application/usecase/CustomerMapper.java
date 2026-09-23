@@ -7,12 +7,10 @@ import com.digalco.erp.customer.domain.valueobjects.CustomerCommercial;
 import com.digalco.erp.customer.domain.valueobjects.CustomerContact;
 import com.digalco.erp.customer.domain.valueobjects.CustomerIdentification;
 import com.digalco.erp.shared.domain.valueobjects.Code;
-import com.digalco.erp.shared.domain.valueobjects.CountryCode;
+import com.digalco.erp.shared.domain.valueobjects.Country;
 import com.digalco.erp.shared.domain.valueobjects.LegalName;
 import com.digalco.erp.shared.domain.valueobjects.TradeName;
 import com.digalco.erp.shared.domain.valueobjects.VatNumber;
-
-import java.util.Locale;
 
 /**
  * Pure static mapper from {@link CustomerDto} (HTTP-layer DTO) to
@@ -25,9 +23,9 @@ import java.util.Locale;
  *       {@link CustomerContact}) from the nested DTOs.</li>
  *   <li>Replicate {@code tradeName} from {@code legalName} when the
  *       former is {@code null}.</li>
- *   <li>Upper-case the {@code identification.countryCode} and the
- *       {@code addressCountryCode} before resolving them to
- *       {@link CountryCode}.</li>
+ *   <li>Parse the {@code identification.countryCode} and the
+ *       {@code addressCountryCode} through the {@link Country} value
+ *       object (alpha-2 ISO 3166-1 invariant — see ADR-006 §2).</li>
  * </ul>
  * The mapper performs <strong>no validation</strong>: every VO factory
  * enforces its own invariants and throws the corresponding
@@ -52,8 +50,7 @@ public final class CustomerMapper {
     public static Customer toDomain(CustomerDto dto) {
         // --- Identification -----------------------------------------------
         var idDto = dto.identification();
-        CountryCode fiscalCountry = CountryCode.valueOf(
-                idDto.countryCode().toUpperCase(Locale.ROOT));
+        Country fiscalCountry = new Country(idDto.countryCode());
         VatNumber vat = VatNumber.of(fiscalCountry, idDto.vatNumber());
         LegalName legalName = new LegalName(idDto.legalName());
         // tradeName replication: fall back to legalName when null.

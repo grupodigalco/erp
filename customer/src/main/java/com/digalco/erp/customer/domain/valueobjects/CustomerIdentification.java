@@ -2,7 +2,7 @@ package com.digalco.erp.customer.domain.valueobjects;
 
 import com.digalco.erp.shared.domain.exception.InvalidCustomerException;
 import com.digalco.erp.shared.domain.valueobjects.Code;
-import com.digalco.erp.shared.domain.valueobjects.CountryCode;
+import com.digalco.erp.shared.domain.valueobjects.Country;
 import com.digalco.erp.shared.domain.valueobjects.LegalName;
 import com.digalco.erp.shared.domain.valueobjects.TradeName;
 import com.digalco.erp.shared.domain.valueobjects.VatNumber;
@@ -37,7 +37,7 @@ import java.util.Objects;
  */
 public record CustomerIdentification(
         Code code,
-        CountryCode countryCode,
+        Country countryCode,
         ResidenceType residenceType,
         VatNumber vatNumber,
         IdentificationType identificationType,
@@ -78,7 +78,7 @@ public record CustomerIdentification(
      */
     public static CustomerIdentification of(
             Code code,
-            CountryCode countryCode,
+            Country countryCode,
             ResidenceType residenceType,
             VatNumber vatNumber,
             IdentificationType identificationType,

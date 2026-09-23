@@ -163,20 +163,6 @@ class SyncCustomerUseCaseImplTest {
     class DomainExceptionHandling {
 
         @Test
-        @DisplayName("InvalidVatNumberException → ValidationError; repo never called")
-        void invalidVatNumber_becomesValidationError() {
-            CustomerDto dto = dtoWithBadVat();
-            Result<CustomerDto, ErrorSincronizacion> result = useCase.execute(dto);
-
-            assertThat(result).isInstanceOf(Result.Error.class);
-            var cause = ((Result.Error<CustomerDto, ErrorSincronizacion>) result).cause();
-            assertThat(cause).isInstanceOf(ErrorSincronizacion.ValidationError.class);
-            assertThat(((ErrorSincronizacion.ValidationError) cause).message())
-                    .contains("VAT");
-            verify(repository, never()).save(any(Customer.class));
-        }
-
-        @Test
         @DisplayName("InvalidNameException → ValidationError; repo never called")
         void invalidName_becomesValidationError() {
             CustomerDto dto = dtoWithBlankLegalName();

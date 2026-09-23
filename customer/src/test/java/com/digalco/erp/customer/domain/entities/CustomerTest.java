@@ -11,7 +11,7 @@ import com.digalco.erp.customer.domain.valueobjects.ResidenceType;
 import com.digalco.erp.customer.domain.valueobjects.TransportType;
 import com.digalco.erp.shared.domain.exception.InvalidCustomerException;
 import com.digalco.erp.shared.domain.valueobjects.Code;
-import com.digalco.erp.shared.domain.valueobjects.CountryCode;
+import com.digalco.erp.shared.domain.valueobjects.Country;
 import com.digalco.erp.shared.domain.valueobjects.LegalName;
 import com.digalco.erp.shared.domain.valueobjects.TradeName;
 import com.digalco.erp.shared.domain.valueobjects.VatNumber;
@@ -45,9 +45,9 @@ class CustomerTest {
     private static CustomerIdentification identification() {
         return CustomerIdentification.of(
                 Code.of(1),
-                CountryCode.ES,
+                new Country("ES"),
                 ResidenceType.SPAIN,
-                VatNumber.of(CountryCode.ES, "12345678E"),
+                VatNumber.of(new Country("ES"), "12345678E"),
                 IdentificationType.NIF_CIF_NIE,
                 PersonType.LEGAL,
                 "R1",
@@ -173,14 +173,14 @@ class CustomerTest {
         @DisplayName("two Customers with the same code (in their identification) are equal")
         void equality_byCode() {
             CustomerIdentification aId = CustomerIdentification.of(
-                    Code.of(42), CountryCode.ES, ResidenceType.SPAIN,
-                    VatNumber.of(CountryCode.ES, "12345678E"),
+                    Code.of(42), new Country("ES"), ResidenceType.SPAIN,
+                    VatNumber.of(new Country("ES"), "12345678E"),
                     IdentificationType.NIF_CIF_NIE, PersonType.LEGAL,
                     "R1", new BigDecimal("0"),
                     new LegalName("Acme S.A."), new TradeName("Acme"));
             CustomerIdentification bId = CustomerIdentification.of(
-                    Code.of(42), CountryCode.PT, ResidenceType.EU,
-                    VatNumber.of(CountryCode.PT, "123456789"),
+                    Code.of(42), new Country("PT"), ResidenceType.EU,
+                    VatNumber.of(new Country("PT"), "123456789"),
                     IdentificationType.NIF_IVA, PersonType.PHYSICAL,
                     "S1", new BigDecimal("10.00"),
                     new LegalName("Other S.L."), new TradeName("Other"));
@@ -194,14 +194,14 @@ class CustomerTest {
         @DisplayName("two Customers with different codes are not equal")
         void inequality_byDifferentCode() {
             CustomerIdentification idA = CustomerIdentification.of(
-                    Code.of(1), CountryCode.ES, ResidenceType.SPAIN,
-                    VatNumber.of(CountryCode.ES, "12345678E"),
+                    Code.of(1), new Country("ES"), ResidenceType.SPAIN,
+                    VatNumber.of(new Country("ES"), "12345678E"),
                     IdentificationType.NIF_CIF_NIE, PersonType.LEGAL,
                     null, null,
                     new LegalName("Acme S.A."), new TradeName("Acme"));
             CustomerIdentification idB = CustomerIdentification.of(
-                    Code.of(2), CountryCode.ES, ResidenceType.SPAIN,
-                    VatNumber.of(CountryCode.ES, "12345678E"),
+                    Code.of(2), new Country("ES"), ResidenceType.SPAIN,
+                    VatNumber.of(new Country("ES"), "12345678E"),
                     IdentificationType.NIF_CIF_NIE, PersonType.LEGAL,
                     null, null,
                     new LegalName("Acme S.A."), new TradeName("Acme"));

@@ -1,7 +1,8 @@
 package com.digalco.erp.customer.domain.valueobjects;
 
+import com.digalco.erp.shared.domain.exception.InvalidCountryException;
 import com.digalco.erp.shared.domain.exception.InvalidCustomerException;
-import com.digalco.erp.shared.domain.valueobjects.CountryCode;
+import com.digalco.erp.shared.domain.valueobjects.Country;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -16,10 +17,16 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  * <ul>
  *   <li>A well-formed ISO-2 country code (case-insensitive on input) is
  *       accepted and stored upper-cased.</li>
- *   <li>An unsupported code (e.g. {@code "FR"}) is wrapped into
- *       {@link InvalidCustomerException} with {@code fieldName =
- *       "addressCountryCode"} — never leaks the framework's
- *       {@link IllegalArgumentException} past the domain boundary.</li>
+ *   <li>A previously unsupported ISO-2 code (e.g. {@code "IT"} — the
+ *       case-study country that motivated ADR-006) is now accepted
+ *       cleanly: the {@link Country} compact constructor trims + upper-cases
+ *       and the {@code CustomerAddress.of(...)} factory stores the result
+ *       as a {@code Country} value object.</li>
+ *   <li>A malformed country (length != 2, non-letter characters, null)
+ *       raises {@link InvalidCountryException} — a {@code DomainException}
+ *       that the use-case boundary already translates to HTTP 422. The
+ *       previous closed-enum {@code CountryCode.valueOf} path that escaped
+ *       as HTTP 500 is removed (ADR-006 §1.1).</li>
  *   <li>Any {@code null} required component is rejected.</li>
  * </ul>
  */
@@ -36,7 +43,7 @@ class CustomerAddressTest {
             CustomerAddress a = CustomerAddress.of(
                     "CL", "Río Condomiñas", "6", "4º", "E",
                     "A Coruña", "15010", "ES");
-            assertThat(a.countryCode()).isEqualTo(CountryCode.ES);
+            assertThat(a.countryCode()).isEqualTo(new Country("ES"));
         }
 
         @Test
@@ -45,7 +52,7 @@ class CustomerAddressTest {
             CustomerAddress a = CustomerAddress.of(
                     "CL", "Río Condomiñas", "6", null, null,
                     "A Coruña", "15010", "es");
-            assertThat(a.countryCode()).isEqualTo(CountryCode.ES);
+            assertThat(a.countryCode()).isEqualTo(new Country("ES"));
         }
 
         @Test
@@ -54,7 +61,16 @@ class CustomerAddressTest {
             CustomerAddress a = CustomerAddress.of(
                     "CL", "Río", "1", null, null,
                     "Porto", "4000-001", "pT");
-            assertThat(a.countryCode()).isEqualTo(CountryCode.PT);
+            assertThat(a.countryCode()).isEqualTo(new Country("PT"));
+        }
+
+        @Test
+        @DisplayName("'IT' (previously unsupported alpha-2) is accepted — the ADR-006 case study")
+        void itAddress_accepted() {
+            CustomerAddress a = CustomerAddress.of(
+                    "VIA", "Condotti", "1", null, null,
+                    "Roma", "00100", "IT");
+            assertThat(a.countryCode()).isEqualTo(new Country("IT"));
         }
 
         @Test
@@ -70,7 +86,7 @@ class CustomerAddressTest {
             assertThat(a.apartment()).isEqualTo("A");
             assertThat(a.city()).isEqualTo("Madrid");
             assertThat(a.postalCode()).isEqualTo("28013");
-            assertThat(a.countryCode()).isEqualTo(CountryCode.ES);
+            assertThat(a.countryCode()).isEqualTo(new Country("ES"));
         }
     }
 
@@ -79,33 +95,17 @@ class CustomerAddressTest {
     class InvalidCountry {
 
         @Test
-        @DisplayName("'FR' (not in CountryCode) is wrapped as InvalidCustomerException")
-        void unsupportedCountry_wrappedAsInvalidCustomer() {
+        @DisplayName("malformed country ('ITA' / 'X' / 'E!') raises InvalidCountryException")
+        void malformedCountry_throwsInvalidCountry() {
             assertThatThrownBy(() -> CustomerAddress.of(
-                    "CL", "Rue", "1", null, null,
-                    "Paris", "75001", "FR"))
-                    .isInstanceOf(InvalidCustomerException.class)
-                    .satisfies(ex -> assertThat(((InvalidCustomerException) ex).fieldName())
-                            .isEqualTo("addressCountryCode"));
-        }
-
-        @Test
-        @DisplayName("the IllegalArgumentException from CountryCode.valueOf does NOT leak")
-        void illegalArgumentException_doesNotLeak() {
-            // If this assertion fails, the framework exception escaped
-            // the domain boundary — a hard violation of the layering rule.
-            try {
-                CustomerAddress.of("CL", "x", "1", null, null,
-                        "y", "1", "ZZ");
-            } catch (InvalidCustomerException expected) {
-                assertThat(expected).isNotNull();
-                return;
-            } catch (IllegalArgumentException leaked) {
-                throw new AssertionError(
-                        "CountryCode.valueOf's IllegalArgumentException leaked "
-                                + "past the domain boundary", leaked);
-            }
-            throw new AssertionError("expected InvalidCustomerException but no exception was thrown");
+                    "CL", "x", "1", null, null, "y", "1", "ITA"))
+                    .isInstanceOf(InvalidCountryException.class);
+            assertThatThrownBy(() -> CustomerAddress.of(
+                    "CL", "x", "1", null, null, "y", "1", "X"))
+                    .isInstanceOf(InvalidCountryException.class);
+            assertThatThrownBy(() -> CustomerAddress.of(
+                    "CL", "x", "1", null, null, "y", "1", "E!"))
+                    .isInstanceOf(InvalidCountryException.class);
         }
     }
 

@@ -1,9 +1,8 @@
 package com.digalco.erp.customer.domain.valueobjects;
 
 import com.digalco.erp.shared.domain.exception.InvalidCustomerException;
-import com.digalco.erp.shared.domain.valueobjects.CountryCode;
+import com.digalco.erp.shared.domain.valueobjects.Country;
 
-import java.util.Locale;
 import java.util.Objects;
 
 /**
@@ -17,12 +16,11 @@ import java.util.Objects;
  * offending field name.
  * <p>
  * The {@link #of(String, String, String, String, String, String, String, String)}
- * factory upper-cases the {@code addressCountryCode} before delegating to
- * {@link CountryCode#valueOf(String)}, and wraps that method's
- * {@link IllegalArgumentException} (raised for unknown ISO codes) into an
- * {@link InvalidCustomerException} with {@code fieldName =
- * "addressCountryCode"}. This keeps the domain boundary free of framework
- * exception types — a non-negotiable layering rule.
+ * factory parses the {@code addressCountryCode} through the {@link Country}
+ * value object (alpha-2 invariant). A malformed country (e.g. {@code "ITA"},
+ * {@code "X"}, {@code null}) raises {@code InvalidCountryException}, which
+ * is a {@code DomainException} that the use-case boundary already translates
+ * to {@code ErrorSincronizacion.ValidationError} → 422 (ADR-006 §1.1).
  *
  * @param streetType      via sigla (e.g. {@code "CL"}, {@code "PZ"})
  * @param streetName      via name (calle, plaza, etc.)
@@ -31,7 +29,7 @@ import java.util.Objects;
  * @param apartment       apartment / letra (nullable)
  * @param city            city / población
  * @param postalCode      postal code (format depends on country)
- * @param countryCode     resolved {@link CountryCode} (always upper-case)
+ * @param countryCode     resolved {@link Country} (always upper-case alpha-2)
  */
 public record CustomerAddress(
         String streetType,
@@ -41,7 +39,7 @@ public record CustomerAddress(
         String apartment,
         String city,
         String postalCode,
-        CountryCode countryCode) {
+        Country countryCode) {
 
     public CustomerAddress {
         Objects.requireNonNull(streetType, "streetType");
@@ -54,15 +52,15 @@ public record CustomerAddress(
     }
 
     /**
-     * Canonical factory. Upper-cases the supplied {@code addressCountryCode}
-     * before delegating to {@link CountryCode#valueOf(String)}; an unknown
-     * code (or {@code null}) raises {@link InvalidCustomerException} so the
-     * domain never leaks {@link IllegalArgumentException} past its boundary.
+     * Canonical factory. Parses the supplied {@code addressCountryCode} through
+     * the {@link Country} value object, which trims and upper-cases the input
+     * and enforces the alpha-2 invariant. A malformed or {@code null} country
+     * raises {@code InvalidCountryException extends DomainException}, which
+     * the use-case boundary translates to a 422 {@code ValidationError}.
      *
      * @param addressCountryCode ISO alpha-2 code (case-insensitive)
      * @return a new {@code CustomerAddress}
      * @throws InvalidCustomerException if any required field is {@code null}
-     *         or if {@code addressCountryCode} is not a known country
      */
     public static CustomerAddress of(
             String streetType,
@@ -81,12 +79,7 @@ public record CustomerAddress(
         require(addressCountryCode, "addressCountryCode");
         // floor / apartment are nullable by design (don't validate them).
 
-        CountryCode resolved;
-        try {
-            resolved = CountryCode.valueOf(addressCountryCode.toUpperCase(Locale.ROOT));
-        } catch (IllegalArgumentException ex) {
-            throw new InvalidCustomerException("addressCountryCode");
-        }
+        Country resolved = new Country(addressCountryCode);
 
         return new CustomerAddress(
                 streetType, streetName, streetNumber, floor, apartment,

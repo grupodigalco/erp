@@ -15,7 +15,7 @@ import com.digalco.erp.customer.domain.valueobjects.IdentificationType;
 import com.digalco.erp.customer.domain.valueobjects.PersonType;
 import com.digalco.erp.customer.domain.valueobjects.ResidenceType;
 import com.digalco.erp.customer.domain.valueobjects.TransportType;
-import com.digalco.erp.shared.domain.valueobjects.CountryCode;
+import com.digalco.erp.shared.domain.valueobjects.Country;
 import com.digalco.erp.shared.domain.valueobjects.TradeName;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -100,20 +100,84 @@ class CustomerMapperTest {
 
     @Nested
     @DisplayName("country code upper-casing")
-    class CountryCodeUpperCasing {
+    class CountryUpperCasing {
 
         @Test
-        @DisplayName("identification.countryCode 'es' resolves to CountryCode.ES")
+        @DisplayName("identification.countryCode 'es' resolves to new Country('ES')")
         void identificationLowerCase_resolvesEs() {
             Customer c = CustomerMapper.toDomain(dto(null));
-            assertThat(c.identification().countryCode()).isEqualTo(CountryCode.ES);
+            assertThat(c.identification().countryCode()).isEqualTo(new Country("ES"));
         }
 
         @Test
-        @DisplayName("addressCountryCode 'es' resolves to CountryCode.ES")
+        @DisplayName("addressCountryCode 'es' resolves to new Country('ES')")
         void addressLowerCase_resolvesEs() {
             Customer c = CustomerMapper.toDomain(dto(null));
-            assertThat(c.billingAddress().countryCode()).isEqualTo(CountryCode.ES);
+            assertThat(c.billingAddress().countryCode()).isEqualTo(new Country("ES"));
+        }
+
+        @Test
+        @DisplayName("Italian customer 'IT' is parsed by the Country VO (the ADR-006 case study)")
+        void italianAccepted() {
+            CustomerDto d = new CustomerDto(
+                    new CustomerIdentificationDto(
+                            2, "IT", ResidenceType.EU, "IT12345678901",
+                            IdentificationType.NIF_IVA, PersonType.LEGAL,
+                            "R1", new BigDecimal("15.00"),
+                            "Acme IT S.R.L.", "Acme IT"),
+                    commercialDto(),
+                    new CustomerAddressDto(
+                            "VIA", "Condotti", "1", null, null,
+                            "Roma", "00100", "IT"),
+                    contactDto(),
+                    LocalDateTime.of(2024, 1, 15, 9, 30),
+                    "VIP");
+            Customer c = CustomerMapper.toDomain(d);
+            assertThat(c.identification().countryCode()).isEqualTo(new Country("IT"));
+            assertThat(c.billingAddress().countryCode()).isEqualTo(new Country("IT"));
+        }
+    }
+
+    @Nested
+    @DisplayName("malformed country handling (closes the 500 path)")
+    class MalformedCountry {
+
+        @Test
+        @DisplayName("'ITA' raises InvalidCountryException (DomainException) — use case catches it as 422, not 500")
+        void invalidCountry_returns422_not500() {
+            CustomerDto d = new CustomerDto(
+                    new CustomerIdentificationDto(
+                            3, "ITA", ResidenceType.EU, "IT12345678901",
+                            IdentificationType.NIF_IVA, PersonType.LEGAL,
+                            "R1", new BigDecimal("15.00"),
+                            "Acme IT S.R.L.", "Acme IT"),
+                    commercialDto(),
+                    addressDto(),
+                    contactDto(),
+                    LocalDateTime.of(2024, 1, 15, 9, 30),
+                    "VIP");
+            // The mapper itself throws DomainException (InvalidCountryException)
+            // — the use case's catch(DomainException) translates it to 422.
+            org.assertj.core.api.Assertions.assertThatThrownBy(() -> CustomerMapper.toDomain(d))
+                    .isInstanceOf(com.digalco.erp.shared.domain.exception.InvalidCountryException.class);
+        }
+
+        @Test
+        @DisplayName("null country in the DTO raises InvalidCountryException (compact-constructor null-guard)")
+        void nullCountry_returnsInvalidCountry() {
+            CustomerDto d = new CustomerDto(
+                    new CustomerIdentificationDto(
+                            4, null, ResidenceType.EU, "IT12345678901",
+                            IdentificationType.NIF_IVA, PersonType.LEGAL,
+                            "R1", new BigDecimal("15.00"),
+                            "Acme IT S.R.L.", "Acme IT"),
+                    commercialDto(),
+                    addressDto(),
+                    contactDto(),
+                    LocalDateTime.of(2024, 1, 15, 9, 30),
+                    "VIP");
+            org.assertj.core.api.Assertions.assertThatThrownBy(() -> CustomerMapper.toDomain(d))
+                    .isInstanceOf(com.digalco.erp.shared.domain.exception.InvalidCountryException.class);
         }
     }
 
