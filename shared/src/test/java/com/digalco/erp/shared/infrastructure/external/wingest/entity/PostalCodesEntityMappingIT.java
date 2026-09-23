@@ -57,7 +57,7 @@ class PostalCodesEntityMappingIT {
                 .withPob("A Coruña")
                 .withProv("A Coruña")
                 .withCountry("España")
-                .withCodpais("ESP")
+                .withCodpais("ES")
                 .build();
 
         em.persistAndFlush(e);
@@ -69,7 +69,7 @@ class PostalCodesEntityMappingIT {
         assertThat(found.getPob()).isEqualTo("A Coruña");
         assertThat(found.getProv()).isEqualTo("A Coruña");
         assertThat(found.getCountry()).isEqualTo("España");
-        assertThat(found.getCodpais()).isEqualTo("ESP");
+        assertThat(found.getCodpais()).isEqualTo("ES");
     }
 
     @Test
@@ -77,7 +77,7 @@ class PostalCodesEntityMappingIT {
     void codposCharIsTrimmedOnRead() {
         PostalCodesEntity e = PostalCodesEntityMother.aValidPostalCodeRow()
                 .withCodpos("15165")
-                .withCodpais("ESP")
+                .withCodpais("ES")
                 .build();
 
         em.persistAndFlush(e);
@@ -95,14 +95,14 @@ class PostalCodesEntityMappingIT {
     void codpaisCharIsTrimmedOnRead() {
         PostalCodesEntity e = PostalCodesEntityMother.aValidPostalCodeRow()
                 .withCodpos("15165")
-                .withCodpais("ESP")
+                .withCodpais("ES")
                 .build();
 
         em.persistAndFlush(e);
         em.clear();
 
         PostalCodesEntity found = em.find(PostalCodesEntity.class, "15165");
-        assertThat(found.getCodpais()).isEqualTo("ESP");
+        assertThat(found.getCodpais()).isEqualTo("ES");
         assertThat(found.getCodpais()).doesNotEndWith(" ");
     }
 
@@ -111,7 +111,7 @@ class PostalCodesEntityMappingIT {
     void paisVarcharNotTrimmed() {
         PostalCodesEntity e = PostalCodesEntityMother.aValidPostalCodeRow()
                 .withCodpos("15165")
-                .withCodpais("ESP")
+                .withCodpais("ES")
                 .withCountry("  España  ")
                 .build();
 
@@ -130,7 +130,7 @@ class PostalCodesEntityMappingIT {
 
         PostalCodesEntity e = PostalCodesEntityMother.aValidPostalCodeRow()
                 .withCodpos("15165")
-                .withCodpais("ESP")
+                .withCodpais("ES")
                 .build();
 
         em.persistAndFlush(e);
@@ -149,7 +149,7 @@ class PostalCodesEntityMappingIT {
     void caseInsensitiveCountryMatch() {
         PostalCodesEntity e = PostalCodesEntityMother.aValidPostalCodeRow()
                 .withCodpos("15165")
-                .withCodpais("ESP")
+                .withCodpais("ES")
                 .build();
 
         em.persistAndFlush(e);
@@ -160,7 +160,7 @@ class PostalCodesEntityMappingIT {
         List<PostalCodesEntity> hits = em.getEntityManager()
                 .createQuery(
                     "SELECT p FROM PostalCodesEntity p "
-                  + "WHERE UPPER(p.codpais) = UPPER('esp')",
+                  + "WHERE UPPER(p.codpais) = UPPER('es')",
                     PostalCodesEntity.class)
                 .getResultList();
 
@@ -173,13 +173,13 @@ class PostalCodesEntityMappingIT {
     void primaryKeyIsCodpos() {
         PostalCodesEntity first = PostalCodesEntityMother.aValidPostalCodeRow()
                 .withCodpos("15165")
-                .withCodpais("ESP")
+                .withCodpais("ES")
                 .build();
         em.persistAndFlush(first);
 
         PostalCodesEntity duplicate = PostalCodesEntityMother.aValidPostalCodeRow()
                 .withCodpos("15165")
-                .withCodpais("FRA")
+                .withCodpais("FR")
                 .withPob("OTHER")
                 .build();
 
@@ -198,7 +198,7 @@ class PostalCodesEntityMappingIT {
                 .withCodpos("E15165")
                 .withPob("A Coruña")
                 .withProv("A Coruña")
-                .withCodpais("ESP")
+                .withCodpais("ES")
                 .build();
         em.persistAndFlush(eVariant);
         em.clear();
@@ -206,18 +206,18 @@ class PostalCodesEntityMappingIT {
         PostalCodesEntity found = em.find(PostalCodesEntity.class, "E15165");
         assertThat(found).isNotNull();
         assertThat(found.getCodpos()).isEqualTo("E15165");
-        assertThat(found.getCodpais()).isEqualTo("ESP");
+        assertThat(found.getCodpais()).isEqualTo("ES");
     }
 
     @Test
     @DisplayName("country-only first-by-order: ORDER BY codpos ASC is deterministic")
     void countryOnlyReturnsFirstByOrder() {
         em.persistAndFlush(PostalCodesEntityMother.aValidPostalCodeRow()
-                .withCodpos("30000").withCodpais("ESP").build());
+                .withCodpos("30000").withCodpais("ES").build());
         em.persistAndFlush(PostalCodesEntityMother.aValidPostalCodeRow()
-                .withCodpos("10000").withCodpais("ESP").build());
+                .withCodpos("10000").withCodpais("ES").build());
         em.persistAndFlush(PostalCodesEntityMother.aValidPostalCodeRow()
-                .withCodpos("20000").withCodpais("ESP").build());
+                .withCodpos("20000").withCodpais("ES").build());
         em.clear();
 
         List<PostalCodesEntity> hits = em.getEntityManager()

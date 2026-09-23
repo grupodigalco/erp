@@ -22,7 +22,7 @@ package com.digalco.erp.shared.infrastructure.projection;
  * @param city        city / town name (non-null)
  * @param province    province name (non-null)
  * @param country     country name from the {@code PAIS} column (non-null)
- * @param countryCode ISO 3166-1 alpha-3 country code from the {@code CODPAIS} column (non-null)
+ * @param countryCode ISO 3166-1 alpha-2 country code from the {@code CODPAIS} column (non-null)
  */
 public record PostalCodeProjection(
         String codpos,

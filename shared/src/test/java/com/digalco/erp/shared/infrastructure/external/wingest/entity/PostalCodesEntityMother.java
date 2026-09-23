@@ -22,8 +22,8 @@ import java.util.Map;
  *     .withCodpos("15165")
  *     .withPob("A Coruña")
  *     .withProv("A Coruña")
- *     .withCountry("España")
- *     .withCodpais("ESP")
+*         .withCountry("España")
+ *         .withCodpais("ES")
  *     .build();
  * </pre>
  */
@@ -93,7 +93,7 @@ public final class PostalCodesEntityMother {
         d.put("pob", "DEFAULT POBLACION");
         d.put("prov", "DEFAULT PROVINCIA");
         d.put("pais", "DEFAULT PAIS");
-        d.put("codpais", "XXX");
+        d.put("codpais", "XX");
         return d;
     }
 }

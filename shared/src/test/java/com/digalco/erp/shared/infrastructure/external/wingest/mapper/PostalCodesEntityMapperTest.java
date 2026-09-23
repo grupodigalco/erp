@@ -37,7 +37,7 @@ class PostalCodesEntityMapperTest {
                     .withPob("A Coruña")
                     .withProv("A Coruña")
                     .withCountry("España")
-                    .withCodpais("ESP")
+                    .withCodpais("ES")
                     .build();
 
             PostalCodeProjection p = PostalCodesEntityMapper.toProjection(e);
@@ -46,7 +46,7 @@ class PostalCodesEntityMapperTest {
             assertThat(p.city()).isEqualTo("A Coruña");
             assertThat(p.province()).isEqualTo("A Coruña");
             assertThat(p.country()).isEqualTo("España");
-            assertThat(p.countryCode()).isEqualTo("ESP");
+            assertThat(p.countryCode()).isEqualTo("ES");
         }
 
         @Test
@@ -56,7 +56,7 @@ class PostalCodesEntityMapperTest {
             // Simulate a padded value reaching the mapper.
             PostalCodesEntity e = PostalCodesEntityMother.aValidPostalCodeRow()
                     .withCodpos("15165     ")
-                    .withCodpais("ESP")
+                    .withCodpais("ES")
                     .build();
 
             PostalCodeProjection p = PostalCodesEntityMapper.toProjection(e);
@@ -71,12 +71,12 @@ class PostalCodesEntityMapperTest {
             // protects direct unit-test instantiation (no JPA in play).
             PostalCodesEntity e = PostalCodesEntityMother.aValidPostalCodeRow()
                     .withCodpos("15165")
-                    .withCodpais("ESP ")
+                    .withCodpais("ES ")
                     .build();
 
             PostalCodeProjection p = PostalCodesEntityMapper.toProjection(e);
 
-            assertThat(p.countryCode()).isEqualTo("ESP");
+            assertThat(p.countryCode()).isEqualTo("ES");
         }
 
         @Test
@@ -90,7 +90,7 @@ class PostalCodesEntityMapperTest {
                     .withPob("A Coruña")
                     .withProv("A Coruña")
                     .withCountry("España")
-                    .withCodpais("ESP")
+                    .withCodpais("ES")
                     .build();
 
             PostalCodeProjection p = PostalCodesEntityMapper.toProjection(e);

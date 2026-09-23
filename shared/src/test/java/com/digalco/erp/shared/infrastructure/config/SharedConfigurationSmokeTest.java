@@ -77,7 +77,7 @@ class SharedConfigurationSmokeTest {
         assertThat(em).isNotNull();
         PostalCodesEntity entity = new PostalCodesEntity();
         entity.setCodpos("99999");
-        entity.setCodpais("ESP");
+        entity.setCodpais("ES");
         em.persistAndFlush(entity);
         assertThat(em.find(PostalCodesEntity.class, "99999")).isNotNull();
     }

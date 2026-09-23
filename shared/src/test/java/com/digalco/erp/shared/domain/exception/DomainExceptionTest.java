@@ -23,9 +23,9 @@ class DomainExceptionTest {
     }
 
     @Test
-    @DisplayName("InvalidVatNumberException is a DomainException")
+    @DisplayName("InvalidVatNumberException is a DomainException (null-args marker)")
     void invalidVatNumber_isDomainException() {
-        var ex = new InvalidVatNumberException(null, null);
+        var ex = new InvalidVatNumberException();
         assertThat(ex).isInstanceOf(DomainException.class);
     }
 
@@ -53,13 +53,14 @@ class DomainExceptionTest {
     }
 
     @Test
-    @DisplayName("InvalidVatNumberException carries country and value, and message reflects them")
-    void invalidVatNumber_payloadAndMessage() {
-        var ex = new InvalidVatNumberException(
-                com.digalco.erp.shared.domain.valueobjects.CountryCode.ES, "X1");
-        assertThat(ex.country()).isEqualTo(com.digalco.erp.shared.domain.valueobjects.CountryCode.ES);
-        assertThat(ex.value()).isEqualTo("X1");
-        assertThat(ex.getMessage()).contains("ES").contains("X1");
+    @DisplayName("InvalidVatNumberException carries no payload (post-ADR-006 null-args marker)")
+    void invalidVatNumber_noPayload() {
+        // Per ADR-006 §3.2: VatNumber no longer rejects malformed values, so the
+        // exception exists only as a null-args marker. No country/value getters.
+        var ex = new InvalidVatNumberException();
+        assertThat(ex.getMessage())
+                .contains("vatNumber")
+                .contains("null");
     }
 
     @Test

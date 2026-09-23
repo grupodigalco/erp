@@ -23,7 +23,7 @@ class TrimmedStringConverterTest {
         @Test
         @DisplayName("trims leading and trailing whitespace")
         void trimsBothSides() {
-            assertThat(converter.convertToEntityAttribute("  ESP  ")).isEqualTo("ESP");
+            assertThat(converter.convertToEntityAttribute("  ES  ")).isEqualTo("ES");
             assertThat(converter.convertToEntityAttribute("15165     ")).isEqualTo("15165");
         }
 
@@ -36,7 +36,7 @@ class TrimmedStringConverterTest {
         @Test
         @DisplayName("already-trimmed values pass through unchanged")
         void idempotent() {
-            assertThat(converter.convertToEntityAttribute("ESP")).isEqualTo("ESP");
+            assertThat(converter.convertToEntityAttribute("ES")).isEqualTo("ES");
         }
 
         @Test
@@ -54,7 +54,7 @@ class TrimmedStringConverterTest {
         @Test
         @DisplayName("trim is idempotent — applying it twice yields the same value")
         void trimIdempotent() {
-            String once = converter.convertToEntityAttribute("  ESP  ");
+            String once = converter.convertToEntityAttribute("  ES  ");
             String twice = converter.convertToEntityAttribute(once);
             assertThat(twice).isEqualTo(once);
         }
@@ -67,7 +67,7 @@ class TrimmedStringConverterTest {
         @Test
         @DisplayName("trims leading and trailing whitespace before write")
         void trimsBothSides() {
-            assertThat(converter.convertToDatabaseColumn("  ESP  ")).isEqualTo("ESP");
+            assertThat(converter.convertToDatabaseColumn("  ES  ")).isEqualTo("ES");
         }
 
         @Test
@@ -79,7 +79,7 @@ class TrimmedStringConverterTest {
         @Test
         @DisplayName("already-trimmed values pass through unchanged")
         void idempotent() {
-            assertThat(converter.convertToDatabaseColumn("ESP")).isEqualTo("ESP");
+            assertThat(converter.convertToDatabaseColumn("ES")).isEqualTo("ES");
         }
     }
 }

@@ -37,7 +37,7 @@ import static org.mockito.Mockito.when;
 @DisplayName("WingestPostCodeQueryAdapter (port impl)")
 class WingestPostCodeQueryAdapterTest {
 
-    private static final Country ESP = new Country("ESP");
+    private static final Country ESP = new Country("ES");
     private static final String POSTAL_15165 = "15165";
 
     @Mock
@@ -50,9 +50,9 @@ class WingestPostCodeQueryAdapterTest {
     @DisplayName("scenario 1: findByFullCode delegates to Spring Data and maps to projection")
     void findByFullCodeDelegatesAndMapsToProjection() {
         var entity = PostalCodesEntityMother.aValidPostalCodeRow()
-                .withCodpos("15165").withCodpais("ESP").withPob("A Coruña").withProv("A Coruña")
+                .withCodpos("15165").withCodpais("ES").withPob("A Coruña").withProv("A Coruña")
                 .withCountry("España").build();
-        when(springData.findByCodpaisAndCodpos("ESP", "15165"))
+        when(springData.findByCodpaisAndCodpos("ES", "15165"))
                 .thenReturn(Optional.of(entity));
 
         Optional<PostalCodeProjection> opt = adapter.findByFullCode(ESP, POSTAL_15165);
@@ -63,13 +63,13 @@ class WingestPostCodeQueryAdapterTest {
         assertThat(p.city()).isEqualTo("A Coruña");
         assertThat(p.province()).isEqualTo("A Coruña");
         assertThat(p.country()).isEqualTo("España");
-        assertThat(p.countryCode()).isEqualTo("ESP");
+        assertThat(p.countryCode()).isEqualTo("ES");
     }
 
     @Test
     @DisplayName("scenario 2: findByFullCode returns empty when Spring Data returns empty")
     void findByFullCodeReturnsEmptyWhenRepoReturnsEmpty() {
-        when(springData.findByCodpaisAndCodpos("ESP", "15165")).thenReturn(Optional.empty());
+        when(springData.findByCodpaisAndCodpos("ES", "15165")).thenReturn(Optional.empty());
 
         Optional<PostalCodeProjection> opt = adapter.findByFullCode(ESP, POSTAL_15165);
 
@@ -79,7 +79,7 @@ class WingestPostCodeQueryAdapterTest {
     @Test
     @DisplayName("scenario 3: DataAccessException on step 1 propagates unchecked (post T-C9)")
     void findByFullCodePropagatesDataAccessException() {
-        when(springData.findByCodpaisAndCodpos("ESP", "15165"))
+        when(springData.findByCodpaisAndCodpos("ES", "15165"))
                 .thenThrow(new DataAccessResourceFailureException("connection refused"));
 
         // Post T-C9: no Result wrapping — framework exceptions propagate to the caller.
@@ -91,10 +91,10 @@ class WingestPostCodeQueryAdapterTest {
     @DisplayName("scenario 4: findByPrefix picks the first row from the list")
     void findByPrefixPicksFirstRow() {
         var first = PostalCodesEntityMother.aValidPostalCodeRow()
-                .withCodpos("15001").withCodpais("ESP").withPob("First").build();
+                .withCodpos("15001").withCodpais("ES").withPob("First").build();
         var second = PostalCodesEntityMother.aValidPostalCodeRow()
-                .withCodpos("15999").withCodpais("ESP").withPob("Second").build();
-        when(springData.findByCountryPrefijo("ESP", "15"))
+                .withCodpos("15999").withCodpais("ES").withPob("Second").build();
+        when(springData.findByCountryPrefijo("ES", "15"))
                 .thenReturn(List.of(first, second));
 
         Optional<PostalCodeProjection> opt = adapter.findByPrefix(ESP, "15");
@@ -108,7 +108,7 @@ class WingestPostCodeQueryAdapterTest {
     @Test
     @DisplayName("scenario 5: findByPrefix returns empty when list is empty")
     void findByPrefixReturnsEmptyWhenListIsEmpty() {
-        when(springData.findByCountryPrefijo("ESP", "15")).thenReturn(List.of());
+        when(springData.findByCountryPrefijo("ES", "15")).thenReturn(List.of());
 
         Optional<PostalCodeProjection> opt = adapter.findByPrefix(ESP, "15");
 
@@ -119,8 +119,8 @@ class WingestPostCodeQueryAdapterTest {
     @DisplayName("scenario 6: findByCountry delegates to findFirstByCodpaisOrderByCodposAsc")
     void findByCountryDelegatesToFindFirst() {
         var firstByOrder = PostalCodesEntityMother.aValidPostalCodeRow()
-                .withCodpos("10000").withCodpais("ESP").withPob("FirstByOrder").build();
-        when(springData.findFirstByCodpaisOrderByCodposAsc("ESP"))
+                .withCodpos("10000").withCodpais("ES").withPob("FirstByOrder").build();
+        when(springData.findFirstByCodpaisOrderByCodposAsc("ES"))
                 .thenReturn(Optional.of(firstByOrder));
 
         Optional<PostalCodeProjection> opt = adapter.findByCountry(ESP);

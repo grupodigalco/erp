@@ -37,10 +37,10 @@ import static org.mockito.Mockito.when;
 @DisplayName("LocatePostalCodeUseCaseImpl cascade orchestrator")
 class LocatePostalCodeUseCaseImplTest {
 
-    private static final Country ESP = new Country("ESP");
+    private static final Country ESP = new Country("ES");
     private static final String POSTAL_15165 = "15165";
     private static final PostalCodeProjection PROJECTION =
-            new PostalCodeProjection(POSTAL_15165, "A Coruña", "A Coruña", "España", "ESP");
+            new PostalCodeProjection(POSTAL_15165, "A Coruña", "A Coruña", "España", "ES");
 
     @Mock
     private ExternalPostalCodeQuery query;
@@ -49,7 +49,7 @@ class LocatePostalCodeUseCaseImplTest {
     private LocatePostalCodeUseCaseImpl useCase;
 
     private PostalCodeProjection givenProjection() {
-        return new PostalCodeProjection(POSTAL_15165, "A Coruña", "A Coruña", "España", "ESP");
+        return new PostalCodeProjection(POSTAL_15165, "A Coruña", "A Coruña", "España", "ES");
     }
 
     @BeforeEach
@@ -99,7 +99,7 @@ class LocatePostalCodeUseCaseImplTest {
     @Test
     @DisplayName("scenario 3: prefix-with-E variant — step 2 invocation uses first-2-chars prefix")
     void prefixWithEVariant() {
-        PostalCodeProjection eVariant = new PostalCodeProjection("E15165", "A Coruña", "A Coruña", "España", "ESP");
+        PostalCodeProjection eVariant = new PostalCodeProjection("E15165", "A Coruña", "A Coruña", "España", "ES");
 
         when(query.findByFullCode(ESP, "E15165"))
                 .thenReturn(Optional.empty());
