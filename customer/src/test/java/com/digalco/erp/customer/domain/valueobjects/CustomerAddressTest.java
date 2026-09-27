@@ -20,7 +20,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  *   <li>A previously unsupported ISO-2 code (e.g. {@code "IT"} — the
  *       case-study country that motivated ADR-006) is now accepted
  *       cleanly: the {@link Country} compact constructor trims + upper-cases
- *       and the {@code CustomerAddress.of(...)} factory stores the result
+ *       and the {@code CustomerAddress.create(...)} factory stores the result
  *       as a {@code Country} value object.</li>
  *   <li>A malformed country (length != 2, non-letter characters, null)
  *       raises {@link InvalidCountryException} — a {@code DomainException}
@@ -40,7 +40,7 @@ class CustomerAddressTest {
         @Test
         @DisplayName("'ES' (already upper-case) is accepted and stored upper-cased")
         void upperCase_accepted() {
-            CustomerAddress a = CustomerAddress.of(
+            CustomerAddress a = CustomerAddress.create(
                     "CL", "Río Condomiñas", "6", "4º", "E",
                     "A Coruña", "15010", "ES");
             assertThat(a.countryCode()).isEqualTo(new Country("ES"));
@@ -49,7 +49,7 @@ class CustomerAddressTest {
         @Test
         @DisplayName("'es' (lower-case input) is upper-cased before lookup")
         void lowerCase_upperCased() {
-            CustomerAddress a = CustomerAddress.of(
+            CustomerAddress a = CustomerAddress.create(
                     "CL", "Río Condomiñas", "6", null, null,
                     "A Coruña", "15010", "es");
             assertThat(a.countryCode()).isEqualTo(new Country("ES"));
@@ -58,7 +58,7 @@ class CustomerAddressTest {
         @Test
         @DisplayName("'pT' (mixed-case input) is upper-cased before lookup")
         void mixedCase_upperCased() {
-            CustomerAddress a = CustomerAddress.of(
+            CustomerAddress a = CustomerAddress.create(
                     "CL", "Río", "1", null, null,
                     "Porto", "4000-001", "pT");
             assertThat(a.countryCode()).isEqualTo(new Country("PT"));
@@ -67,7 +67,7 @@ class CustomerAddressTest {
         @Test
         @DisplayName("'IT' (previously unsupported alpha-2) is accepted — the ADR-006 case study")
         void itAddress_accepted() {
-            CustomerAddress a = CustomerAddress.of(
+            CustomerAddress a = CustomerAddress.create(
                     "VIA", "Condotti", "1", null, null,
                     "Roma", "00100", "IT");
             assertThat(a.countryCode()).isEqualTo(new Country("IT"));
@@ -76,7 +76,7 @@ class CustomerAddressTest {
         @Test
         @DisplayName("every required field is preserved")
         void preservesAllComponents() {
-            CustomerAddress a = CustomerAddress.of(
+            CustomerAddress a = CustomerAddress.create(
                     "PZ", "Mayor", "12", "1º", "A",
                     "Madrid", "28013", "ES");
             assertThat(a.streetType()).isEqualTo("PZ");
@@ -97,13 +97,13 @@ class CustomerAddressTest {
         @Test
         @DisplayName("malformed country ('ITA' / 'X' / 'E!') raises InvalidCountryException")
         void malformedCountry_throwsInvalidCountry() {
-            assertThatThrownBy(() -> CustomerAddress.of(
+            assertThatThrownBy(() -> CustomerAddress.create(
                     "CL", "x", "1", null, null, "y", "1", "ITA"))
                     .isInstanceOf(InvalidCountryException.class);
-            assertThatThrownBy(() -> CustomerAddress.of(
+            assertThatThrownBy(() -> CustomerAddress.create(
                     "CL", "x", "1", null, null, "y", "1", "X"))
                     .isInstanceOf(InvalidCountryException.class);
-            assertThatThrownBy(() -> CustomerAddress.of(
+            assertThatThrownBy(() -> CustomerAddress.create(
                     "CL", "x", "1", null, null, "y", "1", "E!"))
                     .isInstanceOf(InvalidCountryException.class);
         }
@@ -116,7 +116,7 @@ class CustomerAddressTest {
         @Test
         @DisplayName("null streetName → InvalidCustomerException(streetName)")
         void nullStreetName_rejected() {
-            assertThatThrownBy(() -> CustomerAddress.of(
+            assertThatThrownBy(() -> CustomerAddress.create(
                     "CL", null, "6", null, null,
                     "A Coruña", "15010", "ES"))
                     .isInstanceOf(InvalidCustomerException.class)
@@ -127,7 +127,7 @@ class CustomerAddressTest {
         @Test
         @DisplayName("null streetType → InvalidCustomerException(streetType)")
         void nullStreetType_rejected() {
-            assertThatThrownBy(() -> CustomerAddress.of(
+            assertThatThrownBy(() -> CustomerAddress.create(
                     null, "Río", "6", null, null,
                     "A Coruña", "15010", "ES"))
                     .isInstanceOf(InvalidCustomerException.class)
@@ -138,7 +138,7 @@ class CustomerAddressTest {
         @Test
         @DisplayName("null addressCountryCode → InvalidCustomerException(addressCountryCode)")
         void nullAddressCountryCode_rejected() {
-            assertThatThrownBy(() -> CustomerAddress.of(
+            assertThatThrownBy(() -> CustomerAddress.create(
                     "CL", "Río", "6", null, null,
                     "A Coruña", "15010", null))
                     .isInstanceOf(InvalidCustomerException.class)

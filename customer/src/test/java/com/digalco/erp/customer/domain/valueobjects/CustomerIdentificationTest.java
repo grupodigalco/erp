@@ -1,8 +1,8 @@
 package com.digalco.erp.customer.domain.valueobjects;
 
-import com.digalco.erp.customer.domain.valueobjects.IdentificationType;
-import com.digalco.erp.customer.domain.valueobjects.PersonType;
-import com.digalco.erp.customer.domain.valueobjects.ResidenceType;
+import com.digalco.erp.shared.domain.valueobjects.IdentificationType;
+import com.digalco.erp.shared.domain.valueobjects.PersonType;
+import com.digalco.erp.shared.domain.valueobjects.ResidenceType;
 import com.digalco.erp.shared.domain.exception.InvalidCodeException;
 import com.digalco.erp.shared.domain.exception.InvalidCustomerException;
 import com.digalco.erp.shared.domain.exception.InvalidNameException;
@@ -26,24 +26,24 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  * <p>
  * The composite VO is a pure record with a compact constructor. Tests cover:
  * (1) happy-path construction with all valid components, (2) every inner
- * VO's exception propagates through the {@code of(...)} factory unchanged,
+ * VO's exception propagates through the {@code create(...)} factory unchanged,
  * (3) every field is required (null rejection).
  * <p>
  * Post-ADR-006: {@code VatNumber} is a transparent carrier — malformed
  * VAT strings are no longer rejected by the bridge (Datom validates
  * upstream; Wingest is the destination gate). The malformed-VAT test
  * that lived in the {@code InnerVoExceptions} nested class is therefore
- * removed; malformed values flow silently through {@code VatNumber.of(...)}.
+ * removed; malformed values flow silently through {@code VatNumber.create(...)}.
  */
 @DisplayName("CustomerIdentification composite VO")
 class CustomerIdentificationTest {
 
     // --- Builders for valid components ------------------------------------
 
-    private static Code code() { return Code.of(1); }
+    private static Code code() { return Code.create(1); }
 
     private static VatNumber vat() {
-        return VatNumber.of(new Country("ES"), "12345678E");
+        return VatNumber.create(new Country("ES"), "12345678E");
     }
 
     private static LegalName legalName() {
@@ -61,9 +61,9 @@ class CustomerIdentificationTest {
     class ValidConstruction {
 
         @Test
-        @DisplayName("of(...) builds a record preserving every component")
+        @DisplayName("create(...) builds a record preserving every component")
         void factory_preservesEveryComponent() {
-            CustomerIdentification id = CustomerIdentification.of(
+            CustomerIdentification id = CustomerIdentification.create(
                     code(), new Country("ES"), ResidenceType.SPAIN,
                     vat(), IdentificationType.NIF_CIF_NIE,
                     PersonType.LEGAL, "R1", new BigDecimal("15.00"),
@@ -83,7 +83,7 @@ class CustomerIdentificationTest {
         @Test
         @DisplayName("withholdings may be null (field is optional)")
         void withholdings_nullable() {
-            CustomerIdentification id = CustomerIdentification.of(
+            CustomerIdentification id = CustomerIdentification.create(
                     code(), new Country("ES"), ResidenceType.SPAIN,
                     vat(), IdentificationType.NIF_CIF_NIE,
                     PersonType.LEGAL, null, null,
@@ -95,9 +95,9 @@ class CustomerIdentificationTest {
         @Test
         @DisplayName("IT country (previously unsupported alpha-2) is stored as a Country VO")
         void itCountry_accepted() {
-            CustomerIdentification id = CustomerIdentification.of(
+            CustomerIdentification id = CustomerIdentification.create(
                     code(), new Country("IT"), ResidenceType.EU,
-                    VatNumber.of(new Country("IT"), "IT12345678901"),
+                    VatNumber.create(new Country("IT"), "IT12345678901"),
                     IdentificationType.NIF_IVA, PersonType.LEGAL,
                     "R1", null,
                     legalName(), tradeName());
@@ -108,14 +108,14 @@ class CustomerIdentificationTest {
     // --- Inner-VO exception propagation -----------------------------------
 
     @Nested
-    @DisplayName("inner-VO exceptions propagate through of(...)")
+    @DisplayName("inner-VO exceptions propagate through create(...)")
     class InnerVoExceptions {
 
         @Test
         @DisplayName("InvalidCodeException: code <= 0")
         void invalidCode_propagates() {
-            assertThatThrownBy(() -> CustomerIdentification.of(
-                    Code.of(0), new Country("ES"), ResidenceType.SPAIN,
+            assertThatThrownBy(() -> CustomerIdentification.create(
+                    Code.create(0), new Country("ES"), ResidenceType.SPAIN,
                     vat(), IdentificationType.NIF_CIF_NIE,
                     PersonType.LEGAL, null, null,
                     legalName(), tradeName()))
@@ -126,7 +126,7 @@ class CustomerIdentificationTest {
         @DisplayName("InvalidNameException: blank legalName")
         void invalidLegalName_propagates() {
             // Construct the inner VO on the fly to assert propagation.
-            assertThatThrownBy(() -> CustomerIdentification.of(
+            assertThatThrownBy(() -> CustomerIdentification.create(
                     code(), new Country("ES"), ResidenceType.SPAIN,
                     vat(), IdentificationType.NIF_CIF_NIE,
                     PersonType.LEGAL, null, null,
@@ -137,9 +137,9 @@ class CustomerIdentificationTest {
         @Test
         @DisplayName("InvalidVatNumberException: null VAT value still propagates (null-args marker)")
         void invalidVat_nullValue_propagates() {
-            // Post-ADR-006: VatNumber.of(country, value) only throws on null
+            // Post-ADR-006: VatNumber.create(country, value) only throws on null
             // arguments. A null VALUE still throws — this test pins that.
-            assertThatThrownBy(() -> VatNumber.of(new Country("ES"), null))
+            assertThatThrownBy(() -> VatNumber.create(new Country("ES"), null))
                     .isInstanceOf(InvalidVatNumberException.class);
         }
     }
@@ -153,7 +153,7 @@ class CustomerIdentificationTest {
         @Test
         @DisplayName("null code → InvalidCustomerException(code)")
         void nullCode_rejected() {
-            assertThatThrownBy(() -> CustomerIdentification.of(
+            assertThatThrownBy(() -> CustomerIdentification.create(
                     null, new Country("ES"), ResidenceType.SPAIN,
                     vat(), IdentificationType.NIF_CIF_NIE,
                     PersonType.LEGAL, null, null,
@@ -166,7 +166,7 @@ class CustomerIdentificationTest {
         @Test
         @DisplayName("null countryCode → InvalidCustomerException(countryCode)")
         void nullCountryCode_rejected() {
-            assertThatThrownBy(() -> CustomerIdentification.of(
+            assertThatThrownBy(() -> CustomerIdentification.create(
                     code(), null, ResidenceType.SPAIN,
                     vat(), IdentificationType.NIF_CIF_NIE,
                     PersonType.LEGAL, null, null,
@@ -179,7 +179,7 @@ class CustomerIdentificationTest {
         @Test
         @DisplayName("null vatNumber → InvalidCustomerException(vatNumber)")
         void nullVat_rejected() {
-            assertThatThrownBy(() -> CustomerIdentification.of(
+            assertThatThrownBy(() -> CustomerIdentification.create(
                     code(), new Country("ES"), ResidenceType.SPAIN,
                     null, IdentificationType.NIF_CIF_NIE,
                     PersonType.LEGAL, null, null,
@@ -192,7 +192,7 @@ class CustomerIdentificationTest {
         @Test
         @DisplayName("null legalName → InvalidCustomerException(legalName)")
         void nullLegalName_rejected() {
-            assertThatThrownBy(() -> CustomerIdentification.of(
+            assertThatThrownBy(() -> CustomerIdentification.create(
                     code(), new Country("ES"), ResidenceType.SPAIN,
                     vat(), IdentificationType.NIF_CIF_NIE,
                     PersonType.LEGAL, null, null,
@@ -205,7 +205,7 @@ class CustomerIdentificationTest {
         @Test
         @DisplayName("null tradeName → InvalidCustomerException(tradeName)")
         void nullTradeName_rejected() {
-            assertThatThrownBy(() -> CustomerIdentification.of(
+            assertThatThrownBy(() -> CustomerIdentification.create(
                     code(), new Country("ES"), ResidenceType.SPAIN,
                     vat(), IdentificationType.NIF_CIF_NIE,
                     PersonType.LEGAL, null, null,

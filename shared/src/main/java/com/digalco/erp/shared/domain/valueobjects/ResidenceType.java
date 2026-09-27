@@ -1,4 +1,4 @@
-package com.digalco.erp.customer.domain.valueobjects;
+package com.digalco.erp.shared.domain.valueobjects;
 
 /**
  * Tipo de residencia fiscal del cliente. Define la categoría geográfica

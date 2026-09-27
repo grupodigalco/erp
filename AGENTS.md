@@ -58,6 +58,12 @@ for REST). See ADR-004 for the full convention and ADR-005 for the
 cross-module variant that lives under `shared/` when a lookup is
 consumed by ≥ 2 business modules.
 
+Analogously, cross-module **domain value objects** (records or sealed
+enums) consumed by ≥ 2 business modules live in
+`shared/domain/valueobjects/` — see the package-level Javadoc for the
+current contents. The criterion (≥ 2 consumers) mirrors ADR-005 §6
+but applies to the domain layer.
+
 **Golden rule** (non-negotiable):
 
 - `domain` does **NOT** import Spring or JPA. Pure Java code.

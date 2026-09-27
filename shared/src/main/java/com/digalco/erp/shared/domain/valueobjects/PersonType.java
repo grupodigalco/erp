@@ -1,4 +1,4 @@
-package com.digalco.erp.customer.domain.valueobjects;
+package com.digalco.erp.shared.domain.valueobjects;
 
 /**
  * Tipo de persona del cliente. Define si el cliente es una persona física

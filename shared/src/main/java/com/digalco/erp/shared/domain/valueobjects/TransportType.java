@@ -1,4 +1,4 @@
-package com.digalco.erp.customer.domain.valueobjects;
+package com.digalco.erp.shared.domain.valueobjects;
 
 /**
  * Tipo de portes del cliente. Define quién asume el coste del transporte

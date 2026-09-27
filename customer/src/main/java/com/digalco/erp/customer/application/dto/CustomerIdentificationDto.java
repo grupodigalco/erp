@@ -1,8 +1,8 @@
 package com.digalco.erp.customer.application.dto;
 
-import com.digalco.erp.customer.domain.valueobjects.IdentificationType;
-import com.digalco.erp.customer.domain.valueobjects.PersonType;
-import com.digalco.erp.customer.domain.valueobjects.ResidenceType;
+import com.digalco.erp.shared.domain.valueobjects.IdentificationType;
+import com.digalco.erp.shared.domain.valueobjects.PersonType;
+import com.digalco.erp.shared.domain.valueobjects.ResidenceType;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotNull;

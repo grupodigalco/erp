@@ -24,15 +24,15 @@ public record Code(int value) {
     }
 
     /**
-     * Factory mirroring the canonical record constructor. Provided so call
-     * sites can be more expressive ({@code Code.of(42)}) than
-     * {@code new Code(42)}.
+     * Factory mirroring the canonical record constructor. Reserved as a seam
+     * to add normalization or registration logic later without breaking
+     * existing call sites.
      *
      * @param value positive integer assigned by the external source of truth
      * @return a new {@code Code}
      * @throws InvalidCodeException if {@code value <= 0}
      */
-    public static Code of(int value) {
+    public static Code create(int value) {
         return new Code(value);
     }
 }

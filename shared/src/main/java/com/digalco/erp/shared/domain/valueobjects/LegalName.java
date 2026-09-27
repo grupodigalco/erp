@@ -21,4 +21,17 @@ public record LegalName(String value) {
             throw new InvalidNameException("legalName");
         }
     }
+
+    /**
+     * Factory mirroring the canonical record constructor. Reserved as a seam
+     * to add normalization or registration logic later without breaking
+     * existing call sites.
+     *
+     * @param value the legal name (verbatim, non-null, non-blank)
+     * @return a new {@code LegalName}
+     * @throws InvalidNameException if {@code value} is {@code null} or blank
+     */
+    public static LegalName create(String value) {
+        return new LegalName(value);
+    }
 }

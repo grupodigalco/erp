@@ -1,3 +1,7 @@
+erp:
+  security:
+    token: local-dev-token-change-me
+
 spring:
   application:
     name: erp-bridge
@@ -19,6 +23,10 @@ spring:
         format_sql: true
         dialect: org.hibernate.dialect.H2Dialect
     show-sql: true
+    defer-datasource-initialization: true
+  sql:
+    init:
+      mode: always
 
 server:
   port: 8080

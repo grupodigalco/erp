@@ -15,7 +15,7 @@ import java.util.Objects;
  * code is parsed) triggers {@link InvalidCustomerException} with the
  * offending field name.
  * <p>
- * The {@link #of(String, String, String, String, String, String, String, String)}
+ * The {@link #create(String, String, String, String, String, String, String, String)}
  * factory parses the {@code addressCountryCode} through the {@link Country}
  * value object (alpha-2 invariant). A malformed country (e.g. {@code "ITA"},
  * {@code "X"}, {@code null}) raises {@code InvalidCountryException}, which
@@ -62,7 +62,7 @@ public record CustomerAddress(
      * @return a new {@code CustomerAddress}
      * @throws InvalidCustomerException if any required field is {@code null}
      */
-    public static CustomerAddress of(
+    public static CustomerAddress create(
             String streetType,
             String streetName,
             String streetNumber,

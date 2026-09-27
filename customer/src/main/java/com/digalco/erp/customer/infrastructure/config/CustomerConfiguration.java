@@ -4,6 +4,7 @@ import com.digalco.erp.customer.application.ports.ExternalCustomerRepository;
 import com.digalco.erp.customer.application.usecase.SyncCustomerUseCase;
 import com.digalco.erp.customer.application.usecase.SyncCustomerUseCaseImpl;
 import com.digalco.erp.shared.application.usecase.LocatePostalCodeUseCase;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -25,10 +26,15 @@ import org.springframework.context.annotation.Configuration;
  * <p>
  * Which adapter is wired is decided by configuration
  * ({@code erp.customer.external.adapter}); only one adapter is active at a
- * time. If neither is configured, the application context will fail to
- * start with a clear error pointing to the missing bean.
+ * time. Until the deferred {@code wingest-customer-adapter} change lands,
+ * no {@link ExternalCustomerRepository} bean exists on the classpath, so
+ * the {@code @ConditionalOnBean} below keeps the entire {@code customer}
+ * application-layer wiring dormant — the bridge boots without customer
+ * endpoints. When that change ships and an adapter bean appears, this
+ * configuration self-activates with no further edits here.
  */
 @Configuration
+@ConditionalOnBean(ExternalCustomerRepository.class)
 public class CustomerConfiguration {
 
     @Bean

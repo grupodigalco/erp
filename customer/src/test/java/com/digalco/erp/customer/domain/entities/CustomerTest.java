@@ -1,14 +1,14 @@
 package com.digalco.erp.customer.domain.entities;
 
-import com.digalco.erp.customer.domain.valueobjects.BillingType;
+import com.digalco.erp.shared.domain.valueobjects.BillingType;
 import com.digalco.erp.customer.domain.valueobjects.CustomerAddress;
 import com.digalco.erp.customer.domain.valueobjects.CustomerCommercial;
 import com.digalco.erp.customer.domain.valueobjects.CustomerContact;
 import com.digalco.erp.customer.domain.valueobjects.CustomerIdentification;
-import com.digalco.erp.customer.domain.valueobjects.IdentificationType;
-import com.digalco.erp.customer.domain.valueobjects.PersonType;
-import com.digalco.erp.customer.domain.valueobjects.ResidenceType;
-import com.digalco.erp.customer.domain.valueobjects.TransportType;
+import com.digalco.erp.shared.domain.valueobjects.IdentificationType;
+import com.digalco.erp.shared.domain.valueobjects.PersonType;
+import com.digalco.erp.shared.domain.valueobjects.ResidenceType;
+import com.digalco.erp.shared.domain.valueobjects.TransportType;
 import com.digalco.erp.shared.domain.exception.InvalidCustomerException;
 import com.digalco.erp.shared.domain.valueobjects.Code;
 import com.digalco.erp.shared.domain.valueobjects.Country;
@@ -43,11 +43,11 @@ class CustomerTest {
     // --- Valid inner-VO builders ------------------------------------------
 
     private static CustomerIdentification identification() {
-        return CustomerIdentification.of(
-                Code.of(1),
+        return CustomerIdentification.create(
+                Code.create(1),
                 new Country("ES"),
                 ResidenceType.SPAIN,
-                VatNumber.of(new Country("ES"), "12345678E"),
+                VatNumber.create(new Country("ES"), "12345678E"),
                 IdentificationType.NIF_CIF_NIE,
                 PersonType.LEGAL,
                 "R1",
@@ -57,7 +57,7 @@ class CustomerTest {
     }
 
     private static CustomerCommercial commercial() {
-        return CustomerCommercial.of(
+        return CustomerCommercial.create(
                 BillingType.MONTHLY,
                 "Recibo 30 días",
                 List.of(15, 30),
@@ -69,7 +69,7 @@ class CustomerTest {
     }
 
     private static CustomerAddress address() {
-        return CustomerAddress.of(
+        return CustomerAddress.create(
                 "CL", "Río Condomiñas", "6", "4º", "E",
                 "A Coruña", "15010", "ES");
     }
@@ -172,15 +172,15 @@ class CustomerTest {
         @Test
         @DisplayName("two Customers with the same code (in their identification) are equal")
         void equality_byCode() {
-            CustomerIdentification aId = CustomerIdentification.of(
-                    Code.of(42), new Country("ES"), ResidenceType.SPAIN,
-                    VatNumber.of(new Country("ES"), "12345678E"),
+            CustomerIdentification aId = CustomerIdentification.create(
+                    Code.create(42), new Country("ES"), ResidenceType.SPAIN,
+                    VatNumber.create(new Country("ES"), "12345678E"),
                     IdentificationType.NIF_CIF_NIE, PersonType.LEGAL,
                     "R1", new BigDecimal("0"),
                     new LegalName("Acme S.A."), new TradeName("Acme"));
-            CustomerIdentification bId = CustomerIdentification.of(
-                    Code.of(42), new Country("PT"), ResidenceType.EU,
-                    VatNumber.of(new Country("PT"), "123456789"),
+            CustomerIdentification bId = CustomerIdentification.create(
+                    Code.create(42), new Country("PT"), ResidenceType.EU,
+                    VatNumber.create(new Country("PT"), "123456789"),
                     IdentificationType.NIF_IVA, PersonType.PHYSICAL,
                     "S1", new BigDecimal("10.00"),
                     new LegalName("Other S.L."), new TradeName("Other"));
@@ -193,15 +193,15 @@ class CustomerTest {
         @Test
         @DisplayName("two Customers with different codes are not equal")
         void inequality_byDifferentCode() {
-            CustomerIdentification idA = CustomerIdentification.of(
-                    Code.of(1), new Country("ES"), ResidenceType.SPAIN,
-                    VatNumber.of(new Country("ES"), "12345678E"),
+            CustomerIdentification idA = CustomerIdentification.create(
+                    Code.create(1), new Country("ES"), ResidenceType.SPAIN,
+                    VatNumber.create(new Country("ES"), "12345678E"),
                     IdentificationType.NIF_CIF_NIE, PersonType.LEGAL,
                     null, null,
                     new LegalName("Acme S.A."), new TradeName("Acme"));
-            CustomerIdentification idB = CustomerIdentification.of(
-                    Code.of(2), new Country("ES"), ResidenceType.SPAIN,
-                    VatNumber.of(new Country("ES"), "12345678E"),
+            CustomerIdentification idB = CustomerIdentification.create(
+                    Code.create(2), new Country("ES"), ResidenceType.SPAIN,
+                    VatNumber.create(new Country("ES"), "12345678E"),
                     IdentificationType.NIF_CIF_NIE, PersonType.LEGAL,
                     null, null,
                     new LegalName("Acme S.A."), new TradeName("Acme"));

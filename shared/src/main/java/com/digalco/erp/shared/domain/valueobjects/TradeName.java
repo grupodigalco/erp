@@ -20,4 +20,17 @@ public record TradeName(String value) {
             throw new InvalidNameException("tradeName");
         }
     }
+
+    /**
+     * Factory mirroring the canonical record constructor. Reserved as a seam
+     * to add normalization or registration logic later without breaking
+     * existing call sites.
+     *
+     * @param value the trade name (verbatim, non-null, non-blank)
+     * @return a new {@code TradeName}
+     * @throws InvalidNameException if {@code value} is {@code null} or blank
+     */
+    public static TradeName create(String value) {
+        return new TradeName(value);
+    }
 }

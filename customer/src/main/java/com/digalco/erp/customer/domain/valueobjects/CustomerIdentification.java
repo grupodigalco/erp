@@ -3,12 +3,14 @@ package com.digalco.erp.customer.domain.valueobjects;
 import com.digalco.erp.shared.domain.exception.InvalidCustomerException;
 import com.digalco.erp.shared.domain.valueobjects.Code;
 import com.digalco.erp.shared.domain.valueobjects.Country;
+import com.digalco.erp.shared.domain.valueobjects.IdentificationType;
 import com.digalco.erp.shared.domain.valueobjects.LegalName;
+import com.digalco.erp.shared.domain.valueobjects.PersonType;
+import com.digalco.erp.shared.domain.valueobjects.ResidenceType;
 import com.digalco.erp.shared.domain.valueobjects.TradeName;
 import com.digalco.erp.shared.domain.valueobjects.VatNumber;
 
 import java.math.BigDecimal;
-import java.util.Objects;
 
 /**
  * Composite value object that groups every attribute that defines the
@@ -48,20 +50,21 @@ public record CustomerIdentification(
         TradeName tradeName) {
 
     public CustomerIdentification {
-        Objects.requireNonNull(code, "code");
-        Objects.requireNonNull(countryCode, "countryCode");
-        Objects.requireNonNull(residenceType, "residenceType");
-        Objects.requireNonNull(vatNumber, "vatNumber");
-        Objects.requireNonNull(identificationType, "identificationType");
-        Objects.requireNonNull(personType, "personType");
-        Objects.requireNonNull(legalName, "legalName");
-        Objects.requireNonNull(tradeName, "tradeName");
+        require(code, "code");
+        require(countryCode, "countryCode");
+        require(residenceType, "residenceType");
+        require(vatNumber, "vatNumber");
+        require(identificationType, "identificationType");
+        require(personType, "personType");
+        require(legalName, "legalName");
+        require(tradeName, "tradeName");
         // vatRegime and withholdings are optional (nullable is allowed).
     }
 
     /**
-     * Canonical factory. Delegates to the record constructor after null-checking
-     * every required field. Inner VOs MUST be already validated.
+     * Factory mirroring the canonical record constructor. Reserved as a seam
+     * to add orchestration logic later without breaking existing call sites.
+     * Inner VOs MUST be already validated.
      *
      * @param code               natural identifier assigned by Datom
      * @param countryCode        issuing country (fiscal)
@@ -76,7 +79,7 @@ public record CustomerIdentification(
      * @return a new {@code CustomerIdentification}
      * @throws InvalidCustomerException if any required field is {@code null}
      */
-    public static CustomerIdentification of(
+    public static CustomerIdentification create(
             Code code,
             Country countryCode,
             ResidenceType residenceType,
@@ -87,15 +90,6 @@ public record CustomerIdentification(
             BigDecimal withholdings,
             LegalName legalName,
             TradeName tradeName) {
-        require(code, "code");
-        require(countryCode, "countryCode");
-        require(residenceType, "residenceType");
-        require(vatNumber, "vatNumber");
-        require(identificationType, "identificationType");
-        require(personType, "personType");
-        require(legalName, "legalName");
-        require(tradeName, "tradeName");
-        // vatRegime / withholdings are nullable by design.
         return new CustomerIdentification(
                 code, countryCode, residenceType, vatNumber,
                 identificationType, personType, vatRegime, withholdings,

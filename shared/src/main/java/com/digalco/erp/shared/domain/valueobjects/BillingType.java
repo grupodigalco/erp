@@ -1,4 +1,4 @@
-package com.digalco.erp.customer.domain.valueobjects;
+package com.digalco.erp.shared.domain.valueobjects;
 
 /**
  * Invoicing cadence for the customer. Defines how the external ERP issues

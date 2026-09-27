@@ -51,15 +51,15 @@ public final class CustomerMapper {
         // --- Identification -----------------------------------------------
         var idDto = dto.identification();
         Country fiscalCountry = new Country(idDto.countryCode());
-        VatNumber vat = VatNumber.of(fiscalCountry, idDto.vatNumber());
+        VatNumber vat = VatNumber.create(fiscalCountry, idDto.vatNumber());
         LegalName legalName = new LegalName(idDto.legalName());
         // tradeName replication: fall back to legalName when null.
         TradeName tradeName = idDto.tradeName() == null
                 ? new TradeName(idDto.legalName())
                 : new TradeName(idDto.tradeName());
 
-        CustomerIdentification identification = CustomerIdentification.of(
-                Code.of(idDto.code()),
+        CustomerIdentification identification = CustomerIdentification.create(
+                Code.create(idDto.code()),
                 fiscalCountry,
                 idDto.residenceType(),
                 vat,
@@ -72,7 +72,7 @@ public final class CustomerMapper {
 
         // --- Commercial ---------------------------------------------------
         var cDto = dto.commercial();
-        CustomerCommercial commercial = CustomerCommercial.of(
+        CustomerCommercial commercial = CustomerCommercial.create(
                 cDto.billingType(),
                 cDto.paymentMethod(),
                 cDto.paymentDays(),
@@ -84,7 +84,7 @@ public final class CustomerMapper {
 
         // --- Address ------------------------------------------------------
         var aDto = dto.billingAddress();
-        CustomerAddress billingAddress = CustomerAddress.of(
+        CustomerAddress billingAddress = CustomerAddress.create(
                 aDto.streetType(),
                 aDto.streetName(),
                 aDto.streetNumber(),

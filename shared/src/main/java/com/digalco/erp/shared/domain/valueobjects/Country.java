@@ -37,4 +37,17 @@ public record Country(String code) {
                     "must be exactly " + LENGTH + " letters matching [A-Z]{" + LENGTH + "}");
         }
     }
+
+    /**
+     * Factory mirroring the canonical record constructor. Reserved as a seam
+     * to add normalization or registration logic later without breaking
+     * existing call sites.
+     *
+     * @param code the country code (non-null, trimmed, upper-case, length = 2)
+     * @return a new {@code Country}
+     * @throws InvalidCountryException if {@code code} violates the alpha-2 invariant
+     */
+    public static Country create(String code) {
+        return new Country(code);
+    }
 }

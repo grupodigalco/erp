@@ -1,7 +1,7 @@
 package com.digalco.erp.customer.application.dto;
 
-import com.digalco.erp.customer.domain.valueobjects.BillingType;
-import com.digalco.erp.customer.domain.valueobjects.TransportType;
+import com.digalco.erp.shared.domain.valueobjects.BillingType;
+import com.digalco.erp.shared.domain.valueobjects.TransportType;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Digits;
 

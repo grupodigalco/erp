@@ -1,4 +1,4 @@
-package com.digalco.erp.customer.domain.valueobjects;
+package com.digalco.erp.shared.domain.valueobjects;
 
 /**
  * Tipo de documento de identificación fiscal del cliente. Define la

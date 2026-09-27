@@ -37,9 +37,9 @@ class CodeTest {
         }
 
         @Test
-        @DisplayName("Code.of(value) factory mirrors the constructor")
+        @DisplayName("Code.create(value) factory mirrors the constructor")
         void ofFactory_accepted() {
-            Code c = Code.of(7);
+            Code c = Code.create(7);
             assertThat(c.value()).isEqualTo(7);
         }
     }
@@ -82,7 +82,7 @@ class CodeTest {
     @Test
     @DisplayName("Two Code instances with the same value are equal (record semantics)")
     void equality_byValue() {
-        assertThat(new Code(42)).isEqualTo(Code.of(42));
-        assertThat(new Code(42).hashCode()).isEqualTo(Code.of(42).hashCode());
+        assertThat(new Code(42)).isEqualTo(Code.create(42));
+        assertThat(new Code(42).hashCode()).isEqualTo(Code.create(42).hashCode());
     }
 }

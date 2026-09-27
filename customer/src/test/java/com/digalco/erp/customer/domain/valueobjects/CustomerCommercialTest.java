@@ -1,7 +1,7 @@
 package com.digalco.erp.customer.domain.valueobjects;
 
-import com.digalco.erp.customer.domain.valueobjects.BillingType;
-import com.digalco.erp.customer.domain.valueobjects.TransportType;
+import com.digalco.erp.shared.domain.valueobjects.BillingType;
+import com.digalco.erp.shared.domain.valueobjects.TransportType;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -28,10 +28,10 @@ class CustomerCommercialTest {
     class ValidConstruction {
 
         @Test
-        @DisplayName("of(...) preserves every supplied component verbatim")
+        @DisplayName("create(...) preserves every supplied component verbatim")
         void factory_preservesEveryComponent() {
             List<Integer> days = List.of(15, 30);
-            CustomerCommercial c = CustomerCommercial.of(
+            CustomerCommercial c = CustomerCommercial.create(
                     BillingType.MONTHLY,
                     "Recibo 30 días",
                     days,

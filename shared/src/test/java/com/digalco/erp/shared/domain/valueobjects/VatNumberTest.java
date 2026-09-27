@@ -18,7 +18,7 @@ class VatNumberTest {
         @Test
         @DisplayName("any non-null (Country, value) pair is carried silently — no regex check")
         void of_anyNonNullPair_carriesSilently() {
-            VatNumber vat = VatNumber.of(new Country("ES"), "not-a-vat");
+            VatNumber vat = VatNumber.create(new Country("ES"), "not-a-vat");
             assertThat(vat.country()).isEqualTo(new Country("ES"));
             assertThat(vat.value()).isEqualTo("not-a-vat");
         }
@@ -26,15 +26,15 @@ class VatNumberTest {
         @Test
         @DisplayName("an empty string is a valid value (no format validation)")
         void of_emptyString_carried() {
-            VatNumber vat = VatNumber.of(new Country("ES"), "");
+            VatNumber vat = VatNumber.create(new Country("ES"), "");
             assertThat(vat.value()).isEqualTo("");
         }
 
         @Test
         @DisplayName("Two VatNumber instances with the same country and value are equal (record semantics)")
         void equality_byComponents() {
-            VatNumber a = VatNumber.of(new Country("ES"), "12345678E");
-            VatNumber b = VatNumber.of(new Country("ES"), "12345678E");
+            VatNumber a = VatNumber.create(new Country("ES"), "12345678E");
+            VatNumber b = VatNumber.create(new Country("ES"), "12345678E");
             assertThat(a).isEqualTo(b);
             assertThat(a.hashCode()).isEqualTo(b.hashCode());
         }
@@ -47,21 +47,21 @@ class VatNumberTest {
         @Test
         @DisplayName("null country throws InvalidVatNumberException")
         void nullCountry_rejected() {
-            assertThatThrownBy(() -> VatNumber.of(null, "123456789"))
+            assertThatThrownBy(() -> VatNumber.create(null, "123456789"))
                     .isInstanceOf(InvalidVatNumberException.class);
         }
 
         @Test
         @DisplayName("null value throws InvalidVatNumberException")
         void nullValue_rejected() {
-            assertThatThrownBy(() -> VatNumber.of(new Country("ES"), null))
+            assertThatThrownBy(() -> VatNumber.create(new Country("ES"), null))
                     .isInstanceOf(InvalidVatNumberException.class);
         }
 
         @Test
         @DisplayName("null country and null value throws InvalidVatNumberException")
         void bothNull_rejected() {
-            assertThatThrownBy(() -> VatNumber.of(null, null))
+            assertThatThrownBy(() -> VatNumber.create(null, null))
                     .isInstanceOf(InvalidVatNumberException.class);
         }
     }

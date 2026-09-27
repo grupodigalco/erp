@@ -1,7 +1,7 @@
 package com.digalco.erp.customer.domain.valueobjects;
 
-import com.digalco.erp.customer.domain.valueobjects.BillingType;
-import com.digalco.erp.customer.domain.valueobjects.TransportType;
+import com.digalco.erp.shared.domain.valueobjects.BillingType;
+import com.digalco.erp.shared.domain.valueobjects.TransportType;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -36,15 +36,15 @@ public record CustomerCommercial(
         String shippingService) {
 
     /**
-     * Canonical factory mirroring the record constructor. Provided so call
-     * sites can be more expressive than {@code new CustomerCommercial(...)}.
+     * Canonical factory mirroring the record constructor. Reserved as a seam
+     * to add orchestration logic later without breaking existing call sites.
      * <p>
      * Performs <strong>no</strong> domain validation: every field is a
      * bridge-policy value whose constraints live in the external ERP.
      *
      * @return a new {@code CustomerCommercial} holding the supplied values
      */
-    public static CustomerCommercial of(
+    public static CustomerCommercial create(
             BillingType billingType,
             String paymentMethod,
             List<Integer> paymentDays,
