@@ -11,21 +11,27 @@ contra el ERP Externo y expone una API REST síncrona a Datom.
 > - [`docs/architecture/adr/ADR-003`](docs/architecture/adr/ADR-003-estrategia-construccion-customer.md) — estrategia de construcción del aggregate `Customer`.
 > - [`docs/architecture/adr/ADR-004`](docs/architecture/adr/ADR-004-coexistencia-multiples-adaptadores-erp-externo.md) — coexistencia Wingest (JDBC) + SQLpyme (REST) como adaptadores al ERP Externo.
 > - [`docs/architecture/adr/ADR-005`](docs/architecture/adr/ADR-005-cross-erp-lookup-adapter-convention.md) — convención de adaptadores de lookup cross-module en `shared/` + patrón de proyecciones para datos de referencia (códigos postales, formas de pago).
+> - [`docs/architecture/adr/ADR-006`](docs/architecture/adr/ADR-006-open-country-code-in-customer-sync.md) — país fiscal ISO 3166-1 alfa-2 abierto (closes §10).
+> - [`docs/architecture/adr/ADR-007`](docs/architecture/adr/ADR-007-two-path-vo-construction.md) — doble vía de construcción (validada + bypass) en VOs y agregados.
+> - [`docs/architecture/adr/ADR-008`](docs/architecture/adr/ADR-008-erp-gateway-naming-convention.md) — convención de nombres para puertos/adapters de integración con el ERP.
 
 ## Estado
 
-**Fase 0 — Bootstrap** (ADR-001 §4).
+**RF-4 cerrado** — sincronización de cliente end-to-end: controller REST
+(`POST /api/customers/sync`) con Swagger como contrato, dominio de VOs tipados,
+mapper DTO↔domain, gateway con UPSERT contra Wingest (JPA, 163 campos mapeados
+en `CustomerEntity`), seed de pruebas y 198 tests verdes. Detalle en
+[`openspec/customer_dto_to_domain/archive-report.md`](openspec/customer_dto_to_domain/archive-report.md).
 
-Estructura multi-módulo Maven operativa, sin lógica de negocio. La aplicación
-arranca y expone `/actuator/health`. Próxima fase: RF-4 (sincronización de
-clientes) en el módulo `customer`.
+**Capacidades transversales en `shared/`** (patrón de proyecciones de datos
+de referencia, ADR-005):
+- `wingest_postal_codes` — `LocatePostalCodeUseCase` con cascada
+  exact-match → prefijo → país. ADR-006 fija el formato ISO 3166-1 alfa-2.
+- `wingest_payment_methods` — `LocatePaymentMethodUseCase` single-step.
 
-**Primera capacidad transversal en `shared/`** — `wingest_postal_codes`
-(T-C0..T-C6, T-C8, T-C9): lookup de códigos postales siguiendo el patrón
-de proyección de datos de referencia documentado en
-[ADR-005](docs/architecture/adr/ADR-005-cross-erp-lookup-adapter-convention.md).
-Es consulta read-only, no lógica de dominio; el resto del bridge (RF-4..RF-8)
-queda pendiente.
+**Pendiente** — RF-4b (validar borrado) + RF-4c (borrar) en `customer/`;
+RF-5..RF-8 en sus módulos; adapter SQLpyme del customer (ADR-004). Próximo
+body of work: RF-5 (`provider/`) o RF-4b/4c.
 
 ## Stack
 
@@ -36,7 +42,7 @@ queda pendiente.
 | Spring Boot | 4.1.0 |
 | SpringDoc OpenAPI | 2.x |
 | Resilience4j | 2.x |
-| mssql-jdbc | 13.4.0 (referenciado, no usado en Fase 0) |
+| mssql-jdbc | 13.4.0 (referenciado; el driver real se activa con el `DataSource` MSSQL de producción — pendiente de `wingest-customer-adapter` / `wingest-postal-codes-adapter`. H2 `MODE=MSSQLServer` cubre los tests) |
 
 ## Estructura de módulos
 
@@ -90,7 +96,7 @@ Recomendado persistirlo en `~/.zshrc` para no repetirlo cada sesión.
 # Compilar todo
 ./mvnw compile
 
-# Ejecutar tests (en Fase 0: smoke test del contexto Spring)
+# Ejecutar tests unitarios
 ./mvnw test
 
 # Pipeline completo (compile + test + integration-test)
@@ -111,7 +117,10 @@ curl http://localhost:8080/actuator/health
 # → {"status":"UP"}
 ```
 
-Swagger UI: `http://localhost:8080/swagger-ui.html` (completar en Fase 1).
+Swagger UI: `http://localhost:8080/swagger-ui.html` (protegido con Basic auth
+contra el secreto compartido — ver §4 de `AGENTS.md`). El contrato OpenAPI
+se sirve en `/v3/api-docs` (JSON) y `/v3/api-docs.yaml` (YAML); Datom lo
+consume desde ahí.
 
 Toda API REST expuesta por el bridge se documenta con **Swagger** mediante
 SpringDoc OpenAPI (ver [ADR-002 §2.7 y §9](docs/architecture/adr/ADR-002-stack-tecnológico.md)).
