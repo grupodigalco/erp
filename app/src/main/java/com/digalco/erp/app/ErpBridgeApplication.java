@@ -20,7 +20,7 @@ import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
  * repository scanning and Hibernate entity scanning are independent
  * mechanisms. Without these annotations the runtime application context fails
  * to materialise {@code PostalCodesJpaRepository} (used by the cross-module
- * {@code WingestPostCodeQueryAdapter}). The annotations live here, not in
+ * {@code WingestPostalCodeGateway}). The annotations live here, not in
  * {@code shared/.../SharedConfiguration}, because placing them on the
  * shared config breaks test slices that already pin narrower
  * {@code @EnableJpaRepositories} / {@code @EntityScan} base packages &mdash;
@@ -31,8 +31,14 @@ import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
  * impossible.
  */
 @SpringBootApplication(scanBasePackages = "com.digalco.erp")
-@EnableJpaRepositories(basePackages = "com.digalco.erp.shared.infrastructure")
-@EntityScan(basePackages = "com.digalco.erp.shared.infrastructure")
+@EnableJpaRepositories(basePackages = {
+        "com.digalco.erp.shared.infrastructure",
+        "com.digalco.erp.customer.infrastructure.external.wingest.repository"
+})
+@EntityScan(basePackages = {
+        "com.digalco.erp.shared.infrastructure",
+        "com.digalco.erp.customer.infrastructure.external.wingest.entity"
+})
 public class ErpBridgeApplication {
 
     public static void main(String[] args) {

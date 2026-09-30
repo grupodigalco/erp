@@ -853,7 +853,7 @@ Total per-slice: ≤ 300 LoC. Under the 400-line budget.
 | `customer` | `application/usecase/CustomerMapper.java` | MODIFY (type + factory call) |
 | `customer` | `application/usecase/SyncCustomerUseCaseImpl.java` | MODIFY (new step) |
 | `customer` | `infrastructure/config/CustomerConfiguration.java` | MODIFY (one line) |
-| `shared` | `infrastructure/projection/PostalCodeProjection.java` | MODIFY (javadoc: alpha-3 → alpha-2) |
+| `shared` | `infrastructure/external/projection/PostalCodeProjection.java` | MODIFY (javadoc: alpha-3 → alpha-2) |
 
 **Production: 10 files (1 delete, 9 modify).**
 

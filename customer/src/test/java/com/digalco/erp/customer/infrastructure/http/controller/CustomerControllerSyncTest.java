@@ -92,19 +92,22 @@ class CustomerControllerSyncTest {
                 "personType": "LEGAL",
                 "vatRegime": "R1",
                 "withholdings": 15.00,
+                "taxInvestment": false,
                 "legalName": "Acme S.L.",
                 "tradeName": "Acme",
-                "activity": "Empresa"
+                "activity": ["Empresa"]
               },
               "commercial": {
                 "billingType": "DAILY",
-                "paymentMethod": "Recibo 30 dias",
-                "paymentDays": [15, 30],
                 "creditRisk": 1500.00,
                 "customerType": "Cliente Final",
                 "agent": "Zoca",
                 "transportType": "PAID",
                 "shippingService": "Servicio Normal"
+              },
+              "paymentMethod": {
+                "paymentMethod": "Recibo 30 dias",
+                "paymentDays": [15, 30]
               },
               "billingAddress": {
                 "streetType": "CL",
@@ -117,7 +120,9 @@ class CustomerControllerSyncTest {
                 "addressCountryCode": "ES"
               },
               "contact": {
-                "phone": "981123456",
+                "phoneCountryCode": "ES",
+                "phonePrefix": "+34",
+                "phoneNumber": "981123456",
                 "email": "user@example.com",
                 "contactPersonFirstName": "Juan",
                 "contactPersonLastName": "Perez"
@@ -213,14 +218,17 @@ class CustomerControllerSyncTest {
                     "personType": "LEGAL",
                     "vatRegime": "R1",
                     "withholdings": 15.00,
+                    "taxInvestment": false,
                     "legalName": "Acme IT S.R.L.",
                     "tradeName": "Acme IT",
-                    "activity": "Empresa"
+                    "activity": ["Empresa"]
+                  },
+                  "paymentMethod": {
+                    "paymentMethod": "Recibo 30 dias",
+                    "paymentDays": [15, 30]
                   },
                   "commercial": {
                     "billingType": "DAILY",
-                    "paymentMethod": "Recibo 30 dias",
-                    "paymentDays": [15, 30],
                     "creditRisk": 1500.00,
                     "customerType": "Cliente Final",
                     "agent": "Zoca",
@@ -238,7 +246,9 @@ class CustomerControllerSyncTest {
                     "addressCountryCode": "IT"
                   },
                   "contact": {
-                    "phone": "981123456",
+                    "phoneCountryCode": "ES",
+                    "phonePrefix": "+34",
+                    "phoneNumber": "981123456",
                     "email": "user@example.com",
                     "contactPersonFirstName": "Mario",
                     "contactPersonLastName": "Rossi"

@@ -3,7 +3,7 @@ package com.digalco.erp.shared.application.usecase;
 /**
  * Sealed error hierarchy for the {@code postal-code-lookup} capability
  * (cascading-fallback lookup of a
- * {@link com.digalco.erp.shared.infrastructure.projection.PostalCodeProjection}
+ * {@link com.digalco.erp.shared.infrastructure.external.projection.PostalCodeProjection}
  * from a country + postal-code pair).
  * <p>
  * Mirrors the {@code ErrorSincronizacion} precedent: three closed variants

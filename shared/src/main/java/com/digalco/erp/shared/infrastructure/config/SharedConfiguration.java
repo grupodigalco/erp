@@ -1,7 +1,7 @@
 package com.digalco.erp.shared.infrastructure.config;
 
-import com.digalco.erp.shared.application.ports.ExternalPaymentMethodQuery;
-import com.digalco.erp.shared.application.ports.ExternalPostalCodeQuery;
+import com.digalco.erp.shared.application.ports.ErpPaymentMethodGateway;
+import com.digalco.erp.shared.application.ports.ErpPostalCodeGateway;
 import com.digalco.erp.shared.application.usecase.LocatePaymentMethodUseCase;
 import com.digalco.erp.shared.application.usecase.LocatePaymentMethodUseCaseImpl;
 import com.digalco.erp.shared.application.usecase.LocatePostalCodeUseCase;
@@ -32,13 +32,13 @@ import org.springframework.context.annotation.Configuration;
 public class SharedConfiguration {
 
     @Bean
-    public LocatePostalCodeUseCase locatePostalCodeUseCase(ExternalPostalCodeQuery query) {
-        return new LocatePostalCodeUseCaseImpl(query);
+    public LocatePostalCodeUseCase locatePostalCodeUseCase(ErpPostalCodeGateway gateway) {
+        return new LocatePostalCodeUseCaseImpl(gateway);
     }
 
     @Bean
-    public LocatePaymentMethodUseCase locatePaymentMethodUseCase(ExternalPaymentMethodQuery query) {
-        return new LocatePaymentMethodUseCaseImpl(query);
+    public LocatePaymentMethodUseCase locatePaymentMethodUseCase(ErpPaymentMethodGateway gateway) {
+        return new LocatePaymentMethodUseCaseImpl(gateway);
     }
 }
 

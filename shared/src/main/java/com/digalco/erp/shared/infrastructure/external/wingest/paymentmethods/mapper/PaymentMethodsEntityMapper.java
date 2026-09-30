@@ -1,7 +1,7 @@
 package com.digalco.erp.shared.infrastructure.external.wingest.paymentmethods.mapper;
 
 import com.digalco.erp.shared.infrastructure.external.wingest.paymentmethods.entity.PaymentMethodsEntity;
-import com.digalco.erp.shared.infrastructure.projection.PaymentMethodProjection;
+import com.digalco.erp.shared.infrastructure.external.projection.PaymentMethodProjection;
 import java.util.Objects;
 
 /**
@@ -18,7 +18,7 @@ import java.util.Objects;
  * JPA entity is created and persisted by Wingest's own upstream processes.
  * (REQ-PML-6 read-only invariant + ADR-005 &sect;"Reference-data
  * projections" + design &sect;8.2.) The reference-data projection pattern
- * precedent is {@link com.digalco.erp.shared.infrastructure.external.wingest.mapper.PostalCodesEntityMapper}.
+ * precedent is {@link com.digalco.erp.shared.infrastructure.external.wingest.postalcodes.mapper.PostalCodesEntityMapper}.
  *
  * <h2>Trim happens at TWO layers (per design &sect;8.2)</h2>
  * <ol>

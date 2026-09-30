@@ -1,7 +1,7 @@
 package com.digalco.erp.shared.application.usecase;
 
-import com.digalco.erp.shared.application.ports.ExternalPaymentMethodQuery;
-import com.digalco.erp.shared.infrastructure.projection.PaymentMethodProjection;
+import com.digalco.erp.shared.application.ports.ErpPaymentMethodGateway;
+import com.digalco.erp.shared.infrastructure.external.projection.PaymentMethodProjection;
 import com.digalco.erp.shared.result.Result;
 
 import java.util.Optional;
@@ -18,12 +18,12 @@ import java.util.Optional;
  *   <li><strong>Defensive guard (REQ-PML-10)</strong>: {@code name == null}
  *       OR {@code name.isBlank()} short-circuits to
  *       {@link PaymentMethodError.Validation} WITHOUT touching the port
- *       (verified via {@code Mockito.verify(query, never()).findByName(any())}).
+ *       (verified via {@code Mockito.verify(gateway, never()).findByName(any())}).
  *       The use case does NOT own business rules for "what constitutes a
  *       valid payment-method name" &mdash; Datom is the gatekeeper
  *       (ADR-001 &sect;2.2); the guard is purely defensive against callers
  *       that bypass the input validation layer.</li>
- *   <li><strong>Delegate</strong> to the port: {@code query.findByName(name)}
+ *   <li><strong>Delegate</strong> to the port: {@code gateway.findByName(name)}
  *       (REQ-PML-5 row 1 &mdash; port signature uses ONLY domain /
  *       standard-library types).</li>
  *   <li><strong>Lift {@code Optional} &rarr; {@code Result}</strong>
@@ -41,18 +41,18 @@ import java.util.Optional;
  *
  * <p><strong>Spring-free</strong>: no {@code @Service}, no
  * {@code @Autowired}, no framework imports. Constructor-injected
- * {@link ExternalPaymentMethodQuery}; wired by {@code SharedConfiguration}.
+ * {@link ErpPaymentMethodGateway}; wired by {@code SharedConfiguration}.
  *
  * @see LocatePaymentMethodUseCase
- * @see ExternalPaymentMethodQuery
+ * @see ErpPaymentMethodGateway
  * @see PaymentMethodError
  */
 public final class LocatePaymentMethodUseCaseImpl implements LocatePaymentMethodUseCase {
 
-    private final ExternalPaymentMethodQuery query;
+    private final ErpPaymentMethodGateway gateway;
 
-    public LocatePaymentMethodUseCaseImpl(ExternalPaymentMethodQuery query) {
-        this.query = query;
+    public LocatePaymentMethodUseCaseImpl(ErpPaymentMethodGateway gateway) {
+        this.gateway = gateway;
     }
 
     @Override
@@ -64,7 +64,7 @@ public final class LocatePaymentMethodUseCaseImpl implements LocatePaymentMethod
         }
 
         // (2) Delegate to the port (single step; no cascade).
-        Optional<PaymentMethodProjection> hit = query.findByName(name);
+        Optional<PaymentMethodProjection> hit = gateway.findByName(name);
 
         // (3) Lift Optional &rarr; Result. Framework exceptions from step (2)
         // propagate unchecked &mdash; the use case does not catch them.

@@ -4,6 +4,7 @@ import com.digalco.erp.customer.domain.valueobjects.CustomerAddress;
 import com.digalco.erp.customer.domain.valueobjects.CustomerCommercial;
 import com.digalco.erp.customer.domain.valueobjects.CustomerContact;
 import com.digalco.erp.customer.domain.valueobjects.CustomerIdentification;
+import com.digalco.erp.customer.domain.valueobjects.CustomerPaymentMethod;
 import com.digalco.erp.customer.domain.valueobjects.RegistrationDate;
 import com.digalco.erp.shared.domain.exception.InvalidCustomerException;
 
@@ -15,91 +16,127 @@ import com.digalco.erp.shared.domain.exception.InvalidCustomerException;
  * synchronises customers between Datom and the external ERP; this
  * aggregate captures the structural invariants only.
  * <p>
- * The aggregate is composed of four composite VOs
+ * The aggregate is composed of <strong>five</strong> composite VOs
  * ({@link CustomerIdentification}, {@link CustomerCommercial},
- * {@link CustomerAddress}, {@link CustomerContact}) plus three free-form
- * scalars ({@code registrationDate}, {@code notes}, {@code active}).
- * Each composite VO is required; the scalars are nullable except for
- * {@code active}, which is a primitive boolean and therefore always has
- * a value (Datom sends {@code true}/{@code false} for every customer).
- * <p>
- * <strong>Resilience note</strong>: this class throws
- * <strong>ONLY</strong> on structural invalid input ({@code null}
- * arguments for the required composite VOs). Transient sync failures
- * (Datom down, ERP down, retries, idempotency, duplicate code against
- * the repository) are handled at the application/use-case layer, never
- * here. This layer has no IO, no Spring, no JPA, no Jakarta annotations.
- * <p>
- * Equality is intentionally based on the natural identifier
+ * {@link CustomerPaymentMethod}, {@link CustomerAddress},
+ * {@link CustomerContact}) plus three free-form scalars
+ * ({@code registrationDate}, {@code notes}, {@code active}).
+ * Four of the composite VOs are required
+ * ({@code identification}, {@code commercial}, {@code paymentMethod},
+ * {@code contact}); {@code billingAddress} is optional. The scalars are
+ * nullable except for {@code active}, which is a primitive boolean and
+ * therefore always has a value (Datom sends {@code true}/{@code false}
+ * for every customer).
+ *
+ * <h2>Two construction paths</h2>
+ *
+ * <ul>
+ *   <li>{@link #create(CustomerIdentification, CustomerCommercial,
+ *       CustomerPaymentMethod, CustomerAddress, CustomerContact,
+ *       RegistrationDate, String, boolean)} — validated, for DTO →
+ *       Domain. Performs the {@code require()} checks on the four
+ *       mandatory composite VOs (no others).</li>
+ *   <li>{@code new Customer(...)} — unvalidated, for Entity → Domain.
+ *       The canonical constructor accepts any combination including
+ *       {@code null} on every field. The caller is responsible for
+ *       content. See ADR-007.</li>
+ * </ul>
+ *
+ * <p>Only mappers may instantiate this aggregate.</p>
+ *
+ * <p>Equality is intentionally based on the natural identifier
  * ({@code identification.code()}, the Datom-assigned code), not on every
  * field. Two {@code Customer} instances representing the same business
  * customer are equal regardless of which attribute snapshot they carry
  * (including the {@code active} flag — a deactivated customer is still
- * the same business entity).
+ * the same business entity).</p>
  */
 public final class Customer {
 
     private final CustomerIdentification identification;
     private final CustomerCommercial commercial;
+    private final CustomerPaymentMethod paymentMethod;
     private final CustomerAddress billingAddress;
     private final CustomerContact contact;
     private final RegistrationDate registrationDate;
     private final String notes;
     private final boolean active;
 
-    private Customer(CustomerIdentification identification,
+    /**
+     * Unvalidated canonical constructor for Entity → Domain. Accepts
+     * any combination of arguments including {@code null} on every
+     * field; performs no checks. Validation, when needed, lives in
+     * {@link #create(CustomerIdentification, CustomerCommercial,
+     * CustomerPaymentMethod, CustomerAddress, CustomerContact,
+     * RegistrationDate, String, boolean)}.
+     *
+     * @param identification   fiscal/legal identification (contains the code)
+     * @param commercial       invoicing & non-payment attributes
+     * @param paymentMethod    payment-method name + optional payment days
+     * @param billingAddress   postal address of the customer (nullable)
+     * @param contact          contact attributes (nullable)
+     * @param registrationDate registration timestamp in Datom (nullable)
+     * @param notes            free-form notes (nullable, any length)
+     * @param active           whether the customer is currently active in Datom
+     */
+    public Customer(CustomerIdentification identification,
                      CustomerCommercial commercial,
+                     CustomerPaymentMethod paymentMethod,
                      CustomerAddress billingAddress,
                      CustomerContact contact,
                      RegistrationDate registrationDate,
                      String notes,
                      boolean active) {
-        this.identification = require(identification, "identification");
-        this.commercial = require(commercial, "commercial");
-        this.billingAddress = require(billingAddress, "billingAddress");
-        this.contact = require(contact, "contact");
-        // registrationDate is a VO with its own invariant (not in future);
-        // notes is a free-form scalar; no validation here.
+        this.identification = identification;
+        this.commercial = commercial;
+        this.paymentMethod = paymentMethod;
+        this.billingAddress = billingAddress;
+        this.contact = contact;
         this.registrationDate = registrationDate;
         this.notes = notes;
-        // active is a primitive boolean — no nullability, no validation.
         this.active = active;
     }
 
-    private static <T> T require(T value, String fieldName) {
-        if (value == null) {
-            throw new InvalidCustomerException(fieldName);
-        }
-        return value;
-    }
-
     /**
-     * Canonical factory. Accepts the four composite VOs and the three
-     * scalars. Each composite VO must be non-null; {@code registrationDate}
-     * and {@code notes} accept {@code null}; {@code active} is a primitive
-     * boolean (Datom sends {@code true}/{@code false} for every customer).
+     * Validated creation from external input (DTO → Domain). Performs
+     * the {@code require()} checks on the three mandatory composite VOs
+     * ({@code identification}, {@code commercial}, {@code paymentMethod});
+     * {@code billingAddress} and {@code contact} are optional by design.
      *
      * @param identification   fiscal/legal identification (contains the code)
-     * @param commercial       invoicing & payment attributes
-     * @param billingAddress   postal address of the customer
-     * @param contact          contact attributes (all fields optional)
+     * @param commercial       invoicing & non-payment attributes
+     * @param paymentMethod    payment-method name + optional payment days
+     * @param billingAddress   postal address of the customer (nullable)
+     * @param contact          contact attributes (nullable)
      * @param registrationDate registration timestamp in Datom (nullable,
-     *                            validated by {@link RegistrationDate} —
-     *                            rejects future timestamps)
+     *                            validated by {@link RegistrationDate})
      * @param notes            free-form notes (nullable, any length)
      * @param active           whether the customer is currently active in Datom
      * @return a new {@code Customer}
-     * @throws InvalidCustomerException if any composite VO is {@code null}
+     * @throws InvalidCustomerException if {@code identification},
+     *         {@code commercial} or {@code paymentMethod} is {@code null}
      */
     public static Customer create(CustomerIdentification identification,
                                   CustomerCommercial commercial,
+                                  CustomerPaymentMethod paymentMethod,
                                   CustomerAddress billingAddress,
                                   CustomerContact contact,
                                   RegistrationDate registrationDate,
                                   String notes,
                                   boolean active) {
-        return new Customer(identification, commercial, billingAddress, contact,
-                registrationDate, notes, active);
+        requireNonNull(identification, "identification");
+        requireNonNull(commercial, "commercial");
+        requireNonNull(paymentMethod, "paymentMethod");
+        // billingAddress and contact are optional; registrationDate and notes are nullable scalars.
+        return new Customer(identification, commercial, paymentMethod,
+                billingAddress, contact, registrationDate, notes, active);
+    }
+
+    private static <T> T requireNonNull(T value, String fieldName) {
+        if (value == null) {
+            throw new InvalidCustomerException(fieldName);
+        }
+        return value;
     }
 
     public CustomerIdentification identification() {
@@ -108,6 +145,10 @@ public final class Customer {
 
     public CustomerCommercial commercial() {
         return commercial;
+    }
+
+    public CustomerPaymentMethod paymentMethod() {
+        return paymentMethod;
     }
 
     public CustomerAddress billingAddress() {
@@ -155,6 +196,7 @@ public final class Customer {
                 + ", tradeName=" + identification.tradeName().value()
                 + ", vatNumber=" + identification.vatNumber().value()
                 + ", billingType=" + commercial.billingType()
+                + ", paymentMethod=" + paymentMethod.paymentMethod().value()
                 + ", active=" + active + "}";
     }
 }

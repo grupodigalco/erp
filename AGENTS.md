@@ -73,7 +73,7 @@ but applies to the domain layer.
   transport layer. The adapter never imports a class from `application/dto/`.
 - In `app/` everything is wired with `@Configuration`/`@Bean` and the HTTP server is mounted.
 
-*Exception*: ports may return projection types from `infrastructure/projection/` when the operation is a read-only lookup of external reference data (e.g., postal codes, payment methods). The projection type makes the reference-data origin explicit at the type level. Projection ports always have a corresponding use case that orchestrates any business-level fallback logic.
+*Exception*: ports may return projection types from `infrastructure/external/projection/` when the operation is a read-only lookup of external reference data (e.g., postal codes, payment methods). The projection type makes the reference-data origin explicit at the type level. Projection ports always have a corresponding use case that orchestrates any business-level fallback logic.
 
 If a domain class needs `@Entity`, it's in the wrong layer.
 
@@ -330,6 +330,14 @@ Each artifact lives in engram under the key `sdd/{change-name}/<phase>`.
 - Conventional commits (`feat:`, `fix:`, `test:`, `refactor:`, `docs:`, `chore:`).
 - Scope by module when applicable: `feat(customer): ...`.
 - No "Co-Authored-By" or AI attribution.
+- **The agent does NOT commit.** Run `git status`, `git diff`, `git log`,
+  `git show` and any other read-only inspection freely; staging, commits,
+  push, pull, merge, rebase, cherry-pick, reset, branch switches, and any
+  other state-changing git operation are out of scope. The user runs them.
+  Asking once per session is not enough — this is a hard rule for the
+  lifetime of the project. If a task seems to require a commit to land
+  (e.g. "fix this and commit"), stop and surface the situation: the user
+  will commit themselves.
 
 ---
 
@@ -344,6 +352,18 @@ Each artifact lives in engram under the key `sdd/{change-name}/<phase>`.
 - ❌ Let `app/` know about business; `app/` only wires and transports.
 - ❌ Invent versions. If a dependency is not in the root pom, ask first.
 - ❌ Expose a REST endpoint without Swagger annotations (§4). The contract with Datom requires it.
+- ❌ **Run any state-changing git operation.** `git add`, `git commit`,
+  `git push`, `git pull --rebase`, `git merge`, `git cherry-pick`,
+  `git rebase`, `git reset` (hard or mixed), `git checkout <branch>`,
+  `git switch`, `git branch -d`, `git tag`, `gh pr create`, `gh pr merge`
+  and any equivalent. Read-only inspection (`git status`, `git log`,
+  `git diff`, `git show`, `git ls-tree`, `git grep`) is fine and
+  expected — the agent uses these to investigate and report. The user
+  owns every mutation of the repo state. The agent may *suggest* a
+  commit message or a branch name in its reply, but must never run the
+  command itself. If the user authorizes one operation in this session,
+  that authorization does **not** carry forward to the next session or to
+  a different operation: re-confirm every time.
 
 ---
 

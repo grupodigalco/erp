@@ -6,14 +6,16 @@ import com.digalco.erp.shared.domain.valueobjects.PersonType;
 import com.digalco.erp.shared.domain.valueobjects.ResidenceType;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Digits;
-import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 
 import java.math.BigDecimal;
+import java.util.List;
 
 /**
  * Identificación fiscal del cliente: códigos, tipo de persona, residencia
- * fiscal, régimen de IVA, retenciones y nombres legales.
+ * fiscal, régimen de IVA, retenciones, inversión del sujeto pasivo y
+ * nombres legales.
  */
 @Schema(description = "Identificación fiscal y nombres legales del cliente.")
 public record CustomerIdentificationDto(
@@ -43,6 +45,9 @@ public record CustomerIdentificationDto(
         @Digits(integer = 3, fraction = 2)
         BigDecimal withholdings,
 
+        @Schema(description = "Indica si el cliente está sujeto a 'inversión del sujeto pasivo' (reverse charge). Define el perfil fiscal del cliente.", example = "false")
+        boolean taxInvestment,
+
         @Schema(description = "Razón social o nombre legal del cliente (obligatorio)", example = "Acme S.L.")
         @NotNull
         String legalName,
@@ -50,9 +55,9 @@ public record CustomerIdentificationDto(
         @Schema(description = "Nombre comercial del cliente. Si es nulo se replica el valor de legalName", example = "Acme")
         String tradeName,
 
-        @Schema(description = "Actividad del cliente en Datom (lista abierta: 'Particular', 'Empresa', 'Organismo Público', etc.). Se valida como cadena no vacía; los valores específicos se mapean en el use case al ERP Externo.", example = "Empresa")
-        @NotBlank
-        String activity
+        @Schema(description = "Actividades del cliente en Datom (lista abierta: 'Particular', 'Empresa', 'Organismo Público', etc.). El cliente tiene al menos una; los valores específicos se mapean en el use case al ERP Externo.", example = "[\"Empresa\"]")
+        @NotEmpty
+        List<String> activity
 ) {
 
     /**
@@ -71,9 +76,10 @@ public record CustomerIdentificationDto(
                 id.personType(),
                 id.vatRegime() == null ? null : id.vatRegime().code(),
                 id.withholdings() == null ? null : id.withholdings().value(),
+                id.taxInvestment(),
                 id.legalName().value(),
                 id.tradeName().value(),
-                id.activity().value()
+                List.copyOf(id.activity().values())
         );
     }
 }

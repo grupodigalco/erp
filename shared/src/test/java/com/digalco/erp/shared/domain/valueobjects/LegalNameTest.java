@@ -14,47 +14,38 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class LegalNameTest {
 
     @Nested
-    @DisplayName("valid construction")
-    class ValidConstruction {
+    @DisplayName("validated creation (create)")
+    class ValidatedCreation {
 
         @Test
         @DisplayName("typical value is accepted verbatim")
         void typical_accepted() {
-            LegalName name = new LegalName("ACME S.A.");
-            assertThat(name.value()).isEqualTo("ACME S.A.");
+            assertThat(LegalName.create("ACME S.A.").value()).isEqualTo("ACME S.A.");
         }
 
         @Test
         @DisplayName("single non-blank character is accepted")
         void singleChar_accepted() {
-            LegalName name = new LegalName("X");
-            assertThat(name.value()).isEqualTo("X");
+            assertThat(LegalName.create("X").value()).isEqualTo("X");
         }
 
         @Test
         @DisplayName("name with leading/trailing spaces is kept verbatim (no trim)")
         void padded_keptVerbatim() {
-            LegalName name = new LegalName("  ACME  ");
-            assertThat(name.value()).isEqualTo("  ACME  ");
+            assertThat(LegalName.create("  ACME  ").value()).isEqualTo("  ACME  ");
         }
 
         @Test
         @DisplayName("value is stored exactly as supplied — no normalization")
         void storedVerbatim() {
             String original = "Sociedad\tEspecial\nLine";
-            LegalName name = new LegalName(original);
-            assertThat(name.value()).isEqualTo(original);
+            assertThat(LegalName.create(original).value()).isEqualTo(original);
         }
-    }
-
-    @Nested
-    @DisplayName("invariant violations")
-    class InvariantViolations {
 
         @Test
         @DisplayName("null throws InvalidNameException with fieldName=legalName")
         void null_rejected() {
-            assertThatThrownBy(() -> new LegalName(null))
+            assertThatThrownBy(() -> LegalName.create(null))
                     .isInstanceOf(InvalidNameException.class)
                     .satisfies(ex -> assertThat(((InvalidNameException) ex).fieldName())
                             .isEqualTo("legalName"));
@@ -63,7 +54,7 @@ class LegalNameTest {
         @Test
         @DisplayName("empty string throws InvalidNameException")
         void empty_rejected() {
-            assertThatThrownBy(() -> new LegalName(""))
+            assertThatThrownBy(() -> LegalName.create(""))
                     .isInstanceOf(InvalidNameException.class);
         }
 
@@ -71,15 +62,38 @@ class LegalNameTest {
         @ValueSource(strings = {" ", "   ", "\t", "\n", "\t \n"})
         @DisplayName("whitespace-only strings throw InvalidNameException")
         void whitespaceOnly_rejected(String input) {
-            assertThatThrownBy(() -> new LegalName(input))
+            assertThatThrownBy(() -> LegalName.create(input))
                     .isInstanceOf(InvalidNameException.class);
+        }
+
+        @Test
+        @DisplayName("Two LegalName instances with the same value are equal (record semantics)")
+        void equality_byValue() {
+            assertThat(LegalName.create("ACME")).isEqualTo(LegalName.create("ACME"));
+            assertThat(LegalName.create("ACME").hashCode()).isEqualTo(LegalName.create("ACME").hashCode());
         }
     }
 
-    @Test
-    @DisplayName("Two LegalName instances with the same value are equal (record semantics)")
-    void equality_byValue() {
-        assertThat(new LegalName("ACME")).isEqualTo(new LegalName("ACME"));
-        assertThat(new LegalName("ACME").hashCode()).isEqualTo(new LegalName("ACME").hashCode());
+    @Nested
+    @DisplayName("bypass construction (new LegalName(...))")
+    class BypassConstruction {
+
+        @Test
+        @DisplayName("new LegalName(null) succeeds and preserves null verbatim")
+        void acceptsNull() {
+            assertThat(new LegalName(null).value()).isNull();
+        }
+
+        @ParameterizedTest(name = "new LegalName(\"{0}\") succeeds and preserves blank verbatim")
+        @ValueSource(strings = {"", "   ", "\t", "\n"})
+        void acceptsBlank(String candidate) {
+            assertThat(new LegalName(candidate).value()).isEqualTo(candidate);
+        }
+
+        @Test
+        @DisplayName("new LegalName preserves verbatim — no trim, no normalization")
+        void preservesVerbatim() {
+            assertThat(new LegalName("  ACME  ").value()).isEqualTo("  ACME  ");
+        }
     }
 }

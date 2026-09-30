@@ -8,7 +8,7 @@ import java.util.Optional;
 /**
  * Spring Data JPA interface for the {@code forpag} table (Wingest's
  * payment-methods reference table). The
- * {@link com.digalco.erp.shared.application.ports.ExternalPaymentMethodQuery}
+ * {@link com.digalco.erp.shared.application.ports.ErpPaymentMethodGateway}
  * adapter delegates the entire lookup to this repository &mdash; there is
  * exactly ONE method here, and the adapter body is a single delegation.
  *
@@ -18,7 +18,7 @@ import java.util.Optional;
  * dirty-data variant (no {@code E}-letter prefix history, no
  * {@code char(N)} padding ambiguity, no cascade needed). A single
  * case-insensitive equality match resolves every lookup, so the
- * port &mdash; {@code ExternalPaymentMethodQuery.findByName(String)} &mdash;
+ * port &mdash; {@code ErpPaymentMethodGateway.findByName(String)} &mdash;
  * delegates to a single repository method (ADR-005 &sect;6 + user
  * decision 2026-09-22 + proposal &sect;3.1 decision 1).
  *
@@ -68,8 +68,8 @@ import java.util.Optional;
  * on {@link JpaRepository} is the entity's PK type, hence {@code String}
  * (not {@code Integer} or {@code Long}).
  *
- * @see com.digalco.erp.shared.application.ports.ExternalPaymentMethodQuery
- * @see WingestPaymentMethodQueryAdapter
+ * @see com.digalco.erp.shared.application.ports.ErpPaymentMethodGateway
+ * @see WingestPaymentMethodGateway
  */
 public interface PaymentMethodsJpaRepository extends JpaRepository<PaymentMethodsEntity, String> {
 

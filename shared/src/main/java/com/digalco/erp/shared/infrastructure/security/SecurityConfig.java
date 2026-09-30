@@ -66,6 +66,7 @@ public class SecurityConfig {
                 .csrf(csrf -> csrf.disable())
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/actuator/health", "/error").permitAll()
+                        .requestMatchers("/h2-console", "/h2-console/**").permitAll()
                         .requestMatchers("/v3/api-docs",
                                 "/v3/api-docs/**",
                                 "/v3/api-docs.yaml",
@@ -76,6 +77,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/customers/**").authenticated()
                         .anyRequest().denyAll()
                 )
+                .headers(h -> h.frameOptions(f -> f.sameOrigin()))
                 .httpBasic(Customizer.withDefaults())
                 .userDetailsService(swaggerUsers)
                 .addFilterAfter(new TokenAuthFilter(props.token()),

@@ -1,3 +1,7 @@
+erp:
+  customer:
+    adapter: wingest
+
 spring:
   profiles:
     active: test

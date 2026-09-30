@@ -5,7 +5,7 @@
  * its own config, exceptions, mappers where applicable) so that swapping or
  * adding ERPs is a contained change. The selection of which adapter is
  * active at runtime is configuration-driven via
- * {@code erp.customer.external.adapter} (e.g. {@code wingest},
+ * {@code erp.customer.adapter} (e.g. {@code wingest},
  * {@code sqlpyme}); only one adapter is wired at a time.
  * <p>
  * Two adapters are planned:

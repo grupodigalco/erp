@@ -70,13 +70,13 @@
  *
  * <h2>Future changes</h2>
  *
- * <p>The repository implementation
- * ({@code WingestCustomerRepository}), the mapper
+ * <p>The adapter class {@code WingestCustomerGateway} now exists under
+ * {@code external/wingest/adapter/} with a placeholder body (gated by
+ * {@code @ConditionalOnProperty(name = "erp.customer.adapter",
+ * havingValue = "wingest")}). The JDBC implementation, the mapper
  * ({@code CustomerEntityMapper}), the DataSource configuration
- * ({@code WingestDataSourceConfig} + {@code WingestProperties}), the
- * {@code @ConditionalOnProperty(name = "erp.customer.external.adapter",
- * havingValue = "wingest")} wiring, and the production
- * {@code application-wingest.yml} all live in the
+ * ({@code WingestDataSourceConfig} + {@code WingestProperties}), and the
+ * production {@code application-wingest.yml} all live in the
  * <b>wingest-customer-adapter</b> change (separate SDD change). This
  * {@code customer_entity} change is intentionally entity-only.
  */

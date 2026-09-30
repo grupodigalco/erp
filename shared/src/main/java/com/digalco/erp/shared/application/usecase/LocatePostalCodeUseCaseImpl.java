@@ -1,15 +1,15 @@
 package com.digalco.erp.shared.application.usecase;
 
-import com.digalco.erp.shared.application.ports.ExternalPostalCodeQuery;
+import com.digalco.erp.shared.application.ports.ErpPostalCodeGateway;
 import com.digalco.erp.shared.domain.valueobjects.Country;
-import com.digalco.erp.shared.infrastructure.projection.PostalCodeProjection;
+import com.digalco.erp.shared.infrastructure.external.projection.PostalCodeProjection;
 import com.digalco.erp.shared.result.Result;
 
 import java.util.Optional;
 
 /**
  * Spring-free cascade orchestrator for the {@code postal-code-lookup}
- * capability. Drives the three {@link ExternalPostalCodeQuery} port steps in
+ * capability. Drives the three {@link ErpPostalCodeGateway} port steps in
  * order; halts on the first hit.
  * <p>
  * Decision tree (per design &sect;5.2 + spec scenarios 1&ndash;6):
@@ -31,17 +31,17 @@ import java.util.Optional;
  * {@code @ExceptionHandler} chain.
  *
  * <p><strong>Spring-free</strong>: no {@code @Service}, no {@code @Autowired},
- * no framework imports. Constructor-injected {@link ExternalPostalCodeQuery};
+ * no framework imports. Constructor-injected {@link ErpPostalCodeGateway};
  * wired by {@code SharedConfiguration} in this same module.
  */
 public final class LocatePostalCodeUseCaseImpl implements LocatePostalCodeUseCase {
 
     private static final int PREFIX_LENGTH = 2;
 
-    private final ExternalPostalCodeQuery query;
+    private final ErpPostalCodeGateway gateway;
 
-    public LocatePostalCodeUseCaseImpl(ExternalPostalCodeQuery query) {
-        this.query = query;
+    public LocatePostalCodeUseCaseImpl(ErpPostalCodeGateway gateway) {
+        this.gateway = gateway;
     }
 
     @Override
@@ -54,7 +54,7 @@ public final class LocatePostalCodeUseCaseImpl implements LocatePostalCodeUseCas
         }
 
         // STEP 1: exact match
-        Optional<PostalCodeProjection> hit1 = query.findByFullCode(country, postalCode);
+        Optional<PostalCodeProjection> hit1 = gateway.findByFullCode(country, postalCode);
         if (hit1.isPresent()) {
             return new Result.Ok<>(hit1.get());
         }
@@ -62,13 +62,13 @@ public final class LocatePostalCodeUseCaseImpl implements LocatePostalCodeUseCas
         // STEP 2: prefix with E-letter variant (the adapter does the SQL magic).
         // The first two chars of the postal code; the E-letter fallback lives in the @Query.
         String prefix = postalCode.substring(0, Math.min(PREFIX_LENGTH, postalCode.length()));
-        Optional<PostalCodeProjection> hit2 = query.findByPrefix(country, prefix);
+        Optional<PostalCodeProjection> hit2 = gateway.findByPrefix(country, prefix);
         if (hit2.isPresent()) {
             return new Result.Ok<>(hit2.get());
         }
 
         // STEP 3: country only &mdash; last-resort fallback.
-        Optional<PostalCodeProjection> hit3 = query.findByCountry(country);
+        Optional<PostalCodeProjection> hit3 = gateway.findByCountry(country);
         if (hit3.isPresent()) {
             return new Result.Ok<>(hit3.get());
         }

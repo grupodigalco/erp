@@ -3,7 +3,7 @@ package com.digalco.erp.shared.application.usecase;
 /**
  * Sealed error hierarchy for the {@code payment-method-lookup} capability
  * (single-step lookup of a
- * {@link com.digalco.erp.shared.infrastructure.projection.PaymentMethodProjection}
+ * {@link com.digalco.erp.shared.infrastructure.external.projection.PaymentMethodProjection}
  * from a payment-method name).
  * <p>
  * Mirrors the {@link PostalCodeError} precedent (T-C9 of

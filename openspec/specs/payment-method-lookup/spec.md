@@ -14,7 +14,7 @@
 > **Architectural anchors**:
 > - AGENTS.md §2.1 — **reference-data projection exception clause** (ports for
 >   external reference-data reads may return projection types from
->   `infrastructure/projection/`).
+>   `infrastructure/external/projection/`).
 > - `docs/architecture/adr/ADR-005-cross-erp-lookup-adapter-convention.md`
 >   §"Reference-data projections" + §6 (review criteria — payment methods
 >   listed as the second qualifying cross-module subtree).
@@ -301,7 +301,7 @@ derived-query translator, not in the adapter code).
   `shared/domain/valueobjects/`: a future change may introduce one to
   represent Datom's payment-method concept as a domain type. **No
   collision**: the projection is `PaymentMethodProjection` (in
-  `infrastructure/projection/`), the port is `ExternalPaymentMethodQuery`,
+  `infrastructure/external/projection/`), the port is `ExternalPaymentMethodQuery`,
   the use case is `LocatePaymentMethodUseCase`. ADR-005 §6 explicitly
   separates domain types from reference-data projections.
 - **Cascading-fallback lookup** (`E`-letter variant, prefix matching,

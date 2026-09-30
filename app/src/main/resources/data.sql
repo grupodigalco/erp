@@ -15,3 +15,12 @@ INSERT INTO poblacio (CODPOS, POB, PROV, PAIS, CODPAIS) VALUES ('15010', 'A Coru
 INSERT INTO poblacio (CODPOS, POB, PROV, PAIS, CODPAIS) VALUES ('28013', 'Madrid',     'Madrid',    'España', 'ES');
 INSERT INTO poblacio (CODPOS, POB, PROV, PAIS, CODPAIS) VALUES ('00100', 'Roma',       'Roma',      'Italia', 'IT');
 INSERT INTO poblacio (CODPOS, POB, PROV, PAIS, CODPAIS) VALUES ('4000-001', 'Porto',    'Porto',     'Portugal','PT');
+
+-- forpag — payment-method codes for the LocatePaymentMethodUseCase lookup.
+-- Both tilde and no-tilde variants seeded because the lookup is
+-- case-insensitive yet accent-sensitive on H2/MSSQLServer.
+INSERT INTO forpag (FORPAG, RECIMP, DES) VALUES ('00', FALSE, 'Recibo 30 días');
+INSERT INTO forpag (FORPAG, RECIMP, DES) VALUES ('01', FALSE, 'Recibo 30 dias');
+INSERT INTO forpag (FORPAG, RECIMP, DES) VALUES ('02', FALSE, 'Contado');
+INSERT INTO forpag (FORPAG, RECIMP, DES) VALUES ('03', FALSE, 'Recibo 60 días');
+INSERT INTO forpag (FORPAG, RECIMP, DES) VALUES ('04', FALSE, 'Recibo 60 dias');

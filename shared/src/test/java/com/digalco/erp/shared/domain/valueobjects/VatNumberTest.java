@@ -65,4 +65,33 @@ class VatNumberTest {
                     .isInstanceOf(InvalidVatNumberException.class);
         }
     }
+
+    @Nested
+    @DisplayName("bypass construction (new VatNumber(...))")
+    class BypassConstruction {
+
+        @Test
+        @DisplayName("new VatNumber(null, \"...\") succeeds — null country is allowed in bypass")
+        void acceptsNullCountry() {
+            VatNumber v = new VatNumber(null, "12345678E");
+            assertThat(v.country()).isNull();
+            assertThat(v.value()).isEqualTo("12345678E");
+        }
+
+        @Test
+        @DisplayName("new VatNumber(country, null) succeeds — null value is allowed in bypass")
+        void acceptsNullValue() {
+            VatNumber v = new VatNumber(new Country("ES"), null);
+            assertThat(v.country()).isEqualTo(new Country("ES"));
+            assertThat(v.value()).isNull();
+        }
+
+        @Test
+        @DisplayName("new VatNumber(null, null) succeeds — both nulls is allowed in bypass")
+        void acceptsBothNull() {
+            VatNumber v = new VatNumber(null, null);
+            assertThat(v.country()).isNull();
+            assertThat(v.value()).isNull();
+        }
+    }
 }

@@ -80,7 +80,7 @@ shape mirrors `LocatePostalCodeUseCase` precedent at the architecture level
 instead of three** — the `forpag` table has no dirty-data variant on `DES`
 (no `E`-letter prefix, no `char(N)` padding), so no cascade is needed.
 ADR-005 §"Reference-data projections" is the governing authority for the
-projection-in-`infrastructure/projection/` placement and the
+projection-in-`infrastructure/external/projection/` placement and the
 port-returns-`Optional<Projection>` shape.
 
 ---
@@ -212,7 +212,7 @@ remain stable across the lifetime of the capability.
 - **AND** the components appear in the documented order
   (`forpag`, `des`, `recimp`)
 - **AND** no JPA / Spring annotations appear on the projection record
-  itself (it lives in `infrastructure/projection/`, but it is a pure
+  itself (it lives in `infrastructure/external/projection/`, but it is a pure
   data carrier, not an entity)
 
 ### Scenario: Widening the record is non-breaking
@@ -668,7 +668,7 @@ the design phase commits to scope.
   `shared/domain/valueobjects/`: a future change may introduce one to
   represent Datom's payment-method concept as a domain type. **No
   collision**: the projection is named `PaymentMethodProjection` (in
-  `infrastructure/projection/`), the port is `ExternalPaymentMethodQuery`,
+  `infrastructure/external/projection/`), the port is `ExternalPaymentMethodQuery`,
   the use case is `LocatePaymentMethodUseCase`. ADR-005 §6 explicitly
   separates domain types from reference-data projections.
 - **AGENTS.md / README / docs updates** for the precedent shift on

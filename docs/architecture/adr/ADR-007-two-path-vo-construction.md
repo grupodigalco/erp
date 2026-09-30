@@ -1,0 +1,296 @@
+# ADR-007 — Two-Path Construction for Value Objects and Aggregates
+
+> **Status**: ACCEPTED
+> **Date**: 2026-09-29
+> **Scope**: `shared/domain/valueobjects/`, `customer/domain/valueobjects/`,
+> `customer/domain/entities/Customer.java`. Establishes the convention that
+> every domain value object (and the `Customer` aggregate) exposes exactly
+> two construction paths.
+
+---
+
+## 1. Context
+
+Business rules evolve. A value object that today rejects `null`, blank,
+or out-of-range values may, in a future release, decide to accept a new
+shape — or a relaxed shape — without breaking existing data. The bridge
+is **stateless** (ADR-001): it has no schema of its own. The only
+persistent state it reads is the external ERP (Wingest), and that state
+is historical. Historical rows cannot mutate to satisfy a new invariant.
+
+Today every value object in `shared/domain/valueobjects/` and
+`customer/domain/valueobjects/` enforces its invariants **in the
+canonical compact constructor**:
+
+```java
+public record City(String value) {
+    public City {
+        if (value == null || value.isBlank()) {
+            throw new InvalidNameException("city");
+        }
+    }
+}
+```
+
+Consequence: there is no way to reconstruct a `City` from a Wingest row
+whose `value` column was empty before the `non-blank` rule was
+introduced. Loading that row throws `InvalidNameException` and the
+bridge fails on data that was legal at the time it was written.
+
+The same trap applies to any VO whose invariant is enforced in the
+canonical constructor:
+
+- `Code(value > 0)` — historical rows with `code = 0` cannot load.
+- `Email(format)` — historical rows with a non-RFC address cannot load.
+- `PaymentDay(1..31)` — historical rows with `day = 0` cannot load.
+- `Country([A-Z]{2})` — historical rows with a 3-letter code cannot
+  load.
+
+The existing `create(...)` factory on each VO **also validates** (it
+delegates to the canonical constructor), so the factory is decorative:
+both entry points reject the same inputs.
+
+The `Customer` aggregate already uses the right shape — a private
+constructor with `require()` checks and a public static `create(...)`
+factory — but it carries the same limitation: `findByCode` cannot
+return a customer whose aggregate sub-VOs are degraded.
+
+## 3. Decision
+
+We adopt a **two-path construction convention** for every domain value
+object and the `Customer` aggregate:
+
+### 3.1 The two paths
+
+| Path | Signature | Behaviour | Caller |
+|---|---|---|---|
+| **Canonical constructor** | `public X(args...) { /* empty */ }` | Passthrough — no validation, no normalisation. Returns the raw arguments as the record's components, including `null` where applicable. | Entity → Domain mapper (when written) |
+| **Static factory** | `public static X create(args...) { /* validate */ return new X(args...); }` | Validates every invariant. Throws the VO-specific `DomainException` subclass on failure. | DTO → Domain mapper |
+
+That is the entire contract. There is no third method. The canonical
+constructor is **public** (not private), so the bypass is a direct
+`new X(value)` call. No `fromStorage`, no `rehydrate`, no `unsafe`
+factory.
+
+### 3.2 Trimming and normalisation are the mapper's job
+
+The canonical constructor does NOT trim, does NOT uppercase, does NOT
+coerce. A `new Country("es ")` returns `Country("es ")`.
+
+When the Entity → Domain mapper reads a Wingest `char(N)` column, the
+mapping must apply `safeTrim` (or rely on Hibernate's
+`@Convert(TrimmedStringConverter.class)` already in `shared/`) before
+calling `new X(raw)`. The mapper is the layer that knows the data is
+fixed-length padded; the VO must not assume it.
+
+The DTO → Domain mapper passes whatever Datom sent. If the source is
+clean (Datom is), `X.create(raw)` normalises defensively where
+appropriate (e.g. `Country.create("es ") → Country("ES")`).
+
+### 3.3 Who is allowed to instantiate VOs
+
+Per AGENTS.md §2.1 the only legitimate constructors of any VO are:
+
+- The DTO → Domain mapper (`application/usecase/*Mapper.toDomain(...)`).
+- The Entity → Domain mapper (when it ships —
+  `infrastructure/external/wingest/mapper/*EntityDomainMapper.toDomain(...)`).
+
+Any other call site is a code smell and should be flagged in code
+review. The canonical constructor being `public` is **not** an
+invitation to instantiate from controllers, use cases, or services.
+
+### 3.4 Customer aggregate
+
+`Customer` follows the same convention:
+
+```java
+public final class Customer {
+    private final CustomerIdentification identification;
+    // ... other fields ...
+
+    public Customer(CustomerIdentification identification,
+                    CustomerCommercial commercial,
+                    CustomerPaymentMethod paymentMethod,
+                    CustomerAddress billingAddress,
+                    CustomerContact contact,
+                    RegistrationDate registrationDate,
+                    String notes,
+                    boolean active) {
+        // Assignment only. No require().
+        this.identification = identification;
+        // ...
+        this.active = active;
+    }
+
+    public static Customer create(...) {
+        requireNonNull(identification, "identification");
+        requireNonNull(commercial, "commercial");
+        requireNonNull(paymentMethod, "paymentMethod");
+        // billingAddress and contact are optional — not checked.
+        return new Customer(identification, ..., active);
+    }
+
+    private static <T> T requireNonNull(T value, String fieldName) {
+        if (value == null) throw new InvalidCustomerException(fieldName);
+        return value;
+    }
+}
+```
+
+The constructor moves from `private` (today) to `public` (this ADR).
+`require()` checks move from the constructor body to the `create(...)`
+factory.
+
+### 3.5 Composite value objects
+
+Composites (`CustomerAddress`, `CustomerIdentification`,
+`CustomerCommercial`, `CustomerContact`, `CustomerPaymentMethod`) follow
+the same shape:
+
+- **Canonical constructor** is public, empty body, takes already-built
+  sub-VOs. The mapper assembles them:
+  ```java
+  new CustomerAddress(
+      new StreetType(rawT),
+      new StreetName(rawN),
+      ...,
+      new City(rawCity),
+      new PostalCode(rawPostalCode),
+      new Country(rawCountryCode));
+  ```
+- **`create(String, String, ...)`** takes raw strings, builds sub-VOs
+  via their `create(...)` factories, applies any aggregate-level
+  invariants (e.g. `CustomerAddress.create` rejects
+  `addressCountryCode == null` with `InvalidCustomerException`).
+
+### 3.6 Deferred items
+
+The items below are **deferred** to a future change. They are not
+eliminated: the bridge's read path will use them. The `codpais` bug
+that previously blocked them has been resolved (the column is now
+vestigial — left at the DDL default `0`; no mapper writes to it).
+
+- **`CustomerEntityDomainMapper`** (Entity → Domain) — Deferred. Powers
+  the read path. Uses the canonical constructor bypass (`new X(raw)`,
+  `new Composite(new SubVO(raw), ...)`) on every VO. Does **not**
+  attempt to reconstruct fields that are not stored in the entity
+  (e.g. `identification.countryCode`, `identification.vatNumber.country()`,
+  `billingAddress`, `contact.phone.country()`); those end up `null` in
+  the resulting `Customer` aggregate and propagate as `null` in the
+  projected `CustomerDto`. Documented in the mapper's JavaDoc when the
+  change lands.
+- **`WingestCustomerGateway.findByCode`** real implementation —
+  Deferred. Depends on the mapper above. When wired, returns
+  `Optional<Customer>` populated via the bypass mapper; the use case
+  projects it to `CustomerDto` via `CustomerMapper.toDto(...)`.
+- **`CustomerEntityMapper.resolveCif`** `equalsIgnoreCase` fix —
+  Optional. The DTO path always reaches `resolveCif` with a Country
+  built via `Country.create(...)`, which normalises to upper-case. The
+  bypass path can deliver a lowercase `Country.code()` and bypass
+  `resolveCif` semantics; a one-character `equalsIgnoreCase` defends
+  against that.
+
+### 3.7 Read path: validation is deliberately relaxed
+
+The read path (`CustomerEntityDomainMapper` + the future
+`findByCode` use case) returns a `CustomerDto` to Datom for **field
+confrontation**: Datom compares what Wingest holds against what Datom
+itself holds. The `CustomerDto` returned by the read is **not
+authoritative** — it is a snapshot, not a value Datom trusts to drive
+business logic.
+
+That asymmetry justifies the bypass's lack of validation: legacy rows
+that pre-date an invariant, or rows whose on-disk shape would fail a
+`create(...)` check today, must be loadable. A row with a blank `city`
+or a malformed VAT must surface as a `CustomerDto.city = ""` or
+`CustomerDto.vatNumber = "<raw>"`, not as a 500. Datom decides what to
+do with the mismatch; the bridge's job is to surface it honestly.
+
+## 4. Migration
+
+For every VO in scope:
+
+1. **TDD red**: add a `BypassConstruction` `@Nested` test class with
+   `new X(null) succeeds`, `new X("") succeeds` (and analogous for
+   numeric / format-validated VOs).
+2. **TDD green**: empty the compact ctor body; move the validation to
+   `create(...)` if not already there.
+3. **TDD refactor**: existing `ValidatedConstruction` tests must remain
+   green without modification.
+
+For `Customer`:
+
+1. Add `new Customer(null, null, null, null, null, null, null, true)`
+   bypass test.
+2. Move `require()` calls from the private constructor body to
+   `create(...)`. Change constructor visibility from `private` to
+   `public`.
+
+For `CustomerMapper.toDomain(...)`:
+
+- Mechanical rename: every `new X(raw)` becomes `X.create(raw)`. The
+  rename must preserve the existing test surface
+  (`CustomerMapperTest`).
+
+For the package-info files:
+
+- `shared/domain/valueobjects/package-info.java` and
+  `customer/domain/valueobjects/package-info.java` replace the
+  current "validation lives ONLY in compact constructors or factory
+  methods" paragraph with a description of the two paths and the
+  trim-responsibility rule.
+
+## 5. Consequences
+
+### Positive
+
+- A relaxation of any VO invariant (e.g. `Country` accepting 3-letter
+  codes for legacy rows) cannot crash reads of historical data.
+- The contract is uniform across 32 VOs and the aggregate: every
+  reviewer can identify which path a call site uses by reading one
+  keyword (`new` vs `.create(`).
+- The mapper becomes the single point that knows the data shape of
+  the external ERP (Wingest fixed-length `char(N)` padding, etc.) —
+  the VO stays a pure value.
+
+### Negative
+
+- A `Customer` instance built via the canonical constructor may carry
+  `null` sub-VOs. Downstream code that does
+  `customer.identification().code().value()` without a null check will
+  NPE. The mitigation is the same as today: the use case catches
+  `NullPointerException` and treats it as a corruption signal. The
+  bypass path exists precisely so that signal does NOT fire on
+  intentional relaxation.
+- The VO is no longer self-validating on construction. A future
+  contributor who constructs a VO outside a mapper can produce an
+  invalid instance. Mitigation: code review (§3.3), and the ADR
+  itself is the barrier against re-introducing validation in the
+  canonical ctor.
+
+### Neutral
+
+- `Customer` aggregate equality stays based on the natural identifier
+  (the `code` in `CustomerIdentification`) — unchanged. Two customers
+  built via different paths but representing the same business
+  entity remain equal.
+- The DTO → Domain mapper behaviour is unchanged (it already routed
+  through `create(...)` for VOs that had it; the few calls that used
+  `new X(raw)` directly are renamed to `X.create(raw)`).
+- The Domain → Entity mapper (`CustomerEntityMapper`) is unchanged —
+  it reads VOs and projects them; it never instantiates them.
+
+## 6. Verification
+
+After all VOs are migrated:
+
+```bash
+./mvnw -pl shared test           # 22 VOs new bypass tests + existing
+./mvnw -pl customer test         # 10 VOs + Customer aggregate + CustomerMapper
+./mvnw verify                    # integration with Testcontainers
+```
+
+The bypass contract for every VO is locked in by a `@Nested`
+`BypassConstruction` test class. Any future change that re-introduces
+validation in the canonical constructor must break these tests and
+trigger an ADR revision.

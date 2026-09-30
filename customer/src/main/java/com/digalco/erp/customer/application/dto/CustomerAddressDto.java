@@ -36,18 +36,28 @@ public record CustomerAddressDto(
 
     /**
      * Builds a DTO from a domain {@link com.digalco.erp.customer.domain.valueobjects.CustomerAddress}.
-     * The ISO country code is upper-cased via
+     * Returns {@code null} when the address itself is {@code null} (the
+     * address is optional at the aggregate level); otherwise unwraps
+     * every inner VO to its primitive form. Optional sub-VOs contribute
+     * {@code null} when absent; the ISO country code is upper-cased via
      * {@link com.digalco.erp.shared.domain.valueobjects.Country#code()}.
+     *
+     * @param address the domain address (nullable)
+     * @return a new {@code CustomerAddressDto}, or {@code null} when the
+     *         address is {@code null}
      */
     public static CustomerAddressDto from(com.digalco.erp.customer.domain.valueobjects.CustomerAddress address) {
+        if (address == null) {
+            return null;
+        }
         return new CustomerAddressDto(
-                address.streetType(),
-                address.streetName(),
-                address.streetNumber(),
-                address.floor(),
-                address.apartment(),
-                address.city(),
-                address.postalCode(),
+                address.streetType() == null ? null : address.streetType().value(),
+                address.streetName().value(),
+                address.streetNumber() == null ? null : address.streetNumber().value(),
+                address.floor() == null ? null : address.floor().value(),
+                address.apartment() == null ? null : address.apartment().value(),
+                address.city().value(),
+                address.postalCode().value(),
                 address.countryCode().code()
         );
     }

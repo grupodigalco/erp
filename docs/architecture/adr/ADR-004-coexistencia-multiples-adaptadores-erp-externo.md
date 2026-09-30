@@ -35,21 +35,21 @@ arquitectura de adaptadores.
 - El bridge es **stateless y multi-tenant lógico**: una sola JVM atiende a
   Datom, pero la elección del ERP Externo destino se hace por
   configuración (no por request).
-- Los **puertos de salida** (`ExternalCustomerRepository`,
-  `ExternalProviderRepository`, etc.) son contratos del dominio. **No
+- Los **puertos de salida** (`ErpCustomerGateway`,
+  `ErpProviderGateway`, etc.) son contratos del dominio. **No
   pueden conocer al ERP concreto**.
 - Los **adaptadores** implementan esos puertos. Hoy hay uno por ERP Externo
   por módulo.
 - Sólo **un ERP está activo por despliegue**. Nunca se mezclan Wingest y
   SQLpyme en el mismo proceso.
-- El equipo ya tuvo un placeholder (`StubExternalCustomerRepository`) que
+- El equipo ya tuvo un placeholder (`StubErpCustomerGateway`) que
   mezclaba concerns de JDBC y de test. Eso se eliminó (commit `b00b6db`)
   y dio lugar a este ADR.
 
 ### Opciones consideradas
 
 1. **Un único puerto genérico + N adaptadores intercambiables** (este ADR).
-2. **Un puerto por ERP** (`WingestCustomerRepository`, `SqlpymeCustomerRepository`)
+2. **Un puerto por ERP** (`WingestCustomerGateway`, `SqlpymeCustomerGateway`)
    cada uno inyectado condicionalmente.
 3. **Strategy pattern dentro del use case**: el use case elige el adapter
    en runtime según un parámetro del DTO.
@@ -69,16 +69,16 @@ El dominio declara **un puerto por agregado**, no por ERP. El nombre refleja
 el concepto externo, no la tecnología:
 
 ```java
-// customer/application/ports/ExternalCustomerRepository.java
-public interface ExternalCustomerRepository {
+// customer/application/ports/ErpCustomerGateway.java
+public interface ErpCustomerGateway {
     Optional<Customer> findByCode(Code code);
     Result<CustomerDto, ErrorSincronizacion> save(Customer customer);
 }
 ```
 
 Aplicar la misma convención en los demás módulos:
-`ExternalProviderRepository`, `ExternalProductRepository`,
-`ExternalSalesDeliveryRepository`, `ExternalPurchaseDeliveryRepository`.
+`ErpProviderGateway`, `ErpProductGateway`,
+`ErpSalesDeliveryGateway`, `ErpPurchaseDeliveryGateway`.
 
 ### 2.2. Estructura de paquetes por módulo
 
@@ -88,7 +88,7 @@ Aplicar la misma convención en los demás módulos:
 ├── external/              ← adaptadores al ERP Externo (este ADR)
 │   ├── wingest/           ← JDBC contra MS SQL (Wingest)
 │   │   ├── adapter/
-│   │   │   └── WingestCustomerRepository.java
+│   │   │   └── WingestCustomerGateway.java
 │   │   ├── config/
 │   │   │   ├── WingestDataSourceConfig.java
 │   │   │   └── WingestProperties.java
@@ -96,7 +96,7 @@ Aplicar la misma convención en los demás módulos:
 │   │       └── WingestDataAccessException.java
 │   └── sqlpyme/           ← REST contra la API (SQLpyme)
 │       ├── adapter/
-│       │   └── SqlpymeCustomerRepository.java
+│       │   └── SqlpymeCustomerGateway.java
 │       ├── client/
 │       │   ├── SqlpymeApiClient.java
 │       │   └── SqlpymeApiException.java
@@ -146,7 +146,7 @@ Cada adaptador activa su wiring sólo si su nombre está seleccionado:
 // WingestDataSourceConfig.java
 @Configuration
 @ConditionalOnProperty(
-    name = "erp.customer.external.adapter",
+    name = "erp.customer.adapter",
     havingValue = "wingest"
 )
 public class WingestDataSourceConfig { ... }
@@ -154,20 +154,20 @@ public class WingestDataSourceConfig { ... }
 // SqlpymeRestClientConfig.java
 @Configuration
 @ConditionalOnProperty(
-    name = "erp.customer.external.adapter",
+    name = "erp.customer.adapter",
     havingValue = "sqlpyme"
 )
 public class SqlpymeRestClientConfig { ... }
 ```
 
 **Consecuencia**: en cada despliegue hay **exactamente un** bean
-`ExternalCustomerRepository` activo. Si la propiedad está mal escrita o
+`ErpCustomerGateway` activo. Si la propiedad está mal escrita o
 falta, el contexto de Spring **falla al startup** con un error claro
-(`No qualifying bean of type 'ExternalCustomerRepository'`).
+(`No qualifying bean of type 'ErpCustomerGateway'`).
 
 ### 2.4. Por qué NO un puerto por ERP (Opción 2 rechazada)
 
-Tener `WingestCustomerRepository` y `SqlpymeCustomerRepository` como
+Tener `WingestCustomerGateway` y `SqlpymeCustomerGateway` como
 contratos separados rompe Clean Architecture: **el dominio sabría qué ERPs
 existen**. Cualquier referencia al ERP concreto en `application/` es un
 acoplamiento indebido. Los casos de uso (`SyncCustomerUseCaseImpl`)
@@ -201,13 +201,13 @@ Antes de este ADR el módulo `customer/` tenía un árbol
 
 | Acción | Archivo / Carpeta | Commit |
 |---|---|---|
-| Eliminado | `customer/infrastructure/persistence/StubExternalCustomerRepository.java` | `b00b6db` |
+| Eliminado | `customer/infrastructure/persistence/StubErpCustomerGateway.java` | `b00b6db` |
 | Modificado | `customer/infrastructure/config/CustomerConfiguration.java` (sin `@ConditionalOnBean`, JavaDoc apunta a `external/`) | `b00b6db` |
 | Creado | `customer/infrastructure/external/package-info.java` (paquete reservado con la convención) | `b00b6db` |
 | Eliminado | `customer/infrastructure/persistence/jpa/{entity,mapper,repository}/package-info.java` | `d67909f` |
 
-Los **adaptadores concretos** (`WingestCustomerRepository`,
-`SqlpymeCustomerRepository`, etc.) se implementan en cambios separados
+Los **adaptadores concretos** (`WingestCustomerGateway`,
+`SqlpymeCustomerGateway`, etc.) se implementan en cambios separados
 siguiendo el flujo SDD estándar (`/sdd-new <adaptador-wingest>`,
 `/sdd-new <adaptador-sqlpyme>`). Este ADR sienta la convención, no los
 implementa.
@@ -240,7 +240,7 @@ implementa.
 - **Más carpetas**: cada ERP nuevo añade un sub-paquete entero. Mitigado
   con la convención paralela (`adapter/`, `config/`, `exception/`,
   `mapper/`) que hace predecible el árbol.
-- **Configuración obligatoria**: olvidar `erp.customer.external.adapter`
+- **Configuración obligatoria**: olvidar `erp.customer.adapter`
   rompe el startup. Mitigado con un test de contexto Spring mínimo que
   verifica el wiring en cada CI.
 - **Sin runtime swap**: una vez arrancado el bridge, no se puede cambiar
@@ -298,10 +298,12 @@ adaptador se aborda como un cambio SDD independiente:
 
 ### 7.2. Renombrado del puerto
 
-El puerto `ExternalCustomerRepository` podría renombrarse a
-`CustomerGateway` (vocabulario hexagonal más canónico) o
-`CustomerExternalRepository`. **No urge**; se discute cuando se aborde el
-primer adaptador real.
+> **Resuelto por ADR-008** (`docs/architecture/adr/ADR-008-erp-gateway-naming-convention.md`,
+> 2026-09-30). El debate sobre el sufijo del puerto (`Repository` vs
+> `Gateway`) y el prefijo (`External` vs `Erp`) se cerró a favor de
+> `ErpCustomerGateway` (puerto) y `WingestCustomerGateway` (adaptador).
+> La sección original que listaba los candidatos queda aquí por
+> trazabilidad histórica.
 
 ### 7.3. Migración a un único ERP
 

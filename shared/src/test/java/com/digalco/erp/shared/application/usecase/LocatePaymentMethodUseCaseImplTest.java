@@ -1,7 +1,7 @@
 package com.digalco.erp.shared.application.usecase;
 
-import com.digalco.erp.shared.application.ports.ExternalPaymentMethodQuery;
-import com.digalco.erp.shared.infrastructure.projection.PaymentMethodProjection;
+import com.digalco.erp.shared.application.ports.ErpPaymentMethodGateway;
+import com.digalco.erp.shared.infrastructure.external.projection.PaymentMethodProjection;
 import com.digalco.erp.shared.result.Result;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -27,7 +27,7 @@ import static org.mockito.Mockito.when;
  * <p>
  * Six scenarios per tasks.md WT-PML-3 acceptance criteria (REQ-PML-1,
  * REQ-PML-2, REQ-PML-5, REQ-PML-10). Uses Mockito on the
- * {@link ExternalPaymentMethodQuery} port &mdash; the use case is
+ * {@link ErpPaymentMethodGateway} port &mdash; the use case is
  * Spring-free and constructor-injected (AGENTS.md &sect;3 +
  * clean-architecture skill diagnostic 5).
  * <p>
@@ -58,7 +58,7 @@ class LocatePaymentMethodUseCaseImplTest {
             new PaymentMethodProjection("00", "30-day Receipt", true);
 
     @Mock
-    private ExternalPaymentMethodQuery query;
+    private ErpPaymentMethodGateway gateway;
 
     @InjectMocks
     private LocatePaymentMethodUseCaseImpl useCase;
@@ -66,7 +66,7 @@ class LocatePaymentMethodUseCaseImplTest {
     @Test
     @DisplayName("scenario 1: hit returns Ok carrying the projection; port invoked exactly once")
     void hit_returnsOkWithSinglePortInvocation() {
-        when(query.findByName(NAME_30_DAY))
+        when(gateway.findByName(NAME_30_DAY))
                 .thenReturn(Optional.of(PROJECTION_30_DAY));
 
         Result<PaymentMethodProjection, PaymentMethodError> result = useCase.locate(NAME_30_DAY);
@@ -75,14 +75,14 @@ class LocatePaymentMethodUseCaseImplTest {
         assertThat(((Result.Ok<PaymentMethodProjection, PaymentMethodError>) result).value())
                 .isEqualTo(PROJECTION_30_DAY);
 
-        verify(query, times(1)).findByName(NAME_30_DAY);
-        verifyNoMoreInteractions(query);
+        verify(gateway, times(1)).findByName(NAME_30_DAY);
+        verifyNoMoreInteractions(gateway);
     }
 
     @Test
     @DisplayName("scenario 2: miss returns Error(NotFound) carrying the verbatim requested name")
     void miss_returnsNotFound_carryingTheName() {
-        when(query.findByName(NAME_OBSOLETE))
+        when(gateway.findByName(NAME_OBSOLETE))
                 .thenReturn(Optional.empty());
 
         Result<PaymentMethodProjection, PaymentMethodError> result = useCase.locate(NAME_OBSOLETE);
@@ -93,8 +93,8 @@ class LocatePaymentMethodUseCaseImplTest {
         assertThat(cause).isInstanceOf(PaymentMethodError.NotFound.class);
         assertThat(((PaymentMethodError.NotFound) cause).name()).isEqualTo(NAME_OBSOLETE);
 
-        verify(query, times(1)).findByName(NAME_OBSOLETE);
-        verifyNoMoreInteractions(query);
+        verify(gateway, times(1)).findByName(NAME_OBSOLETE);
+        verifyNoMoreInteractions(gateway);
     }
 
     @Test
@@ -109,8 +109,8 @@ class LocatePaymentMethodUseCaseImplTest {
         assertThat(((PaymentMethodError.Validation) cause).message())
                 .isEqualTo("paymentMethod name is required");
 
-        verify(query, never()).findByName(null);
-        verifyNoInteractions(query);
+        verify(gateway, never()).findByName(null);
+        verifyNoInteractions(gateway);
     }
 
     @Test
@@ -126,8 +126,8 @@ class LocatePaymentMethodUseCaseImplTest {
         assertThat(((PaymentMethodError.Validation) cause).message())
                 .isEqualTo("paymentMethod name is required");
 
-        verify(query, never()).findByName("   ");
-        verifyNoInteractions(query);
+        verify(gateway, never()).findByName("   ");
+        verifyNoInteractions(gateway);
     }
 
     @Test
@@ -142,8 +142,8 @@ class LocatePaymentMethodUseCaseImplTest {
         assertThat(((PaymentMethodError.Validation) cause).message())
                 .isEqualTo("paymentMethod name is required");
 
-        verify(query, never()).findByName("");
-        verifyNoInteractions(query);
+        verify(gateway, never()).findByName("");
+        verifyNoInteractions(gateway);
     }
 
     @Test
@@ -151,13 +151,13 @@ class LocatePaymentMethodUseCaseImplTest {
     void propagatesRuntimeExceptionFromPort() {
         // The port returns Optional, not Result; framework failures propagate as
         // unchecked exceptions. The use case is Spring-free and does not translate.
-        when(query.findByName(NAME_BANK_TRANSFER))
+        when(gateway.findByName(NAME_BANK_TRANSFER))
                 .thenThrow(new DataAccessResourceFailureException("connection refused"));
 
         assertThatThrownBy(() -> useCase.locate(NAME_BANK_TRANSFER))
                 .isInstanceOf(DataAccessResourceFailureException.class);
 
-        verify(query, times(1)).findByName(NAME_BANK_TRANSFER);
-        verifyNoMoreInteractions(query);
+        verify(gateway, times(1)).findByName(NAME_BANK_TRANSFER);
+        verifyNoMoreInteractions(gateway);
     }
 }

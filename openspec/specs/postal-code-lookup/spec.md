@@ -25,7 +25,6 @@
 
 ---
 
-## MODIFIED Requirements
 
 ### Requirement: Cascading-fallback postal-code lookup
 
@@ -199,7 +198,6 @@ adapter's ability to implement the same contract with a single REST call
 
 ---
 
-## ADDED Requirements
 
 ### Requirement: Country code format invariant
 
@@ -614,40 +612,6 @@ is HTTP 200 if the postal code resolves, HTTP 422 if it does not.
 
 ---
 
-## REMOVED Requirements
-
-### Requirement: VatNumber regex invariants for ES and PT
-
-(Reason: the `VatNumber.of(Country, String)` carrier contract is
-intentionally format-agnostic. Country-specific VAT format validation
-belongs upstream in Datom (the gatekeeper per ADR-001 §2.2 and the
-bridge-as-validator-of-posts framing in ADR-006 §1.2) and downstream
-in Wingest (which rejects malformed VATs at insert time). Keeping a
-bridge-side regex duplicates upstream validation and adds zero
-operational value.)
-
-(Migration: none required for current behaviour. If a future
-requirement demands bridge-side VAT format validation for a specific
-country, it MUST be modelled as a country-specific value object
-(`ItVatNumber`, `DeVatNumber`, etc.) per ADR-006 §4.2 #3, not as a
-re-introduced regex table inside `VatNumber`. The
-`InvalidVatNumberException` payload fields `(country, value)` are
-removed; callers that depended on them MUST move to the generic
-`DomainException` message contract.)
-
-The previously enforced behaviour, now retired:
-
-- `VatNumber.of(CountryCode.ES, value)` rejected values that did not
-  match the Spanish VAT regex `^[A-HN-SSW]\d{8}$`.
-- `VatNumber.of(CountryCode.PT, value)` rejected values that did not
-  match the Portuguese VAT regex `^\d{9}$`.
-- `InvalidVatNumberException` carried `(CountryCode country, String
-  value)` as a payload for diagnostic messages.
-
-Both regex matches, the `EnumMap<CountryCode, Pattern>` table, and
-the `(country, value)` exception payload are removed.
-
----
 
 ## Verification anchors (extended)
 

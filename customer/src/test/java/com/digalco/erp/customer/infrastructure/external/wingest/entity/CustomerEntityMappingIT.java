@@ -67,9 +67,9 @@ class CustomerEntityMappingIT {
 
         CustomerEntity found = em.find(CustomerEntity.class, 1234567);
         assertThat(found).isNotNull();
-        assertThat(found.getNom()).isEqualTo("ACME S.L.");
-        assertThat(found.getNomcom()).isEqualTo("ACME COMERCIAL");
-        assertThat(found.getCif()).isEqualTo("B12345678");
+        assertThat(found.getIdentification().getNom()).isEqualTo("ACME S.L.");
+        assertThat(found.getIdentification().getNomcom()).isEqualTo("ACME COMERCIAL");
+        assertThat(found.getIdentification().getCif()).isEqualTo("B12345678");
     }
 
     @Test
@@ -98,18 +98,18 @@ class CustomerEntityMappingIT {
 
         CustomerEntity found = em.find(CustomerEntity.class, 1234568);
         assertThat(found).isNotNull();
-        assertThat(found.getTipivacli()).isEqualTo("M");
-        assertThat(found.getTipivacl2()).isEqualTo(1);
-        assertThat(found.getRegiva()).isEqualTo("R1");
-        assertThat(found.getIdtax1()).isEqualTo("ES01");
-        assertThat(found.getIdtax2()).isEqualTo("ES02");
-        assertThat(found.getIdtax3()).isEqualTo("ES03");
-        assertThat(found.getTipodni()).isEqualTo(1);
-        assertThat(found.getIrpfbastot()).isEqualTo(1);
-        assertThat(found.getCodact()).isEqualTo("ACT123456789");
-        assertThat(found.getCodean()).isEqualTo("8400000000017");
-        assertThat(found.getRegmerc()).isEqualTo("REGISTRO MERCANTIL MADRID");
-        assertThat(found.getActividad()).isEqualTo("COMERCIO AL POR MAYOR");
+        assertThat(found.getOthersFields().getTipivacli()).isEqualTo("M");
+        assertThat(found.getOthersFields().getTipivacl2()).isEqualTo(1);
+        assertThat(found.getIdentification().getRegiva()).isEqualTo("R1");
+        assertThat(found.getOthersFields().getIdtax1()).isEqualTo("ES01");
+        assertThat(found.getOthersFields().getIdtax2()).isEqualTo("ES02");
+        assertThat(found.getOthersFields().getIdtax3()).isEqualTo("ES03");
+        assertThat(found.getIdentification().getTipodni()).isEqualTo(1);
+        assertThat(found.getOthersFields().getIrpfbastot()).isEqualTo(1);
+        assertThat(found.getOthersFields().getCodact()).isEqualTo("ACT123456789");
+        assertThat(found.getOthersFields().getCodean()).isEqualTo("8400000000017");
+        assertThat(found.getOthersFields().getRegmerc()).isEqualTo("REGISTRO MERCANTIL MADRID");
+        assertThat(found.getOthersFields().getActividad()).isEqualTo("COMERCIO AL POR MAYOR");
     }
 
     @Test
@@ -134,16 +134,16 @@ class CustomerEntityMappingIT {
 
         CustomerEntity found = em.find(CustomerEntity.class, 1234569);
         assertThat(found).isNotNull();
-        assertThat(found.getTipcli()).isEqualTo("PAR");
-        assertThat(found.getTarcli()).isEqualTo(6);
-        assertThat(found.isActcom()).isTrue();
-        assertThat(found.isGrufac()).isFalse();
-        assertThat(found.isEnviado()).isTrue();
-        assertThat(found.isEspecial()).isFalse();
-        assertThat(found.isBloquear()).isTrue();
-        assertThat(found.isCliint()).isFalse();
-        assertThat(found.isInpararan()).isTrue();
-        assertThat(found.isPunver()).isFalse();
+        assertThat(found.getCommercial().getTipcli()).isEqualTo("PAR");
+        assertThat(found.getOthersFields().getTarcli()).isEqualTo(6);
+        assertThat(found.getOthersFields().isActcom()).isTrue();
+        assertThat(found.getOthersFields().isGrufac()).isFalse();
+        assertThat(found.getOthersFields().isEnviado()).isTrue();
+        assertThat(found.getOthersFields().isEspecial()).isFalse();
+        assertThat(found.getOthersFields().isBloquear()).isTrue();
+        assertThat(found.getOthersFields().isCliint()).isFalse();
+        assertThat(found.getOthersFields().isInpararan()).isTrue();
+        assertThat(found.getOthersFields().isPunver()).isFalse();
     }
 
     @Test
@@ -155,7 +155,6 @@ class CustomerEntityMappingIT {
                 .withCal2("PISO 2, OFICINA B")
                 .withCodpos("28013")
                 .withPob("MADRID")
-                .withCodpais(34)
                 .withEstado("MADRID")
                 .withPais("ESPAÑA")
                 .withCalenv("ALMACÉN NORTE")
@@ -171,19 +170,18 @@ class CustomerEntityMappingIT {
 
         CustomerEntity found = em.find(CustomerEntity.class, 1234570);
         assertThat(found).isNotNull();
-        assertThat(found.getCal1()).isEqualTo("CALLE REAL 1");
-        assertThat(found.getCal2()).isEqualTo("PISO 2, OFICINA B");
-        assertThat(found.getCodpos()).isEqualTo("28013");
-        assertThat(found.getPob()).isEqualTo("MADRID");
-        assertThat(found.getCodpais()).isEqualTo(34);
-        assertThat(found.getEstado()).isEqualTo("MADRID");
-        assertThat(found.getPais()).isEqualTo("ESPAÑA");
-        assertThat(found.getCalenv()).isEqualTo("ALMACÉN NORTE");
-        assertThat(found.getCalenv2()).isEqualTo("NAVE 5");
-        assertThat(found.getCodposenv()).isEqualTo("08001");
-        assertThat(found.getPobenv()).isEqualTo("BARCELONA");
-        assertThat(found.getLatitudenv()).isEqualTo("41.3851N");
-        assertThat(found.getLongitudenv()).isEqualTo("2.1734E");
+        assertThat(found.getAddress().getCal1()).isEqualTo("CALLE REAL 1");
+        assertThat(found.getAddress().getCal2()).isEqualTo("PISO 2, OFICINA B");
+        assertThat(found.getAddress().getCodpos()).isEqualTo("28013");
+        assertThat(found.getAddress().getPob()).isEqualTo("MADRID");
+        assertThat(found.getAddress().getEstado()).isEqualTo("MADRID");
+        assertThat(found.getAddress().getPais()).isEqualTo("ESPAÑA");
+        assertThat(found.getOthersFields().getCalenv()).isEqualTo("ALMACÉN NORTE");
+        assertThat(found.getOthersFields().getCalenv2()).isEqualTo("NAVE 5");
+        assertThat(found.getOthersFields().getCodposenv()).isEqualTo("08001");
+        assertThat(found.getOthersFields().getPobenv()).isEqualTo("BARCELONA");
+        assertThat(found.getOthersFields().getLatitudenv()).isEqualTo("41.3851N");
+        assertThat(found.getOthersFields().getLongitudenv()).isEqualTo("2.1734E");
     }
 
     @Test
@@ -202,12 +200,12 @@ class CustomerEntityMappingIT {
 
         CustomerEntity found = em.find(CustomerEntity.class, 1234571);
         assertThat(found).isNotNull();
-        assertThat(found.getLatitud()).isEqualTo("40.4168N");
-        assertThat(found.getLongitud()).isEqualTo("3.7038W");
-        assertThat(found.getOrdgeo1()).isEqualTo(Long.MAX_VALUE);
-        assertThat(found.getOrdgeo2()).isEqualTo(-1L);
+        assertThat(found.getOthersFields().getLatitud()).isEqualTo("40.4168N");
+        assertThat(found.getOthersFields().getLongitud()).isEqualTo("3.7038W");
+        assertThat(found.getOthersFields().getOrdgeo1()).isEqualTo(Long.MAX_VALUE);
+        assertThat(found.getOthersFields().getOrdgeo2()).isEqualTo(-1L);
         // Crucial: ordgeo must round-trip as Long, NOT Integer (which would overflow)
-        assertThat(found.getOrdgeo1()).isInstanceOf(Long.class);
+        assertThat(found.getOthersFields().getOrdgeo1()).isInstanceOf(Long.class);
     }
 
     @Test
@@ -234,18 +232,18 @@ class CustomerEntityMappingIT {
 
         CustomerEntity found = em.find(CustomerEntity.class, 1234572);
         assertThat(found).isNotNull();
-        assertThat(found.getTel1()).isEqualTo("+34 911 222 333");  // trimmed
-        assertThat(found.getTel2()).isEqualTo("+34 911 222 334");
-        assertThat(found.getFax()).isEqualTo("+34 911 222 335");
-        assertThat(found.getFaxped()).isEqualTo("+34 911 222 336");
-        assertThat(found.getTelex()).isEqualTo("TLX99999");
-        assertThat(found.getEmail()).isEqualTo("contact@test.com");
-        assertThat(found.getPercon()).isEqualTo("PERSONA TEST");
-        assertThat(found.getAcc()).isEqualTo("ACC-001");
-        assertThat(found.getLogin()).isEqualTo("test.user");
-        assertThat(found.getPwd()).isEqualTo("PWD");
-        assertThat(found.getCodusu()).isEqualTo("USRX");
-        assertThat(found.getCodter()).isEqualTo("TERR-001");      // trimmed + NEW field
+        assertThat(found.getContact().getTel1()).isEqualTo("+34 911 222 333");  // trimmed
+        assertThat(found.getOthersFields().getTel2()).isEqualTo("+34 911 222 334");
+        assertThat(found.getOthersFields().getFax()).isEqualTo("+34 911 222 335");
+        assertThat(found.getOthersFields().getFaxped()).isEqualTo("+34 911 222 336");
+        assertThat(found.getOthersFields().getTelex()).isEqualTo("TLX99999");
+        assertThat(found.getContact().getEmail()).isEqualTo("contact@test.com");
+        assertThat(found.getContact().getPercon()).isEqualTo("PERSONA TEST");
+        assertThat(found.getOthersFields().getAcc()).isEqualTo("ACC-001");
+        assertThat(found.getOthersFields().getLogin()).isEqualTo("test.user");
+        assertThat(found.getOthersFields().getPwd()).isEqualTo("PWD");
+        assertThat(found.getOthersFields().getCodusu()).isEqualTo("USRX");
+        assertThat(found.getOthersFields().getCodter()).isEqualTo("TERR-001");      // trimmed + NEW field
     }
 
     @Test
@@ -271,18 +269,18 @@ class CustomerEntityMappingIT {
 
         CustomerEntity found = em.find(CustomerEntity.class, 1234573);
         assertThat(found).isNotNull();
-        assertThat(found.getCodrep()).isEqualTo(101);
-        assertThat(found.getCodrep2()).isEqualTo(102);
-        assertThat(found.getCodrep3()).isEqualTo(103);
-        assertThat(found.getCodtra()).isEqualTo(201);
-        assertThat(found.getCodruta()).isEqualTo(50);
-        assertThat(found.getRecorrido()).isEqualTo(1500);
-        assertThat(found.getTancom()).isEqualByComparingTo(new BigDecimal("12.50"));
-        assertThat(found.getTancom()).isInstanceOf(BigDecimal.class);
-        assertThat(found.getTancom2()).isEqualByComparingTo(new BigDecimal("8.75"));
-        assertThat(found.getTancom3()).isEqualByComparingTo(new BigDecimal("0.00"));
-        assertThat(found.getTangasfin()).isEqualByComparingTo(new BigDecimal("5.25"));
-        assertThat(found.getTanirpf()).isEqualByComparingTo(new BigDecimal("15.00"));
+        assertThat(found.getCommercial().getCodrep()).isEqualTo(101);
+        assertThat(found.getOthersFields().getCodrep2()).isEqualTo(102);
+        assertThat(found.getOthersFields().getCodrep3()).isEqualTo(103);
+        assertThat(found.getOthersFields().getCodtra()).isEqualTo(201);
+        assertThat(found.getOthersFields().getCodruta()).isEqualTo(50);
+        assertThat(found.getOthersFields().getRecorrido()).isEqualTo(1500);
+        assertThat(found.getOthersFields().getTancom()).isEqualByComparingTo(new BigDecimal("12.50"));
+        assertThat(found.getOthersFields().getTancom()).isInstanceOf(BigDecimal.class);
+        assertThat(found.getOthersFields().getTancom2()).isEqualByComparingTo(new BigDecimal("8.75"));
+        assertThat(found.getOthersFields().getTancom3()).isEqualByComparingTo(new BigDecimal("0.00"));
+        assertThat(found.getOthersFields().getTangasfin()).isEqualByComparingTo(new BigDecimal("5.25"));
+        assertThat(found.getIdentification().getTanirpf()).isEqualByComparingTo(new BigDecimal("15.00"));
     }
 
     @Test
@@ -315,24 +313,24 @@ class CustomerEntityMappingIT {
 
         CustomerEntity found = em.find(CustomerEntity.class, 1234574);
         assertThat(found).isNotNull();
-        assertThat(found.getCoddesfac()).isEqualTo(101);
-        assertThat(found.getCoddespro()).isEqualTo(102);
-        assertThat(found.getCodpreesp()).isEqualTo(103);
-        assertThat(found.getCodprom()).isEqualTo(104);
-        assertThat(found.getPromesp()).isEqualTo(1);
-        assertThat(found.getTandespro()).isEqualByComparingTo(new BigDecimal("2.50"));
-        assertThat(found.getTandesco1()).isEqualByComparingTo(new BigDecimal("15.75"));
-        assertThat(found.getTandesco2()).isEqualByComparingTo(new BigDecimal("999.99"));
-        assertThat(found.getTipfac()).isEqualTo("E");
-        assertThat(found.getTippor()).isEqualTo("DESCUENTO POR PRONTO PAGO");
-        assertThat(found.getSerfac()).isEqualTo(1);
-        assertThat(found.getCopfac()).isEqualTo(2);
-        assertThat(found.getCopalb()).isEqualTo(2);
-        assertThat(found.getCanal()).isEqualTo("02");
-        assertThat(found.getCoddiv()).isEqualTo("DIV");
-        assertThat(found.getCodzon()).isEqualTo("ZONA");
-        assertThat(found.getBornoservm()).isEqualTo("BSRV");
-        assertThat(found.getCuecon()).isEqualTo("CTA-001");
+        assertThat(found.getOthersFields().getCoddesfac()).isEqualTo(101);
+        assertThat(found.getOthersFields().getCoddespro()).isEqualTo(102);
+        assertThat(found.getOthersFields().getCodpreesp()).isEqualTo(103);
+        assertThat(found.getOthersFields().getCodprom()).isEqualTo(104);
+        assertThat(found.getOthersFields().getPromesp()).isEqualTo(1);
+        assertThat(found.getOthersFields().getTandespro()).isEqualByComparingTo(new BigDecimal("2.50"));
+        assertThat(found.getOthersFields().getTandesco1()).isEqualByComparingTo(new BigDecimal("15.75"));
+        assertThat(found.getOthersFields().getTandesco2()).isEqualByComparingTo(new BigDecimal("999.99"));
+        assertThat(found.getCommercial().getTipfac()).isEqualTo("E");
+        assertThat(found.getCommercial().getTippor()).isEqualTo("DESCUENTO POR PRONTO PAGO");
+        assertThat(found.getOthersFields().getSerfac()).isEqualTo(1);
+        assertThat(found.getOthersFields().getCopfac()).isEqualTo(2);
+        assertThat(found.getOthersFields().getCopalb()).isEqualTo(2);
+        assertThat(found.getOthersFields().getCanal()).isEqualTo("02");
+        assertThat(found.getOthersFields().getCoddiv()).isEqualTo("DIV");
+        assertThat(found.getOthersFields().getCodzon()).isEqualTo("ZONA");
+        assertThat(found.getOthersFields().getBornoservm()).isEqualTo("BSRV");
+        assertThat(found.getOthersFields().getCuecon()).isEqualTo("CTA-001");
     }
 
     @Test
@@ -355,14 +353,14 @@ class CustomerEntityMappingIT {
 
         CustomerEntity found = em.find(CustomerEntity.class, 1234575);
         assertThat(found).isNotNull();
-        assertThat(found.getForpag()).isEqualTo("01");
-        assertThat(found.getPripag()).isEqualTo(30);
-        assertThat(found.getNumpag()).isEqualTo(3);
-        assertThat(found.getEntpag()).isEqualTo(15);
-        assertThat(found.getDiapag1()).isEqualTo(15);
-        assertThat(found.getDiapag2()).isEqualTo(30);
-        assertThat(found.getNopagini1()).isEqualTo("00001");
-        assertThat(found.getNopagfin1()).isEqualTo("00099");
+        assertThat(found.getPaymentMethod().getForpag()).isEqualTo("01");
+        assertThat(found.getOthersFields().getPripag()).isEqualTo(30);
+        assertThat(found.getOthersFields().getNumpag()).isEqualTo(3);
+        assertThat(found.getOthersFields().getEntpag()).isEqualTo(15);
+        assertThat(found.getPaymentMethod().getDiapag1()).isEqualTo(15);
+        assertThat(found.getPaymentMethod().getDiapag2()).isEqualTo(30);
+        assertThat(found.getOthersFields().getNopagini1()).isEqualTo("00001");
+        assertThat(found.getOthersFields().getNopagfin1()).isEqualTo("00099");
     }
 
     @Test
@@ -387,16 +385,16 @@ class CustomerEntityMappingIT {
 
         CustomerEntity found = em.find(CustomerEntity.class, 1234576);
         assertThat(found).isNotNull();
-        assertThat(found.getCodban()).isEqualTo("BANCO123456");
-        assertThat(found.getNomban()).isEqualTo("BANCO SANTANDER");
-        assertThat(found.getCalban()).isEqualTo("CALLE DEL BANCO 1");
-        assertThat(found.getCodposban()).isEqualTo("28002");
-        assertThat(found.getCompte()).isEqualTo("CTA-BANCO-001");
-        assertThat(found.getIban()).isEqualTo("ES7621000418401234560123");
-        assertThat(found.getSwift()).isEqualTo("BSCHESMMXXX");
-        assertThat(found.getMandatonum()).isEqualTo("MANDATO-001");
+        assertThat(found.getOthersFields().getCodban()).isEqualTo("BANCO123456");
+        assertThat(found.getOthersFields().getNomban()).isEqualTo("BANCO SANTANDER");
+        assertThat(found.getOthersFields().getCalban()).isEqualTo("CALLE DEL BANCO 1");
+        assertThat(found.getOthersFields().getCodposban()).isEqualTo("28002");
+        assertThat(found.getOthersFields().getCompte()).isEqualTo("CTA-BANCO-001");
+        assertThat(found.getOthersFields().getIban()).isEqualTo("ES7621000418401234560123");
+        assertThat(found.getOthersFields().getSwift()).isEqualTo("BSCHESMMXXX");
+        assertThat(found.getOthersFields().getMandatonum()).isEqualTo("MANDATO-001");
         // The constructor sentinel — proves interpretation B works without any setter call
-        assertThat(found.getMandatofecfir()).isEqualTo(LocalDateTime.of(1900, 1, 1, 0, 0));
+        assertThat(found.getOthersFields().getMandatofecfir()).isEqualTo(LocalDateTime.of(1900, 1, 1, 0, 0));
     }
 
     @Test
@@ -413,7 +411,7 @@ class CustomerEntityMappingIT {
         em.clear();
 
         CustomerEntity found = em.find(CustomerEntity.class, 1234577);
-        assertThat(found.getMandatofecfir()).isEqualTo(override);
+        assertThat(found.getOthersFields().getMandatofecfir()).isEqualTo(override);
     }
 
     @Test
@@ -434,11 +432,11 @@ class CustomerEntityMappingIT {
 
         CustomerEntity found = em.find(CustomerEntity.class, 1234578);
         assertThat(found).isNotNull();
-        assertThat(found.getRiecon()).isEqualByComparingTo(bigRisk);
-        assertThat(found.getRiecon()).isInstanceOf(BigDecimal.class);
-        assertThat(found.getNumpolcre()).isEqualTo("POL-2024-001");
-        assertThat(found.getDiascob()).isEqualTo(45);
-        assertThat(found.isDudoso()).isFalse();
+        assertThat(found.getCommercial().getRiecon()).isEqualByComparingTo(bigRisk);
+        assertThat(found.getCommercial().getRiecon()).isInstanceOf(BigDecimal.class);
+        assertThat(found.getOthersFields().getNumpolcre()).isEqualTo("POL-2024-001");
+        assertThat(found.getOthersFields().getDiascob()).isEqualTo(45);
+        assertThat(found.getOthersFields().isDudoso()).isFalse();
     }
 
     @Test
@@ -456,9 +454,9 @@ class CustomerEntityMappingIT {
 
         CustomerEntity found = em.find(CustomerEntity.class, 1234579);
         assertThat(found).isNotNull();
-        assertThat(found.getCodalm()).isEqualTo("ALM02");
-        assertThat(found.getOrigen()).isEqualTo("WEB");
-        assertThat(found.isBornoserv()).isTrue();
+        assertThat(found.getOthersFields().getCodalm()).isEqualTo("ALM02");
+        assertThat(found.getOthersFields().getOrigen()).isEqualTo("WEB");
+        assertThat(found.getOthersFields().isBornoserv()).isTrue();
     }
 
     @Test
@@ -477,10 +475,10 @@ class CustomerEntityMappingIT {
 
         CustomerEntity found = em.find(CustomerEntity.class, 1234580);
         assertThat(found).isNotNull();
-        assertThat(found.getCodidi()).isEqualTo("ENG");
-        assertThat(found.getWebderech()).isEqualTo(5);
-        assertThat(found.getWebnivel()).isEqualTo(3);
-        assertThat(found.getPagweb()).isEqualTo("https://www.acme.com");
+        assertThat(found.getOthersFields().getCodidi()).isEqualTo("ENG");
+        assertThat(found.getOthersFields().getWebderech()).isEqualTo(5);
+        assertThat(found.getOthersFields().getWebnivel()).isEqualTo(3);
+        assertThat(found.getOthersFields().getPagweb()).isEqualTo("https://www.acme.com");
     }
 
     @Test
@@ -500,23 +498,23 @@ class CustomerEntityMappingIT {
         // before/after around the constructor call to give a small tolerance
         // window). Use typed getters — the getField reflection helper was
         // removed in TASK-005a when the Mother was introduced.
-        assertThat(fresh.getFecalt()).isNotNull();
-        assertThat(fresh.getFecalt()).isBetween(before, after);
-        assertThat(fresh.getTs()).isNotNull();
-        assertThat(fresh.getTs()).isBetween(before, after);
-        assertThat(fresh.getComts()).isNotNull();
-        assertThat(fresh.getComts()).isBetween(before, after);
-        assertThat(fresh.getTsenvsrv()).isNotNull();
-        assertThat(fresh.getTsenvsrv()).isBetween(before, after);
-        assertThat(fresh.getFecclinac()).isNotNull();
-        assertThat(fresh.getFecclinac()).isBetween(before, after);
+        assertThat(fresh.getOthersFields().getFecalt()).isNotNull();
+        assertThat(fresh.getOthersFields().getFecalt()).isBetween(before, after);
+        assertThat(fresh.getOthersFields().getTs()).isNotNull();
+        assertThat(fresh.getOthersFields().getTs()).isBetween(before, after);
+        assertThat(fresh.getOthersFields().getComts()).isNotNull();
+        assertThat(fresh.getOthersFields().getComts()).isBetween(before, after);
+        assertThat(fresh.getOthersFields().getTsenvsrv()).isNotNull();
+        assertThat(fresh.getOthersFields().getTsenvsrv()).isBetween(before, after);
+        assertThat(fresh.getOthersFields().getFecclinac()).isNotNull();
+        assertThat(fresh.getOthersFields().getFecclinac()).isBetween(before, after);
 
         // 3 sentinel fields are 1900-01-01T00:00 (mandatofecfir from
         // TASK-012, plus priven/ultven from this task)
         LocalDateTime sentinel = LocalDateTime.of(1900, 1, 1, 0, 0);
-        assertThat(fresh.getMandatofecfir()).isEqualTo(sentinel);
-        assertThat(fresh.getPriven()).isEqualTo(sentinel);
-        assertThat(fresh.getUltven()).isEqualTo(sentinel);
+        assertThat(fresh.getOthersFields().getMandatofecfir()).isEqualTo(sentinel);
+        assertThat(fresh.getOthersFields().getPriven()).isEqualTo(sentinel);
+        assertThat(fresh.getOthersFields().getUltven()).isEqualTo(sentinel);
 
         // Also verify the 3 sentinel values PERSIST through Hibernate
         // (constructor's sentinel reaches the DB). Persist via the Mother;
@@ -528,9 +526,9 @@ class CustomerEntityMappingIT {
         em.clear();
 
         CustomerEntity found = em.find(CustomerEntity.class, 1234581);
-        assertThat(found.getMandatofecfir()).isEqualTo(sentinel);
-        assertThat(found.getPriven()).isEqualTo(sentinel);
-        assertThat(found.getUltven()).isEqualTo(sentinel);
+        assertThat(found.getOthersFields().getMandatofecfir()).isEqualTo(sentinel);
+        assertThat(found.getOthersFields().getPriven()).isEqualTo(sentinel);
+        assertThat(found.getOthersFields().getUltven()).isEqualTo(sentinel);
     }
 
     @Test
@@ -550,14 +548,14 @@ class CustomerEntityMappingIT {
         // Force the value to something else to confirm @UpdateTimestamp
         // overwrites it
         Thread.sleep(50);
-        found.setNom("NEW NAME");
+        found.getIdentification().setNom("NEW NAME");
         em.persistAndFlush(found);
         em.clear();
 
         CustomerEntity updated = em.find(CustomerEntity.class, 1234582);
         // comts should be >= initialComts + 50ms (Hibernate updates it on the
         // UPDATE statement)
-        assertThat(updated.getComts()).isAfter(initialComts);
+        assertThat(updated.getOthersFields().getComts()).isAfter(initialComts);
     }
 
     @Test
@@ -574,7 +572,7 @@ class CustomerEntityMappingIT {
         em.clear();
 
         CustomerEntity found = em.find(CustomerEntity.class, 1234583);
-        assertThat(found.getPriven()).isEqualTo(override);
+        assertThat(found.getOthersFields().getPriven()).isEqualTo(override);
     }
 
     @Test
@@ -602,16 +600,16 @@ class CustomerEntityMappingIT {
 
         CustomerEntity found = em.find(CustomerEntity.class, 1234584);
         assertThat(found).isNotNull();
-        assertThat(found.getLibre1()).isEqualTo("LIBRE1-TEST");
-        assertThat(found.getLibre2()).isEqualTo("LIBRE2-TEST");
-        assertThat(found.getLibre3()).isEqualTo("LIBRE3-TEST");
-        assertThat(found.getLibre4()).isEqualTo("LIBRE4-TEST");
-        assertThat(found.getLibre5()).isEqualTo("LIBRE5-TEST");
-        assertThat(found.getObs()).hasSize(1000).isEqualTo(longObs);
-        assertThat(found.getAviso()).isEqualTo("AVISO-TEST");
-        assertThat(found.getAvisoadm()).isEqualTo("AVISOADM-TEST");
-        assertThat(found.getObsint()).isEqualTo("OBSINT-TEST");
-        assertThat(found.getAvisopick()).isEqualTo("AVISOPICK-TEST");
+        assertThat(found.getOthersFields().getLibre1()).isEqualTo("LIBRE1-TEST");
+        assertThat(found.getOthersFields().getLibre2()).isEqualTo("LIBRE2-TEST");
+        assertThat(found.getOthersFields().getLibre3()).isEqualTo("LIBRE3-TEST");
+        assertThat(found.getOthersFields().getLibre4()).isEqualTo("LIBRE4-TEST");
+        assertThat(found.getOthersFields().getLibre5()).isEqualTo("LIBRE5-TEST");
+        assertThat(found.getOthersFields().getObs()).hasSize(1000).isEqualTo(longObs);
+        assertThat(found.getOthersFields().getAviso()).isEqualTo("AVISO-TEST");
+        assertThat(found.getOthersFields().getAvisoadm()).isEqualTo("AVISOADM-TEST");
+        assertThat(found.getOthersFields().getObsint()).isEqualTo("OBSINT-TEST");
+        assertThat(found.getOthersFields().getAvisopick()).isEqualTo("AVISOPICK-TEST");
     }
 
     @Test
@@ -634,14 +632,14 @@ class CustomerEntityMappingIT {
 
         CustomerEntity found = em.find(CustomerEntity.class, 1234585);
         assertThat(found).isNotNull();
-        assertThat(found.getFormatofac()).isEqualTo("FMT-FAC-A4");
-        assertThat(found.getFormatoalb()).isEqualTo("FMT-ALB-A5");
-        assertThat(found.getFormatoped()).isEqualTo("FMT-PED-A4");
-        assertThat(found.getFormatopre()).isEqualTo("FMT-PRE-LETTER");
-        assertThat(found.getUsuprop()).isEqualTo("DEFAULT USER PROP");
-        assertThat(found.getHorarioent()).isEqualTo("L-V 09:00-18:00");
-        assertThat(found.getEtifrx()).isEqualTo("ETIQUETA FRX TEST");
-        assertThat(found.getEmailfac()).isEqualTo("facturas@example.com");
+        assertThat(found.getOthersFields().getFormatofac()).isEqualTo("FMT-FAC-A4");
+        assertThat(found.getOthersFields().getFormatoalb()).isEqualTo("FMT-ALB-A5");
+        assertThat(found.getOthersFields().getFormatoped()).isEqualTo("FMT-PED-A4");
+        assertThat(found.getOthersFields().getFormatopre()).isEqualTo("FMT-PRE-LETTER");
+        assertThat(found.getAddress().getUsuprop()).isEqualTo("DEFAULT USER PROP");
+        assertThat(found.getOthersFields().getHorarioent()).isEqualTo("L-V 09:00-18:00");
+        assertThat(found.getOthersFields().getEtifrx()).isEqualTo("ETIQUETA FRX TEST");
+        assertThat(found.getOthersFields().getEmailfac()).isEqualTo("facturas@example.com");
     }
 
     @Test
@@ -672,20 +670,20 @@ class CustomerEntityMappingIT {
 
         CustomerEntity found1 = em.find(CustomerEntity.class, 1234586);
         assertThat(found1).isNotNull();
-        assertThat(found1.isIvaincv()).isTrue();
-        assertThat(found1.isFacmail()).isTrue();
-        assertThat(found1.isForfac()).isTrue();
-        assertThat(found1.isFacfirdig()).isTrue();
-        assertThat(found1.isFacturae()).isTrue();
-        assertThat(found1.isForint()).isTrue();
-        assertThat(found1.isFacclifac()).isTrue();
-        assertThat(found1.isAlbmail()).isTrue();
-        assertThat(found1.isAlbnoval()).isTrue();
-        assertThat(found1.isEntpar()).isTrue();
-        assertThat(found1.isScrap()).isTrue();
-        assertThat(found1.isPacking()).isTrue();
-        assertThat(found1.isObsoleto()).isTrue();
-        assertThat(found1.isEsvies()).isTrue();
+        assertThat(found1.getOthersFields().isIvaincv()).isTrue();
+        assertThat(found1.getOthersFields().isFacmail()).isTrue();
+        assertThat(found1.getOthersFields().isForfac()).isTrue();
+        assertThat(found1.getOthersFields().isFacfirdig()).isTrue();
+        assertThat(found1.getOthersFields().isFacturae()).isTrue();
+        assertThat(found1.getOthersFields().isForint()).isTrue();
+        assertThat(found1.getOthersFields().isFacclifac()).isTrue();
+        assertThat(found1.getOthersFields().isAlbmail()).isTrue();
+        assertThat(found1.getOthersFields().isAlbnoval()).isTrue();
+        assertThat(found1.getOthersFields().isEntpar()).isTrue();
+        assertThat(found1.getOthersFields().isScrap()).isTrue();
+        assertThat(found1.getOthersFields().isPacking()).isTrue();
+        assertThat(found1.getOthersFields().isObsoleto()).isTrue();
+        assertThat(found1.getOthersFields().isEsvies()).isTrue();
 
         // A second row with the OPPOSITE pattern to prove all 14 are independently settable
         CustomerEntity row2 = CustomerEntityMother.aValidCustomer()
@@ -697,20 +695,20 @@ class CustomerEntityMappingIT {
         em.clear();
 
         CustomerEntity found2 = em.find(CustomerEntity.class, 1234587);
-        assertThat(found2.isIvaincv()).isFalse();
-        assertThat(found2.isFacmail()).isFalse();
-        assertThat(found2.isForfac()).isFalse();
-        assertThat(found2.isFacfirdig()).isFalse();
-        assertThat(found2.isFacturae()).isFalse();
-        assertThat(found2.isForint()).isFalse();
-        assertThat(found2.isFacclifac()).isFalse();
-        assertThat(found2.isAlbmail()).isFalse();
-        assertThat(found2.isAlbnoval()).isFalse();
-        assertThat(found2.isEntpar()).isFalse();
-        assertThat(found2.isScrap()).isFalse();
-        assertThat(found2.isPacking()).isFalse();
-        assertThat(found2.isObsoleto()).isFalse();
-        assertThat(found2.isEsvies()).isFalse();
+        assertThat(found2.getOthersFields().isIvaincv()).isFalse();
+        assertThat(found2.getOthersFields().isFacmail()).isFalse();
+        assertThat(found2.getOthersFields().isForfac()).isFalse();
+        assertThat(found2.getOthersFields().isFacfirdig()).isFalse();
+        assertThat(found2.getOthersFields().isFacturae()).isFalse();
+        assertThat(found2.getOthersFields().isForint()).isFalse();
+        assertThat(found2.getOthersFields().isFacclifac()).isFalse();
+        assertThat(found2.getOthersFields().isAlbmail()).isFalse();
+        assertThat(found2.getOthersFields().isAlbnoval()).isFalse();
+        assertThat(found2.getOthersFields().isEntpar()).isFalse();
+        assertThat(found2.getOthersFields().isScrap()).isFalse();
+        assertThat(found2.getOthersFields().isPacking()).isFalse();
+        assertThat(found2.getOthersFields().isObsoleto()).isFalse();
+        assertThat(found2.getOthersFields().isEsvies()).isFalse();
     }
 
     @Test
@@ -737,18 +735,18 @@ class CustomerEntityMappingIT {
 
         CustomerEntity found = em.find(CustomerEntity.class, 1234588);
         assertThat(found).isNotNull();
-        assertThat(found.getCondentr()).isEqualTo("OPER");
-        assertThat(found.getMargenstock()).isEqualTo(15);
-        assertThat(found.getCodope()).isEqualTo(999);
-        assertThat(found.getCodserSeur()).isEqualTo(1001);
-        assertThat(found.getCodproSeur()).isEqualTo(2002);
-        assertThat(found.isConrie()).isTrue();
-        assertThat(found.isInchscode()).isTrue();
-        assertThat(found.isEditable()).isTrue();
-        assertThat(found.isIpnr()).isFalse();
-        assertThat(found.getDesope()).isEqualTo("OPERACION ESPECIAL");
-        assertThat(found.getCodclifac()).isEqualTo(7777777);
-        assertThat(found.getSiiclasope()).isEqualTo(1);
+        assertThat(found.getOthersFields().getCondentr()).isEqualTo("OPER");
+        assertThat(found.getOthersFields().getMargenstock()).isEqualTo(15);
+        assertThat(found.getOthersFields().getCodope()).isEqualTo(999);
+        assertThat(found.getOthersFields().getCodserSeur()).isEqualTo(1001);
+        assertThat(found.getOthersFields().getCodproSeur()).isEqualTo(2002);
+        assertThat(found.getCommercial().isConrie()).isTrue();
+        assertThat(found.getOthersFields().isInchscode()).isTrue();
+        assertThat(found.getOthersFields().isEditable()).isTrue();
+        assertThat(found.getOthersFields().isIpnr()).isFalse();
+        assertThat(found.getOthersFields().getDesope()).isEqualTo("OPERACION ESPECIAL");
+        assertThat(found.getOthersFields().getCodclifac()).isEqualTo(7777777);
+        assertThat(found.getOthersFields().getSiiclasope()).isEqualTo(1);
     }
 
     // =========================================================================

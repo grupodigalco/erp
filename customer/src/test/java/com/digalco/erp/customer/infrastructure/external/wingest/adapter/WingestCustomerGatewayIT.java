@@ -1,0 +1,353 @@
+package com.digalco.erp.customer.infrastructure.external.wingest.adapter;
+
+import com.digalco.erp.customer.application.dto.CustomerDto;
+import com.digalco.erp.customer.application.ports.ErpCustomerGateway;
+import com.digalco.erp.customer.application.usecase.ErrorSincronizacion;
+import com.digalco.erp.customer.domain.entities.Customer;
+import com.digalco.erp.customer.infrastructure.external.wingest.entity.CustomerEntity;
+import com.digalco.erp.customer.infrastructure.external.wingest.entity.CustomerEntityMother;
+import com.digalco.erp.customer.infrastructure.external.wingest.testutil.CustomerMother;
+import com.digalco.erp.shared.application.usecase.LocatePaymentMethodUseCase;
+import com.digalco.erp.shared.application.usecase.LocatePostalCodeUseCase;
+import com.digalco.erp.shared.domain.valueobjects.Code;
+import com.digalco.erp.shared.infrastructure.config.SharedConfiguration;
+import com.digalco.erp.shared.infrastructure.external.wingest.paymentmethods.entity.PaymentMethodsEntity;
+import com.digalco.erp.shared.infrastructure.external.wingest.paymentmethods.repository.PaymentMethodsJpaRepository;
+import com.digalco.erp.shared.infrastructure.external.wingest.paymentmethods.repository.WingestPaymentMethodGateway;
+import com.digalco.erp.shared.infrastructure.external.wingest.postalcodes.entity.PostalCodesEntity;
+import com.digalco.erp.shared.infrastructure.external.wingest.postalcodes.repository.PostalCodesJpaRepository;
+import com.digalco.erp.shared.infrastructure.external.wingest.postalcodes.repository.WingestPostalCodeGateway;
+import com.digalco.erp.customer.infrastructure.external.wingest.repository.WingestCustomerJpaRepository;
+import com.digalco.erp.shared.result.Result;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.SpringBootConfiguration;
+import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
+import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
+import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
+import org.springframework.boot.jpa.test.autoconfigure.TestEntityManager;
+import org.springframework.boot.persistence.autoconfigure.EntityScan;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
+import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
+import org.springframework.test.context.ActiveProfiles;
+
+import java.util.Optional;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+/**
+ * Integration tests for {@link WingestCustomerGateway} — the JDBC
+ * adapter that implements the {@link ErpCustomerGateway} port.
+ *
+ * <h2>Scope</h2>
+ *
+ * Nine scenarios per the user's spec ("todos los errores posibles +
+ * insertar + actualizar sin duplicar + no crear dos clientes"):
+ *
+ * <ol>
+ *   <li>Insert new customer (🔴 red today — stub does not persist)</li>
+ *   <li>Update existing customer without duplicating (🔴)</li>
+ *   <li>{@code findByCode} returns the row when it exists (🔴)</li>
+ *   <li>{@code findByCode} returns empty when the row does not (🟢 regression net)</li>
+ *   <li>Reject more than 2 payment days (🟢)</li>
+ *   <li>Reject unknown payment-method name (🟢)</li>
+ *   <li>Reject unknown postal code (🟢)</li>
+ *   <li>Reject blank payment-method name (🟢 — use-case guard)</li>
+ *   <li>Reject null postal code (🟢 — use-case guard)</li>
+ * </ol>
+ *
+ * Scenarios 1–3 drive the future green work (the adapter's persistence
+ * is stubbed today). Scenarios 4–9 form the regression net that pins
+ * every error path the stub already implements — they MUST stay green
+ * across every future change to the adapter body.
+ *
+ * <h2>Bootstrap</h2>
+ *
+ * {@code @DataJpaTest} with H2 ({@code MODE=MSSQLServer}) per
+ * {@code customer/src/test/resources/application-test.yml}. The
+ * customer and shared entity packages are scanned into the same H2
+ * instance so the cross-module reference-data lookups
+ * ({@link LocatePostalCodeUseCase}, {@link LocatePaymentMethodUseCase})
+ * can resolve their seed rows against the same DB the customer write
+ * targets. Mirrors the precedent at
+ * {@code SharedConfigurationSmokeTest}.
+ *
+ * <p>The two reference tables ({@code poblacio}, {@code forpag}) are
+ * seeded in {@link #seedReferenceTables()} — every test starts from the
+ * same baseline so scenarios stay independent.
+ */
+@DataJpaTest
+@AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
+@ActiveProfiles("test")
+@EntityScan(basePackages = {
+        "com.digalco.erp.customer.infrastructure.external.wingest.entity",
+        "com.digalco.erp.shared.infrastructure.external.wingest.postalcodes.entity",
+        "com.digalco.erp.shared.infrastructure.external.wingest.paymentmethods.entity"
+})
+@Import({
+        SharedConfiguration.class,
+        WingestPostalCodeGateway.class,
+        WingestPaymentMethodGateway.class
+})
+@EnableJpaRepositories(basePackages = {
+        "com.digalco.erp.customer.infrastructure.external.wingest.repository",
+        "com.digalco.erp.shared.infrastructure.external.wingest.postalcodes.repository",
+        "com.digalco.erp.shared.infrastructure.external.wingest.paymentmethods.repository"
+})
+@DisplayName("WingestCustomerGateway (port impl)")
+class WingestCustomerGatewayIT {
+
+    @SpringBootConfiguration
+    @EnableAutoConfiguration
+    static class TestConfig {
+        /**
+         * Manual bean registration: this IT validates {@link WingestCustomerGateway}
+         * the class — not "whichever adapter the active profile selects". The
+         * production {@code @ConditionalOnProperty(name="erp.customer.adapter",
+         * havingValue="wingest")} is intentionally bypassed here so the IT works
+         * regardless of the property's value (including {@code sqlpyme} or unset).
+         * The SUT is reconstructed from its constructor — the same constructor the
+         * Spring container would invoke in production.
+         */
+        @Bean
+        WingestCustomerGateway wingestCustomerGateway(
+                LocatePostalCodeUseCase locatePostalCodeUseCase,
+                LocatePaymentMethodUseCase locatePaymentMethodUseCase,
+                WingestCustomerJpaRepository jpaRepository) {
+            return new WingestCustomerGateway(locatePostalCodeUseCase, locatePaymentMethodUseCase, jpaRepository);
+        }
+    }
+
+    @Autowired
+    private ErpCustomerGateway gateway;
+
+    @Autowired
+    private TestEntityManager em;
+
+    @BeforeEach
+    void seedReferenceTables() {
+        // Seed poblacio — one ES row (15010, A Coruña) for happy-path lookups.
+        // The shared module's PostalCodesEntityMother lives in shared/src/test
+        // (not visible across modules without a test-jar) so we inline the
+        // entity construction here — five columns only.
+        PostalCodesEntity postalRow = new PostalCodesEntity();
+        postalRow.setCodpos("15010");
+        postalRow.setCodpais("ES");
+        postalRow.setPob("A Coruña");
+        postalRow.setProv("A Coruña");
+        postalRow.setCountry("España");
+        em.persistAndFlush(postalRow);
+
+        // Seed forpag — one payment-method row keyed "Recibo 30 días".
+        // Same rationale as above: inlined instead of cross-module Mother.
+        PaymentMethodsEntity paymentRow = new PaymentMethodsEntity();
+        paymentRow.setForpag("00");
+        paymentRow.setDes("Recibo 30 días");
+        paymentRow.setRecimp(false);
+        em.persistAndFlush(paymentRow);
+
+        em.clear();
+    }
+
+    // =========================================================================
+    // Persistence scenarios (1–4). Scenarios 1–3 are RED with the current
+    // stub; scenario 4 is a regression pin.
+    // =========================================================================
+
+    @Nested
+    @DisplayName("persistence (insert / update / findByCode)")
+    class Persistence {
+
+        @Test
+        @DisplayName("save inserts a new customer → Ok(dto) and exactly 1 row in DB")
+        void saveInsertsNewCustomer() {
+            Customer input = CustomerMother.aValidCustomer()
+                    .withCode(1234567)
+                    .withLegalName("ACME S.L.")
+                    .build();
+
+            Result<CustomerDto, ErrorSincronizacion> result = gateway.save(input);
+
+            assertThat(result).isInstanceOf(Result.Ok.class);
+            assertThat(countCustomerRows()).isEqualTo(1L);
+            CustomerEntity found = em.find(CustomerEntity.class, 1234567);
+            assertThat(found).isNotNull();
+            assertThat(found.getIdentification().getNom()).isEqualTo("ACME S.L.");
+        }
+
+        @Test
+        @DisplayName("save updates an existing customer (same code) → Ok(dto), still exactly 1 row, content updated")
+        void saveUpdatesExistingCustomer() {
+            // Pre-seed: one row with the original legal name.
+            em.persistAndFlush(CustomerEntityMother.aValidCustomer()
+                    .withCodcli(1234567)
+                    .withNom("ORIGINAL NOM")
+                    .withCif("B00000000")
+                    .build());
+            em.clear();
+
+            Customer input = CustomerMother.aValidCustomer()
+                    .withCode(1234567)
+                    .withLegalName("UPDATED NOM")
+                    .build();
+
+            Result<CustomerDto, ErrorSincronizacion> result = gateway.save(input);
+
+            assertThat(result).isInstanceOf(Result.Ok.class);
+            // The key assertion: still exactly ONE row — no INSERT of a duplicate.
+            assertThat(countCustomerRows()).isEqualTo(1L);
+            CustomerEntity found = em.find(CustomerEntity.class, 1234567);
+            assertThat(found).isNotNull();
+            // And the content actually changed (UPDATE, not just no-op).
+            assertThat(found.getIdentification().getNom()).isEqualTo("UPDATED NOM");
+        }
+
+        @Test
+        @DisplayName("findByCode returns Optional.of(Customer) when the row exists")
+        void findByCodeReturnsCustomerWhenExists() {
+            em.persistAndFlush(CustomerEntityMother.aValidCustomer()
+                    .withCodcli(1234567)
+                    .withNom("EXISTING NOM")
+                    .withCif("B12345678")
+                    .build());
+            em.clear();
+
+            Optional<Customer> result = gateway.findByCode(Code.create(1234567));
+
+            assertThat(result).isPresent();
+            assertThat(result.get().identification().code().value()).isEqualTo(1234567);
+            assertThat(result.get().identification().legalName().value()).isEqualTo("EXISTING NOM");
+        }
+
+        @Test
+        @DisplayName("findByCode returns Optional.empty() when the row does not exist")
+        void findByCodeReturnsEmptyWhenNotExists() {
+            Optional<Customer> result = gateway.findByCode(Code.create(9999999));
+
+            assertThat(result).isEmpty();
+        }
+    }
+
+    // =========================================================================
+    // Error-handling scenarios (5–9). All GREEN today — regression net that
+    // pins every error translation the adapter implements before reaching
+    // the (currently absent) persistence call.
+    // =========================================================================
+
+    @Nested
+    @DisplayName("error handling")
+    class ErrorHandling {
+
+        @Test
+        @DisplayName("save rejects >2 payment days with ValidationError 'Wingest sólo soporta hasta 2...'")
+        void rejectsMoreThanTwoPaymentDays() {
+            Customer input = CustomerMother.aValidCustomer()
+                    .withPaymentDays(java.util.List.of(5, 15, 30))
+                    .build();
+
+            Result<CustomerDto, ErrorSincronizacion> result = gateway.save(input);
+
+            assertThat(result).isInstanceOf(Result.Error.class);
+            ErrorSincronizacion cause =
+                    ((Result.Error<CustomerDto, ErrorSincronizacion>) result).cause();
+            assertThat(cause).isInstanceOf(ErrorSincronizacion.ValidationError.class);
+            assertThat(((ErrorSincronizacion.ValidationError) cause).message())
+                    .contains("Wingest sólo soporta hasta 2")
+                    .contains("cliente tiene 3");
+            // No INSERT — the size cap short-circuits before the lookup pipeline.
+            assertThat(countCustomerRows()).isEqualTo(0L);
+        }
+
+        @Test
+        @DisplayName("save rejects unknown payment-method name with ValidationError carrying the name")
+        void rejectsUnknownPaymentMethod() {
+            Customer input = CustomerMother.aValidCustomer()
+                    .withPaymentMethodName("METODO INEXISTENTE")
+                    .build();
+
+            Result<CustomerDto, ErrorSincronizacion> result = gateway.save(input);
+
+            assertThat(result).isInstanceOf(Result.Error.class);
+            ErrorSincronizacion cause =
+                    ((Result.Error<CustomerDto, ErrorSincronizacion>) result).cause();
+            assertThat(cause).isInstanceOf(ErrorSincronizacion.ValidationError.class);
+            assertThat(((ErrorSincronizacion.ValidationError) cause).message())
+                    .contains("ERP Externo no tiene forma de pago 'METODO INEXISTENTE'");
+            assertThat(countCustomerRows()).isEqualTo(0L);
+        }
+
+        @Test
+        @DisplayName("save rejects unknown postal code with ValidationError carrying the country code")
+        void rejectsUnknownPostalCode() {
+            // Country "FR" has no rows in the seeded poblacio — every step of the
+            // LocatePostalCodeUseCase cascade misses, so the use case returns
+            // PostalCodeError.NotFound, which the adapter maps to ValidationError.
+            Customer input = CustomerMother.aValidCustomer()
+                    .withBillingCountryCode("FR")
+                    .withPostalCode("99999")
+                    .build();
+
+            Result<CustomerDto, ErrorSincronizacion> result = gateway.save(input);
+
+            assertThat(result).isInstanceOf(Result.Error.class);
+            ErrorSincronizacion cause =
+                    ((Result.Error<CustomerDto, ErrorSincronizacion>) result).cause();
+            assertThat(cause).isInstanceOf(ErrorSincronizacion.ValidationError.class);
+            assertThat(((ErrorSincronizacion.ValidationError) cause).message())
+                    .contains("ERP Externo no tiene códigos postales para el país 'FR'");
+            assertThat(countCustomerRows()).isEqualTo(0L);
+        }
+
+        @Test
+        @DisplayName("save rejects blank payment-method name with ValidationError from use-case guard")
+        void rejectsBlankPaymentMethodName() {
+            Customer input = CustomerMother.aValidCustomer().buildWithBlankPaymentMethodName();
+
+            Result<CustomerDto, ErrorSincronizacion> result = gateway.save(input);
+
+            assertThat(result).isInstanceOf(Result.Error.class);
+            ErrorSincronizacion cause =
+                    ((Result.Error<CustomerDto, ErrorSincronizacion>) result).cause();
+            assertThat(cause).isInstanceOf(ErrorSincronizacion.ValidationError.class);
+            // LocatePaymentMethodUseCase guard (REQ-PML-10) — never touches the port.
+            assertThat(((ErrorSincronizacion.ValidationError) cause).message())
+                    .contains("paymentMethod name is required");
+            assertThat(countCustomerRows()).isEqualTo(0L);
+        }
+
+        @Test
+        @DisplayName("save rejects null postal code with ValidationError from use-case guard")
+        void rejectsNullPostalCode() {
+            Customer input = CustomerMother.aValidCustomer().buildWithNullPostalCode();
+
+            Result<CustomerDto, ErrorSincronizacion> result = gateway.save(input);
+
+            assertThat(result).isInstanceOf(Result.Error.class);
+            ErrorSincronizacion cause =
+                    ((Result.Error<CustomerDto, ErrorSincronizacion>) result).cause();
+            assertThat(cause).isInstanceOf(ErrorSincronizacion.ValidationError.class);
+            // LocatePostalCodeUseCase guard — defensive null-check at the use-case boundary.
+            assertThat(((ErrorSincronizacion.ValidationError) cause).message())
+                    .contains("postalCode es obligatorio");
+            assertThat(countCustomerRows()).isEqualTo(0L);
+        }
+    }
+
+    // =========================================================================
+    // Helpers
+    // =========================================================================
+
+    /**
+     * Count rows in the {@code clientes} table via JPQL. Cheaper than
+     * JdbcTemplate and exercises the same Hibernate session the SUT uses.
+     */
+    private long countCustomerRows() {
+        return em.getEntityManager()
+                .createQuery("SELECT COUNT(c) FROM CustomerEntity c", Long.class)
+                .getSingleResult();
+    }
+}

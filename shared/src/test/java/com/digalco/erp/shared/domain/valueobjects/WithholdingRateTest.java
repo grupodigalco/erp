@@ -129,4 +129,39 @@ class WithholdingRateTest {
                     .isNotEqualTo(WithholdingRate.of(new BigDecimal("21.00")));
         }
     }
+
+    @Nested
+    @DisplayName("bypass construction (new WithholdingRate(...))")
+    class BypassConstruction {
+
+        @Test
+        @DisplayName("new WithholdingRate(null) succeeds and wraps null in a non-null instance")
+        void acceptsNull() {
+            WithholdingRate w = new WithholdingRate(null);
+            assertThat(w).isNotNull();
+            assertThat(w.value()).isNull();
+        }
+
+        @Test
+        @DisplayName("new WithholdingRate(negative) succeeds — bypass preserves negative verbatim")
+        void acceptsNegative() {
+            WithholdingRate w = new WithholdingRate(new BigDecimal("-5.00"));
+            assertThat(w.value()).isEqualByComparingTo(new BigDecimal("-5.00"));
+        }
+
+        @Test
+        @DisplayName("new WithholdingRate(above 100) succeeds — bypass preserves > 100 verbatim")
+        void acceptsAboveHundred() {
+            WithholdingRate w = new WithholdingRate(new BigDecimal("150.00"));
+            assertThat(w.value()).isEqualByComparingTo(new BigDecimal("150.00"));
+        }
+
+        @Test
+        @DisplayName("new WithholdingRate(scale > 2) succeeds — bypass does NOT normalise scale")
+        void doesNotNormaliseScale() {
+            WithholdingRate w = new WithholdingRate(new BigDecimal("15.5"));
+            assertThat(w.value().scale()).isEqualTo(1);
+            assertThat(w.value()).isEqualByComparingTo(new BigDecimal("15.5"));
+        }
+    }
 }

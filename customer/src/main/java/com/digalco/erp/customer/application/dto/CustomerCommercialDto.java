@@ -6,24 +6,17 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Digits;
 
 import java.math.BigDecimal;
-import java.util.List;
 
 /**
- * Datos comerciales del cliente: cadencia de facturación, forma de pago,
- * días de vencimiento, riesgo crediticio, tipo de cliente, agente, portes
- * y servicio de envío.
+ * Datos comerciales y de facturación del cliente — excluye la forma de
+ * pago y los días fijos de vencimiento, que viven en su propio DTO
+ * ({@link CustomerPaymentMethodDto}) y son obligatorios en el contrato.
  */
-@Schema(description = "Datos comerciales y de facturación del cliente.")
+@Schema(description = "Datos comerciales y de facturación del cliente (sin forma de pago, que va aparte).")
 public record CustomerCommercialDto(
 
         @Schema(description = "Cadencia de facturación aplicada por el ERP Externo")
         BillingType billingType,
-
-        @Schema(description = "Forma de pago del cliente por nombre. Datom y ERP Externo deben compartir el mismo nombre exacto; no requiere mapeo en el bridge.", example = "Recibo 30 días")
-        String paymentMethod,
-
-        @Schema(description = "Días fijos de vencimiento del cliente dentro del mes (1-31). Lista abierta: la limitación actual del ERP Externo (2 días) se aplica en su adapter, no en el DTO.", example = "[15, 30]")
-        List<Integer> paymentDays,
 
         @Schema(description = "Riesgo crediticio máximo autorizado para el cliente (importe en euros, 2 decimales). El formato JSON es estándar (punto decimal); el mapeo al ERP Externo se resuelve fuera del DTO.", example = "1500.00")
         @Digits(integer = 13, fraction = 2)
@@ -44,19 +37,18 @@ public record CustomerCommercialDto(
 
     /**
      * Builds a DTO from a domain {@link com.digalco.erp.customer.domain.valueobjects.CustomerCommercial}.
-     * All fields are already primitive in the domain VO; the mapping is
-     * a pass-through.
+     * Unwraps each inner VO to its primitive form so Jackson can serialise
+     * the payload directly: nullable VOs produce nullable primitives;
+     * present VOs contribute their {@code .value()}.
      */
     public static CustomerCommercialDto from(com.digalco.erp.customer.domain.valueobjects.CustomerCommercial commercial) {
         return new CustomerCommercialDto(
                 commercial.billingType(),
-                commercial.paymentMethod(),
-                commercial.paymentDays(),
-                commercial.creditRisk(),
-                commercial.customerType(),
-                commercial.agent(),
+                commercial.creditRisk() == null ? null : commercial.creditRisk().amount(),
+                commercial.customerType() == null ? null : commercial.customerType().value(),
+                commercial.agent() == null ? null : commercial.agent().value(),
                 commercial.transportType(),
-                commercial.shippingService()
+                commercial.shippingService() == null ? null : commercial.shippingService().value()
         );
     }
 }

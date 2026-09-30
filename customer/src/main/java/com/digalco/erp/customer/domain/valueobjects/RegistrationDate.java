@@ -17,15 +17,28 @@ import java.time.LocalDateTime;
  * check on their own timestamps will build their own domain VO that
  * composes {@link DateTime} with their own rule.
  *
- * @param dateTime the wrapped timestamp (nullable; the field is
- *                 optional in {@code Customer})
+ * <h2>Two construction paths</h2>
+ *
+ * <ul>
+ *   <li>{@link #of(DateTime)} — validated, for DTO → Domain. {@code null}
+ *       passes through; rejects any timestamp strictly after
+ *       {@link LocalDateTime#now()}.</li>
+ *   <li>{@code new RegistrationDate(dateTime)} — unvalidated, for
+ *       Entity → Domain. The canonical constructor accepts any
+ *       {@link DateTime} including {@code null} and any timestamp —
+ *       past, present, or future. See ADR-007.</li>
+ * </ul>
+ *
+ * <p>Only mappers may instantiate this VO.</p>
+ *
+ * @param dateTime the wrapped timestamp
  */
 public record RegistrationDate(DateTime dateTime) {
 
     /**
-     * Canonical factory. {@code null} passes through (the field is
-     * optional by design). Rejects any timestamp strictly after
-     * {@link LocalDateTime#now()}.
+     * Validated creation from external input (DTO → Domain). {@code null}
+     * passes through (the field is optional by design). Rejects any
+     * timestamp strictly after {@link LocalDateTime#now()}.
      *
      * @param dateTime the wrapped timestamp (nullable)
      * @return a {@code RegistrationDate} wrapping {@code dateTime},

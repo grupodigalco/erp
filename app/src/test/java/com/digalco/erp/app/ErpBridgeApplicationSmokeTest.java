@@ -21,7 +21,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * <strong>Disabled</strong>: with {@code StubExternalCustomerRepository}
  * removed (commit {@code b00b6db}, ADR-004), the context now requires an
  * active ERP adapter selected via
- * {@code erp.customer.external.adapter=wingest|sqlpyme}. Until the first
+ * {@code erp.customer.adapter=wingest|sqlpyme}. Until the first
  * adapter lands, this test cannot bootstrap the full context. Re-enable it
  * in the change that ships the first adapter (or set the property in
  * {@code application.yml} with a test stub bean guarded by
@@ -29,7 +29,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
-@Disabled("Requires an active ERP adapter (erp.customer.external.adapter); "
+@Disabled("Requires an active ERP adapter (erp.customer.adapter); "
         + "no adapter exists yet. See ADR-004 §2.3.")
 class ErpBridgeApplicationSmokeTest {
 

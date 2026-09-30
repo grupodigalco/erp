@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| **Estado** | proposed (becomes `accepted` after `change_contry_code_to_string` archives) |
+| **Estado** | accepted (`change_contry_code_to_string` archived 2026-09-30) |
 | **Fecha** | 2026-09-23 |
 | **Sustituye a** | The implicit "alpha-3 ISO 3166-1" convention recorded in `openspec/wingest_postal_codes/{explore.md, proposal.md, design.md, spec.md, archive-report.md}` and inherited by ADR-005 §"Reference-data projections". |
 | **Decisiones relacionadas** | [ADR-001](./ADR-001-patrón-comunicacion-persistencia-bridge-erp.md), [ADR-002](./ADR-002-stack-tecnológico.md), [ADR-003](./ADR-003-estrategia-construccion-customer.md), [ADR-005](./ADR-005-cross-erp-lookup-adapter-convention.md) |
@@ -419,5 +419,4 @@ adds a country, and would still need version-coordination with Datom.
 
 ---
 
-*End of ADR-006. Status: proposed. Becomes `accepted` after
-`change_contry_code_to_string` archives.*
+*End of ADR-006. Status: accepted (`change_contry_code_to_string` archived 2026-09-30).*

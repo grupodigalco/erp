@@ -90,4 +90,25 @@ class RegistrationDateTest {
         assertThat(a).isEqualTo(b);
         assertThat(a.hashCode()).isEqualTo(b.hashCode());
     }
+
+    @Nested
+    @DisplayName("bypass construction (new RegistrationDate(...))")
+    class BypassConstruction {
+
+        @Test
+        @DisplayName("new RegistrationDate(null) succeeds and wraps null in a non-null instance")
+        void acceptsNull() {
+            RegistrationDate r = new RegistrationDate(null);
+            assertThat(r).isNotNull();
+            assertThat(r.dateTime()).isNull();
+        }
+
+        @Test
+        @DisplayName("new RegistrationDate(future DateTime) succeeds — bypass ignores future-timestamp rule")
+        void acceptsFutureTimestamp() {
+            DateTime future = DateTime.of(LocalDateTime.now().plusDays(30));
+            RegistrationDate r = new RegistrationDate(future);
+            assertThat(r.dateTime()).isEqualTo(future);
+        }
+    }
 }

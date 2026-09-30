@@ -7,7 +7,7 @@ description: >
   logic (domain VO) or external reference data (projection). Trigger phrases:
   module boundary, port, adapter, layer, dependency direction, domain imports
   spring, JPA entity in use case, @Autowired, reference data, reference-data
-  projection, external projection, infrastructure/projection, payment methods
+  projection, external projection, infrastructure/external/projection, payment methods
   lookup, postal-code lookup.
 license: Apache-2.0
 metadata:
@@ -41,7 +41,7 @@ Score each diagnostic 0 (fail) / 1 (warn) / 2 (pass). Pass band: **7/7**.
 | 5 | `@Autowired` annotation on a field (constructor injection is mandatory) | Constructor injection only — annotation absent | `grep -rn '@Autowired' <module>/src/main/java/` returns empty |
 | 6 | Port interface declared in `infrastructure/` instead of `application/ports/` | Port interface in `application/ports/`, implementation in `infrastructure/` | `ls <module>/src/main/java/**/application/ports/` lists the interface; the implementing class lives under `infrastructure/` |
 | 7 | `app/` contains business rules (use cases, domain logic) | Only wiring (`@Configuration`, `@Bean`) and HTTP transport (`@RestController`) | `grep -rn '@Service\|@Component' app/src/main/java/` returns only framework wiring — no domain classes referenced from `app/` |
-| 8 | Reference-data lookup modelled as a domain value object instead of a projection in `infrastructure/projection/` | External reference data (postal codes, payment methods, tax tables, exchange rates) lives as a `record` in `infrastructure/projection/`; the port returns `Optional<Projection>` directly; a use case orchestrates any business-level fallback — see §5 | `grep -rln 'postal\|payment\|tax\|currency' <module>/src/main/java/**/domain/valueobjects/` returns empty for reference-data shapes; `ls <module>/src/main/java/**/infrastructure/projection/` lists the projection record |
+| 8 | Reference-data lookup modelled as a domain value object instead of a projection in `infrastructure/external/projection/` | External reference data (postal codes, payment methods, tax tables, exchange rates) lives as a `record` in `infrastructure/external/projection/` (shared by all ERPs — vendor-agnostic); the port returns `Optional<Projection>` directly; a use case orchestrates any business-level fallback — see §5 | `grep -rln 'postal\|payment\|tax\|currency' <module>/src/main/java/**/domain/valueobjects/` returns empty for reference-data shapes; `ls shared/src/main/java/**/infrastructure/external/projection/` lists the projection record |
 
 **Pass band: 8/8.** Anything below is a code-review reject. Re-run after every
 module change.
@@ -184,7 +184,7 @@ layers alone.
 | call another REST service                        | `customer/infrastructure/http/client/` — port in `application/ports/`, adapter here, wrap in Resilience4j |
 | expose an HTTP endpoint                          | `customer/infrastructure/http/controller/` with `@Tag`, `@Operation`, `@ApiResponse` (see AGENTS.md §4) |
 | wire beans across modules                        | `app/` as a `@Configuration` class with `@Bean` methods                  |
-| read-only external reference data (postal codes, payment methods, tax tables, exchange rates) | `<module>/infrastructure/projection/` as a `record`, port returns `Optional<Projection>` — see §5 (and AGENTS.md §2.1 exception clause + ADR-005) |
+| read-only external reference data (postal codes, payment methods, tax tables, exchange rates) | `shared/infrastructure/external/projection/` as a `record`, port returns `Optional<Projection>` — see §5 (and AGENTS.md §2.1 exception clause + ADR-005) |
 
 **Heuristic:** if the change is a new validation, the only files you touch
 are in `application/dto/`. If it is a new business rule, the only files are
@@ -196,7 +196,7 @@ in `domain/`. Anything that crosses module boundaries touches the port
 **Core concept:** for lookups of **external reference data** that the bridge
 does not own — data that lives in the external ERP and is fetched read-only
 (e.g. postal codes, payment methods, tax tables, exchange rates) — the
-result is modelled as a **projection** in `infrastructure/projection/`, not
+result is modelled as a **projection** in `infrastructure/external/projection/`, not
 as a **domain value object** in `domain/valueobjects/`. The port returns the
 projection directly (`Optional<...Projection>`); a use case in
 `application/usecase/` orchestrates any business-level fallback (cascade,
@@ -231,7 +231,7 @@ domain VO; reference-data projections are the documented exception.
 **Anti-pattern to catch early.** Treating a reference-data lookup as domain
 logic and creating VOs with factories, invariants, and validation wrappers
 is over-engineering. The fix is to model it as a projection in
-`infrastructure/projection/`. See the "What we got wrong first time" notes
+`infrastructure/external/projection/`. See the "What we got wrong first time" notes
 under the `wingest_postal_codes` proposal (T-C0..T-C6, T-C8, T-C9) for the
 real history — domain VOs (`PostalCode`, `PostalCodeEntry`) were removed
 in T-C9 because they were carrying validation the use case does not own.
@@ -242,18 +242,24 @@ in T-C9 because they were carrying validation the use case does not own.
 shared/
 ├── application/
 │   ├── ports/
-│   │   └── ExternalPostalCodeQuery.java     // Optional<PostalCodeProjection>
+│   │   └── ErpPostalCodeGateway.java     // Optional<PostalCodeProjection>
 │   └── usecase/
 │       ├── LocatePostalCodeUseCase.java     // Result<PostalCodeProjection, PostalCodeError>
 │       └── LocatePostalCodeUseCaseImpl.java // cascade orchestrator (findByFullCode → findByPrefix → findByCountry)
 └── infrastructure/
-    ├── projection/
-    │   └── PostalCodeProjection.java        // record (5 fields from poblacio: codpos, city, province, country, countryCode)
-    └── external/wingest/
-        ├── PostalCodesEntity.java           // JPA (the "poblacio" row)
-        ├── PostalCodesJpaRepository.java    // Spring Data JpaRepository
-        ├── WingestPostCodeQueryAdapter.java // implements ExternalPostalCodeQuery
-        └── PostalCodesEntityMapper.java     // entity -> PostalCodeProjection
+    └── external/
+        ├── projection/
+        │   └── PostalCodeProjection.java    // record (5 fields from poblacio: codpos, city, province, country, countryCode)
+        └── wingest/
+            ├── converter/                   // TrimmedStringConverter (char(N) trim)
+            ├── paymentmethods/              // forpag lookup (REQ-PML-*)
+            │   ├── entity/   (PaymentMethodsEntity)
+            │   ├── mapper/   (PaymentMethodsEntityMapper)
+            │   └── repository/(PaymentMethodsJpaRepository + WingestPaymentMethodGateway)
+            └── postalcodes/                 // poblacio cascading lookup (REQ-PCL-*)
+                ├── entity/    (PostalCodesEntity)
+                ├── mapper/    (PostalCodesEntityMapper)
+                └── repository/(PostalCodesJpaRepository + WingestPostalCodeGateway)
 ```
 
 Three primitive port methods (`findByFullCode`, `findByPrefix`,

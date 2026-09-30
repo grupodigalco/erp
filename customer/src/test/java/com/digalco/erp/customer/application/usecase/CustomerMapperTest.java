@@ -5,18 +5,27 @@ import com.digalco.erp.customer.application.dto.CustomerCommercialDto;
 import com.digalco.erp.customer.application.dto.CustomerContactDto;
 import com.digalco.erp.customer.application.dto.CustomerDto;
 import com.digalco.erp.customer.application.dto.CustomerIdentificationDto;
+import com.digalco.erp.customer.application.dto.CustomerPaymentMethodDto;
 import com.digalco.erp.customer.domain.entities.Customer;
 import com.digalco.erp.shared.domain.valueobjects.BillingType;
 import com.digalco.erp.customer.domain.valueobjects.CustomerAddress;
 import com.digalco.erp.customer.domain.valueobjects.CustomerCommercial;
 import com.digalco.erp.customer.domain.valueobjects.CustomerContact;
 import com.digalco.erp.customer.domain.valueobjects.CustomerIdentification;
+import com.digalco.erp.customer.domain.valueobjects.CustomerPaymentMethod;
+import com.digalco.erp.customer.domain.valueobjects.CustomerTypeName;
+import com.digalco.erp.customer.domain.valueobjects.CreditRisk;
 import com.digalco.erp.customer.domain.valueobjects.RegistrationDate;
+import com.digalco.erp.shared.domain.valueobjects.AgentName;
 import com.digalco.erp.shared.domain.valueobjects.Country;
 import com.digalco.erp.shared.domain.valueobjects.DateTime;
 import com.digalco.erp.shared.domain.valueobjects.IdentificationType;
+import com.digalco.erp.shared.domain.valueobjects.PaymentDay;
+import com.digalco.erp.shared.domain.valueobjects.PaymentDays;
+import com.digalco.erp.shared.domain.valueobjects.PaymentMethodName;
 import com.digalco.erp.shared.domain.valueobjects.PersonType;
 import com.digalco.erp.shared.domain.valueobjects.ResidenceType;
+import com.digalco.erp.shared.domain.valueobjects.ShippingServiceName;
 import com.digalco.erp.shared.domain.valueobjects.TransportType;
 import com.digalco.erp.shared.domain.valueobjects.WithholdingRate;
 import com.digalco.erp.shared.domain.valueobjects.TradeName;
@@ -46,15 +55,22 @@ class CustomerMapperTest {
                 1, "es", ResidenceType.SPAIN, "12345678E",
                 IdentificationType.NIF_CIF_NIE, PersonType.LEGAL,
                 "R1", new BigDecimal("15.00"),
-                "Acme S.L.", tradeName, "Empresa");
+                false,
+                "Acme S.L.", tradeName, List.of("Empresa"));
     }
 
     private static CustomerCommercialDto commercialDto() {
         return new CustomerCommercialDto(
-                BillingType.MONTHLY, "Recibo 30 días",
-                List.of(15, 30), new BigDecimal("1500.00"),
+                BillingType.MONTHLY,
+                new BigDecimal("1500.00"),
                 "Cliente Final", "Zoca", TransportType.PAID,
                 "Servicio Normal");
+    }
+
+    private static CustomerPaymentMethodDto paymentMethodDto() {
+        return new CustomerPaymentMethodDto(
+                "Recibo 30 días",
+                List.of(15, 30));
     }
 
     private static CustomerAddressDto addressDto() {
@@ -65,13 +81,14 @@ class CustomerMapperTest {
 
     private static CustomerContactDto contactDto() {
         return new CustomerContactDto(
-                "981123456", "u" + "@" + "example.com",
+                "ES", "+34", "981123456",
+                "u" + "@" + "example.com",
                 "Juan", "Pérez");
     }
 
     private static CustomerDto dto(String tradeName) {
         return new CustomerDto(
-                idDto(tradeName), commercialDto(),
+                idDto(tradeName), commercialDto(), paymentMethodDto(),
                 addressDto(), contactDto(),
                 LocalDateTime.of(2024, 1, 15, 9, 30),
                 "VIP", true);
@@ -127,8 +144,9 @@ class CustomerMapperTest {
                             2, "IT", ResidenceType.EU, "IT12345678901",
                             IdentificationType.NIF_IVA, PersonType.LEGAL,
                             "R1", new BigDecimal("15.00"),
-                            "Acme IT S.R.L.", "Acme IT", "Empresa"),
-                    commercialDto(),
+                            false,
+                            "Acme IT S.R.L.", "Acme IT", List.of("Empresa")),
+                    commercialDto(), paymentMethodDto(),
                     new CustomerAddressDto(
                             "VIA", "Condotti", "1", null, null,
                             "Roma", "00100", "IT"),
@@ -153,8 +171,9 @@ class CustomerMapperTest {
                             3, "ITA", ResidenceType.EU, "IT12345678901",
                             IdentificationType.NIF_IVA, PersonType.LEGAL,
                             "R1", new BigDecimal("15.00"),
-                            "Acme IT S.R.L.", "Acme IT", "Empresa"),
-                    commercialDto(),
+                            false,
+                            "Acme IT S.R.L.", "Acme IT", List.of("Empresa")),
+                    commercialDto(), paymentMethodDto(),
                     addressDto(),
                     contactDto(),
                     LocalDateTime.of(2024, 1, 15, 9, 30),
@@ -173,8 +192,9 @@ class CustomerMapperTest {
                             4, null, ResidenceType.EU, "IT12345678901",
                             IdentificationType.NIF_IVA, PersonType.LEGAL,
                             "R1", new BigDecimal("15.00"),
-                            "Acme IT S.R.L.", "Acme IT", "Empresa"),
-                    commercialDto(),
+                            false,
+                            "Acme IT S.R.L.", "Acme IT", List.of("Empresa")),
+                    commercialDto(), paymentMethodDto(),
                     addressDto(),
                     contactDto(),
                     LocalDateTime.of(2024, 1, 15, 9, 30),
@@ -194,7 +214,7 @@ class CustomerMapperTest {
             RegistrationDate regDate = RegistrationDate.of(
                     DateTime.of(LocalDateTime.of(2024, 1, 15, 9, 30)));
             CustomerDto d = new CustomerDto(
-                    idDto(null), commercialDto(),
+                    idDto(null), commercialDto(), paymentMethodDto(),
                     addressDto(), contactDto(),
                     regDate.dateTime().value(), "VIP customer", true);
             Customer c = CustomerMapper.toDomain(d);
@@ -206,7 +226,7 @@ class CustomerMapperTest {
         @DisplayName("null registrationDate and notes are preserved as null")
         void nullScalarsPreserved() {
             CustomerDto d = new CustomerDto(
-                    idDto(null), commercialDto(),
+                    idDto(null), commercialDto(), paymentMethodDto(),
                     addressDto(), contactDto(),
                     null, null, true);
             Customer c = CustomerMapper.toDomain(d);
@@ -220,24 +240,86 @@ class CustomerMapperTest {
     class CompositeVoContent {
 
         @Test
-        @DisplayName("commercial, address, contact carry every DTO field")
+        @DisplayName("commercial, paymentMethod, address, contact carry every DTO field")
         void everyFieldCarried() {
             Customer c = CustomerMapper.toDomain(dto(null));
-            // Commercial
+            // Commercial — no longer carries paymentMethod / paymentDays.
             assertThat(c.commercial().billingType()).isEqualTo(BillingType.MONTHLY);
-            assertThat(c.commercial().paymentMethod()).isEqualTo("Recibo 30 días");
-            assertThat(c.commercial().paymentDays()).containsExactly(15, 30);
-            assertThat(c.commercial().creditRisk()).isEqualByComparingTo("1500.00");
-            assertThat(c.commercial().customerType()).isEqualTo("Cliente Final");
-            assertThat(c.commercial().agent()).isEqualTo("Zoca");
+            assertThat(c.commercial().creditRisk()).isEqualTo(CreditRisk.of(new BigDecimal("1500.00")));
+            assertThat(c.commercial().customerType()).isEqualTo(CustomerTypeName.create("Cliente Final"));
+            assertThat(c.commercial().agent()).isEqualTo(AgentName.create("Zoca"));
             assertThat(c.commercial().transportType()).isEqualTo(TransportType.PAID);
-            assertThat(c.commercial().shippingService()).isEqualTo("Servicio Normal");
-            // Address
-            assertThat(c.billingAddress().streetName()).isEqualTo("Río Condomiñas");
-            assertThat(c.billingAddress().postalCode()).isEqualTo("15010");
-            // Contact
-            assertThat(c.contact().phone()).isEqualTo("981123456");
-            assertThat(c.contact().email()).isEqualTo("u" + "@" + "example.com");
+            assertThat(c.commercial().shippingService()).isEqualTo(ShippingServiceName.create("Servicio Normal"));
+            // PaymentMethod — extracted component.
+            assertThat(c.paymentMethod().paymentMethod()).isEqualTo(PaymentMethodName.create("Recibo 30 días"));
+            assertThat(c.paymentMethod().paymentDays()).isEqualTo(PaymentDays.of(List.of(15, 30)));
+            assertThat(c.paymentMethod().paymentDays().values())
+                    .containsExactly(new PaymentDay(15), new PaymentDay(30));
+            // Address — primitives from the DTO are now wrapped in their domain VOs.
+            assertThat(c.billingAddress().streetName()).isEqualTo(com.digalco.erp.shared.domain.valueobjects.StreetName.create("Río Condomiñas"));
+            assertThat(c.billingAddress().streetType().value()).isEqualTo("CL");
+            assertThat(c.billingAddress().streetNumber().value()).isEqualTo("6");
+            assertThat(c.billingAddress().floor().value()).isEqualTo("4º");
+            assertThat(c.billingAddress().apartment().value()).isEqualTo("E");
+            assertThat(c.billingAddress().city()).isEqualTo(com.digalco.erp.shared.domain.valueobjects.City.create("A Coruña"));
+            assertThat(c.billingAddress().postalCode()).isEqualTo(com.digalco.erp.shared.domain.valueobjects.PostalCode.create("15010"));
+            assertThat(c.billingAddress().countryCode()).isEqualTo(new Country("ES"));
+            // Contact — primitives from the DTO are now wrapped in their domain VOs.
+            assertThat(c.contact().phone()).isEqualTo(com.digalco.erp.shared.domain.valueobjects.PhoneNumber.create(
+                    new com.digalco.erp.shared.domain.valueobjects.Country("ES"), "+34", "981123456"));
+            assertThat(c.contact().email()).isEqualTo(com.digalco.erp.shared.domain.valueobjects.Email.create(
+                    "u" + "@" + "example.com"));
+            assertThat(c.contact().contactPersonFirstName().value()).isEqualTo("Juan");
+            assertThat(c.contact().contactPersonLastName().value()).isEqualTo("Pérez");
+        }
+    }
+
+    @Nested
+    @DisplayName("paymentMethod extraction")
+    class PaymentMethodExtraction {
+
+        @Test
+        @DisplayName("unsorted paymentDays in the DTO is sorted ascending by the domain VO")
+        void unsortedDays_sortedAscending() {
+            CustomerDto d = new CustomerDto(
+                    idDto(null), commercialDto(),
+                    new CustomerPaymentMethodDto("Recibo 30 días", List.of(30, 5, 15)),
+                    addressDto(), contactDto(),
+                    LocalDateTime.of(2024, 1, 15, 9, 30),
+                    "VIP", true);
+            Customer c = CustomerMapper.toDomain(d);
+            assertThat(c.paymentMethod().paymentDays().values())
+                    .containsExactly(
+                            new PaymentDay(5),
+                            new PaymentDay(15),
+                            new PaymentDay(30));
+        }
+
+        @Test
+        @DisplayName("empty paymentDays list is accepted (most customers carry no fixed days)")
+        void emptyPaymentDays_accepted() {
+            CustomerDto d = new CustomerDto(
+                    idDto(null), commercialDto(),
+                    new CustomerPaymentMethodDto("Recibo 30 días", List.of()),
+                    addressDto(), contactDto(),
+                    LocalDateTime.of(2024, 1, 15, 9, 30),
+                    "VIP", true);
+            Customer c = CustomerMapper.toDomain(d);
+            assertThat(c.paymentMethod().paymentDays()).isNotNull();
+            assertThat(c.paymentMethod().paymentDays().values()).isEmpty();
+        }
+
+        @Test
+        @DisplayName("null paymentDays list is accepted (customer pays on offset)")
+        void nullPaymentDays_accepted() {
+            CustomerDto d = new CustomerDto(
+                    idDto(null), commercialDto(),
+                    new CustomerPaymentMethodDto("Recibo 30 días", null),
+                    addressDto(), contactDto(),
+                    LocalDateTime.of(2024, 1, 15, 9, 30),
+                    "VIP", true);
+            Customer c = CustomerMapper.toDomain(d);
+            assertThat(c.paymentMethod().paymentDays()).isNull();
         }
     }
 }

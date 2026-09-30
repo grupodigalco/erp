@@ -1,14 +1,14 @@
 package com.digalco.erp.shared.infrastructure.config;
 
-import com.digalco.erp.shared.application.ports.ExternalPaymentMethodQuery;
-import com.digalco.erp.shared.application.ports.ExternalPostalCodeQuery;
+import com.digalco.erp.shared.application.ports.ErpPaymentMethodGateway;
+import com.digalco.erp.shared.application.ports.ErpPostalCodeGateway;
 import com.digalco.erp.shared.application.usecase.LocatePaymentMethodUseCase;
 import com.digalco.erp.shared.application.usecase.LocatePostalCodeUseCase;
-import com.digalco.erp.shared.infrastructure.external.wingest.entity.PostalCodesEntity;
 import com.digalco.erp.shared.infrastructure.external.wingest.paymentmethods.repository.PaymentMethodsJpaRepository;
-import com.digalco.erp.shared.infrastructure.external.wingest.paymentmethods.repository.WingestPaymentMethodQueryAdapter;
-import com.digalco.erp.shared.infrastructure.external.wingest.repository.PostalCodesJpaRepository;
-import com.digalco.erp.shared.infrastructure.external.wingest.repository.WingestPostCodeQueryAdapter;
+import com.digalco.erp.shared.infrastructure.external.wingest.paymentmethods.repository.WingestPaymentMethodGateway;
+import com.digalco.erp.shared.infrastructure.external.wingest.postalcodes.entity.PostalCodesEntity;
+import com.digalco.erp.shared.infrastructure.external.wingest.postalcodes.repository.PostalCodesJpaRepository;
+import com.digalco.erp.shared.infrastructure.external.wingest.postalcodes.repository.WingestPostalCodeGateway;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -35,8 +35,8 @@ import static org.assertj.core.api.Assertions.assertThat;
  * <p>
  * <strong>Scope expanded for WT-PML-4</strong>: the change introduced a
  * second {@code @Bean} ({@code locatePaymentMethodUseCase}) whose
- * constructor requires an {@link ExternalPaymentMethodQuery} bean, so the
- * new {@code WingestPaymentMethodQueryAdapter} and its
+ * constructor requires an {@link ErpPaymentMethodGateway} bean, so the
+ * new {@code WingestPaymentMethodGateway} and its
  * {@code PaymentMethodsJpaRepository} are now imported alongside the
  * existing postal-codes pair. The postal-codes scenarios continue to
  * verify the original wiring; the payment-methods assertions verify the
@@ -44,16 +44,16 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 @DataJpaTest
 @EntityScan(basePackages = {
-        "com.digalco.erp.shared.infrastructure.external.wingest.entity",
+        "com.digalco.erp.shared.infrastructure.external.wingest.postalcodes.entity",
         "com.digalco.erp.shared.infrastructure.external.wingest.paymentmethods.entity"
 })
 @Import({
         SharedConfiguration.class,
-        WingestPostCodeQueryAdapter.class,
-        WingestPaymentMethodQueryAdapter.class
+        WingestPostalCodeGateway.class,
+        WingestPaymentMethodGateway.class
 })
 @EnableJpaRepositories(basePackages = {
-        "com.digalco.erp.shared.infrastructure.external.wingest.repository",
+        "com.digalco.erp.shared.infrastructure.external.wingest.postalcodes.repository",
         "com.digalco.erp.shared.infrastructure.external.wingest.paymentmethods.repository"
 })
 @ActiveProfiles("test")
@@ -69,7 +69,7 @@ class SharedConfigurationSmokeTest {
     private LocatePostalCodeUseCase useCase;
 
     @Autowired
-    private ExternalPostalCodeQuery query;
+    private ErpPostalCodeGateway postalCodeGateway;
 
     @Autowired
     private PostalCodesJpaRepository springData;
@@ -78,7 +78,7 @@ class SharedConfigurationSmokeTest {
     private LocatePaymentMethodUseCase paymentMethodUseCase;
 
     @Autowired
-    private ExternalPaymentMethodQuery paymentMethodQuery;
+    private ErpPaymentMethodGateway paymentMethodGateway;
 
     @Autowired
     private PaymentMethodsJpaRepository paymentMethodSpringData;
@@ -90,10 +90,10 @@ class SharedConfigurationSmokeTest {
     @DisplayName("Spring context boots and both cross-module @Beans are wired")
     void beanIsPresent() {
         assertThat(useCase).isNotNull();
-        assertThat(query).isNotNull();
+        assertThat(postalCodeGateway).isNotNull();
         assertThat(springData).isNotNull();
         assertThat(paymentMethodUseCase).isNotNull();
-        assertThat(paymentMethodQuery).isNotNull();
+        assertThat(paymentMethodGateway).isNotNull();
         assertThat(paymentMethodSpringData).isNotNull();
     }
 

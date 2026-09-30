@@ -10,9 +10,9 @@ import java.time.LocalDateTime;
 
 /**
  * Datos de un cliente enviado por Datom para sincronizarlo en el ERP Externo.
- * Estructura anidada en 4 DTOs temáticos (identificación, comercial,
- * dirección de facturación, contacto) más metadatos sueltos (fecha de alta,
- * notas, estado activo).
+ * Estructura anidada en 5 DTOs temáticos (identificación, comercial, forma
+ * de pago, dirección de facturación, contacto) más metadatos sueltos
+ * (fecha de alta, notas, estado activo).
  */
 @Schema(description = "Datos de un cliente enviado por Datom para sincronizarlo en el ERP Externo.")
 public record CustomerDto(
@@ -24,17 +24,20 @@ public record CustomerDto(
 
         @NotNull
         @Valid
-        @Schema(description = "Datos comerciales y de facturación del cliente.")
+        @Schema(description = "Datos comerciales y de facturación del cliente (sin forma de pago, que va aparte).")
         CustomerCommercialDto commercial,
 
         @NotNull
         @Valid
-        @Schema(description = "Dirección postal del cliente.")
+        @Schema(description = "Forma de pago del cliente y, si aplica, días fijos de vencimiento.")
+        CustomerPaymentMethodDto paymentMethod,
+
+        @Valid
+        @Schema(description = "Dirección postal del cliente (opcional: si se omite, el cliente se sincroniza sin dirección).")
         CustomerAddressDto billingAddress,
 
-        @NotNull
         @Valid
-        @Schema(description = "Datos de contacto del cliente.")
+        @Schema(description = "Datos de contacto del cliente (opcional: si se omite, el cliente se sincroniza sin persona de contacto).")
         CustomerContactDto contact,
 
         @Schema(description = "Fecha de alta del cliente en Datom", example = "15-01-2024 09:30:00", type = "string")

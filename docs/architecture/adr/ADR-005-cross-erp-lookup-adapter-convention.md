@@ -75,7 +75,7 @@ How a business module (`customer/SyncCustomerUseCaseImpl`) injects the
 cross-module bean:
 
 1. The business module declares a dependency on the `shared` port
-   interface in `application/ports/` (e.g., `ExternalPostalCodeQuery`).
+   interface in `application/ports/` (e.g., `ErpPostalCodeGateway`).
 2. `shared/infrastructure/config/SharedConfiguration` provides the
    `@Bean` for the use case (e.g., `LocatePostalCodeUseCase`) wired
    with the adapter.
@@ -86,7 +86,7 @@ cross-module bean:
 This means the four business modules only ever see:
 
 - `PostalCodeProjection` (reference-data projection — see below).
-- `ExternalPostalCodeQuery` (port).
+- `ErpPostalCodeGateway` (port).
 - `LocatePostalCodeUseCase` (use case).
 - `Result<PostalCodeProjection, PostalCodeError>` (outcome).
 
@@ -186,9 +186,14 @@ re-introduce validation that the use case does not own).
 
 The convention is therefore:
 
-- **Projection type**: `shared/infrastructure/projection/<Name>Projection.java`
+- **Projection type**: `shared/infrastructure/external/projection/<Name>Projection.java`
   — a `record` with one component per external column of interest.
-  Examples today: `PostalCodeProjection` (the `poblacio` row shape).
+  Lives at the same level as the ERP sub-packages (`wingest/`,
+  future `sqlpyme/`) because the projection is vendor-agnostic: both
+  adapters return the SAME projection, so it cannot live inside a
+  single ERP subtree. Examples today: `PostalCodeProjection` (the
+  `poblacio` row shape) and `PaymentMethodProjection` (the `forpag`
+  row shape).
 - **Port**: declares a return type of `Optional<NameProjection>` from the
   projection package. The port's inputs are domain types for stable concepts
   (e.g. `Country`) and raw `String` for transient inputs (e.g. the postal
@@ -221,24 +226,30 @@ because:
 
 The `shared/` module's first reference-data projection is
 `PostalCodeProjection`, declared at
-`shared/infrastructure/projection/PostalCodeProjection.java` (T-C9).
+`shared/infrastructure/external/projection/PostalCodeProjection.java` (T-C9).
 
 ```
 shared/
 ├── application/
 │   ├── ports/
-│   │   └── ExternalPostalCodeQuery.java     ← Optional<PostalCodeProjection>
+│   │   └── ErpPostalCodeGateway.java     ← Optional<PostalCodeProjection>
 │   └── usecase/
 │       ├── LocatePostalCodeUseCase.java    ← Result<PostalCodeProjection, PostalCodeError>
 │       └── LocatePostalCodeUseCaseImpl.java ← cascade orchestrator
 ├── infrastructure/
-│   ├── projection/
-│   │   └── PostalCodeProjection.java       ← record (5 fields from poblacio)
-│   └── external/wingest/
-│       ├── PostalCodesEntity.java          ← JPA (unchanged)
-│       ├── PostalCodesJpaRepository.java   ← Spring Data (unchanged)
-│       ├── WingestPostCodeQueryAdapter.java ← implements ExternalPostalCodeQuery
-│       └── PostalCodesEntityMapper.java    ← entity -> PostalCodeProjection
+│   ├── external/
+│   │   ├── projection/
+│   │   │   └── PostalCodeProjection.java   ← record (5 fields from poblacio)
+│   │   └── wingest/
+│   │       ├── converter/                  ← TrimmedStringConverter (shared)
+│   │       ├── paymentmethods/             ← forpag lookup (REQ-PML-*)
+│   │       │   ├── entity/   (PaymentMethodsEntity)
+│   │       │   ├── mapper/   (PaymentMethodsEntityMapper)
+│   │       │   └── repository/(JpaRepository + Adapter)
+│   │       └── postalcodes/                ← poblacio cascading lookup (REQ-PCL-*)
+│   │           ├── entity/    (PostalCodesEntity)
+│   │           ├── mapper/    (PostalCodesEntityMapper)
+│   │           └── repository/(PostalCodesJpaRepository + WingestPostalCodeGateway)
 ```
 
 The cascade (`findByFullCode` → `findByPrefix` → `findByCountry`) is owned
@@ -271,7 +282,7 @@ post-filter in Java — and lets the use case swap in additional steps
 - **AGENTS.md §2.1 exception clause** — the policy line that
   authorises the "reference-data projections" pattern: ports that
   read external reference data may return projection types from
-  `infrastructure/projection/` instead of domain types. The
+  `infrastructure/external/projection/` instead of domain types. The
   reference-data section above is the documented shape of that
   exception; this ADR is its formal definition.
 - **AGENTS.md §2** (module layout) and **§6.2** (MSSQL not yet in

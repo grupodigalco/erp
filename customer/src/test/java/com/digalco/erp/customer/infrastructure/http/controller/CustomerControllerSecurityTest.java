@@ -5,6 +5,7 @@ import com.digalco.erp.customer.application.dto.CustomerCommercialDto;
 import com.digalco.erp.customer.application.dto.CustomerContactDto;
 import com.digalco.erp.customer.application.dto.CustomerDto;
 import com.digalco.erp.customer.application.dto.CustomerIdentificationDto;
+import com.digalco.erp.customer.application.dto.CustomerPaymentMethodDto;
 import com.digalco.erp.customer.application.usecase.SyncCustomerUseCase;
 import com.digalco.erp.shared.domain.valueobjects.BillingType;
 import com.digalco.erp.shared.domain.valueobjects.IdentificationType;
@@ -58,16 +59,17 @@ class CustomerControllerSecurityTest {
                 new CustomerIdentificationDto(
                         1, "ES", ResidenceType.SPAIN, "12345678E",
                         IdentificationType.NIF_CIF_NIE, PersonType.LEGAL,
-                        null, null,
-                        "Acme S.L.", "Acme", "Empresa"),
+                        null, null, false,
+                        "Acme S.L.", "Acme", List.of("Empresa")),
                 new CustomerCommercialDto(
-                        BillingType.DAILY, "Recibo 30 dias", List.of(15, 30),
+                        BillingType.DAILY,
                         null, null, null, TransportType.PAID, null),
+                new CustomerPaymentMethodDto("Recibo 30 dias", List.of(15, 30)),
                 new CustomerAddressDto(
                         "CL", "Rio", "6", null, null,
                         "A Coruña", "15010", "ES"),
                 new CustomerContactDto(
-                        "981123456", null, null, null),
+                        "ES", "+34", "981123456", null, null, null),
                 null, null, true);
         when(useCase.execute(any())).thenReturn(new Result.Ok<>(echoedDto));
     }
@@ -86,12 +88,15 @@ class CustomerControllerSecurityTest {
                     "vatNumber": "12345678E",
                     "identificationType": "NIF_CIF_NIE",
                     "personType": "LEGAL",
+                    "taxInvestment": false,
                     "legalName": "Acme S.L.",
                     "tradeName": "Acme",
-                    "activity": "Empresa"
+                    "activity": ["Empresa"]
                   },
                   "commercial": {
-                    "billingType": "DAILY",
+                    "billingType": "DAILY"
+                  },
+                  "paymentMethod": {
                     "paymentMethod": "Recibo 30 dias",
                     "paymentDays": [15, 30]
                   },
@@ -104,7 +109,10 @@ class CustomerControllerSecurityTest {
                     "addressCountryCode": "ES"
                   },
                   "contact": {
-                    "phone": "981123456"
+                    "phoneCountryCode": "ES",
+                    "phonePrefix": "+34",
+                    "phoneNumber": "981123456",
+                    "contactPersonFirstName": "Juan"
                   },
                   "active": true
                 }

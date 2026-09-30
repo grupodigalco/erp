@@ -1,6 +1,6 @@
 package com.digalco.erp.shared.application.usecase;
 
-import com.digalco.erp.shared.infrastructure.projection.PaymentMethodProjection;
+import com.digalco.erp.shared.infrastructure.external.projection.PaymentMethodProjection;
 import com.digalco.erp.shared.result.Result;
 
 /**
@@ -11,7 +11,7 @@ import com.digalco.erp.shared.result.Result;
  * <p>
  * Concrete orchestrator: {@link LocatePaymentMethodUseCaseImpl},
  * wired by {@code SharedConfiguration} via constructor injection
- * of the {@code ExternalPaymentMethodQuery} port. The use case will
+ * of the {@code ErpPaymentMethodGateway} port. The use case will
  * be consumed by the customer / provider / sales / purchasing
  * business modules when they synchronize entities that carry a
  * {@code FORPAG char(2)} sink column (RF-4, RF-5, RF-7, RF-8).
@@ -25,7 +25,7 @@ import com.digalco.erp.shared.result.Result;
  * {@link PaymentMethodError.Validation} when the caller bypasses
  * the input validation layer.
  *
- * @see ExternalPaymentMethodQuery
+ * @see ErpPaymentMethodGateway
  * @see PaymentMethodError
  */
 public interface LocatePaymentMethodUseCase {

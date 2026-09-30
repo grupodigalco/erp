@@ -1,6 +1,7 @@
 package com.digalco.erp.customer.infrastructure.http.controller;
 
 import com.digalco.erp.customer.application.dto.CustomerDto;
+import com.digalco.erp.customer.application.ports.ErpCustomerGateway;
 import com.digalco.erp.customer.application.usecase.ErrorSincronizacion;
 import com.digalco.erp.customer.application.usecase.SyncCustomerUseCase;
 import com.digalco.erp.shared.infrastructure.http.ResultMapper;
@@ -41,7 +42,7 @@ import java.util.Map;
 @Tag(name = "customer", description = "Sincronización de clientes con el ERP Externo")
 @RestController
 @RequestMapping("/api/customers")
-@ConditionalOnBean(com.digalco.erp.customer.application.ports.ExternalCustomerRepository.class)
+@ConditionalOnBean(ErpCustomerGateway.class)
 public class CustomerController {
 
     private static final Logger log = LoggerFactory.getLogger(CustomerController.class);

@@ -20,6 +20,7 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -58,7 +59,7 @@ class CustomerIdentificationTest {
     }
 
     private static Activity activity() {
-        return new Activity("Empresa");
+        return Activity.of(List.of("Empresa"));
     }
 
     // --- Happy path --------------------------------------------------------
@@ -75,6 +76,7 @@ class CustomerIdentificationTest {
                     vat(), IdentificationType.NIF_CIF_NIE,
                     PersonType.LEGAL, VatRegime.of("R1"),
                     WithholdingRate.of(new BigDecimal("15.00")),
+                    false,
                     legalName(), tradeName(), activity());
             assertThat(id.code()).isEqualTo(code());
             assertThat(id.countryCode()).isEqualTo(new Country("ES"));
@@ -95,7 +97,7 @@ class CustomerIdentificationTest {
             CustomerIdentification id = CustomerIdentification.create(
                     code(), new Country("ES"), ResidenceType.SPAIN,
                     vat(), IdentificationType.NIF_CIF_NIE,
-                    PersonType.LEGAL, null, null,
+                    PersonType.LEGAL, null, null, false,
                     legalName(), tradeName(), activity());
             assertThat(id.withholdings()).isNull();
             assertThat(id.vatRegime()).isNull();
@@ -108,8 +110,8 @@ class CustomerIdentificationTest {
                     code(), new Country("IT"), ResidenceType.EU,
                     VatNumber.create(new Country("IT"), "IT12345678901"),
                     IdentificationType.NIF_IVA, PersonType.LEGAL,
-                    VatRegime.of("R1"), null,
-                    legalName(), tradeName(), new com.digalco.erp.customer.domain.valueobjects.Activity("Empresa"));
+                    VatRegime.of("R1"), null, false,
+                    legalName(), tradeName(), com.digalco.erp.customer.domain.valueobjects.Activity.of(List.of("Empresa")));
             assertThat(id.countryCode()).isEqualTo(new Country("IT"));
         }
     }
@@ -126,7 +128,7 @@ class CustomerIdentificationTest {
             assertThatThrownBy(() -> CustomerIdentification.create(
                     Code.create(0), new Country("ES"), ResidenceType.SPAIN,
                     vat(), IdentificationType.NIF_CIF_NIE,
-                    PersonType.LEGAL, null, null,
+                    PersonType.LEGAL, null, null, false,
                     legalName(), tradeName(), activity()))
                     .isInstanceOf(InvalidCodeException.class);
         }
@@ -134,12 +136,15 @@ class CustomerIdentificationTest {
         @Test
         @DisplayName("InvalidNameException: blank legalName")
         void invalidLegalName_propagates() {
-            // Construct the inner VO on the fly to assert propagation.
+            // Construct the inner VO via its validated factory on the fly to
+            // assert propagation: LegalName.create("") throws before the
+            // aggregate is reached, but the test framework still catches
+            // the exception inside the lambda.
             assertThatThrownBy(() -> CustomerIdentification.create(
-                    code(), new Country("ES"), ResidenceType.SPAIN,
+                    code(), Country.create("ES"), ResidenceType.SPAIN,
                     vat(), IdentificationType.NIF_CIF_NIE,
-                    PersonType.LEGAL, null, null,
-                    new LegalName(""), tradeName(), activity()))
+                    PersonType.LEGAL, null, null, false,
+                    LegalName.create(""), tradeName(), activity()))
                     .isInstanceOf(InvalidNameException.class);
         }
 
@@ -161,7 +166,7 @@ class CustomerIdentificationTest {
             assertThatThrownBy(() -> CustomerIdentification.create(
                     code(), new Country("ES"), ResidenceType.SPAIN,
                     vat(), IdentificationType.NIF_CIF_NIE,
-                    PersonType.LEGAL, VatRegime.of("r1"), null,
+                    PersonType.LEGAL, VatRegime.of("r1"), null, false,
                     legalName(), tradeName(), activity()))
                     .isInstanceOf(InvalidVatRegimeException.class);
         }
@@ -176,7 +181,7 @@ class CustomerIdentificationTest {
                     code(), new Country("ES"), ResidenceType.SPAIN,
                     vat(), IdentificationType.NIF_CIF_NIE,
                     PersonType.LEGAL, null,
-                    WithholdingRate.of(new BigDecimal("150.00")),
+                    WithholdingRate.of(new BigDecimal("150.00")), false,
                     legalName(), tradeName(), activity()))
                     .isInstanceOf(InvalidWithholdingRateException.class);
         }
@@ -194,7 +199,7 @@ class CustomerIdentificationTest {
             assertThatThrownBy(() -> CustomerIdentification.create(
                     null, new Country("ES"), ResidenceType.SPAIN,
                     vat(), IdentificationType.NIF_CIF_NIE,
-                    PersonType.LEGAL, null, null,
+                    PersonType.LEGAL, null, null, false,
                     legalName(), tradeName(), activity()))
                     .isInstanceOf(InvalidCustomerException.class)
                     .satisfies(ex -> assertThat(((InvalidCustomerException) ex).fieldName())
@@ -207,7 +212,7 @@ class CustomerIdentificationTest {
             assertThatThrownBy(() -> CustomerIdentification.create(
                     code(), null, ResidenceType.SPAIN,
                     vat(), IdentificationType.NIF_CIF_NIE,
-                    PersonType.LEGAL, null, null,
+                    PersonType.LEGAL, null, null, false,
                     legalName(), tradeName(), activity()))
                     .isInstanceOf(InvalidCustomerException.class)
                     .satisfies(ex -> assertThat(((InvalidCustomerException) ex).fieldName())
@@ -220,7 +225,7 @@ class CustomerIdentificationTest {
             assertThatThrownBy(() -> CustomerIdentification.create(
                     code(), new Country("ES"), ResidenceType.SPAIN,
                     null, IdentificationType.NIF_CIF_NIE,
-                    PersonType.LEGAL, null, null,
+                    PersonType.LEGAL, null, null, false,
                     legalName(), tradeName(), activity()))
                     .isInstanceOf(InvalidCustomerException.class)
                     .satisfies(ex -> assertThat(((InvalidCustomerException) ex).fieldName())
@@ -233,7 +238,7 @@ class CustomerIdentificationTest {
             assertThatThrownBy(() -> CustomerIdentification.create(
                     code(), new Country("ES"), ResidenceType.SPAIN,
                     vat(), IdentificationType.NIF_CIF_NIE,
-                    PersonType.LEGAL, null, null,
+                    PersonType.LEGAL, null, null, false,
                     null, tradeName(), activity()))
                     .isInstanceOf(InvalidCustomerException.class)
                     .satisfies(ex -> assertThat(((InvalidCustomerException) ex).fieldName())
@@ -246,11 +251,44 @@ class CustomerIdentificationTest {
             assertThatThrownBy(() -> CustomerIdentification.create(
                     code(), new Country("ES"), ResidenceType.SPAIN,
                     vat(), IdentificationType.NIF_CIF_NIE,
-                    PersonType.LEGAL, null, null,
+                    PersonType.LEGAL, null, null, false,
                     legalName(), null, activity()))
                     .isInstanceOf(InvalidCustomerException.class)
                     .satisfies(ex -> assertThat(((InvalidCustomerException) ex).fieldName())
                             .isEqualTo("tradeName"));
+        }
+    }
+
+    @Nested
+    @DisplayName("bypass construction (new CustomerIdentification(...))")
+    class BypassConstruction {
+
+        @Test
+        @DisplayName("new CustomerIdentification accepts all-nulls verbatim — Entity → Domain bypass")
+        void acceptsAllNulls() {
+            CustomerIdentification id = new CustomerIdentification(
+                    null, null, null, null, null, null,
+                    null, null, false, null, null, null);
+            assertThat(id.code()).isNull();
+            assertThat(id.countryCode()).isNull();
+            assertThat(id.vatNumber()).isNull();
+            assertThat(id.legalName()).isNull();
+            assertThat(id.tradeName()).isNull();
+            assertThat(id.activity()).isNull();
+            assertThat(id.vatRegime()).isNull();
+            assertThat(id.withholdings()).isNull();
+            assertThat(id.taxInvestment()).isFalse();
+        }
+
+        @Test
+        @DisplayName("new CustomerIdentification preserves verbatim — no trim, no case change on Country")
+        void preservesVerbatim() {
+            Country es = new Country("es");
+            CustomerIdentification id = new CustomerIdentification(
+                    null, es, null, null, null, null,
+                    null, null, true, null, null, null);
+            assertThat(id.countryCode().code()).isEqualTo("es");
+            assertThat(id.taxInvestment()).isTrue();
         }
     }
 }

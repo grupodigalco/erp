@@ -104,4 +104,24 @@ class DateTimeTest {
         assertThat(DateTime.of(LocalDateTime.of(2024, 1, 15, 9, 30, 0)).hashCode())
                 .isEqualTo(DateTime.of(LocalDateTime.of(2024, 1, 15, 9, 30, 0)).hashCode());
     }
+
+    @Nested
+    @DisplayName("bypass construction (new DateTime(...))")
+    class BypassConstruction {
+
+        @Test
+        @DisplayName("new DateTime(null) succeeds and wraps null in a non-null instance")
+        void acceptsNull() {
+            DateTime d = new DateTime(null);
+            assertThat(d).isNotNull();
+            assertThat(d.value()).isNull();
+        }
+
+        @Test
+        @DisplayName("new DateTime(LocalDateTime) preserves verbatim — no parsing, no checks")
+        void preservesVerbatim() {
+            LocalDateTime ldt = LocalDateTime.of(2024, 1, 15, 9, 30, 0);
+            assertThat(new DateTime(ldt).value()).isEqualTo(ldt);
+        }
+    }
 }

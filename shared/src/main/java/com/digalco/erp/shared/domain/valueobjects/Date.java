@@ -11,17 +11,35 @@ import java.util.Objects;
  * {@link LocalDate} that centralises the format string so any module
  * can rely on it via {@link #FORMAT}.
  * <p>
- * Validates <strong>shape only</strong> (the format on parse). The VO
- * has no opinion on whether a date is "in the past" or "in the future"
- * — those are domain rules that live in a domain-specific VO that
- * <em>composes</em> this one (e.g. a registration-date VO).
+ * The factory accepts both {@link LocalDate} and {@code String} (parsed
+ * via the canonical format). String parsing is the only validation
+ * step; the VO has no opinion on whether a date is "in the past" or
+ * "in the future" — those are domain rules that live in a
+ * domain-specific VO that <em>composes</em> this one (e.g. a
+ * registration-date VO).
  * <p>
  * Future arithmetic methods (e.g. {@code plusDays(int)},
  * {@code minusDays(int)}, {@code isBefore(Date)}, {@code difference})
  * are <em>not</em> implemented yet — they will be added in their own
  * commit when the first use case arrives (YAGNI).
  *
- * @param value the wrapped calendar date (nullable)
+ * <h2>Two construction paths</h2>
+ *
+ * <ul>
+ *   <li>{@link #of(LocalDate)} / {@link #of(String)} — validated, for
+ *       DTO → Domain. The {@code String} overload parses via the
+ *       canonical format (throws {@code DateTimeParseException} on
+ *       malformed input). Both overloads return {@code null} for
+ *       {@code null} input.</li>
+ *   <li>{@code new Date(value)} — unvalidated, for Entity → Domain. The
+ *       canonical constructor accepts any {@link LocalDate} including
+ *       {@code null}, wrapping it in a {@code Date} instance. No
+ *       parsing, no checks. See ADR-007.</li>
+ * </ul>
+ *
+ * <p>Only mappers may instantiate this VO.</p>
+ *
+ * @param value the wrapped calendar date
  */
 public record Date(LocalDate value) {
 

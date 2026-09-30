@@ -15,39 +15,31 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class TradeNameTest {
 
     @Nested
-    @DisplayName("valid construction")
-    class ValidConstruction {
+    @DisplayName("validated creation (create)")
+    class ValidatedCreation {
 
         @Test
         @DisplayName("typical value is accepted verbatim")
         void typical_accepted() {
-            TradeName name = new TradeName("ACME Store");
-            assertThat(name.value()).isEqualTo("ACME Store");
+            assertThat(TradeName.create("ACME Store").value()).isEqualTo("ACME Store");
         }
 
         @Test
         @DisplayName("single non-blank character is accepted")
         void singleChar_accepted() {
-            TradeName name = new TradeName("X");
-            assertThat(name.value()).isEqualTo("X");
+            assertThat(TradeName.create("X").value()).isEqualTo("X");
         }
 
         @Test
         @DisplayName("name with leading/trailing spaces is kept verbatim (no trim)")
         void padded_keptVerbatim() {
-            TradeName name = new TradeName("  Tienda  ");
-            assertThat(name.value()).isEqualTo("  Tienda  ");
+            assertThat(TradeName.create("  Tienda  ").value()).isEqualTo("  Tienda  ");
         }
-    }
-
-    @Nested
-    @DisplayName("invariant violations")
-    class InvariantViolations {
 
         @Test
         @DisplayName("null throws InvalidNameException with fieldName=tradeName")
         void null_rejected() {
-            assertThatThrownBy(() -> new TradeName(null))
+            assertThatThrownBy(() -> TradeName.create(null))
                     .isInstanceOf(InvalidNameException.class)
                     .satisfies(ex -> assertThat(((InvalidNameException) ex).fieldName())
                             .isEqualTo("tradeName"));
@@ -58,15 +50,39 @@ class TradeNameTest {
         @ValueSource(strings = {" ", "   ", "\t", "\n"})
         @DisplayName("blank strings throw InvalidNameException")
         void blank_rejected(String input) {
-            assertThatThrownBy(() -> new TradeName(input))
+            assertThatThrownBy(() -> TradeName.create(input))
                     .isInstanceOf(InvalidNameException.class);
+        }
+
+        @Test
+        @DisplayName("Two TradeName instances with the same value are equal (record semantics)")
+        void equality_byValue() {
+            assertThat(TradeName.create("Tienda")).isEqualTo(TradeName.create("Tienda"));
+            assertThat(TradeName.create("Tienda").hashCode()).isEqualTo(TradeName.create("Tienda").hashCode());
         }
     }
 
-    @Test
-    @DisplayName("Two TradeName instances with the same value are equal (record semantics)")
-    void equality_byValue() {
-        assertThat(new TradeName("Tienda")).isEqualTo(new TradeName("Tienda"));
-        assertThat(new TradeName("Tienda").hashCode()).isEqualTo(new TradeName("Tienda").hashCode());
+    @Nested
+    @DisplayName("bypass construction (new TradeName(...))")
+    class BypassConstruction {
+
+        @Test
+        @DisplayName("new TradeName(null) succeeds and preserves null verbatim")
+        void acceptsNull() {
+            assertThat(new TradeName(null).value()).isNull();
+        }
+
+        @ParameterizedTest
+        @NullAndEmptySource
+        @ValueSource(strings = {" ", "   ", "\t", "\n"})
+        void acceptsBlank(String candidate) {
+            assertThat(new TradeName(candidate).value()).isEqualTo(candidate);
+        }
+
+        @Test
+        @DisplayName("new TradeName preserves verbatim — no trim, no normalization")
+        void preservesVerbatim() {
+            assertThat(new TradeName("  Tienda  ").value()).isEqualTo("  Tienda  ");
+        }
     }
 }

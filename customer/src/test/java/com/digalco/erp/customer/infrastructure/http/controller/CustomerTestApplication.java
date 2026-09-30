@@ -1,6 +1,6 @@
 package com.digalco.erp.customer.infrastructure.http.controller;
 
-import com.digalco.erp.customer.application.ports.ExternalCustomerRepository;
+import com.digalco.erp.customer.application.ports.ErpCustomerGateway;
 import com.digalco.erp.shared.application.usecase.LocatePostalCodeUseCase;
 import com.digalco.erp.shared.infrastructure.security.ApplicationSecurityProperties;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
@@ -16,7 +16,7 @@ import static org.mockito.Mockito.mock;
  * bean factory (which exposes {@code SyncCustomerUseCase}) and the
  * controller — nothing else from the {@code app} module.
  * <p>
- * The {@link ExternalCustomerRepository} port has no implementation yet
+ * The {@link ErpCustomerGateway} port has no implementation yet
  * (the JDBC adapter is a follow-up change); tests get a Mockito mock via
  * the nested {@link RepositoryMocks} config so the {@code SyncCustomerUseCase}
  * bean can be wired without a real DB.
@@ -47,8 +47,8 @@ class CustomerTestApplication {
     @TestConfiguration
     static class UseCaseDependencies {
         @Bean
-        ExternalCustomerRepository externalCustomerRepository() {
-            return mock(ExternalCustomerRepository.class);
+        ErpCustomerGateway erpCustomerGateway() {
+            return mock(ErpCustomerGateway.class);
         }
 
         @Bean

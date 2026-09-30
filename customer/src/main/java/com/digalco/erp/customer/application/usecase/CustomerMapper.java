@@ -5,11 +5,15 @@ import com.digalco.erp.customer.application.dto.CustomerCommercialDto;
 import com.digalco.erp.customer.application.dto.CustomerContactDto;
 import com.digalco.erp.customer.application.dto.CustomerDto;
 import com.digalco.erp.customer.application.dto.CustomerIdentificationDto;
+import com.digalco.erp.customer.application.dto.CustomerPaymentMethodDto;
 import com.digalco.erp.customer.domain.entities.Customer;
+import com.digalco.erp.customer.domain.valueobjects.CreditRisk;
 import com.digalco.erp.customer.domain.valueobjects.CustomerAddress;
 import com.digalco.erp.customer.domain.valueobjects.CustomerCommercial;
 import com.digalco.erp.customer.domain.valueobjects.CustomerContact;
 import com.digalco.erp.customer.domain.valueobjects.CustomerIdentification;
+import com.digalco.erp.customer.domain.valueobjects.CustomerPaymentMethod;
+import com.digalco.erp.customer.domain.valueobjects.CustomerTypeName;
 import com.digalco.erp.customer.domain.valueobjects.RegistrationDate;
 import com.digalco.erp.customer.domain.valueobjects.VatRegime;
 import com.digalco.erp.shared.domain.valueobjects.Code;
@@ -19,7 +23,6 @@ import com.digalco.erp.shared.domain.valueobjects.WithholdingRate;
 import com.digalco.erp.shared.domain.valueobjects.LegalName;
 import com.digalco.erp.shared.domain.valueobjects.TradeName;
 import com.digalco.erp.shared.domain.valueobjects.VatNumber;
-import com.digalco.erp.shared.domain.valueobjects.WithholdingRate;
 
 /**
  * Pure static mapper between {@link CustomerDto} (HTTP-layer DTO) and
@@ -61,13 +64,13 @@ public final class CustomerMapper {
     public static Customer toDomain(CustomerDto dto) {
         // --- Identification -----------------------------------------------
         var idDto = dto.identification();
-        Country fiscalCountry = new Country(idDto.countryCode());
+        Country fiscalCountry = Country.create(idDto.countryCode());
         VatNumber vat = VatNumber.create(fiscalCountry, idDto.vatNumber());
-        LegalName legalName = new LegalName(idDto.legalName());
+        LegalName legalName = LegalName.create(idDto.legalName());
         // tradeName replication: fall back to legalName when null.
         TradeName tradeName = idDto.tradeName() == null
-                ? new TradeName(idDto.legalName())
-                : new TradeName(idDto.tradeName());
+                ? TradeName.create(idDto.legalName())
+                : TradeName.create(idDto.tradeName());
 
         CustomerIdentification identification = CustomerIdentification.create(
                 Code.create(idDto.code()),
@@ -78,46 +81,67 @@ public final class CustomerMapper {
                 idDto.personType(),
                 VatRegime.of(idDto.vatRegime()),
                 WithholdingRate.of(idDto.withholdings()),
+                idDto.taxInvestment(),
                 legalName,
                 tradeName,
-                idDto.activity() == null ? null : new com.digalco.erp.customer.domain.valueobjects.Activity(idDto.activity()));
+                idDto.activity() == null ? null : com.digalco.erp.customer.domain.valueobjects.Activity.of(idDto.activity()));
 
-        // --- Commercial ---------------------------------------------------
+        // --- Commercial (no paymentMethod / no paymentDays anymore) -------
         var cDto = dto.commercial();
         CustomerCommercial commercial = CustomerCommercial.create(
                 cDto.billingType(),
-                cDto.paymentMethod(),
-                cDto.paymentDays(),
-                cDto.creditRisk(),
-                cDto.customerType(),
-                cDto.agent(),
+                CreditRisk.of(cDto.creditRisk()),
+                CustomerTypeName.create(cDto.customerType()),
+                com.digalco.erp.shared.domain.valueobjects.AgentName.create(cDto.agent()),
                 cDto.transportType(),
-                cDto.shippingService());
+                com.digalco.erp.shared.domain.valueobjects.ShippingServiceName.create(cDto.shippingService()));
+
+        // --- PaymentMethod (extracted component) ---------------------------
+        var pmDto = dto.paymentMethod();
+        CustomerPaymentMethod paymentMethod = CustomerPaymentMethod.create(
+                com.digalco.erp.shared.domain.valueobjects.PaymentMethodName.create(pmDto.paymentMethod()),
+                com.digalco.erp.shared.domain.valueobjects.PaymentDays.of(pmDto.paymentDays()));
 
         // --- Address ------------------------------------------------------
+        // billingAddress is optional at the aggregate level: a customer may
+        // be carried without a postal address. When present, CustomerAddress.create
+        // enforces the mandatory-sub-VO invariants (streetName, city,
+        // postalCode, addressCountryCode).
         var aDto = dto.billingAddress();
-        CustomerAddress billingAddress = CustomerAddress.create(
-                aDto.streetType(),
-                aDto.streetName(),
-                aDto.streetNumber(),
-                aDto.floor(),
-                aDto.apartment(),
-                aDto.city(),
-                aDto.postalCode(),
-                aDto.addressCountryCode());
+        CustomerAddress billingAddress = aDto == null
+                ? null
+                : CustomerAddress.create(
+                        aDto.streetType(),
+                        aDto.streetName(),
+                        aDto.streetNumber(),
+                        aDto.floor(),
+                        aDto.apartment(),
+                        aDto.city(),
+                        aDto.postalCode(),
+                        aDto.addressCountryCode());
 
         // --- Contact ------------------------------------------------------
+        // contact is optional at the aggregate level: a customer may be
+        // carried without a contact. When present, CustomerContact.create
+        // enforces the sub-VO invariants (PhoneNumber triple, Email format,
+        // ContactPersonFirstName non-blank, ContactPersonLastName non-null).
         var ctDto = dto.contact();
-        CustomerContact contact = new CustomerContact(
-                ctDto.phone(),
-                ctDto.email(),
-                ctDto.contactPersonFirstName(),
-                ctDto.contactPersonLastName());
+        CustomerContact contact = ctDto == null
+                ? null
+                : CustomerContact.create(
+                        com.digalco.erp.shared.domain.valueobjects.PhoneNumber.create(
+                                com.digalco.erp.shared.domain.valueobjects.Country.create(ctDto.phoneCountryCode()),
+                                ctDto.phonePrefix(),
+                                ctDto.phoneNumber()),
+                        com.digalco.erp.shared.domain.valueobjects.Email.create(ctDto.email()),
+                        com.digalco.erp.shared.domain.valueobjects.ContactPersonFirstName.create(ctDto.contactPersonFirstName()),
+                        com.digalco.erp.shared.domain.valueobjects.ContactPersonLastName.create(ctDto.contactPersonLastName()));
 
         // --- Aggregate -----------------------------------------------------
         return Customer.create(
                 identification,
                 commercial,
+                paymentMethod,
                 billingAddress,
                 contact,
                 RegistrationDate.of(DateTime.of(dto.registrationDate())),
@@ -141,6 +165,7 @@ public final class CustomerMapper {
         return new CustomerDto(
                 CustomerIdentificationDto.from(customer.identification()),
                 CustomerCommercialDto.from(customer.commercial()),
+                CustomerPaymentMethodDto.from(customer.paymentMethod()),
                 CustomerAddressDto.from(customer.billingAddress()),
                 CustomerContactDto.from(customer.contact()),
                 customer.registrationDate() == null

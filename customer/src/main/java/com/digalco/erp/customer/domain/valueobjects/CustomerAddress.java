@@ -1,9 +1,14 @@
 package com.digalco.erp.customer.domain.valueobjects;
 
 import com.digalco.erp.shared.domain.exception.InvalidCustomerException;
+import com.digalco.erp.shared.domain.valueobjects.Apartment;
+import com.digalco.erp.shared.domain.valueobjects.City;
 import com.digalco.erp.shared.domain.valueobjects.Country;
-
-import java.util.Objects;
+import com.digalco.erp.shared.domain.valueobjects.Floor;
+import com.digalco.erp.shared.domain.valueobjects.PostalCode;
+import com.digalco.erp.shared.domain.valueobjects.StreetName;
+import com.digalco.erp.shared.domain.valueobjects.StreetNumber;
+import com.digalco.erp.shared.domain.valueobjects.StreetType;
 
 /**
  * Composite value object that holds the customer's postal address: street
@@ -11,56 +16,70 @@ import java.util.Objects;
  * of the address (which may differ from the fiscal country in
  * {@link CustomerIdentification}).
  * <p>
- * Every field is required; any {@code null} argument (after the country
- * code is parsed) triggers {@link InvalidCustomerException} with the
- * offending field name.
- * <p>
- * The {@link #create(String, String, String, String, String, String, String, String)}
- * factory parses the {@code addressCountryCode} through the {@link Country}
- * value object (alpha-2 invariant). A malformed country (e.g. {@code "ITA"},
- * {@code "X"}, {@code null}) raises {@code InvalidCountryException}, which
- * is a {@code DomainException} that the use-case boundary already translates
- * to {@code ErrorSincronizacion.ValidationError} → 422 (ADR-006 §1.1).
+ * The address itself is <strong>optional</strong>: a {@link Customer} may
+ * carry a {@code null} billing address. When the address is present,
+ * the mandatory sub-VOs ({@link StreetName}, {@link City},
+ * {@link PostalCode}) and {@code addressCountryCode} must carry
+ * non-blank content; the optional sub-VOs ({@link StreetType},
+ * {@link StreetNumber}, {@link Floor}, {@link Apartment}) accept
+ * {@code null} or any string verbatim.
+ *
+ * <h2>Two construction paths</h2>
+ *
+ * <ul>
+ *   <li>{@link #create(String, String, String, String, String, String,
+ *       String, String)} — validated, for DTO → Domain. Builds all
+ *       sub-VOs via their validated factories and rejects a
+ *       {@code null} {@code addressCountryCode}.</li>
+ *   <li>{@code new CustomerAddress(streetType, streetName,
+ *       streetNumber, floor, apartment, city, postalCode,
+ *       countryCode)} — unvalidated, for Entity → Domain. The
+ *       canonical constructor accepts already-built sub-VOs and
+ *       wraps {@code null} on any field including the country. The
+ *       caller is responsible for content. See ADR-007.</li>
+ * </ul>
+ *
+ * <p>Only mappers may instantiate this VO.</p>
  *
  * @param streetType      via sigla (e.g. {@code "CL"}, {@code "PZ"})
- * @param streetName      via name (calle, plaza, etc.)
- * @param streetNumber    door number (text to allow {@code "bis"}, etc.)
- * @param floor           floor / planta (nullable)
- * @param apartment       apartment / letra (nullable)
+ * @param streetName      via name
+ * @param streetNumber    door number
+ * @param floor           floor / planta
+ * @param apartment       apartment / letra
  * @param city            city / población
- * @param postalCode      postal code (format depends on country)
- * @param countryCode     resolved {@link Country} (always upper-case alpha-2)
+ * @param postalCode      postal code
+ * @param countryCode     resolved {@link Country}
  */
 public record CustomerAddress(
-        String streetType,
-        String streetName,
-        String streetNumber,
-        String floor,
-        String apartment,
-        String city,
-        String postalCode,
+        StreetType streetType,
+        StreetName streetName,
+        StreetNumber streetNumber,
+        Floor floor,
+        Apartment apartment,
+        City city,
+        PostalCode postalCode,
         Country countryCode) {
 
     public CustomerAddress {
-        Objects.requireNonNull(streetType, "streetType");
-        Objects.requireNonNull(streetName, "streetName");
-        Objects.requireNonNull(streetNumber, "streetNumber");
-        Objects.requireNonNull(city, "city");
-        Objects.requireNonNull(postalCode, "postalCode");
-        Objects.requireNonNull(countryCode, "countryCode");
-        // floor and apartment are optional (nullable by design).
+        // Compact constructor intentionally empty. See ADR-007.
     }
 
     /**
-     * Canonical factory. Parses the supplied {@code addressCountryCode} through
-     * the {@link Country} value object, which trims and upper-cases the input
-     * and enforces the alpha-2 invariant. A malformed or {@code null} country
-     * raises {@code InvalidCountryException extends DomainException}, which
-     * the use-case boundary translates to a 422 {@code ValidationError}.
+     * Validated creation from external input (DTO → Domain). Parses
+     * the supplied {@code addressCountryCode} through the {@link Country}
+     * value object, which trims and upper-cases the input and enforces
+     * the alpha-2 invariant. A {@code null} {@code addressCountryCode}
+     * raises {@link InvalidCustomerException} (carrying
+     * {@code "addressCountryCode"} as the offending field name) so the
+     * aggregate-level rejection path remains symmetric with the other
+     * customer field guards.
      *
-     * @param addressCountryCode ISO alpha-2 code (case-insensitive)
      * @return a new {@code CustomerAddress}
-     * @throws InvalidCustomerException if any required field is {@code null}
+     * @throws InvalidCustomerException if {@code addressCountryCode} is {@code null}
+     * @throws InvalidCountryException  if {@code addressCountryCode} is malformed
+     * @throws com.digalco.erp.shared.domain.exception.InvalidNameException
+     *         if any mandatory sub-VO ({@code streetName}, {@code city},
+     *         {@code postalCode}) is {@code null} or blank
      */
     public static CustomerAddress create(
             String streetType,
@@ -71,25 +90,20 @@ public record CustomerAddress(
             String city,
             String postalCode,
             String addressCountryCode) {
-        require(streetType, "streetType");
-        require(streetName, "streetName");
-        require(streetNumber, "streetNumber");
-        require(city, "city");
-        require(postalCode, "postalCode");
-        require(addressCountryCode, "addressCountryCode");
-        // floor / apartment are nullable by design (don't validate them).
+        if (addressCountryCode == null) {
+            throw new InvalidCustomerException("addressCountryCode");
+        }
 
-        Country resolved = new Country(addressCountryCode);
+        Country resolved = Country.create(addressCountryCode);
 
         return new CustomerAddress(
-                streetType, streetName, streetNumber, floor, apartment,
-                city, postalCode, resolved);
-    }
-
-    private static <T> T require(T value, String fieldName) {
-        if (value == null) {
-            throw new InvalidCustomerException(fieldName);
-        }
-        return value;
+                StreetType.create(streetType),
+                StreetName.create(streetName),
+                StreetNumber.create(streetNumber),
+                Floor.create(floor),
+                Apartment.create(apartment),
+                City.create(city),
+                PostalCode.create(postalCode),
+                resolved);
     }
 }
