@@ -40,7 +40,9 @@ public record CustomerDto(
         @Schema(description = "Datos de contacto del cliente (opcional: si se omite, el cliente se sincroniza sin persona de contacto).")
         CustomerContactDto contact,
 
-        @Schema(description = "Fecha de alta del cliente en Datom", example = "15-01-2024 09:30:00", type = "string")
+        @NotNull
+        @Schema(description = "Fecha de alta del cliente en Datom (obligatoria: el bridge rechaza nulls con 422)",
+                example = "15-01-2024 09:30:00", type = "string", requiredMode = Schema.RequiredMode.REQUIRED)
         @JsonFormat(pattern = DateTime.FORMAT)
         LocalDateTime registrationDate,
 

@@ -52,9 +52,12 @@ class RegistrationDateTest {
         }
 
         @Test
-        @DisplayName("null DateTime passes through (field is optional)")
-        void nullPassthrough() {
-            assertThat(RegistrationDate.of(null)).isNull();
+        @DisplayName("null DateTime throws InvalidRegistrationDateException with reason='required'")
+        void of_with_null_input_throws_with_required_reason() {
+            assertThatThrownBy(() -> RegistrationDate.of(null))
+                    .isInstanceOf(InvalidRegistrationDateException.class)
+                    .satisfies(ex -> assertThat(((InvalidRegistrationDateException) ex).reason())
+                            .isEqualTo("required"));
         }
     }
 

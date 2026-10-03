@@ -8,33 +8,44 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@DisplayName("VatNumber value object")
+/**
+ * Invariants pinned by {@link VatNumber} (post-ADR-006 §1.4 + ADR-011):
+ * <ul>
+ *   <li>{@code VatNumber.create(code, value)} accepts any non-null
+ *       {@code (CountryCode, String)} pair — no regex check (Wingest is
+ *       the authoritative gatekeeper for VAT validity).</li>
+ *   <li>Null inputs are the only failure mode.</li>
+ *   <li>The canonical constructor is a passthrough: it does NOT validate.
+ *       See ADR-007.</li>
+ * </ul>
+ */
+@DisplayName("VatNumber carrier value object")
 class VatNumberTest {
 
     @Nested
-    @DisplayName("carrier contract (post-ADR-006)")
+    @DisplayName("carrier contract (post-ADR-006 + ADR-011)")
     class CarrierContract {
 
         @Test
-        @DisplayName("any non-null (Country, value) pair is carried silently — no regex check")
-        void of_anyNonNullPair_carriesSilently() {
-            VatNumber vat = VatNumber.create(new Country("ES"), "not-a-vat");
-            assertThat(vat.country()).isEqualTo(new Country("ES"));
+        @DisplayName("any non-null (CountryCode, value) pair is carried silently — no regex check")
+        void create_carriesSilently() {
+            VatNumber vat = VatNumber.create(new CountryCode("ES"), "not-a-vat");
+            assertThat(vat.code()).isEqualTo(new CountryCode("ES"));
             assertThat(vat.value()).isEqualTo("not-a-vat");
         }
 
         @Test
         @DisplayName("an empty string is a valid value (no format validation)")
-        void of_emptyString_carried() {
-            VatNumber vat = VatNumber.create(new Country("ES"), "");
+        void create_emptyString_carried() {
+            VatNumber vat = VatNumber.create(new CountryCode("ES"), "");
             assertThat(vat.value()).isEqualTo("");
         }
 
         @Test
-        @DisplayName("Two VatNumber instances with the same country and value are equal (record semantics)")
+        @DisplayName("two VatNumber instances with the same code+value are equal (record semantics)")
         void equality_byComponents() {
-            VatNumber a = VatNumber.create(new Country("ES"), "12345678E");
-            VatNumber b = VatNumber.create(new Country("ES"), "12345678E");
+            VatNumber a = VatNumber.create(new CountryCode("ES"), "12345678E");
+            VatNumber b = VatNumber.create(new CountryCode("ES"), "12345678E");
             assertThat(a).isEqualTo(b);
             assertThat(a.hashCode()).isEqualTo(b.hashCode());
         }
@@ -45,8 +56,8 @@ class VatNumberTest {
     class NullInputs {
 
         @Test
-        @DisplayName("null country throws InvalidVatNumberException")
-        void nullCountry_rejected() {
+        @DisplayName("null CountryCode throws InvalidVatNumberException")
+        void nullCode_rejected() {
             assertThatThrownBy(() -> VatNumber.create(null, "123456789"))
                     .isInstanceOf(InvalidVatNumberException.class);
         }
@@ -54,12 +65,12 @@ class VatNumberTest {
         @Test
         @DisplayName("null value throws InvalidVatNumberException")
         void nullValue_rejected() {
-            assertThatThrownBy(() -> VatNumber.create(new Country("ES"), null))
+            assertThatThrownBy(() -> VatNumber.create(new CountryCode("ES"), null))
                     .isInstanceOf(InvalidVatNumberException.class);
         }
 
         @Test
-        @DisplayName("null country and null value throws InvalidVatNumberException")
+        @DisplayName("null CountryCode and null value throws InvalidVatNumberException")
         void bothNull_rejected() {
             assertThatThrownBy(() -> VatNumber.create(null, null))
                     .isInstanceOf(InvalidVatNumberException.class);
@@ -71,26 +82,26 @@ class VatNumberTest {
     class BypassConstruction {
 
         @Test
-        @DisplayName("new VatNumber(null, \"...\") succeeds — null country is allowed in bypass")
-        void acceptsNullCountry() {
+        @DisplayName("new VatNumber(null, value) succeeds — null code allowed in bypass")
+        void bypass_nullCode() {
             VatNumber v = new VatNumber(null, "12345678E");
-            assertThat(v.country()).isNull();
+            assertThat(v.code()).isNull();
             assertThat(v.value()).isEqualTo("12345678E");
         }
 
         @Test
-        @DisplayName("new VatNumber(country, null) succeeds — null value is allowed in bypass")
-        void acceptsNullValue() {
-            VatNumber v = new VatNumber(new Country("ES"), null);
-            assertThat(v.country()).isEqualTo(new Country("ES"));
+        @DisplayName("new VatNumber(code, null) succeeds — null value allowed in bypass")
+        void bypass_nullValue() {
+            VatNumber v = new VatNumber(new CountryCode("ES"), null);
+            assertThat(v.code()).isEqualTo(new CountryCode("ES"));
             assertThat(v.value()).isNull();
         }
 
         @Test
-        @DisplayName("new VatNumber(null, null) succeeds — both nulls is allowed in bypass")
-        void acceptsBothNull() {
+        @DisplayName("new VatNumber(null, null) succeeds — both nulls allowed in bypass")
+        void bypass_bothNull() {
             VatNumber v = new VatNumber(null, null);
-            assertThat(v.country()).isNull();
+            assertThat(v.code()).isNull();
             assertThat(v.value()).isNull();
         }
     }

@@ -343,7 +343,7 @@ exploration just confirms they all happen and lists the call sites.
 |---|---|---|
 | **NEW** | `docs/architecture/adr/ADR-006-country-alpha-2-convention.md` | This change's ADR. Captures: (1) the pivot from alpha-3 to alpha-2, (2) the deletion of `CountryCode` enum, (3) `VatNumber` becomes a carrier, (4) the postal-code-lookup is mandatory in `SyncCustomerUseCase`, (5) **the precedent correction vs the archived `wingest_postal_codes` change** (see §13 of this exploration). |
 | **MODIFIED** | `docs/architecture/adr/ADR-005-cross-erp-lookup-adapter-convention.md` | One sentence at the top of §"Reference-data projections" updates the alpha-3 reference (`Country VO accepts alpha-3 ISO 3166-1` → `Country VO accepts alpha-2 ISO 3166-1`). One sentence at the bottom of §1 context noting the country convention is now alpha-2. Also a new line in the cross-references to `ADR-006`. |
-| **MODIFIED** | `docs/architecture/adr/ADR-003-estrategia-construccion-customer.md` | Line 85 (Javadoc example mention of `CountryCode`) is illustrative; the edit is non-blocking but should be flipped to `Country` for consistency. |
+| **MODIFIED** | `docs/architecture/adr/ADR-003-customer-construction-strategy.md` | Line 85 (Javadoc example mention of `CountryCode`) is illustrative; the edit is non-blocking but should be flipped to `Country` for consistency. |
 | **UNCHANGED** | `docs/architecture/adr/ADR-002-stack-tecnológico.md` | `grep` confirms ADR-002 does not mention `CountryCode` directly (only the country concept in passing). No edit required. |
 | **MODIFIED** | `docs/sdd-archive-customer_dto_to_domain.md` | Section §3 (#125 in the table) about `CountryCode.valueOf`'s `IllegalArgumentException` translation is rewritten for the new world (no more `CountryCode`; the path is `Country`'s compact constructor → `InvalidCountryException` → `catch (DomainException)`). Line 54 narrative ("`CountryCode.valueOf`'s `IllegalArgumentException` into `InvalidCustomerException("addressCountryCode")`") becomes historical. This is a docs-update only. |
 | **MODIFIED** | `openspec/specs/postal-code-lookup/spec.md` | The `ADDED Requirements` section has `Country('ESP')` references (lines 95, 98, 108, 110, 125, 137, 148–149, 158, 167–178) that must flip to `Country('ES')`. The "Note" at the top may add a "Post-ADR-006" callout. Existing pre-archived spec.md will become a delta layer if the rewrite is non-trivial. |
@@ -399,7 +399,7 @@ exploration just confirms they all happen and lists the call sites.
 | `customer/src/test/java/com/digalco/erp/customer/infrastructure/http/controller/CustomerControllerSyncTest.java` | 111 | `addressCountryCode: "ES"` (DTO JSON field) | **KEEP** — false positive |
 | `shared/src/test/java/com/digalco/erp/shared/domain/exception/DomainExceptionTest.java` | 26, 28, 56, 58–60 | `InvalidVatNumberException` ctor + `@DisplayName("carries country and value")` + FQCN `CountryCode.ES` | **REWRITE** — display name and assertions for the no-payload variant |
 | `shared/src/test/java/com/digalco/erp/shared/domain/valueobjects/VatNumberTest.java` | 3, 28, 29, 36, 49, 51, 52, 63, 64, 72, 73, 82, 85, 86, 91, 93, 94, 95, 100, 103, 112, 114, 115, 122, 123 | `import` + `@DisplayName` + `VatNumber.of(CountryCode.ES, ...)` × many | **REWRITE** — Spanish/Portugal regex tests DELETED; null-args tests preserved; FQCN flipped to `Country` |
-| `docs/architecture/adr/ADR-003-estrategia-construccion-customer.md` | 85 | Javadoc example: `CountryCode country, PhoneNumber phone, Email email` | **UPDATE** — flip to `Country country` for consistency (illustrative, non-functional) |
+| `docs/architecture/adr/ADR-003-customer-construction-strategy.md` | 85 | Javadoc example: `CountryCode country, PhoneNumber phone, Email email` | **UPDATE** — flip to `Country country` for consistency (illustrative, non-functional) |
 | `docs/sdd-archive-customer_dto_to_domain.md` | 54, 125 | Narrative history of the `CountryCode.valueOf` wrap | **UPDATE** — rewrite as historical reference to the now-superseded pattern |
 
 **Total: ~80 production-code sites + ~80 test sites + 4 doc references.**
@@ -886,7 +886,7 @@ Total per-slice: ≤ 300 LoC. Under the 400-line budget.
 |---|---|
 | `docs/architecture/adr/ADR-006-country-alpha-2-convention.md` | NEW |
 | `docs/architecture/adr/ADR-005-cross-erp-lookup-adapter-convention.md` | MODIFY (1 section + 1 cross-ref) |
-| `docs/architecture/adr/ADR-003-estrategia-construccion-customer.md` | MODIFY (line 85 example) |
+| `docs/architecture/adr/ADR-003-customer-construction-strategy.md` | MODIFY (line 85 example) |
 | `docs/sdd-archive-customer_dto_to_domain.md` | MODIFY (lines 54, 125 historical) |
 | `openspec/specs/postal-code-lookup/spec.md` | MODIFY (alpha-3 → alpha-2 throughout) |
 

@@ -192,7 +192,7 @@ ADR-006 §3.2.
 - `docs/architecture/adr/ADR-005-cross-erp-lookup-adapter-convention.md`
   — flip the alpha-3 mention in §"Reference-data projections" to
   alpha-2; add ADR-006 to cross-references.
-- `docs/architecture/adr/ADR-003-estrategia-construccion-customer.md`
+- `docs/architecture/adr/ADR-003-customer-construction-strategy.md`
   — line 85 javadoc example flips `CountryCode` → `Country`.
 - `docs/sdd-archive-customer_dto_to_domain.md` — lines 54, 125: the
   `CountryCode.valueOf` narrative becomes historical.

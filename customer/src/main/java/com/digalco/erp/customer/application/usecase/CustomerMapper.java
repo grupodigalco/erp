@@ -18,11 +18,14 @@ import com.digalco.erp.customer.domain.valueobjects.RegistrationDate;
 import com.digalco.erp.customer.domain.valueobjects.VatRegime;
 import com.digalco.erp.shared.domain.valueobjects.Code;
 import com.digalco.erp.shared.domain.valueobjects.Country;
+import com.digalco.erp.shared.domain.valueobjects.CountryCode;
 import com.digalco.erp.shared.domain.valueobjects.DateTime;
-import com.digalco.erp.shared.domain.valueobjects.WithholdingRate;
 import com.digalco.erp.shared.domain.valueobjects.LegalName;
+import com.digalco.erp.shared.domain.valueobjects.PhoneNumber;
+import com.digalco.erp.shared.domain.valueobjects.Province;
 import com.digalco.erp.shared.domain.valueobjects.TradeName;
 import com.digalco.erp.shared.domain.valueobjects.VatNumber;
+import com.digalco.erp.shared.domain.valueobjects.WithholdingRate;
 
 /**
  * Pure static mapper between {@link CustomerDto} (HTTP-layer DTO) and
@@ -32,20 +35,20 @@ import com.digalco.erp.shared.domain.valueobjects.VatNumber;
  * <ul>
  *   <li>{@link #toDomain(CustomerDto)} — DTO → domain. Performs the
  *       bridge-policy translations (replicating {@code tradeName} from
- *       {@code legalName} when null, upper-casing the country codes).
+ *       {@code legalName} when null, building the composite
+ *       {@link Country} from the wire {@code countryCode} + {@code name}).
  *       Does NOT validate: every VO factory enforces its own invariants
  *       and throws {@code DomainException} on failure, which bubbles up
  *       to the use case for {@code Result.error(...)} translation.</li>
  *   <li>{@link #toDto(Customer)} — domain → DTO. Inverse projection:
- *       unwraps the inner VOs to their primitive form and emits ISO
- *       country codes upper-cased. Used after the repository returns a
- *       domain {@code Customer} so the controller has a serializable
- *       DTO to hand to Spring.</li>
+ *       unwraps the inner VOs to their primitive form. Used after the
+ *       repository returns a domain {@code Customer} so the controller
+ *       has a serializable DTO to hand to Spring.</li>
  * </ul>
  * Round-trip is NOT bit-identical: the forward direction normalises
- * inputs (upper-casing, {@code tradeName} replication), so
- * {@code toDomain(d)} followed by {@code toDto(...)} is idempotent and
- * produces a stable representation of {@code d}.
+ * inputs (upper-casing country codes, replicating {@code tradeName}),
+ * so {@code toDomain(d)} followed by {@code toDto(...)} is idempotent
+ * and produces a stable representation of {@code d}.
  */
 public final class CustomerMapper {
 
@@ -64,8 +67,8 @@ public final class CustomerMapper {
     public static Customer toDomain(CustomerDto dto) {
         // --- Identification -----------------------------------------------
         var idDto = dto.identification();
-        Country fiscalCountry = Country.create(idDto.countryCode());
-        VatNumber vat = VatNumber.create(fiscalCountry, idDto.vatNumber());
+        Country fiscalCountry = Country.create(idDto.country().countryCode(), idDto.country().name());
+        VatNumber vat = VatNumber.create(fiscalCountry.code(), idDto.vatNumber());
         LegalName legalName = LegalName.create(idDto.legalName());
         // tradeName replication: fall back to legalName when null.
         TradeName tradeName = idDto.tradeName() == null
@@ -84,29 +87,45 @@ public final class CustomerMapper {
                 idDto.taxInvestment(),
                 legalName,
                 tradeName,
-                idDto.activity() == null ? null : com.digalco.erp.customer.domain.valueobjects.Activity.of(idDto.activity()));
+                idDto.activity() == null ? null : com.digalco.erp.customer.domain.valueobjects.Activity.of(idDto.activity()),
+                com.digalco.erp.customer.domain.valueobjects.GroupCode.of(idDto.groupCode()));
 
         // --- Commercial (no paymentMethod / no paymentDays anymore) -------
         var cDto = dto.commercial();
+        // Currency is non-null on the wire: Jackson rejects unknown wire
+        // values before the mapper runs (400 path). When Datom omits the
+        // field the DTO carries null and we default to EUR — the
+        // bridge's base currency per the Wingest convention.
+        com.digalco.erp.customer.domain.valueobjects.Currency currency =
+                cDto.currency() == null
+                        ? com.digalco.erp.customer.domain.valueobjects.Currency.EUR
+                        : cDto.currency();
         CustomerCommercial commercial = CustomerCommercial.create(
                 cDto.billingType(),
                 CreditRisk.of(cDto.creditRisk()),
                 CustomerTypeName.create(cDto.customerType()),
                 com.digalco.erp.shared.domain.valueobjects.AgentName.create(cDto.agent()),
                 cDto.transportType(),
-                com.digalco.erp.shared.domain.valueobjects.ShippingServiceName.create(cDto.shippingService()));
+                com.digalco.erp.shared.domain.valueobjects.ShippingServiceName.create(cDto.shippingService()),
+                currency);
 
         // --- PaymentMethod (extracted component) ---------------------------
         var pmDto = dto.paymentMethod();
         CustomerPaymentMethod paymentMethod = CustomerPaymentMethod.create(
                 com.digalco.erp.shared.domain.valueobjects.PaymentMethodName.create(pmDto.paymentMethod()),
-                com.digalco.erp.shared.domain.valueobjects.PaymentDays.of(pmDto.paymentDays()));
+                com.digalco.erp.shared.domain.valueobjects.PaymentDays.of(pmDto.paymentDays()),
+                pmDto.intervalDays() == null
+                        ? null
+                        : com.digalco.erp.shared.domain.valueobjects.PaymentIntervalDays.create(pmDto.intervalDays()),
+                pmDto.numberOfPayments() == null
+                        ? null
+                        : com.digalco.erp.shared.domain.valueobjects.NumberOfPayments.create(pmDto.numberOfPayments()));
 
         // --- Address ------------------------------------------------------
         // billingAddress is optional at the aggregate level: a customer may
         // be carried without a postal address. When present, CustomerAddress.create
         // enforces the mandatory-sub-VO invariants (streetName, city,
-        // postalCode, addressCountryCode).
+        // postalCode, addressCountryCode, addressCountryName).
         var aDto = dto.billingAddress();
         CustomerAddress billingAddress = aDto == null
                 ? null
@@ -118,21 +137,20 @@ public final class CustomerMapper {
                         aDto.apartment(),
                         aDto.city(),
                         aDto.postalCode(),
-                        aDto.addressCountryCode());
+                        aDto.province(),
+                        aDto.country().countryCode(),
+                        aDto.country().name());
 
         // --- Contact ------------------------------------------------------
         // contact is optional at the aggregate level: a customer may be
         // carried without a contact. When present, CustomerContact.create
-        // enforces the sub-VO invariants (PhoneNumber triple, Email format,
+        // enforces the sub-VO invariants (PhoneNumber pair, Email format,
         // ContactPersonFirstName non-blank, ContactPersonLastName non-null).
         var ctDto = dto.contact();
         CustomerContact contact = ctDto == null
                 ? null
                 : CustomerContact.create(
-                        com.digalco.erp.shared.domain.valueobjects.PhoneNumber.create(
-                                com.digalco.erp.shared.domain.valueobjects.Country.create(ctDto.phoneCountryCode()),
-                                ctDto.phonePrefix(),
-                                ctDto.phoneNumber()),
+                        PhoneNumber.create(ctDto.phonePrefix(), ctDto.phoneNumber()),
                         com.digalco.erp.shared.domain.valueobjects.Email.create(ctDto.email()),
                         com.digalco.erp.shared.domain.valueobjects.ContactPersonFirstName.create(ctDto.contactPersonFirstName()),
                         com.digalco.erp.shared.domain.valueobjects.ContactPersonLastName.create(ctDto.contactPersonLastName()));
@@ -152,7 +170,9 @@ public final class CustomerMapper {
     /**
      * Inverse of {@link #toDomain(CustomerDto)}: projects a domain
      * {@link Customer} back into its serialisable DTO form. Country
-     * codes are emitted upper-cased via {@link Enum#name()}; the
+     * composites are emitted via {@code CountryDto.from(country)};
+     * {@code phonePrefix} is {@code null} when the domain carries no
+     * international prefix (domestic-mode phone). The
      * {@code registrationDate} VO is unwrapped via
      * {@code .dateTime().value()} so Jackson can format it with
      * {@code DateTime.FORMAT}. The remaining scalars ({@code notes},

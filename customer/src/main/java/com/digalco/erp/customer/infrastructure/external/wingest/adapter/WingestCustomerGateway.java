@@ -108,6 +108,25 @@ public class WingestCustomerGateway implements ErpCustomerGateway {
      */
     private static final int MAX_DIAPAG_WINGEST = 2;
 
+    /**
+     * Wingest's {@code CIF} column is {@code varchar(20)} and the customer's
+     * fiscal identifier is load-bearing (verifactu invoices carry it verbatim).
+     * The domain is intentionally unbounded (ADR-006 keeps {@code VatNumber}
+     * as a transparent carrier) and the mapper MUST NOT truncate, so this
+     * adapter is the layer that turns a too-long cif into a clean 422
+     * BEFORE the lookup pipeline and the JPA flush. The cap and the
+     * composition rule live in {@link CustomerEntityMapper}; the check
+     * lives here because the error contract is per-adapter.
+     *
+     * <p>Per ADR-009 (round-trip field policy) this is the canonical
+     * enforcement point for the cif cap. Future round-trip fields (IBAN,
+     * BIC) follow the same shape here in the same adapter; derived fields
+     * are truncated silently by the mapper and never reach this gate.</p>
+     */
+    private static final String CIF_TOO_LONG_MESSAGE =
+            "El cif del cliente excede los %d caracteres del ERP Externo (tiene %d). "
+          + "No se puede truncar el identificador fiscal.";
+
     private final LocatePostalCodeUseCase locatePostalCodeUseCase;
     private final LocatePaymentMethodUseCase locatePaymentMethodUseCase;
     private final WingestCustomerJpaRepository jpaRepository;
@@ -132,8 +151,22 @@ public class WingestCustomerGateway implements ErpCustomerGateway {
     @Override
     @Transactional
     public Result<CustomerDto, ErrorSincronizacion> save(Customer customer) {
-        // 0. NEW (CustomerPaymentMethod refactor): ERP-specific size cap
-        //    on payment days. Domain allows any size; Wingest caps at 2.
+        // 0a. Cif length cap (varchar(20) on CustomerEntityIdentification.cif).
+        //     Composed via CustomerEntityMapper.resolveCif (ES verbatim, other
+        //     countries prefixed with the alpha-2 country code). The check
+        //     fires BEFORE the lookup pipeline and the JPA flush so an
+        //     over-long cif short-circuits with a clean 422 — never a flush
+        //     error, never a truncated identifier. The message intentionally
+        //     omits the raw cif value (PII; verifactu concern).
+        String cif = CustomerEntityMapper.resolveCif(customer.identification());
+        if (cif.length() > CustomerEntityMapper.CIF_MAX) {
+            return new Result.Error<>(new ErrorSincronizacion.ValidationError(
+                    String.format(CIF_TOO_LONG_MESSAGE,
+                            CustomerEntityMapper.CIF_MAX, cif.length())));
+        }
+
+        // 0b. NEW (CustomerPaymentMethod refactor): ERP-specific size cap
+        //     on payment days. Domain allows any size; Wingest caps at 2.
         int paymentDaysSize = customer.paymentMethod().paymentDays() == null
                 ? 0
                 : customer.paymentMethod().paymentDays().values().size();
@@ -169,14 +202,14 @@ public class WingestCustomerGateway implements ErpCustomerGateway {
         PostalCodeProjection postalProjection = null;
         if (customer.billingAddress() != null) {
             Result<PostalCodeProjection, PostalCodeError> pcResult = locatePostalCodeUseCase.locate(
-                    customer.billingAddress().countryCode(),
+                    customer.billingAddress().country(),
                     customer.billingAddress().postalCode().value());
             if (pcResult instanceof Result.Error<PostalCodeProjection, PostalCodeError> e) {
                 return switch (e.cause()) {
                     case PostalCodeError.NotFound n -> new Result.Error<>(
                             new ErrorSincronizacion.ValidationError(
                                     "ERP Externo no tiene códigos postales para el país '"
-                                            + customer.billingAddress().countryCode().code() + "'"));
+                                            + customer.billingAddress().country().code().value() + "'"));
                     case PostalCodeError.Validation v -> new Result.Error<>(
                             new ErrorSincronizacion.ValidationError(v.message()));
                     case PostalCodeError.Technical t -> new Result.Error<>(

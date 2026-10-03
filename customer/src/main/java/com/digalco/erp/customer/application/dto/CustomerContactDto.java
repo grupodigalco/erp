@@ -7,22 +7,19 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 /**
- * Datos de contacto del cliente: teléfono (desglosado en país + prefijo +
- * número), email y persona de contacto (nombre y apellido separados).
+ * Datos de contacto del cliente: teléfono (desglosado en prefijo + número),
+ * email y persona de contacto (nombre y apellido separados).
  * <p>
- * El teléfono viaja como tres campos primitivos en el wire format para
- * que Datom pueda especificar país y prefijo independientemente de la
- * dirección de facturación; el bridge los reúne en el VO
- * {@code PhoneNumber} del dominio.
+ * El teléfono viaja como dos campos primitivos en el wire format
+ * ({@code phonePrefix} + {@code phoneNumber}). El país del teléfono se
+ * infiere del prefijo E.164 — el campo {@code phoneCountryCode} se ha
+ * eliminado: era redundante con el prefijo y el bridge no valida la
+ * correspondencia país↔prefijo (per ADR-011).
  */
 @Schema(description = "Datos de contacto del cliente: teléfono, email y persona de contacto.")
 public record CustomerContactDto(
 
-        @Schema(description = "País del teléfono en formato alfa-2 (ISO 3166-1). Puede diferir del país de facturación.", example = "ES")
-        @Pattern(regexp = "[A-Za-z]{2}")
-        String phoneCountryCode,
-
-        @Schema(description = "Prefijo internacional del teléfono (1-4 dígitos precedidos de '+')", example = "+34")
+        @Schema(description = "Prefijo internacional del teléfono (1-4 dígitos precedidos de '+'). Null para teléfonos domésticos sin prefijo internacional.", example = "+34", nullable = true)
         @Pattern(regexp = "\\+\\d{1,4}")
         String phonePrefix,
 
@@ -47,7 +44,9 @@ public record CustomerContactDto(
      * Builds a DTO from a domain {@link com.digalco.erp.customer.domain.valueobjects.CustomerContact}.
      * Returns {@code null} when the contact itself is {@code null} (the
      * contact is optional at the aggregate level); otherwise unwraps
-     * every inner VO to its primitive form.
+     * every inner VO to its primitive form. A {@code null} prefix is
+     * preserved verbatim — domestic numbers carry no international
+     * prefix.
      *
      * @param contact the domain contact (nullable)
      * @return a new {@code CustomerContactDto}, or {@code null} when the
@@ -58,9 +57,8 @@ public record CustomerContactDto(
             return null;
         }
         return new CustomerContactDto(
-                contact.phone().country().code(),
-                contact.phone().prefix(),
-                contact.phone().number(),
+                contact.phone().prefix() == null ? null : contact.phone().prefix().value(),
+                contact.phone().subscriberNumber(),
                 contact.email().value(),
                 contact.contactPersonFirstName().value(),
                 contact.contactPersonLastName() == null ? null : contact.contactPersonLastName().value()

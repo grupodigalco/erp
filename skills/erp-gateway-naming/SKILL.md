@@ -1,0 +1,202 @@
+---
+name: erp-gateway-naming
+description: >
+  Apply the `Erp<Capability>Gateway` (port) and `<Vendor><Capability>Gateway`
+  (adapter) naming convention from ADR-008 to every ERP integration point in
+  the bridge. Load when creating a new port or adapter for an external ERP,
+  renaming or auditing an existing port or adapter, picking between `Gateway`
+  / `Repository` / `Query` suffixes, setting the `@ConditionalOnProperty`
+  selector for an adapter, or reviewing imports that reference `*Repository`
+  or `*Query` against the external ERP. Trigger phrases: naming convention,
+  gateway, port, adapter, Erp*Gateway, Wingest*Gateway, Sqlpyme*Gateway,
+  vendor, @ConditionalOnProperty, erp.<module>.adapter, rename gateway,
+  ExternalCustomerRepository, ExternalPostalCodeQuery, Repository suffix on port.
+license: Apache-2.0
+metadata:
+  author: gentle-ai
+  version: "1.0"
+---
+
+# ERP Gateway Naming (erp bridge)
+
+> When to activate: creating, renaming, or reviewing a port or adapter for an external ERP integration; choosing a class suffix for an ERP integration point; auditing imports or `@ConditionalOnProperty` selectors that mention `External*Repository`, `External*Query`, `Wingest*Repository`, or `Wingest*Query`.
+
+## Core Principle
+
+In this repo a port to an external ERP is named **`Erp<Capability>Gateway`** and its implementation is named **`\<Vendor\><Capability>Gateway`**. The `Gateway` suffix is mandatory — `Repository` and `Query` are forbidden, because they conflate ERP integration with DDD persistence and with read-only lookups. The `<Capability>` is the **domain concept** (`Customer`, `PostalCode`, `PaymentMethod`), never the technical role. The vendor name lives **only** in the adapter.
+
+## Scoring
+
+Score each diagnostic 0 (fail) / 1 (warn) / 2 (pass). Pass band: **6/6**.
+
+| # | Diagnostic | Pass criterion | How to verify |
+|---|------------|----------------|---------------|
+| 1 | Port for an ERP integration named `*Repository`, `*Query`, `*Adapter`, or `*Port` | Suffix is `Gateway`; class name is `Erp<Capability>Gateway` | `grep -rEn 'interface.*(Repository|Query|Adapter|Port)\b' */src/main/java/**/application/ports/` returns empty for ERP-against-external ports |
+| 2 | Vendor name (`Wingest`, `Sqlpyme`) appears in a port name | Port names contain `Erp`, never a vendor token | `grep -rEn 'Wingest\|Sqlpyme' */src/main/java/**/application/ports/` returns empty |
+| 3 | `<Capability>` in a port or adapter name is a technical role (`Query`, `Repository`, `Adapter`, `Service`) | `<Capability>` is a domain concept (`Customer`, `PostalCode`, `PaymentMethod`) | Read the class name; capability equals the bounded domain noun |
+| 4 | Adapter lacks `@ConditionalOnProperty(name = "erp.<module>.adapter", havingValue = "...")` | Annotation present, value is the vendor key (`wingest` / `sqlpyme`) | `grep -rn '@ConditionalOnProperty' */src/main/java/**/infrastructure/external/` — every adapter binds to `erp.<module>.adapter` |
+| 5 | Selection property uses the legacy `erp.<module>.external.adapter` form | Property is `erp.<module>.adapter` (ADR-008 §2.2 dropped `external`) | `grep -rn 'erp\..*\.external\.adapter' app/src/main/resources/` returns empty |
+| 6 | Stale reference to a renamed name (`ExternalCustomerRepository`, `ExternalPostalCodeQuery`, `WingestPostCodeQueryAdapter`, `WingestPaymentMethodQueryAdapter`) | All references to the old names have been removed | `grep -rEn 'ExternalCustomerRepository\|ExternalPostalCodeQuery\|ExternalPaymentMethodQuery\|WingestPostCodeQueryAdapter\|WingestPaymentMethodQueryAdapter' */src` returns empty |
+
+**Pass band: 6/6.** Anything below is a code-review reject. Re-run after every port or adapter change.
+
+### 1. Port naming — `Erp<Capability>Gateway`
+
+**Core concept:** every port in `*/application/ports/` that talks to an external ERP is named `Erp<Capability>Gateway`. The `Erp` prefix is short for "External ERP" and replaces the older `External` prefix; the `Gateway` suffix is the hexagonal standard for "door to an external system" (Alistair Cockburn, Vaughn Vernon).
+
+**Why it works:** the port name is the **contract** the use case sees. `ErpCustomerGateway.findByNif(Nif)` tells the reader exactly what the bridge does — it queries the external ERP for a customer identified by NIF. The vendor is invisible from the port name; the use case never imports `Wingest` or `Sqlpyme`. Swapping vendors is a single adapter change; no use case changes.
+
+> **Example (erp) — `customer/application/ports/ErpCustomerGateway.java`:**
+>
+> ```java
+> package com.digalco.erp.customer.application.ports;
+>
+> import com.digalco.erp.customer.domain.entities.Customer;
+> import com.digalco.erp.customer.domain.valueobjects.Nif;
+> import java.util.Optional;
+>
+> public interface ErpCustomerGateway {
+>     Optional<Customer> findByNif(Nif nif);
+>     Customer save(Customer customer);
+> }
+> ```
+
+**Anti-patterns (block at code review):**
+
+- ❌ `interface CustomerRepository { ... }` — `Repository` lies about the role; this port talks to an external ERP, not to a DDD aggregate store.
+- ❌ `interface ExternalCustomerRepository { ... }` — the `External` prefix is dead weight: the package `infrastructure/external/` already conveys it.
+- ❌ `interface CustomerQuery { ... }` — `Query` is a verb masquerading as a noun; ports name concepts, not actions.
+
+### 2. Adapter naming — `<Vendor><Capability>Gateway`
+
+**Core concept:** every adapter in `*/infrastructure/external/<vendor>/<capability>/` is named `<Vendor><Capability>Gateway`. The vendor prefix (`Wingest`, `Sqlpyme`) is **part of the adapter name** and never appears in a port.
+
+**Why it works:** the vendor prefix on the adapter makes the dependency obvious at the class declaration. `WingestCustomerGateway implements ErpCustomerGateway` reads as a complete sentence — a Wingest implementation of the ERP customer port. When the second vendor ships (`SqlpymeCustomerGateway implements ErpCustomerGateway`), the symmetry makes the choice obvious to a code reviewer; only one is wired per environment via `@ConditionalOnProperty`.
+
+> **Example (erp) — `customer/infrastructure/external/wingest/customer/gateway/WingestCustomerGateway.java`:**
+>
+> ```java
+> @Component
+> @ConditionalOnProperty(name = "erp.customer.adapter", havingValue = "wingest")
+> class WingestCustomerGateway implements ErpCustomerGateway {
+>     private final CustomerJpaRepository jpa;
+>
+>     WingestCustomerGateway(CustomerJpaRepository jpa) {
+>         this.jpa = jpa;
+>     }
+>
+>     @Override
+>     public Optional<Customer> findByNif(Nif nif) {
+>         return jpa.findByNif(nif.value()).map(CustomerEntityDomainMapper::toDomain);
+>     }
+>     // ...
+> }
+> ```
+
+**Anti-patterns:**
+
+- ❌ `class CustomerGateway implements ErpCustomerGateway` — no vendor; the adapter claims to be vendor-agnostic, which contradicts the whole pattern.
+- ❌ `class WingestCustomerAdapter implements ErpCustomerGateway` — `Adapter` suffix is forbidden (same reason as `Repository`).
+- ❌ `class WingestCustomerRepository implements ErpCustomerRepository` — two violations: `Repository` on the port AND on the adapter.
+
+### 3. `<Capability>` is the domain concept, not the technical role
+
+**Core concept:** the `<Capability>` slot holds a **domain noun** — `Customer`, `PostalCode`, `PaymentMethod`, `Provider`, `Product`. It never holds a technical role like `Query`, `Repository`, `Adapter`, `Service`, `Dao`, `Helper`.
+
+**Why it works:** the class name is documentation. `ErpPostalCodeGateway` tells you the port deals with postal codes as a domain concept. `ErpPostalCodeQuery` reads as "the action of querying postal codes" — a verb dressed up as a noun, with no hint at the conceptual scope. The capability is also the package name on disk (`<module>/infrastructure/external/<vendor>/<capability>/`); a technical role like `Query` would force `query/` packages.
+
+| ✅ Correct capability | ❌ Forbidden capability | Why |
+|---|---|---|
+| `ErpCustomerGateway` | `ErpCustomerRepository` | Suffix lies about the role (persistence vs. external integration) |
+| `ErpPostalCodeGateway` | `ErpPostalCodeQuery` | "Query" is an action, not a concept |
+| `ErpPaymentMethodGateway` | `ErpPaymentMethodAdapter` | `Adapter` is the *generic* role of every port impl; using it adds no signal |
+
+**Anti-patterns:**
+
+- ❌ Picking the capability from the use-case verb (`Find`, `Sync`, `Export`) — the capability names the noun the operation is performed **on**, not the operation.
+
+### 4. Package paths and the `erp.<module>.adapter` selector
+
+**Core concept:** adapters live under `infrastructure/external/<vendor>/<capability>/`. The folder name `repository/` may persist on disk (see ADR-008 §6.1) but the **class name** is what matters — class names drive imports, mocks, and code review. The Spring selector that picks the vendor at startup is `@ConditionalOnProperty(name = "erp.<module>.adapter", havingValue = "<vendor>")`. The property is `erp.<module>.adapter`, **not** `erp.<module>.external.adapter` (ADR-008 §2.2 dropped `external` — it is implied by the `infrastructure/external/` package).
+
+**Why it works:** the `erp.<module>.adapter` key is one property per module; changing it changes the active vendor without code changes. `app/src/main/resources/application.yml` declares the active vendor once; per-environment overrides (`application-prod.yml`, etc.) flip it without touching Java. The dropped `external` segment was redundant: the property's package already says "external".
+
+> **Example (erp) — `app/src/main/resources/application.yml`:**
+>
+> ```yaml
+> erp:
+>   customer:
+>     adapter: wingest   # or "sqlpyme"
+>   provider:
+>     adapter: # Quay per-module per-env
+> ```
+
+**Anti-patterns:**
+
+- ❌ `erp.customer.external.adapter: wingest` — the `external` segment is gone; this is the legacy form. Reject in code review.
+- ❌ `@ConditionalOnBean(WingestCustomerGateway.class)` — the selector should bind to a property, not to a class; class-based selection makes tests brittle and removes the per-env override path.
+
+### 5. Cross-module substitution (`shared/`)
+
+**Core concept:** the same convention applies in `shared/` for cross-ERP lookups consumed by ≥ 2 business modules (postal codes, payment methods — see ADR-005). The ports live in `shared/application/ports/`, the adapters in `shared/infrastructure/external/wingest/<capability>/repository/`. The folder name may still be `repository/` for migration cost reasons (ADR-008 §6.1); the **class** is what readers see.
+
+**Why it works:** the `shared/` package ships the same hexagonal shape as a business module — the cross-module distinction is the package, not the naming. A future `SqlpymePostalCodeGateway` can implement `ErpPostalCodeGateway` from `shared/application/ports/` the same way `WingestPostalCodeGateway` does, without use case changes.
+
+| Old name | New name |
+|---|---|
+| `ExternalPostalCodeQuery` | `ErpPostalCodeGateway` |
+| `ExternalPaymentMethodQuery` | `ErpPaymentMethodGateway` |
+| `WingestPostCodeQueryAdapter` | `WingestPostalCodeGateway` |
+| `WingestPaymentMethodQueryAdapter` | `WingestPaymentMethodGateway` |
+
+**Anti-patterns:**
+
+- ❌ Naming a new cross-module lookup `External*Query` — the renamed convention is `Erp*Gateway`; bring the new lookup up to date from day one.
+- ❌ A cross-module lookup port returning a JPA entity (`Optional<PostalCodesEntity>`) — return the domain VO or projection (clean-architecture §5 reference-data projection pattern).
+
+### 6. Worked example — renaming a stale reference
+
+**Core concept:** when a class is renamed, the rename is mechanical but the grep-test is the only safety net. Three places change in lockstep:
+
+1. The class declaration (`interface CustomerRepository` → `interface ErpCustomerGateway`).
+2. The implementing class (`class WingestCustomerRepository implements CustomerRepository` → `class WingestCustomerGateway implements ErpCustomerGateway`).
+3. Every reference site (`grep -rn 'CustomerRepository'` across `app/`, `customer/`, `shared/`, `docs/`) and every mock in tests (`mock(CustomerRepository.class)` → `mock(ErpCustomerGateway.class)`).
+
+**Why it works:** a class rename without updating references produces a compile error — the build fails fast. A reference update without renaming the class compiles but silently carries a stale name into a Spring `@ConditionalOnBean` or a Mockito mock, where it lives for a release until production tries to wire it. The grep-test catches both directions.
+
+> **Example (erp) — rename `ExternalCustomerRepository` to `ErpCustomerGateway`:**
+>
+> ```bash
+> # 1. Stage the rename (IDE refactor + git mv).
+> git mv customer/application/ports/ExternalCustomerRepository.java \
+>        customer/application/ports/ErpCustomerGateway.java
+>
+> # 2. Sweep references in code, tests, and docs.
+> grep -rn 'ExternalCustomerRepository' \
+>     customer/src shared/src app/src docs/
+>
+> # 3. Sweep the legacy property key form.
+> grep -rn 'erp\.customer\.external\.adapter' \
+>     app/src/main/resources/
+> ```
+>
+> Run `./mvnw -pl customer,shared,app -am compile` after each edit; the compiler is the final check that no reference slipped through.
+
+**Anti-patterns:**
+
+- ❌ Renaming the class but forgetting the `@ConditionalOnProperty` havingValue (`name = "erp.customer.adapter", havingValue = "wingest"` is unchanged, but the matching adapter class name MUST match the new naming pattern).
+- ❌ Renaming one half of the pair (e.g., port only) and leaving the other half (`Wingest*Repository`) in place — the adapter will fail to satisfy `implements` once the port's name changes; the build fails; the operator does not know which half is the typo.
+- ❌ Skipping the `mvnw compile` sweep because "the IDE refactor was clean" — IDEs miss references in non-Java files (YAML, properties, Markdown, test resources, `sdd-archive-*.md`). The grep-test is the only audit that touches all surfaces.
+
+## Project Anchors
+
+> If `AGENTS.md` or any ADR contradicts this skill, **the docs win**. This skill is the operative encoding; the docs are the truth.
+
+Canonical sources this skill defers to (do NOT duplicate their content here — link only):
+
+- **`AGENTS.md §2.1`** — *Layers per module* — the project's golden rule for ports in `application/ports/` and adapters in `infrastructure/`. The port name `Erp<Gateway>` lives only in `application/ports/`; the adapter `<Vendor><Gateway>` lives only in `infrastructure/external/<vendor>/<capability>/`.
+- **`docs/architecture/adr/ADR-004-coexistencia-multiples-adaptadores-erp-externo.md` §7.2** — the deferred "External*Repository renombrado" debt that ADR-008 closes.
+- **`docs/architecture/adr/ADR-008-erp-gateway-naming-convention.md`** — the canonical convention. §2 (decision), §2.1 (application to `shared/`), §2.2 (`erp.<module>.adapter` rename), §4 (renames performed), §6 (out-of-scope — folder rename to `gateway/`).
+- **`docs/architecture/adr/ADR-005-cross-erp-lookup-adapter-convention.md`** — cross-module `shared/` subtree for postal codes and payment methods; the convention in §5 above is a direct application of ADR-005's package layout.
+
+If `ADR-008` changes (new suffix, new property key, new cross-module layout), this skill's anchors update; the scoring rubric is a *checklist* derived from those docs, not an alternative source of truth. When the docs change, re-run `sdd-verify` against this skill using the same spec format as `sdd-verify-report-skill_clean_architecture.md`.

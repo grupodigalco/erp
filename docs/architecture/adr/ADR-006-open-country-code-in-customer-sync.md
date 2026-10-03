@@ -5,7 +5,7 @@
 | **Estado** | accepted (`change_contry_code_to_string` archived 2026-09-30) |
 | **Fecha** | 2026-09-23 |
 | **Sustituye a** | The implicit "alpha-3 ISO 3166-1" convention recorded in `openspec/wingest_postal_codes/{explore.md, proposal.md, design.md, spec.md, archive-report.md}` and inherited by ADR-005 §"Reference-data projections". |
-| **Decisiones relacionadas** | [ADR-001](./ADR-001-patrón-comunicacion-persistencia-bridge-erp.md), [ADR-002](./ADR-002-stack-tecnológico.md), [ADR-003](./ADR-003-estrategia-construccion-customer.md), [ADR-005](./ADR-005-cross-erp-lookup-adapter-convention.md) |
+| **Decisiones relacionadas** | [ADR-001](./ADR-001-patrón-comunicacion-persistencia-bridge-erp.md), [ADR-002](./ADR-002-stack-tecnológico.md), [ADR-003](./ADR-003-customer-construction-strategy.md), [ADR-005](./ADR-005-cross-erp-lookup-adapter-convention.md) |
 
 ---
 
@@ -94,8 +94,10 @@ queried).
 So this ADR makes three coupled decisions:
 
 1. **Country code is a free-form alpha-2 string validated by format only**
-   (`[A-Z]{2}`, trimmed + upper-cased on construction). The VO is
-   `shared/domain/valueobjects/Country.java`. Numeric codes and three-letter
+   (`[A-Z]{2}`, trimmed + upper-cased on construction). The leaf VO is
+   `shared/domain/valueobjects/CountryCode.java`. The composite VO
+   `shared/domain/valueobjects/Country.java` adds a `name` field for
+   round-trip with Datom (per ADR-011 §2.3). Numeric codes and three-letter
    codes are no longer accepted.
 2. **The bridge trusts Datom for business validity.** Closed lists, fiscal
    country taxonomies, and country-specific rules belong upstream. The
@@ -111,8 +113,9 @@ So this ADR makes three coupled decisions:
 The `CountryCode` enum currently powers a Spanish/Portugal VAT regex
 inside `VatNumber.of(CountryCode, String)`. With the enum deleted,
 `VatNumber` loses its reason to exist as anything but a carrier. It
-becomes `VatNumber.of(Country, String)` with **no regex** — null-guard
-only. `InvalidVatNumberException` is reduced from a
+becomes `VatNumber.of(CountryCode, String)` with **no regex** — null-guard
+only — per ADR-011 §2.1 (the argument type was further reduced from
+`Country` to `CountryCode`). `InvalidVatNumberException` is reduced from a
 "carries the offending country and value" payload exception to a
 null-args marker. Spanish / Portugal VAT format validation is delegated
 back to Datom (which owns business validity by §1.2) and / or to Wingest
@@ -132,7 +135,8 @@ itself (which will reject a malformed VAT at insert time).
 2. **`CountryCode` enum is deleted.** Every reference in
    `shared/`, `customer/`, tests, and docs flips to `Country`.
 3. **`VatNumber` becomes a carrier.** Signature becomes
-   `VatNumber.of(Country, String)`. The `EnumMap<CountryCode, Pattern>`
+   `VatNumber.of(CountryCode, String)` per ADR-011 §2.1 (extended from
+   `VatNumber.of(Country, String)`). The `EnumMap<CountryCode, Pattern>`
    inside `VatNumber` is deleted. The Spanish / Portugal regex factories
    are deleted. Null-args remains the only failure mode (throws
    `InvalidVatNumberException`).
@@ -400,6 +404,10 @@ adds a country, and would still need version-coordination with Datom.
 - **ADR-005 §"Reference-data projections"** — the section that
   previously inherited the alpha-3 convention. Updated by this change
   to alpha-2; cross-reference to ADR-006 added.
+- **ADR-011** (2026-10-02) — extends this ADR's posture: `Country` gains
+  a `name` field for round-trip (relaxing §4.2(3)); `PhoneNumber` no
+  longer carries a country (the E.164 prefix encodes it implicitly);
+  `VatNumber` argument reduced from `Country` to `CountryCode`.
 - **`openspec/wingest_postal_codes/` (archived 2026-09-21)** — the
   change whose alpha-3 decision this ADR supersedes. See §5 for the
   precedent correction.

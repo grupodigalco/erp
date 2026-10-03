@@ -5,6 +5,7 @@ import com.digalco.erp.customer.application.dto.CustomerIdentificationDto;
 import com.digalco.erp.customer.application.dto.CustomerPaymentMethodDto;
 import com.digalco.erp.customer.application.ports.ErpCustomerGateway;
 import com.digalco.erp.customer.domain.entities.Customer;
+import com.digalco.erp.shared.application.dto.CountryDto;
 import com.digalco.erp.shared.domain.exception.InvalidNameException;
 import com.digalco.erp.shared.domain.valueobjects.BillingType;
 import com.digalco.erp.shared.domain.valueobjects.IdentificationType;
@@ -56,34 +57,42 @@ class SyncCustomerUseCaseImplTest {
     private static CustomerDto validDto() {
         return new CustomerDto(
                 new CustomerIdentificationDto(
-                        1, "ES", ResidenceType.SPAIN, "12345678E",
+                        1, new CountryDto("ES", "España"), ResidenceType.SPAIN, "12345678E",
                         IdentificationType.NIF_CIF_NIE, PersonType.LEGAL,
                         "R1", new BigDecimal("15.00"),
                         false,
-                        "Acme S.L.", "Acme", List.of("Empresa")),
+                        "Acme S.L.", "Acme", List.of("Empresa"),
+                        null),
                 new com.digalco.erp.customer.application.dto.CustomerCommercialDto(
                         BillingType.MONTHLY,
                         new BigDecimal("1500.00"), "Cliente Final",
-                        "Zoca", TransportType.PAID, "Servicio Normal"),
-                new CustomerPaymentMethodDto("Recibo 30 días", List.of(15, 30)),
+                        "Zoca", TransportType.PAID, "Servicio Normal",
+                        com.digalco.erp.customer.domain.valueobjects.Currency.EUR),
+                new CustomerPaymentMethodDto("Recibo 30 días", List.of(15, 30), null, null),
                 new com.digalco.erp.customer.application.dto.CustomerAddressDto(
                         "CL", "Río", "6", null, null,
-                        "A Coruña", "15010", "ES"),
+                        "A Coruña", "15010", "A Coruña", new CountryDto("ES", "España")),
                 new com.digalco.erp.customer.application.dto.CustomerContactDto(
-                        "ES", "+34", "981123456",
+                        "+34", "981123456",
                         "u" + "@" + "example.com",
                         "Juan", "Pérez"),
-                null, null, true);
+                // registrationDate is required by the domain invariant —
+                // every structurally valid DTO the use case accepts must
+                // carry one. notes stays null (the only nullable scalar).
+                java.time.LocalDateTime.of(2024, 1, 15, 9, 30),
+                null,
+                true);
     }
 
     private static CustomerDto dtoWithBlankLegalName() {
         return new CustomerDto(
                 new CustomerIdentificationDto(
-                        1, "ES", ResidenceType.SPAIN, "12345678E",
+                        1, new CountryDto("ES", "España"), ResidenceType.SPAIN, "12345678E",
                         IdentificationType.NIF_CIF_NIE, PersonType.LEGAL,
                         null, null, false,
                         "", // blank → InvalidNameException
-                        "Acme", List.of("Empresa")),
+                        "Acme", List.of("Empresa"),
+                        null),
                 validDto().commercial(),
                 validDto().paymentMethod(),
                 validDto().billingAddress(),

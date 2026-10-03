@@ -2,6 +2,7 @@ package com.digalco.erp.shared.application.usecase;
 
 import com.digalco.erp.shared.application.ports.ErpPostalCodeGateway;
 import com.digalco.erp.shared.domain.valueobjects.Country;
+import com.digalco.erp.shared.domain.valueobjects.CountryCode;
 import com.digalco.erp.shared.infrastructure.external.projection.PostalCodeProjection;
 import com.digalco.erp.shared.result.Result;
 import org.junit.jupiter.api.BeforeEach;
@@ -37,7 +38,7 @@ import static org.mockito.Mockito.when;
 @DisplayName("LocatePostalCodeUseCaseImpl cascade orchestrator")
 class LocatePostalCodeUseCaseImplTest {
 
-    private static final Country ESP = new Country("ES");
+    private static final Country ESP = new Country(new CountryCode("ES"), null);
     private static final String POSTAL_15165 = "15165";
     private static final PostalCodeProjection PROJECTION =
             new PostalCodeProjection(POSTAL_15165, "A Coruña", "A Coruña", "España", "ES");

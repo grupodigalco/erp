@@ -23,10 +23,13 @@ import com.digalco.erp.customer.infrastructure.external.wingest.converter.Trimme
  * <h2>Field mapping (domain → entity)</h2>
  *
  * <ul>
- *   <li>{@code phone.prefix() + " " + phone.number()} → {@code tel1}
- *       (country is intentionally dropped — Wingest's {@code tel1}
- *       carries the prefix already; the country itself lands in
- *       {@code codpais}/{@code pais} via the future Address phase).</li>
+ *   <li>{@code phone.localNumber()} → {@code tel1} — only the local
+ *       subscriber digits, no international prefix. The country lives in
+ *       {@code codpais}/{@code pais} via the Address phase; the prefix
+ *       is intentionally dropped to avoid size overflow when downstream
+ *       transportistas concatenate the billing address with the phone in
+ *       a single fixed-width field. See
+ *       {@link com.digalco.erp.customer.infrastructure.external.wingest.mapper.CustomerEntityMapper#applyContact}.</li>
  *   <li>{@code email.value()} → {@code email}</li>
  *   <li>{@code contactPersonFirstName + contactPersonLastName}
  *       → {@code percon} (see {@code CustomerEntityMapper.concatContactName}

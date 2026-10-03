@@ -7,6 +7,7 @@ import com.digalco.erp.customer.application.dto.CustomerDto;
 import com.digalco.erp.customer.application.dto.CustomerIdentificationDto;
 import com.digalco.erp.customer.application.dto.CustomerPaymentMethodDto;
 import com.digalco.erp.customer.application.usecase.SyncCustomerUseCase;
+import com.digalco.erp.shared.application.dto.CountryDto;
 import com.digalco.erp.shared.domain.valueobjects.BillingType;
 import com.digalco.erp.shared.domain.valueobjects.IdentificationType;
 import com.digalco.erp.shared.domain.valueobjects.PersonType;
@@ -57,33 +58,35 @@ class CustomerControllerSecurityTest {
     void setUp() {
         echoedDto = new CustomerDto(
                 new CustomerIdentificationDto(
-                        1, "ES", ResidenceType.SPAIN, "12345678E",
+                        1, new CountryDto("ES", "España"), ResidenceType.SPAIN, "12345678E",
                         IdentificationType.NIF_CIF_NIE, PersonType.LEGAL,
                         null, null, false,
-                        "Acme S.L.", "Acme", List.of("Empresa")),
+                        "Acme S.L.", "Acme", List.of("Empresa"),
+                        null),
                 new CustomerCommercialDto(
                         BillingType.DAILY,
-                        null, null, null, TransportType.PAID, null),
-                new CustomerPaymentMethodDto("Recibo 30 dias", List.of(15, 30)),
+                        null, null, null, TransportType.PAID, null,
+                        com.digalco.erp.customer.domain.valueobjects.Currency.EUR),
+                new CustomerPaymentMethodDto("Recibo 30 dias", List.of(15, 30), null, null),
                 new CustomerAddressDto(
                         "CL", "Rio", "6", null, null,
-                        "A Coruña", "15010", "ES"),
+                        "A Coruña", "15010", "A Coruña", new CountryDto("ES", "España")),
                 new CustomerContactDto(
-                        "ES", "+34", "981123456", null, null, null),
+                        "+34", "981123456", null, null, null),
                 null, null, true);
         when(useCase.execute(any())).thenReturn(new Result.Ok<>(echoedDto));
     }
 
     @Test
     void validTokenReturns200() throws Exception {
-        // Complete valid DTO so @Valid accepts the body. After the
-        // customer_dto_to_domain change the response is 200 (not 202),
-        // and the body is the DTO echo.
         String body = """
                 {
                   "identification": {
                     "code": 1,
-                    "countryCode": "ES",
+                    "country": {
+                      "countryCode": "ES",
+                      "name": "España"
+                    },
                     "residenceType": "SPAIN",
                     "vatNumber": "12345678E",
                     "identificationType": "NIF_CIF_NIE",
@@ -91,14 +94,17 @@ class CustomerControllerSecurityTest {
                     "taxInvestment": false,
                     "legalName": "Acme S.L.",
                     "tradeName": "Acme",
-                    "activity": ["Empresa"]
+                    "activity": ["Empresa"],
+                    "groupCode": null
                   },
                   "commercial": {
                     "billingType": "DAILY"
                   },
                   "paymentMethod": {
                     "paymentMethod": "Recibo 30 dias",
-                    "paymentDays": [15, 30]
+                    "paymentDays": [15, 30],
+                    "intervalDays": 30,
+                    "numberOfPayments": 2
                   },
                   "billingAddress": {
                     "streetType": "CL",
@@ -106,14 +112,17 @@ class CustomerControllerSecurityTest {
                     "streetNumber": "6",
                     "city": "A Coruna",
                     "postalCode": "15010",
-                    "addressCountryCode": "ES"
+                    "country": {
+                      "countryCode": "ES",
+                      "name": "España"
+                    }
                   },
                   "contact": {
-                    "phoneCountryCode": "ES",
                     "phonePrefix": "+34",
                     "phoneNumber": "981123456",
                     "contactPersonFirstName": "Juan"
                   },
+                  "registrationDate": "15-01-2024 09:30:00",
                   "active": true
                 }
                 """;

@@ -8,8 +8,8 @@ import com.digalco.erp.shared.domain.valueobjects.TransportType;
 /**
  * Composite value object grouping the <em>bridge-policy</em> attributes
  * of a customer that are NOT about how they pay: invoicing cadence,
- * credit risk, customer type, agent, transport type and shipping
- * service.
+ * credit risk, customer type, agent, transport type, shipping
+ * service, and invoicing currency.
  * <p>
  * <strong>Note</strong>: the payment-method name and the optional list
  * of fixed payment days used to live here. They have been extracted
@@ -19,16 +19,22 @@ import com.digalco.erp.shared.domain.valueobjects.TransportType;
  * constraint of the external ERP, not of the domain. The
  * {@link CustomerPaymentMethod} VO lives at the same level as this one.
  * <p>
+ * <strong>Currency</strong> is the closed ISO 4217 set the bridge
+ * currently supports ({@link Currency#EUR}, {@link Currency#GBP},
+ * {@link Currency#USD}). The VO is ERP-agnostic: the translation
+ * between {@code Currency} and the Wingest {@code CODDIV} column
+ * lives in {@code CustomerEntityMapper.resolveCoddiv}, not here.
+ * <p>
  * The remaining attributes have no domain invariant — they are looked
  * up or matched by name against the external ERP's tables. Validation,
  * when present, lives in the adapter, not in the bridge. This VO only
  * holds the values.
- *
+
  * <h2>Two construction paths</h2>
  *
  * <ul>
  *   <li>{@link #create(BillingType, CreditRisk, CustomerTypeName, AgentName,
- *       TransportType, ShippingServiceName)} — passes through to the
+ *       TransportType, ShippingServiceName, Currency)} — passes through to the
  *       canonical constructor with no aggregate-level validation.
  *       Sub-VOs are expected to be already validated.</li>
  *   <li>{@code new CustomerCommercial(...)} — unvalidated, for
@@ -44,6 +50,10 @@ import com.digalco.erp.shared.domain.valueobjects.TransportType;
  * @param agent           free-form agent name shared with the ERP Externo
  * @param transportType   who bears the transport cost
  * @param shippingService free-form shipping service name
+ * @param currency        ISO 4217 currency code (EUR, GBP, USD); null
+ *                        is tolerated on the bypass path only — the DTO
+ *                        mapper always supplies a non-null value
+ *                        (defaulting to EUR when Datom omits the field).
  */
 public record CustomerCommercial(
         BillingType billingType,
@@ -51,7 +61,8 @@ public record CustomerCommercial(
         CustomerTypeName customerType,
         AgentName agent,
         TransportType transportType,
-        ShippingServiceName shippingService) {
+        ShippingServiceName shippingService,
+        Currency currency) {
 
     /**
      * Pass-through factory for DTO → Domain. Performs no aggregate-level
@@ -67,9 +78,10 @@ public record CustomerCommercial(
             CustomerTypeName customerType,
             AgentName agent,
             TransportType transportType,
-            ShippingServiceName shippingService) {
+            ShippingServiceName shippingService,
+            Currency currency) {
         return new CustomerCommercial(
                 billingType, creditRisk, customerType, agent,
-                transportType, shippingService);
+                transportType, shippingService, currency);
     }
 }

@@ -1,13 +1,14 @@
 package com.digalco.erp.customer.domain.valueobjects;
 
 import com.digalco.erp.shared.domain.exception.InvalidCountryException;
-import com.digalco.erp.shared.domain.exception.InvalidCustomerException;
 import com.digalco.erp.shared.domain.exception.InvalidNameException;
 import com.digalco.erp.shared.domain.valueobjects.Apartment;
 import com.digalco.erp.shared.domain.valueobjects.City;
 import com.digalco.erp.shared.domain.valueobjects.Country;
+import com.digalco.erp.shared.domain.valueobjects.CountryCode;
 import com.digalco.erp.shared.domain.valueobjects.Floor;
 import com.digalco.erp.shared.domain.valueobjects.PostalCode;
+import com.digalco.erp.shared.domain.valueobjects.Province;
 import com.digalco.erp.shared.domain.valueobjects.StreetName;
 import com.digalco.erp.shared.domain.valueobjects.StreetNumber;
 import com.digalco.erp.shared.domain.valueobjects.StreetType;
@@ -34,20 +35,27 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  *       as a {@code Country} value object.</li>
  *   <li>A malformed country (length != 2, non-letter characters, null)
  *       raises {@link InvalidCountryException} — a {@code DomainException}
- *       that the use-case boundary already translates to HTTP 422. The
- *       previous closed-enum {@code CountryCode.valueOf} path that escaped
- *       as HTTP 500 is removed (ADR-006 §1.1).</li>
+ *       that the use-case boundary already translates to HTTP 422.</li>
  *   <li>The mandatory sub-VOs ({@link StreetName}, {@link City},
- *       {@link PostalCode}) reject {@code null} and blank strings with
- *       {@link InvalidNameException} (carrying the offending field
- *       name).</li>
+ *       {@link PostalCode}, {@link Province}) reject {@code null} and
+ *       blank strings with {@link InvalidNameException} (carrying the
+ *       offending field name).</li>
  *   <li>The optional sub-VOs ({@link StreetType}, {@link StreetNumber},
  *       {@link Floor}, {@link Apartment}) accept {@code null} and blank
  *       strings verbatim.</li>
- *   <li>A {@code null} {@code addressCountryCode} raises
- *       {@link InvalidCustomerException} (preserving the original
- *       aggregate-level rejection path).</li>
+ *   <li>A {@code null} {@code addressCountryCode} or
+ *       {@code addressCountryName} raises
+ *       {@link InvalidCustomerException}.</li>
  * </ul>
+ * <p>
+ * Post-ADR-011: {@code Country} carries {@code (CountryCode, name)};
+ * {@code CustomerAddress.create(...)} takes both as primitives.
+ * <p>
+ * Province travels on the wire (per the user's call-site rule): Datom
+ * is the source of truth — the bridge does not derive the province from
+ * the postal code. {@code CustomerAddress.create(...)} accepts the
+ * province as a 9th positional argument and validates non-null /
+ * non-blank via the {@link Province} factory.
  */
 @DisplayName("CustomerAddress composite VO")
 class CustomerAddressTest {
@@ -61,8 +69,8 @@ class CustomerAddressTest {
         void upperCase_accepted() {
             CustomerAddress a = CustomerAddress.create(
                     "CL", "Río Condomiñas", "6", "4º", "E",
-                    "A Coruña", "15010", "ES");
-            assertThat(a.countryCode()).isEqualTo(new Country("ES"));
+                    "A Coruña", "15010", "A Coruña", "ES", "España");
+            assertThat(a.country()).isEqualTo(Country.create("ES", "España"));
         }
 
         @Test
@@ -70,8 +78,8 @@ class CustomerAddressTest {
         void lowerCase_upperCased() {
             CustomerAddress a = CustomerAddress.create(
                     "CL", "Río Condomiñas", "6", null, null,
-                    "A Coruña", "15010", "es");
-            assertThat(a.countryCode()).isEqualTo(new Country("ES"));
+                    "A Coruña", "15010", "A Coruña", "es", "España");
+            assertThat(a.country().code().value()).isEqualTo("ES");
         }
 
         @Test
@@ -79,8 +87,8 @@ class CustomerAddressTest {
         void mixedCase_upperCased() {
             CustomerAddress a = CustomerAddress.create(
                     "CL", "Río", "1", null, null,
-                    "Porto", "4000-001", "pT");
-            assertThat(a.countryCode()).isEqualTo(new Country("PT"));
+                    "Porto", "4000-001", "Porto", "pT", "Portugal");
+            assertThat(a.country().code().value()).isEqualTo("PT");
         }
 
         @Test
@@ -88,8 +96,8 @@ class CustomerAddressTest {
         void itAddress_accepted() {
             CustomerAddress a = CustomerAddress.create(
                     "VIA", "Condotti", "1", null, null,
-                    "Roma", "00100", "IT");
-            assertThat(a.countryCode()).isEqualTo(new Country("IT"));
+                    "Roma", "00100", "Roma", "IT", "Italia");
+            assertThat(a.country()).isEqualTo(Country.create("IT", "Italia"));
         }
 
         @Test
@@ -97,7 +105,7 @@ class CustomerAddressTest {
         void preservesAllComponents() {
             CustomerAddress a = CustomerAddress.create(
                     "PZ", "Mayor", "12", "1º", "A",
-                    "Madrid", "28013", "ES");
+                    "Madrid", "28013", "Madrid", "ES", "España");
             assertThat(a.streetType()).isEqualTo(StreetType.create("PZ"));
             assertThat(a.streetName()).isEqualTo(StreetName.create("Mayor"));
             assertThat(a.streetNumber()).isEqualTo(StreetNumber.create("12"));
@@ -105,7 +113,8 @@ class CustomerAddressTest {
             assertThat(a.apartment()).isEqualTo(Apartment.create("A"));
             assertThat(a.city()).isEqualTo(City.create("Madrid"));
             assertThat(a.postalCode()).isEqualTo(PostalCode.create("28013"));
-            assertThat(a.countryCode()).isEqualTo(new Country("ES"));
+            assertThat(a.province()).isEqualTo(Province.create("Madrid"));
+            assertThat(a.country()).isEqualTo(Country.create("ES", "España"));
         }
 
         @Test
@@ -113,7 +122,7 @@ class CustomerAddressTest {
         void optionals_acceptNull() {
             CustomerAddress a = CustomerAddress.create(
                     null, "Mayor", null, null, null,
-                    "Madrid", "28013", "ES");
+                    "Madrid", "28013", "Madrid", "ES", "España");
             assertThat(a.streetType()).isNull();
             assertThat(a.streetNumber()).isNull();
             assertThat(a.floor()).isNull();
@@ -125,7 +134,7 @@ class CustomerAddressTest {
         void optionals_acceptBlank() {
             CustomerAddress a = CustomerAddress.create(
                     "", "Mayor", "   ", "\t", "\n",
-                    "Madrid", "28013", "ES");
+                    "Madrid", "28013", "Madrid", "ES", "España");
             assertThat(a.streetType().value()).isEqualTo("");
             assertThat(a.streetNumber().value()).isEqualTo("   ");
             assertThat(a.floor().value()).isEqualTo("\t");
@@ -141,13 +150,13 @@ class CustomerAddressTest {
         @DisplayName("malformed country ('ITA' / 'X' / 'E!') raises InvalidCountryException")
         void malformedCountry_throwsInvalidCountry() {
             assertThatThrownBy(() -> CustomerAddress.create(
-                    "CL", "x", "1", null, null, "y", "1", "ITA"))
+                    "CL", "x", "1", null, null, "y", "1", "y", "ITA", "España"))
                     .isInstanceOf(InvalidCountryException.class);
             assertThatThrownBy(() -> CustomerAddress.create(
-                    "CL", "x", "1", null, null, "y", "1", "X"))
+                    "CL", "x", "1", null, null, "y", "1", "y", "X", "España"))
                     .isInstanceOf(InvalidCountryException.class);
             assertThatThrownBy(() -> CustomerAddress.create(
-                    "CL", "x", "1", null, null, "y", "1", "E!"))
+                    "CL", "x", "1", null, null, "y", "1", "y", "E!", "España"))
                     .isInstanceOf(InvalidCountryException.class);
         }
 
@@ -155,8 +164,31 @@ class CustomerAddressTest {
         @DisplayName("blank country ('  ') is rejected by Country's alpha-2 invariant")
         void blankCountry_rejected() {
             assertThatThrownBy(() -> CustomerAddress.create(
-                    "CL", "x", "1", null, null, "y", "1", "  "))
+                    "CL", "x", "1", null, null, "y", "1", "y", "  ", "España"))
                     .isInstanceOf(InvalidCountryException.class);
+        }
+    }
+
+    @Nested
+    @DisplayName("invalid country name")
+    class InvalidCountryName {
+
+        @Test
+        @DisplayName("blank country name → InvalidNameException(fieldName=\"country.name\")")
+        void blankName_rejected() {
+            assertThatThrownBy(() -> CustomerAddress.create(
+                    "CL", "x", "1", null, null, "y", "1", "y", "ES", ""))
+                    .isInstanceOf(InvalidNameException.class)
+                    .hasFieldOrPropertyWithValue("fieldName", "country.name");
+        }
+
+        @Test
+        @DisplayName("null country name → InvalidNameException(fieldName=\"country.name\")")
+        void nullName_rejected() {
+            assertThatThrownBy(() -> CustomerAddress.create(
+                    "CL", "x", "1", null, null, "y", "1", "y", "ES", null))
+                    .isInstanceOf(InvalidNameException.class)
+                    .hasFieldOrPropertyWithValue("fieldName", "country.name");
         }
     }
 
@@ -169,7 +201,7 @@ class CustomerAddressTest {
         void nullStreetName_rejected() {
             assertThatThrownBy(() -> CustomerAddress.create(
                     "CL", null, "6", null, null,
-                    "A Coruña", "15010", "ES"))
+                    "A Coruña", "15010", "A Coruña", "ES", "España"))
                     .isInstanceOf(InvalidNameException.class)
                     .satisfies(ex -> assertThat(((InvalidNameException) ex).fieldName())
                             .isEqualTo("streetName"));
@@ -180,7 +212,7 @@ class CustomerAddressTest {
         void nullCity_rejected() {
             assertThatThrownBy(() -> CustomerAddress.create(
                     "CL", "Río", "6", null, null,
-                    null, "15010", "ES"))
+                    null, "15010", "A Coruña", "ES", "España"))
                     .isInstanceOf(InvalidNameException.class)
                     .satisfies(ex -> assertThat(((InvalidNameException) ex).fieldName())
                             .isEqualTo("city"));
@@ -191,10 +223,21 @@ class CustomerAddressTest {
         void nullPostalCode_rejected() {
             assertThatThrownBy(() -> CustomerAddress.create(
                     "CL", "Río", "6", null, null,
-                    "A Coruña", null, "ES"))
+                    "A Coruña", null, "A Coruña", "ES", "España"))
                     .isInstanceOf(InvalidNameException.class)
                     .satisfies(ex -> assertThat(((InvalidNameException) ex).fieldName())
                             .isEqualTo("postalCode"));
+        }
+
+        @Test
+        @DisplayName("null province → InvalidNameException(fieldName=\"province\")")
+        void nullProvince_rejected() {
+            assertThatThrownBy(() -> CustomerAddress.create(
+                    "CL", "Río", "6", null, null,
+                    "A Coruña", "15010", null, "ES", "España"))
+                    .isInstanceOf(InvalidNameException.class)
+                    .satisfies(ex -> assertThat(((InvalidNameException) ex).fieldName())
+                            .isEqualTo("province"));
         }
 
         @ParameterizedTest(name = "blank streetName → rejected ({0})")
@@ -203,7 +246,7 @@ class CustomerAddressTest {
         void blankStreetName_rejected(String candidate) {
             assertThatThrownBy(() -> CustomerAddress.create(
                     "CL", candidate, "6", null, null,
-                    "A Coruña", "15010", "ES"))
+                    "A Coruña", "15010", "A Coruña", "ES", "España"))
                     .isInstanceOf(InvalidNameException.class)
                     .satisfies(ex -> assertThat(((InvalidNameException) ex).fieldName())
                             .isEqualTo("streetName"));
@@ -215,7 +258,7 @@ class CustomerAddressTest {
         void blankCity_rejected(String candidate) {
             assertThatThrownBy(() -> CustomerAddress.create(
                     "CL", "Río", "6", null, null,
-                    candidate, "15010", "ES"))
+                    candidate, "15010", "A Coruña", "ES", "España"))
                     .isInstanceOf(InvalidNameException.class)
                     .satisfies(ex -> assertThat(((InvalidNameException) ex).fieldName())
                             .isEqualTo("city"));
@@ -227,26 +270,46 @@ class CustomerAddressTest {
         void blankPostalCode_rejected(String candidate) {
             assertThatThrownBy(() -> CustomerAddress.create(
                     "CL", "Río", "6", null, null,
-                    "A Coruña", candidate, "ES"))
+                    "A Coruña", candidate, "A Coruña", "ES", "España"))
                     .isInstanceOf(InvalidNameException.class)
                     .satisfies(ex -> assertThat(((InvalidNameException) ex).fieldName())
                             .isEqualTo("postalCode"));
         }
+
+        @ParameterizedTest(name = "blank province → rejected ({0})")
+        @ValueSource(strings = {"", "   "})
+        @DisplayName("blank province → InvalidNameException(fieldName=\"province\")")
+        void blankProvince_rejected(String candidate) {
+            assertThatThrownBy(() -> CustomerAddress.create(
+                    "CL", "Río", "6", null, null,
+                    "A Coruña", "15010", candidate, "ES", "España"))
+                    .isInstanceOf(InvalidNameException.class)
+                    .satisfies(ex -> assertThat(((InvalidNameException) ex).fieldName())
+                            .isEqualTo("province"));
+        }
     }
 
     @Nested
-    @DisplayName("addressCountryCode null rejection (aggregate-level path)")
-    class NullAddressCountryCode {
+    @DisplayName("addressCountryCode/Name null rejection (delegated to Country.create)")
+    class NullCountryInputs {
 
         @Test
-        @DisplayName("null addressCountryCode → InvalidCustomerException(addressCountryCode)")
+        @DisplayName("null addressCountryCode → InvalidCountryException (delegated to Country.create)")
         void nullAddressCountryCode_rejected() {
             assertThatThrownBy(() -> CustomerAddress.create(
                     "CL", "Río", "6", null, null,
-                    "A Coruña", "15010", null))
-                    .isInstanceOf(InvalidCustomerException.class)
-                    .satisfies(ex -> assertThat(((InvalidCustomerException) ex).fieldName())
-                            .isEqualTo("addressCountryCode"));
+                    "A Coruña", "15010", "A Coruña", null, "España"))
+                    .isInstanceOf(com.digalco.erp.shared.domain.exception.InvalidCountryException.class);
+        }
+
+        @Test
+        @DisplayName("null addressCountryName → InvalidNameException (delegated to Country.create)")
+        void nullAddressCountryName_rejected() {
+            assertThatThrownBy(() -> CustomerAddress.create(
+                    "CL", "Río", "6", null, null,
+                    "A Coruña", "15010", "A Coruña", "ES", null))
+                    .isInstanceOf(InvalidNameException.class)
+                    .hasFieldOrPropertyWithValue("fieldName", "country.name");
         }
     }
 
@@ -257,7 +320,7 @@ class CustomerAddressTest {
         @Test
         @DisplayName("new CustomerAddress accepts null sub-VOs verbatim — Entity → Domain bypass")
         void acceptsNullSubVOs() {
-            CustomerAddress a = new CustomerAddress(null, null, null, null, null, null, null, null);
+            CustomerAddress a = new CustomerAddress(null, null, null, null, null, null, null, null, null);
             assertThat(a.streetType()).isNull();
             assertThat(a.streetName()).isNull();
             assertThat(a.streetNumber()).isNull();
@@ -265,7 +328,8 @@ class CustomerAddressTest {
             assertThat(a.apartment()).isNull();
             assertThat(a.city()).isNull();
             assertThat(a.postalCode()).isNull();
-            assertThat(a.countryCode()).isNull();
+            assertThat(a.province()).isNull();
+            assertThat(a.country()).isNull();
         }
 
         @Test
@@ -274,10 +338,13 @@ class CustomerAddressTest {
             CustomerAddress a = new CustomerAddress(
                     new StreetType(null), new StreetName("Main"),
                     new StreetNumber(null), new Floor(null), new Apartment(null),
-                    new City(""), new PostalCode(null), new Country(null));
+                    new City(""), new PostalCode(null),
+                    new Province("A Coruña"),
+                    new Country(new CountryCode("ES"), "España"));
             assertThat(a.streetName().value()).isEqualTo("Main");
             assertThat(a.city().value()).isEmpty();
-            assertThat(a.countryCode().code()).isNull();
+            assertThat(a.province().value()).isEqualTo("A Coruña");
+            assertThat(a.country().code().value()).isEqualTo("ES");
         }
 
         @Test
@@ -285,8 +352,10 @@ class CustomerAddressTest {
         void preservesCountryVerbatim() {
             CustomerAddress a = new CustomerAddress(
                     null, new StreetName("X"), null, null, null,
-                    new City("X"), new PostalCode("1"), new Country("es"));
-            assertThat(a.countryCode().code()).isEqualTo("es");
+                    new City("X"), new PostalCode("1"),
+                    new Province("X"),
+                    new Country(new CountryCode("es"), "España"));
+            assertThat(a.country().code().value()).isEqualTo("es");
         }
     }
 }

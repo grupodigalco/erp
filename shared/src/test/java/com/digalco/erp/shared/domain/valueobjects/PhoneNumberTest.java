@@ -1,6 +1,7 @@
 package com.digalco.erp.shared.domain.valueobjects;
 
 import com.digalco.erp.shared.domain.exception.InvalidPhoneNumberException;
+import com.digalco.erp.shared.domain.exception.InvalidPhonePrefixException;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -11,134 +12,170 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
- * Unit tests for {@link PhoneNumber}.
- * <p>
- * Mandatory composite VO: every sub-field is validated independently.
- * Tests cover valid triple-construction, country validation delegated
- * to {@link Country}, prefix format {@code ^\\+\\d{1,4}$}, and number
- * non-blankness.
+ * Invariants pinned by {@link PhoneNumber} (post-ADR-011):
+ * <ul>
+ *   <li>{@code PhoneNumber.create(prefix, number)} builds a {@link PhonePrefix}
+ *       internally; a {@code null}/blank prefix is preserved as {@code null}.</li>
+ *   <li>{@code PhoneNumber.create(prefix, number)} rejects a {@code null}/blank
+ *       subscriber number with {@link InvalidPhoneNumberException}.</li>
+ *   <li>{@code PhoneNumber.create(prefix, number)} rejects a malformed
+ *       (non-null, non-blank) prefix with {@link InvalidPhonePrefixException}.</li>
+ *   <li>The canonical constructor is a passthrough: it does NOT validate
+ *       either field. See ADR-007.</li>
+ * </ul>
  */
 @DisplayName("PhoneNumber value object")
 class PhoneNumberTest {
 
     @Nested
-    @DisplayName("valid construction")
-    class ValidConstruction {
+    @DisplayName("validated creation (create)")
+    class ValidatedCreation {
 
         @Test
-        @DisplayName("Spanish phone {ES, '+34', '981123456'} is preserved verbatim")
-        void spanish_preserved() {
-            PhoneNumber p = PhoneNumber.create(new Country("ES"), "+34", "981123456");
-            assertThat(p.country()).isEqualTo(new Country("ES"));
-            assertThat(p.prefix()).isEqualTo("+34");
-            assertThat(p.number()).isEqualTo("981123456");
+        @DisplayName("create(String prefix, String number) accepts a valid E.164 prefix")
+        void create_validPrefix() {
+            PhoneNumber p = PhoneNumber.create("+34", "981123456");
+            assertThat(p.prefix()).isEqualTo(PhonePrefix.create("+34"));
+            assertThat(p.prefix().value()).isEqualTo("+34");
+            assertThat(p.subscriberNumber()).isEqualTo("981123456");
         }
 
         @Test
-        @DisplayName("Italian phone {IT, '+39', '0612345678'} is preserved verbatim")
-        void italian_preserved() {
-            PhoneNumber p = PhoneNumber.create(new Country("IT"), "+39", "0612345678");
-            assertThat(p.country()).isEqualTo(new Country("IT"));
-            assertThat(p.prefix()).isEqualTo("+39");
-            assertThat(p.number()).isEqualTo("0612345678");
+        @DisplayName("create(String, String) accepts a null prefix (domestic mode)")
+        void create_nullPrefix_accepted() {
+            PhoneNumber p = PhoneNumber.create((String) null, "981123456");
+            assertThat(p.prefix()).isNull();
+            assertThat(p.subscriberNumber()).isEqualTo("981123456");
         }
 
         @Test
-        @DisplayName("Portuguese phone {PT, '+351', '212345678'} is preserved verbatim")
-        void portuguese_preserved() {
-            PhoneNumber p = PhoneNumber.create(new Country("PT"), "+351", "212345678");
-            assertThat(p.country()).isEqualTo(new Country("PT"));
-            assertThat(p.prefix()).isEqualTo("+351");
+        @DisplayName("create(String, String) treats a blank prefix as null (domestic mode)")
+        void create_blankPrefix_accepted() {
+            PhoneNumber p = PhoneNumber.create("", "981123456");
+            assertThat(p.prefix()).isNull();
+            assertThat(p.subscriberNumber()).isEqualTo("981123456");
         }
 
         @Test
-        @DisplayName("number with spaces and dashes is preserved verbatim (the adapter's concern)")
-        void numberWithFormatting_preserved() {
-            PhoneNumber p = PhoneNumber.create(new Country("ES"), "+34", "981-123-456");
-            assertThat(p.number()).isEqualTo("981-123-456");
+        @DisplayName("create(String, String) treats whitespace-only prefix as null")
+        void create_whitespacePrefix_accepted() {
+            PhoneNumber p = PhoneNumber.create("   ", "981123456");
+            assertThat(p.prefix()).isNull();
         }
 
         @Test
-        @DisplayName("two instances with the same components are equal (record semantics)")
-        void equality_byComponents() {
-            PhoneNumber a = PhoneNumber.create(new Country("ES"), "+34", "981123456");
-            PhoneNumber b = PhoneNumber.create(new Country("ES"), "+34", "981123456");
+        @DisplayName("create(PhonePrefix, String) accepts a pre-built prefix")
+        void create_prebuiltPrefix() {
+            PhoneNumber p = PhoneNumber.create(PhonePrefix.create("+39"), "0612345678");
+            assertThat(p.prefix().value()).isEqualTo("+39");
+            assertThat(p.subscriberNumber()).isEqualTo("0612345678");
+        }
+
+        @Test
+        @DisplayName("create(PhonePrefix, String) accepts a null PhonePrefix")
+        void create_nullPhonePrefix() {
+            PhoneNumber p = PhoneNumber.create((PhonePrefix) null, "123");
+            assertThat(p.prefix()).isNull();
+        }
+
+        @Test
+        @DisplayName("subscriber number accepts arbitrary characters (verbatim)")
+        void create_numberAcceptsArbitraryChars() {
+            PhoneNumber p = PhoneNumber.create("+34", "981-123-456");
+            assertThat(p.subscriberNumber()).isEqualTo("981-123-456");
+        }
+
+        @Test
+        @DisplayName("two PhoneNumber instances with same prefix+number are equal (record semantics)")
+        void equality() {
+            PhoneNumber a = PhoneNumber.create("+34", "981123456");
+            PhoneNumber b = PhoneNumber.create("+34", "981123456");
             assertThat(a).isEqualTo(b);
             assertThat(a.hashCode()).isEqualTo(b.hashCode());
         }
     }
 
     @Nested
-    @DisplayName("invalid country")
-    class InvalidCountry {
+    @DisplayName("create invariant violations")
+    class CreateInvariantViolations {
 
         @Test
-        @DisplayName("null country → InvalidPhoneNumberException(field=\"country\")")
-        void nullCountry_rejected() {
-            assertThatThrownBy(() -> PhoneNumber.create(null, "+34", "981123456"))
+        @DisplayName("null subscriber number throws InvalidPhoneNumberException")
+        void nullNumber_throws() {
+            assertThatThrownBy(() -> PhoneNumber.create("+34", null))
                     .isInstanceOf(InvalidPhoneNumberException.class)
-                    .satisfies(ex -> assertThat(((InvalidPhoneNumberException) ex).field())
-                            .isEqualTo("country"));
-        }
-    }
-
-    @Nested
-    @DisplayName("invalid prefix")
-    class InvalidPrefix {
-
-        @Test
-        @DisplayName("null prefix → InvalidPhoneNumberException(field=\"prefix\")")
-        void nullPrefix_rejected() {
-            assertThatThrownBy(() -> PhoneNumber.create(new Country("ES"), null, "981123456"))
-                    .isInstanceOf(InvalidPhoneNumberException.class)
-                    .satisfies(ex -> assertThat(((InvalidPhoneNumberException) ex).field())
-                            .isEqualTo("prefix"));
+                    .hasFieldOrPropertyWithValue("field", "subscriberNumber");
         }
 
-        @ParameterizedTest(name = "malformed prefix → rejected ({0})")
-        @ValueSource(strings = {
-                "34",        // missing leading '+'
-                "+",         // no digits
-                "+12345",    // too many digits (5)
-                "abc",       // letters
-                "+34a",      // trailing letter
-                " +34",      // leading space (not allowed by regex)
-                "+34 ",      // trailing space
-                "ES+34"      // country mixed in
-        })
-        @DisplayName("format violation → InvalidPhoneNumberException(field=\"prefix\", reason=\"must match +<1-4 digits>\")")
-        void invalidFormat_rejected(String candidate) {
-            assertThatThrownBy(() -> PhoneNumber.create(new Country("ES"), candidate, "981123456"))
-                    .isInstanceOf(InvalidPhoneNumberException.class)
-                    .satisfies(ex -> {
-                        InvalidPhoneNumberException exx = (InvalidPhoneNumberException) ex;
-                        assertThat(exx.field()).isEqualTo("prefix");
-                        assertThat(exx.reason()).contains("must match +<1-4 digits>");
-                    });
-        }
-    }
-
-    @Nested
-    @DisplayName("invalid number")
-    class InvalidNumber {
-
-        @Test
-        @DisplayName("null number → InvalidPhoneNumberException(field=\"number\")")
-        void nullNumber_rejected() {
-            assertThatThrownBy(() -> PhoneNumber.create(new Country("ES"), "+34", null))
-                    .isInstanceOf(InvalidPhoneNumberException.class)
-                    .satisfies(ex -> assertThat(((InvalidPhoneNumberException) ex).field())
-                            .isEqualTo("number"));
-        }
-
-        @ParameterizedTest(name = "blank number → rejected ({0})")
+        @ParameterizedTest(name = "blank subscriber number \"{0}\" throws InvalidPhoneNumberException")
         @ValueSource(strings = {"", "   ", "\t"})
-        @DisplayName("blank number → InvalidPhoneNumberException(field=\"number\")")
-        void blankNumber_rejected(String candidate) {
-            assertThatThrownBy(() -> PhoneNumber.create(new Country("ES"), "+34", candidate))
+        void blankNumber_throws(String candidate) {
+            assertThatThrownBy(() -> PhoneNumber.create("+34", candidate))
                     .isInstanceOf(InvalidPhoneNumberException.class)
-                    .satisfies(ex -> assertThat(((InvalidPhoneNumberException) ex).field())
-                            .isEqualTo("number"));
+                    .hasFieldOrPropertyWithValue("field", "subscriberNumber");
+        }
+
+        @Test
+        @DisplayName("malformed prefix (\"+abc\") throws InvalidPhonePrefixException")
+        void malformedPrefix_throws() {
+            assertThatThrownBy(() -> PhoneNumber.create("+abc", "981123456"))
+                    .isInstanceOf(InvalidPhonePrefixException.class);
+        }
+
+        @Test
+        @DisplayName("malformed prefix (\"34\", missing +) throws InvalidPhonePrefixException")
+        void missingPlusPrefix_throws() {
+            assertThatThrownBy(() -> PhoneNumber.create("34", "981123456"))
+                    .isInstanceOf(InvalidPhonePrefixException.class);
+        }
+    }
+
+    @Nested
+    @DisplayName("value() y localNumber() — derivan el número internacional/local")
+    class ValueAndLocalNumber {
+
+        @Test
+        @DisplayName("value() con prefix +34 y subscriber 981123456 → \"+34981123456\" (sin espacio)")
+        void value_concatenaPrefijoYNumero() {
+            PhoneNumber p = PhoneNumber.create("+34", "981123456");
+            assertThat(p.value()).isEqualTo("+34981123456");
+        }
+
+        @Test
+        @DisplayName("value() con prefix null (modo doméstico) → sólo el subscriberNumber")
+        void value_sinPrefijoDevuelveSubscriber() {
+            PhoneNumber p = PhoneNumber.create((String) null, "981123456");
+            assertThat(p.value()).isEqualTo("981123456");
+        }
+
+        @Test
+        @DisplayName("value() con prefix no-nulo y subscriberNumber null → \"\"")
+        void value_sinSubscriberDevuelveVacio() {
+            PhoneNumber p = new PhoneNumber(PhonePrefix.create("+34"), null);
+            assertThat(p.value()).isEqualTo("");
+        }
+
+        @Test
+        @DisplayName("value() con ambos null → \"\"")
+        void value_ambosNullDevuelveVacio() {
+            PhoneNumber p = new PhoneNumber(null, null);
+            assertThat(p.value()).isEqualTo("");
+        }
+
+        @Test
+        @DisplayName("localNumber() ignora el prefix y devuelve siempre subscriberNumber tal cual")
+        void localNumber_devuelveSubscriberVerbatim() {
+            PhoneNumber conPrefijo = PhoneNumber.create("+34", "981123456");
+            PhoneNumber sinPrefijo = PhoneNumber.create((String) null, "981123456");
+            assertThat(conPrefijo.localNumber()).isEqualTo("981123456");
+            assertThat(sinPrefijo.localNumber()).isEqualTo("981123456");
+        }
+
+        @Test
+        @DisplayName("localNumber() devuelve null si subscriberNumber es null (no transforma)")
+        void localNumber_nullSubscriberDevuelveNull() {
+            PhoneNumber p = new PhoneNumber(PhonePrefix.create("+34"), null);
+            assertThat(p.localNumber()).isNull();
         }
     }
 
@@ -147,42 +184,27 @@ class PhoneNumberTest {
     class BypassConstruction {
 
         @Test
-        @DisplayName("new PhoneNumber(null, \"+34\", \"...\") accepts null country")
-        void acceptsNullCountry() {
-            PhoneNumber p = new PhoneNumber(null, "+34", "981123456");
-            assertThat(p.country()).isNull();
-            assertThat(p.prefix()).isEqualTo("+34");
-            assertThat(p.number()).isEqualTo("981123456");
-        }
-
-        @Test
-        @DisplayName("new PhoneNumber(country, \"abc\", \"...\") accepts malformed prefix verbatim")
-        void acceptsMalformedPrefix() {
-            PhoneNumber p = new PhoneNumber(new Country("ES"), "abc", "981123456");
-            assertThat(p.prefix()).isEqualTo("abc");
-        }
-
-        @Test
-        @DisplayName("new PhoneNumber(country, \"+34\", null) accepts null number verbatim")
-        void acceptsNullNumber() {
-            PhoneNumber p = new PhoneNumber(new Country("ES"), "+34", null);
-            assertThat(p.number()).isNull();
-        }
-
-        @Test
-        @DisplayName("new PhoneNumber(country, \"+34\", \"\") accepts blank number verbatim")
-        void acceptsBlankNumber() {
-            PhoneNumber p = new PhoneNumber(new Country("ES"), "+34", "");
-            assertThat(p.number()).isEmpty();
-        }
-
-        @Test
-        @DisplayName("new PhoneNumber(null, null, null) accepts all-nulls verbatim")
-        void acceptsAllNulls() {
-            PhoneNumber p = new PhoneNumber(null, null, null);
-            assertThat(p.country()).isNull();
+        @DisplayName("new PhoneNumber(null, number) succeeds — null prefix preserved")
+        void bypass_nullPrefix() {
+            PhoneNumber p = new PhoneNumber(null, "981123456");
             assertThat(p.prefix()).isNull();
-            assertThat(p.number()).isNull();
+            assertThat(p.subscriberNumber()).isEqualTo("981123456");
+        }
+
+        @Test
+        @DisplayName("new PhoneNumber(prefix, null) succeeds — null number preserved")
+        void bypass_nullNumber() {
+            PhoneNumber p = new PhoneNumber(PhonePrefix.create("+34"), null);
+            assertThat(p.prefix().value()).isEqualTo("+34");
+            assertThat(p.subscriberNumber()).isNull();
+        }
+
+        @Test
+        @DisplayName("new PhoneNumber accepts malformed prefix verbatim")
+        void bypass_malformedPrefix() {
+            PhonePrefix malformed = new PhonePrefix("abc");
+            PhoneNumber p = new PhoneNumber(malformed, "123");
+            assertThat(p.prefix().value()).isEqualTo("abc");
         }
     }
 }

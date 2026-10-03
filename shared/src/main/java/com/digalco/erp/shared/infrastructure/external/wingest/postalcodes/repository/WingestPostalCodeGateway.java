@@ -50,15 +50,17 @@ public final class WingestPostalCodeGateway implements ErpPostalCodeGateway {
 
     @Override
     public Optional<PostalCodeProjection> findByFullCode(Country country, String postalCode) {
-        log.debug("Wingest JDBC exact lookup (codpais={}, codpos={})", country.code(), postalCode);
-        return springData.findByCodpaisAndCodpos(country.code(), postalCode)
+        String codpais = country.code().value();
+        log.debug("Wingest JDBC exact lookup (codpais={}, codpos={})", codpais, postalCode);
+        return springData.findByCodpaisAndCodpos(codpais, postalCode)
                 .map(PostalCodesEntityMapper::toProjection);
     }
 
     @Override
     public Optional<PostalCodeProjection> findByPrefix(Country country, String prefixTwoDigits) {
-        log.debug("Wingest JDBC prefix lookup (codpais={}, prefix={})", country.code(), prefixTwoDigits);
-        List<PostalCodesEntity> rows = springData.findByCountryPrefijo(country.code(), prefixTwoDigits);
+        String codpais = country.code().value();
+        log.debug("Wingest JDBC prefix lookup (codpais={}, prefix={})", codpais, prefixTwoDigits);
+        List<PostalCodesEntity> rows = springData.findByCountryPrefijo(codpais, prefixTwoDigits);
         if (rows.isEmpty()) {
             return Optional.empty();
         }
@@ -68,8 +70,9 @@ public final class WingestPostalCodeGateway implements ErpPostalCodeGateway {
 
     @Override
     public Optional<PostalCodeProjection> findByCountry(Country country) {
-        log.debug("Wingest JDBC country-only lookup (codpais={})", country.code());
-        return springData.findFirstByCodpaisOrderByCodposAsc(country.code())
+        String codpais = country.code().value();
+        log.debug("Wingest JDBC country-only lookup (codpais={})", codpais);
+        return springData.findFirstByCodpaisOrderByCodposAsc(codpais)
                 .map(PostalCodesEntityMapper::toProjection);
     }
 }

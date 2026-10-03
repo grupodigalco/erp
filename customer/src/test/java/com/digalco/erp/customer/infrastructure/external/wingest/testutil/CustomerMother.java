@@ -14,15 +14,17 @@ import com.digalco.erp.shared.domain.valueobjects.Code;
 import com.digalco.erp.shared.domain.valueobjects.ContactPersonFirstName;
 import com.digalco.erp.shared.domain.valueobjects.ContactPersonLastName;
 import com.digalco.erp.shared.domain.valueobjects.Country;
+import com.digalco.erp.shared.domain.valueobjects.CountryCode;
+import com.digalco.erp.shared.domain.valueobjects.DateTime;
 import com.digalco.erp.shared.domain.valueobjects.Email;
 import com.digalco.erp.shared.domain.valueobjects.IdentificationType;
 import com.digalco.erp.shared.domain.valueobjects.LegalName;
-import com.digalco.erp.shared.domain.valueobjects.PaymentDay;
 import com.digalco.erp.shared.domain.valueobjects.PaymentDays;
 import com.digalco.erp.shared.domain.valueobjects.PaymentMethodName;
 import com.digalco.erp.shared.domain.valueobjects.PersonType;
 import com.digalco.erp.shared.domain.valueobjects.PhoneNumber;
 import com.digalco.erp.shared.domain.valueobjects.PostalCode;
+import com.digalco.erp.shared.domain.valueobjects.Province;
 import com.digalco.erp.shared.domain.valueobjects.ResidenceType;
 import com.digalco.erp.shared.domain.valueobjects.ShippingServiceName;
 import com.digalco.erp.shared.domain.valueobjects.StreetName;
@@ -34,10 +36,12 @@ import com.digalco.erp.shared.domain.valueobjects.VatNumber;
 import com.digalco.erp.shared.domain.valueobjects.WithholdingRate;
 import com.digalco.erp.customer.domain.valueobjects.Activity;
 import com.digalco.erp.customer.domain.valueobjects.CustomerTypeName;
-import com.digalco.erp.customer.domain.valueobjects.CreditRisk;
+import com.digalco.erp.customer.domain.valueobjects.Currency;
+import com.digalco.erp.customer.domain.valueobjects.RegistrationDate;
 import com.digalco.erp.customer.domain.valueobjects.VatRegime;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.List;
 
 /**
@@ -71,10 +75,12 @@ import java.util.List;
  * <p>Chainable {@code with*()} setters override the defaults for the
  * happy-path builder only. The bypass builders use fixed invalid values
  * for the targeted field and keep the rest at the defaults — no
- * {@code with*} is needed.
+ * {@code with*} is needed.</p>
  *
- * <p>This class is test-only and lives under {@code src/test/java};
- * production code never imports it.
+ * <p>Post-ADR-011: the Mother uses {@code Country.create(code, name)}
+ * for the fiscal + billing countries and a default Spanish name; the
+ * fiscal country is the {@link CountryCode} source for {@link VatNumber}.
+ * The phone no longer carries a country — it carries a +prefix only.</p>
  */
 public final class CustomerMother {
 
@@ -82,10 +88,16 @@ public final class CustomerMother {
     private String legalName = "ACME S.L.";
     private String tradeName = "ACME";
     private String vatNumber = "12345678E";
+    private String fiscalCountryCode = "ES";
+    private String fiscalCountryName = "España";
     private String paymentMethodName = "Recibo 30 días";
     private List<Integer> paymentDays = List.of(15, 30);
+    private Integer intervalDays = null;
+    private Integer numberOfPayments = null;
     private String postalCode = "15010";
     private String billingCountryCode = "ES";
+    private String billingCountryName = "España";
+    private String phonePrefix = "+34";
     private boolean hasBillingAddress = true;
     private boolean hasContact = true;
 
@@ -106,6 +118,25 @@ public final class CustomerMother {
         return this;
     }
 
+    public CustomerMother withVatNumber(String vatNumber) {
+        this.vatNumber = vatNumber;
+        return this;
+    }
+
+    public CustomerMother withFiscalCountryCode(String fiscalCountryCode) {
+        this.fiscalCountryCode = fiscalCountryCode;
+        return this;
+    }
+
+    /**
+     * Derive a {@link ResidenceType} from the fiscal country code. ES → SPAIN,
+     * everything else → EU. Covers the cases the IT exercises (PT, IT) plus
+     * the default ES path used by every other test in the file.
+     */
+    private static ResidenceType residenceFor(String fiscalCountryCode) {
+        return "ES".equals(fiscalCountryCode) ? ResidenceType.SPAIN : ResidenceType.EU;
+    }
+
     public CustomerMother withPaymentMethodName(String paymentMethodName) {
         this.paymentMethodName = paymentMethodName;
         return this;
@@ -116,6 +147,16 @@ public final class CustomerMother {
         return this;
     }
 
+    public CustomerMother withIntervalDays(Integer intervalDays) {
+        this.intervalDays = intervalDays;
+        return this;
+    }
+
+    public CustomerMother withNumberOfPayments(Integer numberOfPayments) {
+        this.numberOfPayments = numberOfPayments;
+        return this;
+    }
+
     public CustomerMother withPostalCode(String postalCode) {
         this.postalCode = postalCode;
         return this;
@@ -123,6 +164,11 @@ public final class CustomerMother {
 
     public CustomerMother withBillingCountryCode(String billingCountryCode) {
         this.billingCountryCode = billingCountryCode;
+        return this;
+    }
+
+    public CustomerMother withPhonePrefix(String phonePrefix) {
+        this.phonePrefix = phonePrefix;
         return this;
     }
 
@@ -137,13 +183,28 @@ public final class CustomerMother {
     }
 
     /**
+     * Default registration timestamp applied by every builder — a fixed
+     * past instant so the suite stays deterministic. The Mother historically
+     * passed {@code null} here, but the domain invariant change in
+     * {@code customer-registrationdate-required-and-ts-stamping} made
+     * {@code registrationDate} mandatory at {@code Customer.create(...)};
+     * a non-null value is required for every builder the Mother exposes.
+     */
+    private RegistrationDate defaultRegistrationDate() {
+        return RegistrationDate.of(
+                DateTime.of(LocalDateTime.of(2024, 1, 15, 9, 30)));
+    }
+
+    /**
      * Build a fully-validated {@code Customer} using the current default
      * field values (overridden via the {@code with*} setters).
      */
     public Customer build() {
         CustomerPaymentMethod paymentMethod = CustomerPaymentMethod.create(
                 PaymentMethodName.create(paymentMethodName),
-                PaymentDays.of(paymentDays));
+                PaymentDays.of(paymentDays),
+                intervalDays == null ? null : com.digalco.erp.shared.domain.valueobjects.PaymentIntervalDays.create(intervalDays),
+                numberOfPayments == null ? null : com.digalco.erp.shared.domain.valueobjects.NumberOfPayments.create(numberOfPayments));
 
         CustomerAddress billingAddress = hasBillingAddress ? buildBillingAddress() : null;
         CustomerContact contact = hasContact ? buildContact() : null;
@@ -154,7 +215,7 @@ public final class CustomerMother {
                 paymentMethod,
                 billingAddress,
                 contact,
-                null,
+                defaultRegistrationDate(),
                 null,
                 true);
     }
@@ -172,7 +233,9 @@ public final class CustomerMother {
     public Customer buildWithBlankPaymentMethodName() {
         CustomerPaymentMethod paymentMethod = new CustomerPaymentMethod(
                 new PaymentMethodName(""),
-                PaymentDays.of(paymentDays));
+                PaymentDays.of(paymentDays),
+                null,
+                null);
 
         return Customer.create(
                 buildIdentification(),
@@ -180,7 +243,7 @@ public final class CustomerMother {
                 paymentMethod,
                 null,
                 null,
-                null,
+                defaultRegistrationDate(),
                 null,
                 true);
     }
@@ -200,7 +263,9 @@ public final class CustomerMother {
     public Customer buildWithNullPostalCode() {
         CustomerPaymentMethod paymentMethod = CustomerPaymentMethod.create(
                 PaymentMethodName.create(paymentMethodName),
-                PaymentDays.of(paymentDays));
+                PaymentDays.of(paymentDays),
+                null,
+                null);
 
         CustomerAddress billingAddress = new CustomerAddress(
                 new StreetType("CL"),
@@ -210,7 +275,8 @@ public final class CustomerMother {
                 null,
                 new City("A Coruña"),
                 new PostalCode(null),
-                new Country(billingCountryCode));
+                new Province("A Coruña"),
+                new Country(new CountryCode(billingCountryCode), null));
 
         return Customer.create(
                 buildIdentification(),
@@ -218,7 +284,7 @@ public final class CustomerMother {
                 paymentMethod,
                 billingAddress,
                 null,
-                null,
+                defaultRegistrationDate(),
                 null,
                 true);
     }
@@ -226,12 +292,12 @@ public final class CustomerMother {
     // --- Internal builders ------------------------------------------------
 
     private CustomerIdentification buildIdentification() {
-        Country fiscalCountry = Country.create("ES");
+        Country fiscalCountry = Country.create(fiscalCountryCode, fiscalCountryName);
         return CustomerIdentification.create(
                 Code.create(code),
                 fiscalCountry,
-                ResidenceType.SPAIN,
-                VatNumber.create(fiscalCountry, vatNumber),
+                residenceFor(fiscalCountryCode),
+                VatNumber.create(fiscalCountry.code(), vatNumber),
                 IdentificationType.NIF_CIF_NIE,
                 PersonType.LEGAL,
                 VatRegime.of("R1"),
@@ -239,7 +305,8 @@ public final class CustomerMother {
                 false,
                 LegalName.create(legalName),
                 TradeName.create(tradeName),
-                Activity.of(List.of("Empresa")));
+                Activity.of(List.of("Empresa")),
+                null);
     }
 
     private CustomerCommercial buildCommercial() {
@@ -249,19 +316,19 @@ public final class CustomerMother {
                 CustomerTypeName.create("Cliente Final"),
                 AgentName.create("Zoca"),
                 TransportType.PAID,
-                ShippingServiceName.create("Servicio Normal"));
+                ShippingServiceName.create("Servicio Normal"),
+                Currency.EUR);
     }
 
     private CustomerAddress buildBillingAddress() {
         return CustomerAddress.create(
                 "CL", "Calle Real", "6", null, null,
-                "A Coruña", postalCode, billingCountryCode);
+                "A Coruña", postalCode, "A Coruña", billingCountryCode, billingCountryName);
     }
 
     private CustomerContact buildContact() {
-        Country phoneCountry = Country.create("ES");
         return CustomerContact.create(
-                PhoneNumber.create(phoneCountry, "+34", "981123456"),
+                PhoneNumber.create(phonePrefix, "981123456"),
                 Email.create("user@example.com"),
                 ContactPersonFirstName.create("Juan"),
                 ContactPersonLastName.create("Pérez"));

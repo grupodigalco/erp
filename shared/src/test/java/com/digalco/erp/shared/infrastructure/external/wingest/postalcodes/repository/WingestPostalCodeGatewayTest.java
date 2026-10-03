@@ -2,6 +2,7 @@ package com.digalco.erp.shared.infrastructure.external.wingest.postalcodes.repos
 
 import com.digalco.erp.shared.application.ports.ErpPostalCodeGateway;
 import com.digalco.erp.shared.domain.valueobjects.Country;
+import com.digalco.erp.shared.domain.valueobjects.CountryCode;
 import com.digalco.erp.shared.infrastructure.external.wingest.postalcodes.entity.PostalCodesEntityMother;
 import com.digalco.erp.shared.infrastructure.external.projection.PostalCodeProjection;
 import org.junit.jupiter.api.DisplayName;
@@ -37,7 +38,7 @@ import static org.mockito.Mockito.when;
 @DisplayName("WingestPostalCodeGateway (port impl)")
 class WingestPostalCodeGatewayTest {
 
-    private static final Country ESP = new Country("ES");
+    private static final Country ESP = new Country(new CountryCode("ES"), null);
     private static final String POSTAL_15165 = "15165";
 
     @Mock

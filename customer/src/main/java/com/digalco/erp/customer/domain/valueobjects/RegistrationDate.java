@@ -20,9 +20,12 @@ import java.time.LocalDateTime;
  * <h2>Two construction paths</h2>
  *
  * <ul>
- *   <li>{@link #of(DateTime)} — validated, for DTO → Domain. {@code null}
- *       passes through; rejects any timestamp strictly after
- *       {@link LocalDateTime#now()}.</li>
+ *   <li>{@link #of(DateTime)} — validated, for DTO → Domain. The field
+ *       is <strong>required by the domain invariant</strong> ("todo
+ *       cliente tiene fecha de alta en Datom"); a {@code null} input
+ *       throws {@link InvalidRegistrationDateException} with reason
+ *       {@code "required"}. Also rejects any timestamp strictly after
+ *       {@link LocalDateTime#now()} (reason {@code "in the future"}).</li>
  *   <li>{@code new RegistrationDate(dateTime)} — unvalidated, for
  *       Entity → Domain. The canonical constructor accepts any
  *       {@link DateTime} including {@code null} and any timestamp —
@@ -36,20 +39,22 @@ import java.time.LocalDateTime;
 public record RegistrationDate(DateTime dateTime) {
 
     /**
-     * Validated creation from external input (DTO → Domain). {@code null}
-     * passes through (the field is optional by design). Rejects any
-     * timestamp strictly after {@link LocalDateTime#now()}.
+     * Validated creation from external input (DTO → Domain). The field
+     * is <strong>required</strong> by the domain invariant. Rejects
+     * {@code null} (reason {@code "required"}) and any timestamp
+     * strictly after {@link LocalDateTime#now()} (reason
+     * {@code "in the future"}).
      *
-     * @param dateTime the wrapped timestamp (nullable)
-     * @return a {@code RegistrationDate} wrapping {@code dateTime},
-     *         or {@code null} when {@code dateTime} is {@code null}
-     * @throws InvalidRegistrationDateException when
-     *         {@code dateTime.value()} is non-null and strictly after
-     *         {@code LocalDateTime.now()}
+     * @param dateTime the wrapped timestamp (non-null, not in the future)
+     * @return a {@code RegistrationDate} wrapping {@code dateTime}
+     * @throws InvalidRegistrationDateException when {@code dateTime}
+     *         is {@code null} (reason {@code "required"}) or strictly
+     *         after {@code LocalDateTime.now()} (reason
+     *         {@code "in the future"})
      */
     public static RegistrationDate of(DateTime dateTime) {
         if (dateTime == null) {
-            return null;
+            throw new InvalidRegistrationDateException(null, "required");
         }
         if (dateTime.value().isAfter(LocalDateTime.now())) {
             throw new InvalidRegistrationDateException(dateTime.value(),

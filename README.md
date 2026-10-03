@@ -8,12 +8,13 @@ contra el ERP Externo y expone una API REST síncrona a Datom.
 > - [`docs/requirements/SPEC.md`](docs/requirements/SPEC.md) — requisitos funcionales y no funcionales.
 > - [`docs/architecture/adr/ADR-001`](docs/architecture/adr/ADR-001-patrón-comunicacion-persistencia-bridge-erp.md) — patrón de comunicación y estructura.
 > - [`docs/architecture/adr/ADR-002`](docs/architecture/adr/ADR-002-stack-tecnológico.md) — stack tecnológico.
-> - [`docs/architecture/adr/ADR-003`](docs/architecture/adr/ADR-003-estrategia-construccion-customer.md) — estrategia de construcción del aggregate `Customer`.
+> - [`docs/architecture/adr/ADR-003`](docs/architecture/adr/ADR-003-customer-construction-strategy.md) — estrategia de construcción del aggregate `Customer`.
 > - [`docs/architecture/adr/ADR-004`](docs/architecture/adr/ADR-004-coexistencia-multiples-adaptadores-erp-externo.md) — coexistencia Wingest (JDBC) + SQLpyme (REST) como adaptadores al ERP Externo.
 > - [`docs/architecture/adr/ADR-005`](docs/architecture/adr/ADR-005-cross-erp-lookup-adapter-convention.md) — convención de adaptadores de lookup cross-module en `shared/` + patrón de proyecciones para datos de referencia (códigos postales, formas de pago).
 > - [`docs/architecture/adr/ADR-006`](docs/architecture/adr/ADR-006-open-country-code-in-customer-sync.md) — país fiscal ISO 3166-1 alfa-2 abierto (closes §10).
 > - [`docs/architecture/adr/ADR-007`](docs/architecture/adr/ADR-007-two-path-vo-construction.md) — doble vía de construcción (validada + bypass) en VOs y agregados.
 > - [`docs/architecture/adr/ADR-008`](docs/architecture/adr/ADR-008-erp-gateway-naming-convention.md) — convención de nombres para puertos/adapters de integración con el ERP.
+> - [`docs/architecture/adr/ADR-009`](docs/architecture/adr/ADR-009-politica-truncado-campos-sync-erp.md) — política de truncado por campo: round-trip (CIF, IBAN, BIC) vs. derived (nombre comercial, email, ciudad). Define dónde vive el cap, dónde se enforce el check y por qué el dominio no lo sabe.
 
 ## Estado
 

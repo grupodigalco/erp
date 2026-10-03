@@ -1,6 +1,7 @@
 package com.digalco.erp.customer.application.dto;
 
 import com.digalco.erp.customer.domain.valueobjects.CustomerIdentification;
+import com.digalco.erp.shared.application.dto.CountryDto;
 import com.digalco.erp.shared.domain.valueobjects.IdentificationType;
 import com.digalco.erp.shared.domain.valueobjects.PersonType;
 import com.digalco.erp.shared.domain.valueobjects.ResidenceType;
@@ -14,8 +15,8 @@ import java.util.List;
 
 /**
  * Identificación fiscal del cliente: códigos, tipo de persona, residencia
- * fiscal, régimen de IVA, retenciones, inversión del sujeto pasivo y
- * nombres legales.
+ * fiscal, régimen de IVA, retenciones, inversión del sujeto pasivo, nombres
+ * legales y código de grupo al que pertenece el cliente en Datom.
  */
 @Schema(description = "Identificación fiscal y nombres legales del cliente.")
 public record CustomerIdentificationDto(
@@ -23,8 +24,8 @@ public record CustomerIdentificationDto(
         @Schema(description = "Código interno del cliente en Datom", example = "1")
         Integer code,
 
-        @Schema(description = "Código ISO del país fiscal en formato alfa-2 (mayúsculas)", example = "ES")
-        String countryCode,
+        @Schema(description = "País fiscal del cliente (código ISO alpha-2 + nombre)")
+        CountryDto country,
 
         @Schema(description = "Tipo de residencia fiscal del cliente (SPAIN, EU, NON_EU, CANARY_ISLANDS)", example = "SPAIN")
         ResidenceType residenceType,
@@ -57,19 +58,23 @@ public record CustomerIdentificationDto(
 
         @Schema(description = "Actividades del cliente en Datom (lista abierta: 'Particular', 'Empresa', 'Organismo Público', etc.). El cliente tiene al menos una; los valores específicos se mapean en el use case al ERP Externo.", example = "[\"Empresa\"]")
         @NotEmpty
-        List<String> activity
+        List<String> activity,
+
+        @Schema(description = "Código del grupo al que pertenece el cliente en Datom. Null para clientes que no pertenecen a ningún grupo. El padre de un grupo es él mismo un cliente cuyo código coincide con este atributo en sus hijos.", example = "1234")
+        Integer groupCode
 ) {
 
     /**
      * Builds a DTO from a domain {@link CustomerIdentification}. Inverse of
      * the validation performed by {@code CustomerMapper.toDomain}: unwraps
-     * the inner VOs to their primitive form and emits the ISO country code
-     * upper-cased ({@link CustomerIdentification#countryCode()}.{@code name()}).
+     * the inner VOs to their primitive form. The {@link Country} is wrapped
+     * via {@link CountryDto#from(com.digalco.erp.shared.domain.valueobjects.Country)}
+     * so the response round-trips the full {@code (code, name)} tuple.
      */
     public static CustomerIdentificationDto from(CustomerIdentification id) {
         return new CustomerIdentificationDto(
                 id.code().value(),
-                id.countryCode().code(),
+                CountryDto.from(id.country()),
                 id.residenceType(),
                 id.vatNumber().value(),
                 id.identificationType(),
@@ -79,7 +84,8 @@ public record CustomerIdentificationDto(
                 id.taxInvestment(),
                 id.legalName().value(),
                 id.tradeName().value(),
-                List.copyOf(id.activity().values())
+                List.copyOf(id.activity().values()),
+                id.groupCode() == null ? null : id.groupCode().value()
         );
     }
 }

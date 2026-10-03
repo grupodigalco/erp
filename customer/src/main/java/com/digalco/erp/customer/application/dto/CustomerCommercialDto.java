@@ -1,5 +1,6 @@
 package com.digalco.erp.customer.application.dto;
 
+import com.digalco.erp.customer.domain.valueobjects.Currency;
 import com.digalco.erp.shared.domain.valueobjects.BillingType;
 import com.digalco.erp.shared.domain.valueobjects.TransportType;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -32,7 +33,10 @@ public record CustomerCommercialDto(
         TransportType transportType,
 
         @Schema(description = "Servicio de envío del cliente (texto libre de Datom). El ERP Externo actual no gestiona envíos, por lo que el bridge siempre mapea este valor a 'Servicio Normal'. Si el ERP Externo futuro requiere sincronizar servicios de envío, este campo será el origen.", example = "Servicio Normal")
-        String shippingService
+        String shippingService,
+
+        @Schema(description = "Código ISO 4217 de la divisa de facturación del cliente. El bridge traduce este código al campo CODDIV del ERP Externo (EUR → tres espacios, USD → '002', GBP → '003').", example = "EUR")
+        Currency currency
 ) {
 
     /**
@@ -48,7 +52,8 @@ public record CustomerCommercialDto(
                 commercial.customerType() == null ? null : commercial.customerType().value(),
                 commercial.agent() == null ? null : commercial.agent().value(),
                 commercial.transportType(),
-                commercial.shippingService() == null ? null : commercial.shippingService().value()
+                commercial.shippingService() == null ? null : commercial.shippingService().value(),
+                commercial.currency()
         );
     }
 }

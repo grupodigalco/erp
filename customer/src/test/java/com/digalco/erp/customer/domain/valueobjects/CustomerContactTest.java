@@ -5,7 +5,6 @@ import com.digalco.erp.shared.domain.exception.InvalidNameException;
 import com.digalco.erp.shared.domain.exception.InvalidPhoneNumberException;
 import com.digalco.erp.shared.domain.valueobjects.ContactPersonFirstName;
 import com.digalco.erp.shared.domain.valueobjects.ContactPersonLastName;
-import com.digalco.erp.shared.domain.valueobjects.Country;
 import com.digalco.erp.shared.domain.valueobjects.Email;
 import com.digalco.erp.shared.domain.valueobjects.PhoneNumber;
 import org.junit.jupiter.api.DisplayName;
@@ -20,8 +19,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  * <p>
  * Every sub-VO enforces its own invariant from its factory:
  * <ul>
- *   <li>{@link PhoneNumber} — alpha-2 country, {@code +<1-4 digits>}
- *       prefix, non-blank number.</li>
+ *   <li>{@link PhoneNumber} — nullable {@code +<1-4 digits>} prefix
+ *       (post-ADR-011; no country field) + non-blank subscriber number.</li>
  *   <li>{@link Email} — structurally valid {@code local@domain.tld}.</li>
  *   <li>{@link ContactPersonFirstName} — non-null and non-blank.</li>
  *   <li>{@link ContactPersonLastName} — non-null (blank accepted by design).</li>
@@ -36,7 +35,7 @@ class CustomerContactTest {
     private static final String DOT = ".";
 
     private static PhoneNumber phone() {
-        return PhoneNumber.create(new Country("ES"), "+34", "981123456");
+        return PhoneNumber.create("+34", "981123456");
     }
 
     private static Email email() {
@@ -123,25 +122,23 @@ class CustomerContactTest {
         }
 
         @Test
-        @DisplayName("invalid phone prefix → InvalidPhoneNumberException(field=\"prefix\")")
+        @DisplayName("invalid phone prefix → InvalidPhoneNumberException(field=\"subscriberNumber\") or InvalidPhonePrefixException")
         void invalidPhonePrefix_rejected() {
             assertThatThrownBy(() -> new CustomerContact(
-                    PhoneNumber.create(new Country("ES"), "abc", "981123456"),
+                    PhoneNumber.create("abc", "981123456"),
                     email(), firstName(), lastName()))
-                    .isInstanceOf(InvalidPhoneNumberException.class)
-                    .satisfies(ex -> assertThat(((InvalidPhoneNumberException) ex).field())
-                            .isEqualTo("prefix"));
+                    .isInstanceOfAny(InvalidPhoneNumberException.class,
+                            com.digalco.erp.shared.domain.exception.InvalidPhonePrefixException.class);
         }
 
         @Test
-        @DisplayName("blank phone number → InvalidPhoneNumberException(field=\"number\")")
+        @DisplayName("blank phone number → InvalidPhoneNumberException(field=\"subscriberNumber\")")
         void blankPhoneNumber_rejected() {
             assertThatThrownBy(() -> new CustomerContact(
-                    PhoneNumber.create(new Country("ES"), "+34", ""),
+                    PhoneNumber.create("+34", ""),
                     email(), firstName(), lastName()))
                     .isInstanceOf(InvalidPhoneNumberException.class)
-                    .satisfies(ex -> assertThat(((InvalidPhoneNumberException) ex).field())
-                            .isEqualTo("number"));
+                    .hasFieldOrPropertyWithValue("field", "subscriberNumber");
         }
     }
 

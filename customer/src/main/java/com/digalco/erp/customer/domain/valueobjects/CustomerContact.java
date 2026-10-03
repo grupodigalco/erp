@@ -7,15 +7,17 @@ import com.digalco.erp.shared.domain.valueobjects.PhoneNumber;
 
 /**
  * Composite value object grouping the contact-related attributes of a
- * customer: phone (as a triple {@code country + prefix + number}), email
+ * customer: phone (a {@code PhonePrefix + subscriberNumber} pair), email
  * and contact-person name.
  * <p>
  * The contact itself is <strong>optional</strong>: a {@link Customer} may
  * carry a {@code null} contact. When the contact is present, every
  * sub-VO is mandatory (each carries its own invariant):
  * <ul>
- *   <li>{@link PhoneNumber} &mdash; country (alpha-2) + international
- *       dial prefix ({@code +<1-4 digits>}) + non-blank local number.</li>
+ *   <li>{@link PhoneNumber} &mdash; nullable international dial prefix
+ *       ({@code +<1-4 digits>}) + non-blank local number. The country of
+ *       the phone is implicit in the E.164 prefix; the bridge does NOT
+ *       maintain a country-prefix mapping. See ADR-011.</li>
  *   <li>{@link Email} &mdash; structurally valid {@code local@domain.tld}
  *       address.</li>
  *   <li>{@link ContactPersonFirstName} &mdash; non-null and non-blank.</li>
@@ -38,7 +40,7 @@ import com.digalco.erp.shared.domain.valueobjects.PhoneNumber;
  *
  * <p>Only mappers may instantiate this VO.</p>
  *
- * @param phone                  phone triple (country + prefix + number)
+ * @param phone                  phone pair (prefix + subscriberNumber)
  * @param email                  email address (structurally valid)
  * @param contactPersonFirstName contact-person first name (non-blank)
  * @param contactPersonLastName  contact-person last name (non-null, blank allowed)

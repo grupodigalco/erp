@@ -423,7 +423,7 @@ Each commit is a reviewable work unit; tests + behavior together. The
 | Field | Value |
 |-------|-------|
 | Commit | `docs(architecture): cross-ref ADR-006 in ADR-005/003; flip spec.md alpha-3 to alpha-2; archive historical narrative` |
-| Files | `docs/architecture/adr/ADR-005-cross-erp-lookup-adapter-convention.md` (MODIFY §"Reference-data projections" — flip alpha-3 → alpha-2; add ADR-006 cross-ref), `docs/architecture/adr/ADR-003-estrategia-construccion-customer.md` (MODIFY line 85 javadoc example), `docs/sdd-archive-customer_dto_to_domain.md` (MODIFY lines 54, 125 — historical narrative), `openspec/specs/postal-code-lookup/spec.md` (MODIFY ADDED Requirements scenarios: `Country('ESP')` → `Country('ES')`; add Post-ADR-006 callout) |
+| Files | `docs/architecture/adr/ADR-005-cross-erp-lookup-adapter-convention.md` (MODIFY §"Reference-data projections" — flip alpha-3 → alpha-2; add ADR-006 cross-ref), `docs/architecture/adr/ADR-003-customer-construction-strategy.md` (MODIFY line 85 javadoc example), `docs/sdd-archive-customer_dto_to_domain.md` (MODIFY lines 54, 125 — historical narrative), `openspec/specs/postal-code-lookup/spec.md` (MODIFY ADDED Requirements scenarios: `Country('ESP')` → `Country('ES')`; add Post-ADR-006 callout) |
 | LoC est. | ~120 (prose) — under the 400-line budget |
 | Verification | `grep -c 'alpha-3' openspec/specs/postal-code-lookup/spec.md` → 0 in the delta's ADDED Requirements section (only in the "Previously:" narrative that records the precedent). `grep -rn 'Country('ESP\')' openspec/specs/postal-code-lookup/spec.md` → 0 results. `./mvnw -pl shared,customer compile` → exit 0 (sanity). |
 | Risk | Low — doc-only; the wire contract and HTTP behaviour are unchanged. |

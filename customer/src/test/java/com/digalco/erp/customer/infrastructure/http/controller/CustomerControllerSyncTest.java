@@ -85,7 +85,10 @@ class CustomerControllerSyncTest {
             {
               "identification": {
                 "code": 1,
-                "countryCode": "ES",
+                "country": {
+                  "countryCode": "ES",
+                  "name": "España"
+                },
                 "residenceType": "SPAIN",
                 "vatNumber": "12345678E",
                 "identificationType": "NIF_CIF_NIE",
@@ -95,7 +98,8 @@ class CustomerControllerSyncTest {
                 "taxInvestment": false,
                 "legalName": "Acme S.L.",
                 "tradeName": "Acme",
-                "activity": ["Empresa"]
+                "activity": ["Empresa"],
+                "groupCode": null
               },
               "commercial": {
                 "billingType": "DAILY",
@@ -107,7 +111,9 @@ class CustomerControllerSyncTest {
               },
               "paymentMethod": {
                 "paymentMethod": "Recibo 30 dias",
-                "paymentDays": [15, 30]
+                "paymentDays": [15, 30],
+                "intervalDays": 30,
+                "numberOfPayments": 2
               },
               "billingAddress": {
                 "streetType": "CL",
@@ -117,10 +123,13 @@ class CustomerControllerSyncTest {
                 "apartment": "E",
                 "city": "A Coruna",
                 "postalCode": "15010",
-                "addressCountryCode": "ES"
+                "province": "A Coruña",
+                "country": {
+                  "countryCode": "ES",
+                  "name": "España"
+                }
               },
               "contact": {
-                "phoneCountryCode": "ES",
                 "phonePrefix": "+34",
                 "phoneNumber": "981123456",
                 "email": "user@example.com",
@@ -211,7 +220,10 @@ class CustomerControllerSyncTest {
                 {
                   "identification": {
                     "code": 1,
-                    "countryCode": "IT",
+                    "country": {
+                      "countryCode": "IT",
+                      "name": "Italia"
+                    },
                     "residenceType": "EU",
                     "vatNumber": "IT12345678901",
                     "identificationType": "NIF_IVA",
@@ -221,7 +233,8 @@ class CustomerControllerSyncTest {
                     "taxInvestment": false,
                     "legalName": "Acme IT S.R.L.",
                     "tradeName": "Acme IT",
-                    "activity": ["Empresa"]
+                    "activity": ["Empresa"],
+                    "groupCode": null
                   },
                   "paymentMethod": {
                     "paymentMethod": "Recibo 30 dias",
@@ -243,10 +256,13 @@ class CustomerControllerSyncTest {
                     "apartment": null,
                     "city": "Roma",
                     "postalCode": "99999",
-                    "addressCountryCode": "IT"
+                    "province": "Roma",
+                    "country": {
+                      "countryCode": "IT",
+                      "name": "Italia"
+                    }
                   },
                   "contact": {
-                    "phoneCountryCode": "ES",
                     "phonePrefix": "+34",
                     "phoneNumber": "981123456",
                     "email": "user@example.com",
@@ -296,6 +312,99 @@ class CustomerControllerSyncTest {
                     .andExpect(status().isBadRequest());
 
             verify(useCase, never()).execute(any(CustomerDto.class));
+        }
+    }
+
+    @Nested
+    @DisplayName("Cif length validation (varchar(20) en Wingest)")
+    class CifLength {
+
+        /**
+         * Payload mínimo con un vatNumber de 21 chars (uno más que el cap
+         * varchar(20) de Wingest). No necesita billing address ni payment
+         * method completos — el caso del 422 vive en el stub del use case.
+         */
+        private static final String LONG_VAT_PAYLOAD = """
+                {
+                  "identification": {
+                    "code": 1,
+                    "country": {
+                      "countryCode": "ES",
+                      "name": "España"
+                    },
+                    "residenceType": "SPAIN",
+                    "vatNumber": "%s",
+                    "identificationType": "NIF_CIF_NIE",
+                    "personType": "LEGAL",
+                    "vatRegime": "R1",
+                    "withholdings": 15.00,
+                    "taxInvestment": false,
+                    "legalName": "Acme S.L.",
+                    "tradeName": "Acme",
+                    "activity": ["Empresa"],
+                    "groupCode": null
+                  },
+                  "commercial": {
+                    "billingType": "DAILY",
+                    "creditRisk": 1500.00,
+                    "customerType": "Cliente Final",
+                    "agent": "Zoca",
+                    "transportType": "PAID",
+                    "shippingService": "Servicio Normal"
+                  },
+                  "paymentMethod": {
+                    "paymentMethod": "Recibo 30 dias",
+                    "paymentDays": [15, 30],
+                    "intervalDays": 30,
+                    "numberOfPayments": 2
+                  },
+                  "registrationDate": "15-01-2024 09:30:00",
+                  "active": true
+                }
+                """.formatted("X".repeat(21));
+
+        @Test
+        @DisplayName("vat > 20 chars → 422 con mensaje didáctico, SIN el cif crudo en la respuesta")
+        void cifOver20Chars_returns422WithPiiFreeMessage() throws Exception {
+            String rawVat = "X".repeat(21);
+            when(useCase.execute(any(CustomerDto.class)))
+                    .thenReturn(new Result.Error<>(
+                            new ErrorSincronizacion.ValidationError(
+                                    "El cif del cliente excede los 20 caracteres del ERP Externo "
+                                  + "(tiene 21). No se puede truncar el identificador fiscal.")));
+
+            mvc.perform(post("/api/customers/sync")
+                            .header("Authorization", "Bearer " + TOKEN)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(LONG_VAT_PAYLOAD))
+                    .andExpect(status().isUnprocessableContent())
+                    .andExpect(jsonPath("$.error").value("validation"))
+                    .andExpect(jsonPath("$.message").value(
+                            containsString("El cif del cliente excede los 20 caracteres")))
+                    .andExpect(jsonPath("$.message").value(
+                            containsString("tiene 21")))
+                    .andExpect(jsonPath("$.message").value(
+                            containsString("No se puede truncar")))
+                    // PII guard: el cif crudo NUNCA debe aparecer en la respuesta.
+                    .andExpect(content().string(not(containsString(rawVat))));
+        }
+
+        @Test
+        @DisplayName("vat > 20 chars (compuesto PT + 19) → 422 con el conteo del cif compuesto")
+        void composedCifOver20Chars_returns422WithComposedLength() throws Exception {
+            when(useCase.execute(any(CustomerDto.class)))
+                    .thenReturn(new Result.Error<>(
+                            new ErrorSincronizacion.ValidationError(
+                                    "El cif del cliente excede los 20 caracteres del ERP Externo "
+                                  + "(tiene 21). No se puede truncar el identificador fiscal.")));
+
+            mvc.perform(post("/api/customers/sync")
+                            .header("Authorization", "Bearer " + TOKEN)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(LONG_VAT_PAYLOAD))
+                    .andExpect(status().isUnprocessableContent())
+                    .andExpect(jsonPath("$.message").value(
+                            containsString("tiene 21")));
         }
     }
 

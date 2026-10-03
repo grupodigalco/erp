@@ -338,6 +338,95 @@ class WingestCustomerGatewayIT {
     }
 
     // =========================================================================
+    // Cif length validation (DDL varchar(20) on CustomerEntityIdentification.cif)
+    //
+    // The check lives in the adapter (NOT the mapper): the domain carries the
+    // VAT verbatim (ADR-006) and Wingest is the destination gatekeeper for
+    // the 20-char cap. resolveCif + CIF_MAX live in CustomerEntityMapper; the
+    // adapter consults them before any lookup or persist so a too-long cif
+    // short-circuits with a 422 and never reaches the JPA flush.
+    // =========================================================================
+
+    @Nested
+    @DisplayName("Cif length (varchar(20) en Wingest)")
+    class CifLength {
+
+        @Test
+        @DisplayName("vat ES de 21 chars → ValidationError didáctico + 0 INSERT")
+        void rejects21CharEsCif() {
+            String vat = "X".repeat(21);
+            Customer input = CustomerMother.aValidCustomer()
+                    .withVatNumber(vat)
+                    .build();
+
+            Result<CustomerDto, ErrorSincronizacion> result = gateway.save(input);
+
+            assertThat(result).isInstanceOf(Result.Error.class);
+            ErrorSincronizacion cause =
+                    ((Result.Error<CustomerDto, ErrorSincronizacion>) result).cause();
+            assertThat(cause).isInstanceOf(ErrorSincronizacion.ValidationError.class);
+            assertThat(((ErrorSincronizacion.ValidationError) cause).message())
+                    .contains("20 caracteres")
+                    .contains("tiene 21")
+                    .contains("No se puede truncar");
+            // La guarda corta ANTES del save → 0 filas.
+            assertThat(countCustomerRows()).isEqualTo(0L);
+        }
+
+        @Test
+        @DisplayName("vat PT de 19 chars → cif compuesto de 21 chars también excede el cap")
+        void rejects21CharComposedCif() {
+            String vat = "Y".repeat(19);
+            Customer input = CustomerMother.aValidCustomer()
+                    .withFiscalCountryCode("PT")
+                    .withVatNumber(vat)
+                    .build();
+
+            Result<CustomerDto, ErrorSincronizacion> result = gateway.save(input);
+
+            assertThat(result).isInstanceOf(Result.Error.class);
+            ErrorSincronizacion cause =
+                    ((Result.Error<CustomerDto, ErrorSincronizacion>) result).cause();
+            assertThat(cause).isInstanceOf(ErrorSincronizacion.ValidationError.class);
+            assertThat(((ErrorSincronizacion.ValidationError) cause).message())
+                    .contains("tiene 21");
+            assertThat(countCustomerRows()).isEqualTo(0L);
+        }
+
+        @Test
+        @DisplayName("vat ES de exactamente 20 chars → cif = 20 chars = cap, NO excede (regression pin)")
+        void accepts20CharEsCif() {
+            String vat = "Z".repeat(20);
+            Customer input = CustomerMother.aValidCustomer()
+                    .withVatNumber(vat)
+                    .build();
+
+            Result<CustomerDto, ErrorSincronizacion> result = gateway.save(input);
+
+            assertThat(result).isInstanceOf(Result.Ok.class);
+            assertThat(countCustomerRows()).isEqualTo(1L);
+        }
+
+        @Test
+        @DisplayName("el mensaje del ValidationError NO contiene el cif crudo (PII / verifactu)")
+        void errorMessageDoesNotEchoRawVat() {
+            String vat = "ABCD" + "X".repeat(17);  // 21 chars en total
+            Customer input = CustomerMother.aValidCustomer()
+                    .withVatNumber(vat)
+                    .build();
+
+            Result<CustomerDto, ErrorSincronizacion> result = gateway.save(input);
+
+            ErrorSincronizacion cause =
+                    ((Result.Error<CustomerDto, ErrorSincronizacion>) result).cause();
+            assertThat(cause).isInstanceOf(ErrorSincronizacion.ValidationError.class);
+            assertThat(((ErrorSincronizacion.ValidationError) cause).message())
+                    .doesNotContain(vat)
+                    .doesNotContain("ABCD");
+        }
+    }
+
+    // =========================================================================
     // Helpers
     // =========================================================================
 

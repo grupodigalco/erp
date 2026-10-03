@@ -23,10 +23,11 @@ import com.digalco.erp.shared.domain.exception.InvalidCustomerException;
  * ({@code registrationDate}, {@code notes}, {@code active}).
  * Four of the composite VOs are required
  * ({@code identification}, {@code commercial}, {@code paymentMethod},
- * {@code contact}); {@code billingAddress} is optional. The scalars are
- * nullable except for {@code active}, which is a primitive boolean and
- * therefore always has a value (Datom sends {@code true}/{@code false}
- * for every customer).
+ * {@code contact}); {@code billingAddress} is optional. Of the scalars,
+ * {@code registrationDate} is <strong>required</strong> by the domain
+ * invariant ("todo cliente tiene fecha de alta en Datom"), {@code notes}
+ * is nullable, and {@code active} is a primitive boolean (Datom sends
+ * {@code true}/{@code false} for every customer).
  *
  * <h2>Two construction paths</h2>
  *
@@ -35,7 +36,8 @@ import com.digalco.erp.shared.domain.exception.InvalidCustomerException;
  *       CustomerPaymentMethod, CustomerAddress, CustomerContact,
  *       RegistrationDate, String, boolean)} — validated, for DTO →
  *       Domain. Performs the {@code require()} checks on the four
- *       mandatory composite VOs (no others).</li>
+ *       mandatory composite VOs plus the mandatory {@code registrationDate}
+ *       scalar (no others).</li>
  *   <li>{@code new Customer(...)} — unvalidated, for Entity → Domain.
  *       The canonical constructor accepts any combination including
  *       {@code null} on every field. The caller is responsible for
@@ -75,7 +77,9 @@ public final class Customer {
      * @param paymentMethod    payment-method name + optional payment days
      * @param billingAddress   postal address of the customer (nullable)
      * @param contact          contact attributes (nullable)
-     * @param registrationDate registration timestamp in Datom (nullable)
+     * @param registrationDate registration timestamp in Datom (nullable on
+     *                            the bypass path; required on
+     *                            {@link #create})
      * @param notes            free-form notes (nullable, any length)
      * @param active           whether the customer is currently active in Datom
      */
@@ -100,21 +104,25 @@ public final class Customer {
     /**
      * Validated creation from external input (DTO → Domain). Performs
      * the {@code require()} checks on the three mandatory composite VOs
-     * ({@code identification}, {@code commercial}, {@code paymentMethod});
-     * {@code billingAddress} and {@code contact} are optional by design.
+     * ({@code identification}, {@code commercial}, {@code paymentMethod})
+     * plus the mandatory {@code registrationDate} scalar (the
+     * "todo cliente tiene fecha de alta en Datom" business invariant).
+     * {@code billingAddress} and {@code contact} are optional by design;
+     * {@code notes} is the only nullable scalar left.
      *
      * @param identification   fiscal/legal identification (contains the code)
      * @param commercial       invoicing & non-payment attributes
      * @param paymentMethod    payment-method name + optional payment days
      * @param billingAddress   postal address of the customer (nullable)
      * @param contact          contact attributes (nullable)
-     * @param registrationDate registration timestamp in Datom (nullable,
+     * @param registrationDate registration timestamp in Datom (required;
      *                            validated by {@link RegistrationDate})
      * @param notes            free-form notes (nullable, any length)
      * @param active           whether the customer is currently active in Datom
      * @return a new {@code Customer}
      * @throws InvalidCustomerException if {@code identification},
-     *         {@code commercial} or {@code paymentMethod} is {@code null}
+     *         {@code commercial}, {@code paymentMethod} or
+     *         {@code registrationDate} is {@code null}
      */
     public static Customer create(CustomerIdentification identification,
                                   CustomerCommercial commercial,
@@ -127,7 +135,8 @@ public final class Customer {
         requireNonNull(identification, "identification");
         requireNonNull(commercial, "commercial");
         requireNonNull(paymentMethod, "paymentMethod");
-        // billingAddress and contact are optional; registrationDate and notes are nullable scalars.
+        requireNonNull(registrationDate, "registrationDate");
+        // billingAddress and contact are optional; notes is the only nullable scalar.
         return new Customer(identification, commercial, paymentMethod,
                 billingAddress, contact, registrationDate, notes, active);
     }

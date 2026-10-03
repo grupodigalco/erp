@@ -8,7 +8,7 @@ Este directorio contiene los Architecture Decision Records (ADR) del proyecto ER
 |---|---|---|---|---|
 | [ADR-001](./adr/ADR-001-patrón-comunicacion-persistencia-bridge-erp.md) | Patrón de Comunicación y Persistencia del Bridge ERP | Aceptado | 2026-07-30 | RF-1 a RF-8 |
 | [ADR-002](./adr/ADR-002-stack-tecnológico.md) | Stack Tecnológico | Aceptado | 2026-07-30 | Stack Java/Spring/Maven/JPA |
-| [ADR-003](./adr/ADR-003-estrategia-construccion-customer.md) | Estrategia de Construcción del Aggregate Customer | Aceptado | 2026-08-06 | RF-4 (sincronización de clientes) |
+| [ADR-003](./adr/ADR-003-customer-construction-strategy.md) | Estrategia de Construcción del Aggregate Customer | Aceptado | 2026-08-06 | RF-4 (sincronización de clientes) |
 
 ## Convención de nombrado
 

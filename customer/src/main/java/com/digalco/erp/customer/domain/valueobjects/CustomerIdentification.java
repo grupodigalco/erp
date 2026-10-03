@@ -13,21 +13,22 @@ import com.digalco.erp.shared.domain.valueobjects.WithholdingRate;
 
 /**
  * Composite value object that groups every attribute that defines the
- * customer's identity in the domain: external code, country, residence,
- * VAT number, identification type, person type, tax regime, withholdings,
- * tax-investment flag, legal name, trade name and activity.
+ * customer's identity in the domain: external code, fiscal country,
+ * residence, VAT number, identification type, person type, tax regime,
+ * withholdings, tax-investment flag, legal name, trade name, activity
+ * and group membership code.
  *
  * <h2>Two construction paths</h2>
  *
  * <ul>
  *   <li>{@link #create(Code, Country, ResidenceType, VatNumber,
  *       IdentificationType, PersonType, VatRegime, WithholdingRate, boolean,
- *       LegalName, TradeName, Activity)} — validated, for DTO → Domain.
- *       Inner VOs MUST be already validated by their own factories.
+ *       LegalName, TradeName, Activity, GroupCode)} — validated, for DTO →
+ *       Domain. Inner VOs MUST be already validated by their own factories.
  *       Aggregate-level {@code require()} rejects {@code null} on any
  *       of the nine required components (everything except
- *       {@code vatRegime} and {@code withholdings}, which are
- *       optional).</li>
+ *       {@code vatRegime}, {@code withholdings} and {@code groupCode},
+ *       which are optional).</li>
  *   <li>{@code new CustomerIdentification(...)} — unvalidated, for
  *       Entity → Domain. The canonical constructor accepts any
  *       combination of components including {@code null} on every
@@ -37,7 +38,7 @@ import com.digalco.erp.shared.domain.valueobjects.WithholdingRate;
  * <p>Only mappers may instantiate this VO.</p>
  *
  * @param code               natural identifier assigned by Datom
- * @param countryCode        issuing country (fiscal)
+ * @param country            fiscal country (alpha-2 code + name)
  * @param residenceType      fiscal residence category
  * @param vatNumber          country-specific tax identifier
  * @param identificationType document type that supports the VAT
@@ -48,10 +49,13 @@ import com.digalco.erp.shared.domain.valueobjects.WithholdingRate;
  * @param legalName          legal / registered name
  * @param tradeName          trade / commercial name
  * @param activity           open-ended activity classification from Datom
+ * @param groupCode          Datom group-membership code (nullable; standalone
+ *                           clientes do not belong to a group). See
+ *                           {@link GroupCode}.
  */
 public record CustomerIdentification(
         Code code,
-        Country countryCode,
+        Country country,
         ResidenceType residenceType,
         VatNumber vatNumber,
         IdentificationType identificationType,
@@ -61,7 +65,8 @@ public record CustomerIdentification(
         boolean taxInvestment,
         LegalName legalName,
         TradeName tradeName,
-        Activity activity) {
+        Activity activity,
+        GroupCode groupCode) {
 
     public CustomerIdentification {
         // Compact constructor intentionally empty. See ADR-007.
@@ -80,7 +85,7 @@ public record CustomerIdentification(
      */
     public static CustomerIdentification create(
             Code code,
-            Country countryCode,
+            Country country,
             ResidenceType residenceType,
             VatNumber vatNumber,
             IdentificationType identificationType,
@@ -90,9 +95,10 @@ public record CustomerIdentification(
             boolean taxInvestment,
             LegalName legalName,
             TradeName tradeName,
-            Activity activity) {
+            Activity activity,
+            GroupCode groupCode) {
         require(code, "code");
-        require(countryCode, "countryCode");
+        require(country, "country");
         require(residenceType, "residenceType");
         require(vatNumber, "vatNumber");
         require(identificationType, "identificationType");
@@ -100,11 +106,11 @@ public record CustomerIdentification(
         require(legalName, "legalName");
         require(tradeName, "tradeName");
         require(activity, "activity");
-        // vatRegime / withholdings are nullable by design.
+        // vatRegime / withholdings / groupCode are nullable by design.
         return new CustomerIdentification(
-                code, countryCode, residenceType, vatNumber,
+                code, country, residenceType, vatNumber,
                 identificationType, personType, vatRegime, withholdings,
-                taxInvestment, legalName, tradeName, activity);
+                taxInvestment, legalName, tradeName, activity, groupCode);
     }
 
     private static <T> T require(T value, String fieldName) {

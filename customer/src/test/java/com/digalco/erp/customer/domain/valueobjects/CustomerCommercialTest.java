@@ -43,26 +43,29 @@ class CustomerCommercialTest {
                     CustomerTypeName.create("Cliente Final"),
                     AgentName.create("Zoca"),
                     TransportType.PAID,
-                    ShippingServiceName.create("Servicio Normal"));
+                    ShippingServiceName.create("Servicio Normal"),
+                    Currency.EUR);
             assertThat(c.billingType()).isEqualTo(BillingType.MONTHLY);
             assertThat(c.creditRisk()).isEqualTo(CreditRisk.of(new BigDecimal("1500.00")));
             assertThat(c.customerType()).isEqualTo(CustomerTypeName.create("Cliente Final"));
             assertThat(c.agent()).isEqualTo(AgentName.create("Zoca"));
             assertThat(c.transportType()).isEqualTo(TransportType.PAID);
             assertThat(c.shippingService()).isEqualTo(ShippingServiceName.create("Servicio Normal"));
+            assertThat(c.currency()).isEqualTo(Currency.EUR);
         }
 
         @Test
         @DisplayName("record-style construction accepts nullables (composite enforces nothing)")
         void canonical_ctor_acceptsNulls() {
             CustomerCommercial c = new CustomerCommercial(
-                    null, null, null, null, null, null);
+                    null, null, null, null, null, null, null);
             assertThat(c.billingType()).isNull();
             assertThat(c.creditRisk()).isNull();
             assertThat(c.customerType()).isNull();
             assertThat(c.agent()).isNull();
             assertThat(c.transportType()).isNull();
             assertThat(c.shippingService()).isNull();
+            assertThat(c.currency()).isNull();
         }
 
         @Test
@@ -71,7 +74,7 @@ class CustomerCommercialTest {
             for (BillingType bt : BillingType.values()) {
                 for (TransportType tt : TransportType.values()) {
                     CustomerCommercial c = new CustomerCommercial(
-                            bt, null, null, null, tt, null);
+                            bt, null, null, null, tt, null, null);
                     assertThat(c.billingType()).isEqualTo(bt);
                     assertThat(c.transportType()).isEqualTo(tt);
                 }
@@ -86,13 +89,61 @@ class CustomerCommercialTest {
         @Test
         @DisplayName("new CustomerCommercial accepts all-nulls verbatim")
         void acceptsAllNulls() {
-            CustomerCommercial c = new CustomerCommercial(null, null, null, null, null, null);
+            CustomerCommercial c = new CustomerCommercial(null, null, null, null, null, null, null);
             assertThat(c.billingType()).isNull();
             assertThat(c.creditRisk()).isNull();
             assertThat(c.customerType()).isNull();
             assertThat(c.agent()).isNull();
             assertThat(c.transportType()).isNull();
             assertThat(c.shippingService()).isNull();
+            assertThat(c.currency()).isNull();
+        }
+    }
+
+    @Nested
+    @DisplayName("currency")
+    class CurrencyField {
+
+        @Test
+        @DisplayName("create(...) preserves the supplied Currency (EUR, GBP or USD)")
+        void factoryPreservesCurrency() {
+            CustomerCommercial eur = CustomerCommercial.create(
+                    BillingType.MONTHLY,
+                    CreditRisk.of(new BigDecimal("1500.00")),
+                    CustomerTypeName.create("Cliente Final"),
+                    AgentName.create("Zoca"),
+                    TransportType.PAID,
+                    ShippingServiceName.create("Servicio Normal"),
+                    Currency.EUR);
+            assertThat(eur.currency()).isEqualTo(Currency.EUR);
+
+            CustomerCommercial gbp = CustomerCommercial.create(
+                    BillingType.MONTHLY,
+                    CreditRisk.of(new BigDecimal("1500.00")),
+                    CustomerTypeName.create("Cliente Final"),
+                    AgentName.create("Zoca"),
+                    TransportType.PAID,
+                    ShippingServiceName.create("Servicio Normal"),
+                    Currency.GBP);
+            assertThat(gbp.currency()).isEqualTo(Currency.GBP);
+
+            CustomerCommercial usd = CustomerCommercial.create(
+                    BillingType.MONTHLY,
+                    CreditRisk.of(new BigDecimal("1500.00")),
+                    CustomerTypeName.create("Cliente Final"),
+                    AgentName.create("Zoca"),
+                    TransportType.PAID,
+                    ShippingServiceName.create("Servicio Normal"),
+                    Currency.USD);
+            assertThat(usd.currency()).isEqualTo(Currency.USD);
+        }
+
+        @Test
+        @DisplayName("canonical constructor accepts null currency (ADR-007 bypass path)")
+        void canonicalCtorAcceptsNullCurrency() {
+            CustomerCommercial c = new CustomerCommercial(
+                    null, null, null, null, null, null, null);
+            assertThat(c.currency()).isNull();
         }
     }
 }
