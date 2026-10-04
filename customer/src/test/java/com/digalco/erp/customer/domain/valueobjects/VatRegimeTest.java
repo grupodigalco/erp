@@ -10,21 +10,6 @@ import org.junit.jupiter.params.provider.ValueSource;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/**
- * Unit tests for {@link VatRegime}.
- * <p>
- * The VO enforces two invariants:
- * <ol>
- *   <li>The {@code code} is either {@code null} or matches
- *       {@code [A-Z0-9]{2}} (exactly two alphanumeric uppercase characters).
- *   </li>
- *   <li>When non-null, two {@code VatRegime} instances with the same code are
- *       equal (record semantics).
- *   </li>
- * </ol>
- * The nullable invariant mirrors the Javadoc on
- * {@code CustomerIdentification.vatRegime} (the field is optional by design).
- */
 @DisplayName("VatRegime value object")
 class VatRegimeTest {
 

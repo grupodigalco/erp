@@ -8,14 +8,6 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/**
- * Unit tests for {@link GroupCode}.
- *
- * <p>The factory accepts {@code null} (no group) or any {@code int > 0}.
- * The contract mirrors {@link com.digalco.erp.shared.domain.valueobjects.Code}
- * but is nullable: Datom allows a customer to be standalone (no group
- * parent), which the bridge persists as the empty {@code codter} default.
- */
 @DisplayName("GroupCode value object")
 class GroupCodeTest {
 

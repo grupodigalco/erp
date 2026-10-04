@@ -12,24 +12,6 @@ import java.math.BigDecimal;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/**
- * Unit tests for {@link WithholdingRate}.
- * <p>
- * The VO enforces four invariants:
- * <ol>
- *   <li>The {@code value} is either {@code null} or satisfies
- *       {@code 0 ≤ value ≤ 100}.</li>
- *   <li>The scale of {@code value} does not exceed 2 decimals
- *       (currency precision).</li>
- *   <li>The stored value is normalised to scale 2 (HALF_UP) for
- *       consistency.</li>
- *   <li>Two {@code WithholdingRate} instances with the same value are
- *       equal (record semantics).</li>
- * </ol>
- * The nullable invariant mirrors the Javadoc on
- * {@code CustomerIdentification.withholdings}: the field is optional
- * by design (not every customer carries an IRPF retention).
- */
 @DisplayName("WithholdingRate value object")
 class WithholdingRateTest {
 

@@ -8,23 +8,6 @@ import java.lang.reflect.Field;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * Shape tests for {@link CustomerDto}.
- *
- * <p>Asserts the Jakarta Bean Validation annotations that the controller
- * boundary relies on as defence in depth: {@code @NotNull} on the
- * mandatory fields. The {@link #registrationDate_carries_NotNull()} test
- * pins the
- * {@code customer-registrationdate-required-and-ts-stamping}
- * change — {@code registrationDate} is required by the domain invariant
- * and the DTO must reject {@code null} at the controller boundary so the
- * bridge never receives a payload missing the field.
- *
- * <p>Reflection is used on purpose: a single missing annotation does not
- * show up in a happy-path integration test (the validation only fires
- * when the DTO is null in that field, which a happy-path payload never is).
- * A reflection assertion catches the regression immediately.
- */
 @DisplayName("CustomerDto shape (Bean Validation annotations)")
 class CustomerDtoTest {
 

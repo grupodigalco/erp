@@ -10,12 +10,6 @@ import org.junit.jupiter.params.provider.ValueSource;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/**
- * Unit tests for {@link CustomerTypeName}.
- * <p>
- * The VO mirrors the {@link com.digalco.erp.shared.domain.valueobjects.PaymentMethodName}
- * pattern: nullable through the factory, non-blank when present.
- */
 @DisplayName("CustomerTypeName value object")
 class CustomerTypeNameTest {
 

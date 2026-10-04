@@ -12,31 +12,6 @@ import org.springframework.stereotype.Component;
 import java.util.List;
 import java.util.Optional;
 
-/**
- * Wingest implementation of the
- * {@link com.digalco.erp.shared.application.ports.ErpPostalCodeGateway}
- * port. Composes the three Spring Data methods into the cascading contract;
- * the {@code E}-letter variant lives entirely inside the {@code @Query} of
- * {@link PostalCodesJpaRepository} &mdash; this adapter NEVER composes SQL
- * (verified by the {@code adapterNeverComposesSql} reflection test).
- *
- * <h2>Exception propagation (post T-C9)</h2>
- *
- * With the reference-data-projection port, framework exceptions from JDBC
- * / JPA propagate as unchecked exceptions to the caller. The HTTP layer's
- * {@code @ExceptionHandler} chain translates {@code DataAccessException}
- * into a 503 response. This is a deliberate change from the previous
- * {@code Result}-wrapped port: the projection is reference data, and the
- * use case has no business-level recovery from a JDBC failure.
- *
- * <h2>Precedence contract</h2>
- *
- * This {@code @Component} ships without {@code @ConditionalOnProperty} in
- * this change. The deferred {@code wingest-postal-codes-adapter} change
- * adds {@code @ConditionalOnProperty(name = "erp.shared.postalCodes.adapter",
- * havingValue = "wingest")} so a future SQLpyme adapter does not co-wire
- * as an ambiguous bean (per ADR-005 §2(c) + design §6.3).
- */
 @Component
 public final class WingestPostalCodeGateway implements ErpPostalCodeGateway {
 

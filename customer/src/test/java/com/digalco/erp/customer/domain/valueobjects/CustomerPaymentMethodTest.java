@@ -14,23 +14,6 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/**
- * Unit tests for {@link CustomerPaymentMethod}.
- * <p>
- * The composite VO is a thin record over four sub-VOs:
- * <ul>
- *   <li>{@link PaymentMethodName} — mandatory, non-blank at VO level.</li>
- *   <li>{@link PaymentDays} — optional (most customers pay on a fixed
- *       offset from the invoice date and carry no payment-days list).</li>
- *   <li>{@link PaymentIntervalDays} — optional, the day gap between
- *       two consecutive installments (Wingest's {@code PRIPAG}).</li>
- *   <li>{@link NumberOfPayments} — optional, the total number of
- *       installments (Wingest's {@code NUMPAG}).</li>
- * </ul>
- * The two install-ment VOs are nullable independently of each other
- * AND of {@code paymentDays}; the composite performs no co-occurrence
- * invariant.
- */
 @DisplayName("CustomerPaymentMethod composite VO")
 class CustomerPaymentMethodTest {
 

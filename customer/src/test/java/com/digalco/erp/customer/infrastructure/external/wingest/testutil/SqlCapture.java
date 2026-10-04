@@ -7,19 +7,6 @@ import org.slf4j.LoggerFactory;
 
 import java.util.List;
 
-/**
- * Test utility that captures Hibernate SQL output during a test method.
- * Backed by the {@code SQL_LIST} {@link ListAppender} attached to the
- * {@code org.hibernate.SQL} logger in {@code logback-test.xml}.
- *
- * <p>Usage:
- * <pre>
- *   SqlCapture capture = SqlCapture.start();
- *   // ... code that triggers SQL ...
- *   List&lt;String> sql = capture.stop();
- *   assertThat(sql).anyMatch(s -> s.contains("INSERT INTO"));
- * </pre>
- */
 public final class SqlCapture {
 
     private final ListAppender<ILoggingEvent> appender;

@@ -10,14 +10,6 @@ import org.junit.jupiter.params.provider.ValueSource;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/**
- * Unit tests for {@link PostalCode}.
- * <p>
- * Mandatory VO with the {@link com.digalco.erp.shared.domain.valueobjects.TradeName}
- * pattern: compact ctor rejects null and blank. Country-specific format
- * validation is intentionally NOT enforced here (it lives in the
- * adapter that talks to the external ERP).
- */
 @DisplayName("PostalCode value object")
 class PostalCodeTest {
 

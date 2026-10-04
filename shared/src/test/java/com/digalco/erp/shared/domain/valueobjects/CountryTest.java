@@ -11,19 +11,6 @@ import org.junit.jupiter.params.provider.ValueSource;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/**
- * Invariants pinned by {@link Country}:
- * <ul>
- *   <li>{@code Country.create(code, name)} validates the inner
- *       {@link CountryCode} (alpha-2) and rejects a {@code null} / blank
- *       {@code name} (throws {@link InvalidNameException}).</li>
- *   <li>{@code Country.create(code, name)} accepts two String primitives;
- *       {@code Country.create(CountryCode, String)} accepts a pre-built
- *       code.</li>
- *   <li>The canonical constructor is a passthrough: it does NOT validate
- *       {@code name}. See ADR-007.</li>
- * </ul>
- */
 @DisplayName("Country composite value object")
 class CountryTest {
 

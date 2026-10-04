@@ -8,14 +8,6 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/**
- * Unit tests for the {@link Currency} value object.
- *
- * <p>Mirrors the test style of {@code BillingTypeTest} and
- * {@code PersonTypeTest}: each {@link Test} doubles as the
- * specification of one behaviour, with the {@link DisplayName}
- * readable as the contract.</p>
- */
 @DisplayName("Currency enum")
 class CurrencyTest {
 

@@ -11,14 +11,6 @@ import java.time.LocalDate;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/**
- * Unit tests for {@link Date}.
- * <p>
- * The VO is a thin wrapper around {@link LocalDate} with the project's
- * canonical format ({@code dd-MM-yyyy}). It validates <em>shape only</em>
- * (format on parse); date arithmetic and validation live in the
- * domain-specific VO that composes this one.
- */
 @DisplayName("Date value object")
 class DateTest {
 

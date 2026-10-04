@@ -22,30 +22,6 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
-/**
- * Unit tests for {@link LocatePaymentMethodUseCaseImpl}.
- * <p>
- * Six scenarios per tasks.md WT-PML-3 acceptance criteria (REQ-PML-1,
- * REQ-PML-2, REQ-PML-5, REQ-PML-10). Uses Mockito on the
- * {@link ErpPaymentMethodGateway} port &mdash; the use case is
- * Spring-free and constructor-injected (AGENTS.md &sect;3 +
- * clean-architecture skill diagnostic 5).
- * <p>
- * Behaviour pinned:
- * <ul>
- *   <li>Hit &rarr; {@code Result.ok(projection)}; port invoked exactly once
- *       (REQ-PML-1).</li>
- *   <li>Miss &rarr; {@code Result.error(NotFound(name))} carrying the
- *       requested name verbatim; port invoked exactly once
- *       (REQ-PML-2).</li>
- *   <li>{@code null} / blank / empty &rarr; {@code Result.error(Validation)};
- *       port NEVER invoked (REQ-PML-10).</li>
- *   <li>Framework exception from the port propagates unchecked &mdash;
- *       use case does NOT translate (REQ-PML-5 + design &sect;11.2).</li>
- * </ul>
- *
- * @see LocatePaymentMethodUseCaseImpl
- */
 @ExtendWith(MockitoExtension.class)
 @DisplayName("LocatePaymentMethodUseCaseImpl single-step orchestrator")
 class LocatePaymentMethodUseCaseImplTest {
@@ -116,7 +92,6 @@ class LocatePaymentMethodUseCaseImplTest {
     @Test
     @DisplayName("scenario 4: blank (whitespace-only) name short-circuits to Validation; port NEVER invoked")
     void blankName_shortCircuits_withoutPortCall() {
-        // Three spaces &mdash; String.isBlank() returns true.
         Result<PaymentMethodProjection, PaymentMethodError> result = useCase.locate("   ");
 
         assertThat(result).isInstanceOf(Result.Error.class);

@@ -12,21 +12,6 @@ import java.math.BigDecimal;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * Unit tests for {@link CustomerCommercial}.
- * <p>
- * After the {@code CustomerPaymentMethod} refactor this composite VO
- * carries only <em>bridge-policy</em> values that are passed straight
- * through to the external ERP. The payment-method name and the optional
- * list of fixed payment days used to live here; they have moved to
- * {@code CustomerPaymentMethod} (now a top-level component on
- * {@code Customer}).
- * <p>
- * This composite performs no validation: each individual sub-VO
- * enforces its own structural invariants through its own factory. Tests
- * therefore focus on construction (happy path) and confirm every field
- * is wrapped in the right VO.
- */
 @DisplayName("CustomerCommercial composite VO")
 class CustomerCommercialTest {
 

@@ -31,14 +31,6 @@ import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/**
- * Smoke test for {@code /api/customers/sync} + the shared bearer-token
- * security chain. Boots only what the controller needs — the security infra
- * from {@code shared} — without pulling the {@code app} module (avoids
- * the cyclic dependency {@code app → customer → app}).
- * <p>
- * The {@code SyncCustomerUseCase} bean is mocked so no JDBC code executes.
- */
 @SpringBootTest(classes = CustomerTestApplication.class)
 @AutoConfigureMockMvc
 @TestPropertySource(properties = "erp.security.token=local-dev-token-change-me")

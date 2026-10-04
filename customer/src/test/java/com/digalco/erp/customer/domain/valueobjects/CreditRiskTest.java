@@ -12,23 +12,6 @@ import java.math.BigDecimal;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/**
- * Unit tests for {@link CreditRisk}.
- * <p>
- * The VO enforces four invariants:
- * <ol>
- *   <li>The {@code amount} is either {@code null} or {@code ≥ 0}.</li>
- *   <li>The scale of {@code amount} does not exceed 2 decimals
- *       (currency precision).</li>
- *   <li>The stored value is normalised to scale 2 (HALF_UP) for
- *       consistency.</li>
- *   <li>Two {@code CreditRisk} instances with the same amount are
- *       equal (record semantics).</li>
- * </ol>
- * The nullable invariant mirrors the Javadoc on
- * {@code CustomerCommercial.creditRisk}: the field is optional by
- * design (not every customer carries a credit limit).
- */
 @DisplayName("CreditRisk value object")
 class CreditRiskTest {
 

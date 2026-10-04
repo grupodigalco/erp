@@ -4,29 +4,6 @@ import java.lang.reflect.Field;
 import java.util.HashMap;
 import java.util.Map;
 
-/**
- * Object Mother for {@link PostalCodesEntity}.
- *
- * <p>Five columns only (the {@code poblacio} table is small). Provides a
- * builder that starts from a "valid baseline" entity with sensible defaults
- * for every NOT NULL field, so each IT scenario only overrides the fields it
- * actually cares about.
- *
- * <p>Post T-C9 the factory is named {@code aValidPostalCodeRow} (not
- * {@code aValidPostalCodeProjection}): the mother builds the JPA entity, not
- * the reference-data projection. Naming reflects what the method returns.
- *
- * <p>Usage:
- * <pre>
- * PostalCodesEntity e = PostalCodesEntityMother.aValidPostalCodeRow()
- *     .withCodpos("15165")
- *     .withPob("A Coruña")
- *     .withProv("A Coruña")
-*         .withCountry("España")
- *         .withCodpais("ES")
- *     .build();
- * </pre>
- */
 public final class PostalCodesEntityMother {
 
     private final Map<String, Object> overrides = new HashMap<>();

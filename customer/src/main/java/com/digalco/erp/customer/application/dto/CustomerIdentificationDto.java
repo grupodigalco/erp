@@ -13,11 +13,6 @@ import jakarta.validation.constraints.NotNull;
 import java.math.BigDecimal;
 import java.util.List;
 
-/**
- * Identificación fiscal del cliente: códigos, tipo de persona, residencia
- * fiscal, régimen de IVA, retenciones, inversión del sujeto pasivo, nombres
- * legales y código de grupo al que pertenece el cliente en Datom.
- */
 @Schema(description = "Identificación fiscal y nombres legales del cliente.")
 public record CustomerIdentificationDto(
 
@@ -64,13 +59,6 @@ public record CustomerIdentificationDto(
         Integer groupCode
 ) {
 
-    /**
-     * Builds a DTO from a domain {@link CustomerIdentification}. Inverse of
-     * the validation performed by {@code CustomerMapper.toDomain}: unwraps
-     * the inner VOs to their primitive form. The {@link Country} is wrapped
-     * via {@link CountryDto#from(com.digalco.erp.shared.domain.valueobjects.Country)}
-     * so the response round-trips the full {@code (code, name)} tuple.
-     */
     public static CustomerIdentificationDto from(CustomerIdentification id) {
         return new CustomerIdentificationDto(
                 id.code().value(),

@@ -20,20 +20,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.when;
 
-/**
- * Unit tests for {@link WingestPostalCodeGateway}.
- * <p>
- * Six scenarios per design &sect;7.3. Uses Mockito on the
- * {@link PostalCodesJpaRepository} Spring Data interface &mdash; the adapter is
- * tested in isolation from JPA. The
- * {@code adapterNeverComposesSql} reflection test pins the SQLpyme-readiness
- * invariant: the {@code @Query} JPQL lives in {@link PostalCodesJpaRepository},
- * never in the adapter.
- *
- * <p>Post T-C9: the adapter returns {@code Optional<PostalCodeProjection>}
- * directly (no {@code Result} wrapper). Framework failures propagate as
- * unchecked exceptions, NOT as {@code PostalCodeError.Technical}.
- */
 @ExtendWith(MockitoExtension.class)
 @DisplayName("WingestPostalCodeGateway (port impl)")
 class WingestPostalCodeGatewayTest {

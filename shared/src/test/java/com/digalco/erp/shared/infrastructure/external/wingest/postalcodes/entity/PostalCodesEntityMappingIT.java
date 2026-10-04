@@ -18,21 +18,6 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/**
- * Integration tests for {@link PostalCodesEntity}.
- *
- * <p>Uses {@code @DataJpaTest} with the H2 in-memory DataSource configured in
- * {@code shared/src/test/resources/application-test.yml} (H2
- * {@code MODE=MSSQLServer} — mirrors the customer's IT setup per AGENTS.md
- * §6.2). Ten scenarios per design §7.2.
- *
- * <p>Note: scenario {@code #9 prefixQueryFindsEVariant} exercises the
- * {@code @Query} clause that lives in {@code PostalCodesJpaRepository} —
- * that query is added in T-C5. Until then, the scenario is documented but
- * the entity / repository test for the E-variant lands together.
- * For C4a the entity is pinned and the IT verifies entity behaviour; the
- * full prefix query lands in C5.
- */
 @DataJpaTest(showSql = true)
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @ActiveProfiles("test")

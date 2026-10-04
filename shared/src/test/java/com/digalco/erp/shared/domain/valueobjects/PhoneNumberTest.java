@@ -11,19 +11,6 @@ import org.junit.jupiter.params.provider.ValueSource;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/**
- * Invariants pinned by {@link PhoneNumber} (post-ADR-011):
- * <ul>
- *   <li>{@code PhoneNumber.create(prefix, number)} builds a {@link PhonePrefix}
- *       internally; a {@code null}/blank prefix is preserved as {@code null}.</li>
- *   <li>{@code PhoneNumber.create(prefix, number)} rejects a {@code null}/blank
- *       subscriber number with {@link InvalidPhoneNumberException}.</li>
- *   <li>{@code PhoneNumber.create(prefix, number)} rejects a malformed
- *       (non-null, non-blank) prefix with {@link InvalidPhonePrefixException}.</li>
- *   <li>The canonical constructor is a passthrough: it does NOT validate
- *       either field. See ADR-007.</li>
- * </ul>
- */
 @DisplayName("PhoneNumber value object")
 class PhoneNumberTest {
 

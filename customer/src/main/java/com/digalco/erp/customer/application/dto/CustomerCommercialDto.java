@@ -8,11 +8,6 @@ import jakarta.validation.constraints.Digits;
 
 import java.math.BigDecimal;
 
-/**
- * Datos comerciales y de facturación del cliente — excluye la forma de
- * pago y los días fijos de vencimiento, que viven en su propio DTO
- * ({@link CustomerPaymentMethodDto}) y son obligatorios en el contrato.
- */
 @Schema(description = "Datos comerciales y de facturación del cliente (sin forma de pago, que va aparte).")
 public record CustomerCommercialDto(
 
@@ -39,12 +34,6 @@ public record CustomerCommercialDto(
         Currency currency
 ) {
 
-    /**
-     * Builds a DTO from a domain {@link com.digalco.erp.customer.domain.valueobjects.CustomerCommercial}.
-     * Unwraps each inner VO to its primitive form so Jackson can serialise
-     * the payload directly: nullable VOs produce nullable primitives;
-     * present VOs contribute their {@code .value()}.
-     */
     public static CustomerCommercialDto from(com.digalco.erp.customer.domain.valueobjects.CustomerCommercial commercial) {
         return new CustomerCommercialDto(
                 commercial.billingType(),

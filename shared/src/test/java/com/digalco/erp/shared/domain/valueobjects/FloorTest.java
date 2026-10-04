@@ -8,12 +8,6 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * Unit tests for {@link Floor}.
- * <p>
- * Optional VO with NO domain invariants: null, blank and any string
- * are all accepted.
- */
 @DisplayName("Floor value object")
 class FloorTest {
 

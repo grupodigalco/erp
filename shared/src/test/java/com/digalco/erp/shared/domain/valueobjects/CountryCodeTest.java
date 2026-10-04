@@ -10,16 +10,6 @@ import org.junit.jupiter.params.provider.ValueSource;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/**
- * Invariants pinned by {@link CountryCode}:
- * <ul>
- *   <li>{@code CountryCode.create(code)} accepts non-null, trims,
- *       upper-cases, and requires length exactly {@code 2} matching
- *       {@code [A-Z]{2}}.</li>
- *   <li>The canonical constructor is a passthrough: it does NOT trim,
- *       does NOT upper-case, does NOT validate. See ADR-007.</li>
- * </ul>
- */
 @DisplayName("CountryCode value object")
 class CountryCodeTest {
 

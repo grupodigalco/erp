@@ -22,18 +22,6 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
-/**
- * Unit tests for {@link LocatePostalCodeUseCaseImpl}.
- * <p>
- * Eight scenarios per spec &sect;"Verification anchors" 1&ndash;6 and design &sect;5.2
- * cascade decision tree. Uses Mockito on the {@link ErpPostalCodeGateway}
- * port &mdash; the use case is Spring-free and constructor-injected.
- * <p>
- * Behaviour pinned (T-C9): the cascade now operates on raw {@code String}
- * input (no {@code PostalCode} VO) and the projection is a row-shaped record
- * ({@code PostalCodeProjection}), not a domain value object. The cascade
- * logic and the eight scenarios are unchanged in behaviour.
- */
 @ExtendWith(MockitoExtension.class)
 @DisplayName("LocatePostalCodeUseCaseImpl cascade orchestrator")
 class LocatePostalCodeUseCaseImplTest {

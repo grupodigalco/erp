@@ -10,25 +10,6 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatNullPointerException;
 
-/**
- * Unit tests for {@link PaymentMethodsEntityMapper}.
- * <p>
- * Pure unit tests &mdash; no Spring, no JPA, no Mockito. The mapper is the
- * single point that converts the JPA mirror (entity) into the reference-data
- * projection, so it carries two structural responsibilities:
- * <ol>
- *   <li>Defensive trim on {@code forpag} &mdash; the {@code @Id} field
- *       bypasses the JPA {@code TrimmedStringConverter} (JPA restriction per
- *       design &sect;8.2), so the mapper trims as the second layer.</li>
- *   <li>Verbatim carry of {@code des} (varchar &mdash; must NOT be trimmed)
- *       and {@code recimp} (boolean).</li>
- * </ol>
- * Maps to REQ-PML-4 (projection shape) and REQ-PML-7 (defensive trim + no
- * setters on the projection). The mapper exposes ONLY {@code toProjection}
- * &mdash; no {@code toJpa}, per ADR-005 &sect;"Reference-data projections"
- * (the {@code forpag} table is reference data, the bridge never writes
- * to it).
- */
 @DisplayName("PaymentMethodsEntityMapper (entity -> projection)")
 class PaymentMethodsEntityMapperTest {
 

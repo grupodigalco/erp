@@ -7,9 +7,14 @@ import com.digalco.erp.customer.domain.entities.Customer;
 import com.digalco.erp.customer.infrastructure.external.wingest.entity.CustomerEntity;
 import com.digalco.erp.customer.infrastructure.external.wingest.entity.CustomerEntityMother;
 import com.digalco.erp.customer.infrastructure.external.wingest.testutil.CustomerMother;
+import com.digalco.erp.shared.application.ports.ErpPostalCodeGateway;
 import com.digalco.erp.shared.application.usecase.LocatePaymentMethodUseCase;
 import com.digalco.erp.shared.application.usecase.LocatePostalCodeUseCase;
+import com.digalco.erp.shared.application.usecase.PaymentMethodError;
+import com.digalco.erp.shared.application.usecase.PostalCodeError;
 import com.digalco.erp.shared.domain.valueobjects.Code;
+import com.digalco.erp.shared.domain.valueobjects.Country;
+import com.digalco.erp.shared.infrastructure.external.projection.PaymentMethodProjection;
 import com.digalco.erp.shared.infrastructure.config.SharedConfiguration;
 import com.digalco.erp.shared.infrastructure.external.wingest.paymentmethods.entity.PaymentMethodsEntity;
 import com.digalco.erp.shared.infrastructure.external.wingest.paymentmethods.repository.PaymentMethodsJpaRepository;
@@ -34,52 +39,15 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.when;
 
-/**
- * Integration tests for {@link WingestCustomerGateway} — the JDBC
- * adapter that implements the {@link ErpCustomerGateway} port.
- *
- * <h2>Scope</h2>
- *
- * Nine scenarios per the user's spec ("todos los errores posibles +
- * insertar + actualizar sin duplicar + no crear dos clientes"):
- *
- * <ol>
- *   <li>Insert new customer (🔴 red today — stub does not persist)</li>
- *   <li>Update existing customer without duplicating (🔴)</li>
- *   <li>{@code findByCode} returns the row when it exists (🔴)</li>
- *   <li>{@code findByCode} returns empty when the row does not (🟢 regression net)</li>
- *   <li>Reject more than 2 payment days (🟢)</li>
- *   <li>Reject unknown payment-method name (🟢)</li>
- *   <li>Reject unknown postal code (🟢)</li>
- *   <li>Reject blank payment-method name (🟢 — use-case guard)</li>
- *   <li>Reject null postal code (🟢 — use-case guard)</li>
- * </ol>
- *
- * Scenarios 1–3 drive the future green work (the adapter's persistence
- * is stubbed today). Scenarios 4–9 form the regression net that pins
- * every error path the stub already implements — they MUST stay green
- * across every future change to the adapter body.
- *
- * <h2>Bootstrap</h2>
- *
- * {@code @DataJpaTest} with H2 ({@code MODE=MSSQLServer}) per
- * {@code customer/src/test/resources/application-test.yml}. The
- * customer and shared entity packages are scanned into the same H2
- * instance so the cross-module reference-data lookups
- * ({@link LocatePostalCodeUseCase}, {@link LocatePaymentMethodUseCase})
- * can resolve their seed rows against the same DB the customer write
- * targets. Mirrors the precedent at
- * {@code SharedConfigurationSmokeTest}.
- *
- * <p>The two reference tables ({@code poblacio}, {@code forpag}) are
- * seeded in {@link #seedReferenceTables()} — every test starts from the
- * same baseline so scenarios stay independent.
- */
 @DataJpaTest
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @ActiveProfiles("test")
@@ -104,21 +72,15 @@ class WingestCustomerGatewayIT {
     @SpringBootConfiguration
     @EnableAutoConfiguration
     static class TestConfig {
-        /**
-         * Manual bean registration: this IT validates {@link WingestCustomerGateway}
-         * the class — not "whichever adapter the active profile selects". The
-         * production {@code @ConditionalOnProperty(name="erp.customer.adapter",
-         * havingValue="wingest")} is intentionally bypassed here so the IT works
-         * regardless of the property's value (including {@code sqlpyme} or unset).
-         * The SUT is reconstructed from its constructor — the same constructor the
-         * Spring container would invoke in production.
-         */
+        
         @Bean
         WingestCustomerGateway wingestCustomerGateway(
                 LocatePostalCodeUseCase locatePostalCodeUseCase,
                 LocatePaymentMethodUseCase locatePaymentMethodUseCase,
+                ErpPostalCodeGateway erpPostalCodeGateway,
                 WingestCustomerJpaRepository jpaRepository) {
-            return new WingestCustomerGateway(locatePostalCodeUseCase, locatePaymentMethodUseCase, jpaRepository);
+            return new WingestCustomerGateway(locatePostalCodeUseCase, locatePaymentMethodUseCase,
+                    erpPostalCodeGateway, jpaRepository);
         }
     }
 
@@ -427,13 +389,136 @@ class WingestCustomerGatewayIT {
     }
 
     // =========================================================================
+    // Lookup error translation (H4 — the four uncovered switch branches).
+    //
+    // The production use-case implementations (LocatePaymentMethodUseCaseImpl,
+    // LocatePostalCodeUseCaseImpl) never emit PaymentMethodError.Technical /
+    // PostalCodeError.Technical — framework failures propagate as unchecked
+    // exceptions instead. They emit PaymentMethodError.Validation /
+    // PostalCodeError.Validation only via the defensive null/blank guard.
+    // The remaining switch branches in WingestCustomerGateway.save() (4 of 6)
+    // are therefore dead code in production today but kept for sealed-type
+    // exhaustiveness and for future ports that opt back into Result-wrapped
+    // semantics (mirrors ADR-005 / T-C9).
+    //
+    // To exercise those branches we replace the Locate*UseCase beans with
+    // Mockito stubs in this nested class only. @MockitoBean is applied at the
+    // @Nested level so a separate Spring context is created for this class —
+    // the outer tests keep using the real use-case implementations seeded
+    // against the H2 reference tables.
+    // =========================================================================
+
+    @Nested
+    @DisplayName("lookup error translation (H4 — branches 4/6 covered)")
+    class LookupErrorTranslation {
+
+        @MockitoBean
+        private LocatePaymentMethodUseCase locatePaymentMethodUseCase;
+
+        @MockitoBean
+        private LocatePostalCodeUseCase locatePostalCodeUseCase;
+
+        @Test
+        @DisplayName("payment-method Technical → ErrorSincronizacion.TechnicalError (verbatim)")
+        void paymentMethod_lookupTechnical_returnsTechnicalError() {
+            // The production use case never emits Technical, so stub it directly.
+            when(locatePaymentMethodUseCase.locate(anyString()))
+                    .thenReturn(new Result.Error<>(
+                            new PaymentMethodError.Technical("JDBC pool exhausted")));
+
+            Customer input = CustomerMother.aValidCustomer().build();
+
+            Result<CustomerDto, ErrorSincronizacion> result = gateway.save(input);
+
+            assertThat(result).isInstanceOf(Result.Error.class);
+            ErrorSincronizacion cause =
+                    ((Result.Error<CustomerDto, ErrorSincronizacion>) result).cause();
+            assertThat(cause).isInstanceOf(ErrorSincronizacion.TechnicalError.class);
+            // The adapter must propagate the message VERBATIM — Technical bubbles
+            // up unchanged so the HTTP layer can surface it to ops/dashboards.
+            assertThat(((ErrorSincronizacion.TechnicalError) cause).message())
+                    .isEqualTo("JDBC pool exhausted");
+            // The lookup error short-circuits BEFORE the JPA flush — no row.
+            assertThat(countCustomerRows()).isEqualTo(0L);
+        }
+
+        @Test
+        @DisplayName("payment-method Validation → ErrorSincronizacion.ValidationError (verbatim)")
+        void paymentMethod_lookupValidation_returnsValidationError() {
+            // Stub a Validation the defensive guard would NOT produce (the guard
+            // emits a fixed "paymentMethod name is required" message; we want to
+            // verify the adapter forwards any Validation message verbatim).
+            when(locatePaymentMethodUseCase.locate(anyString()))
+                    .thenReturn(new Result.Error<>(
+                            new PaymentMethodError.Validation("paymentMethod mal formado")));
+
+            Customer input = CustomerMother.aValidCustomer().build();
+
+            Result<CustomerDto, ErrorSincronizacion> result = gateway.save(input);
+
+            assertThat(result).isInstanceOf(Result.Error.class);
+            ErrorSincronizacion cause =
+                    ((Result.Error<CustomerDto, ErrorSincronizacion>) result).cause();
+            assertThat(cause).isInstanceOf(ErrorSincronizacion.ValidationError.class);
+            assertThat(((ErrorSincronizacion.ValidationError) cause).message())
+                    .isEqualTo("paymentMethod mal formado");
+            assertThat(countCustomerRows()).isEqualTo(0L);
+        }
+
+        @Test
+        @DisplayName("postal-code Validation → ErrorSincronizacion.ValidationError (verbatim)")
+        void postalCode_lookupValidation_returnsValidationError() {
+            // Payment-method lookup OK so the adapter enters the postal-code branch
+            // (CustomerMother.build() sets hasBillingAddress=true by default).
+            when(locatePaymentMethodUseCase.locate(anyString()))
+                    .thenReturn(new Result.Ok<>(
+                            new PaymentMethodProjection("00", "Recibo 30 días", false)));
+            when(locatePostalCodeUseCase.locate(any(Country.class), anyString()))
+                    .thenReturn(new Result.Error<>(
+                            new PostalCodeError.Validation("postalCode con formato inválido")));
+
+            Customer input = CustomerMother.aValidCustomer().build();
+
+            Result<CustomerDto, ErrorSincronizacion> result = gateway.save(input);
+
+            assertThat(result).isInstanceOf(Result.Error.class);
+            ErrorSincronizacion cause =
+                    ((Result.Error<CustomerDto, ErrorSincronizacion>) result).cause();
+            assertThat(cause).isInstanceOf(ErrorSincronizacion.ValidationError.class);
+            assertThat(((ErrorSincronizacion.ValidationError) cause).message())
+                    .isEqualTo("postalCode con formato inválido");
+            assertThat(countCustomerRows()).isEqualTo(0L);
+        }
+
+        @Test
+        @DisplayName("postal-code Technical → ErrorSincronizacion.TechnicalError (verbatim)")
+        void postalCode_lookupTechnical_returnsTechnicalError() {
+            when(locatePaymentMethodUseCase.locate(anyString()))
+                    .thenReturn(new Result.Ok<>(
+                            new PaymentMethodProjection("00", "Recibo 30 días", false)));
+            when(locatePostalCodeUseCase.locate(any(Country.class), anyString()))
+                    .thenReturn(new Result.Error<>(
+                            new PostalCodeError.Technical("JDBC connection timeout")));
+
+            Customer input = CustomerMother.aValidCustomer().build();
+
+            Result<CustomerDto, ErrorSincronizacion> result = gateway.save(input);
+
+            assertThat(result).isInstanceOf(Result.Error.class);
+            ErrorSincronizacion cause =
+                    ((Result.Error<CustomerDto, ErrorSincronizacion>) result).cause();
+            assertThat(cause).isInstanceOf(ErrorSincronizacion.TechnicalError.class);
+            assertThat(((ErrorSincronizacion.TechnicalError) cause).message())
+                    .isEqualTo("JDBC connection timeout");
+            assertThat(countCustomerRows()).isEqualTo(0L);
+        }
+    }
+
+    // =========================================================================
     // Helpers
     // =========================================================================
 
-    /**
-     * Count rows in the {@code clientes} table via JPQL. Cheaper than
-     * JdbcTemplate and exercises the same Hibernate session the SUT uses.
-     */
+    
     private long countCustomerRows() {
         return em.getEntityManager()
                 .createQuery("SELECT COUNT(c) FROM CustomerEntity c", Long.class)

@@ -12,13 +12,6 @@ import java.time.temporal.ChronoUnit;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/**
- * Unit tests for {@link RegistrationDate}.
- * <p>
- * The VO composes a {@link DateTime} (generic) and adds the only
- * domain rule: a registration timestamp cannot be strictly in the
- * future.
- */
 @DisplayName("RegistrationDate value object")
 class RegistrationDateTest {
 

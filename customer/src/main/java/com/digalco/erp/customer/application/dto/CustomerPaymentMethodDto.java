@@ -12,19 +12,6 @@ import jakarta.validation.constraints.NotBlank;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Forma de pago del cliente: nombre (verbatim contra Wingest), lista
- * opcional de días fijos de vencimiento dentro del mes y, opcionalmente,
- * el par de condiciones de pago en cuotas
- * ({@code intervalDays} + {@code numberOfPayments}).
- *
- * <p>El array {@code paymentDays} se valida en el dominio
- * ({@code 1..31}, sin duplicados, ordenado ascendentemente); los dos
- * campos de cuotas se validan en sus propios VOs ({@code [1, 999]}). El
- * DTO no impone ninguna restricción de tamaño porque las limitaciones
- * del ERP Externo (2 días en {@code paymentDays}) son del adapter, no
- * del contrato HTTP.</p>
- */
 @Schema(description = "Forma de pago del cliente: nombre, días fijos de vencimiento opcionales y, si aplica, el par de condiciones de pago en cuotas (intervalDays + numberOfPayments).")
 public record CustomerPaymentMethodDto(
 
@@ -42,23 +29,6 @@ public record CustomerPaymentMethodDto(
         Integer numberOfPayments
 ) {
 
-    /**
-     * Builds a DTO from a domain {@link CustomerPaymentMethod}. Unwraps
-     * the inner VOs to their primitive form so Jackson can serialise the
-     * payload directly:
-     * <ul>
-     *   <li>{@code paymentMethod} → {@code paymentMethod.value()} or
-     *       {@code null} when the VO is {@code null};</li>
-     *   <li>{@code paymentDays} → {@code List<Integer>} or {@code null} when
-     *       the VO is {@code null} or empty (the empty-list case is collapsed
-     *       to {@code null} to keep the wire shape minimal — most customers
-     *       carry no payment-days list);</li>
-     *   <li>{@code intervalDays} → {@code int} or {@code null} when the
-     *       VO is {@code null} (no installment schedule);</li>
-     *   <li>{@code numberOfPayments} → {@code int} or {@code null} when
-     *       the VO is {@code null} (no installment schedule).</li>
-     * </ul>
-     */
     public static CustomerPaymentMethodDto from(CustomerPaymentMethod paymentMethod) {
         PaymentMethodName name = paymentMethod.paymentMethod();
         PaymentDays days = paymentMethod.paymentDays();

@@ -10,16 +10,6 @@ import org.junit.jupiter.params.provider.ValueSource;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/**
- * Invariants pinned by {@link Province}:
- * <ul>
- *   <li>{@code Province.create(value)} rejects {@code null} or blank with
- *       {@link InvalidNameException}.</li>
- *   <li>The canonical constructor is a passthrough: it does NOT trim,
- *       does NOT validate. Legacy rows that pre-date the non-blank rule
- *       must still load; this seam is what makes that possible. See ADR-007.</li>
- * </ul>
- */
 @DisplayName("Province value object")
 class ProvinceTest {
 

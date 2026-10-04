@@ -8,17 +8,6 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/**
- * Invariants pinned by {@link VatNumber} (post-ADR-006 §1.4 + ADR-011):
- * <ul>
- *   <li>{@code VatNumber.create(code, value)} accepts any non-null
- *       {@code (CountryCode, String)} pair — no regex check (Wingest is
- *       the authoritative gatekeeper for VAT validity).</li>
- *   <li>Null inputs are the only failure mode.</li>
- *   <li>The canonical constructor is a passthrough: it does NOT validate.
- *       See ADR-007.</li>
- * </ul>
- */
 @DisplayName("VatNumber carrier value object")
 class VatNumberTest {
 

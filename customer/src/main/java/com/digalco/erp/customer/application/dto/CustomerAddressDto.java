@@ -3,22 +3,6 @@ package com.digalco.erp.customer.application.dto;
 import com.digalco.erp.shared.application.dto.CountryDto;
 import io.swagger.v3.oas.annotations.media.Schema;
 
-/**
- * Dirección postal del cliente (actualmente la de facturación; si en el
- * futuro hay dirección de envío separada, se modelará como un segundo DTO
- * anidado): tipo y nombre de la vía, número, piso, letra, población,
- * código postal, provincia y país de la dirección.
- *
- * <p><strong>Wire contract:</strong> Datom sends the province as part of
- * the address payload. The province is the source of truth from Datom's
- * side — the bridge does NOT derive it from the postal code. The
- * downstream ERP may or may not have a dedicated province column; for
- * adapters that fold it into the postal code internally (e.g. Wingest's
- * {@code poblacio.PROV}), the adapter handles the encoding. The
- * {@code obsint} JSON snapshot (read by the invoice JasperReports
- * template) takes the province verbatim from the domain
- * {@link com.digalco.erp.customer.domain.valueobjects.CustomerAddress}.</p>
- */
 @Schema(description = "Dirección postal del cliente (actualmente la de facturación; si en el futuro hay dirección de envío separada, se modelará como un segundo DTO anidado).")
 public record CustomerAddressDto(
 
@@ -50,22 +34,6 @@ public record CustomerAddressDto(
         CountryDto country
 ) {
 
-    /**
-     * Builds a DTO from a domain
-     * {@link com.digalco.erp.customer.domain.valueobjects.CustomerAddress}.
-     * Returns {@code null} when the address itself is {@code null} (the
-     * address is optional at the aggregate level); otherwise unwraps
-     * every inner VO to its primitive form. The
-     * {@link com.digalco.erp.shared.domain.valueobjects.Province} is
-     * unwrapped via {@code province.value()} (the DTO carries the
-     * province as a primitive {@code String}; the domain VO carries the
-     * non-null invariant). The {@link com.digalco.erp.shared.domain.valueobjects.Country}
-     * is wrapped via {@link CountryDto#from(com.digalco.erp.shared.domain.valueobjects.Country)}.
-     *
-     * @param address the domain address (nullable)
-     * @return a new {@code CustomerAddressDto}, or {@code null} when the
-     *         address is {@code null}
-     */
     public static CustomerAddressDto from(com.digalco.erp.customer.domain.valueobjects.CustomerAddress address) {
         if (address == null) {
             return null;

@@ -6,14 +6,6 @@ import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * Unit tests for {@link LogSanitizer}.
- * <p>
- * PII masking is a security boundary: if the rules change, every consumer
- * (controller, mapper, future jobs) leaks or over-redacts. Tests pin the
- * exact mask format and the redaction threshold against the spec scenarios
- * in {@code docs/specs/customer_dto_to_domain.spec} §"LogSanitizer masks PII".
- */
 @DisplayName("LogSanitizer")
 class LogSanitizerTest {
 
@@ -31,10 +23,8 @@ class LogSanitizerTest {
         @Test
         @DisplayName("output is always 8 chars once the input is long enough")
         void outputAlways8Chars() {
-            // 5-char input → first 2 + 4 stars + last 2 = 8 chars (middle 'grows')
             assertThat(LogSanitizer.maskVat("B1234"))
                     .isEqualTo("B1****34");
-            // 12-char input → also 8 chars (middle 'shrinks')
             assertThat(LogSanitizer.maskVat("B1234567890A"))
                     .isEqualTo("B1****0A");
         }
@@ -191,7 +181,6 @@ class LogSanitizerTest {
                     .contains("u***@example.com")
                     .contains("+34*******78")
                     .contains("Acme")
-                    // Raw values must NEVER appear in the sanitised output.
                     .doesNotContain("12345678E")
                     .doesNotContain("u" + "@" + "example.com")
                     .doesNotContain("+34612345678");

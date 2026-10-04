@@ -8,12 +8,6 @@ import jakarta.validation.constraints.NotNull;
 
 import java.time.LocalDateTime;
 
-/**
- * Datos de un cliente enviado por Datom para sincronizarlo en el ERP Externo.
- * Estructura anidada en 5 DTOs temáticos (identificación, comercial, forma
- * de pago, dirección de facturación, contacto) más metadatos sueltos
- * (fecha de alta, notas, estado activo).
- */
 @Schema(description = "Datos de un cliente enviado por Datom para sincronizarlo en el ERP Externo.")
 public record CustomerDto(
 

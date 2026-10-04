@@ -10,14 +10,6 @@ import org.junit.jupiter.params.provider.ValueSource;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/**
- * Unit tests for {@link Email}.
- * <p>
- * Mandatory VO with structural format validation:
- * {@code ^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$}. Tests cover typical valid
- * addresses, common malformed shapes (no {@code @}, no dot, leading
- * {@code @}, spaces), and the null/blank rejection paths.
- */
 @DisplayName("Email value object")
 class EmailTest {
 

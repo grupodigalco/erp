@@ -10,16 +10,6 @@ import org.junit.jupiter.params.provider.ValueSource;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/**
- * Unit tests for {@link PaymentIntervalDays}.
- * <p>
- * The VO wraps the number of days between two consecutive payment
- * installments (Wingest's {@code PRIPAG} column, {@code numeric(3,0)}).
- * The validated factory enforces {@code [1, 999]} — aligned with the
- * DDL column. The canonical constructor is the bypass (ADR-007) used
- * by the Entity → Domain mapper; it accepts any {@code int} including
- * out-of-range values.
- */
 @DisplayName("PaymentIntervalDays value object")
 class PaymentIntervalDaysTest {
 

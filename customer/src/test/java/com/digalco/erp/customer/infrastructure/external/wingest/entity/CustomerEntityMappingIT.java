@@ -21,22 +21,6 @@ import java.time.LocalDateTime;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/**
- * Integration tests for {@link CustomerEntity}.
- *
- * <p>Uses {@code @DataJpaTest} with the H2 in-memory DataSource configured in
- * {@code customer/src/test/resources/application-test.yml} (a copy of the
- * project-wide profile, mirrored here so the customer module test classpath
- * can resolve it without depending on {@code app/}).
- *
- * <p>After the RF-4 column cleanup documented at
- * {@code customer/docs/customer-entity-non-mapped-columns.md}, 100
- * bookkeeping columns were removed from the JPA mirror. The per-region
- * round-trip scenarios that asserted on those columns were either
- * dropped (when all of their fields were removed) or rewritten to
- * assert only on the surviving fields. The new persistent-field count
- * is asserted by {@link #declaresExactly58Fields()}.
- */
 @DataJpaTest(showSql = true)
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @ActiveProfiles("test")
@@ -521,7 +505,7 @@ class CustomerEntityMappingIT {
         // the domain RegistrationDate from the persisted FECALT. The
         // read path uses the bypass canonical constructor so the value
         // is projected verbatim (no future-timestamp guard re-run).
-        Customer domain = CustomerEntityMapper.toDomain(found);
+        Customer domain = CustomerEntityMapper.toDomain(found, null);
 
         assertThat(domain.registrationDate())
                 .as("toDomain must project othersFields.fecalt into the domain RegistrationDate")
@@ -533,16 +517,10 @@ class CustomerEntityMappingIT {
                 .isEqualTo(storedFecalt);
     }
 
-    // =========================================================================
-    // Spec-level verification scenarios — assert the entity's reflection
-    // metadata matches the cleaned-up state documented in the
-    // customer-entity-non-mapped-columns doc.
-    // =========================================================================
-
-@Test
+    @Test
     @DisplayName("declares exactly 59 persistent columns (1 codcli + 58 across the 6 @Embeddables — +1 from coddiv)")
     void declaresExactly58Fields() {
-        long codcliCount = 1; // codcli lives directly on CustomerEntity
+        long codcliCount = 1;
 
         long embeddableCount = 0;
         for (String simpleName : EMBEDDABLE_SIMPLE_NAMES) {
@@ -565,30 +543,16 @@ class CustomerEntityMappingIT {
     @Test
     @DisplayName("@Convert present on all 17 char(N) fields")
     void convertPresentOnCharFields() {
-        // 18 char(N) fields after the coddiv addition (+1 since the codzon removal)
         String[] charFields = {
-            // Region 1 — Identification (cif, tipivacli, regiva, codter —
-            //  tipivacli, regiva and codter all moved here from othersFields
-            //  since the RF-4 fiscal cleanup; othersFields — Region 2 now
-            //  holds zero columns)
             "cif", "tipivacli", "regiva", "codter",
-            // Region 3 — commercial
             "tipcli",
-            // Region 4 — address
             "codpos",
-            // Region 7 — contact
             "tel1",
-            // Region 12 — commercial
             "tipfac",
-            // Region 12 — othersFields (currency)
             "coddiv",
-            // Region 13 — paymentMethod / othersFields
             "forpag", "nopagini1", "nopagfin1",
-            // Region 14 — othersFields (banco)
             "codban", "codposban", "compte", "swift",
-            // Region 15 — othersFields
             "numpolcre",
-            // Region 17 — othersFields
             "codidi"
         };
         assertThat(charFields).hasSize(18);
@@ -606,26 +570,16 @@ class CustomerEntityMappingIT {
     @Test
     @DisplayName("@Convert absent on all 17 varchar/varchar(MAX) fields")
     void convertAbsentOnVarcharFields() {
-        // 17 varchar/varchar(MAX) fields after the RF-4 cleanup minus the
-        // recent login removal (was 18, was 39 before the cleanup).
-        // NOTE: `cal1` carries @Convert(TrimmedStringConverter.class) on the
-        // CustomerEntityAddress embeddable — the @Convert test for char(N)
-        // fields intentionally includes it, so it is excluded from this
-        // varchar list.
+        // cal1 carries @Convert(TrimmedStringConverter.class) on the
+        // CustomerEntityAddress embeddable — intentionally excluded from
+        // this varchar list (covered by the char(N) test).
         String[] varcharFields = {
-            // Region 1 — Identification
             "nom", "nomcom",
-            // Region 4 — Address (cal2, pob, estado, pais, usuprop — cal1 has @Convert)
             "cal2", "pob", "estado", "pais", "usuprop",
-            // Region 7 — Contact
             "email", "percon",
-            // Region 12 — Commercial
             "tippor",
-            // Region 14 — othersFields (banco)
             "nomban", "calban", "iban", "mandatonum",
-            // Region 20 — othersFields (libre1 is the only survivor)
             "libre1",
-            // Region 21 — othersFields (obs/obsint are the survivors)
             "obs", "obsint"
         };
         assertThat(varcharFields).hasSize(17);
@@ -642,9 +596,8 @@ class CustomerEntityMappingIT {
     @DisplayName("inserting null into a NOT NULL column throws a constraint violation")
     void notNullViolationThrows() throws Exception {
         CustomerEntity e = new CustomerEntity();
-        // Set PK (required) but explicitly null out 'nom' — NOM is NOT NULL varchar(120).
-        // The CustomerEntityIdentification constructor initialises nom to "", so the
-        // null must be applied AFTER construction for the NOT NULL violation to fire.
+        // NOM constructor initialises to "" — null must be set AFTER construction
+        // for the NOT NULL violation to fire.
         setField(e, "codcli", 7777);
         java.lang.reflect.Field nomField =
                 e.getIdentification().getClass().getDeclaredField("nom");
@@ -668,7 +621,6 @@ class CustomerEntityMappingIT {
         em.persistAndFlush(e);
         em.clear();
 
-        // Verify SQL mentions the snake_case columns with EXACT DDL casing
         String allSql = String.join("\n", capture.stop()).toUpperCase();
         assertThat(allSql)
             .contains("MANDATOFECFIR");
@@ -693,13 +645,7 @@ class CustomerEntityMappingIT {
             .doesNotContain("CODTIP");
     }
 
-    /**
-     * Embeddable types directly held by {@link CustomerEntity}. Used by
-     * {@link #countPersistentFields(Class, java.util.Set)} to drive the
-     * recursion; without this whitelist the helper would also recurse
-     * into Java stdlib types like {@code BigDecimal} or {@code String},
-     * producing an inflated count.
-     */
+    
     private static final java.util.Set<String> EMBEDDABLE_SIMPLE_NAMES = java.util.Set.of(
             "CustomerEntityIdentification",
             "CustomerEntityCommercial",
@@ -709,13 +655,7 @@ class CustomerEntityMappingIT {
             "CustomerEntityOthersFields"
     );
 
-    /**
-     * Counts the persistent fields declared on {@code clazz} itself plus,
-     * for each field whose type is one of {@code embeddableSimpleNames},
-     * all persistent fields declared on that embeddable's class. Used by
-     * {@link #declaresExactly58Fields()} to assert the post-cleanup field
-     * count of {@code CustomerEntity} as a whole.
-     */
+    
     private static long countPersistentFields(Class<?> clazz, java.util.Set<String> embeddableSimpleNames) {
         long count = 0;
         for (java.lang.reflect.Field f : clazz.getDeclaredFields()) {
@@ -729,12 +669,7 @@ class CustomerEntityMappingIT {
         return count;
     }
 
-    /**
-     * Resolves a field by name from {@link CustomerEntity} or any of its
-     * 6 embeddables. Used by the {@code @Convert} tests to assert per-field
-     * annotation presence without caring which embeddable owns the
-     * column.
-     */
+    
     private static java.lang.reflect.Field resolveField(String name) {
         // First try CustomerEntity itself (only codcli lives there)
         try {
@@ -754,11 +689,7 @@ class CustomerEntityMappingIT {
         throw new AssertionError("Field '" + name + "' not found in CustomerEntity or any embeddable");
     }
 
-    /**
-     * Reflection helper used by {@link #notNullViolationThrows()} to set
-     * {@code codcli} directly without going through the Mother (which would
-     * set ALL surviving fields and mask the null-violation check).
-     */
+    
     private static void setField(Object target, String name, Object value) throws Exception {
         java.lang.reflect.Field f = target.getClass().getDeclaredField(name);
         f.setAccessible(true);

@@ -10,17 +10,6 @@ import org.junit.jupiter.params.provider.ValueSource;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/**
- * Invariants pinned by {@link PhonePrefix}:
- * <ul>
- *   <li>{@code PhonePrefix.create(value)} accepts non-null, trims,
- *       and requires format {@code ^\+\d{1,4}$}.</li>
- *   <li>Non-geographic codes ({@code +800}, {@code +808}) are accepted —
- *       the bridge does not validate geography.</li>
- *   <li>The canonical constructor is a passthrough: it does NOT validate.
- *       See ADR-007.</li>
- * </ul>
- */
 @DisplayName("PhonePrefix value object")
 class PhonePrefixTest {
 

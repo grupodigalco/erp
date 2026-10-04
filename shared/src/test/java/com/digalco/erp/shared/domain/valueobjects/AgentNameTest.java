@@ -10,12 +10,6 @@ import org.junit.jupiter.params.provider.ValueSource;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/**
- * Unit tests for {@link AgentName}.
- * <p>
- * The VO mirrors the {@link PaymentMethodName} pattern: nullable
- * through the factory, non-blank when present.
- */
 @DisplayName("AgentName value object")
 class AgentNameTest {
 

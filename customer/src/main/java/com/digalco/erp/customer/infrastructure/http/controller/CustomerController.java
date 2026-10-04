@@ -23,22 +23,6 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-/**
- * Inbound HTTP entry point for the customer sync flow.
- * <p>
- * Thin transport layer: delegates to {@link SyncCustomerUseCase} and
- * converts the {@link com.digalco.erp.shared.result.Result} via the
- * generic {@link ResultMapper}, supplying a module-specific error mapper
- * for {@link ErrorSincronizacion} branches.
- * <p>
- * PII (VAT, email, phone) is masked through {@link LogSanitizer#sanitize(Object)}
- * before it reaches SLF4J so no raw PII ever lands in the log stream.
- * <p>
- * Validation runs at the boundary via {@code @Valid}; payloads missing
- * required nested DTOs are rejected with HTTP 400 before the use case
- * is invoked. The controller itself has no business logic — that lives
- * in {@code application/usecase}.
- */
 @Tag(name = "customer", description = "Sincronización de clientes con el ERP Externo")
 @RestController
 @RequestMapping("/api/customers")
@@ -76,11 +60,6 @@ public class CustomerController {
                 () -> ResponseEntity.ok(dto));
     }
 
-    /**
-     * Translate an {@link ErrorSincronizacion} branch to its HTTP response.
-     * Lives here (not in {@code app/}) so the {@code customer} module does
-     * not have to depend on {@code app/} and break the dependency cycle.
-     */
     private static ResponseEntity<?> toHttpResponse(ErrorSincronizacion error) {
         return switch (error) {
             case ErrorSincronizacion.ValidationError v -> validationErrorResponse(v.message());

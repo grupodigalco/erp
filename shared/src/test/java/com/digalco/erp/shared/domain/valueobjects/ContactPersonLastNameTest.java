@@ -10,13 +10,6 @@ import org.junit.jupiter.params.provider.ValueSource;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/**
- * Unit tests for {@link ContactPersonLastName}.
- * <p>
- * Mandatory VO with a subtle invariant: the field must be <em>present</em>
- * (non-null) but blank is explicitly allowed. Tests cover both the
- * null-rejection and the blank-acceptance paths.
- */
 @DisplayName("ContactPersonLastName value object")
 class ContactPersonLastNameTest {
 

@@ -6,11 +6,6 @@ import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * Unit tests for {@link TrimmedStringConverter}. Mirrors the customer copy —
- * the converter is byte-for-byte identical to the one in the customer's
- * Wingest adapter; the only difference is the package declaration.
- */
 @DisplayName("TrimmedStringConverter (Wingest char(N) trim)")
 class TrimmedStringConverterTest {
 

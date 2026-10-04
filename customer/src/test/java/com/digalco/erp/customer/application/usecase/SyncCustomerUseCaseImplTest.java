@@ -28,18 +28,6 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-/**
- * Unit tests for {@link SyncCustomerUseCaseImpl}.
- *
- * <p>With the architecture shift in this iteration, the use case is a
- * thin two-step orchestrator (map → persist). Reference-data lookups
- * (postal code, payment method) have moved out to the gateway port
- * (option B); the adapter injects the {@code Locate*UseCase} beans and
- * translates their typed errors. The ERP-specific cap on
- * {@code paymentDays.size()} has also moved to the adapter. Tests here
- * cover only the use case slice that remains: mapper exception
- * translation and propagation of the gateway's {@link Result}.
- */
 @DisplayName("SyncCustomerUseCaseImpl")
 class SyncCustomerUseCaseImplTest {
 
@@ -179,6 +167,23 @@ class SyncCustomerUseCaseImplTest {
             assertThat(cause).isInstanceOf(ErrorSincronizacion.TechnicalError.class);
             assertThat(((ErrorSincronizacion.TechnicalError) cause).message())
                     .isEqualTo("ERP down");
+        }
+
+        @Test
+        @DisplayName("gateway returns Error(ValidationError) → propagated unchanged (postal code / payment method)")
+        void validationError_propagated_directly_from_gateway() {
+            CustomerDto dto = validDto();
+            Result<CustomerDto, ErrorSincronizacion> gatewayResult =
+                    new Result.Error<>(new ErrorSincronizacion.ValidationError("Postal code rejected"));
+            when(gateway.save(any(Customer.class))).thenReturn(gatewayResult);
+
+            Result<CustomerDto, ErrorSincronizacion> result = useCase.execute(dto);
+
+            assertThat(result).isInstanceOf(Result.Error.class);
+            var cause = ((Result.Error<CustomerDto, ErrorSincronizacion>) result).cause();
+            assertThat(cause).isInstanceOf(ErrorSincronizacion.ValidationError.class);
+            assertThat(((ErrorSincronizacion.ValidationError) cause).message())
+                    .isEqualTo("Postal code rejected");
         }
     }
 }

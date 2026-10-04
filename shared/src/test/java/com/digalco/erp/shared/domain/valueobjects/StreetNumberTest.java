@@ -8,14 +8,6 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * Unit tests for {@link StreetNumber}.
- * <p>
- * Optional VO with NO domain invariants: null, blank and any string
- * (including free-form like {@code "12 bis"} or {@code "s/n"}) are all
- * accepted. Tests confirm the factory returns {@code null} for
- * {@code null} input and preserves non-null values verbatim.
- */
 @DisplayName("StreetNumber value object")
 class StreetNumberTest {
 

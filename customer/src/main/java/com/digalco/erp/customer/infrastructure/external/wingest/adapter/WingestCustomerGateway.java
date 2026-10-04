@@ -8,11 +8,14 @@ import com.digalco.erp.customer.domain.entities.Customer;
 import com.digalco.erp.customer.infrastructure.external.wingest.entity.CustomerEntity;
 import com.digalco.erp.customer.infrastructure.external.wingest.mapper.CustomerEntityMapper;
 import com.digalco.erp.customer.infrastructure.external.wingest.repository.WingestCustomerJpaRepository;
+import com.digalco.erp.customer.infrastructure.external.wingest.entity.CustomerEntityAddress;
+import com.digalco.erp.shared.application.ports.ErpPostalCodeGateway;
 import com.digalco.erp.shared.application.usecase.LocatePaymentMethodUseCase;
 import com.digalco.erp.shared.application.usecase.LocatePostalCodeUseCase;
 import com.digalco.erp.shared.application.usecase.PaymentMethodError;
 import com.digalco.erp.shared.application.usecase.PostalCodeError;
 import com.digalco.erp.shared.domain.valueobjects.Code;
+import com.digalco.erp.shared.domain.valueobjects.Country;
 import com.digalco.erp.shared.infrastructure.external.projection.PaymentMethodProjection;
 import com.digalco.erp.shared.infrastructure.external.projection.PostalCodeProjection;
 import com.digalco.erp.shared.result.Result;
@@ -24,119 +27,38 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Optional;
 
-/**
- * Wingest JDBC adapter that implements {@link ErpCustomerGateway}.
- *
- * <h2>Lookup ownership (option B, confirmed)</h2>
- *
- * Two cross-module reference-data lookups happen here, BEFORE the
- * domain-→-entity translation:
- * <ul>
- *   <li>{@link LocatePaymentMethodUseCase} — resolves the Wingest
- *       {@code forpag} code from the operator-typed payment-method
- *       name. <strong>Mandatory:</strong> the customer's payment
- *       method must exist in Wingest's reference table — every
- *       customer carries one.</li>
- *   <li>{@link LocatePostalCodeUseCase} — resolves the Wingest
- *       {@code poblacio} row from the billing-address country +
- *       postal-code pair. <strong>Conditional:</strong> only invoked
- *       when the customer carries a billing address. A customer
- *       without a billing address skips the lookup entirely and
- *       hands {@code null} to the mapper (the future Address phase
- *       will gate the address-row mapping on a non-null
- *       projection).</li>
- * </ul>
- *
- * Both lookups are repeated in the Wingest provider / sales-order /
- * purchase-order adapters (future work). Centralising the lookup
- * orchestration in shared use cases avoids re-implementing the same
- * null/blank guard + {@code Optional} → {@code Result} translation in
- * every adapter. The {@code PostalCodeError} / {@code PaymentMethodError}
- * sealed types carry the typed-error contract across module boundaries.
- *
- * <h2>Error translation</h2>
- *
- * Each adapter translates the use-case error back into the bridge's own
- * result-type ({@link ErrorSincronizacion}). A lookup failure becomes a
- * {@code ValidationError} (HTTP 422) for {@code NotFound} /
- * {@code Validation}; a {@code TechnicalError} stays as
- * {@code TechnicalError} for framework failures to bubble up unchanged.
- *
- * <h2>Current state — read + write + reload wired</h2>
- *
- * Both paths hit the database against the Spring Data repository, and
- * {@link #save} reloads the persisted row before projecting the DTO
- * echoed back to the controller:
- * <ul>
- *   <li>{@link #findByCode} — SELECT by natural PK ({@code codcli}),
- *       maps to a domain {@link Customer} via
- *       {@link CustomerEntityMapper#toDomain}.</li>
- *   <li>{@link #save} — INSERT or UPDATE via Spring Data's
- *       {@code JpaRepository.save(entity)} (which delegates to
- *       {@code EntityManager.merge} for non-null {@code @Id} —
- *       UPSERT semantics), then {@code findById} + {@code toDomain} +
- *       {@code CustomerMapper.toDto} to surface the persisted state.</li>
- * </ul>
- *
- * <p>The reload chain ({@code toDomain} → {@code toDto}) is
- * <strong>intentionally non-validating</strong>: the persisted row may
- * carry legacy values (empty strings in optional columns, sentinel
- * dates like {@code 1900-01-01} in {@code mandatofecfir} /
- * {@code priven} / {@code ultven}) that the validated VO factories
- * would reject. The bypass canonical constructors (ADR-007) accept
- * these values verbatim; the DTO faithfully reproduces whatever the
- * mapper emits. As a side-effect, the returned DTO is content-lossy
- * for fields {@code toDomain} does not yet reverse-map
- * ({@code vatNumber} ↔ {@code cif} country-prefix unmasking, the
- * {@code forpag} → payment-method-name reverse-lookup, full
- * address + contact reconstruction). Those gaps are tracked in the
- * {@code toDomain} Javadoc and will close as a follow-up change.
- */
 @Component
 @ConditionalOnProperty(name = "erp.customer.adapter", havingValue = "wingest")
 public class WingestCustomerGateway implements ErpCustomerGateway {
 
     private static final Logger log = LoggerFactory.getLogger(WingestCustomerGateway.class);
 
-    /**
-     * Wingest caps the number of fixed payment days per customer at 2
-     * (the {@code DIAPAG1} / {@code DIAPAG2} columns). The domain allows
-     * any size; only Wingest imposes this cap today. A future adapter
-     * (Provider, Sales, Purchasing) can set its own limit or accept any
-     * size. The guard lives here, NOT in {@code SyncCustomerUseCaseImpl},
-     * so the use case stays free of ERP-specific concerns.
-     */
     private static final int MAX_DIAPAG_WINGEST = 2;
 
-    /**
-     * Wingest's {@code CIF} column is {@code varchar(20)} and the customer's
-     * fiscal identifier is load-bearing (verifactu invoices carry it verbatim).
-     * The domain is intentionally unbounded (ADR-006 keeps {@code VatNumber}
-     * as a transparent carrier) and the mapper MUST NOT truncate, so this
-     * adapter is the layer that turns a too-long cif into a clean 422
-     * BEFORE the lookup pipeline and the JPA flush. The cap and the
-     * composition rule live in {@link CustomerEntityMapper}; the check
-     * lives here because the error contract is per-adapter.
-     *
-     * <p>Per ADR-009 (round-trip field policy) this is the canonical
-     * enforcement point for the cif cap. Future round-trip fields (IBAN,
-     * BIC) follow the same shape here in the same adapter; derived fields
-     * are truncated silently by the mapper and never reach this gate.</p>
-     */
+    // Wingest caps CIF at varchar(20) (verifactu carries it verbatim).
+    // Domain is intentionally unbounded per ADR-006 — adapter is the
+    // layer that turns a too-long cif into a 422, NOT a truncation.
+    // Per ADR-009 (round-trip field policy): future IBAN/BIC follow
+    // the same shape here; derived fields are silently truncated by
+    // the mapper and never reach this gate. Message omits the raw cif
+    // (PII concern).
     private static final String CIF_TOO_LONG_MESSAGE =
             "El cif del cliente excede los %d caracteres del ERP Externo (tiene %d). "
           + "No se puede truncar el identificador fiscal.";
 
     private final LocatePostalCodeUseCase locatePostalCodeUseCase;
     private final LocatePaymentMethodUseCase locatePaymentMethodUseCase;
+    private final ErpPostalCodeGateway erpPostalCodeGateway;
     private final WingestCustomerJpaRepository jpaRepository;
 
     public WingestCustomerGateway(
             LocatePostalCodeUseCase locatePostalCodeUseCase,
             LocatePaymentMethodUseCase locatePaymentMethodUseCase,
+            ErpPostalCodeGateway erpPostalCodeGateway,
             WingestCustomerJpaRepository jpaRepository) {
         this.locatePostalCodeUseCase = locatePostalCodeUseCase;
         this.locatePaymentMethodUseCase = locatePaymentMethodUseCase;
+        this.erpPostalCodeGateway = erpPostalCodeGateway;
         this.jpaRepository = jpaRepository;
     }
 
@@ -145,19 +67,38 @@ public class WingestCustomerGateway implements ErpCustomerGateway {
     public Optional<Customer> findByCode(Code code) {
         log.debug("findByCode code={}", code.value());
         return jpaRepository.findById(code.value())
-                .map(CustomerEntityMapper::toDomain);
+                .map(this::toDomainWithProjections);
+    }
+
+    // Read-path projection: only resolve postal when billingAddress has a
+    // non-blank codpos (write path stores "" for absent address). On empty
+    // lookup (legacy postal removed from Wingest's reference table) we
+    // pass null — the read path never fails on stale reference data.
+    private Customer toDomainWithProjections(CustomerEntity entity) {
+        PostalCodeProjection postalProjection = resolvePostalProjection(entity);
+        return CustomerEntityMapper.toDomain(entity, postalProjection);
+    }
+
+    private PostalCodeProjection resolvePostalProjection(CustomerEntity entity) {
+        CustomerEntityAddress address = entity.getAddress();
+        String codpos = address != null ? nz(address.getCodpos()) : "";
+        if (codpos.isEmpty()) {
+            return null;
+        }
+        Country country = new Country(CustomerEntityMapper.resolveCountryCode(entity), null);
+        return erpPostalCodeGateway.findByFullCode(country, codpos).orElse(null);
+    }
+
+    private static String nz(String value) {
+        return value == null ? "" : value;
     }
 
     @Override
     @Transactional
     public Result<CustomerDto, ErrorSincronizacion> save(Customer customer) {
-        // 0a. Cif length cap (varchar(20) on CustomerEntityIdentification.cif).
-        //     Composed via CustomerEntityMapper.resolveCif (ES verbatim, other
-        //     countries prefixed with the alpha-2 country code). The check
-        //     fires BEFORE the lookup pipeline and the JPA flush so an
-        //     over-long cif short-circuits with a clean 422 — never a flush
-        //     error, never a truncated identifier. The message intentionally
-        //     omits the raw cif value (PII; verifactu concern).
+        // CIF cap fires BEFORE the lookup pipeline and the JPA flush so
+        // an over-long cif short-circuits with a clean 422 — never a flush
+        // error, never a truncated identifier.
         String cif = CustomerEntityMapper.resolveCif(customer.identification());
         if (cif.length() > CustomerEntityMapper.CIF_MAX) {
             return new Result.Error<>(new ErrorSincronizacion.ValidationError(
@@ -165,8 +106,9 @@ public class WingestCustomerGateway implements ErpCustomerGateway {
                             CustomerEntityMapper.CIF_MAX, cif.length())));
         }
 
-        // 0b. NEW (CustomerPaymentMethod refactor): ERP-specific size cap
-        //     on payment days. Domain allows any size; Wingest caps at 2.
+        // ERP-specific payment-days cap. Domain allows any size; Wingest
+        // caps at 2. Guard lives here so the use case stays free of
+        // ERP-specific concerns.
         int paymentDaysSize = customer.paymentMethod().paymentDays() == null
                 ? 0
                 : customer.paymentMethod().paymentDays().values().size();
@@ -176,9 +118,9 @@ public class WingestCustomerGateway implements ErpCustomerGateway {
                             + " días de pago (cliente tiene " + paymentDaysSize + ")"));
         }
 
-        // 1. Payment-method lookup — ALWAYS required. The customer carries
-        //    a payment method on every sync; without a Wingest-resolved
-        //    code we cannot populate FORPAG.
+        // Payment-method lookup is ALWAYS required: every customer carries
+        // a payment method, and without a Wingest-resolved code we cannot
+        // populate FORPAG.
         Result<PaymentMethodProjection, PaymentMethodError> pmResult =
                 locatePaymentMethodUseCase.locate(customer.paymentMethod().paymentMethod().value());
         if (pmResult instanceof Result.Error<PaymentMethodProjection, PaymentMethodError> e) {
@@ -195,10 +137,8 @@ public class WingestCustomerGateway implements ErpCustomerGateway {
         String forpagCode = ((Result.Ok<PaymentMethodProjection, PaymentMethodError>) pmResult)
                 .value().forpag();
 
-        // 2. Postal-code lookup — CONDITIONAL on billingAddress per the
-        //    user's Q1 answer. A customer without billingAddress skips the
-        //    lookup entirely; the mapper receives null for the future
-        //    Address-phase applyAddress(...) call.
+        // Postal-code lookup is CONDITIONAL on billingAddress. A customer
+        // without billingAddress skips the lookup entirely.
         PostalCodeProjection postalProjection = null;
         if (customer.billingAddress() != null) {
             Result<PostalCodeProjection, PostalCodeError> pcResult = locatePostalCodeUseCase.locate(
@@ -220,22 +160,12 @@ public class WingestCustomerGateway implements ErpCustomerGateway {
                     ((Result.Ok<PostalCodeProjection, PostalCodeError>) pcResult).value();
         }
 
-        // 3. Map domain → JPA entity. Phases 1-5 (Identification, Commercial
-        //    refactored, Contact, Address, Aggregate scalars) plus the new
-        //    PaymentMethod step (Phase 6 of the customer-entity refactor).
-        //    When billingAddress is null the mapper receives a null
-        //    projection per Phase 2 Q1 and skips applyAddress entirely.
         CustomerEntity entity = CustomerEntityMapper.toEntity(
                 customer, forpagCode, postalProjection);
 
-        // 4. Persist. Spring Data's JpaRepository.save delegates to
-        //    EntityManager.merge when the @Id is non-null, which gives us
-        //    UPSERT semantics: if a row with this codcli exists, it's
-        //    UPDATEd with every column set from the freshly mapped entity;
-        //    if not, it's INSERTed. The natural-PK design makes this
-        //    race-free for single-writer flows (Datom); a future change
-        //    can add an explicit findByCode gate if multi-writer conflicts
-        //    become a concern.
+        // Spring Data's JpaRepository.save delegates to EntityManager.merge
+        // when @Id is non-null — UPSERT semantics. Natural-PK design makes
+        // this race-free for single-writer flows (Datom).
         log.info("save code={} forpag={} paymentDays={} billingAddress={}",
                 customer.identification().code().value(),
                 forpagCode,
@@ -244,22 +174,19 @@ public class WingestCustomerGateway implements ErpCustomerGateway {
         log.debug("mapped entity: {}", entity);
         jpaRepository.save(entity);
 
-        // 5. Reload + project to DTO. The persisted row is fetched back so
-        //    the controller echoes what actually landed in the DB (audit
-        //    timestamps, defaults, server-side field adjustments) rather
-        //    than the input. CustomerEntityMapper.toDomain uses the bypass
-        //    canonical constructors (ADR-007) throughout — the reload is
-        //    INTENTIONALLY non-validating because legacy / sentinel column
-        //    values (empty strings, 1900-01-01 dates, etc.) must survive
-        //    the round-trip even when the validated factories would reject
-        //    them. The DTO faithfully reproduces whatever the bypass mapper
-        //    emits. See CustomerEntityMapper#toDomain Javadoc for the
-        //    fields currently mapped vs. left as placeholders.
+        // Reload + project to DTO: echo what actually landed in the DB
+        // (audit timestamps, defaults, server-side adjustments) rather than
+        // the input. The reload reuses the same PostalCodeProjection the
+        // write path already resolved — no need to re-issue the lookup.
+        // CustomerEntityMapper.toDomain uses bypass canonical constructors
+        // (ADR-007) so legacy / sentinel column values (empty strings,
+        // 1900-01-01 dates, etc.) survive the round-trip even when the
+        // validated factories would reject them.
         Integer code = customer.identification().code().value();
         CustomerEntity reloaded = jpaRepository.findById(code)
                 .orElseThrow(() -> new IllegalStateException(
                         "Customer " + code + " missing after save (UPSERT should always leave a row)"));
-        Customer domain = CustomerEntityMapper.toDomain(reloaded);
+        Customer domain = CustomerEntityMapper.toDomain(reloaded, postalProjection);
         return new Result.Ok<>(CustomerMapper.toDto(domain));
     }
 }

@@ -38,17 +38,6 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * Unit tests for {@link CustomerMapper}.
- * <p>
- * The mapper is a pure static function from {@link CustomerDto} to
- * {@link Customer}; tests cover the two non-trivial branches the spec
- * calls out (tradeName replication, country-code upper-casing) plus
- * the pass-through of scalars. Post-ADR-011: the {@link Country} VO is a
- * 2-tuple {@code (CountryCode, name)}; the {@code country} DTO field is
- * a nested {@link CountryDto}; the {@code phone} no longer carries a
- * country code.
- */
 @DisplayName("CustomerMapper (DTO → domain)")
 class CustomerMapperTest {
 
@@ -475,6 +464,58 @@ class CustomerMapperTest {
                     "VIP", true);
             org.assertj.core.api.Assertions.assertThatThrownBy(() -> CustomerMapper.toDomain(d))
                     .isInstanceOf(com.digalco.erp.shared.domain.exception.InvalidNumberOfPaymentsException.class);
+        }
+    }
+
+    @Nested
+    @DisplayName("optional composite VOs (billingAddress + contact) accept null")
+    class NullCascading {
+
+        @Test
+        @DisplayName("null billingAddress in DTO cascades to the aggregate as null (no NPE)")
+        void nullBillingAddress_isAccepted_aggregateCarriesNull() {
+            CustomerDto d = new CustomerDto(
+                    idDto(null), commercialDto(), paymentMethodDto(),
+                    null, contactDto(),
+                    LocalDateTime.of(2024, 1, 15, 9, 30),
+                    "VIP", true);
+            Customer c = CustomerMapper.toDomain(d);
+            assertThat(c.billingAddress()).isNull();
+            // Sanity: the other optional composite VO is still populated —
+            // confirms the null only reached billingAddress, not everything.
+            assertThat(c.contact()).isNotNull();
+        }
+
+        @Test
+        @DisplayName("null contact in DTO cascades to the aggregate as null (no NPE)")
+        void nullContact_isAccepted_aggregateCarriesNull() {
+            CustomerDto d = new CustomerDto(
+                    idDto(null), commercialDto(), paymentMethodDto(),
+                    addressDto(), null,
+                    LocalDateTime.of(2024, 1, 15, 9, 30),
+                    "VIP", true);
+            Customer c = CustomerMapper.toDomain(d);
+            assertThat(c.contact()).isNull();
+            // Sanity: the other optional composite VO is still populated.
+            assertThat(c.billingAddress()).isNotNull();
+        }
+
+        @Test
+        @DisplayName("null billingAddress AND null contact simultaneously: aggregate carries both nulls")
+        void nullBoth_simultaneously_isAccepted() {
+            CustomerDto d = new CustomerDto(
+                    idDto(null), commercialDto(), paymentMethodDto(),
+                    null, null,
+                    LocalDateTime.of(2024, 1, 15, 9, 30),
+                    "VIP", true);
+            Customer c = CustomerMapper.toDomain(d);
+            assertThat(c.billingAddress()).isNull();
+            assertThat(c.contact()).isNull();
+            // Sanity: the rest of the aggregate is still built — Customer.create
+            // only requires identification/commercial/paymentMethod/registrationDate,
+            // so a Customer with two null composites is still a valid aggregate.
+            assertThat(c.identification().code().value()).isEqualTo(1);
+            assertThat(c.commercial().billingType()).isEqualTo(BillingType.MONTHLY);
         }
     }
 }

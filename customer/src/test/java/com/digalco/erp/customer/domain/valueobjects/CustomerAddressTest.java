@@ -21,42 +21,6 @@ import org.junit.jupiter.params.provider.ValueSource;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/**
- * Unit tests for {@link CustomerAddress}.
- * <p>
- * Validates that:
- * <ul>
- *   <li>A well-formed ISO-2 country code (case-insensitive on input) is
- *       accepted and stored upper-cased.</li>
- *   <li>A previously unsupported ISO-2 code (e.g. {@code "IT"} — the
- *       case-study country that motivated ADR-006) is now accepted
- *       cleanly: the {@link Country} compact constructor trims + upper-cases
- *       and the {@code CustomerAddress.create(...)} factory stores the result
- *       as a {@code Country} value object.</li>
- *   <li>A malformed country (length != 2, non-letter characters, null)
- *       raises {@link InvalidCountryException} — a {@code DomainException}
- *       that the use-case boundary already translates to HTTP 422.</li>
- *   <li>The mandatory sub-VOs ({@link StreetName}, {@link City},
- *       {@link PostalCode}, {@link Province}) reject {@code null} and
- *       blank strings with {@link InvalidNameException} (carrying the
- *       offending field name).</li>
- *   <li>The optional sub-VOs ({@link StreetType}, {@link StreetNumber},
- *       {@link Floor}, {@link Apartment}) accept {@code null} and blank
- *       strings verbatim.</li>
- *   <li>A {@code null} {@code addressCountryCode} or
- *       {@code addressCountryName} raises
- *       {@link InvalidCustomerException}.</li>
- * </ul>
- * <p>
- * Post-ADR-011: {@code Country} carries {@code (CountryCode, name)};
- * {@code CustomerAddress.create(...)} takes both as primitives.
- * <p>
- * Province travels on the wire (per the user's call-site rule): Datom
- * is the source of truth — the bridge does not derive the province from
- * the postal code. {@code CustomerAddress.create(...)} accepts the
- * province as a 9th positional argument and validates non-null /
- * non-blank via the {@link Province} factory.
- */
 @DisplayName("CustomerAddress composite VO")
 class CustomerAddressTest {
 

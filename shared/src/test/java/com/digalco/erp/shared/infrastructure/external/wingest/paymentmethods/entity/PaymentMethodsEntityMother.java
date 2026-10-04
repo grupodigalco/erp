@@ -4,26 +4,6 @@ import java.lang.reflect.Field;
 import java.util.HashMap;
 import java.util.Map;
 
-/**
- * Object Mother for {@link PaymentMethodsEntity}.
- *
- * <p>Three columns only (the {@code forpag} table exposes {@code FORPAG},
- * {@code DES}, and {@code RECIMP} to the bridge; {@code uts}, {@code TS},
- * and {@code IDRECNO} are deliberately excluded per REQ-PML-7).
- *
- * <p>Provides a builder that starts from a "valid baseline" entity with
- * sensible defaults for every NOT NULL field, so each IT scenario only
- * overrides the columns it actually cares about.
- *
- * <p>Usage:
- * <pre>
- * PaymentMethodsEntity e = PaymentMethodsEntityMother.aValidPaymentMethodRow()
- *     .withForpag("00")
- *     .withDes("30-day Receipt")
- *     .withRecimp(true)
- *     .build();
- * </pre>
- */
 public final class PaymentMethodsEntityMother {
 
     private final Map<String, Object> overrides = new HashMap<>();

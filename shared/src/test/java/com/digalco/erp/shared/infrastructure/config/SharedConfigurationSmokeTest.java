@@ -23,25 +23,6 @@ import org.springframework.test.context.ActiveProfiles;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * Spring context smoke test for the cross-module use case beans wired by
- * {@link SharedConfiguration}.
- * <p>
- * Verifies the wiring without standing up the full app &mdash; loads only the
- * beans the wiring needs (use case impls + Wingest adapters + Spring Data
- * repos + H2 DataSource from the test profile). The {@code @DataJpaTest}
- * slice boots the embedded H2 + JPA layer; the {@code SharedConfiguration}
- * provides the {@code @Bean}s.
- * <p>
- * <strong>Scope expanded for WT-PML-4</strong>: the change introduced a
- * second {@code @Bean} ({@code locatePaymentMethodUseCase}) whose
- * constructor requires an {@link ErpPaymentMethodGateway} bean, so the
- * new {@code WingestPaymentMethodGateway} and its
- * {@code PaymentMethodsJpaRepository} are now imported alongside the
- * existing postal-codes pair. The postal-codes scenarios continue to
- * verify the original wiring; the payment-methods assertions verify the
- * new wiring.
- */
 @DataJpaTest
 @EntityScan(basePackages = {
         "com.digalco.erp.shared.infrastructure.external.wingest.postalcodes.entity",

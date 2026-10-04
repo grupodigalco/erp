@@ -14,20 +14,6 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/**
- * Unit tests for {@link CustomerContact}.
- * <p>
- * Every sub-VO enforces its own invariant from its factory:
- * <ul>
- *   <li>{@link PhoneNumber} — nullable {@code +<1-4 digits>} prefix
- *       (post-ADR-011; no country field) + non-blank subscriber number.</li>
- *   <li>{@link Email} — structurally valid {@code local@domain.tld}.</li>
- *   <li>{@link ContactPersonFirstName} — non-null and non-blank.</li>
- *   <li>{@link ContactPersonLastName} — non-null (blank accepted by design).</li>
- * </ul>
- * Tests cover the composite happy path and per-sub-VO invariant
- * violations, then equality by record semantics.
- */
 @DisplayName("CustomerContact composite VO")
 class CustomerContactTest {
 

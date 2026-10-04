@@ -14,21 +14,9 @@ import java.util.function.Supplier;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * Unit tests for the generic {@link ResultMapper}.
- * <p>
- * The mapper is parameterised over the error type {@code E}. Tests use a
- * small sealed hierarchy to pin the dispatch contract:
- * <ul>
- *   <li>{@link Result.Ok} → supplier's body (lazy).</li>
- *   <li>{@link Result.Error} → errorMapper's response; supplier is NOT
- *       invoked.</li>
- * </ul>
- */
 @DisplayName("ResultMapper (generic)")
 class ResultMapperTest {
 
-    /** Tiny error hierarchy for the test. */
     sealed interface SampleError {
         record ValidationError(String message) implements SampleError {}
         record NotFound() implements SampleError {}

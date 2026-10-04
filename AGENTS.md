@@ -57,6 +57,7 @@ Cross-module value objects consumed by ≥ 2 business modules live in `shared/do
 - **Naming**: domain methods in Spanish when from the SPEC; public HTTP API in English.
 - **DTOs**: immutable `record`, no setters.
 - **Errors**: `Result<T,E>` model for expected cases; exceptions only for unexpected/framework errors.
+- **No Javadoc.** Class header, fields, methods, public surface — none of it. Code must be self-documenting through naming and tests. Inline `//` comments only when they explain a non-obvious *why* (workaround, external constraint, business invariant the code does not express). Rationale, examples, and "future work" rosters live in `docs/architecture/adr/ADR-XXX-*.md` and `odd/tasks/*.md`. Reference: `odd/tasks/javadoc-package-info-cleanup.md`. **Exception:** OpenAPI annotations on controllers/DTOs are the public HTTP API contract (§4) and stay as documented there.
 - VO construction (`create(...)` validated, bare `new X(...)` bypass) lives in the **`vo-construction` skill** (trigger: *new value object, new aggregate, factory, invariant, country, phone*).
 
 ---

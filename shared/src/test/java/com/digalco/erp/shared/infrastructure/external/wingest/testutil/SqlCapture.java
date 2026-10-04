@@ -7,15 +7,6 @@ import org.slf4j.LoggerFactory;
 
 import java.util.List;
 
-/**
- * Test utility that captures Hibernate SQL output during a test method.
- * Backed by the {@code SQL_LIST} {@link ListAppender} attached to the
- * {@code org.hibernate.SQL} logger in {@code logback-test.xml}.
- * <p>
- * Mirrors the customer's copy verbatim — the {@code shared} module's IT
- * scenarios use the same technique to assert that excluded columns do not
- * appear in generated INSERT/UPDATE SQL.
- */
 public final class SqlCapture {
 
     private final ListAppender<ILoggingEvent> appender;

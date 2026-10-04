@@ -14,16 +14,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/**
- * Security tests for the OpenAPI documentation endpoints. Swagger UI and
- * {@code /v3/api-docs} must demand HTTP Basic credentials that match the same
- * shared secret used by API clients as a Bearer token; anonymous probes must
- * fail with 401 so the contract is not visible to random visitors.
- * <p>
- * The Basic header is built manually with {@link Base64} to avoid pulling
- * {@code spring-security-test} (which Spring Boot 4.x no longer ships with
- * {@code spring-boot-starter-test}).
- */
 @SpringBootTest(classes = CustomerTestApplication.class)
 @AutoConfigureMockMvc
 @TestPropertySource(properties = "erp.security.token=local-dev-token-change-me")

@@ -44,44 +44,6 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 
-/**
- * Object Mother for the domain {@link Customer} aggregate, used by the
- * Wingest adapter integration tests.
- *
- * <h2>Why a domain-level Mother</h2>
- *
- * The integration tests exercise the {@code WingestCustomerGateway} port
- * implementation. The SUT receives a domain {@code Customer} (not a DTO);
- * the HTTP layer is above this test. The Mother's job is to produce a
- * realistic, validated {@code Customer} that the adapter can map to its
- * JPA entity without the test having to re-derive the full VO graph.
- *
- * <h2>Two construction paths</h2>
- *
- * <ul>
- *   <li>{@link #build()} — happy-path Customer built exclusively through
- *       VO validated factories. Every default is non-null, non-blank,
- *       and consistent with the {@code "Recibo 30 días"} payment method
- *       seeded in the {@code forpag} table.</li>
- *   <li>{@link #buildWithBlankPaymentMethodName()} / {@link #buildWithNullPostalCode()}
- *       — bypass builders for the two {@code Locate*UseCase} defensive-guard
- *       scenarios. Use the unvalidated canonical constructors of the
- *       affected sub-VOs ({@link PaymentMethodName}, {@link PostalCode})
- *       so the test can deliver an <em>invalid</em> value to the adapter
- *       and observe the error translation without the Mother's own
- *       validation throwing first.</li>
- * </ul>
- *
- * <p>Chainable {@code with*()} setters override the defaults for the
- * happy-path builder only. The bypass builders use fixed invalid values
- * for the targeted field and keep the rest at the defaults — no
- * {@code with*} is needed.</p>
- *
- * <p>Post-ADR-011: the Mother uses {@code Country.create(code, name)}
- * for the fiscal + billing countries and a default Spanish name; the
- * fiscal country is the {@link CountryCode} source for {@link VatNumber}.
- * The phone no longer carries a country — it carries a +prefix only.</p>
- */
 public final class CustomerMother {
 
     private int code = 1234567;
@@ -128,11 +90,7 @@ public final class CustomerMother {
         return this;
     }
 
-    /**
-     * Derive a {@link ResidenceType} from the fiscal country code. ES → SPAIN,
-     * everything else → EU. Covers the cases the IT exercises (PT, IT) plus
-     * the default ES path used by every other test in the file.
-     */
+    
     private static ResidenceType residenceFor(String fiscalCountryCode) {
         return "ES".equals(fiscalCountryCode) ? ResidenceType.SPAIN : ResidenceType.EU;
     }
@@ -182,23 +140,13 @@ public final class CustomerMother {
         return this;
     }
 
-    /**
-     * Default registration timestamp applied by every builder — a fixed
-     * past instant so the suite stays deterministic. The Mother historically
-     * passed {@code null} here, but the domain invariant change in
-     * {@code customer-registrationdate-required-and-ts-stamping} made
-     * {@code registrationDate} mandatory at {@code Customer.create(...)};
-     * a non-null value is required for every builder the Mother exposes.
-     */
+    
     private RegistrationDate defaultRegistrationDate() {
         return RegistrationDate.of(
                 DateTime.of(LocalDateTime.of(2024, 1, 15, 9, 30)));
     }
 
-    /**
-     * Build a fully-validated {@code Customer} using the current default
-     * field values (overridden via the {@code with*} setters).
-     */
+    
     public Customer build() {
         CustomerPaymentMethod paymentMethod = CustomerPaymentMethod.create(
                 PaymentMethodName.create(paymentMethodName),
@@ -220,16 +168,7 @@ public final class CustomerMother {
                 true);
     }
 
-    /**
-     * Build a Customer whose payment-method name is blank ({@code ""}).
-     * <p>
-     * Bypasses {@link PaymentMethodName#create(String)} (which throws on
-     * blank) by using the unvalidated canonical constructor. The adapter
-     * forwards this name to {@code LocatePaymentMethodUseCase.locate},
-     * whose own defensive guard (REQ-PML-10) short-circuits to
-     * {@code PaymentMethodError.Validation} — the adapter then maps it
-     * to {@code ErrorSincronizacion.ValidationError}.
-     */
+    
     public Customer buildWithBlankPaymentMethodName() {
         CustomerPaymentMethod paymentMethod = new CustomerPaymentMethod(
                 new PaymentMethodName(""),
@@ -248,18 +187,7 @@ public final class CustomerMother {
                 true);
     }
 
-    /**
-     * Build a Customer whose billing-address postal code is {@code null}.
-     * <p>
-     * Bypasses {@link PostalCode#create(String)} (which throws on null)
-     * by using the unvalidated canonical constructor on {@code PostalCode}
-     * and the canonical constructor of {@link CustomerAddress} (which
-     * accepts already-built sub-VOs without re-validating them). The
-     * adapter forwards the null value to
-     * {@code LocatePostalCodeUseCase.locate}, whose defensive guard
-     * short-circuits to {@code PostalCodeError.Validation} — the adapter
-     * then maps it to {@code ErrorSincronizacion.ValidationError}.
-     */
+    
     public Customer buildWithNullPostalCode() {
         CustomerPaymentMethod paymentMethod = CustomerPaymentMethod.create(
                 PaymentMethodName.create(paymentMethodName),

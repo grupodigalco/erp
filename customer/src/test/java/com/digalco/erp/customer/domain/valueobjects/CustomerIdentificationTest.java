@@ -27,25 +27,6 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/**
- * Unit tests for {@link CustomerIdentification}.
- * <p>
- * The composite VO is a pure record with a compact constructor. Tests cover:
- * (1) happy-path construction with all valid components, (2) every inner
- * VO's exception propagates through the {@code create(...)} factory unchanged,
- * (3) every field is required (null rejection).
- * <p>
- * Post-ADR-006: {@code VatNumber} is a transparent carrier — malformed
- * VAT strings are no longer rejected by the bridge (Datom validates
- * upstream; Wingest is the destination gate). The malformed-VAT test
- * that lived in the {@code InnerVoExceptions} nested class is therefore
- * removed; malformed values flow silently through {@code VatNumber.create(...)}.
- * <p>
- * Post-ADR-011: {@code CustomerIdentification.country} is a composite
- * {@link Country} ({@code (CountryCode, name)}); {@code VatNumber} takes a
- * {@link CountryCode}. The field rename {@code countryCode} → {@code country}
- * is mirrored in the test names.
- */
 @DisplayName("CustomerIdentification composite VO")
 class CustomerIdentificationTest {
 

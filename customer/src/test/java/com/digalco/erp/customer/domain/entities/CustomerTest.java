@@ -39,21 +39,6 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/**
- * Unit tests for the {@link Customer} aggregate root.
- * <p>
- * After the {@code customer_dto_to_domain} change the aggregate accepts
- * five composite VOs ({@link CustomerIdentification},
- * {@link CustomerCommercial}, {@link CustomerPaymentMethod},
- * {@link CustomerAddress}, {@link CustomerContact}) plus the scalars
- * {@code registrationDate} (nullable) and {@code notes} (nullable, no
- * length validation). Tests cover happy-path construction and per-VO
- * null rejection (each composite VO is required, except
- * {@code billingAddress}).
- * <p>
- * Post-ADR-011: the {@code Country} VO is a 2-tuple {@code (CountryCode, name)}.
- * Tests build countries via {@code Country.create("ES", "España")}.
- */
 @DisplayName("Customer aggregate")
 class CustomerTest {
 
@@ -112,13 +97,7 @@ class CustomerTest {
                 com.digalco.erp.shared.domain.valueobjects.ContactPersonLastName.create("Pérez"));
     }
 
-    /**
-     * Build a {@link RegistrationDate} carrying a fixed past timestamp —
-     * {@code registrationDate} is required by the domain invariant (see
-     * T4 of the {@code customer-registrationdate-required-and-ts-stamping}
-     * change), so every happy-path test must supply one. Centralising the
-     * value here keeps the suite deterministic.
-     */
+    
     private static RegistrationDate validRegistrationDate() {
         return RegistrationDate.of(
                 DateTime.of(java.time.LocalDateTime.of(2024, 1, 15, 9, 30)));
@@ -311,6 +290,23 @@ class CustomerTest {
                     address(), contact(), validRegistrationDate(), null, true);
             assertThat(c).isNotEqualTo(null);
             assertThat(c).isNotEqualTo("Customer");
+        }
+
+        @Test
+        @DisplayName("toString() returns a Customer{key=values, ...} string with all fields")
+        void toString_containsAllFields() {
+            Customer c = Customer.create(identification(), commercial(), paymentMethod(),
+                    address(), contact(), validRegistrationDate(), "VIP customer", true);
+            String s = c.toString();
+            assertThat(s).startsWith("Customer{");
+            assertThat(s).endsWith("}");
+            assertThat(s).contains("code=1");
+            assertThat(s).contains("legalName=Acme S.L.");
+            assertThat(s).contains("tradeName=Acme");
+            assertThat(s).contains("vatNumber=12345678E");
+            assertThat(s).contains("billingType=MONTHLY");
+            assertThat(s).contains("paymentMethod=Recibo 30 días");
+            assertThat(s).contains("active=true");
         }
     }
 

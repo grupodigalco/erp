@@ -9,19 +9,6 @@ import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/**
- * Unit tests for {@link PostalCodesEntityMapper}.
- * <p>
- * Four scenarios per design &sect;7.1. Pure record &harr; record tests &mdash; no Spring,
- * no JPA, no Mockito. The mapper's defensive trim compensates for the
- * fact that {@code @Id}-annotated fields cannot carry {@code @Convert};
- * the {@code codpos} field is read raw by JPA and the mapper trims it
- * as the second layer (per design &sect;6.4 two-layer trim).
- *
- * <p>Post T-C9: the mapper projects entity &rarr;
- * {@link PostalCodeProjection}; there is no {@code toJpa} (postal codes are
- * reference data, never written back).
- */
 @DisplayName("PostalCodesEntityMapper (entity -> projection)")
 class PostalCodesEntityMapperTest {
 

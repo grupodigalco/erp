@@ -6,16 +6,6 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
-/**
- * Datos de contacto del cliente: teléfono (desglosado en prefijo + número),
- * email y persona de contacto (nombre y apellido separados).
- * <p>
- * El teléfono viaja como dos campos primitivos en el wire format
- * ({@code phonePrefix} + {@code phoneNumber}). El país del teléfono se
- * infiere del prefijo E.164 — el campo {@code phoneCountryCode} se ha
- * eliminado: era redundante con el prefijo y el bridge no valida la
- * correspondencia país↔prefijo (per ADR-011).
- */
 @Schema(description = "Datos de contacto del cliente: teléfono, email y persona de contacto.")
 public record CustomerContactDto(
 
@@ -40,18 +30,6 @@ public record CustomerContactDto(
         String contactPersonLastName
 ) {
 
-    /**
-     * Builds a DTO from a domain {@link com.digalco.erp.customer.domain.valueobjects.CustomerContact}.
-     * Returns {@code null} when the contact itself is {@code null} (the
-     * contact is optional at the aggregate level); otherwise unwraps
-     * every inner VO to its primitive form. A {@code null} prefix is
-     * preserved verbatim — domestic numbers carry no international
-     * prefix.
-     *
-     * @param contact the domain contact (nullable)
-     * @return a new {@code CustomerContactDto}, or {@code null} when the
-     *         contact is {@code null}
-     */
     public static CustomerContactDto from(com.digalco.erp.customer.domain.valueobjects.CustomerContact contact) {
         if (contact == null) {
             return null;

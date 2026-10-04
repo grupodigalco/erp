@@ -15,23 +15,6 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/**
- * Unit tests for {@link PaymentDays}.
- * <p>
- * The VO enforces five invariants:
- * <ol>
- *   <li>{@code null} input is accepted (the field is optional) and yields
- *       a {@code null} result.</li>
- *   <li>An empty list is accepted (most customers carry no fixed payment
- *       days — they pay on a fixed offset from the invoice date).</li>
- *   <li>Every entry must satisfy {@code [1, 31]} (delegated to
- *       {@link PaymentDay}'s compact-constructor check).</li>
- *   <li>No duplicates.</li>
- *   <li>The stored list is sorted <strong>ascending</strong>, regardless
- *       of the order the caller supplied — "tiene que ser {5, 21}" is
- *       an invariant of the VO, not a request to the caller.</li>
- * </ol>
- */
 @DisplayName("PaymentDays value object")
 class PaymentDaysTest {
 

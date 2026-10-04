@@ -11,15 +11,6 @@ import java.util.Set;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/**
- * Unit tests for {@link Activity}.
- * <p>
- * The VO holds the customer's activity codes as an immutable {@link Set}
- * (single or many entries). Tests cover (1) happy-path construction with
- * one or many entries, (2) invariant violation on null / empty / blank,
- * (3) record equality by value, (4) {@link Activity#hasActivity(String)}
- * membership semantics including null-argument safety.
- */
 @DisplayName("Activity value object")
 class ActivityTest {
 

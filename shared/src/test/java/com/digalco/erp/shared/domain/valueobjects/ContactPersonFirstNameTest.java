@@ -10,12 +10,6 @@ import org.junit.jupiter.params.provider.ValueSource;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/**
- * Unit tests for {@link ContactPersonFirstName}.
- * <p>
- * Mandatory VO with the {@link com.digalco.erp.shared.domain.valueobjects.TradeName}
- * pattern: compact ctor rejects {@code null} and blank strings.
- */
 @DisplayName("ContactPersonFirstName value object")
 class ContactPersonFirstNameTest {
 
