@@ -78,7 +78,7 @@ public final class CustomerEntityMapper {
     }
 
     static void applyContact(CustomerEntity entity, CustomerContact contact) {
-        ContactMapper.apply(entity, contact);
+        ContactMapper.toEntity(entity, contact);
     }
 
     static void applyAddress(CustomerEntity entity,

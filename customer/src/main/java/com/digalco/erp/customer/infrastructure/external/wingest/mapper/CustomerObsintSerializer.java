@@ -3,6 +3,7 @@ package com.digalco.erp.customer.infrastructure.external.wingest.mapper;
 import com.digalco.erp.customer.domain.valueobjects.CustomerAddress;
 import com.digalco.erp.customer.domain.valueobjects.CustomerContact;
 import com.digalco.erp.customer.domain.valueobjects.CustomerIdentification;
+import com.digalco.erp.customer.infrastructure.external.wingest.mapper.contact.ContactNameFormatter;
 
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ObjectNode;
@@ -17,7 +18,7 @@ public final class CustomerObsintSerializer {
         ObjectNode root = MAPPER.createObjectNode();
         root.put("fullname", contact == null
                 ? ""
-                : concatContactName(
+                : ContactNameFormatter.format(
                         contact.contactPersonFirstName().value(),
                         contact.contactPersonLastName().value()));
         root.put("company", identification.legalName().value());
@@ -37,12 +38,5 @@ public final class CustomerObsintSerializer {
         root.put("phone", contact == null ? "" : contact.phone().localNumber());
 
         return root.toString();
-    }
-
-    private static String concatContactName(String first, String last) {
-        if (last == null || last.isBlank()) {
-            return first;
-        }
-        return first + " " + last;
     }
 }

@@ -16,7 +16,7 @@ public final class ContactMapper {
     private ContactMapper() {
     }
 
-    public static void apply(CustomerEntity entity, CustomerContact contact) {
+    public static void toEntity(CustomerEntity entity, CustomerContact contact) {
         if (contact == null) {
             return;
         }
@@ -24,17 +24,10 @@ public final class ContactMapper {
         w.setTel1(contact.phone().localNumber());
         w.setEmail(MappingUtils.truncate(contact.email().value(), EMAIL_MAX));
         w.setPercon(MappingUtils.truncate(
-                concatContactName(
+                ContactNameFormatter.format(
                         contact.contactPersonFirstName().value(),
                         contact.contactPersonLastName().value()),
                 PERCON_MAX));
-    }
-
-    private static String concatContactName(String first, String last) {
-        if (last == null || last.isBlank()) {
-            return first;
-        }
-        return first + " " + last;
     }
 
     public static CustomerContact toDomain(CustomerEntityContact w) {
