@@ -21,7 +21,7 @@ public final class OthersMapper {
     private OthersMapper() {
     }
 
-    public static void apply(CustomerEntity entity, Customer customer) {
+    public static void toEntity(CustomerEntity entity, Customer customer) {
         CustomerEntityOthersFields w = entity.getOthersFields();
         w.setTs(LocalDateTime.now());
         w.setBloquear(customer.active());
@@ -29,7 +29,7 @@ public final class OthersMapper {
         w.setLibre1(MappingUtils.truncate(
                 customer.identification().tradeName().value(),
                 LIBRE1_MAX));
-        w.setCoddiv(resolveCoddiv(customer.commercial().currency()));
+        w.setCoddiv(CurrencyColumnTranslator.toColumn(customer.commercial().currency()));
         if (customer.registrationDate() != null) {
             w.setFecalt(customer.registrationDate().dateTime().value());
         }
@@ -52,13 +52,6 @@ public final class OthersMapper {
     }
 
     public static String resolveCoddiv(Currency currency) {
-        if (currency == null) {
-            return "   ";
-        }
-        return switch (currency) {
-            case EUR -> "   ";
-            case USD -> "002";
-            case GBP -> "003";
-        };
+        return CurrencyColumnTranslator.toColumn(currency);
     }
 }

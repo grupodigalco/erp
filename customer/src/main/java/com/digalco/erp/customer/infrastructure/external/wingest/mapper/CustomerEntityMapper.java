@@ -89,7 +89,7 @@ public final class CustomerEntityMapper {
     }
 
     static void applyOthersFields(CustomerEntity entity, Customer customer) {
-        OthersMapper.apply(entity, customer);
+        OthersMapper.toEntity(entity, customer);
     }
 
     public static String resolveCif(CustomerIdentification id) {
