@@ -74,7 +74,7 @@ public final class CustomerEntityMapper {
     static void applyPaymentMethod(CustomerEntity entity,
                                     Customer customer,
                                     String forpagCode) {
-        PaymentMethodMapper.apply(entity, customer.paymentMethod(), forpagCode);
+        PaymentMethodMapper.toEntity(entity, customer.paymentMethod(), forpagCode);
     }
 
     static void applyContact(CustomerEntity entity, CustomerContact contact) {
