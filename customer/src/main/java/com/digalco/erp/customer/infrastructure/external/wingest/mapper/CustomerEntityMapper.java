@@ -68,7 +68,7 @@ public final class CustomerEntityMapper {
     static void applyCommercial(CustomerEntity entity,
                                 CustomerCommercial commercial,
                                 CustomerIdentification identification) {
-        CommercialMapper.apply(entity, commercial, identification);
+        CommercialMapper.toEntity(entity, commercial, identification);
     }
 
     static void applyPaymentMethod(CustomerEntity entity,
