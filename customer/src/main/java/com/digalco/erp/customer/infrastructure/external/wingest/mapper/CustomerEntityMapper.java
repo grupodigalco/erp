@@ -85,7 +85,7 @@ public final class CustomerEntityMapper {
                              CustomerAddress address,
                              PostalCodeProjection projection,
                              CustomerIdentification identification) {
-        AddressMapper.apply(entity, address, projection, identification);
+        AddressMapper.toEntity(entity, address, projection, identification);
     }
 
     static void applyOthersFields(CustomerEntity entity, Customer customer) {

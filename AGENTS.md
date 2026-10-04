@@ -49,6 +49,7 @@ Cross-module value objects consumed by ≥ 2 business modules live in `shared/do
 
 ## 3. Code conventions
 
+- **SOLID + DRY**. Apply SOLID principles (SRP, OCP, LSP, ISP, DIP) and DRY at every layer — class, use case, port, adapter. See §10 for the hard-rule form.
 - **No Lombok**. Records for DTOs and value objects.
 - **Sealed types** for closed hierarchies (`Result<T,E>`, domain errors).
 - **Constructor injection**, no `@Autowired` on fields.
@@ -207,6 +208,8 @@ Each artifact lives in engram under the key `sdd/{change-name}/<phase>`.
 - ❌ Truncate round-trip fields (CIF/IBAN/BIC) silently or `@Size` them in the DTO — see `truncation-policy` skill.
 - ❌ Name a port `ExternalXxxRepository` — use `ErpXxxGateway` — see `erp-gateway-naming` skill.
 - ❌ Validate a VO in the use case or DTO; the VO owns its invariant — see `vo-construction` skill.
+- ❌ Violate SOLID principles (**S**ingle Responsibility, **O**pen/Closed, **L**iskov Substitution, **I**nterface Segregation, **D**ependency Inversion) at any layer (class, use case, port, adapter).
+- ❌ Duplicate logic, business rules, or knowledge that should live in one place (DRY) — extract, don't copy.
 - ❌ Run any state-changing git operation.
 
 ---

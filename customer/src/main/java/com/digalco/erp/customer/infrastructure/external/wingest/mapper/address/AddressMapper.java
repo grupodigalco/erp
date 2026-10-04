@@ -23,10 +23,10 @@ public final class AddressMapper {
     private AddressMapper() {
     }
 
-    public static void apply(CustomerEntity entity,
-                             CustomerAddress address,
-                             PostalCodeProjection projection,
-                             CustomerIdentification identification) {
+    public static void toEntity(CustomerEntity entity,
+                                CustomerAddress address,
+                                PostalCodeProjection projection,
+                                CustomerIdentification identification) {
         if (address == null) {
             return;
         }
@@ -44,26 +44,12 @@ public final class AddressMapper {
             w.setEstado(MappingUtils.truncate(projection.province(), ESTADO_MAX));
             w.setPais(MappingUtils.truncate(projection.country(), PAIS_MAX));
         }
-        String line3 = address.postalCode().value() + " " + address.city().value();
-        String line4 = projection == null
-                ? ""
-                : projection.province() + " (" + projection.country() + ")";
-        w.setUsuprop(buildUsuprop(
+        w.setUsuprop(UsupropFormatter.format(
                 identification.legalName().value(),
                 w.getCal1(),
-                line3,
-                line4));
-    }
-
-    private static String buildUsuprop(String legalName,
-                                       String cal1,
-                                       String addressLine3,
-                                       String addressLine4) {
-        return String.join("\n",
-                MappingUtils.nz(legalName),
-                MappingUtils.nz(cal1),
-                MappingUtils.nz(addressLine3),
-                MappingUtils.nz(addressLine4));
+                address.postalCode().value(),
+                address.city().value(),
+                projection));
     }
 
     public static CustomerAddress toDomain(CustomerEntity entity, PostalCodeProjection projection) {
