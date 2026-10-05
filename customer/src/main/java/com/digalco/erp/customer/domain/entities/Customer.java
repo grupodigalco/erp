@@ -5,8 +5,8 @@ import com.digalco.erp.customer.domain.valueobjects.CustomerCommercial;
 import com.digalco.erp.customer.domain.valueobjects.CustomerContact;
 import com.digalco.erp.customer.domain.valueobjects.CustomerIdentification;
 import com.digalco.erp.customer.domain.valueobjects.CustomerPaymentMethod;
-import com.digalco.erp.customer.domain.valueobjects.RegistrationDate;
-import com.digalco.erp.shared.domain.exception.InvalidCustomerException;
+import com.digalco.erp.customer.domain.exception.InvalidCustomerException;
+import com.digalco.erp.shared.domain.valueobjects.temporal.RegistrationDate;
 
 public final class Customer {
 

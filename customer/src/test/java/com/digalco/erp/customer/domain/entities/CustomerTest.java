@@ -1,32 +1,32 @@
 package com.digalco.erp.customer.domain.entities;
 
-import com.digalco.erp.shared.domain.valueobjects.BillingType;
+import com.digalco.erp.shared.domain.valueobjects.payment.BillingType;
 import com.digalco.erp.customer.domain.valueobjects.CustomerAddress;
 import com.digalco.erp.customer.domain.valueobjects.CustomerCommercial;
 import com.digalco.erp.customer.domain.valueobjects.CustomerContact;
 import com.digalco.erp.customer.domain.valueobjects.CustomerIdentification;
 import com.digalco.erp.customer.domain.valueobjects.CustomerPaymentMethod;
 import com.digalco.erp.customer.domain.valueobjects.Activity;
-import com.digalco.erp.shared.domain.valueobjects.Country;
-import com.digalco.erp.shared.domain.valueobjects.CountryCode;
-import com.digalco.erp.shared.domain.valueobjects.IdentificationType;
-import com.digalco.erp.shared.domain.valueobjects.PersonType;
-import com.digalco.erp.customer.domain.valueobjects.RegistrationDate;
-import com.digalco.erp.shared.domain.valueobjects.ResidenceType;
-import com.digalco.erp.shared.domain.valueobjects.TransportType;
+import com.digalco.erp.shared.domain.valueobjects.geography.Country;
+import com.digalco.erp.shared.domain.valueobjects.geography.CountryCode;
+import com.digalco.erp.shared.domain.valueobjects.identity.IdentificationType;
+import com.digalco.erp.shared.domain.valueobjects.person.PersonType;
+import com.digalco.erp.shared.domain.valueobjects.temporal.RegistrationDate;
+import com.digalco.erp.shared.domain.valueobjects.address.ResidenceType;
+import com.digalco.erp.shared.domain.valueobjects.shipping.TransportType;
 
-import com.digalco.erp.customer.domain.valueobjects.VatRegime;
-import com.digalco.erp.shared.domain.valueobjects.DateTime;
-import com.digalco.erp.shared.domain.valueobjects.WithholdingRate;
-import com.digalco.erp.shared.domain.exception.InvalidCustomerException;
-import com.digalco.erp.shared.domain.valueobjects.AgentName;
-import com.digalco.erp.shared.domain.valueobjects.Code;
-import com.digalco.erp.shared.domain.valueobjects.LegalName;
-import com.digalco.erp.shared.domain.valueobjects.PaymentDays;
-import com.digalco.erp.shared.domain.valueobjects.PaymentMethodName;
-import com.digalco.erp.shared.domain.valueobjects.ShippingServiceName;
-import com.digalco.erp.shared.domain.valueobjects.TradeName;
-import com.digalco.erp.shared.domain.valueobjects.VatNumber;
+import com.digalco.erp.shared.domain.valueobjects.tax.VatRegime;
+import com.digalco.erp.shared.domain.valueobjects.temporal.DateTime;
+import com.digalco.erp.shared.domain.valueobjects.tax.WithholdingRate;
+import com.digalco.erp.customer.domain.exception.InvalidCustomerException;
+import com.digalco.erp.shared.domain.valueobjects.name.AgentName;
+import com.digalco.erp.shared.domain.valueobjects.identity.Code;
+import com.digalco.erp.shared.domain.valueobjects.name.LegalName;
+import com.digalco.erp.shared.domain.valueobjects.payment.PaymentDays;
+import com.digalco.erp.shared.domain.valueobjects.payment.PaymentMethodName;
+import com.digalco.erp.shared.domain.valueobjects.shipping.ShippingServiceName;
+import com.digalco.erp.shared.domain.valueobjects.name.TradeName;
+import com.digalco.erp.shared.domain.valueobjects.identity.VatNumber;
 import com.digalco.erp.customer.domain.valueobjects.CreditRisk;
 import com.digalco.erp.customer.domain.valueobjects.CustomerTypeName;
 import org.junit.jupiter.api.DisplayName;
@@ -88,13 +88,13 @@ class CustomerTest {
 
     private static CustomerContact contact() {
         return CustomerContact.create(
-                com.digalco.erp.shared.domain.valueobjects.PhoneNumber.create(
+                com.digalco.erp.shared.domain.valueobjects.contact.PhoneNumber.create(
                         "+34",
                         "981123456"),
-                com.digalco.erp.shared.domain.valueobjects.Email.create(
+                com.digalco.erp.shared.domain.valueobjects.contact.Email.create(
                         "user" + "@" + "example.com"),
-                com.digalco.erp.shared.domain.valueobjects.ContactPersonFirstName.create("Juan"),
-                com.digalco.erp.shared.domain.valueobjects.ContactPersonLastName.create("Pérez"));
+                com.digalco.erp.shared.domain.valueobjects.name.ContactPersonFirstName.create("Juan"),
+                com.digalco.erp.shared.domain.valueobjects.name.ContactPersonLastName.create("Pérez"));
     }
 
     

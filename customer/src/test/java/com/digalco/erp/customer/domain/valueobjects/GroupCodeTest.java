@@ -1,6 +1,6 @@
 package com.digalco.erp.customer.domain.valueobjects;
 
-import com.digalco.erp.shared.domain.exception.InvalidGroupCodeException;
+import com.digalco.erp.customer.domain.exception.InvalidGroupCodeException;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;

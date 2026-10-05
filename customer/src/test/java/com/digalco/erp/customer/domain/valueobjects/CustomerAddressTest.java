@@ -1,17 +1,17 @@
 package com.digalco.erp.customer.domain.valueobjects;
 
-import com.digalco.erp.shared.domain.exception.InvalidCountryException;
-import com.digalco.erp.shared.domain.exception.InvalidNameException;
-import com.digalco.erp.shared.domain.valueobjects.Apartment;
-import com.digalco.erp.shared.domain.valueobjects.City;
-import com.digalco.erp.shared.domain.valueobjects.Country;
-import com.digalco.erp.shared.domain.valueobjects.CountryCode;
-import com.digalco.erp.shared.domain.valueobjects.Floor;
-import com.digalco.erp.shared.domain.valueobjects.PostalCode;
-import com.digalco.erp.shared.domain.valueobjects.Province;
-import com.digalco.erp.shared.domain.valueobjects.StreetName;
-import com.digalco.erp.shared.domain.valueobjects.StreetNumber;
-import com.digalco.erp.shared.domain.valueobjects.StreetType;
+import com.digalco.erp.shared.domain.valueobjects.geography.InvalidCountryException;
+import com.digalco.erp.shared.domain.valueobjects.name.InvalidNameException;
+import com.digalco.erp.shared.domain.valueobjects.address.Apartment;
+import com.digalco.erp.shared.domain.valueobjects.address.City;
+import com.digalco.erp.shared.domain.valueobjects.geography.Country;
+import com.digalco.erp.shared.domain.valueobjects.geography.CountryCode;
+import com.digalco.erp.shared.domain.valueobjects.address.Floor;
+import com.digalco.erp.shared.domain.valueobjects.address.PostalCode;
+import com.digalco.erp.shared.domain.valueobjects.address.Province;
+import com.digalco.erp.shared.domain.valueobjects.address.StreetName;
+import com.digalco.erp.shared.domain.valueobjects.address.StreetNumber;
+import com.digalco.erp.shared.domain.valueobjects.address.StreetType;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -263,7 +263,7 @@ class CustomerAddressTest {
             assertThatThrownBy(() -> CustomerAddress.create(
                     "CL", "Río", "6", null, null,
                     "A Coruña", "15010", "A Coruña", null, "España"))
-                    .isInstanceOf(com.digalco.erp.shared.domain.exception.InvalidCountryException.class);
+                    .isInstanceOf(com.digalco.erp.shared.domain.valueobjects.geography.InvalidCountryException.class);
         }
 
         @Test

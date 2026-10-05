@@ -1,6 +1,6 @@
 package com.digalco.erp.customer.domain.valueobjects;
 
-import com.digalco.erp.shared.domain.exception.InvalidGroupCodeException;
+import com.digalco.erp.customer.domain.exception.InvalidGroupCodeException;
 
 public record GroupCode(int value) {
 

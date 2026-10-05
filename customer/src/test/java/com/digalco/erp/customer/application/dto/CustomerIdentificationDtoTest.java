@@ -2,11 +2,11 @@ package com.digalco.erp.customer.application.dto;
 
 import com.digalco.erp.customer.domain.valueobjects.CustomerIdentification;
 import com.digalco.erp.shared.application.dto.CountryDto;
-import com.digalco.erp.shared.domain.valueobjects.IdentificationType;
-import com.digalco.erp.shared.domain.valueobjects.LegalName;
-import com.digalco.erp.shared.domain.valueobjects.PersonType;
-import com.digalco.erp.shared.domain.valueobjects.ResidenceType;
-import com.digalco.erp.shared.domain.valueobjects.TradeName;
+import com.digalco.erp.shared.domain.valueobjects.identity.IdentificationType;
+import com.digalco.erp.shared.domain.valueobjects.name.LegalName;
+import com.digalco.erp.shared.domain.valueobjects.person.PersonType;
+import com.digalco.erp.shared.domain.valueobjects.address.ResidenceType;
+import com.digalco.erp.shared.domain.valueobjects.name.TradeName;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;

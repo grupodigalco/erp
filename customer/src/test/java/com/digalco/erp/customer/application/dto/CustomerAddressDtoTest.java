@@ -2,7 +2,7 @@ package com.digalco.erp.customer.application.dto;
 
 import com.digalco.erp.customer.domain.valueobjects.CustomerAddress;
 import com.digalco.erp.shared.application.dto.CountryDto;
-import com.digalco.erp.shared.domain.valueobjects.Country;
+import com.digalco.erp.shared.domain.valueobjects.geography.Country;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 

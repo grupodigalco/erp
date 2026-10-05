@@ -1,10 +1,10 @@
 package com.digalco.erp.customer.domain.valueobjects;
 
-import com.digalco.erp.shared.domain.exception.InvalidCustomerException;
-import com.digalco.erp.shared.domain.valueobjects.NumberOfPayments;
-import com.digalco.erp.shared.domain.valueobjects.PaymentDays;
-import com.digalco.erp.shared.domain.valueobjects.PaymentIntervalDays;
-import com.digalco.erp.shared.domain.valueobjects.PaymentMethodName;
+import com.digalco.erp.customer.domain.exception.InvalidCustomerException;
+import com.digalco.erp.shared.domain.valueobjects.payment.NumberOfPayments;
+import com.digalco.erp.shared.domain.valueobjects.payment.PaymentDays;
+import com.digalco.erp.shared.domain.valueobjects.payment.PaymentIntervalDays;
+import com.digalco.erp.shared.domain.valueobjects.payment.PaymentMethodName;
 
 public record CustomerPaymentMethod(
         PaymentMethodName paymentMethod,

@@ -1,12 +1,12 @@
 package com.digalco.erp.customer.domain.valueobjects;
 
-import com.digalco.erp.shared.domain.exception.InvalidEmailException;
-import com.digalco.erp.shared.domain.exception.InvalidNameException;
-import com.digalco.erp.shared.domain.exception.InvalidPhoneNumberException;
-import com.digalco.erp.shared.domain.valueobjects.ContactPersonFirstName;
-import com.digalco.erp.shared.domain.valueobjects.ContactPersonLastName;
-import com.digalco.erp.shared.domain.valueobjects.Email;
-import com.digalco.erp.shared.domain.valueobjects.PhoneNumber;
+import com.digalco.erp.shared.domain.valueobjects.contact.InvalidEmailException;
+import com.digalco.erp.shared.domain.valueobjects.name.InvalidNameException;
+import com.digalco.erp.shared.domain.valueobjects.contact.InvalidPhoneNumberException;
+import com.digalco.erp.shared.domain.valueobjects.name.ContactPersonFirstName;
+import com.digalco.erp.shared.domain.valueobjects.name.ContactPersonLastName;
+import com.digalco.erp.shared.domain.valueobjects.contact.Email;
+import com.digalco.erp.shared.domain.valueobjects.contact.PhoneNumber;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -114,7 +114,7 @@ class CustomerContactTest {
                     PhoneNumber.create("abc", "981123456"),
                     email(), firstName(), lastName()))
                     .isInstanceOfAny(InvalidPhoneNumberException.class,
-                            com.digalco.erp.shared.domain.exception.InvalidPhonePrefixException.class);
+                            com.digalco.erp.shared.domain.valueobjects.contact.InvalidPhonePrefixException.class);
         }
 
         @Test

@@ -1,10 +1,10 @@
 package com.digalco.erp.customer.application.dto;
 
 import com.digalco.erp.customer.domain.valueobjects.CustomerContact;
-import com.digalco.erp.shared.domain.valueobjects.ContactPersonFirstName;
-import com.digalco.erp.shared.domain.valueobjects.ContactPersonLastName;
-import com.digalco.erp.shared.domain.valueobjects.Email;
-import com.digalco.erp.shared.domain.valueobjects.PhoneNumber;
+import com.digalco.erp.shared.domain.valueobjects.name.ContactPersonFirstName;
+import com.digalco.erp.shared.domain.valueobjects.name.ContactPersonLastName;
+import com.digalco.erp.shared.domain.valueobjects.contact.Email;
+import com.digalco.erp.shared.domain.valueobjects.contact.PhoneNumber;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 

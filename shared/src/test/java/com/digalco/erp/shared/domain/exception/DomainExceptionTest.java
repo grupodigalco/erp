@@ -1,5 +1,8 @@
 package com.digalco.erp.shared.domain.exception;
 
+import com.digalco.erp.shared.domain.valueobjects.identity.InvalidCodeException;
+import com.digalco.erp.shared.domain.valueobjects.identity.InvalidVatNumberException;
+import com.digalco.erp.shared.domain.valueobjects.name.InvalidNameException;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -30,13 +33,6 @@ class DomainExceptionTest {
     }
 
     @Test
-    @DisplayName("InvalidCustomerException is a DomainException")
-    void invalidCustomer_isDomainException() {
-        var ex = new InvalidCustomerException("code");
-        assertThat(ex).isInstanceOf(DomainException.class);
-    }
-
-    @Test
     @DisplayName("InvalidCodeException carries the offending value and message")
     void invalidCode_payloadAndMessage() {
         var ex = new InvalidCodeException(-5);
@@ -63,11 +59,4 @@ class DomainExceptionTest {
                 .contains("null");
     }
 
-    @Test
-    @DisplayName("InvalidCustomerException carries the field name and message")
-    void invalidCustomer_payloadAndMessage() {
-        var ex = new InvalidCustomerException("billingType");
-        assertThat(ex.fieldName()).isEqualTo("billingType");
-        assertThat(ex.getMessage()).contains("billingType");
     }
-}

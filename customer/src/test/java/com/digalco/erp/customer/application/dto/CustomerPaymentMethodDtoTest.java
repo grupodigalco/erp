@@ -1,8 +1,8 @@
 package com.digalco.erp.customer.application.dto;
 
 import com.digalco.erp.customer.domain.valueobjects.CustomerPaymentMethod;
-import com.digalco.erp.shared.domain.exception.InvalidPaymentIntervalDaysException;
-import com.digalco.erp.shared.domain.valueobjects.PaymentDay;
+import com.digalco.erp.shared.domain.valueobjects.payment.InvalidPaymentIntervalDaysException;
+import com.digalco.erp.shared.domain.valueobjects.payment.PaymentDay;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;

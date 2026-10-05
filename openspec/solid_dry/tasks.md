@@ -81,7 +81,7 @@ final Java.
 #### 3.3.1 `CifColumnTranslator.java`
 
 ```java
-package com.digalco.erp.customer.infrastructure.external.wingest.mapper;
+package com.digalco.erp.customer.infrastructure.erp.wingest.mapper;
 
 import com.digalco.erp.customer.domain.valueobjects.CustomerIdentification;
 import com.digalco.erp.shared.domain.valueobjects.Country;
@@ -89,115 +89,115 @@ import com.digalco.erp.shared.domain.valueobjects.VatNumber;
 
 final class CifColumnTranslator {
 
-    public static final int CIF_MAX = 20;          // mirrors @Column(length=20) on CustomerEntityIdentification.cif
+  public static final int CIF_MAX = 20;          // mirrors @Column(length=20) on CustomerEntityIdentification.cif
 
-    private static final String SPAIN_CODE = "ES"; // duplicated literal — see ADR-009 §3.2
+  private static final String SPAIN_CODE = "ES"; // duplicated literal — see ADR-009 §3.2
 
-    static String toColumn(CustomerIdentification id) {
-        String vat  = id.vatNumber().value();
-        String code = id.country().code().value();
-        return SPAIN_CODE.equals(code) ? vat : code + vat;
+  static String toColumn(CustomerIdentification id) {
+    String vat = id.vatNumber().value();
+    String code = id.country().code().value();
+    return SPAIN_CODE.equals(code) ? vat : code + vat;
+  }
+
+  static VatNumber toDomain(String cif, Country country) {
+    String code = country.code().value();
+    String vat = cif == null ? "" : cif;
+    if (SPAIN_CODE.equals(code)) {
+      return new VatNumber(country.code(), vat);
     }
-
-    static VatNumber toDomain(String cif, Country country) {
-        String code = country.code().value();
-        String vat  = cif == null ? "" : cif;
-        if (SPAIN_CODE.equals(code)) {
-            return new VatNumber(country.code(), vat);
-        }
-        if (vat.startsWith(code)) {
-            return new VatNumber(country.code(), vat.substring(code.length()));
-        }
-        return new VatNumber(country.code(), vat);
+    if (vat.startsWith(code)) {
+      return new VatNumber(country.code(), vat.substring(code.length()));
     }
+    return new VatNumber(country.code(), vat);
+  }
 
-    private CifColumnTranslator() {
-    }
+  private CifColumnTranslator() {
+  }
 }
 ```
 
 #### 3.3.2 `ResidenceTypeColumnTranslator.java`
 
 ```java
-package com.digalco.erp.customer.infrastructure.external.wingest.mapper;
+package com.digalco.erp.customer.infrastructure.erp.wingest.mapper;
 
 import com.digalco.erp.shared.domain.valueobjects.ResidenceType;
 
 final class ResidenceTypeColumnTranslator {
 
-    static int toColumn(ResidenceType residenceType) {
-        if (residenceType == null) {
-            return 1;
-        }
-        return switch (residenceType) {
-            case SPAIN          -> 1;
-            case EU             -> 2;
-            case NON_EU         -> 3;
-            case CANARY_ISLANDS -> 4;
-        };
+  static int toColumn(ResidenceType residenceType) {
+    if (residenceType == null) {
+      return 1;
     }
+    return switch (residenceType) {
+      case SPAIN -> 1;
+      case EU -> 2;
+      case NON_EU -> 3;
+      case CANARY_ISLANDS -> 4;
+    };
+  }
 
-    static ResidenceType toDomain(Integer tipivacl2) {
-        if (tipivacl2 == null) {
-            return ResidenceType.SPAIN;
-        }
-        return switch (tipivacl2) {
-            case 1 -> ResidenceType.SPAIN;
-            case 2 -> ResidenceType.EU;
-            case 3 -> ResidenceType.NON_EU;
-            case 4 -> ResidenceType.CANARY_ISLANDS;
-            default -> ResidenceType.SPAIN;
-        };
+  static ResidenceType toDomain(Integer tipivacl2) {
+    if (tipivacl2 == null) {
+      return ResidenceType.SPAIN;
     }
+    return switch (tipivacl2) {
+      case 1 -> ResidenceType.SPAIN;
+      case 2 -> ResidenceType.EU;
+      case 3 -> ResidenceType.NON_EU;
+      case 4 -> ResidenceType.CANARY_ISLANDS;
+      default -> ResidenceType.SPAIN;
+    };
+  }
 
-    private ResidenceTypeColumnTranslator() {
-    }
+  private ResidenceTypeColumnTranslator() {
+  }
 }
 ```
 
 #### 3.3.3 `CountryColumnResolver.java`
 
 ```java
-package com.digalco.erp.customer.infrastructure.external.wingest.mapper;
+package com.digalco.erp.customer.infrastructure.erp.wingest.mapper;
 
-import com.digalco.erp.customer.infrastructure.external.wingest.entity.CustomerEntity;
-import com.digalco.erp.customer.infrastructure.external.wingest.entity.CustomerEntityIdentification;
+import com.digalco.erp.customer.infrastructure.erp.wingest.entity.CustomerEntity;
+import com.digalco.erp.customer.infrastructure.erp.wingest.entity.CustomerEntityIdentification;
 import com.digalco.erp.shared.domain.valueobjects.Country;
 import com.digalco.erp.shared.domain.valueobjects.CountryCode;
-import com.digalco.erp.shared.infrastructure.external.projection.PostalCodeProjection;
+import com.digalco.erp.shared.infrastructure.erp.projection.PostalCodeProjection;
 
 final class CountryColumnResolver {
 
-    private static final String SPAIN_CODE = "ES"; // duplicated literal — see ADR-009 §3.2
+  private static final String SPAIN_CODE = "ES"; // duplicated literal — see ADR-009 §3.2
 
-    static CountryCode resolveCountryCode(CustomerEntity entity) {
-        CustomerEntityIdentification id = entity.getIdentification();
-        Integer tipivacl2 = id.getTipivacl2();
-        String cif        = id.getCif();
-        if (tipivacl2 == null || tipivacl2 == 1 || tipivacl2 == 4) {
-            return new CountryCode(SPAIN_CODE);
-        }
-        if (cif == null || cif.length() < 2) {
-            return new CountryCode(SPAIN_CODE);
-        }
-        return new CountryCode(cif.substring(0, 2));
+  static CountryCode resolveCountryCode(CustomerEntity entity) {
+    CustomerEntityIdentification id = entity.getIdentification();
+    Integer tipivacl2 = id.getTipivacl2();
+    String cif = id.getCif();
+    if (tipivacl2 == null || tipivacl2 == 1 || tipivacl2 == 4) {
+      return new CountryCode(SPAIN_CODE);
     }
+    if (cif == null || cif.length() < 2) {
+      return new CountryCode(SPAIN_CODE);
+    }
+    return new CountryCode(cif.substring(0, 2));
+  }
 
-    static Country resolveCountry(CustomerEntity entity, PostalCodeProjection postalProjection) {
-        if (postalProjection != null) {
-            return new Country(
-                    new CountryCode(postalProjection.countryCode()),
-                    postalProjection.country());
-        }
-        String persistedPais = (entity.getAddress() != null)
-                ? MappingUtils.nz(entity.getAddress().getPais())
-                : "";
-        String name = persistedPais.isEmpty() ? null : persistedPais;
-        return new Country(new CountryCode(SPAIN_CODE), name);
+  static Country resolveCountry(CustomerEntity entity, PostalCodeProjection postalProjection) {
+    if (postalProjection != null) {
+      return new Country(
+              new CountryCode(postalProjection.countryCode()),
+              postalProjection.country());
     }
+    String persistedPais = (entity.getAddress() != null)
+            ? MappingUtils.nz(entity.getAddress().getPais())
+            : "";
+    String name = persistedPais.isEmpty() ? null : persistedPais;
+    return new Country(new CountryCode(SPAIN_CODE), name);
+  }
 
-    private CountryColumnResolver() {
-    }
+  private CountryColumnResolver() {
+  }
 }
 ```
 
@@ -275,81 +275,81 @@ refactor(customer): extract cif, residence and country column translators from i
 #### 4.3.1 `VatRegimeColumnTranslator.java`
 
 ```java
-package com.digalco.erp.customer.infrastructure.external.wingest.mapper;
+package com.digalco.erp.customer.infrastructure.erp.wingest.mapper;
 
 import com.digalco.erp.customer.domain.valueobjects.VatRegime;
 
 final class VatRegimeColumnTranslator {
 
-    static String toColumn(VatRegime vatRegime) {
-        if (vatRegime == null) {
-            return "M";
-        }
-        return switch (vatRegime.code()) {
-            case "C6", "R2", "S6", "V5" -> "D";
-            case "R3", "R4", "R5", "R6", "R8", "R9",
-                 "S2", "S7", "S8", "S9",
-                 "SB", "SC", "SD",
-                 "V2" -> "E";
-            default -> "M";
-        };
+  static String toColumn(VatRegime vatRegime) {
+    if (vatRegime == null) {
+      return "M";
     }
+    return switch (vatRegime.code()) {
+      case "C6", "R2", "S6", "V5" -> "D";
+      case "R3", "R4", "R5", "R6", "R8", "R9",
+           "S2", "S7", "S8", "S9",
+           "SB", "SC", "SD",
+           "V2" -> "E";
+      default -> "M";
+    };
+  }
 
-    static VatRegime toDomain(String regiva) {
-        if (regiva == null || regiva.isEmpty()) {
-            return null;
-        }
-        if (!regiva.matches("[A-Z0-9]{2}")) { // mirrors VatRegime.VAT_REGIME_PATTERN — see ADR-007 §3.7
-            return null;
-        }
-        return new VatRegime(regiva);
+  static VatRegime toDomain(String regiva) {
+    if (regiva == null || regiva.isEmpty()) {
+      return null;
     }
+    if (!regiva.matches("[A-Z0-9]{2}")) { // mirrors VatRegime.VAT_REGIME_PATTERN — see ADR-007 §3.7
+      return null;
+    }
+    return new VatRegime(regiva);
+  }
 
-    private VatRegimeColumnTranslator() {
-    }
+  private VatRegimeColumnTranslator() {
+  }
 }
 ```
 
 #### 4.3.2 `GroupCodeColumnTranslator.java`
 
 ```java
-package com.digalco.erp.customer.infrastructure.external.wingest.mapper;
+package com.digalco.erp.customer.infrastructure.erp.wingest.mapper;
 
 import com.digalco.erp.customer.domain.valueobjects.GroupCode;
 
 final class GroupCodeColumnTranslator {
 
-    static String toColumn(GroupCode groupCode) {
-        if (groupCode == null) {
-            return "";
-        }
-        return String.valueOf(groupCode.value());
+  static String toColumn(GroupCode groupCode) {
+    if (groupCode == null) {
+      return "";
     }
+    return String.valueOf(groupCode.value());
+  }
 
-    static GroupCode toDomain(String codter) {
-        if (codter == null || codter.isEmpty()) {
-            return null;
-        }
-        try {
-            int parsed = Integer.parseInt(codter);
-            if (parsed <= 0) {
-                return null;
-            }
-            return new GroupCode(parsed);
-        } catch (NumberFormatException ex) {
-            return null;
-        }
+  static GroupCode toDomain(String codter) {
+    if (codter == null || codter.isEmpty()) {
+      return null;
     }
+    try {
+      int parsed = Integer.parseInt(codter);
+      if (parsed <= 0) {
+        return null;
+      }
+      return new GroupCode(parsed);
+    } catch (NumberFormatException ex) {
+      return null;
+    }
+  }
 
-    private GroupCodeColumnTranslator() {
-    }
+  private GroupCodeColumnTranslator() {
+  }
 }
 ```
 
 #### 4.3.3 `WithholdingRateColumnTranslator.java`
 
 ```java
-package com.digalco.erp.customer.infrastructure.external.wingest.mapper;
+package com.digalco.erp.customer.infrastructure.erp.wingest.mapper;
 
 import com.digalco.erp.shared.domain.valueobjects.WithholdingRate;
 
@@ -357,22 +357,22 @@ import java.math.BigDecimal;
 
 final class WithholdingRateColumnTranslator {
 
-    // persisted-column cap — distinct from WithholdingRate.MAX = 100.00 (VO cap);
-    // see design §6 and explore.md §6 #4 (column-vs-VO distinction by design).
-    private static final int WITHHOLDING_MAX = 100;
+  // persisted-column cap — distinct from WithholdingRate.MAX = 100.00 (VO cap);
+  // see design §6 and explore.md §6 #4 (column-vs-VO distinction by design).
+  private static final int WITHHOLDING_MAX = 100;
 
-    static WithholdingRate toDomain(BigDecimal tanirpf) {
-        if (tanirpf == null || tanirpf.signum() == 0) {
-            return null;
-        }
-        if (tanirpf.signum() < 0 || tanirpf.compareTo(BigDecimal.valueOf(WITHHOLDING_MAX)) > 0) {
-            return null;
-        }
-        return new WithholdingRate(tanirpf);
+  static WithholdingRate toDomain(BigDecimal tanirpf) {
+    if (tanirpf == null || tanirpf.signum() == 0) {
+      return null;
     }
+    if (tanirpf.signum() < 0 || tanirpf.compareTo(BigDecimal.valueOf(WITHHOLDING_MAX)) > 0) {
+      return null;
+    }
+    return new WithholdingRate(tanirpf);
+  }
 
-    private WithholdingRateColumnTranslator() {
-    }
+  private WithholdingRateColumnTranslator() {
+  }
 }
 ```
 
@@ -464,69 +464,69 @@ edit in the facade.
 ### 5.3 Final form of `CustomerIdentificationMapper.java`
 
 ```java
-package com.digalco.erp.customer.infrastructure.external.wingest.mapper;
+package com.digalco.erp.customer.infrastructure.erp.wingest.mapper;
 
 import com.digalco.erp.customer.domain.valueobjects.CustomerIdentification;
-import com.digalco.erp.customer.infrastructure.external.wingest.entity.CustomerEntity;
-import com.digalco.erp.customer.infrastructure.external.wingest.entity.CustomerEntityIdentification;
+import com.digalco.erp.customer.infrastructure.erp.wingest.entity.CustomerEntity;
+import com.digalco.erp.customer.infrastructure.erp.wingest.entity.CustomerEntityIdentification;
 import com.digalco.erp.shared.domain.valueobjects.Code;
 import com.digalco.erp.shared.domain.valueobjects.Country;
 import com.digalco.erp.shared.domain.valueobjects.IdentificationType;
 import com.digalco.erp.shared.domain.valueobjects.LegalName;
 import com.digalco.erp.shared.domain.valueobjects.PersonType;
 import com.digalco.erp.shared.domain.valueobjects.TradeName;
-import com.digalco.erp.shared.infrastructure.external.projection.PostalCodeProjection;
+import com.digalco.erp.shared.infrastructure.erp.projection.PostalCodeProjection;
 
 final class CustomerIdentificationMapper {
 
-    private static final String TIPCLI_DIS2 = "DIS2";
-    private static final int NOM_MAX      = 120;   // mirrors @Column(length=120)
-    private static final int NOMCOM_MAX   = 50;    // mirrors @Column(length=50)
+  private static final String TIPCLI_DIS2 = "DIS2";
+  private static final int NOM_MAX = 120;   // mirrors @Column(length=120)
+  private static final int NOMCOM_MAX = 50;    // mirrors @Column(length=50)
 
-    static void toEntity(CustomerEntity entity, CustomerIdentification id) {
-        entity.setCodcli(id.code().value());
-        CustomerEntityIdentification w = entity.getIdentification();
-        w.setNom(MappingUtils.truncate(id.legalName().value(), NOM_MAX));
-        w.setNomcom(MappingUtils.truncate(id.tradeName().value(), NOMCOM_MAX));
-        w.setCif(CifColumnTranslator.toColumn(id));
-        w.setTipodni(id.identificationType().ordinal());
-        w.setTipivacl2(ResidenceTypeColumnTranslator.toColumn(id.residenceType()));
-        w.setTipivacli(VatRegimeColumnTranslator.toColumn(id.vatRegime()));
-        w.setCodter(GroupCodeColumnTranslator.toColumn(id.groupCode()));
-        w.setEsvies(id.identificationType() == IdentificationType.NIF_IVA);
-        if (id.vatRegime() != null) {
-            w.setRegiva(id.vatRegime().code());
-        }
-        if (id.withholdings() != null) {
-            w.setTanirpf(id.withholdings().value());
-        }
+  static void toEntity(CustomerEntity entity, CustomerIdentification id) {
+    entity.setCodcli(id.code().value());
+    CustomerEntityIdentification w = entity.getIdentification();
+    w.setNom(MappingUtils.truncate(id.legalName().value(), NOM_MAX));
+    w.setNomcom(MappingUtils.truncate(id.tradeName().value(), NOMCOM_MAX));
+    w.setCif(CifColumnTranslator.toColumn(id));
+    w.setTipodni(id.identificationType().ordinal());
+    w.setTipivacl2(ResidenceTypeColumnTranslator.toColumn(id.residenceType()));
+    w.setTipivacli(VatRegimeColumnTranslator.toColumn(id.vatRegime()));
+    w.setCodter(GroupCodeColumnTranslator.toColumn(id.groupCode()));
+    w.setEsvies(id.identificationType() == IdentificationType.NIF_IVA);
+    if (id.vatRegime() != null) {
+      w.setRegiva(id.vatRegime().code());
     }
+    if (id.withholdings() != null) {
+      w.setTanirpf(id.withholdings().value());
+    }
+  }
 
-    static CustomerIdentification toDomain(CustomerEntity entity, PostalCodeProjection postalProjection) {
-        CustomerEntityIdentification id = entity.getIdentification();
-        Country country = CountryColumnResolver.resolveCountry(entity, postalProjection);
-        return new CustomerIdentification(
-                new Code(entity.getCodcli()),
-                country,
-                ResidenceTypeColumnTranslator.toDomain(id.getTipivacl2()),
-                CifColumnTranslator.toDomain(id.getCif(), country),
-                IdentificationType.NIF_CIF_NIE,
-                PersonType.LEGAL,
-                VatRegimeColumnTranslator.toDomain(id.getRegiva()),
-                WithholdingRateColumnTranslator.toDomain(id.getTanirpf()),
-                resolveTaxInvestment(entity),
-                new LegalName(MappingUtils.nz(id.getNom())),
-                new TradeName(MappingUtils.nz(id.getNomcom())),
-                new com.digalco.erp.customer.domain.valueobjects.Activity(java.util.Set.of("Empresa")),
-                GroupCodeColumnTranslator.toDomain(id.getCodter()));
-    }
+  static CustomerIdentification toDomain(CustomerEntity entity, PostalCodeProjection postalProjection) {
+    CustomerEntityIdentification id = entity.getIdentification();
+    Country country = CountryColumnResolver.resolveCountry(entity, postalProjection);
+    return new CustomerIdentification(
+            new Code(entity.getCodcli()),
+            country,
+            ResidenceTypeColumnTranslator.toDomain(id.getTipivacl2()),
+            CifColumnTranslator.toDomain(id.getCif(), country),
+            IdentificationType.NIF_CIF_NIE,
+            PersonType.LEGAL,
+            VatRegimeColumnTranslator.toDomain(id.getRegiva()),
+            WithholdingRateColumnTranslator.toDomain(id.getTanirpf()),
+            resolveTaxInvestment(entity),
+            new LegalName(MappingUtils.nz(id.getNom())),
+            new TradeName(MappingUtils.nz(id.getNomcom())),
+            new com.digalco.erp.customer.domain.valueobjects.Activity(java.util.Set.of("Empresa")),
+            GroupCodeColumnTranslator.toDomain(id.getCodter()));
+  }
 
-    static boolean resolveTaxInvestment(CustomerEntity entity) {
-        return TIPCLI_DIS2.equals(entity.getCommercial().getTipcli());
-    }
+  static boolean resolveTaxInvestment(CustomerEntity entity) {
+    return TIPCLI_DIS2.equals(entity.getCommercial().getTipcli());
+  }
 
-    private CustomerIdentificationMapper() {
-    }
+  private CustomerIdentificationMapper() {
+  }
 }
 ```
 

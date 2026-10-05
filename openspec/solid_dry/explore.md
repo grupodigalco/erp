@@ -128,7 +128,7 @@ with the alpha-2 code. Replaces `resolveCif` + `resolveVatNumber` +
 `CIF_MAX`.
 
 ```
-package com.digalco.erp.customer.infrastructure.external.wingest.mapper;
+package com.digalco.erp.customer.infrastructure.erp.wingest.mapper;
 
 final class CifColumnTranslator {
     public static final int CIF_MAX = 20;   // mirrors @Column(length=20)
@@ -150,7 +150,7 @@ Owns the enum ↔ int code table for `tipivacl2`. Replaces
 `resolveTipivacl2` + `resolveResidenceType`.
 
 ```
-package com.digalco.erp.customer.infrastructure.external.wingest.mapper;
+package com.digalco.erp.customer.infrastructure.erp.wingest.mapper;
 
 final class ResidenceTypeColumnTranslator {
     static int toColumn(ResidenceType residenceType) { ... }   // null → 1
@@ -169,7 +169,7 @@ malformed-input-recovery inverse for `regiva`. Replaces
 `resolveTipivacli` + `resolveVatRegime`.
 
 ```
-package com.digalco.erp.customer.infrastructure.external.wingest.mapper;
+package com.digalco.erp.customer.infrastructure.erp.wingest.mapper;
 
 final class VatRegimeColumnTranslator {
     static String toColumn(VatRegime vatRegime) { ... }   // null → "M"
@@ -187,7 +187,7 @@ Owns the int ↔ String "codter" projection. Replaces `resolveCodter`
 + `resolveGroupCode`.
 
 ```
-package com.digalco.erp.customer.infrastructure.external.wingest.mapper;
+package com.digalco.erp.customer.infrastructure.erp.wingest.mapper;
 
 final class GroupCodeColumnTranslator {
     static String toColumn(GroupCode groupCode) { ... }   // null → ""
@@ -206,7 +206,7 @@ Owns the BigDecimal range-guard read path. Replaces
 `apply(entity, id)` which sets `tanirpf = id.withholdings().value()`).
 
 ```
-package com.digalco.erp.customer.infrastructure.external.wingest.mapper;
+package com.digalco.erp.customer.infrastructure.erp.wingest.mapper;
 
 final class WithholdingRateColumnTranslator {
     static WithholdingRate toDomain(BigDecimal tanirpf) { ... }
@@ -225,7 +225,7 @@ Owns the entity-state → Country VO projection with fallback chain.
 Replaces `resolveCountry` + `resolveCountryCode` + `SPAIN_CODE`.
 
 ```
-package com.digalco.erp.customer.infrastructure.external.wingest.mapper;
+package com.digalco.erp.customer.infrastructure.erp.wingest.mapper;
 
 final class CountryColumnResolver {
     private static final String SPAIN_CODE = "ES";
@@ -251,7 +251,7 @@ plus holds the cross-embeddable read seam
 constants (`NOM_MAX`, `NOMCOM_MAX`).
 
 ```
-package com.digalco.erp.customer.infrastructure.external.wingest.mapper;
+package com.digalco.erp.customer.infrastructure.erp.wingest.mapper;
 
 final class CustomerIdentificationMapper {
     private static final String TIPCLI_DIS2 = "DIS2";
@@ -278,7 +278,7 @@ invocation.
 ## 4. Visibility / package decision
 
 **Decision (recommendation):** all new translators are **package-private
-`final class`** under `com.digalco.erp.customer.infrastructure.external.wingest.mapper/`,
+`final class`** under `com.digalco.erp.customer.infrastructure.erp.wingest.mapper/`,
 matching the precedent set by `CustomerCommercialMapper`,
 `CustomerPaymentMethodMapper`, etc. **No new sub-package.**
 

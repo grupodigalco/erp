@@ -1,6 +1,6 @@
 package com.digalco.erp.shared.application.dto;
 
-import com.digalco.erp.shared.domain.valueobjects.Country;
+import com.digalco.erp.shared.domain.valueobjects.geography.Country;
 
 public record CountryDto(
 

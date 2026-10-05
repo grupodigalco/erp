@@ -2,12 +2,12 @@ package com.digalco.erp.customer.application.dto;
 
 import com.digalco.erp.customer.domain.entities.Customer;
 import com.digalco.erp.shared.application.dto.CountryDto;
-import com.digalco.erp.shared.domain.exception.InvalidRegistrationDateException;
-import com.digalco.erp.shared.domain.valueobjects.BillingType;
-import com.digalco.erp.shared.domain.valueobjects.IdentificationType;
-import com.digalco.erp.shared.domain.valueobjects.PersonType;
-import com.digalco.erp.shared.domain.valueobjects.ResidenceType;
-import com.digalco.erp.shared.domain.valueobjects.TransportType;
+import com.digalco.erp.shared.domain.valueobjects.temporal.InvalidRegistrationDateException;
+import com.digalco.erp.shared.domain.valueobjects.payment.BillingType;
+import com.digalco.erp.shared.domain.valueobjects.identity.IdentificationType;
+import com.digalco.erp.shared.domain.valueobjects.person.PersonType;
+import com.digalco.erp.shared.domain.valueobjects.address.ResidenceType;
+import com.digalco.erp.shared.domain.valueobjects.shipping.TransportType;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;

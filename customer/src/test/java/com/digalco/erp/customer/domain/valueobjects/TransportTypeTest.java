@@ -1,6 +1,6 @@
 package com.digalco.erp.customer.domain.valueobjects;
 
-import com.digalco.erp.shared.domain.valueobjects.TransportType;
+import com.digalco.erp.shared.domain.valueobjects.shipping.TransportType;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 

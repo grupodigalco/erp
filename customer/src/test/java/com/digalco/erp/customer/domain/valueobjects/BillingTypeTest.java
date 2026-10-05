@@ -1,6 +1,6 @@
 package com.digalco.erp.customer.domain.valueobjects;
 
-import com.digalco.erp.shared.domain.valueobjects.BillingType;
+import com.digalco.erp.shared.domain.valueobjects.payment.BillingType;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 

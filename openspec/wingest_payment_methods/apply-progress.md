@@ -129,7 +129,7 @@ The generated SQL confirms REQ-PML-7: ONLY `des`, `recimp`, `forpag` columns in 
 ### 5. `@EntityScan` must include both `entity/` and `paymentmethods/entity/` packages
 
 - **What**: Initial IT used `@EntityScan(basePackages = "...paymentmethods.entity")` (narrow scope, mirroring the precedent). Spring context failed with `Not a managed type: class PostalCodesEntity` because `PostalCodesJpaRepository` references `PostalCodesEntity` which lives in the sibling `entity/` package.
-- **Fix**: Broadened to `@EntityScan(basePackages = {"com.digalco.erp.shared.infrastructure.external.wingest.entity", "com.digalco.erp.shared.infrastructure.external.wingest.paymentmethods.entity"})`. Both packages scanned together.
+- **Fix**: Broadened to `@EntityScan(basePackages = {"com.digalco.erp.shared.infrastructure.erp.wingest.entity", "com.digalco.erp.shared.infrastructure.erp.wingest.paymentmethods.entity"})`. Both packages scanned together.
 - **Verification**: Spring context now boots cleanly; all 5 IT scenarios pass.
 - **Action taken**: Documented in the IT class-level Javadoc for future maintainers.
 
@@ -266,16 +266,16 @@ Per the strict TDD module (`sdd-apply/strict-tdd.md`) — every scenario lands i
   location: package com.digalco.erp.shared.infrastructure.projection
 [ERROR] PaymentMethodsEntityMapperTest.java:[48,41] cannot find symbol
   symbol:   variable PaymentMethodsEntityMapper
-  location: class com.digalco.erp.shared.infrastructure.external.wingest.paymentmethods.mapper.PaymentMethodsEntityMapperTest.ToProjection
+  location: class com.digalco.erp.shared.infrastructure.erp.wingest.paymentmethods.mapper.PaymentMethodsEntityMapperTest.ToProjection
 [ERROR] PaymentMethodsEntityMapperTest.java:[65,41] cannot find symbol
   symbol:   variable PaymentMethodsEntityMapper
-  location: class com.digalco.erp.shared.infrastructure.external.wingest.paymentmethods.mapper.PaymentMethodsEntityMapperTest.ToProjection
+  location: class com.digalco.erp.shared.infrastructure.erp.wingest.paymentmethods.mapper.PaymentMethodsEntityMapperTest.ToProjection
 [ERROR] PaymentMethodsEntityMapperTest.java:[83,41] cannot find symbol
   symbol:   variable PaymentMethodsEntityMapper
-  location: class com.digalco.erp.shared.infrastructure.external.wingest.paymentmethods.mapper.PaymentMethodsEntityMapperTest.ToProjection
+  location: class com.digalco.erp.shared.infrastructure.erp.wingest.paymentmethods.mapper.PaymentMethodsEntityMapperTest.ToProjection
 [ERROR] PaymentMethodsEntityMapperTest.java:[99,41] cannot find symbol
   symbol:   variable PaymentMethodsEntityMapper
-  location: class com.digalco.erp.shared.infrastructure.external.wingest.paymentmethods.mapper.PaymentMethodsEntityMapperTest.ToProjection
+  location: class com.digalco.erp.shared.infrastructure.erp.wingest.paymentmethods.mapper.PaymentMethodsEntityMapperTest.ToProjection
 ```
 
 (plus parallel errors for `PaymentMethodProjectionTest` against `PaymentMethodProjection`.)

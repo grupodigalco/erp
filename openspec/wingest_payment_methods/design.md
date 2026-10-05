@@ -178,10 +178,10 @@ contracts that are NEW or changed; everything else is unchanged from the precede
 | `com.digalco.erp.shared.application.usecase.LocatePaymentMethodUseCase` (interface) | application/usecase | Public entry point, `Result<PaymentMethodProjection, PaymentMethodError>`. Spanish imperative method name `locate`. | `Result<PaymentMethodProjection, PaymentMethodError> locate(String name)` |
 | `com.digalco.erp.shared.application.usecase.LocatePaymentMethodUseCaseImpl` | application/usecase | Spring-free single-step orchestrator. Validates input, delegates to port, lifts `Optional` → `Result`. | `LocatePaymentMethodUseCaseImpl(ExternalPaymentMethodQuery query)` · `Result<...> locate(String name)` |
 | `com.digalco.erp.shared.infrastructure.projection.PaymentMethodProjection` (record) | infrastructure/projection | Read-only projection of one `forpag` row. 3 components, no invariants beyond `requireNonNull`. | `record PaymentMethodProjection(String forpag, String des, boolean recimp)` |
-| `com.digalco.erp.shared.infrastructure.external.wingest.paymentmethod.entity.PaymentMethodsEntity` (`@Entity`) | infrastructure/.../entity | JPA mirror of the `forpag` table. 3 columns, `@Id` on `FORPAG`, `@Convert(TrimmedStringConverter)` on `FORPAG`. Constructor sets safe defaults. Excludes `uts`, `TS`, `IDRECNO`. | (mirrors `PostalCodesEntity`; P-§6.1) |
-| `com.digalco.erp.shared.infrastructure.external.wingest.paymentmethod.mapper.PaymentMethodsEntityMapper` (final, static methods) | infrastructure/.../mapper | Pure conversion `PaymentMethodsEntity → PaymentMethodProjection`. No `toJpa` — reference data is read-only. Two-layer defensive trim (§8). | `static PaymentMethodProjection toProjection(PaymentMethodsEntity e)` |
-| `com.digalco.erp.shared.infrastructure.external.wingest.paymentmethod.repository.PaymentMethodsJpaRepository` (`JpaRepository<PaymentMethodsEntity, String>`) | infrastructure/.../repository | Spring Data interface with ONE derived query. | `Optional<PaymentMethodsEntity> findFirstByDesIgnoreCase(String des)` |
-| `com.digalco.erp.shared.infrastructure.external.wingest.paymentmethod.repository.WingestPaymentMethodQueryAdapter` (`@Component`) | infrastructure/.../repository | Port implementation. Delegates to the single derived query. NO `@Query`, NO JPQL, NO `LIKE`, NO `UPPER(` (the `IgnoreCase` keyword lives inside Spring Data's translator, not in adapter code). | `WingestPaymentMethodQueryAdapter(PaymentMethodsJpaRepository springData)` · `Optional<PaymentMethodProjection> findByName(String name)` |
+| `com.digalco.erp.shared.infrastructure.erp.wingest.paymentmethod.entity.PaymentMethodsEntity` (`@Entity`) | infrastructure/.../entity | JPA mirror of the `forpag` table. 3 columns, `@Id` on `FORPAG`, `@Convert(TrimmedStringConverter)` on `FORPAG`. Constructor sets safe defaults. Excludes `uts`, `TS`, `IDRECNO`. | (mirrors `PostalCodesEntity`; P-§6.1) |
+| `com.digalco.erp.shared.infrastructure.erp.wingest.paymentmethod.mapper.PaymentMethodsEntityMapper` (final, static methods) | infrastructure/.../mapper | Pure conversion `PaymentMethodsEntity → PaymentMethodProjection`. No `toJpa` — reference data is read-only. Two-layer defensive trim (§8). | `static PaymentMethodProjection toProjection(PaymentMethodsEntity e)` |
+| `com.digalco.erp.shared.infrastructure.erp.wingest.paymentmethod.repository.PaymentMethodsJpaRepository` (`JpaRepository<PaymentMethodsEntity, String>`) | infrastructure/.../repository | Spring Data interface with ONE derived query. | `Optional<PaymentMethodsEntity> findFirstByDesIgnoreCase(String des)` |
+| `com.digalco.erp.shared.infrastructure.erp.wingest.paymentmethod.repository.WingestPaymentMethodQueryAdapter` (`@Component`) | infrastructure/.../repository | Port implementation. Delegates to the single derived query. NO `@Query`, NO JPQL, NO `LIKE`, NO `UPPER(` (the `IgnoreCase` keyword lives inside Spring Data's translator, not in adapter code). | `WingestPaymentMethodQueryAdapter(PaymentMethodsJpaRepository springData)` · `Optional<PaymentMethodProjection> findByName(String name)` |
 | `com.digalco.erp.shared.infrastructure.config.SharedConfiguration` (`@Configuration`, MODIFY) | infrastructure/config | Adds a second `@Bean` method for `LocatePaymentMethodUseCase`, alongside the existing `locatePostalCodeUseCase` (P-§9). | `@Bean LocatePaymentMethodUseCase locatePaymentMethodUseCase(ExternalPaymentMethodQuery query)` |
 
 ### 3.2 Clean Architecture scoring (8/8 pass band, per `skills/clean-architecture/SKILL.md`)
@@ -433,10 +433,11 @@ setters for the 3 fields, named `getForpag/setForpag`, `getDes/setDes`,
 ### 7.1 Repository
 
 ```java
-package com.digalco.erp.shared.infrastructure.external.wingest.paymentmethod.repository;
+package com.digalco.erp.shared.infrastructure.erp.wingest.paymentmethod.repository;
 
-import com.digalco.erp.shared.infrastructure.external.wingest.paymentmethod.entity.PaymentMethodsEntity;
+import com.digalco.erp.shared.infrastructure.erp.wingest.paymentmethod.entity.PaymentMethodsEntity;
 import org.springframework.data.jpa.repository.JpaRepository;
+
 import java.util.Optional;
 
 /**
@@ -549,9 +550,9 @@ carry `@Convert` because it is the `@Id` field — JPA constraint — so the map
 trims defensively as the last step).
 
 ```java
-package com.digalco.erp.shared.infrastructure.external.wingest.paymentmethod.mapper;
+package com.digalco.erp.shared.infrastructure.erp.wingest.paymentmethod.mapper;
 
-import com.digalco.erp.shared.infrastructure.external.wingest.paymentmethod.entity.PaymentMethodsEntity;
+import com.digalco.erp.shared.infrastructure.erp.wingest.paymentmethod.entity.PaymentMethodsEntity;
 import com.digalco.erp.shared.infrastructure.projection.PaymentMethodProjection;
 
 /**

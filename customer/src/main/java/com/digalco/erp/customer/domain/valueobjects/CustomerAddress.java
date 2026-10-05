@@ -1,15 +1,15 @@
 package com.digalco.erp.customer.domain.valueobjects;
 
-import com.digalco.erp.shared.domain.exception.InvalidCustomerException;
-import com.digalco.erp.shared.domain.valueobjects.Apartment;
-import com.digalco.erp.shared.domain.valueobjects.City;
-import com.digalco.erp.shared.domain.valueobjects.Country;
-import com.digalco.erp.shared.domain.valueobjects.Floor;
-import com.digalco.erp.shared.domain.valueobjects.PostalCode;
-import com.digalco.erp.shared.domain.valueobjects.Province;
-import com.digalco.erp.shared.domain.valueobjects.StreetName;
-import com.digalco.erp.shared.domain.valueobjects.StreetNumber;
-import com.digalco.erp.shared.domain.valueobjects.StreetType;
+import com.digalco.erp.customer.domain.exception.InvalidCustomerException;
+import com.digalco.erp.shared.domain.valueobjects.address.Apartment;
+import com.digalco.erp.shared.domain.valueobjects.address.City;
+import com.digalco.erp.shared.domain.valueobjects.geography.Country;
+import com.digalco.erp.shared.domain.valueobjects.address.Floor;
+import com.digalco.erp.shared.domain.valueobjects.address.PostalCode;
+import com.digalco.erp.shared.domain.valueobjects.address.Province;
+import com.digalco.erp.shared.domain.valueobjects.address.StreetName;
+import com.digalco.erp.shared.domain.valueobjects.address.StreetNumber;
+import com.digalco.erp.shared.domain.valueobjects.address.StreetType;
 
 public record CustomerAddress(
         StreetType streetType,

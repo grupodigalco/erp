@@ -1,8 +1,8 @@
 package com.digalco.erp.customer.application.dto;
 
 import com.digalco.erp.customer.domain.entities.Customer;
-import com.digalco.erp.customer.domain.valueobjects.RegistrationDate;
-import com.digalco.erp.shared.domain.valueobjects.DateTime;
+import com.digalco.erp.shared.domain.valueobjects.temporal.DateTime;
+import com.digalco.erp.shared.domain.valueobjects.temporal.RegistrationDate;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;

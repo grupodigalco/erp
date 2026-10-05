@@ -48,17 +48,17 @@ customer/src/main/java/com/digalco/erp/customer/infrastructure/external/wingest/
 
 ## 3. Per-file package-declaration + import changes
 
-Each moved file's `package` declaration changes from `com.digalco.erp.customer.infrastructure.external.wingest.mapper` to the new sub-package. Each orchestrator that uses helpers in `mapper/` adds cross-package imports.
+Each moved file's `package` declaration changes from `com.digalco.erp.customer.infrastructure.erp.wingest.mapper` to the new sub-package. Each orchestrator that uses helpers in `mapper/` adds cross-package imports.
 
 ### 3.1 `identification/CustomerIdentificationMapper.java`
 
 ```java
-package com.digalco.erp.customer.infrastructure.external.wingest.identification;
+package com.digalco.erp.customer.infrastructure.erp.wingest.identification;
 
 import com.digalco.erp.customer.domain.valueobjects.CustomerIdentification;
-import com.digalco.erp.customer.infrastructure.external.wingest.entity.CustomerEntity;
-import com.digalco.erp.customer.infrastructure.external.wingest.entity.CustomerEntityIdentification;
-import com.digalco.erp.customer.infrastructure.external.wingest.mapper.MappingUtils;   // NEW
+import com.digalco.erp.customer.infrastructure.erp.wingest.entity.CustomerEntity;
+import com.digalco.erp.customer.infrastructure.erp.wingest.entity.CustomerEntityIdentification;
+import com.digalco.erp.customer.infrastructure.erp.wingest.mapper.MappingUtils;   // NEW
 import com.digalco.erp.shared.domain.valueobjects.Code;
 // ... (rest unchanged)
 ```
@@ -68,11 +68,11 @@ The body is **byte-identical** to the current `mapper/CustomerIdentificationMapp
 ### 3.2 `commercial/CustomerCommercialMapper.java`
 
 ```java
-package com.digalco.erp.customer.infrastructure.external.wingest.commercial;
+package com.digalco.erp.customer.infrastructure.erp.wingest.commercial;
 
 import com.digalco.erp.customer.domain.valueobjects.Activity;
 // ... (other unchanged imports)
-import com.digalco.erp.customer.infrastructure.external.wingest.mapper.MappingUtils;   // NEW
+import com.digalco.erp.customer.infrastructure.erp.wingest.mapper.MappingUtils;   // NEW
 ```
 
 Body unchanged.
@@ -80,7 +80,7 @@ Body unchanged.
 ### 3.3 `payment/CustomerPaymentMethodMapper.java`
 
 ```java
-package com.digalco.erp.customer.infrastructure.external.wingest.payment;
+package com.digalco.erp.customer.infrastructure.erp.wingest.payment;
 ```
 
 No imports added (the file has no intra-package dependencies).
@@ -88,11 +88,11 @@ No imports added (the file has no intra-package dependencies).
 ### 3.4 `contact/CustomerContactMapper.java`
 
 ```java
-package com.digalco.erp.customer.infrastructure.external.wingest.contact;
+package com.digalco.erp.customer.infrastructure.erp.wingest.contact;
 
 import com.digalco.erp.customer.domain.valueobjects.CustomerContact;
 // ... (other unchanged imports)
-import com.digalco.erp.customer.infrastructure.external.wingest.mapper.MappingUtils;   // NEW
+import com.digalco.erp.customer.infrastructure.erp.wingest.mapper.MappingUtils;   // NEW
 ```
 
 Body unchanged.
@@ -100,12 +100,12 @@ Body unchanged.
 ### 3.5 `address/CustomerAddressMapper.java`
 
 ```java
-package com.digalco.erp.customer.infrastructure.external.wingest.address;
+package com.digalco.erp.customer.infrastructure.erp.wingest.address;
 
 import com.digalco.erp.customer.domain.valueobjects.CustomerAddress;
 // ... (other unchanged imports)
-import com.digalco.erp.customer.infrastructure.external.wingest.mapper.MappingUtils;   // NEW
-import com.digalco.erp.customer.infrastructure.external.wingest.mapper.AddressFormatter;   // NEW
+import com.digalco.erp.customer.infrastructure.erp.wingest.mapper.MappingUtils;   // NEW
+import com.digalco.erp.customer.infrastructure.erp.wingest.mapper.AddressFormatter;   // NEW
 ```
 
 Body unchanged.
@@ -113,12 +113,12 @@ Body unchanged.
 ### 3.6 `others/CustomerOthersMapper.java`
 
 ```java
-package com.digalco.erp.customer.infrastructure.external.wingest.others;
+package com.digalco.erp.customer.infrastructure.erp.wingest.others;
 
 import com.digalco.erp.customer.domain.entities.Customer;
 // ... (other unchanged imports)
-import com.digalco.erp.customer.infrastructure.external.wingest.mapper.MappingUtils;   // NEW
-import com.digalco.erp.customer.infrastructure.external.wingest.mapper.CustomerObsintSerializer;   // NEW
+import com.digalco.erp.customer.infrastructure.erp.wingest.mapper.MappingUtils;   // NEW
+import com.digalco.erp.customer.infrastructure.erp.wingest.mapper.CustomerObsintSerializer;   // NEW
 ```
 
 Body unchanged.
@@ -128,7 +128,7 @@ Body unchanged.
 Each translator changes its `package` declaration to `...identification` and adds **no imports** (translators don't use helpers).
 
 ```java
-package com.digalco.erp.customer.infrastructure.external.wingest.identification;
+package com.digalco.erp.customer.infrastructure.erp.wingest.identification;
 // (existing imports unchanged; body unchanged)
 ```
 
@@ -137,7 +137,7 @@ package com.digalco.erp.customer.infrastructure.external.wingest.identification;
 The facade's `package` declaration stays the same. **Import block changes**:
 
 ```java
-package com.digalco.erp.customer.infrastructure.external.wingest.mapper;
+package com.digalco.erp.customer.infrastructure.erp.wingest.mapper;
 
 import com.digalco.erp.customer.domain.valueobjects.CustomerAddress;
 import com.digalco.erp.customer.domain.valueobjects.CustomerCommercial;
@@ -147,22 +147,22 @@ import com.digalco.erp.customer.domain.valueobjects.CustomerPaymentMethod;
 import com.digalco.erp.customer.domain.valueobjects.CustomerTypeName;
 import com.digalco.erp.customer.domain.valueobjects.GroupCode;
 import com.digalco.erp.customer.domain.valueobjects.VatRegime;
-import com.digalco.erp.customer.infrastructure.external.wingest.address.CustomerAddressMapper;          // NEW
-import com.digalco.erp.customer.infrastructure.external.wingest.commercial.CustomerCommercialMapper;     // NEW
-import com.digalco.erp.customer.infrastructure.external.wingest.contact.CustomerContactMapper;          // NEW
-import com.digalco.erp.customer.infrastructure.external.wingest.entity.CustomerEntity;
-import com.digalco.erp.customer.infrastructure.external.wingest.identification.CifColumnTranslator;      // NEW
-import com.digalco.erp.customer.infrastructure.external.wingest.identification.CountryColumnResolver;     // NEW
-import com.digalco.erp.customer.infrastructure.external.wingest.identification.CustomerIdentificationMapper;   // NEW
-import com.digalco.erp.customer.infrastructure.external.wingest.identification.GroupCodeColumnTranslator; // NEW
-import com.digalco.erp.customer.infrastructure.external.wingest.identification.ResidenceTypeColumnTranslator;   // NEW
-import com.digalco.erp.customer.infrastructure.external.wingest.identification.VatRegimeColumnTranslator;     // NEW
-import com.digalco.erp.customer.infrastructure.external.wingest.identification.WithholdingRateColumnTranslator;   // NEW
-import com.digalco.erp.customer.infrastructure.external.wingest.others.CustomerOthersMapper;              // NEW
-import com.digalco.erp.customer.infrastructure.external.wingest.payment.CustomerPaymentMethodMapper;    // NEW
+import com.digalco.erp.customer.infrastructure.erp.wingest.address.CustomerAddressMapper;          // NEW
+import com.digalco.erp.customer.infrastructure.erp.wingest.commercial.CustomerCommercialMapper;     // NEW
+import com.digalco.erp.customer.infrastructure.erp.wingest.contact.CustomerContactMapper;          // NEW
+import com.digalco.erp.customer.infrastructure.erp.wingest.entity.CustomerEntity;
+import com.digalco.erp.customer.infrastructure.erp.wingest.identification.CifColumnTranslator;      // NEW
+import com.digalco.erp.customer.infrastructure.erp.wingest.identification.CountryColumnResolver;     // NEW
+import com.digalco.erp.customer.infrastructure.erp.wingest.identification.CustomerIdentificationMapper;   // NEW
+import com.digalco.erp.customer.infrastructure.erp.wingest.identification.GroupCodeColumnTranslator; // NEW
+import com.digalco.erp.customer.infrastructure.erp.wingest.identification.ResidenceTypeColumnTranslator;   // NEW
+import com.digalco.erp.customer.infrastructure.erp.wingest.identification.VatRegimeColumnTranslator;     // NEW
+import com.digalco.erp.customer.infrastructure.erp.wingest.identification.WithholdingRateColumnTranslator;   // NEW
+import com.digalco.erp.customer.infrastructure.erp.wingest.others.CustomerOthersMapper;              // NEW
+import com.digalco.erp.customer.infrastructure.erp.wingest.payment.CustomerPaymentMethodMapper;    // NEW
 import com.digalco.erp.shared.domain.valueobjects.CountryCode;
 import com.digalco.erp.shared.domain.valueobjects.WithholdingRate;
-import com.digalco.erp.shared.infrastructure.external.projection.PostalCodeProjection;
+import com.digalco.erp.shared.infrastructure.erp.projection.PostalCodeProjection;
 ```
 
 Body unchanged. The 6 imports for the orchestrators + 6 imports for the translators are new (12 imports added).
@@ -174,9 +174,9 @@ Each `package-info.java` is a one-paragraph convention document per AGENTS.md §
 ```java
 // identification/package-info.java
 @org.jspecify.annotations.NullMarked
-package com.digalco.erp.customer.infrastructure.external.wingest.identification;
+package com.digalco.erp.customer.infrastructure.erp.wingest.identification;
 
-import com.digalco.erp.customer.infrastructure.external.wingest.mapper.MappingUtils;
+import com.digalco.erp.customer.infrastructure.erp.wingest.mapper.MappingUtils;
 
 /**
  * Phase 1 — identification embeddable (codcli, nom, nomcom, cif, tipodni,

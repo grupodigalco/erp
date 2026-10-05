@@ -1,9 +1,9 @@
 package com.digalco.erp.customer.domain.valueobjects;
 
-import com.digalco.erp.shared.domain.valueobjects.ContactPersonFirstName;
-import com.digalco.erp.shared.domain.valueobjects.ContactPersonLastName;
-import com.digalco.erp.shared.domain.valueobjects.Email;
-import com.digalco.erp.shared.domain.valueobjects.PhoneNumber;
+import com.digalco.erp.shared.domain.valueobjects.name.ContactPersonFirstName;
+import com.digalco.erp.shared.domain.valueobjects.name.ContactPersonLastName;
+import com.digalco.erp.shared.domain.valueobjects.contact.Email;
+import com.digalco.erp.shared.domain.valueobjects.contact.PhoneNumber;
 
 public record CustomerContact(
         PhoneNumber phone,

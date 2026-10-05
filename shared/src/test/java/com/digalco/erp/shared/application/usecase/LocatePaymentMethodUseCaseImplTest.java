@@ -1,7 +1,7 @@
 package com.digalco.erp.shared.application.usecase;
 
 import com.digalco.erp.shared.application.ports.ErpPaymentMethodGateway;
-import com.digalco.erp.shared.infrastructure.external.projection.PaymentMethodProjection;
+import com.digalco.erp.shared.infrastructure.erp.projection.PaymentMethodProjection;
 import com.digalco.erp.shared.result.Result;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

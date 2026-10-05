@@ -1,6 +1,6 @@
 package com.digalco.erp.customer.domain.valueobjects;
 
-import com.digalco.erp.shared.domain.exception.InvalidNameException;
+import com.digalco.erp.shared.domain.valueobjects.name.InvalidNameException;
 
 public record CustomerTypeName(String value) {
 

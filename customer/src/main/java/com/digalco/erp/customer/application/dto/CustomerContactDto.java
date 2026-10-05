@@ -1,9 +1,9 @@
 package com.digalco.erp.customer.application.dto;
 
 import com.digalco.erp.customer.domain.valueobjects.CustomerContact;
-import com.digalco.erp.shared.domain.valueobjects.ContactPersonFirstName;
-import com.digalco.erp.shared.domain.valueobjects.ContactPersonLastName;
-import com.digalco.erp.shared.domain.valueobjects.PhoneNumber;
+import com.digalco.erp.shared.domain.valueobjects.name.ContactPersonFirstName;
+import com.digalco.erp.shared.domain.valueobjects.name.ContactPersonLastName;
+import com.digalco.erp.shared.domain.valueobjects.contact.PhoneNumber;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
@@ -50,7 +50,7 @@ public record CustomerContactDto(
     public CustomerContact toDomain() {
         return CustomerContact.create(
                 PhoneNumber.create(phonePrefix, phoneNumber),
-                com.digalco.erp.shared.domain.valueobjects.Email.create(email),
+                com.digalco.erp.shared.domain.valueobjects.contact.Email.create(email),
                 ContactPersonFirstName.create(contactPersonFirstName),
                 ContactPersonLastName.create(contactPersonLastName));
     }

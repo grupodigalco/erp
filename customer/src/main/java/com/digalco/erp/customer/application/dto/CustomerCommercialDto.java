@@ -4,10 +4,10 @@ import com.digalco.erp.customer.domain.valueobjects.CreditRisk;
 import com.digalco.erp.customer.domain.valueobjects.Currency;
 import com.digalco.erp.customer.domain.valueobjects.CustomerCommercial;
 import com.digalco.erp.customer.domain.valueobjects.CustomerTypeName;
-import com.digalco.erp.shared.domain.valueobjects.AgentName;
-import com.digalco.erp.shared.domain.valueobjects.BillingType;
-import com.digalco.erp.shared.domain.valueobjects.ShippingServiceName;
-import com.digalco.erp.shared.domain.valueobjects.TransportType;
+import com.digalco.erp.shared.domain.valueobjects.name.AgentName;
+import com.digalco.erp.shared.domain.valueobjects.payment.BillingType;
+import com.digalco.erp.shared.domain.valueobjects.shipping.ShippingServiceName;
+import com.digalco.erp.shared.domain.valueobjects.shipping.TransportType;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Digits;
 

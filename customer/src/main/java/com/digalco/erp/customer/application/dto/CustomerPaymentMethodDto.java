@@ -1,11 +1,11 @@
 package com.digalco.erp.customer.application.dto;
 
 import com.digalco.erp.customer.domain.valueobjects.CustomerPaymentMethod;
-import com.digalco.erp.shared.domain.valueobjects.NumberOfPayments;
-import com.digalco.erp.shared.domain.valueobjects.PaymentDay;
-import com.digalco.erp.shared.domain.valueobjects.PaymentDays;
-import com.digalco.erp.shared.domain.valueobjects.PaymentIntervalDays;
-import com.digalco.erp.shared.domain.valueobjects.PaymentMethodName;
+import com.digalco.erp.shared.domain.valueobjects.payment.NumberOfPayments;
+import com.digalco.erp.shared.domain.valueobjects.payment.PaymentDay;
+import com.digalco.erp.shared.domain.valueobjects.payment.PaymentDays;
+import com.digalco.erp.shared.domain.valueobjects.payment.PaymentIntervalDays;
+import com.digalco.erp.shared.domain.valueobjects.payment.PaymentMethodName;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
 

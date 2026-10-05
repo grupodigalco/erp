@@ -215,9 +215,9 @@ Six new `package-info.java` files. Each follows AGENTS.md §2.1 convention (one 
 ```java
 // identification/package-info.java
 @org.jspecify.annotations.NullMarked
-package com.digalco.erp.customer.infrastructure.external.wingest.identification;
+package com.digalco.erp.customer.infrastructure.erp.wingest.identification;
 
-import com.digalco.erp.customer.infrastructure.external.wingest.mapper.MappingUtils;
+import com.digalco.erp.customer.infrastructure.erp.wingest.mapper.MappingUtils;
 
 /**
  * Phase 1 — identification embeddable (codcli, nom, nomcom, cif, tipodni,
@@ -253,7 +253,7 @@ import com.digalco.erp.customer.infrastructure.external.wingest.mapper.MappingUt
 
 | # | Risk | Mitigation |
 |----|------|-------------|
-| R1 | Imports broken across packages (each orchestrator loses access to helpers in `mapper/`) | Add explicit `import com.digalco.erp.customer.infrastructure.external.wingest.mapper.MappingUtils;` (and others) to each orchestrator that uses them. |
+| R1 | Imports broken across packages (each orchestrator loses access to helpers in `mapper/`) | Add explicit `import com.digalco.erp.customer.infrastructure.erp.wingest.mapper.MappingUtils;` (and others) to each orchestrator that uses them. |
 | R2 | `package-info.java` missing for new sub-packages (AGENTS.md §2.1 expects one per sub-package) | Create 6 `package-info.java` files (one per new sub-package). |
 | R3 | Cycle: facade imports phase orchestrators AND orchestrators import helpers in `mapper/` — but no cycle exists because helpers don't import the facade. | Verify post-build that there is no compile cycle. (None expected: helpers don't reference orchestrators.) |
 | R4 | `WingestCustomerGateway.CIF_MAX` consumer breaks | Facade's `CIF_MAX` stays `public static final int = 20`. The re-export source flips from `CustomerIdentificationMapper.CIF_MAX` to `CifColumnTranslator.CIF_MAX` (already done in `solid_dry`). After the reorg, the source is still `CifColumnTranslator.CIF_MAX`, but its package changes from `mapper/` to `identification/`. The facade still re-exports it via `CifColumnTranslator.CIF_MAX` — no gateway change. |

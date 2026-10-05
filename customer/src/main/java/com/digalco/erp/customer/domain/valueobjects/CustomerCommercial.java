@@ -1,9 +1,9 @@
 package com.digalco.erp.customer.domain.valueobjects;
 
-import com.digalco.erp.shared.domain.valueobjects.AgentName;
-import com.digalco.erp.shared.domain.valueobjects.BillingType;
-import com.digalco.erp.shared.domain.valueobjects.ShippingServiceName;
-import com.digalco.erp.shared.domain.valueobjects.TransportType;
+import com.digalco.erp.shared.domain.valueobjects.name.AgentName;
+import com.digalco.erp.shared.domain.valueobjects.payment.BillingType;
+import com.digalco.erp.shared.domain.valueobjects.shipping.ShippingServiceName;
+import com.digalco.erp.shared.domain.valueobjects.shipping.TransportType;
 
 public record CustomerCommercial(
         BillingType billingType,

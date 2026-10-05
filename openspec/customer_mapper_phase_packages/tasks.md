@@ -61,18 +61,18 @@ For each file below: change `package` declaration to the new sub-package, add cr
 `mapper/CustomerEntityMapper.java` adds 12 imports (1 per phase orchestrator + 6 translators). The import block:
 
 ```java
-import com.digalco.erp.customer.infrastructure.external.wingest.address.CustomerAddressMapper;
-import com.digalco.erp.customer.infrastructure.external.wingest.commercial.CustomerCommercialMapper;
-import com.digalco.erp.customer.infrastructure.external.wingest.contact.CustomerContactMapper;
-import com.digalco.erp.customer.infrastructure.external.wingest.identification.CifColumnTranslator;
-import com.digalco.erp.customer.infrastructure.external.wingest.identification.CountryColumnResolver;
-import com.digalco.erp.customer.infrastructure.external.wingest.identification.CustomerIdentificationMapper;
-import com.digalco.erp.customer.infrastructure.external.wingest.identification.GroupCodeColumnTranslator;
-import com.digalco.erp.customer.infrastructure.external.wingest.identification.ResidenceTypeColumnTranslator;
-import com.digalco.erp.customer.infrastructure.external.wingest.identification.VatRegimeColumnTranslator;
-import com.digalco.erp.customer.infrastructure.external.wingest.identification.WithholdingRateColumnTranslator;
-import com.digalco.erp.customer.infrastructure.external.wingest.others.CustomerOthersMapper;
-import com.digalco.erp.customer.infrastructure.external.wingest.payment.CustomerPaymentMethodMapper;
+import com.digalco.erp.customer.infrastructure.erp.wingest.address.CustomerAddressMapper;
+import com.digalco.erp.customer.infrastructure.erp.wingest.commercial.CustomerCommercialMapper;
+import com.digalco.erp.customer.infrastructure.erp.wingest.contact.CustomerContactMapper;
+import com.digalco.erp.customer.infrastructure.erp.wingest.identification.CifColumnTranslator;
+import com.digalco.erp.customer.infrastructure.erp.wingest.identification.CountryColumnResolver;
+import com.digalco.erp.customer.infrastructure.erp.wingest.identification.CustomerIdentificationMapper;
+import com.digalco.erp.customer.infrastructure.erp.wingest.identification.GroupCodeColumnTranslator;
+import com.digalco.erp.customer.infrastructure.erp.wingest.identification.ResidenceTypeColumnTranslator;
+import com.digalco.erp.customer.infrastructure.erp.wingest.identification.VatRegimeColumnTranslator;
+import com.digalco.erp.customer.infrastructure.erp.wingest.identification.WithholdingRateColumnTranslator;
+import com.digalco.erp.customer.infrastructure.erp.wingest.others.CustomerOthersMapper;
+import com.digalco.erp.customer.infrastructure.erp.wingest.payment.CustomerPaymentMethodMapper;
 ```
 
 Remove the 9 old imports that reference the now-stale `... wingest.mapper.CustomerXxxMapper` paths (the orchestrators and the `CifColumnTranslator` etc. that were in `mapper/`). Body unchanged.
