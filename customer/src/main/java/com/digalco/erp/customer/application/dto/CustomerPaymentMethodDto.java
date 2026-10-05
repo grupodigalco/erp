@@ -47,4 +47,12 @@ public record CustomerPaymentMethodDto(
                 interval == null ? null : interval.value(),
                 count == null ? null : count.value());
     }
+
+    public CustomerPaymentMethod toDomain() {
+        return CustomerPaymentMethod.create(
+                PaymentMethodName.create(paymentMethod),
+                PaymentDays.of(paymentDays),
+                intervalDays == null ? null : PaymentIntervalDays.create(intervalDays),
+                numberOfPayments == null ? null : NumberOfPayments.create(numberOfPayments));
+    }
 }

@@ -2,7 +2,7 @@ package com.digalco.erp.customer.infrastructure.external.wingest.adapter;
 
 import com.digalco.erp.customer.application.dto.CustomerDto;
 import com.digalco.erp.customer.application.ports.ErpCustomerGateway;
-import com.digalco.erp.customer.application.usecase.CustomerMapper;
+import com.digalco.erp.customer.application.mapper.CustomerDtoMapper;
 import com.digalco.erp.customer.application.usecase.ErrorSincronizacion;
 import com.digalco.erp.customer.domain.entities.Customer;
 import com.digalco.erp.customer.infrastructure.external.wingest.entity.CustomerEntity;
@@ -187,6 +187,6 @@ public class WingestCustomerGateway implements ErpCustomerGateway {
                 .orElseThrow(() -> new IllegalStateException(
                         "Customer " + code + " missing after save (UPSERT should always leave a row)"));
         Customer domain = CustomerEntityMapper.toDomain(reloaded, postalProjection);
-        return new Result.Ok<>(CustomerMapper.toDto(domain));
+        return new Result.Ok<>(CustomerDtoMapper.toDto(domain));
     }
 }

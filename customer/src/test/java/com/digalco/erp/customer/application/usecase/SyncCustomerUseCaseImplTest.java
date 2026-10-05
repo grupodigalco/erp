@@ -55,7 +55,7 @@ class SyncCustomerUseCaseImplTest {
                         BillingType.MONTHLY,
                         new BigDecimal("1500.00"), "Cliente Final",
                         "Zoca", TransportType.PAID, "Servicio Normal",
-                        com.digalco.erp.customer.domain.valueobjects.Currency.EUR),
+                        "EUR"),
                 new CustomerPaymentMethodDto("Recibo 30 días", List.of(15, 30), null, null),
                 new com.digalco.erp.customer.application.dto.CustomerAddressDto(
                         "CL", "Río", "6", null, null,

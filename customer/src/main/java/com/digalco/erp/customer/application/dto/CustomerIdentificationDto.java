@@ -1,10 +1,19 @@
 package com.digalco.erp.customer.application.dto;
 
+import com.digalco.erp.customer.domain.valueobjects.Activity;
 import com.digalco.erp.customer.domain.valueobjects.CustomerIdentification;
+import com.digalco.erp.customer.domain.valueobjects.GroupCode;
+import com.digalco.erp.customer.domain.valueobjects.VatRegime;
 import com.digalco.erp.shared.application.dto.CountryDto;
+import com.digalco.erp.shared.domain.valueobjects.Code;
+import com.digalco.erp.shared.domain.valueobjects.Country;
 import com.digalco.erp.shared.domain.valueobjects.IdentificationType;
+import com.digalco.erp.shared.domain.valueobjects.LegalName;
 import com.digalco.erp.shared.domain.valueobjects.PersonType;
 import com.digalco.erp.shared.domain.valueobjects.ResidenceType;
+import com.digalco.erp.shared.domain.valueobjects.TradeName;
+import com.digalco.erp.shared.domain.valueobjects.VatNumber;
+import com.digalco.erp.shared.domain.valueobjects.WithholdingRate;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotEmpty;
@@ -75,5 +84,28 @@ public record CustomerIdentificationDto(
                 List.copyOf(id.activity().values()),
                 id.groupCode() == null ? null : id.groupCode().value()
         );
+    }
+
+    public CustomerIdentification toDomain() {
+        Country fiscalCountry = Country.create(country.countryCode(), country.name());
+        VatNumber vat = VatNumber.create(fiscalCountry.code(), vatNumber);
+        LegalName resolvedLegalName = LegalName.create(legalName);
+        TradeName resolvedTradeName = tradeName == null
+                ? TradeName.create(legalName)
+                : TradeName.create(tradeName);
+        return CustomerIdentification.create(
+                Code.create(code),
+                fiscalCountry,
+                residenceType,
+                vat,
+                identificationType,
+                personType,
+                VatRegime.of(vatRegime),
+                WithholdingRate.of(withholdings),
+                taxInvestment,
+                resolvedLegalName,
+                resolvedTradeName,
+                activity == null ? null : Activity.of(activity),
+                GroupCode.of(groupCode));
     }
 }

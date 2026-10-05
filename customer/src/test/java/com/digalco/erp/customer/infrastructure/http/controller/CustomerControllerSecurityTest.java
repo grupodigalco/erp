@@ -58,7 +58,7 @@ class CustomerControllerSecurityTest {
                 new CustomerCommercialDto(
                         BillingType.DAILY,
                         null, null, null, TransportType.PAID, null,
-                        com.digalco.erp.customer.domain.valueobjects.Currency.EUR),
+                        "EUR"),
                 new CustomerPaymentMethodDto("Recibo 30 dias", List.of(15, 30), null, null),
                 new CustomerAddressDto(
                         "CL", "Rio", "6", null, null,

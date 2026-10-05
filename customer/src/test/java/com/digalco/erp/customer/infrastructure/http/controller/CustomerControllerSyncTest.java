@@ -466,7 +466,7 @@ class CustomerControllerSyncTest {
             String payload = VALID_PAYLOAD.replace(
                     "\"countryCode\": \"ES\"",
                     "\"countryCode\": \"ITA\"");
-            // CustomerMapper.toDomain → Country.create("ITA", "España")
+            // CustomerDtoMapper.toDomain → Country.create("ITA", "España")
             //   → CountryCode.create("ITA")
             //   → InvalidCountryException("ITA",
             //       "must be exactly 2 letters matching [A-Z]{2}")
@@ -489,7 +489,7 @@ class CustomerControllerSyncTest {
         @Test
         @DisplayName("invalid phone (blank subscriberNumber) → 422 with subscriberNumber field marker")
         void invalidPhone_returns422() throws Exception {
-            // CustomerMapper.toDomain → PhoneNumber.create("+34", "")
+            // CustomerDtoMapper.toDomain → PhoneNumber.create("+34", "")
             //   → InvalidPhoneNumberException("subscriberNumber", "",
             //       "must not be blank")
             String mapperMessage = "Invalid phone number (subscriberNumber=''): must not be blank";
@@ -516,7 +516,7 @@ class CustomerControllerSyncTest {
         @Test
         @DisplayName("invalid email format → 422 with format reason from Email VO")
         void invalidEmail_returns422() throws Exception {
-            // CustomerMapper.toDomain → Email.create("not-an-email")
+            // CustomerDtoMapper.toDomain → Email.create("not-an-email")
             //   → InvalidEmailException("not-an-email", "format")
             String mapperMessage = "Invalid email 'not-an-email': format";
             when(useCase.execute(any(CustomerDto.class)))
@@ -546,7 +546,7 @@ class CustomerControllerSyncTest {
             String payload = VALID_PAYLOAD.replace(
                     "\"legalName\": \"Acme S.L.\"",
                     "\"legalName\": \"\"");
-            // CustomerMapper.toDomain → LegalName.create("")
+            // CustomerDtoMapper.toDomain → LegalName.create("")
             //   → InvalidNameException("legalName")
             String mapperMessage = "Invalid legalName: must be non-blank";
             when(useCase.execute(any(CustomerDto.class)))
@@ -569,7 +569,7 @@ class CustomerControllerSyncTest {
             String payload = VALID_PAYLOAD.replace(
                     "\"vatRegime\": \"R1\"",
                     "\"vatRegime\": \"r1\"");
-            // CustomerMapper.toDomain → VatRegime.of("r1")
+            // CustomerDtoMapper.toDomain → VatRegime.of("r1")
             //   → InvalidVatRegimeException("r1")
             String mapperMessage = "Invalid vatRegime: 'r1' must be null or exactly two uppercase alphanumeric characters";
             when(useCase.execute(any(CustomerDto.class)))
@@ -595,7 +595,7 @@ class CustomerControllerSyncTest {
             String payload = VALID_PAYLOAD.replace(
                     "\"withholdings\": 15.00",
                     "\"withholdings\": 150.00");
-            // CustomerMapper.toDomain → WithholdingRate.of(BigDecimal "150.00")
+            // CustomerDtoMapper.toDomain → WithholdingRate.of(BigDecimal "150.00")
             //   → InvalidWithholdingRateException("150.00", "above 100")
             String mapperMessage = "Invalid withholding rate '150.00': above 100";
             when(useCase.execute(any(CustomerDto.class)))
@@ -618,7 +618,7 @@ class CustomerControllerSyncTest {
             String payload = VALID_PAYLOAD.replace(
                     "\"groupCode\": null",
                     "\"groupCode\": 0");
-            // CustomerMapper.toDomain → GroupCode.of(0)
+            // CustomerDtoMapper.toDomain → GroupCode.of(0)
             //   → InvalidGroupCodeException(0)
             String mapperMessage = "Invalid group code value: 0 (must be > 0)";
             when(useCase.execute(any(CustomerDto.class)))
@@ -643,7 +643,7 @@ class CustomerControllerSyncTest {
             String payload = VALID_PAYLOAD.replace(
                     "\"creditRisk\": 1500.00",
                     "\"creditRisk\": -100.00");
-            // CustomerMapper.toDomain → CreditRisk.of(BigDecimal "-100.00")
+            // CustomerDtoMapper.toDomain → CreditRisk.of(BigDecimal "-100.00")
             //   → InvalidCreditRiskException("-100.00", "negative")
             String mapperMessage = "Invalid credit risk '-100.00': negative";
             when(useCase.execute(any(CustomerDto.class)))

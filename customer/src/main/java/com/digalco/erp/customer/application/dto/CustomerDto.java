@@ -1,5 +1,7 @@
 package com.digalco.erp.customer.application.dto;
 
+import com.digalco.erp.customer.domain.entities.Customer;
+import com.digalco.erp.customer.domain.valueobjects.RegistrationDate;
 import com.digalco.erp.shared.domain.valueobjects.DateTime;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -46,4 +48,16 @@ public record CustomerDto(
         @Schema(description = "Indica si el cliente está activo en Datom (true) o de baja lógica (false)", example = "true")
         boolean active
 ) {
+
+    public Customer toDomain() {
+        return Customer.create(
+                identification.toDomain(),
+                commercial.toDomain(),
+                paymentMethod.toDomain(),
+                billingAddress == null ? null : billingAddress.toDomain(),
+                contact == null ? null : contact.toDomain(),
+                RegistrationDate.of(DateTime.of(registrationDate)),
+                notes,
+                active);
+    }
 }

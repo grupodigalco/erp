@@ -1,6 +1,7 @@
 package com.digalco.erp.customer.application.usecase;
 
 import com.digalco.erp.customer.application.dto.CustomerDto;
+import com.digalco.erp.customer.application.mapper.CustomerDtoMapper;
 import com.digalco.erp.customer.application.ports.ErpCustomerGateway;
 import com.digalco.erp.customer.domain.entities.Customer;
 import com.digalco.erp.shared.domain.exception.DomainException;
@@ -20,7 +21,7 @@ public class SyncCustomerUseCaseImpl implements SyncCustomerUseCase {
     public Result<CustomerDto, ErrorSincronizacion> execute(CustomerDto dto) {
         final Customer customer;
         try {
-            customer = CustomerMapper.toDomain(dto);
+            customer = CustomerDtoMapper.toDomain(dto);
         } catch (DomainException ex) {
             return new Result.Error<>(
                     new ErrorSincronizacion.ValidationError(ex.getMessage()));

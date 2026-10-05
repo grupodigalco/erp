@@ -1,7 +1,12 @@
 package com.digalco.erp.customer.application.dto;
 
+import com.digalco.erp.customer.domain.valueobjects.CreditRisk;
 import com.digalco.erp.customer.domain.valueobjects.Currency;
+import com.digalco.erp.customer.domain.valueobjects.CustomerCommercial;
+import com.digalco.erp.customer.domain.valueobjects.CustomerTypeName;
+import com.digalco.erp.shared.domain.valueobjects.AgentName;
 import com.digalco.erp.shared.domain.valueobjects.BillingType;
+import com.digalco.erp.shared.domain.valueobjects.ShippingServiceName;
 import com.digalco.erp.shared.domain.valueobjects.TransportType;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Digits;
@@ -30,11 +35,14 @@ public record CustomerCommercialDto(
         @Schema(description = "Servicio de envío del cliente (texto libre de Datom). El ERP Externo actual no gestiona envíos, por lo que el bridge siempre mapea este valor a 'Servicio Normal'. Si el ERP Externo futuro requiere sincronizar servicios de envío, este campo será el origen.", example = "Servicio Normal")
         String shippingService,
 
-        @Schema(description = "Código ISO 4217 de la divisa de facturación del cliente. El bridge traduce este código al campo CODDIV del ERP Externo (EUR → tres espacios, USD → '002', GBP → '003').", example = "EUR")
-        Currency currency
+        @Schema(type = "string",
+                allowableValues = {"EUR", "GBP", "USD"},
+                example = "EUR",
+                description = "Código ISO 4217 de la divisa de facturación del cliente. El bridge traduce este código al campo CODDIV del ERP Externo (EUR → tres espacios, USD → '002', GBP → '003'). Valores fuera del conjunto cerrado se rechazan con 422 (InvalidCurrencyException). Null en el payload se interpreta como 'EUR' por convención Datom.")
+        String currencyCode
 ) {
 
-    public static CustomerCommercialDto from(com.digalco.erp.customer.domain.valueobjects.CustomerCommercial commercial) {
+    public static CustomerCommercialDto from(CustomerCommercial commercial) {
         return new CustomerCommercialDto(
                 commercial.billingType(),
                 commercial.creditRisk() == null ? null : commercial.creditRisk().amount(),
@@ -42,7 +50,20 @@ public record CustomerCommercialDto(
                 commercial.agent() == null ? null : commercial.agent().value(),
                 commercial.transportType(),
                 commercial.shippingService() == null ? null : commercial.shippingService().value(),
-                commercial.currency()
+                commercial.currency() == null ? null : commercial.currency().name()
         );
+    }
+
+    public CustomerCommercial toDomain() {
+        String rawCurrency = currencyCode == null ? "EUR" : currencyCode;
+        Currency resolvedCurrency = Currency.fromCode(rawCurrency);
+        return CustomerCommercial.create(
+                billingType,
+                CreditRisk.of(creditRisk),
+                CustomerTypeName.create(customerType),
+                AgentName.create(agent),
+                transportType,
+                ShippingServiceName.create(shippingService),
+                resolvedCurrency);
     }
 }
