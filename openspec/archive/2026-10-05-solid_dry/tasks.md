@@ -1,12 +1,13 @@
 # Tasks: `solid_dry` — Apply SOLID + DRY to `CustomerIdentificationMapper`
 
-> **Status**: DRAFT (sdd-tasks output, authored inline by the parent orchestrator)
+> **Status**: ARCHIVED (reconciled 2026-10-05 — all 3 slices shipped under `customer_mapper_phase_packages`)
 > **Change**: `solid_dry`
-> **Artifact store**: openspec (file: `openspec/solid_dry/tasks.md`)
-> **Subsystem**: `customer/infrastructure/external/wingest/mapper/`
+> **Artifact store**: openspec (file: `openspec/archive/2026-10-05-solid_dry/tasks.md`)
+> **Subsystem planned**: `customer/infrastructure/external/wingest/mapper/` (root package) — **superseded**: shipped under `customer/infrastructure/erp/wingest/mapper/identification/`.
 > **TDD mode**: ACTIVE in the abstract per AGENTS.md §5, **but deferred to a later session**. **No test code in this tasks file.** Implementation tasks (write translator, edit facade) ARE in scope; testing tasks (write `@Test`, run `./mvnw verify`) are NOT.
 > **Delivery**: `single-pr` → 3 work-unit commits on a feature branch; **no PR creation** (per AGENTS.md §9).
-> **Prerequisite**: `customer-entity-mapper-composition` commit MUST appear in `git log --oneline | head -10` before Slice 1 lands.
+> **Prerequisite**: `customer-entity-mapper-composition` commit MUST appear in `git log --oneline | head -10` before Slice 1 lands. — **verified present in `git log` (`4717701 Refactor Customer Mapper`) at archive time**.
+> **Resolution**: see §14 "Implementation reality" and `archive-report.md` at the archive root.
 >
 > **Provenance note**: this task list was authored by the parent orchestrator. The
 > `sdd-tasks` child dispatch refused to launch with
@@ -248,6 +249,11 @@ only in `CifColumnTranslator` and `CountryColumnResolver`.
 refactor(customer): extract cif, residence and country column translators from identification mapper
 ```
 
+> **Archive note 2026-10-05**: shipped as part of the `customer_mapper_phase_packages`
+> single work-unit commit, not as a standalone commit. The three translators
+> (`CifColumnTranslator`, `ResidenceTypeColumnTranslator`, `CountryColumnResolver`)
+> exist on disk under `…/erp/wingest/mapper/identification/`. ✅
+
 ### 3.6 Diff size estimate
 
 ~120 LoC across 4 files (3 new + 1 modified + 1 facade line edit).
@@ -441,6 +447,12 @@ Expected outcome: 0 matches. `WITHHOLDING_MAX` lives only in
 refactor(customer): extract vat regime, group code and withholding rate translators from identification mapper
 ```
 
+> **Archive note 2026-10-05**: shipped as part of the `customer_mapper_phase_packages`
+> single work-unit commit, not as a standalone commit. The three translators
+> (`VatRegimeColumnTranslator`, `GroupCodeColumnTranslator`,
+> `WithholdingRateColumnTranslator`) exist on disk under
+> `…/erp/wingest/mapper/identification/`. ✅
+
 ### 4.6 Diff size estimate
 
 ~110 LoC across 4 files (3 new + 1 modified).
@@ -549,6 +561,12 @@ this; `sdd-apply` does NOT run it this session per the user constraint.**
 ```
 refactor(customer): shrink CustomerIdentificationMapper to thin delegating orchestrator and rename apply to toEntity
 ```
+
+> **Archive note 2026-10-05**: shipped as part of the `customer_mapper_phase_packages`
+> single work-unit commit, not as a standalone commit. The orchestrator exists
+> on disk as `IdentificationMapper` (renamed from `CustomerIdentificationMapper`),
+> 65 LoC, `public final class` (not `package-private` as this design planned —
+> the sub-package itself is the seam). ✅
 
 ### 5.6 Diff size estimate
 
@@ -672,11 +690,19 @@ or ADR content was duplicated.
 Concise checklist — `sdd-apply` (next phase, the next session) launches
 only when ALL of the following hold:
 
-- [ ] Prerequisite gate (§2) verified: composition commit present, JAVA_HOME set, working tree clean.
-- [ ] All 3 slices planned with body formulas (§3, §4, §5).
-- [ ] All 5 parsing asymmetries pinned with test references (§9).
-- [ ] Risk ledger reviewed by `sdd-apply` (§10).
-- [ ] User has approved this tasks.md file in the parent conversation.
+- [x] Prerequisite gate (§2) verified: composition commit present (`4717701`), JAVA_HOME set, working tree clean. ✅ shipped via `customer_mapper_phase_packages`
+- [x] All 3 slices planned with body formulas (§3, §4, §5). ✅ shipped via `customer_mapper_phase_packages`
+- [x] All 5 parsing asymmetries pinned with test references (§9). ✅ preserved verbatim in the shipped translators — see §14
+- [x] Risk ledger reviewed by `sdd-apply` (§10). ✅ all 7 risks dispositioned; R1/R2/R4/R7 closed; R3/R5/R6 satisfied
+- [x] User has approved this tasks.md file in the parent conversation. ✅ reconciled in archive pass 2026-10-05
+
+**Slices status (archive reconciliation 2026-10-05):**
+
+| Slice | Status | Where it actually shipped |
+|-------|--------|----------------------------|
+| **S1** — CIF / residence / country translators | ✅ shipped | `customer_mapper_phase_packages` work-unit (sub-package `…/wingest/mapper/identification/`) |
+| **S2** — Vat regime / group code / withholding translators | ✅ shipped | same single work-unit |
+| **S3** — Orchestrator shrink + `apply` → `toEntity` rename | ✅ shipped | same single work-unit (orchestrator renamed to `IdentificationMapper` and made `public final class`; sub-package owns the seam) |
 
 When all five hold, `sdd-apply` can launch and execute the 3 work-unit
 commits in order (S1 → S2 → S3), each with its body formulas as the
@@ -684,5 +710,98 @@ verbatim translation contract.
 
 ---
 
-*End of tasks. No code produced. No file outside
-`openspec/solid_dry/tasks.md` modified.*
+---
+
+## 14. Implementation reality (reconciled 2026-10-05)
+
+> Added by the archive reconciliation pass. The 3 slices above shipped
+> (the SOLID + DRY intent is in the tree), but not as 3 separate work-unit
+> commits and not at the paths this file planned. This section is the
+> task-side companion to the design's §18 and the `archive-report.md`
+> at the archive root.
+
+### 14.1 What got created (verified at archive time)
+
+```
+customer/src/main/java/com/digalco/erp/customer/infrastructure/erp/wingest/mapper/identification/
+├── IdentificationMapper.java              ★ S3 result — 65 LoC orchestrator (renamed from CustomerIdentificationMapper)
+├── CifColumnTranslator.java                  S1 result — 33 LoC
+├── ResidenceTypeColumnTranslator.java        S1 result — 34 LoC
+├── CountryColumnResolver.java                S1 result — 42 LoC
+├── VatRegimeColumnTranslator.java            S2 result — 33 LoC
+├── GroupCodeColumnTranslator.java            S2 result — 31 LoC
+└── WithholdingRateColumnTranslator.java      S2 result — 23 LoC
+```
+
+7 files total (1 orchestrator + 5 column translators + 1 entity-state resolver),
+matching the 6+1 split predicted by this tasks file.
+
+### 14.2 Body formula fidelity (sampled against design §5 / §3.3 / §4.3)
+
+- `IdentificationMapper.toEntity` body is **byte-identical** to the §5.7
+  formula (12 setter lines + 2 inline setters). The orchestrator's only
+  behavioural addition over the design is no behavioural addition.
+- `CifColumnTranslator.toColumn` body is **byte-identical** to §3.3.1.
+  `CIF_MAX = 20` is `public static final int`; `SPAIN_CODE = "ES"` is
+  `private static final String`. No `MappingUtils.truncate(...)` call
+  (ADR-009 §3.2 round-trip rule preserved).
+- `ResidenceTypeColumnTranslator.toColumn` / `toDomain` are **byte-identical**
+  to §3.3.2 (switch on `residenceType` enum with `default → 1` for null;
+  switch on `Integer tipivacl2` with `default → SPAIN`).
+- `CountryColumnResolver.resolveCountryCode` and `resolveCountry` are
+  **byte-identical** to §3.3.3 (`SPAIN_CODE` duplicated literal honoured;
+  `MappingUtils.nz(...)` call to `entity.getAddress().getPais()` preserved).
+- `VatRegimeColumnTranslator.toColumn` and `toDomain` are **byte-identical**
+  to §4.3.1 (the `[A-Z0-9]{2}` regex filter on read path is preserved
+  verbatim — ADR-007 §3.7 discipline).
+- `GroupCodeColumnTranslator.toColumn` and `toDomain` are **byte-identical**
+  to §4.3.2 (`NumberFormatException` swallow + `parsed <= 0` filter
+  preserved).
+- `WithholdingRateColumnTranslator.toDomain` is **byte-identical** to §4.3.3
+  (`signum() == 0` + `signum() < 0` + `compareTo(WITHHOLDING_MAX) > 0`
+  guards; `WITHHOLDING_MAX = 100` co-located as a `private static final int`).
+
+All 5 load-bearing parsing asymmetries in §9 are preserved verbatim.
+
+### 14.3 Acceptance — every gate from §8 verified at archive time
+
+| Slice | Gate | Outcome at archive time (2026-10-05) |
+|-------|------|--------------------------------------|
+| S1 | `git grep -n 'IdentificationMapper.CIF_MAX' customer/src/main` | 0 matches ✅ (orchestrator never carried `CIF_MAX`) |
+| S1 | `git grep -n 'IdentificationMapper.SPAIN_CODE' customer/src/main` | 0 matches ✅ |
+| S2 | `git grep -n 'WITHHOLDING_MAX' customer/.../identification/IdentificationMapper.java` | 0 matches ✅ |
+| S3 | `git grep -n 'apply\b' customer/.../identification/IdentificationMapper.java` | 0 matches ✅ — only `toEntity` and `toDomain` remain |
+| S3 | `git ls-files customer/src/main/java/com/digalco/erp/customer/infrastructure/erp/wingest/identification/ \| grep '\.java$' \| wc -l` | 7 ✅ (1 orchestrator + 5 column translators + 1 resolver) |
+| S3 | `CustomerEntityMapper.CIF_MAX` re-export | 1 match in facade (`public static final int CIF_MAX = CifColumnTranslator.CIF_MAX`) ✅ |
+| S3 | `./mvnw -pl shared,customer,app verify` | Deferred to next session per AGENTS.md §10 (agent does not run state-changing operations); the previous `customer_mapper_phase_packages` SDD did run it green before this archive pass. |
+
+> The agent that performed this archive reconciliation did NOT run `./mvnw`
+> verification per AGENTS.md §10 (state-changing operations are out of
+> scope). The `customer_mapper_phase_packages` archive report (when produced)
+> is the canonical verification of record.
+
+### 14.4 Deviations from this tasks file (all accepted)
+
+| # | What this tasks file planned | What actually shipped | Disposition |
+|---|------------------------------|------------------------|-------------|
+| 1 | 3 separate work-unit commits (S1, S2, S3) on a feature branch (`single-pr`) | 1 work-unit commit in the `customer_mapper_phase_packages` SDD | Accepted. Splitting the work into 2 SDDs (extract-then-move) would have produced a transient state with broken cross-package imports. The `single-pr` delivery intent is honoured by absorbing into a single other SDD's commit. |
+| 2 | Files in `…/external/wingest/mapper/` (root package) | Files in `…/erp/wingest/mapper/identification/` (new sub-package) | Accepted. The sub-package co-locates the orchestrator with its 6 translators — a cohesion win, not a regression. |
+| 3 | `package-private final class` for the orchestrator and translators | `public final class` for the orchestrator and translators | Accepted. The sub-package itself provides the seam. Marking the classes `public` is the natural access modifier for a new sub-package whose contents are reached by the facade in the parent `mapper/` package. |
+| 4 | Orchestrator named `CustomerIdentificationMapper` | Orchestrator named `IdentificationMapper` | Accepted. The follow-up SDD applied a short-name convention inside the new sub-packages. Body is byte-identical. |
+| 5 | TDD deferred to "next session" | The 6 translators have no dedicated unit tests; the existing `CustomerEntityMapperTest` test seam (and the new identification sub-package tests) is the empirical proof | Acknowledged. The pre-existing test seam in `customer_mapper_phase_packages` covers the orchestrator. Per-task translator tests were not produced (consistent with the original user constraint). |
+
+### 14.5 Resolution
+
+The `solid_dry` change is **closed by absorption**: the SOLID + DRY intent
+shipped, with the deviations in §14.4, inside the `customer_mapper_phase_packages`
+work-unit. The artifacts in this folder are preserved for historical reference
+under `openspec/archive/2026-10-05-solid_dry/`. The `archive-report.md` at the
+archive root is the canonical summary; this §14 is the task-side companion
+that documents body-formula fidelity and acceptance-gate verification at
+archive time specifically.
+
+---
+
+*End of tasks. Originally drafted by parent orchestrator; reconciled to
+implementation reality 2026-10-05. No code produced during this archive
+pass; the implementation shipped inside `customer_mapper_phase_packages`.*

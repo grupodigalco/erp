@@ -1,11 +1,12 @@
 # Design: `solid_dry` — Apply SOLID + DRY to `CustomerIdentificationMapper`
 
-> **Status**: DRAFT (sdd-design output, authored inline by the parent orchestrator)
+> **Status**: ARCHIVED (reconciled 2026-10-05 — implementation shipped under `customer_mapper_phase_packages`)
 > **Change**: `solid_dry`
-> **Artifact store**: openspec (file: `openspec/solid_dry/design.md`)
-> **Subsystem**: `customer/infrastructure/external/wingest/mapper/`
+> **Artifact store**: openspec (file: `openspec/archive/2026-10-05-solid_dry/design.md`)
+> **Subsystem planned**: `customer/infrastructure/external/wingest/mapper/` (root package) — **superseded**: actually shipped under `customer/infrastructure/erp/wingest/mapper/identification/`.
 > **TDD mode**: ACTIVE in the abstract per AGENTS.md §5, **but deferred to a later session** (no test code, no test edits, no test plan in this design).
 > **Delivery**: `single-pr` → 3 work-unit commits on a feature branch; **no PR creation** (per AGENTS.md §9).
+> **Resolution**: see §18 "Implementation reality" and `archive-report.md` at the archive root.
 >
 > **Provenance note**: this design was authored by the parent orchestrator. The
 > `sdd-design` child dispatch refused to launch with `SDD child dispatch refused:
@@ -29,6 +30,35 @@ preserved via the `CustomerEntityMapper` facade.
 ---
 
 ## 3. Module / package layout
+
+> **Update 2026-10-05 (archive reconciliation)**: this design planned a refactor
+> inside the existing `…/external/wingest/mapper/` root package, alongside the
+> sibling sub-mappers. The implementation shipped **under a new sub-package**
+> (`…/erp/wingest/mapper/identification/`) as part of the follow-up SDD
+> `customer_mapper_phase_packages`. The orchestrator's identifier was also
+> shortened from `CustomerIdentificationMapper` to `IdentificationMapper`, and
+> the new translators are **`public final class`** (not `package-private` as
+> designed) — the in-package seam is provided by the sub-package itself.
+> See §18 for the full implementation reality.
+
+### 3.0 Final state as shipped (2026-10-05)
+
+```
+customer/src/main/java/com/digalco/erp/customer/infrastructure/erp/wingest/mapper/identification/
+├── IdentificationMapper.java              ★ ORCHESTRATOR (public final, 65 LoC)
+├── CifColumnTranslator.java                  (public final, 33 LoC) — CIF_MAX re-exported by CustomerEntityMapper facade
+├── ResidenceTypeColumnTranslator.java        (public final, 34 LoC)
+├── CountryColumnResolver.java                (public final, 42 LoC)
+├── VatRegimeColumnTranslator.java            (public final, 33 LoC)
+├── GroupCodeColumnTranslator.java            (public final, 31 LoC)
+└── WithholdingRateColumnTranslator.java      (public final, 23 LoC)
+```
+
+The 6 column translators + 1 entity-state resolver + 1 thin orchestrator
+predicted by this design all exist on disk with the predicted responsibilities
+(§5.1–§5.7). The 5 parsing asymmetries called out in §11 are preserved
+verbatim. The cross-embeddable read `resolveTaxInvestment` stays in the
+orchestrator (Q5 default).
 
 ### 3.1 Current state (verified 2026-10-04 on branch `providers_implements`)
 
@@ -552,9 +582,15 @@ the user owns every mutation.
 
 | Slice | Commit hash (placeholder) | Conventional message | ~LoC | Acceptance (next session) |
 |-------|--------------------------|----------------------|-----:|---------------------------|
-| **S1** | `<pending>` | `refactor(customer): extract cif, residence and country column translators from identification mapper` | ~120 | `./mvnw -pl customer compile` — three new files compile; `git grep -n 'CustomerIdentificationMapper.CIF_MAX' .` returns 0 |
-| **S2** | `<pending>` | `refactor(customer): extract vat regime, group code and withholding rate translators from identification mapper` | ~110 | `./mvnw -pl customer compile` — three more new files compile; mapper shrinks further |
-| **S3** | `<pending>` | `refactor(customer): shrink CustomerIdentificationMapper to thin delegating orchestrator and rename apply to toEntity` | ~80 deletions | `./mvnw -pl customer test` — all ~95 + ~50 tests remain green (next session runs) |
+| **S1** | `<pending>` ✅ shipped | `refactor(customer): extract cif, residence and country column translators from identification mapper` | ~120 | `./mvnw -pl customer compile` — three new files compile; `git grep -n 'CustomerIdentificationMapper.CIF_MAX' .` returns 0 |
+| **S2** | `<pending>` ✅ shipped | `refactor(customer): extract vat regime, group code and withholding rate translators from identification mapper` | ~110 | `./mvnw -pl customer compile` — three more new files compile; mapper shrinks further |
+| **S3** | `<pending>` ✅ shipped | `refactor(customer): shrink CustomerIdentificationMapper to thin delegating orchestrator and rename apply to toEntity` | ~80 deletions | `./mvnw -pl customer test` — all ~95 + ~50 tests remain green (next session runs) |
+
+> **Archive note 2026-10-05**: all three slices shipped as part of the
+> follow-up SDD `customer_mapper_phase_packages`. The orchestrator was
+> renamed to `IdentificationMapper` and the whole sub-tree was moved to
+> `…/erp/wingest/mapper/identification/`. See §18 for the implementation
+> reality, deviations from this design, and pointer to `archive-report.md`.
 
 **Total**: ~235 production LoC across 3 commits. No test LoC this session
 (the user constraint). Each commit is independently reversible.
@@ -630,5 +666,76 @@ or ADR content was duplicated.
 
 ---
 
-*End of design. No code produced. No file outside `openspec/solid_dry/design.md`
-modified.*
+---
+
+## 18. Implementation reality (reconciled 2026-10-05)
+
+> This section records what actually shipped versus what this design planned.
+> Added by the archive reconciliation pass; it does **not** alter any design
+> decision above — it only documents the final on-disk state so future readers
+> of the archived artifacts do not have to reconstruct the reconciliation from
+> `archive-report.md` alone.
+
+### 18.1 Where the code lives
+
+The 7 classes predicted by this design exist on disk at:
+
+```
+customer/src/main/java/com/digalco/erp/customer/infrastructure/erp/wingest/mapper/identification/
+├── IdentificationMapper.java              ★ ORCHESTRATOR (public final, 65 LoC)
+├── CifColumnTranslator.java                  (public final, 33 LoC) — CIF_MAX public static final int = 20
+├── ResidenceTypeColumnTranslator.java        (public final, 34 LoC)
+├── CountryColumnResolver.java                (public final, 42 LoC)
+├── VatRegimeColumnTranslator.java            (public final, 33 LoC)
+├── GroupCodeColumnTranslator.java            (public final, 31 LoC)
+└── WithholdingRateColumnTranslator.java      (public final, 23 LoC)
+```
+
+The `CustomerEntityMapper` facade (root mapper package) continues to
+re-export `CIF_MAX` as `public static final int = 20`; the source of truth
+is `CifColumnTranslator.CIF_MAX` exactly as designed.
+
+### 18.2 Deviations from this design (all accepted)
+
+| # | What this design planned | What actually shipped | Why |
+|---|---------------------------|------------------------|-----|
+| 1 | Files live at `…/external/wingest/mapper/` (root, alongside siblings) | Files live at `…/erp/wingest/mapper/identification/` (new sub-package) | The follow-up SDD `customer_mapper_phase_packages` re-organised the whole mapper tree into 7 sub-packages (one per `CustomerEntity` phase). The SOLID-DRY translators were moved into `identification/` along with the orchestrator — natural cohesion win, but a deviation from the in-place plan. |
+| 2 | Orchestrator class named `CustomerIdentificationMapper` | Orchestrator class named `IdentificationMapper` | The follow-up SDD applied a project-wide short-name convention inside the new sub-packages (the package context already disambiguates, so the `Customer` prefix becomes redundant). The body is byte-identical to the §5.7 formula. |
+| 3 | Translators and orchestrator are `package-private final class` (in-place package = `…/wingest/mapper/`) | Translators and orchestrator are `public final class` (in sub-package `…/wingest/mapper/identification/`) | The sub-package itself is the seam. Marking the classes `public` lets other packages in the adapter use them as needed; the package-private discipline of the original design was preserved by the package boundary, not by access modifier. |
+| 4 | 3 work-unit commits on a feature branch (`single-pr`) | Shipped inside the `customer_mapper_phase_packages` reorg (1 work-unit commit) | The follow-up SDD subsumed the SOLID-DRY work because the file moves had to happen together; splitting them into two separate work units would have produced a transient state with broken cross-package imports. The final state matches the design intent. |
+| 5 | Prerequisite gate in §13.2 (`customer-entity-mapper-composition` must be committed first) | Composition is present in `git log` (`4717701 Refactor Customer Mapper`) before the work shipped | Prerequisite honoured. |
+
+### 18.3 What matched the design exactly
+
+- **The 6 responsibilities** (CIF, residence-type, country, vat regime, group code, withholding) extracted as single-responsibility translators.
+- **The orchestrator's public surface** (`toEntity`, `toDomain`, `resolveTaxInvestment`) is byte-identical to §5.7.
+- **`CIF_MAX = 20` re-exported** by the facade from `CifColumnTranslator.CIF_MAX`. `git grep -n 'IdentificationMapper.CIF_MAX' customer/src/main` returns 0 (orchestrator never carried `CIF_MAX`).
+- **`WITHHOLDING_MAX = 100`** co-located in `WithholdingRateColumnTranslator`; never referenced from the orchestrator. `git grep -n 'WITHHOLDING_MAX' customer/src/main/java/.../identification/IdentificationMapper.java` returns 0.
+- **`SPAIN_CODE = "ES"`** duplicated literal lives in both `CifColumnTranslator` and `CountryColumnResolver` (designed §6 #1, no follow-up consolidation).
+- **5 load-bearing parsing asymmetries** preserved verbatim: `[A-Z0-9]{2}` regex in `VatRegimeColumnTranslator.toDomain`; `NumberFormatException` swallow + `parsed <= 0` filter in `GroupCodeColumnTranslator.toDomain`; `signum() == 0` + `compareTo(WITHHOLDING_MAX) > 0` guards in `WithholdingRateColumnTranslator.toDomain`. ADR-007 §3.7 read-path discipline honoured.
+- **`resolveTaxInvestment`** stays in the orchestrator (Q5 default — cohesion of the `taxInvestment` flag with `CustomerIdentification` wins).
+
+### 18.4 What this design did NOT cover (and the follow-up SDD did)
+
+- The `customer_mapper_phase_packages` SDD added 6 sibling sub-packages
+  (`commercial/`, `payment/`, `contact/`, `address/`, `others/`, plus the
+  original `mapper/` for the facade + cross-phase helpers) and 6 sibling
+  orchestrators. Out of scope for `solid_dry`.
+- Production wiring (`@ConditionalOnProperty`, `@Configuration`,
+  `WingestCustomerGateway` production DataSource) — still deferred to the
+  `wingest-customer-adapter` follow-up per AGENTS.md §6.2.
+
+### 18.5 Resolution
+
+The `solid_dry` change is **closed by absorption**: the SOLID + DRY intent
+shipped, with the deviations in §18.2, inside the `customer_mapper_phase_packages`
+work-unit. The artifacts in this folder are preserved for historical reference
+under `openspec/archive/2026-10-05-solid_dry/`. The `archive-report.md` at the
+archive root is the canonical summary; this §18 is the design-side companion
+that documents deviations from the design contract specifically.
+
+---
+
+*End of design. Originally drafted by parent orchestrator; reconciled to
+implementation reality 2026-10-05. No code produced during this archive
+pass; the implementation shipped inside `customer_mapper_phase_packages`.*

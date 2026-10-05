@@ -1,62 +1,27 @@
 package com.digalco.erp.customer.infrastructure.erp.wingest.mapper.others;
 
 import com.digalco.erp.customer.domain.entities.Customer;
-import com.digalco.erp.customer.domain.valueobjects.Activity;
-import com.digalco.erp.customer.domain.valueobjects.CustomerAddress;
-import com.digalco.erp.customer.domain.valueobjects.CustomerCommercial;
-import com.digalco.erp.customer.domain.valueobjects.CustomerContact;
-import com.digalco.erp.customer.domain.valueobjects.CustomerIdentification;
-import com.digalco.erp.customer.domain.valueobjects.CustomerPaymentMethod;
-import com.digalco.erp.customer.domain.valueobjects.CreditRisk;
-import com.digalco.erp.customer.domain.valueobjects.Currency;
 import com.digalco.erp.shared.domain.valueobjects.temporal.RegistrationDate;
 import com.digalco.erp.customer.infrastructure.erp.wingest.entity.CustomerEntity;
 import com.digalco.erp.customer.infrastructure.erp.wingest.entity.CustomerEntityMother;
-import com.digalco.erp.shared.domain.valueobjects.name.AgentName;
-import com.digalco.erp.shared.domain.valueobjects.payment.BillingType;
-import com.digalco.erp.shared.domain.valueobjects.identity.Code;
-import com.digalco.erp.shared.domain.valueobjects.name.ContactPersonFirstName;
-import com.digalco.erp.shared.domain.valueobjects.name.ContactPersonLastName;
-import com.digalco.erp.shared.domain.valueobjects.geography.Country;
-import com.digalco.erp.shared.domain.valueobjects.temporal.DateTime;
-import com.digalco.erp.shared.domain.valueobjects.contact.Email;
-import com.digalco.erp.shared.domain.valueobjects.identity.IdentificationType;
-import com.digalco.erp.shared.domain.valueobjects.name.LegalName;
-import com.digalco.erp.shared.domain.valueobjects.payment.NumberOfPayments;
-import com.digalco.erp.shared.domain.valueobjects.payment.PaymentDays;
-import com.digalco.erp.shared.domain.valueobjects.payment.PaymentIntervalDays;
-import com.digalco.erp.shared.domain.valueobjects.payment.PaymentMethodName;
-import com.digalco.erp.shared.domain.valueobjects.person.PersonType;
-import com.digalco.erp.shared.domain.valueobjects.contact.PhoneNumber;
-import com.digalco.erp.shared.domain.valueobjects.address.ResidenceType;
-import com.digalco.erp.shared.domain.valueobjects.shipping.ShippingServiceName;
-import com.digalco.erp.shared.domain.valueobjects.name.TradeName;
-import com.digalco.erp.shared.domain.valueobjects.shipping.TransportType;
-import com.digalco.erp.shared.domain.valueobjects.identity.VatNumber;
-import com.digalco.erp.shared.domain.valueobjects.tax.WithholdingRate;
+import com.digalco.erp.customer.infrastructure.erp.wingest.testutil.CustomerMother;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
-import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@DisplayName("OthersMapper (othersFields audit/notes/libre/coddiv/fecalt/obsint)")
+@DisplayName("OthersMapper (othersFields audit/notes/libre/fecalt/obsint)")
 class OthersMapperTest {
 
     private static final int LIBRE1_MAX = 50;
     private static final int OBSINT_MAX = 1_048_576;
-
-    private static final String EMPTY_SENTINEL = "   ";
-    private static final String USD_CODE = "002";
-    private static final String GBP_CODE = "003";
 
     // ====================================================================
     // toEntity — Customer aggregate → CustomerEntityOthersFields embeddable
@@ -66,7 +31,6 @@ class OthersMapperTest {
     //   bloquear ← customer.active()                     (mirrors the active flag)
     //   obs      ← customer.notes() != null ? notes : "" (null notes collapse to "")
     //   libre1   ← truncate(customer.identification.tradeName().value(), 50)
-    //   coddiv   ← CurrencyColumnTranslator.toColumn(customer.commercial().currency())
     // Y escribe CONDICIONALMENTE:
     //   fecalt   ← customer.registrationDate().dateTime().value() (if not null)
     //   obsint   ← truncate(serialize(billingAddress, contact, identification), 1048576)
@@ -87,7 +51,7 @@ class OthersMapperTest {
             Thread.sleep(5);
             LocalDateTime preApply = LocalDateTime.now();
 
-            OthersMapper.toEntity(entity, aValidCustomer().build());
+            OthersMapper.toEntity(entity, CustomerMother.aValidCustomer().build());
 
             LocalDateTime postApply = LocalDateTime.now();
 
@@ -103,7 +67,7 @@ class OthersMapperTest {
         void toEntity_two_consecutive_applies_produce_increasing_ts() throws Exception {
             CustomerEntity first = new CustomerEntity();
             CustomerEntity second = new CustomerEntity();
-            Customer input = aValidCustomer().build();
+            Customer input = CustomerMother.aValidCustomer().build();
 
             OthersMapper.toEntity(first, input);
             Thread.sleep(5);
@@ -127,7 +91,7 @@ class OthersMapperTest {
         void toEntity_bloquear_mirrors_customer_active_flag_true() {
             CustomerEntity entity = new CustomerEntity();
 
-            OthersMapper.toEntity(entity, aValidCustomer().withActive(true).build());
+            OthersMapper.toEntity(entity, CustomerMother.aValidCustomer().withActive(true).build());
 
             assertThat(entity.getOthersFields().isBloquear())
                     .as("bloquear must mirror customer.active() — true in, true out")
@@ -139,7 +103,7 @@ class OthersMapperTest {
         void toEntity_bloquear_mirrors_customer_active_flag_false() {
             CustomerEntity entity = new CustomerEntity();
 
-            OthersMapper.toEntity(entity, aValidCustomer().withActive(false).build());
+            OthersMapper.toEntity(entity, CustomerMother.aValidCustomer().withActive(false).build());
 
             assertThat(entity.getOthersFields().isBloquear())
                     .as("bloquear must mirror customer.active() — false in, false out")
@@ -157,7 +121,7 @@ class OthersMapperTest {
             CustomerEntity entity = new CustomerEntity();
             String notes = "Cliente VIP, contactar por la mañana";
 
-            OthersMapper.toEntity(entity, aValidCustomer().withNotes(notes).build());
+            OthersMapper.toEntity(entity, CustomerMother.aValidCustomer().withNotes(notes).build());
 
             assertThat(entity.getOthersFields().getObs())
                     .as("obs mirrors customer.notes() verbatim when the VO has content")
@@ -169,7 +133,7 @@ class OthersMapperTest {
         void toEntity_obs_collapses_null_notes_to_empty_string() {
             CustomerEntity entity = new CustomerEntity();
 
-            OthersMapper.toEntity(entity, aValidCustomer().withNotes(null).build());
+            OthersMapper.toEntity(entity, CustomerMother.aValidCustomer().withNotes(null).build());
 
             assertThat(entity.getOthersFields().getObs())
                     .as("a null notes must collapse to '' on the write path — DDL NOT NULL contract")
@@ -187,7 +151,7 @@ class OthersMapperTest {
             String tradeName = "Z".repeat(LIBRE1_MAX);
             CustomerEntity entity = new CustomerEntity();
 
-            OthersMapper.toEntity(entity, aValidCustomer().withTradeName(tradeName).build());
+            OthersMapper.toEntity(entity, CustomerMother.aValidCustomer().withTradeName(tradeName).build());
 
             assertThat(entity.getOthersFields().getLibre1())
                     .as("tradeName exactly at the DDL cap of 50 must NOT be truncated")
@@ -200,53 +164,12 @@ class OthersMapperTest {
             String longTradeName = "Asociación Para La Prevención Del Cancer de Mama en Mujeres";
             CustomerEntity entity = new CustomerEntity();
 
-            OthersMapper.toEntity(entity, aValidCustomer().withTradeName(longTradeName).build());
+            OthersMapper.toEntity(entity, CustomerMother.aValidCustomer().withTradeName(longTradeName).build());
 
             assertThat(entity.getOthersFields().getLibre1())
                     .as("tradeName above 50 chars must be truncated to varchar(50) on libre1")
                     .hasSize(LIBRE1_MAX)
                     .isEqualTo(longTradeName.substring(0, LIBRE1_MAX));
-        }
-    }
-
-    @Nested
-    @DisplayName("toEntity: coddiv ← Currency (delegated to CurrencyColumnTranslator)")
-    class ToEntityCoddiv {
-
-        @Test
-        @DisplayName("Currency.EUR → coddiv '   ' (base-currency empty-sentinel)")
-        void toEntity_coddiv_maps_EUR_to_three_spaces() {
-            CustomerEntity entity = new CustomerEntity();
-
-            OthersMapper.toEntity(entity, aValidCustomer().withCurrency(Currency.EUR).build());
-
-            assertThat(entity.getOthersFields().getCoddiv())
-                    .as("EUR must map to the DDL empty-sentinel '   ' on the apply path")
-                    .isEqualTo(EMPTY_SENTINEL);
-        }
-
-        @Test
-        @DisplayName("Currency.USD → coddiv '002'")
-        void toEntity_coddiv_maps_USD_to_002() {
-            CustomerEntity entity = new CustomerEntity();
-
-            OthersMapper.toEntity(entity, aValidCustomer().withCurrency(Currency.USD).build());
-
-            assertThat(entity.getOthersFields().getCoddiv())
-                    .as("USD must map to Wingest code '002' on the apply path")
-                    .isEqualTo(USD_CODE);
-        }
-
-        @Test
-        @DisplayName("Currency.GBP → coddiv '003'")
-        void toEntity_coddiv_maps_GBP_to_003() {
-            CustomerEntity entity = new CustomerEntity();
-
-            OthersMapper.toEntity(entity, aValidCustomer().withCurrency(Currency.GBP).build());
-
-            assertThat(entity.getOthersFields().getCoddiv())
-                    .as("GBP must map to Wingest code '003' on the apply path")
-                    .isEqualTo(GBP_CODE);
         }
     }
 
@@ -260,7 +183,7 @@ class OthersMapperTest {
             LocalDateTime moment = LocalDateTime.of(2024, 6, 15, 9, 30);
             CustomerEntity entity = new CustomerEntity();
 
-            OthersMapper.toEntity(entity, aValidCustomer().withRegistrationDate(moment).build());
+            OthersMapper.toEntity(entity, CustomerMother.aValidCustomer().withRegistrationDate(moment).build());
 
             assertThat(entity.getOthersFields().getFecalt())
                     .as("fecalt must mirror customer.registrationDate().dateTime().value() when present")
@@ -277,7 +200,7 @@ class OthersMapperTest {
         void toEntity_obsint_serialized_only_when_billingAddress_present() throws Exception {
             CustomerEntity entity = new CustomerEntity();
 
-            OthersMapper.toEntity(entity, aValidCustomer().build());
+            OthersMapper.toEntity(entity, CustomerMother.aValidCustomer().build());
 
             String obsint = entity.getOthersFields().getObsint();
             assertThat(obsint)
@@ -304,7 +227,7 @@ class OthersMapperTest {
             String preApply = entity.getOthersFields().getObsint();
             assertThat(preApply).isEqualTo("");
 
-            Customer withoutAddress = aValidCustomer().build();
+            Customer withoutAddress = CustomerMother.aValidCustomer().build();
             // We can't null billingAddress post-create (immutable), so
             // we build via the bypass constructor used by the monolithic
             // test in ApplyOthersFieldsObsint.obsintDireccionNula.
@@ -331,12 +254,12 @@ class OthersMapperTest {
             CustomerEntity entity = new CustomerEntity();
 
             Customer withoutContact = Customer.create(
-                    aValidCustomer().build().identification(),
-                    aValidCustomer().build().commercial(),
-                    aValidCustomer().build().paymentMethod(),
-                    aValidCustomer().build().billingAddress(),
+                    CustomerMother.aValidCustomer().build().identification(),
+                    CustomerMother.aValidCustomer().build().commercial(),
+                    CustomerMother.aValidCustomer().build().paymentMethod(),
+                    CustomerMother.aValidCustomer().build().billingAddress(),
                     null,                          // contact == null
-                    aValidCustomer().build().registrationDate(),
+                    CustomerMother.aValidCustomer().build().registrationDate(),
                     null,
                     true);
 
@@ -369,7 +292,7 @@ class OthersMapperTest {
             String legalNameEnorme = "X".repeat(800_000);
             CustomerEntity entity = new CustomerEntity();
 
-            OthersMapper.toEntity(entity, aValidCustomer().withLegalName(legalNameEnorme).build());
+            OthersMapper.toEntity(entity, CustomerMother.aValidCustomer().withLegalName(legalNameEnorme).build());
 
             assertThat(entity.getOthersFields().getObsint().length())
                     .as("obsint must be capped at OBSINT_MAX = 1 048 576 chars (varchar(MAX) DDL)")
@@ -496,99 +419,6 @@ class OthersMapperTest {
     }
 
     // --------------------------------------------------------------------
-    // CustomerBuilder — local to this test file, mirroring the monolithic
-    // test's CustomerBuilder so the toEntity-level assertions stay
-    // self-contained. Each .withXxx returns a NEW builder (immutability
-    // is not enforced; the test relies on .build() being idempotent).
+    // Customer instances come from CustomerMother.aValidCustomer() (testutil/).
     // --------------------------------------------------------------------
-
-    private static final class CustomerBuilder {
-
-        private String legalName = "EMPRESA TEST S.L.";
-        private String tradeName = "EMPRESA TEST";
-        private String email = "user@example.com";
-        private String notes = null;
-        private boolean active = true;
-        private LocalDateTime registrationDate = LocalDateTime.of(2024, 1, 15, 9, 30);
-        private Currency currency = Currency.EUR;
-
-        CustomerBuilder withTradeName(String value) {
-            this.tradeName = value;
-            return this;
-        }
-
-        CustomerBuilder withLegalName(String value) {
-            this.legalName = value;
-            return this;
-        }
-
-        CustomerBuilder withNotes(String value) {
-            this.notes = value;
-            return this;
-        }
-
-        CustomerBuilder withActive(boolean value) {
-            this.active = value;
-            return this;
-        }
-
-        CustomerBuilder withRegistrationDate(LocalDateTime value) {
-            this.registrationDate = value;
-            return this;
-        }
-
-        CustomerBuilder withCurrency(Currency value) {
-            this.currency = value;
-            return this;
-        }
-
-        Customer build() {
-            Country es = Country.create("ES", "España");
-            CustomerIdentification identification = CustomerIdentification.create(
-                    Code.create(1001),
-                    es,
-                    ResidenceType.SPAIN,
-                    VatNumber.create(es.code(), "B12345678"),
-                    IdentificationType.NIF_CIF_NIE,
-                    PersonType.LEGAL,
-                    com.digalco.erp.shared.domain.valueobjects.tax.VatRegime.of("R1"),
-                    WithholdingRate.of(new BigDecimal("15.00")),
-                    false,
-                    LegalName.create(legalName),
-                    TradeName.create(tradeName),
-                    Activity.of(List.of("EMPP")),
-                    null);
-            CustomerCommercial commercial = CustomerCommercial.create(
-                    BillingType.MONTHLY,
-                    CreditRisk.of(new BigDecimal("1500.00")),
-                    com.digalco.erp.customer.domain.valueobjects.CustomerTypeName.create("Cliente Final"),
-                    AgentName.create("Zoca"),
-                    TransportType.PAID,
-                    ShippingServiceName.create("Servicio Normal"),
-                    currency);
-            CustomerPaymentMethod paymentMethod = CustomerPaymentMethod.create(
-                    PaymentMethodName.create("Recibo 30 días"),
-                    PaymentDays.of(List.of(15, 30)),
-                    PaymentIntervalDays.create(30),
-                    NumberOfPayments.create(2));
-            CustomerAddress billingAddress = CustomerAddress.create(
-                    "CL", "Calle Real", "6", null, null,
-                    "A Coruña", "15010", "A Coruña", "ES", "España");
-            CustomerContact contact = CustomerContact.create(
-                    PhoneNumber.create("+34", "981123456"),
-                    new Email(email),
-                    ContactPersonFirstName.create("Juan"),
-                    new ContactPersonLastName("Pérez"));
-
-            return Customer.create(
-                    identification, commercial, paymentMethod,
-                    billingAddress, contact,
-                    RegistrationDate.of(DateTime.of(registrationDate)),
-                    notes, active);
-        }
-    }
-
-    private static CustomerBuilder aValidCustomer() {
-        return new CustomerBuilder();
-    }
 }

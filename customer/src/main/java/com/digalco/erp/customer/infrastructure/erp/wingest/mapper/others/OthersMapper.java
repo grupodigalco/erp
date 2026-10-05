@@ -29,7 +29,6 @@ public final class OthersMapper {
         w.setLibre1(MappingUtils.truncate(
                 customer.identification().tradeName().value(),
                 LIBRE1_MAX));
-        w.setCoddiv(CurrencyColumnTranslator.toColumn(customer.commercial().currency()));
         if (customer.registrationDate() != null) {
             w.setFecalt(customer.registrationDate().dateTime().value());
         }

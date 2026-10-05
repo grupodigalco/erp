@@ -103,6 +103,11 @@ public final class CustomerEntityMother {
         d.put("paymentMethod.diapag2", 0);
         d.put("paymentMethod.pripag", 0);
         d.put("paymentMethod.numpag", 1);
+        // CODDIV default = Wingest empty-sentinel for EUR (three spaces).
+        d.put("paymentMethod.coddiv", "   ");
+        d.put("paymentMethod.entpag", 0);
+        d.put("paymentMethod.nopagini1", "00001");
+        d.put("paymentMethod.nopagfin1", "00099");
 
         d.put("contact.tel1", "+34 900 000 001");
         d.put("contact.email", "default@example.com");
@@ -119,11 +124,6 @@ public final class CustomerEntityMother {
         d.put("othersFields.tarcli", 6);
         d.put("othersFields.bloquear", false);
         d.put("othersFields.serfac", 1);
-        // CODDIV default = Wingest empty-sentinel for EUR (three spaces).
-        d.put("othersFields.coddiv", "   ");
-        d.put("othersFields.entpag", 0);
-        d.put("othersFields.nopagini1", "00001");
-        d.put("othersFields.nopagfin1", "00099");
         d.put("othersFields.codban", "BANCODFT00001");
         d.put("othersFields.nomban", "BANCO DEFAULT NOMBRE");
         d.put("othersFields.calban", "CALLE BANCO 1");
@@ -190,11 +190,11 @@ public final class CustomerEntityMother {
     public CustomerEntityMother withBloquear(boolean bloquear) { return with("othersFields.bloquear", bloquear); }
 
     public CustomerEntityMother withSerfac(Integer serfac) { return with("othersFields.serfac", serfac); }
-    public CustomerEntityMother withCoddiv(String coddiv) { return with("othersFields.coddiv", coddiv); }
+    public CustomerEntityMother withCoddiv(String coddiv) { return with("paymentMethod.coddiv", coddiv); }
 
-    public CustomerEntityMother withEntpag(Integer entpag) { return with("othersFields.entpag", entpag); }
-    public CustomerEntityMother withNopagini1(String nopagini1) { return with("othersFields.nopagini1", nopagini1); }
-    public CustomerEntityMother withNopagfin1(String nopagfin1) { return with("othersFields.nopagfin1", nopagfin1); }
+    public CustomerEntityMother withEntpag(Integer entpag) { return with("paymentMethod.entpag", entpag); }
+    public CustomerEntityMother withNopagini1(String nopagini1) { return with("paymentMethod.nopagini1", nopagini1); }
+    public CustomerEntityMother withNopagfin1(String nopagfin1) { return with("paymentMethod.nopagfin1", nopagfin1); }
 
     public CustomerEntityMother withCodban(String codban) { return with("othersFields.codban", codban); }
     public CustomerEntityMother withNomban(String nomban) { return with("othersFields.nomban", nomban); }

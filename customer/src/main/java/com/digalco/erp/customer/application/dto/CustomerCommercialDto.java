@@ -13,7 +13,7 @@ import jakarta.validation.constraints.Digits;
 
 import java.math.BigDecimal;
 
-@Schema(description = "Datos comerciales y de facturación del cliente (sin forma de pago, que va aparte).")
+@Schema(description = CustomerSchemaDescriptions.CUSTOMER_COMMERCIAL_DESC)
 public record CustomerCommercialDto(
 
         @Schema(description = "Cadencia de facturación aplicada por el ERP Externo")

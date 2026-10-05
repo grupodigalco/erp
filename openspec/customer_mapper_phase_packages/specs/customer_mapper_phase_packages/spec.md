@@ -51,7 +51,7 @@ The OpenSpec convention treats a change as a capability delta when it introduces
 
 - `openspec/customer_mapper_phase_packages/explore.md` — exploration artifact.
 - `openspec/customer_mapper_phase_packages/proposal.md` — proposal artifact.
-- `openspec/solid_dry/` — the prior change that produced the 6 translators being moved into `identification/`.
+- `openspec/archive/2026-10-05-solid_dry/` — the prior change that produced the 6 translators being moved into `identification/` (archived 2026-10-05; closed by absorption into this `customer_mapper_phase_packages` change).
 - `docs/architecture/adr/ADR-002-stack-tecnológico.md` §5 — Clean Architecture layering preserved.
 - `docs/architecture/adr/ADR-004-coexistencia-multiples-adaptadores-erp-externo.md` §2.2 — adapter package convention followed.
 

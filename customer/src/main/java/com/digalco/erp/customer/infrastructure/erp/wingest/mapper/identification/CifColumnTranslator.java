@@ -8,7 +8,7 @@ public final class CifColumnTranslator {
 
     public static final int CIF_MAX = 20;
 
-    private static final String SPAIN_CODE = "ES";
+    private static final String SPAIN_CODE = "ES"; // duplicated literal — see design.md §6 #1 and ADR-009 §3.2
 
     public static String toColumn(CustomerIdentification id) {
         String vat = id.vatNumber().value();

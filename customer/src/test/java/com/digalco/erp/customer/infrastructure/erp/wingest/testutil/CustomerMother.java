@@ -37,6 +37,7 @@ import com.digalco.erp.shared.domain.valueobjects.tax.WithholdingRate;
 import com.digalco.erp.customer.domain.valueobjects.Activity;
 import com.digalco.erp.customer.domain.valueobjects.CustomerTypeName;
 import com.digalco.erp.customer.domain.valueobjects.Currency;
+import com.digalco.erp.customer.domain.valueobjects.GroupCode;
 import com.digalco.erp.shared.domain.valueobjects.temporal.RegistrationDate;
 import com.digalco.erp.shared.domain.valueobjects.tax.VatRegime;
 
@@ -47,9 +48,9 @@ import java.util.List;
 public final class CustomerMother {
 
     private int code = 1234567;
-    private String legalName = "ACME S.L.";
-    private String tradeName = "ACME";
-    private String vatNumber = "12345678E";
+    private String legalName = "EMPRESA TEST S.L.";
+    private String tradeName = "EMPRESA TEST";
+    private String vatNumber = "B12345678";
     private String fiscalCountryCode = "ES";
     private String fiscalCountryName = "España";
     private String paymentMethodName = "Recibo 30 días";
@@ -62,6 +63,19 @@ public final class CustomerMother {
     private String phonePrefix = "+34";
     private boolean hasBillingAddress = true;
     private boolean hasContact = true;
+    private boolean active = true;
+    private String notes = null;
+    private String email = "user@example.com";
+    private RegistrationDate registrationDate = null;
+    private Currency currency = Currency.EUR;
+    private String contactLastName = "Pérez";
+    private BillingType billingType = BillingType.MONTHLY;
+    private ResidenceType residenceType = ResidenceType.SPAIN;
+    private VatRegime vatRegime = VatRegime.of("R1");
+    private IdentificationType identificationType = IdentificationType.NIF_CIF_NIE;
+    private GroupCode groupCode = null;
+    private String city = "A Coruña";
+    private Activity activity = Activity.of(List.of("EMPP"));
 
     private CustomerMother() {
     }
@@ -140,10 +154,78 @@ public final class CustomerMother {
         return this;
     }
 
+    public CustomerMother withActive(boolean active) {
+        this.active = active;
+        return this;
+    }
+
+    public CustomerMother withNotes(String notes) {
+        this.notes = notes;
+        return this;
+    }
+
+    public CustomerMother withEmail(String email) {
+        this.email = email;
+        return this;
+    }
+
+    public CustomerMother withTradeName(String tradeName) {
+        this.tradeName = tradeName;
+        return this;
+    }
+
+    public CustomerMother withRegistrationDate(LocalDateTime value) {
+        this.registrationDate = value == null
+                ? null
+                : RegistrationDate.of(DateTime.of(value));
+        return this;
+    }
+
+    public CustomerMother withCurrency(Currency currency) {
+        this.currency = currency;
+        return this;
+    }
+
+    public CustomerMother withContactLastName(String contactLastName) {
+        this.contactLastName = contactLastName;
+        return this;
+    }
+
+    public CustomerMother withBillingType(BillingType billingType) {
+        this.billingType = billingType;
+        return this;
+    }
+
+    public CustomerMother withResidenceType(ResidenceType residenceType) {
+        this.residenceType = residenceType;
+        return this;
+    }
+
+    public CustomerMother withVatRegime(VatRegime vatRegime) {
+        this.vatRegime = vatRegime;
+        return this;
+    }
+
+    public CustomerMother withIdentificationType(IdentificationType identificationType) {
+        this.identificationType = identificationType;
+        return this;
+    }
+
+    public CustomerMother withGroupCode(GroupCode groupCode) {
+        this.groupCode = groupCode;
+        return this;
+    }
+
+    public CustomerMother withCity(String city) {
+        this.city = city;
+        return this;
+    }
+
     
     private RegistrationDate defaultRegistrationDate() {
-        return RegistrationDate.of(
-                DateTime.of(LocalDateTime.of(2024, 1, 15, 9, 30)));
+        return registrationDate != null
+                ? registrationDate
+                : RegistrationDate.of(DateTime.of(LocalDateTime.of(2024, 1, 15, 9, 30)));
     }
 
     
@@ -164,8 +246,8 @@ public final class CustomerMother {
                 billingAddress,
                 contact,
                 defaultRegistrationDate(),
-                null,
-                true);
+                notes,
+                active);
     }
 
     
@@ -219,46 +301,46 @@ public final class CustomerMother {
 
     // --- Internal builders ------------------------------------------------
 
-    private CustomerIdentification buildIdentification() {
+private CustomerIdentification buildIdentification() {
         Country fiscalCountry = Country.create(fiscalCountryCode, fiscalCountryName);
         return CustomerIdentification.create(
                 Code.create(code),
                 fiscalCountry,
-                residenceFor(fiscalCountryCode),
+                residenceType,
                 VatNumber.create(fiscalCountry.code(), vatNumber),
-                IdentificationType.NIF_CIF_NIE,
+                identificationType,
                 PersonType.LEGAL,
-                VatRegime.of("R1"),
+                vatRegime,
                 WithholdingRate.of(new BigDecimal("15.00")),
                 false,
                 LegalName.create(legalName),
                 TradeName.create(tradeName),
-                Activity.of(List.of("Empresa")),
-                null);
+                activity,
+                groupCode);
     }
 
     private CustomerCommercial buildCommercial() {
         return CustomerCommercial.create(
-                BillingType.MONTHLY,
+                billingType,
                 CreditRisk.of(new BigDecimal("1500.00")),
                 CustomerTypeName.create("Cliente Final"),
                 AgentName.create("Zoca"),
                 TransportType.PAID,
                 ShippingServiceName.create("Servicio Normal"),
-                Currency.EUR);
+                currency);
     }
 
     private CustomerAddress buildBillingAddress() {
         return CustomerAddress.create(
                 "CL", "Calle Real", "6", null, null,
-                "A Coruña", postalCode, "A Coruña", billingCountryCode, billingCountryName);
+                city, postalCode, "A Coruña", billingCountryCode, billingCountryName);
     }
 
     private CustomerContact buildContact() {
         return CustomerContact.create(
                 PhoneNumber.create(phonePrefix, "981123456"),
-                Email.create("user@example.com"),
+                Email.create(email),
                 ContactPersonFirstName.create("Juan"),
-                ContactPersonLastName.create("Pérez"));
+                ContactPersonLastName.create(contactLastName));
     }
 }

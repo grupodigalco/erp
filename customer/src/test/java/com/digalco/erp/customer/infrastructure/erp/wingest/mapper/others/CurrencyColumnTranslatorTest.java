@@ -1,5 +1,6 @@
 package com.digalco.erp.customer.infrastructure.erp.wingest.mapper.others;
 
+import com.digalco.erp.customer.domain.exception.InvalidCurrencyException;
 import com.digalco.erp.customer.domain.valueobjects.Currency;
 import com.digalco.erp.customer.infrastructure.erp.wingest.entity.CustomerEntity;
 import com.digalco.erp.customer.infrastructure.erp.wingest.entity.CustomerEntityMother;
@@ -8,8 +9,9 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@DisplayName("CurrencyColumnTranslator (Currency → coddiv Wingest code)")
+@DisplayName("CurrencyColumnTranslator (Currency ↔ coddiv Wingest code — inverso estricto bidireccional)")
 class CurrencyColumnTranslatorTest {
 
     private static final String EMPTY_SENTINEL = "   ";
@@ -73,6 +75,98 @@ class CurrencyColumnTranslatorTest {
     }
 
     // ====================================================================
+    // toDomain — inverso estricto de toColumn
+    //
+    // El read path necesita mapear el código persistido en CODDIV
+    // (varchar(3) sobre CustomerEntityPaymentMethod) de vuelta al enum
+    // Currency. Es el inverso estricto de toColumn:
+    //
+    //   '002' → Currency.USD
+    //   '003' → Currency.GBP
+    //   '   ' (post-trim vacío) → Currency.EUR   (DDL empty-sentinel — EUR no se escribe)
+    //   null → Currency.EUR                       (defensivo, mismo sintoma que toColumn(null))
+    //   desconocido → InvalidCurrencyException
+    //
+    // No usamos Currency.fromCode porque los códigos Wingest ('002', '003')
+    // NO son los nombres del enum (EUR/USD/GBP).
+    // ====================================================================
+
+    @Nested
+    @DisplayName("toDomain: Wingest 3-char code → Currency enum (inverso estricto de toColumn)")
+    class ToDomain {
+
+        @Test
+        @DisplayName("'002' → Currency.USD (Wingest code for USD)")
+        void toDomain_002_returns_USD() {
+            assertThat(CurrencyColumnTranslator.toDomain("002"))
+                    .as("Wingest code '002' must round-trip back to Currency.USD")
+                    .isEqualTo(Currency.USD);
+        }
+
+        @Test
+        @DisplayName("'003' → Currency.GBP (Wingest code for GBP)")
+        void toDomain_003_returns_GBP() {
+            assertThat(CurrencyColumnTranslator.toDomain("003"))
+                    .as("Wingest code '003' must round-trip back to Currency.GBP")
+                    .isEqualTo(Currency.GBP);
+        }
+
+        @Test
+        @DisplayName("'' (empty string) → Currency.EUR (DDL empty-sentinel after TrimmedStringConverter trims)")
+        void toDomain_empty_string_returns_EUR() {
+            assertThat(CurrencyColumnTranslator.toDomain(""))
+                    .as("An empty coddiv must collapse to Currency.EUR — DDL DEFAULT '' is the EUR sentinel")
+                    .isEqualTo(Currency.EUR);
+        }
+
+        @Test
+        @DisplayName("'   ' (three spaces) → Currency.EUR (DDL empty-sentinel — same after trim)")
+        void toDomain_three_spaces_returns_EUR() {
+            assertThat(CurrencyColumnTranslator.toDomain("   "))
+                    .as("Three spaces are the DDL empty-sentinel for EUR; toColumn(EUR) wrote them; toDomain reads them back as EUR")
+                    .isEqualTo(Currency.EUR);
+        }
+
+        @Test
+        @DisplayName("null coddiv → Currency.EUR (defensivo, mismo sintoma que toColumn(null))")
+        void toDomain_null_returns_EUR() {
+            assertThat(CurrencyColumnTranslator.toDomain(null))
+                    .as("A null coddiv must NOT throw — it falls back to Currency.EUR, mirroring toColumn(null) → '   '")
+                    .isEqualTo(Currency.EUR);
+        }
+
+        @Test
+        @DisplayName("código Wingest desconocido '999' → InvalidCurrencyException (no es un Currency.fromCode)")
+        void toDomain_unknown_code_throws_InvalidCurrencyException() {
+            assertThatThrownBy(() -> CurrencyColumnTranslator.toDomain("999"))
+                    .as("An unknown Wingest code must NOT silently default — it raises InvalidCurrencyException (same exception as Currency.fromCode, but the mapping is Wingest-specific)")
+                    .isInstanceOf(InvalidCurrencyException.class);
+        }
+
+        @Test
+        @DisplayName("round-trip toColumn(toDomain(x)) is idempotent para los inputs canónicos ('002', '003', '   ')")
+        void toDomain_toColumn_roundTrip_is_identity_for_canonical_codes() {
+            for (String code : new String[]{"002", "003", "   "}) {
+                Currency currency = CurrencyColumnTranslator.toDomain(code);
+                assertThat(CurrencyColumnTranslator.toColumn(currency))
+                        .as("toColumn(toDomain(%s)) must reproduce the canonical Wingest code", "\"" + code + "\"")
+                        .isEqualTo(code);
+            }
+        }
+
+        @Test
+        @DisplayName("canonical: toColumn(toDomain(\"\")) y toColumn(toDomain(\" \")) colapsan al sentinela '   '")
+        void toDomain_empty_or_blank_collapses_to_EUR_canonical_three_spaces() {
+            assertThat(CurrencyColumnTranslator.toColumn(CurrencyColumnTranslator.toDomain("")))
+                    .as("Empty coddiv is a degenerate EUR input — toColumn normalises to the canonical '   ' sentinel")
+                    .isEqualTo("   ");
+            assertThat(CurrencyColumnTranslator.toColumn(CurrencyColumnTranslator.toDomain(" ")))
+                    .as("Single-space coddiv is a degenerate EUR input — toColumn normalises to the canonical '   ' sentinel")
+                    .isEqualTo("   ");
+        }
+    }
+
+    // ====================================================================
     // resolveCoddiv (package-private en OthersMapper) — exhaustividad
     //
     // El wrapper sobre CurrencyColumnTranslator garantiza que ningún valor
@@ -99,10 +193,10 @@ class CurrencyColumnTranslatorTest {
     }
 
     // ====================================================================
-    // Wiring con la columna CODDIV — coddiv de othersFields sigue al currency
+    // Wiring con la columna CODDIV — coddiv de paymentMethod sigue al currency
     //
     // El mapper guarda la decisión del translator en la columna CODDIV
-    // del embeddable CustomerEntityOthersFields. Estos tests cierran el
+    // del embeddable CustomerEntityPaymentMethod. Estos tests cierran el
     // ciclo apply: Customer.commercial().currency() → coddiv, vía
     // OthersMapper.resolveCoddiv → CurrencyColumnTranslator.toColumn.
     // ====================================================================
@@ -121,7 +215,7 @@ class CurrencyColumnTranslatorTest {
 
             assertThat(OthersMapper.resolveCoddiv(Currency.EUR))
                     .as("The wiring for EUR must equal the DDL empty-sentinel — no column write is needed")
-                    .isEqualTo(entity.getOthersFields().getCoddiv());
+                    .isEqualTo(entity.getPaymentMethod().getCoddiv());
         }
 
         @Test

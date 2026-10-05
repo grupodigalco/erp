@@ -1,5 +1,6 @@
 package com.digalco.erp.customer.infrastructure.erp.wingest.mapper.others;
 
+import com.digalco.erp.customer.domain.exception.InvalidCurrencyException;
 import com.digalco.erp.customer.domain.valueobjects.Currency;
 
 public final class CurrencyColumnTranslator {
@@ -15,6 +16,21 @@ public final class CurrencyColumnTranslator {
             case EUR -> "   ";
             case USD -> "002";
             case GBP -> "003";
+        };
+    }
+
+    public static Currency toDomain(String wingestCode) {
+        if (wingestCode == null) {
+            return Currency.EUR;
+        }
+        String trimmed = wingestCode.trim();
+        if (trimmed.isEmpty()) {
+            return Currency.EUR;
+        }
+        return switch (trimmed) {
+            case "002" -> Currency.USD;
+            case "003" -> Currency.GBP;
+            default -> throw new InvalidCurrencyException(wingestCode);
         };
     }
 }

@@ -6,9 +6,10 @@ import com.digalco.erp.customer.application.mapper.CustomerDtoMapper;
 import com.digalco.erp.customer.application.usecase.ErrorSincronizacion;
 import com.digalco.erp.customer.domain.entities.Customer;
 import com.digalco.erp.customer.infrastructure.erp.wingest.entity.CustomerEntity;
+import com.digalco.erp.customer.infrastructure.erp.wingest.mapper.ColumnResolvers;
 import com.digalco.erp.customer.infrastructure.erp.wingest.mapper.CustomerEntityMapper;
+import com.digalco.erp.customer.infrastructure.erp.wingest.mapper.address.PostalCodeProjectionResolver;
 import com.digalco.erp.customer.infrastructure.erp.wingest.repository.WingestCustomerJpaRepository;
-import com.digalco.erp.customer.infrastructure.erp.wingest.entity.CustomerEntityAddress;
 import com.digalco.erp.shared.application.ports.ErpPostalCodeGateway;
 import com.digalco.erp.shared.application.usecase.LocatePaymentMethodUseCase;
 import com.digalco.erp.shared.application.usecase.LocatePostalCodeUseCase;
@@ -67,102 +68,132 @@ public class WingestCustomerGateway implements ErpCustomerGateway {
     public Optional<Customer> findByCode(Code code) {
         log.debug("findByCode code={}", code.value());
         return jpaRepository.findById(code.value())
-                .map(this::toDomainWithProjections);
-    }
-
-    // Read-path projection: only resolve postal when billingAddress has a
-    // non-blank codpos (write path stores "" for absent address). On empty
-    // lookup (legacy postal removed from Wingest's reference table) we
-    // pass null — the read path never fails on stale reference data.
-    private Customer toDomainWithProjections(CustomerEntity entity) {
-        PostalCodeProjection postalProjection = resolvePostalProjection(entity);
-        return CustomerEntityMapper.toDomain(entity, postalProjection);
-    }
-
-    private PostalCodeProjection resolvePostalProjection(CustomerEntity entity) {
-        CustomerEntityAddress address = entity.getAddress();
-        String codpos = address != null ? nz(address.getCodpos()) : "";
-        if (codpos.isEmpty()) {
-            return null;
-        }
-        Country country = new Country(CustomerEntityMapper.resolveCountryCode(entity), null);
-        return erpPostalCodeGateway.findByFullCode(country, codpos).orElse(null);
-    }
-
-    private static String nz(String value) {
-        return value == null ? "" : value;
+                .map(entity -> CustomerEntityMapper.toDomain(
+                        entity,
+                        PostalCodeProjectionResolver.resolve(entity, erpPostalCodeGateway)));
     }
 
     @Override
     @Transactional
     public Result<CustomerDto, ErrorSincronizacion> save(Customer customer) {
+        Optional<ErrorSincronizacion> failure;
+
         // CIF cap fires BEFORE the lookup pipeline and the JPA flush so
         // an over-long cif short-circuits with a clean 422 — never a flush
         // error, never a truncated identifier.
-        String cif = CustomerEntityMapper.resolveCif(customer.identification());
-        if (cif.length() > CustomerEntityMapper.CIF_MAX) {
-            return new Result.Error<>(new ErrorSincronizacion.ValidationError(
-                    String.format(CIF_TOO_LONG_MESSAGE,
-                            CustomerEntityMapper.CIF_MAX, cif.length())));
-        }
+        failure = validateCifLength(customer);
+        if (failure.isPresent()) return new Result.Error<>(failure.get());
 
         // ERP-specific payment-days cap. Domain allows any size; Wingest
         // caps at 2. Guard lives here so the use case stays free of
         // ERP-specific concerns.
-        int paymentDaysSize = customer.paymentMethod().paymentDays() == null
-                ? 0
-                : customer.paymentMethod().paymentDays().values().size();
-        if (paymentDaysSize > MAX_DIAPAG_WINGEST) {
-            return new Result.Error<>(new ErrorSincronizacion.ValidationError(
-                    "Wingest sólo soporta hasta " + MAX_DIAPAG_WINGEST
-                            + " días de pago (cliente tiene " + paymentDaysSize + ")"));
-        }
+        int paymentDaysSize = paymentDaysSize(customer);
+        failure = validatePaymentDaysSize(paymentDaysSize);
+        if (failure.isPresent()) return new Result.Error<>(failure.get());
 
         // Payment-method lookup is ALWAYS required: every customer carries
         // a payment method, and without a Wingest-resolved code we cannot
         // populate FORPAG.
-        Result<PaymentMethodProjection, PaymentMethodError> pmResult =
-                locatePaymentMethodUseCase.locate(customer.paymentMethod().paymentMethod().value());
-        if (pmResult instanceof Result.Error<PaymentMethodProjection, PaymentMethodError> e) {
-            return switch (e.cause()) {
-                case PaymentMethodError.NotFound n -> new Result.Error<>(
-                        new ErrorSincronizacion.ValidationError(
-                                "ERP Externo no tiene forma de pago '" + n.name() + "'"));
-                case PaymentMethodError.Validation v -> new Result.Error<>(
-                        new ErrorSincronizacion.ValidationError(v.message()));
-                case PaymentMethodError.Technical t -> new Result.Error<>(
-                        new ErrorSincronizacion.TechnicalError(t.message()));
-            };
+        Result<String, ErrorSincronizacion> pmResult = resolvePaymentMethod(customer);
+        if (pmResult instanceof Result.Error<String, ErrorSincronizacion> e) {
+            return new Result.Error<>(e.cause());
         }
-        String forpagCode = ((Result.Ok<PaymentMethodProjection, PaymentMethodError>) pmResult)
-                .value().forpag();
+        String forpagCode = ((Result.Ok<String, ErrorSincronizacion>) pmResult).value();
 
         // Postal-code lookup is CONDITIONAL on billingAddress. A customer
         // without billingAddress skips the lookup entirely.
         PostalCodeProjection postalProjection = null;
         if (customer.billingAddress() != null) {
-            Result<PostalCodeProjection, PostalCodeError> pcResult = locatePostalCodeUseCase.locate(
-                    customer.billingAddress().country(),
-                    customer.billingAddress().postalCode().value());
-            if (pcResult instanceof Result.Error<PostalCodeProjection, PostalCodeError> e) {
-                return switch (e.cause()) {
-                    case PostalCodeError.NotFound n -> new Result.Error<>(
-                            new ErrorSincronizacion.ValidationError(
-                                    "ERP Externo no tiene códigos postales para el país '"
-                                            + customer.billingAddress().country().code().value() + "'"));
-                    case PostalCodeError.Validation v -> new Result.Error<>(
-                            new ErrorSincronizacion.ValidationError(v.message()));
-                    case PostalCodeError.Technical t -> new Result.Error<>(
-                            new ErrorSincronizacion.TechnicalError(t.message()));
-                };
+            Result<PostalCodeProjection, ErrorSincronizacion> pcResult = resolvePostalCode(customer);
+            if (pcResult instanceof Result.Error<PostalCodeProjection, ErrorSincronizacion> e) {
+                return new Result.Error<>(e.cause());
             }
-            postalProjection =
-                    ((Result.Ok<PostalCodeProjection, PostalCodeError>) pcResult).value();
+            postalProjection = ((Result.Ok<PostalCodeProjection, ErrorSincronizacion>) pcResult).value();
         }
 
         CustomerEntity entity = CustomerEntityMapper.toEntity(
                 customer, forpagCode, postalProjection);
 
+        return persistAndProject(customer, entity, postalProjection, forpagCode, paymentDaysSize);
+    }
+
+    private static Optional<ErrorSincronizacion> validateCifLength(Customer customer) {
+        String cif = ColumnResolvers.resolveCif(customer.identification());
+        if (cif.length() > ColumnResolvers.CIF_MAX) {
+            return Optional.of(new ErrorSincronizacion.ValidationError(
+                    String.format(CIF_TOO_LONG_MESSAGE,
+                            ColumnResolvers.CIF_MAX, cif.length())));
+        }
+        return Optional.empty();
+    }
+
+    private static int paymentDaysSize(Customer customer) {
+        return customer.paymentMethod().paymentDays() == null
+                ? 0
+                : customer.paymentMethod().paymentDays().values().size();
+    }
+
+    private static Optional<ErrorSincronizacion> validatePaymentDaysSize(int size) {
+        if (size > MAX_DIAPAG_WINGEST) {
+            return Optional.of(new ErrorSincronizacion.ValidationError(
+                    "Wingest sólo soporta hasta " + MAX_DIAPAG_WINGEST
+                            + " días de pago (cliente tiene " + size + ")"));
+        }
+        return Optional.empty();
+    }
+
+    private Result<String, ErrorSincronizacion> resolvePaymentMethod(Customer customer) {
+        Result<PaymentMethodProjection, PaymentMethodError> pmResult =
+                locatePaymentMethodUseCase.locate(customer.paymentMethod().paymentMethod().value());
+        if (pmResult instanceof Result.Error<PaymentMethodProjection, PaymentMethodError> e) {
+            return mapPaymentMethodError(e.cause());
+        }
+        return new Result.Ok<>(((Result.Ok<PaymentMethodProjection, PaymentMethodError>) pmResult)
+                .value().forpag());
+    }
+
+    private Result<PostalCodeProjection, ErrorSincronizacion> resolvePostalCode(Customer customer) {
+        Result<PostalCodeProjection, PostalCodeError> pcResult = locatePostalCodeUseCase.locate(
+                customer.billingAddress().country(),
+                customer.billingAddress().postalCode().value());
+        if (pcResult instanceof Result.Error<PostalCodeProjection, PostalCodeError> e) {
+            return mapPostalCodeError(e.cause(), customer.billingAddress().country());
+        }
+        return new Result.Ok<>(((Result.Ok<PostalCodeProjection, PostalCodeError>) pcResult)
+                .value());
+    }
+
+    private static <T> Result.Error<T, ErrorSincronizacion> mapPaymentMethodError(
+            PaymentMethodError error) {
+        return switch (error) {
+            case PaymentMethodError.NotFound n -> new Result.Error<>(
+                    new ErrorSincronizacion.ValidationError(
+                            "ERP Externo no tiene forma de pago '" + n.name() + "'"));
+            case PaymentMethodError.Validation v -> new Result.Error<>(
+                    new ErrorSincronizacion.ValidationError(v.message()));
+            case PaymentMethodError.Technical t -> new Result.Error<>(
+                    new ErrorSincronizacion.TechnicalError(t.message()));
+        };
+    }
+
+    private static <T> Result.Error<T, ErrorSincronizacion> mapPostalCodeError(
+            PostalCodeError error, Country country) {
+        return switch (error) {
+            case PostalCodeError.NotFound n -> new Result.Error<>(
+                    new ErrorSincronizacion.ValidationError(
+                            "ERP Externo no tiene códigos postales para el país '"
+                                    + country.code().value() + "'"));
+            case PostalCodeError.Validation v -> new Result.Error<>(
+                    new ErrorSincronizacion.ValidationError(v.message()));
+            case PostalCodeError.Technical t -> new Result.Error<>(
+                    new ErrorSincronizacion.TechnicalError(t.message()));
+        };
+    }
+
+    private Result<CustomerDto, ErrorSincronizacion> persistAndProject(
+            Customer customer, CustomerEntity entity,
+            PostalCodeProjection postalProjection,
+            String forpagCode, int paymentDaysSize) {
         // Spring Data's JpaRepository.save delegates to EntityManager.merge
         // when @Id is non-null — UPSERT semantics. Natural-PK design makes
         // this race-free for single-writer flows (Datom).

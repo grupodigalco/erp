@@ -2,6 +2,7 @@ package com.digalco.erp.customer.infrastructure.erp.wingest.mapper.commercial;
 
 import com.digalco.erp.customer.domain.valueobjects.Activity;
 import com.digalco.erp.customer.domain.valueobjects.CreditRisk;
+import com.digalco.erp.customer.domain.valueobjects.Currency;
 import com.digalco.erp.customer.domain.valueobjects.CustomerCommercial;
 import com.digalco.erp.customer.domain.valueobjects.CustomerIdentification;
 import com.digalco.erp.customer.domain.valueobjects.CustomerTypeName;
@@ -30,7 +31,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@DisplayName("CommercialMapper (toEntity routing + toDomain hardcoded defaults)")
+@DisplayName("CommercialMapper (toEntity routing + toDomain with caller-supplied currency)")
 class CommercialMapperTest {
 
     // ====================================================================
@@ -114,11 +115,16 @@ class CommercialMapperTest {
     }
 
     // ====================================================================
-    // toDomain — CERO cobertura directa antes de este test.
-    // El método hardcodea 5 placeholders (billingType/customerType/agent/
-    // transportType/currency) y re-construye creditRisk + shippingService
-    // desde las columnas persistidas. Estos tests pinean cada uno para
-    // detectar "mejoras silenciosas" del read path.
+    // toDomain — cobertura del read path desde CustomerEntityCommercial.
+    //
+    // El método hardcodea 4 placeholders (billingType/customerType/agent/
+    // transportType) y re-construye creditRisk + shippingService desde las
+    // columnas persistidas. El currency YA NO es un placeholder: viaja
+    // como parámetro desde el orquestador (CustomerEntityMapper.toDomain),
+    // que cruza el límite de embeddables y llama a CurrencyColumnTranslator
+    // sobre CustomerEntityPaymentMethod.coddiv. CommercialMapper NO toca
+    // paymentMethod — esa es la disciplina SRP. Estos tests pinean cada
+    // placeholder para detectar "mejoras silenciosas" del read path.
     // ====================================================================
 
     @Nested
@@ -130,7 +136,7 @@ class CommercialMapperTest {
         void toDomain_billingType_is_hardcoded_to_MONTHLY() {
             CustomerEntity entity = entityWithCommercial(tipfac -> {}, BigDecimal.ZERO, "Portes Pagados");
 
-            CustomerCommercial domain = CommercialMapper.toDomain(entity.getCommercial());
+            CustomerCommercial domain = CommercialMapper.toDomain(entity.getCommercial(), Currency.EUR);
 
             assertThat(domain.billingType())
                     .as("toDomain must NOT derive billingType from tipfac — it is the read-path placeholder, pinned to MONTHLY")
@@ -142,7 +148,7 @@ class CommercialMapperTest {
         void toDomain_customerType_is_hardcoded_to_empty_string() {
             CustomerEntity entity = new CustomerEntity();
 
-            CustomerCommercial domain = CommercialMapper.toDomain(entity.getCommercial());
+            CustomerCommercial domain = CommercialMapper.toDomain(entity.getCommercial(), Currency.EUR);
 
             assertThat(domain.customerType().value())
                     .as("customerType is the read-path placeholder — collapsed to empty string")
@@ -154,7 +160,7 @@ class CommercialMapperTest {
         void toDomain_agent_is_hardcoded_to_empty_string() {
             CustomerEntity entity = new CustomerEntity();
 
-            CustomerCommercial domain = CommercialMapper.toDomain(entity.getCommercial());
+            CustomerCommercial domain = CommercialMapper.toDomain(entity.getCommercial(), Currency.EUR);
 
             assertThat(domain.agent().value())
                     .as("agent is the read-path placeholder — collapsed to empty string (no codrep → name inverse)")
@@ -169,7 +175,7 @@ class CommercialMapperTest {
                     BigDecimal.ZERO,
                     "Recogerán");
 
-            CustomerCommercial domain = CommercialMapper.toDomain(entity.getCommercial());
+            CustomerCommercial domain = CommercialMapper.toDomain(entity.getCommercial(), Currency.EUR);
 
             assertThat(domain.transportType())
                     .as("toDomain must NOT derive transportType from tippor — pinned to PAID regardless of column content")
@@ -177,15 +183,27 @@ class CommercialMapperTest {
         }
 
         @Test
-        @DisplayName("currency es siempre null (placeholder — el bridge no persiste currency en commercial)")
-        void toDomain_currency_is_hardcoded_to_null() {
+        @DisplayName("currency viaja como parámetro desde el orquestador (CustomerEntityMapper) — EUR pasa tal cual")
+        void toDomain_currency_passes_through_from_caller_EUR() {
             CustomerEntity entity = new CustomerEntity();
 
-            CustomerCommercial domain = CommercialMapper.toDomain(entity.getCommercial());
+            CustomerCommercial domain = CommercialMapper.toDomain(entity.getCommercial(), Currency.EUR);
 
             assertThat(domain.currency())
-                    .as("currency is the read-path placeholder — pinned to null (lives in othersFields.coddiv, not commercial)")
-                    .isNull();
+                    .as("The currency parameter travels through from the orchestrator (CustomerEntityMapper.toDomain) — CommercialMapper itself does not read paymentMethod — passing Currency.EUR yields EUR")
+                    .isEqualTo(Currency.EUR);
+        }
+
+        @Test
+        @DisplayName("currency viaja como parámetro desde el orquestador (CustomerEntityMapper) — USD pasa tal cual (prueba que no es hardcode)")
+        void toDomain_currency_passes_through_from_caller_USD() {
+            CustomerEntity entity = new CustomerEntity();
+
+            CustomerCommercial domain = CommercialMapper.toDomain(entity.getCommercial(), Currency.USD);
+
+            assertThat(domain.currency())
+                    .as("Passing Currency.USD (not the EUR default) must yield Currency.USD — proves the parameter wins and CommercialMapper is NOT hardcoding the currency internally")
+                    .isEqualTo(Currency.USD);
         }
 
         @Test
@@ -196,7 +214,7 @@ class CommercialMapperTest {
                     new BigDecimal("2500.00"),
                     "Portes Pagados");
 
-            CustomerCommercial domain = CommercialMapper.toDomain(entity.getCommercial());
+            CustomerCommercial domain = CommercialMapper.toDomain(entity.getCommercial(), Currency.EUR);
 
             assertThat(domain.creditRisk())
                     .as("A non-null riecon must wrap into a CreditRisk VO via the read-path bypass canonical (ADR-007)")
@@ -211,7 +229,7 @@ class CommercialMapperTest {
             CustomerEntity entity = new CustomerEntity();
             entity.getCommercial().setRiecon(null);
 
-            CustomerCommercial domain = CommercialMapper.toDomain(entity.getCommercial());
+            CustomerCommercial domain = CommercialMapper.toDomain(entity.getCommercial(), Currency.EUR);
 
             assertThat(domain.creditRisk())
                     .as("A null riecon must collapse to a null CreditRisk — no NPE on the read path")
@@ -223,13 +241,13 @@ class CommercialMapperTest {
         void toDomain_shippingService_maps_tippor_through_MappingUtils_nz() {
             CustomerEntity entityWithValue = new CustomerEntity();
             entityWithValue.getCommercial().setTippor("Recogerán");
-            assertThat(CommercialMapper.toDomain(entityWithValue.getCommercial()).shippingService().value())
+            assertThat(CommercialMapper.toDomain(entityWithValue.getCommercial(), Currency.EUR).shippingService().value())
                     .as("Non-null tippor must land on shippingService verbatim")
                     .isEqualTo("Recogerán");
 
             CustomerEntity entityWithNull = new CustomerEntity();
             entityWithNull.getCommercial().setTippor(null);
-            assertThat(CommercialMapper.toDomain(entityWithNull.getCommercial()).shippingService().value())
+            assertThat(CommercialMapper.toDomain(entityWithNull.getCommercial(), Currency.EUR).shippingService().value())
                     .as("null tippor must collapse to '' via MappingUtils.nz — the ShippingServiceName VO accepts the empty string")
                     .isEqualTo("");
         }

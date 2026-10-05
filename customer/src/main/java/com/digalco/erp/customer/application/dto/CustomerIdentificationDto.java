@@ -22,7 +22,7 @@ import jakarta.validation.constraints.NotNull;
 import java.math.BigDecimal;
 import java.util.List;
 
-@Schema(description = "Identificación fiscal y nombres legales del cliente.")
+@Schema(description = CustomerSchemaDescriptions.CUSTOMER_IDENTIFICATION_DESC)
 public record CustomerIdentificationDto(
 
         @Schema(description = "Código interno del cliente en Datom", example = "1")

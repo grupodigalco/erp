@@ -16,13 +16,6 @@ public class CustomerEntityOthersFields {
         this.bloquear = false;
 
         this.serfac = 1;
-        // CODDIV default is the Wingest empty-sentinel for EUR (base currency).
-        // USD → '002', GBP → '003'; see CustomerEntityMapper.resolveCoddiv.
-        this.coddiv = "   ";
-
-        this.entpag = 0;
-        this.nopagini1 = "";
-        this.nopagfin1 = "";
 
         this.codban = "";
         this.nomban = "";
@@ -67,21 +60,6 @@ public class CustomerEntityOthersFields {
 
     @Column(name = "SERFAC", nullable = false, precision = 2, scale = 0)
     private Integer serfac;
-
-    @Convert(converter = TrimmedStringConverter.class)
-    @Column(name = "CODDIV", nullable = false, length = 3)
-    private String coddiv;
-
-    @Column(name = "ENTPAG", nullable = false, precision = 3, scale = 0)
-    private Integer entpag;
-
-    @Convert(converter = TrimmedStringConverter.class)
-    @Column(name = "NOPAGINI1", nullable = false, length = 5)
-    private String nopagini1;
-
-    @Convert(converter = TrimmedStringConverter.class)
-    @Column(name = "NOPAGFIN1", nullable = false, length = 5)
-    private String nopagfin1;
 
     @Convert(converter = TrimmedStringConverter.class)
     @Column(name = "CODBAN", nullable = false, length = 13)
@@ -155,18 +133,6 @@ public class CustomerEntityOthersFields {
 
     public Integer getSerfac() { return serfac; }
     public void setSerfac(Integer serfac) { this.serfac = serfac; }
-
-    public String getCoddiv() { return coddiv; }
-    public void setCoddiv(String coddiv) { this.coddiv = coddiv; }
-
-    public Integer getEntpag() { return entpag; }
-    public void setEntpag(Integer entpag) { this.entpag = entpag; }
-
-    public String getNopagini1() { return nopagini1; }
-    public void setNopagini1(String nopagini1) { this.nopagini1 = nopagini1; }
-
-    public String getNopagfin1() { return nopagfin1; }
-    public void setNopagfin1(String nopagfin1) { this.nopagfin1 = nopagfin1; }
 
     public String getCodban() { return codban; }
     public void setCodban(String codban) { this.codban = codban; }

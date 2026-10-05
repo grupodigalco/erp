@@ -1,5 +1,6 @@
 package com.digalco.erp.customer.infrastructure.erp.wingest.mapper.payment;
 
+import com.digalco.erp.customer.domain.valueobjects.Currency;
 import com.digalco.erp.customer.domain.valueobjects.CustomerPaymentMethod;
 import com.digalco.erp.customer.infrastructure.erp.wingest.entity.CustomerEntity;
 import com.digalco.erp.customer.infrastructure.erp.wingest.entity.CustomerEntityMother;
@@ -32,7 +33,7 @@ class PaymentMethodMapperTest {
                     .build();
 
             CustomerEntity entity = new CustomerEntity();
-            PaymentMethodMapper.toEntity(entity, pm, "99");
+            PaymentMethodMapper.toEntity(entity, pm, Currency.EUR, "99");
 
             assertThat(entity.getPaymentMethod().getForpag())
                     .as("forpag must mirror the WHOLE forpagCode string parameter verbatim")
@@ -47,7 +48,7 @@ class PaymentMethodMapperTest {
                     .build();
 
             CustomerEntity entity = new CustomerEntity();
-            PaymentMethodMapper.toEntity(entity, pm, FORPAG);
+            PaymentMethodMapper.toEntity(entity, pm, Currency.EUR, FORPAG);
 
             assertThat(entity.getPaymentMethod().getPripag()).isEqualTo(30);
         }
@@ -60,7 +61,7 @@ class PaymentMethodMapperTest {
                     .build();
 
             CustomerEntity entity = new CustomerEntity();
-            PaymentMethodMapper.toEntity(entity, pm, FORPAG);
+            PaymentMethodMapper.toEntity(entity, pm, Currency.EUR, FORPAG);
 
             assertThat(entity.getPaymentMethod().getPripag())
                     .as("null intervalDays must collapse to 0 — DDL 'ausente' sentinel")
@@ -75,7 +76,7 @@ class PaymentMethodMapperTest {
                     .build();
 
             CustomerEntity entity = new CustomerEntity();
-            PaymentMethodMapper.toEntity(entity, pm, FORPAG);
+            PaymentMethodMapper.toEntity(entity, pm, Currency.EUR, FORPAG);
 
             assertThat(entity.getPaymentMethod().getNumpag()).isEqualTo(2);
         }
@@ -88,7 +89,7 @@ class PaymentMethodMapperTest {
                     .build();
 
             CustomerEntity entity = new CustomerEntity();
-            PaymentMethodMapper.toEntity(entity, pm, FORPAG);
+            PaymentMethodMapper.toEntity(entity, pm, Currency.EUR, FORPAG);
 
             assertThat(entity.getPaymentMethod().getNumpag())
                     .as("null numberOfPayments must collapse to 0 — DDL 'ausente' sentinel")
@@ -103,7 +104,7 @@ class PaymentMethodMapperTest {
                     .build();
 
             CustomerEntity entity = new CustomerEntity();
-            PaymentMethodMapper.toEntity(entity, pm, FORPAG);
+            PaymentMethodMapper.toEntity(entity, pm, Currency.EUR, FORPAG);
 
             assertThat(entity.getPaymentMethod().getDiapag1()).isEqualTo(5);
             assertThat(entity.getPaymentMethod().getDiapag2()).isEqualTo(25);
@@ -118,10 +119,151 @@ class PaymentMethodMapperTest {
                     .build();
 
             CustomerEntity entity = new CustomerEntity();
-            PaymentMethodMapper.toEntity(entity, pm, FORPAG);
+            PaymentMethodMapper.toEntity(entity, pm, Currency.EUR, FORPAG);
 
             assertThat(entity.getPaymentMethod().getPripag()).isEqualTo(30);
             assertThat(entity.getPaymentMethod().getNumpag()).isEqualTo(0);
+        }
+    }
+
+    @Nested
+    @DisplayName("toEntity: coddiv ← Currency (delegated to CurrencyColumnTranslator)")
+    class ToEntityCoddiv {
+
+        private static final String EMPTY_SENTINEL = "   ";
+        private static final String USD_CODE = "002";
+        private static final String GBP_CODE = "003";
+
+        @Test
+        @DisplayName("Currency.EUR → coddiv '   ' (base-currency empty-sentinel)")
+        void toEntity_coddiv_maps_EUR_to_three_spaces() {
+            CustomerPaymentMethod pm = aPaymentMethod().build();
+            CustomerEntity entity = new CustomerEntity();
+
+            PaymentMethodMapper.toEntity(entity, pm, Currency.EUR, FORPAG);
+
+            assertThat(entity.getPaymentMethod().getCoddiv())
+                    .as("EUR must map to the DDL empty-sentinel '   ' on the apply path")
+                    .isEqualTo(EMPTY_SENTINEL);
+        }
+
+        @Test
+        @DisplayName("Currency.USD → coddiv '002'")
+        void toEntity_coddiv_maps_USD_to_002() {
+            CustomerPaymentMethod pm = aPaymentMethod().build();
+            CustomerEntity entity = new CustomerEntity();
+
+            PaymentMethodMapper.toEntity(entity, pm, Currency.USD, FORPAG);
+
+            assertThat(entity.getPaymentMethod().getCoddiv())
+                    .as("USD must map to Wingest code '002' on the apply path")
+                    .isEqualTo(USD_CODE);
+        }
+
+        @Test
+        @DisplayName("Currency.GBP → coddiv '003'")
+        void toEntity_coddiv_maps_GBP_to_003() {
+            CustomerPaymentMethod pm = aPaymentMethod().build();
+            CustomerEntity entity = new CustomerEntity();
+
+            PaymentMethodMapper.toEntity(entity, pm, Currency.GBP, FORPAG);
+
+            assertThat(entity.getPaymentMethod().getCoddiv())
+                    .as("GBP must map to Wingest code '003' on the apply path")
+                    .isEqualTo(GBP_CODE);
+        }
+    }
+
+    @Nested
+    @DisplayName("toEntity: entpag ← numberOfPayments + intervalDays (installment interval gate)")
+    class ToEntityEntpag {
+
+        @Test
+        @DisplayName("numberOfPayments=2 + intervalDays=30 → entpag=30 (intervalDays.value() takes over)")
+        void toEntity_entpag_is_intervalDays_value_when_numberOfPayments_above_one() {
+            CustomerPaymentMethod pm = aPaymentMethod()
+                    .withNumberOfPayments(2)
+                    .withIntervalDays(30)
+                    .build();
+
+            CustomerEntity entity = new CustomerEntity();
+            PaymentMethodMapper.toEntity(entity, pm, Currency.EUR, FORPAG);
+
+            assertThat(entity.getPaymentMethod().getEntpag())
+                    .as("numberOfPayments > 1 with intervalDays present → entpag mirrors intervalDays.value()")
+                    .isEqualTo(30);
+        }
+
+        @Test
+        @DisplayName("numberOfPayments=1 + intervalDays=30 → entpag=0 (single payment, no interval applied)")
+        void toEntity_entpag_collapses_when_numberOfPayments_equals_one() {
+            CustomerPaymentMethod pm = aPaymentMethod()
+                    .withNumberOfPayments(1)
+                    .withIntervalDays(30)
+                    .build();
+
+            CustomerEntity entity = new CustomerEntity();
+            PaymentMethodMapper.toEntity(entity, pm, Currency.EUR, FORPAG);
+
+            assertThat(entity.getPaymentMethod().getEntpag())
+                    .as("numberOfPayments <= 1 must collapse entpag to zero regardless of intervalDays")
+                    .isEqualTo(0);
+        }
+
+        @Test
+        @DisplayName("numberOfPayments=2 + intervalDays=null → entpag=0 (intervalDays missing is the safe default)")
+        void toEntity_entpag_collapses_when_intervalDays_null_and_numberOfPayments_above_one() {
+            CustomerPaymentMethod pm = aPaymentMethod()
+                    .withNumberOfPayments(2)
+                    .withIntervalDays(null)
+                    .build();
+
+            CustomerEntity entity = new CustomerEntity();
+            PaymentMethodMapper.toEntity(entity, pm, Currency.EUR, FORPAG);
+
+            assertThat(entity.getPaymentMethod().getEntpag())
+                    .as("numberOfPayments > 1 with intervalDays null → entpag collapses to zero")
+                    .isEqualTo(0);
+        }
+
+        @Test
+        @DisplayName("numberOfPayments=null → entpag=0 (no schedule → no interval written)")
+        void toEntity_entpag_collapses_when_numberOfPayments_null() {
+            CustomerPaymentMethod pm = aPaymentMethod()
+                    .withNumberOfPayments(null)
+                    .withIntervalDays(30)
+                    .build();
+
+            CustomerEntity entity = new CustomerEntity();
+            PaymentMethodMapper.toEntity(entity, pm, Currency.EUR, FORPAG);
+
+            assertThat(entity.getPaymentMethod().getEntpag())
+                    .as("null numberOfPayments must collapse entpag to zero regardless of intervalDays")
+                    .isEqualTo(0);
+        }
+    }
+
+    @Nested
+    @DisplayName("toEntity: nopagini1 / nopagfin1 stay at constructor default \"\" (mapper does not touch them)")
+    class ToEntityNopagini1Nopagfin1 {
+
+        @Test
+        @DisplayName("after toEntity, getNopagini1() and getNopagfin1() remain on the constructor default ''")
+        void toEntity_nopagini1_and_nopagfin1_stay_at_default() {
+            CustomerPaymentMethod pm = aPaymentMethod()
+                    .withNumberOfPayments(2)
+                    .withIntervalDays(30)
+                    .build();
+
+            CustomerEntity entity = new CustomerEntity();
+            PaymentMethodMapper.toEntity(entity, pm, Currency.EUR, FORPAG);
+
+            assertThat(entity.getPaymentMethod().getNopagini1())
+                    .as("nopagini1 is not mapped from the domain — stays at constructor default ''")
+                    .isEqualTo("");
+            assertThat(entity.getPaymentMethod().getNopagfin1())
+                    .as("nopagfin1 is not mapped from the domain — stays at constructor default ''")
+                    .isEqualTo("");
         }
     }
 

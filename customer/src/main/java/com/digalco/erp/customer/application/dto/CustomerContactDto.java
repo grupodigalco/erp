@@ -8,7 +8,6 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
-import jakarta.validation.constraints.Size;
 
 @Schema(description = "Datos de contacto del cliente: teléfono, email y persona de contacto.")
 public record CustomerContactDto(
@@ -17,9 +16,9 @@ public record CustomerContactDto(
         @Pattern(regexp = "\\+\\d{1,4}")
         String phonePrefix,
 
-        @Schema(description = "Número de teléfono local (sólo dígitos, máximo 15 según E.164)", example = "981123456")
+        @Schema(description = "Número de teléfono local (sólo dígitos, máximo 15 según E.164)",
+                example = "981123456", maxLength = 15)
         @Pattern(regexp = "\\d+")
-        @Size(max = 15)
         String phoneNumber,
 
         @Schema(description = "Correo electrónico del cliente", example = "user" + "@" + "example.com")

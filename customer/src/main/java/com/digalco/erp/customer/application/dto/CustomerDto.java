@@ -15,12 +15,12 @@ public record CustomerDto(
 
         @NotNull
         @Valid
-        @Schema(description = "Identificación fiscal y nombres legales del cliente.")
+        @Schema(description = CustomerSchemaDescriptions.CUSTOMER_IDENTIFICATION_DESC)
         CustomerIdentificationDto identification,
 
         @NotNull
         @Valid
-        @Schema(description = "Datos comerciales y de facturación del cliente (sin forma de pago, que va aparte).")
+        @Schema(description = CustomerSchemaDescriptions.CUSTOMER_COMMERCIAL_DESC)
         CustomerCommercialDto commercial,
 
         @NotNull

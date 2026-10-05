@@ -50,9 +50,9 @@ import static org.mockito.Mockito.when;
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @ActiveProfiles("test")
 @EntityScan(basePackages = {
-        "com.digalco.erp.customer.infrastructure.external.wingest.entity",
-        "com.digalco.erp.shared.infrastructure.external.wingest.postalcodes.entity",
-        "com.digalco.erp.shared.infrastructure.external.wingest.paymentmethods.entity"
+        "com.digalco.erp.customer.infrastructure.erp.wingest.entity",
+        "com.digalco.erp.shared.infrastructure.erp.wingest.postalcodes.entity",
+        "com.digalco.erp.shared.infrastructure.erp.wingest.paymentmethods.entity"
 })
 @Import({
         SharedConfiguration.class,
@@ -60,9 +60,9 @@ import static org.mockito.Mockito.when;
         WingestPaymentMethodGateway.class
 })
 @EnableJpaRepositories(basePackages = {
-        "com.digalco.erp.customer.infrastructure.external.wingest.repository",
-        "com.digalco.erp.shared.infrastructure.external.wingest.postalcodes.repository",
-        "com.digalco.erp.shared.infrastructure.external.wingest.paymentmethods.repository"
+        "com.digalco.erp.customer.infrastructure.erp.wingest.repository",
+        "com.digalco.erp.shared.infrastructure.erp.wingest.postalcodes.repository",
+        "com.digalco.erp.shared.infrastructure.erp.wingest.paymentmethods.repository"
 })
 @DisplayName("WingestCustomerGateway (port impl)")
 class WingestCustomerGatewayIT {

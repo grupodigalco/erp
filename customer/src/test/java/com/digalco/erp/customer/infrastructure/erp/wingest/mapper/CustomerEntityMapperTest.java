@@ -2,39 +2,21 @@ package com.digalco.erp.customer.infrastructure.erp.wingest.mapper;
 
 import com.digalco.erp.customer.domain.entities.Customer;
 import com.digalco.erp.customer.domain.valueobjects.Activity;
-import com.digalco.erp.customer.domain.valueobjects.CreditRisk;
 import com.digalco.erp.customer.domain.valueobjects.Currency;
 import com.digalco.erp.customer.domain.valueobjects.CustomerAddress;
-import com.digalco.erp.customer.domain.valueobjects.CustomerCommercial;
-import com.digalco.erp.customer.domain.valueobjects.CustomerContact;
 import com.digalco.erp.customer.domain.valueobjects.CustomerIdentification;
-import com.digalco.erp.customer.domain.valueobjects.CustomerPaymentMethod;
-import com.digalco.erp.customer.domain.valueobjects.CustomerTypeName;
-import com.digalco.erp.customer.domain.valueobjects.GroupCode;
 import com.digalco.erp.shared.domain.valueobjects.tax.VatRegime;
 import com.digalco.erp.customer.infrastructure.erp.wingest.entity.CustomerEntity;
 import com.digalco.erp.customer.infrastructure.erp.wingest.entity.CustomerEntityMother;
-import com.digalco.erp.shared.domain.valueobjects.name.AgentName;
-import com.digalco.erp.shared.domain.valueobjects.payment.BillingType;
+import com.digalco.erp.customer.infrastructure.erp.wingest.testutil.CustomerMother;
 import com.digalco.erp.shared.domain.valueobjects.identity.Code;
-import com.digalco.erp.shared.domain.valueobjects.name.ContactPersonFirstName;
-import com.digalco.erp.shared.domain.valueobjects.name.ContactPersonLastName;
 import com.digalco.erp.shared.domain.valueobjects.geography.Country;
 import com.digalco.erp.shared.domain.valueobjects.geography.CountryCode;
-import com.digalco.erp.shared.domain.valueobjects.temporal.DateTime;
-import com.digalco.erp.shared.domain.valueobjects.contact.Email;
 import com.digalco.erp.shared.domain.valueobjects.identity.IdentificationType;
 import com.digalco.erp.shared.domain.valueobjects.name.LegalName;
-import com.digalco.erp.shared.domain.valueobjects.payment.NumberOfPayments;
-import com.digalco.erp.shared.domain.valueobjects.payment.PaymentDays;
-import com.digalco.erp.shared.domain.valueobjects.payment.PaymentIntervalDays;
-import com.digalco.erp.shared.domain.valueobjects.payment.PaymentMethodName;
 import com.digalco.erp.shared.domain.valueobjects.person.PersonType;
-import com.digalco.erp.shared.domain.valueobjects.contact.PhoneNumber;
 import com.digalco.erp.shared.domain.valueobjects.address.ResidenceType;
-import com.digalco.erp.shared.domain.valueobjects.shipping.ShippingServiceName;
 import com.digalco.erp.shared.domain.valueobjects.name.TradeName;
-import com.digalco.erp.shared.domain.valueobjects.shipping.TransportType;
 import com.digalco.erp.shared.domain.valueobjects.identity.VatNumber;
 import com.digalco.erp.shared.domain.valueobjects.tax.WithholdingRate;
 import com.digalco.erp.shared.infrastructure.erp.projection.PostalCodeProjection;
@@ -56,12 +38,15 @@ import static org.assertj.core.api.Assertions.assertThat;
 // mapper.address/, mapper.contact/, mapper.payment/, mapper.others/, and
 // the top-level MappingUtils/AddressFormatter/CustomerObsintSerializer
 // tests. This file asserts only that:
-//   - the seams (toEntity, toDomain, apply*) wire through to their per-column
+//   - the seams (toEntity, toDomain, toEntity*) wire through to their per-column
 //     collaborators without throwing and write SOMETHING observable, and
-//   - the public APIs the gateway consumes (resolveCif, resolveCountryCode,
-//     resolveCoddiv) still delegate correctly with their full coverage kept
-//     here as the single seam-level source of truth.
+//   - the public APIs the gateway consumes from ColumnResolvers (resolveCif,
+//     resolveCountryCode) still delegate correctly with their full coverage
+//     kept here as the single seam-level source of truth; resolveCoddiv is
+//     also exercised here because no production caller owns it.
 class CustomerEntityMapperTest {
+
+    private static final String FORPAG_CODE = "30";
 
     @Nested
     @DisplayName("round-trip toEntity → toDomain preserves the FACADE wiring")
@@ -70,7 +55,7 @@ class CustomerEntityMapperTest {
         @Test
         @DisplayName("default customer → toEntity → toDomain preserves key domain invariants")
         void roundTripPreservesKeyDomainInvariants() {
-            Customer original = aCustomer().build();
+            Customer original = CustomerMother.aValidCustomer().build();
 
             CustomerEntity entity = CustomerEntityMapper.toEntity(original, "30", postalProjection());
             Customer domain = CustomerEntityMapper.toDomain(entity, postalProjection());
@@ -111,16 +96,66 @@ class CustomerEntityMapperTest {
     }
 
     @Nested
-    @DisplayName("applyIdentification: writes nom, nomcom, cif, tipivacl2, tipivacli, codter, esvies, regiva, tanirpf")
-    class applyIdentification {
+    @DisplayName("read path: coddiv → commercial.currency (orchestrator wires CurrencyColumnTranslator)")
+    class ReadPathCoddivRoundTrip {
+
+        @Test
+        @DisplayName("coddiv '002' en paymentMethod → domain.commercial().currency() == USD (round-trip cerrado por el orquestador)")
+        void toDomain_passes_coddiv_002_through_to_commercial_currency_as_USD() {
+            CustomerEntity entity = CustomerEntityMother.aValidCustomer()
+                    .withCodcli(1700201)
+                    .withCoddiv("002")
+                    .build();
+
+            Customer domain = CustomerEntityMapper.toDomain(entity, postalProjection());
+
+            assertThat(domain.commercial().currency())
+                    .as("coddiv '002' on paymentMethod must surface as Currency.USD on commercial.currency() — the orchestrator (CustomerEntityMapper.toDomain) is the ONLY place that crosses the embeddable boundary and calls CurrencyColumnTranslator.toDomain")
+                    .isEqualTo(Currency.USD);
+        }
+
+        @Test
+        @DisplayName("coddiv '003' en paymentMethod → domain.commercial().currency() == GBP (round-trip cerrado por el orquestador)")
+        void toDomain_passes_coddiv_003_through_to_commercial_currency_as_GBP() {
+            CustomerEntity entity = CustomerEntityMother.aValidCustomer()
+                    .withCodcli(1700202)
+                    .withCoddiv("003")
+                    .build();
+
+            Customer domain = CustomerEntityMapper.toDomain(entity, postalProjection());
+
+            assertThat(domain.commercial().currency())
+                    .as("coddiv '003' on paymentMethod must surface as Currency.GBP on commercial.currency()")
+                    .isEqualTo(Currency.GBP);
+        }
+
+        @Test
+        @DisplayName("coddiv '   ' (3 spaces — empty-sentinel) → domain.commercial().currency() == EUR (DDL default colapsa)")
+        void toDomain_passes_coddiv_three_spaces_through_to_commercial_currency_as_EUR() {
+            CustomerEntity entity = CustomerEntityMother.aValidCustomer()
+                    .withCodcli(1700203)
+                    .withCoddiv("   ")
+                    .build();
+
+            Customer domain = CustomerEntityMapper.toDomain(entity, postalProjection());
+
+            assertThat(domain.commercial().currency())
+                    .as("Three spaces are the EUR empty-sentinel — CurrencyColumnTranslator.toDomain collapses it to Currency.EUR")
+                    .isEqualTo(Currency.EUR);
+        }
+    }
+
+    @Nested
+    @DisplayName("toEntityIdentification: writes nom, nomcom, cif, tipivacl2, tipivacli, codter, esvies, regiva, tanirpf")
+    class toEntityIdentification {
 
         @Test
         @DisplayName("seam writes all identification columns from the input VO without throwing")
         void seamWritesAllIdentificationColumns() {
             CustomerEntity entity = new CustomerEntity();
-            Customer input = aCustomer().build();
+            Customer input = CustomerMother.aValidCustomer().build();
 
-            CustomerEntityMapper.applyIdentification(entity, input.identification());
+            CustomerEntityMapper.toEntityIdentification(entity, input.identification());
 
             assertThat(entity.getIdentification().getNom()).isEqualTo("EMPRESA TEST S.L.");
             assertThat(entity.getIdentification().getNomcom()).isEqualTo("EMPRESA TEST");
@@ -136,16 +171,16 @@ class CustomerEntityMapperTest {
     }
 
     @Nested
-    @DisplayName("applyCommercial: writes tipfac, codrep, tipcli, tippor")
-    class applyCommercial {
+    @DisplayName("toEntityCommercial: writes tipfac, codrep, tipcli, tippor")
+    class toEntityCommercial {
 
         @Test
         @DisplayName("seam writes all commercial columns from the input VO without throwing")
         void seamWritesAllCommercialColumns() {
             CustomerEntity entity = new CustomerEntity();
-            Customer input = aCustomer().build();
+            Customer input = CustomerMother.aValidCustomer().build();
 
-            CustomerEntityMapper.applyCommercial(
+            CustomerEntityMapper.toEntityCommercial(
                     entity, input.commercial(), input.identification());
 
             assertThat(entity.getCommercial().getTipfac()).isEqualTo("ME");
@@ -156,16 +191,16 @@ class CustomerEntityMapperTest {
     }
 
     @Nested
-    @DisplayName("applyPaymentMethod: writes forpag, diapag1/2, pripag, numpag")
-    class applyPaymentMethod {
+    @DisplayName("toEntityPaymentMethod: writes forpag, diapag1/2, pripag, numpag")
+    class toEntityPaymentMethod {
 
         @Test
         @DisplayName("seam writes forpag from the input parameter and diapag1/2 + pripag/numpag from the VOs")
         void seamWritesAllPaymentMethodColumns() {
             CustomerEntity entity = new CustomerEntity();
-            Customer input = aCustomer().build();
+            Customer input = CustomerMother.aValidCustomer().build();
 
-            CustomerEntityMapper.applyPaymentMethod(entity, input, "30");
+            CustomerEntityMapper.toEntityPaymentMethod(entity, input, "30");
 
             assertThat(entity.getPaymentMethod().getForpag()).isEqualTo("30");
             assertThat(entity.getPaymentMethod().getDiapag1()).isEqualTo(15);
@@ -176,16 +211,16 @@ class CustomerEntityMapperTest {
     }
 
     @Nested
-    @DisplayName("applyContact: writes tel1, email, percon (or no-op when contact is null)")
-    class applyContact {
+    @DisplayName("toEntityContact: writes tel1, email, percon (or no-op when contact is null)")
+    class toEntityContact {
 
         @Test
         @DisplayName("seam writes tel1, email, percon from the input VO")
         void seamWritesAllContactColumns() {
             CustomerEntity entity = new CustomerEntity();
-            Customer input = aCustomer().build();
+            Customer input = CustomerMother.aValidCustomer().build();
 
-            CustomerEntityMapper.applyContact(entity, input.contact());
+            CustomerEntityMapper.toEntityContact(entity, input.contact());
 
             assertThat(entity.getContact().getTel1()).isEqualTo("981123456");
             assertThat(entity.getContact().getEmail()).isEqualTo("user@example.com");
@@ -194,16 +229,16 @@ class CustomerEntityMapperTest {
     }
 
     @Nested
-    @DisplayName("applyAddress: writes cal1, cal2, codpos, pob, estado, pais, usuprop from address + projection")
-    class applyAddress {
+    @DisplayName("toEntityAddress: writes cal1, cal2, codpos, pob, estado, pais, usuprop from address + projection")
+    class toEntityAddress {
 
         @Test
         @DisplayName("seam writes all address columns from the input VO + projection")
         void seamWritesAllAddressColumns() {
             CustomerEntity entity = new CustomerEntity();
-            Customer input = aCustomer().build();
+            Customer input = CustomerMother.aValidCustomer().build();
 
-            CustomerEntityMapper.applyAddress(
+            CustomerEntityMapper.toEntityAddress(
                     entity, input.billingAddress(), postalProjection(), input.identification());
 
             assertThat(entity.getAddress().getCal1()).isEqualTo("CL Calle Real, 6");
@@ -218,17 +253,18 @@ class CustomerEntityMapperTest {
     }
 
     @Nested
-    @DisplayName("applyOthersFields: stamps ts to roughly now() and writes bloquear, obs, libre1, coddiv, fecalt, obsint")
-    class applyOthersFields {
+    @DisplayName("toEntityOthersFields: stamps ts to roughly now() and writes bloquear, obs, libre1, coddiv, fecalt, obsint")
+    class toEntityOthersFields {
 
         @Test
         @DisplayName("seam stamps ts and writes all others columns from the input aggregate")
         void seamStampsTsAndWritesAllOthersColumns() {
             LocalDateTime before = LocalDateTime.now().minusSeconds(1);
             CustomerEntity entity = new CustomerEntity();
-            Customer input = aCustomer().build();
+            Customer input = CustomerMother.aValidCustomer().build();
 
-            CustomerEntityMapper.applyOthersFields(entity, input);
+            CustomerEntityMapper.toEntityPaymentMethod(entity, input, FORPAG_CODE);
+            CustomerEntityMapper.toEntityOthersFields(entity, input);
             LocalDateTime after = LocalDateTime.now().plusSeconds(1);
 
             assertThat(entity.getOthersFields().getTs())
@@ -244,8 +280,8 @@ class CustomerEntityMapperTest {
             assertThat(entity.getOthersFields().getLibre1())
                     .as("libre1 mirrors the (truncated) tradeName — legacy duplicate of nomcom")
                     .isEqualTo("EMPRESA TEST");
-            assertThat(entity.getOthersFields().getCoddiv())
-                    .as("coddiv = EUR empty-sentinel (three spaces)")
+            assertThat(entity.getPaymentMethod().getCoddiv())
+                    .as("coddiv = EUR empty-sentinel (three spaces) — lives on paymentMethod after the SRP refactor")
                     .isEqualTo("   ");
             assertThat(entity.getOthersFields().getFecalt())
                     .as("fecalt = customer.registrationDate()")
@@ -264,11 +300,11 @@ class CustomerEntityMapperTest {
     class NullNoOpBranches {
 
         @Test
-        @DisplayName("applyContact(null) → no-op: tel1/email/percon stay at embeddable defaults")
-        void applyContactNull_noOp() {
+        @DisplayName("toEntityContact(null) → no-op: tel1/email/percon stay at embeddable defaults")
+        void toEntityContactNull_noOp() {
             CustomerEntity entity = new CustomerEntity();
 
-            CustomerEntityMapper.applyContact(entity, null);
+            CustomerEntityMapper.toEntityContact(entity, null);
 
             assertThat(entity.getContact().getTel1()).isEqualTo("");
             assertThat(entity.getContact().getEmail()).isEqualTo("");
@@ -276,12 +312,12 @@ class CustomerEntityMapperTest {
         }
 
         @Test
-        @DisplayName("applyAddress(null, projection, identification) → no-op: address columns stay at embeddable defaults")
-        void applyAddressNull_noOp() {
+        @DisplayName("toEntityAddress(null, projection, identification) → no-op: address columns stay at embeddable defaults")
+        void toEntityAddressNull_noOp() {
             CustomerEntity entity = new CustomerEntity();
-            Customer input = aCustomer().build();
+            Customer input = CustomerMother.aValidCustomer().build();
 
-            CustomerEntityMapper.applyAddress(
+            CustomerEntityMapper.toEntityAddress(
                     entity, null, postalProjection(), input.identification());
 
             assertThat(entity.getAddress().getCal1()).isEqualTo("");
@@ -307,13 +343,13 @@ class CustomerEntityMapperTest {
         @Test
         @DisplayName("CIF_MAX = 20 — pin del cap del DDL en CustomerEntityIdentification.cif")
         void cifMaxIs20() {
-            assertThat(CustomerEntityMapper.CIF_MAX).isEqualTo(20);
+            assertThat(ColumnResolvers.CIF_MAX).isEqualTo(20);
         }
 
         @Test
         @DisplayName("ES → cif = vatNumber.value() sin prefijo de país")
         void es_storesVatVerbatim() {
-            String cif = CustomerEntityMapper.resolveCif(
+            String cif = ColumnResolvers.resolveCif(
                     identificationWithCountry(Country.create("ES", "España"), ResidenceType.SPAIN, "B12345678"));
             assertThat(cif).isEqualTo("B12345678");
         }
@@ -321,7 +357,7 @@ class CustomerEntityMapperTest {
         @Test
         @DisplayName("PT → cif = 'PT' + vatNumber.value() (prefijo alfa-2)")
         void pt_prefixesCountryCode() {
-            String cif = CustomerEntityMapper.resolveCif(
+            String cif = ColumnResolvers.resolveCif(
                     identificationWithCountry(Country.create("PT", "Portugal"), ResidenceType.EU, "123456789"));
             assertThat(cif).isEqualTo("PT123456789");
         }
@@ -329,7 +365,7 @@ class CustomerEntityMapperTest {
         @Test
         @DisplayName("IT → cif = 'IT' + vatNumber.value() (prefijo alfa-2)")
         void it_prefixesCountryCode() {
-            String cif = CustomerEntityMapper.resolveCif(
+            String cif = ColumnResolvers.resolveCif(
                     identificationWithCountry(Country.create("IT", "Italia"), ResidenceType.EU, "12345678901"));
             assertThat(cif).isEqualTo("IT12345678901");
         }
@@ -337,41 +373,41 @@ class CustomerEntityMapperTest {
         @Test
         @DisplayName("vat ES de exactamente 20 chars → cif de 20 chars = CIF_MAX (no excede)")
         void esVatAtLimitFitsExactly() {
-            String vat = "X".repeat(CustomerEntityMapper.CIF_MAX);
-            String cif = CustomerEntityMapper.resolveCif(
+            String vat = "X".repeat(ColumnResolvers.CIF_MAX);
+            String cif = ColumnResolvers.resolveCif(
                     identificationWithCountry(Country.create("ES", "España"), ResidenceType.SPAIN, vat));
-            assertThat(cif).hasSize(CustomerEntityMapper.CIF_MAX).isEqualTo(vat);
-            assertThat(cif.length()).isLessThanOrEqualTo(CustomerEntityMapper.CIF_MAX);
+            assertThat(cif).hasSize(ColumnResolvers.CIF_MAX).isEqualTo(vat);
+            assertThat(cif.length()).isLessThanOrEqualTo(ColumnResolvers.CIF_MAX);
         }
 
         @Test
         @DisplayName("vat ES de 21 chars → cif de 21 chars excede CIF_MAX (caso reportado)")
         void esVatOverLimitExceedsCap() {
-            String vat = "X".repeat(CustomerEntityMapper.CIF_MAX + 1);
-            String cif = CustomerEntityMapper.resolveCif(
+            String vat = "X".repeat(ColumnResolvers.CIF_MAX + 1);
+            String cif = ColumnResolvers.resolveCif(
                     identificationWithCountry(Country.create("ES", "España"), ResidenceType.SPAIN, vat));
-            assertThat(cif).hasSize(CustomerEntityMapper.CIF_MAX + 1);
-            assertThat(cif.length()).isGreaterThan(CustomerEntityMapper.CIF_MAX);
+            assertThat(cif).hasSize(ColumnResolvers.CIF_MAX + 1);
+            assertThat(cif.length()).isGreaterThan(ColumnResolvers.CIF_MAX);
         }
 
         @Test
         @DisplayName("vat PT de 19 chars → cif compuesto de 21 chars excede CIF_MAX (prefijo suma 2)")
         void ptComposedVatExceedsCapEvenWhenVatFits() {
             String vat = "Y".repeat(19);
-            String cif = CustomerEntityMapper.resolveCif(
+            String cif = ColumnResolvers.resolveCif(
                     identificationWithCountry(Country.create("PT", "Portugal"), ResidenceType.EU, vat));
             assertThat(cif).hasSize(21).isEqualTo("PT" + vat);
-            assertThat(cif.length()).isGreaterThan(CustomerEntityMapper.CIF_MAX);
+            assertThat(cif.length()).isGreaterThan(ColumnResolvers.CIF_MAX);
         }
 
         @Test
         @DisplayName("vat PT de 18 chars → cif compuesto de 20 chars = CIF_MAX (no excede)")
         void ptComposedVatAtLimitFits() {
             String vat = "Y".repeat(18);
-            String cif = CustomerEntityMapper.resolveCif(
+            String cif = ColumnResolvers.resolveCif(
                     identificationWithCountry(Country.create("PT", "Portugal"), ResidenceType.EU, vat));
-            assertThat(cif).hasSize(CustomerEntityMapper.CIF_MAX).isEqualTo("PT" + vat);
-            assertThat(cif.length()).isLessThanOrEqualTo(CustomerEntityMapper.CIF_MAX);
+            assertThat(cif).hasSize(ColumnResolvers.CIF_MAX).isEqualTo("PT" + vat);
+            assertThat(cif.length()).isLessThanOrEqualTo(ColumnResolvers.CIF_MAX);
         }
     }
 
@@ -388,7 +424,7 @@ class CustomerEntityMapperTest {
                     .withTipivacl2(1)
                     .build();
 
-            CountryCode code = CustomerEntityMapper.resolveCountryCode(entity);
+            CountryCode code = ColumnResolvers.resolveCountryCode(entity);
 
             assertThat(code.value()).isEqualTo("ES");
         }
@@ -402,7 +438,7 @@ class CustomerEntityMapperTest {
                     .withTipivacl2(2)
                     .build();
 
-            CountryCode code = CustomerEntityMapper.resolveCountryCode(entity);
+            CountryCode code = ColumnResolvers.resolveCountryCode(entity);
 
             assertThat(code.value()).isEqualTo("PT");
         }
@@ -416,7 +452,7 @@ class CustomerEntityMapperTest {
                     .withTipivacl2(3)
                     .build();
 
-            CountryCode code = CustomerEntityMapper.resolveCountryCode(entity);
+            CountryCode code = ColumnResolvers.resolveCountryCode(entity);
 
             assertThat(code.value()).isEqualTo("IT");
         }
@@ -430,7 +466,7 @@ class CustomerEntityMapperTest {
                     .withTipivacl2(4)
                     .build();
 
-            CountryCode code = CustomerEntityMapper.resolveCountryCode(entity);
+            CountryCode code = ColumnResolvers.resolveCountryCode(entity);
 
             assertThat(code.value())
                     .as("tipivacl2 = 4 (Canary Islands) is Spanish fiscal territory — no cif prefix → ES")
@@ -446,7 +482,7 @@ class CustomerEntityMapperTest {
                     .withTipivacl2(null)
                     .build();
 
-            CountryCode code = CustomerEntityMapper.resolveCountryCode(entity);
+            CountryCode code = ColumnResolvers.resolveCountryCode(entity);
 
             assertThat(code.value()).isEqualTo("ES");
         }
@@ -460,7 +496,7 @@ class CustomerEntityMapperTest {
                     .withTipivacl2(2)
                     .build();
 
-            CountryCode code = CustomerEntityMapper.resolveCountryCode(entity);
+            CountryCode code = ColumnResolvers.resolveCountryCode(entity);
 
             assertThat(code.value())
                     .as("A null cif with non-Spain tipivacl2 must NOT throw — falls back to ES")
@@ -476,7 +512,7 @@ class CustomerEntityMapperTest {
                     .withTipivacl2(2)
                     .build();
 
-            CountryCode code = CustomerEntityMapper.resolveCountryCode(entity);
+            CountryCode code = ColumnResolvers.resolveCountryCode(entity);
 
             assertThat(code.value())
                     .as("A cif shorter than 2 chars cannot host a country prefix — falls back to ES")
@@ -492,7 +528,7 @@ class CustomerEntityMapperTest {
         @DisplayName("every Currency value delegates to a non-null 3-char Wingest code")
         void resolveCoddivCoversAllCurrencyValues() {
             for (Currency c : Currency.values()) {
-                String wingestCode = CustomerEntityMapper.resolveCoddiv(c);
+                String wingestCode = ColumnResolvers.resolveCoddiv(c);
 
                 assertThat(wingestCode)
                         .as("resolveCoddiv(%s) must return a non-null, 3-char Wingest code", c)
@@ -505,10 +541,6 @@ class CustomerEntityMapperTest {
     // --------------------------------------------------------------------
     // Helpers (preserved from the pre-reduction file).
     // --------------------------------------------------------------------
-
-    private static CustomerBuilder aCustomer() {
-        return new CustomerBuilder();
-    }
 
     private static PostalCodeProjection postalProjection() {
         return new PostalCodeProjection("15010", "A Coruña", "A Coruña", "España", "ES");
@@ -531,142 +563,5 @@ class CustomerEntityMapperTest {
                 TradeName.create("EMPRESA TEST"),
                 Activity.of(List.of("EMPP")),
                 null);
-    }
-
-    // --------------------------------------------------------------------
-    // Customer builder for the smoke tests above. Mirrors the
-    // shape of `CustomerMother` but is local to this file so the mapper
-    // tests stay self-contained and avoid pulling cross-class state.
-    // --------------------------------------------------------------------
-
-    private static final class CustomerBuilder {
-
-        private String legalName = "EMPRESA TEST S.L.";
-        private String tradeName = "EMPRESA TEST";
-        private String email = "user@example.com";
-        private String contactLastName = "Pérez";
-        private String city = "A Coruña";
-        private BillingType billingType = BillingType.MONTHLY;
-        private ResidenceType residenceType = ResidenceType.SPAIN;
-        private VatRegime vatRegime = VatRegime.of("R1");
-        private GroupCode groupCode;
-        private IdentificationType identificationType = IdentificationType.NIF_CIF_NIE;
-        private Integer intervalDays = null;
-        private Integer numberOfPayments = null;
-        private Currency currency = Currency.EUR;
-
-        CustomerBuilder withLegalName(String legalName) {
-            this.legalName = legalName;
-            return this;
-        }
-
-        CustomerBuilder withTradeName(String tradeName) {
-            this.tradeName = tradeName;
-            return this;
-        }
-
-        CustomerBuilder withEmail(String email) {
-            this.email = email;
-            return this;
-        }
-
-        CustomerBuilder withContactLastName(String last) {
-            this.contactLastName = last;
-            return this;
-        }
-
-        CustomerBuilder withCity(String city) {
-            this.city = city;
-            return this;
-        }
-
-        CustomerBuilder withBillingType(BillingType billingType) {
-            this.billingType = billingType;
-            return this;
-        }
-
-        CustomerBuilder withResidenceType(ResidenceType residenceType) {
-            this.residenceType = residenceType;
-            return this;
-        }
-
-        CustomerBuilder withVatRegime(VatRegime vatRegime) {
-            this.vatRegime = vatRegime;
-            return this;
-        }
-
-        CustomerBuilder withGroupCode(GroupCode groupCode) {
-            this.groupCode = groupCode;
-            return this;
-        }
-
-        CustomerBuilder withIdentificationType(IdentificationType identificationType) {
-            this.identificationType = identificationType;
-            return this;
-        }
-
-        CustomerBuilder withIntervalDays(Integer intervalDays) {
-            this.intervalDays = intervalDays;
-            return this;
-        }
-
-        CustomerBuilder withNumberOfPayments(Integer numberOfPayments) {
-            this.numberOfPayments = numberOfPayments;
-            return this;
-        }
-
-        CustomerBuilder withCurrency(Currency currency) {
-            this.currency = currency;
-            return this;
-        }
-
-        Customer build() {
-            Country es = Country.create("ES", "España");
-            CustomerIdentification identification = new CustomerIdentification(
-                    Code.create(1001),
-                    es,
-                    residenceType,
-                    VatNumber.create(es.code(), "B12345678"),
-                    identificationType,
-                    PersonType.LEGAL,
-                    vatRegime,
-                    WithholdingRate.of(new BigDecimal("15.00")),
-                    false,
-                    new LegalName(legalName),
-                    new TradeName(tradeName),
-                    Activity.of(List.of("EMPP")),
-                    groupCode);
-            CustomerCommercial commercial = CustomerCommercial.create(
-                    billingType,
-                    CreditRisk.of(new BigDecimal("1500.00")),
-                    CustomerTypeName.create("Cliente Final"),
-                    AgentName.create("Zoca"),
-                    TransportType.PAID,
-                    ShippingServiceName.create("Servicio Normal"),
-                    currency);
-            CustomerPaymentMethod paymentMethod = CustomerPaymentMethod.create(
-                    PaymentMethodName.create("Recibo 30 días"),
-                    PaymentDays.of(List.of(15, 30)),
-                    intervalDays == null ? null : PaymentIntervalDays.create(intervalDays),
-                    numberOfPayments == null ? null : NumberOfPayments.create(numberOfPayments));
-            CustomerAddress billingAddress = CustomerAddress.create(
-                    "CL", "Calle Real", "6", null, null,
-                    city, "15010", "A Coruña", "ES", "España");
-            CustomerContact contact = CustomerContact.create(
-                    PhoneNumber.create("+34", "981123456"),
-                    new Email(email),
-                    ContactPersonFirstName.create("Juan"),
-                    new ContactPersonLastName(contactLastName));
-
-            return Customer.create(
-                    identification, commercial, paymentMethod,
-                    billingAddress, contact, defaultRegistrationDate(), null, true);
-        }
-
-
-        private com.digalco.erp.shared.domain.valueobjects.temporal.RegistrationDate defaultRegistrationDate() {
-            return com.digalco.erp.shared.domain.valueobjects.temporal.RegistrationDate.of(
-                    DateTime.of(LocalDateTime.of(2024, 1, 15, 9, 30)));
-        }
     }
 }

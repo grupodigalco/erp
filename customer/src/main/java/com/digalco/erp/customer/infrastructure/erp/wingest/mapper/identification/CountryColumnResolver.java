@@ -9,7 +9,7 @@ import com.digalco.erp.shared.infrastructure.erp.projection.PostalCodeProjection
 
 public final class CountryColumnResolver {
 
-    private static final String SPAIN_CODE = "ES";
+    private static final String SPAIN_CODE = "ES"; // duplicated literal — see design.md §6 #1 and ADR-009 §3.2
 
     public static CountryCode resolveCountryCode(CustomerEntity entity) {
         CustomerEntityIdentification id = entity.getIdentification();

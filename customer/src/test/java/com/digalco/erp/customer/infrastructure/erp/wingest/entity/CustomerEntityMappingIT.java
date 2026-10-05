@@ -24,7 +24,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @DataJpaTest(showSql = true)
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @ActiveProfiles("test")
-@EntityScan(basePackages = "com.digalco.erp.customer.infrastructure.external.wingest.entity")
+@EntityScan(basePackages = "com.digalco.erp.customer.infrastructure.erp.wingest.entity")
 @Import(CustomerJpaTestConfiguration.class)
 class CustomerEntityMappingIT {
 
@@ -76,7 +76,7 @@ class CustomerEntityMappingIT {
         assertThat(found).isNotNull();
         // tipivacli lives in CustomerEntityIdentification since the move
         // (mapped from CustomerIdentification.vatRegime by
-        // CustomerEntityMapper.resolveTipivacli → M / D / E). The Mother
+        // ColumnResolvers.resolveTipivacli → M / D / E). The Mother
         // pins it to "M" here; the bridge default for null / non-classified
         // vatRegime codes is also "M", so the round-trip is stable.
         assertThat(found.getIdentification().getTipivacli()).isEqualTo("M");
@@ -223,7 +223,7 @@ class CustomerEntityMappingIT {
     }
 
     @Test
-    @DisplayName("round-trips the 8 surviving Pago fields (forpag, diapag1/2, pripag, numpag on paymentMethod + entpag, nopagini1, nopagfin1 on othersFields)")
+    @DisplayName("round-trips the 8 surviving Pago fields (forpag, diapag1/2, pripag, numpag, entpag, nopagini1, nopagfin1 on paymentMethod)")
     void roundTripsPago() {
         CustomerEntity e = CustomerEntityMother.aValidCustomer()
                 .withCodcli(1234575)
@@ -249,10 +249,11 @@ class CustomerEntityMappingIT {
         assertThat(found.getPaymentMethod().getNumpag()).isEqualTo(3);
         assertThat(found.getPaymentMethod().getDiapag1()).isEqualTo(15);
         assertThat(found.getPaymentMethod().getDiapag2()).isEqualTo(30);
-        // entpag + nopagini1 + nopagfin1 stay on CustomerEntityOthersFields.
-        assertThat(found.getOthersFields().getEntpag()).isEqualTo(15);
-        assertThat(found.getOthersFields().getNopagini1()).isEqualTo("00001");
-        assertThat(found.getOthersFields().getNopagfin1()).isEqualTo("00099");
+        // entpag + nopagini1 + nopagfin1 live on CustomerEntityPaymentMethod
+        // (moved from CustomerEntityOthersFields as part of the SRP-cleanup refactor).
+        assertThat(found.getPaymentMethod().getEntpag()).isEqualTo(15);
+        assertThat(found.getPaymentMethod().getNopagini1()).isEqualTo("00001");
+        assertThat(found.getPaymentMethod().getNopagfin1()).isEqualTo("00099");
     }
 
     @Test
@@ -355,7 +356,7 @@ class CustomerEntityMappingIT {
         // shared TrimmedStringConverter trims trailing whitespace on every
         // char(N) column before SQL — so the physical value persisted is
         // "" and the round-trip reads back "". The conceptual mapping lives
-        // in CustomerEntityMapper.resolveCoddiv; this test only asserts the
+        // in ColumnResolvers.resolveCoddiv; this test only asserts the
         // storage behaviour stays consistent with the rest of the entity.
         CustomerEntity eur = CustomerEntityMother.aValidCustomer()
                 .withCodcli(1234590)
@@ -363,7 +364,7 @@ class CustomerEntityMappingIT {
                 .build();
         em.persistAndFlush(eur);
         em.clear();
-        assertThat(em.find(CustomerEntity.class, 1234590).getOthersFields().getCoddiv())
+        assertThat(em.find(CustomerEntity.class, 1234590).getPaymentMethod().getCoddiv())
                 .as("EUR sentinel: persisted empty after TrimmedStringConverter trims trailing whitespace")
                 .isEqualTo("");
 
@@ -374,7 +375,7 @@ class CustomerEntityMappingIT {
                 .build();
         em.persistAndFlush(usd);
         em.clear();
-        assertThat(em.find(CustomerEntity.class, 1234591).getOthersFields().getCoddiv())
+        assertThat(em.find(CustomerEntity.class, 1234591).getPaymentMethod().getCoddiv())
                 .as("USD code: '002'")
                 .isEqualTo("002");
 
@@ -385,7 +386,7 @@ class CustomerEntityMappingIT {
                 .build();
         em.persistAndFlush(gbp);
         em.clear();
-        assertThat(em.find(CustomerEntity.class, 1234592).getOthersFields().getCoddiv())
+        assertThat(em.find(CustomerEntity.class, 1234592).getPaymentMethod().getCoddiv())
                 .as("GBP code: '003'")
                 .isEqualTo("003");
     }
@@ -526,7 +527,7 @@ class CustomerEntityMappingIT {
         for (String simpleName : EMBEDDABLE_SIMPLE_NAMES) {
             try {
                 Class<?> embeddable = Class.forName(
-                                "com.digalco.erp.customer.infrastructure.external.wingest.entity." + simpleName);
+                                "com.digalco.erp.customer.infrastructure.erp.wingest.entity." + simpleName);
                 for (java.lang.reflect.Field f : embeddable.getDeclaredFields()) {
                     if (!java.lang.reflect.Modifier.isStatic(f.getModifiers()) && !f.isSynthetic()) {
                         embeddableCount++;
@@ -680,7 +681,7 @@ class CustomerEntityMappingIT {
         for (String simpleName : EMBEDDABLE_SIMPLE_NAMES) {
             try {
                 Class<?> embeddable = Class.forName(
-                        "com.digalco.erp.customer.infrastructure.external.wingest.entity." + simpleName);
+                        "com.digalco.erp.customer.infrastructure.erp.wingest.entity." + simpleName);
                 return embeddable.getDeclaredField(name);
             } catch (NoSuchFieldException | ClassNotFoundException ignored) {
                 // continue

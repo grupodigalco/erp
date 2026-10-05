@@ -1,6 +1,7 @@
 package com.digalco.erp.customer.infrastructure.erp.wingest.mapper.commercial;
 
 import com.digalco.erp.customer.domain.valueobjects.CreditRisk;
+import com.digalco.erp.customer.domain.valueobjects.Currency;
 import com.digalco.erp.customer.domain.valueobjects.CustomerCommercial;
 import com.digalco.erp.customer.domain.valueobjects.CustomerIdentification;
 import com.digalco.erp.customer.domain.valueobjects.CustomerTypeName;
@@ -29,7 +30,7 @@ public final class CommercialMapper {
         w.setTipcli(TipcliColumnResolver.resolve(commercial.customerType(), identification));
     }
 
-    public static CustomerCommercial toDomain(CustomerEntityCommercial commercial) {
+    public static CustomerCommercial toDomain(CustomerEntityCommercial commercial, Currency currency) {
         return new CustomerCommercial(
                 BillingType.MONTHLY,
                 commercial.getRiecon() != null ? new CreditRisk(commercial.getRiecon()) : null,
@@ -37,7 +38,7 @@ public final class CommercialMapper {
                 new AgentName(""),
                 TransportType.PAID,
                 new ShippingServiceName(MappingUtils.nz(commercial.getTippor())),
-                null);
+                currency);
     }
 
     public static String resolveTipcli(CustomerTypeName customerType, CustomerIdentification id) {

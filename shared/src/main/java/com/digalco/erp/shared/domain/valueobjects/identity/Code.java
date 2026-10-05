@@ -1,0 +1,15 @@
+package com.digalco.erp.shared.domain.valueobjects.identity;
+
+
+public record Code(int value) {
+
+    public Code {
+    }
+
+    public static Code create(int value) {
+        if (value <= 0) {
+            throw new InvalidCodeException(value);
+        }
+        return new Code(value);
+    }
+}
