@@ -50,15 +50,13 @@ public class SyncCustomerUseCaseImpl implements SyncCustomerUseCase {
             return new Result.Error<>(new ErrorSincronizacion.ValidationError(ex.getMessage()));
         }
 
-        Optional<ErrorSincronizacion> failure = cifValidator.validate(customer);
-        if (failure.isPresent()) return new Result.Error<>(failure.get());
+        ErrorSincronizacion preflightFailure = cifValidator.validate(customer)
+                .or(() -> paymentDaysValidator.validate(customer))
+                .orElse(null);
+        if (preflightFailure != null) return new Result.Error<>(preflightFailure);
 
-        failure = paymentDaysValidator.validate(customer);
-        if (failure.isPresent()) return new Result.Error<>(failure.get());
-
-        Result<String, ErrorSincronizacion> pmResult = resolvePaymentMethod(customer);
         String forpagCode;
-        switch (pmResult) {
+        switch (resolvePaymentMethod(customer)) {
             case Result.Ok<String, ErrorSincronizacion> ok -> forpagCode = ok.value();
             case Result.Error<String, ErrorSincronizacion> err -> {
                 return new Result.Error<>(err.cause());
@@ -67,8 +65,7 @@ public class SyncCustomerUseCaseImpl implements SyncCustomerUseCase {
 
         PostalCodeProjection postalProjection = null;
         if (customer.billingAddress() != null) {
-            Result<PostalCodeProjection, ErrorSincronizacion> pcResult = resolvePostalCode(customer);
-            switch (pcResult) {
+            switch (resolvePostalCode(customer)) {
                 case Result.Ok<PostalCodeProjection, ErrorSincronizacion> ok -> postalProjection = ok.value();
                 case Result.Error<PostalCodeProjection, ErrorSincronizacion> err -> {
                     return new Result.Error<>(err.cause());
@@ -76,16 +73,11 @@ public class SyncCustomerUseCaseImpl implements SyncCustomerUseCase {
             }
         }
 
-        Result<Customer, TechnicalError> persistResult = gateway.save(customer, forpagCode, postalProjection);
-        Customer saved;
-        switch (persistResult) {
-            case Result.Ok<Customer, TechnicalError> ok -> saved = ok.value();
-            case Result.Error<Customer, TechnicalError> err -> {
-                return new Result.Error<>(new ErrorSincronizacion.TechnicalError(err.cause().message()));
-            }
-        }
-
-        return new Result.Ok<>(CustomerDtoMapper.toDto(saved));
+        return switch (gateway.save(customer, forpagCode, postalProjection)) {
+            case Result.Ok<Customer, TechnicalError> ok -> new Result.Ok<>(CustomerDtoMapper.toDto(ok.value()));
+            case Result.Error<Customer, TechnicalError> err ->
+                    new Result.Error<>(new ErrorSincronizacion.TechnicalError(err.cause().message()));
+        };
     }
 
     private Result<String, ErrorSincronizacion> resolvePaymentMethod(Customer customer) {
