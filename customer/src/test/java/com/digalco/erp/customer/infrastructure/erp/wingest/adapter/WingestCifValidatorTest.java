@@ -1,6 +1,6 @@
 package com.digalco.erp.customer.infrastructure.erp.wingest.adapter;
 
-import com.digalco.erp.customer.application.usecase.ErrorSincronizacion;
+import com.digalco.erp.customer.application.ports.ValidationError;
 import com.digalco.erp.customer.domain.entities.Customer;
 import com.digalco.erp.customer.infrastructure.erp.wingest.testutil.CustomerMother;
 import org.junit.jupiter.api.DisplayName;
@@ -27,7 +27,7 @@ class WingestCifValidatorTest {
                     .withVatNumber("Z".repeat(20))
                     .build();
 
-            Optional<ErrorSincronizacion> result = validator.validate(customer);
+            Optional<ValidationError> result = validator.validate(customer);
 
             assertThat(result).isEmpty();
         }
@@ -44,11 +44,11 @@ class WingestCifValidatorTest {
                     .withVatNumber("X".repeat(21))
                     .build();
 
-            Optional<ErrorSincronizacion> result = validator.validate(customer);
+            Optional<ValidationError> result = validator.validate(customer);
 
             assertThat(result).isPresent();
-            assertThat(result.get()).isInstanceOf(ErrorSincronizacion.ValidationError.class);
-            assertThat(((ErrorSincronizacion.ValidationError) result.get()).message())
+            assertThat(result.get()).isInstanceOf(ValidationError.Generic.class);
+            assertThat(((ValidationError.Generic) result.get()).message())
                     .contains("20 caracteres")
                     .contains("tiene 21")
                     .contains("No se puede truncar");
@@ -62,11 +62,11 @@ class WingestCifValidatorTest {
                     .withVatNumber("Y".repeat(19))
                     .build();
 
-            Optional<ErrorSincronizacion> result = validator.validate(customer);
+            Optional<ValidationError> result = validator.validate(customer);
 
             assertThat(result).isPresent();
-            assertThat(result.get()).isInstanceOf(ErrorSincronizacion.ValidationError.class);
-            assertThat(((ErrorSincronizacion.ValidationError) result.get()).message())
+            assertThat(result.get()).isInstanceOf(ValidationError.Generic.class);
+            assertThat(((ValidationError.Generic) result.get()).message())
                     .contains("tiene 21");
         }
 
@@ -78,10 +78,10 @@ class WingestCifValidatorTest {
                     .withVatNumber(vat)
                     .build();
 
-            Optional<ErrorSincronizacion> result = validator.validate(customer);
+            Optional<ValidationError> result = validator.validate(customer);
 
             assertThat(result).isPresent();
-            assertThat(((ErrorSincronizacion.ValidationError) result.get()).message())
+            assertThat(((ValidationError.Generic) result.get()).message())
                     .doesNotContain(vat)
                     .doesNotContain("ABCD");
         }

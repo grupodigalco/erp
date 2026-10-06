@@ -1,7 +1,7 @@
 package com.digalco.erp.customer.infrastructure.erp.wingest.adapter;
 
 import com.digalco.erp.customer.application.ports.PaymentDaysValidatorPort;
-import com.digalco.erp.customer.application.usecase.ErrorSincronizacion;
+import com.digalco.erp.customer.application.ports.ValidationError;
 import com.digalco.erp.customer.domain.entities.Customer;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
@@ -15,12 +15,12 @@ public class WingestPaymentDaysValidator implements PaymentDaysValidatorPort {
     private static final int MAX_DIAPAG_WINGEST = 2;
 
     @Override
-    public Optional<ErrorSincronizacion> validate(Customer customer) {
+    public Optional<ValidationError> validate(Customer customer) {
         int size = customer.paymentMethod().paymentDays() == null
                 ? 0
                 : customer.paymentMethod().paymentDays().values().size();
         if (size > MAX_DIAPAG_WINGEST) {
-            return Optional.of(new ErrorSincronizacion.ValidationError(
+            return Optional.of(new ValidationError.Generic(
                     "Wingest sólo soporta hasta " + MAX_DIAPAG_WINGEST
                             + " días de pago (cliente tiene " + size + ")"));
         }

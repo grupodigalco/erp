@@ -1,5 +1,6 @@
 package com.digalco.erp.customer.application.mapper;
 
+import com.digalco.erp.customer.application.ports.ValidationError;
 import com.digalco.erp.customer.application.usecase.ErrorSincronizacion;
 import com.digalco.erp.shared.application.usecase.PaymentMethodError;
 import com.digalco.erp.shared.application.usecase.PostalCodeError;
@@ -8,6 +9,10 @@ import com.digalco.erp.shared.domain.valueobjects.geography.Country;
 public final class SyncErrorMapper {
 
     private SyncErrorMapper() {
+    }
+
+    public static ErrorSincronizacion fromValidationError(ValidationError error) {
+        return new ErrorSincronizacion.ValidationError(error.message());
     }
 
     public static ErrorSincronizacion fromPaymentMethodError(PaymentMethodError error) {

@@ -1,5 +1,6 @@
 package com.digalco.erp.customer.application.mapper;
 
+import com.digalco.erp.customer.application.ports.ValidationError;
 import com.digalco.erp.customer.application.usecase.ErrorSincronizacion;
 import com.digalco.erp.shared.application.usecase.PaymentMethodError;
 import com.digalco.erp.shared.application.usecase.PostalCodeError;
@@ -60,6 +61,46 @@ class SyncErrorMapperTest {
             assertThat(((ErrorSincronizacion.TechnicalError) mapped).message())
                     .as("Technical must bubble up unchanged so the HTTP layer can surface it to ops/dashboards")
                     .isEqualTo("JDBC pool exhausted");
+        }
+    }
+
+    @Nested
+    @DisplayName("fromValidationError (port-level ValidationError → ErrorSincronizacion)")
+    class FromValidationError {
+
+        @Test
+        @DisplayName("Generic(msg) → ValidationError(msg) verbatim (mismo mensaje que el puerto emitió)")
+        void generic_mapsToValidationError_messageVerbatim() {
+            ValidationError portError = new ValidationError.Generic(
+                    "El cif del cliente excede los 20 caracteres del ERP Externo (tiene 21). "
+                  + "No se puede truncar el identificador fiscal.");
+
+            ErrorSincronizacion mapped = SyncErrorMapper.fromValidationError(portError);
+
+            assertThat(mapped)
+                    .as("port-level ValidationError must surface as ErrorSincronizacion.ValidationError "
+                      + "(4xx). The message is vendor-authored (Wingest) and propagates verbatim — "
+                      + "the mapper owns no translation rules for preflight validation.")
+                    .isInstanceOf(ErrorSincronizacion.ValidationError.class);
+            assertThat(((ErrorSincronizacion.ValidationError) mapped).message())
+                    .contains("20 caracteres")
+                    .contains("tiene 21")
+                    .contains("No se puede truncar");
+        }
+
+        @Test
+        @DisplayName("el mensaje del puerto no se transforma — solo se wrappea en ErrorSincronizacion.ValidationError")
+        void message_passesThroughUnchanged() {
+            String original = "Wingest sólo soporta hasta 2 días de pago (cliente tiene 3)";
+            ValidationError portError = new ValidationError.Generic(original);
+
+            ErrorSincronizacion mapped = SyncErrorMapper.fromValidationError(portError);
+
+            assertThat(((ErrorSincronizacion.ValidationError) mapped).message())
+                    .as("the mapper must NOT alter the vendor-authored message — "
+                      + "ADR-009 §2.4 fixes the template; rewriting it here would break the contract "
+                      + "with the operator that triage the 422")
+                    .isEqualTo(original);
         }
     }
 

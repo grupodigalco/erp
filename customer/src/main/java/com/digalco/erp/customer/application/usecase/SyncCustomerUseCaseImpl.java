@@ -52,6 +52,7 @@ public class SyncCustomerUseCaseImpl implements SyncCustomerUseCase {
 
         ErrorSincronizacion preflightFailure = cifValidator.validate(customer)
                 .or(() -> paymentDaysValidator.validate(customer))
+                .map(SyncErrorMapper::fromValidationError)
                 .orElse(null);
         if (preflightFailure != null) return new Result.Error<>(preflightFailure);
 

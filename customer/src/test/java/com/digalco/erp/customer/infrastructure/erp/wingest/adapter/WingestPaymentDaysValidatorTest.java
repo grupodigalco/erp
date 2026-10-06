@@ -1,6 +1,6 @@
 package com.digalco.erp.customer.infrastructure.erp.wingest.adapter;
 
-import com.digalco.erp.customer.application.usecase.ErrorSincronizacion;
+import com.digalco.erp.customer.application.ports.ValidationError;
 import com.digalco.erp.customer.domain.entities.Customer;
 import com.digalco.erp.customer.infrastructure.erp.wingest.testutil.CustomerMother;
 import org.junit.jupiter.api.DisplayName;
@@ -28,7 +28,7 @@ class WingestPaymentDaysValidatorTest {
                     .withPaymentDays(null)
                     .build();
 
-            Optional<ErrorSincronizacion> result = validator.validate(customer);
+            Optional<ValidationError> result = validator.validate(customer);
 
             assertThat(result).isEmpty();
         }
@@ -40,7 +40,7 @@ class WingestPaymentDaysValidatorTest {
                     .withPaymentDays(List.of(15, 30))
                     .build();
 
-            Optional<ErrorSincronizacion> result = validator.validate(customer);
+            Optional<ValidationError> result = validator.validate(customer);
 
             assertThat(result).isEmpty();
         }
@@ -57,11 +57,11 @@ class WingestPaymentDaysValidatorTest {
                     .withPaymentDays(List.of(5, 15, 30))
                     .build();
 
-            Optional<ErrorSincronizacion> result = validator.validate(customer);
+            Optional<ValidationError> result = validator.validate(customer);
 
             assertThat(result).isPresent();
-            assertThat(result.get()).isInstanceOf(ErrorSincronizacion.ValidationError.class);
-            assertThat(((ErrorSincronizacion.ValidationError) result.get()).message())
+            assertThat(result.get()).isInstanceOf(ValidationError.Generic.class);
+            assertThat(((ValidationError.Generic) result.get()).message())
                     .contains("Wingest sólo soporta hasta 2")
                     .contains("cliente tiene 3");
         }
