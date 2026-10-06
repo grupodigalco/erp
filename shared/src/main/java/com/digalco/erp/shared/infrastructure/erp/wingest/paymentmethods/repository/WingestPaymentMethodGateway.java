@@ -6,11 +6,13 @@ import com.digalco.erp.shared.infrastructure.erp.wingest.paymentmethods.mapper.P
 import com.digalco.erp.shared.infrastructure.erp.projection.PaymentMethodProjection;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
 import java.util.Optional;
 
 @Component
+@ConditionalOnProperty(name = "erp.shared.paymentMethods.adapter", havingValue = "wingest")
 public final class WingestPaymentMethodGateway implements ErpPaymentMethodGateway {
 
     private static final Logger log = LoggerFactory.getLogger(WingestPaymentMethodGateway.class);

@@ -7,12 +7,14 @@ import com.digalco.erp.shared.infrastructure.erp.wingest.postalcodes.entity.Post
 import com.digalco.erp.shared.infrastructure.erp.wingest.postalcodes.mapper.PostalCodesEntityMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
 import java.util.Optional;
 
 @Component
+@ConditionalOnProperty(name = "erp.shared.postalCodes.adapter", havingValue = "wingest")
 public final class WingestPostalCodeGateway implements ErpPostalCodeGateway {
 
     private static final Logger log = LoggerFactory.getLogger(WingestPostalCodeGateway.class);

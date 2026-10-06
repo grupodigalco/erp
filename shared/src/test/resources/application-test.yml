@@ -1,3 +1,10 @@
+erp:
+  shared:
+    postalCodes:
+      adapter: wingest
+    paymentMethods:
+      adapter: wingest
+
 spring:
   datasource:
     url: jdbc:h2:mem:erp-bridge-shared;MODE=MSSQLServer;DB_CLOSE_DELAY=-1
