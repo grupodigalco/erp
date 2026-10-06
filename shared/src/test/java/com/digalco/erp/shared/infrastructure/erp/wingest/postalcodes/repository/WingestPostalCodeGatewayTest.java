@@ -121,7 +121,7 @@ class WingestPostalCodeGatewayTest {
         // Pin the SQLpyme-readiness invariant from design §6.3:
         // the @Query JPQL lives in PostalCodesJpaRepository, never in the adapter.
         java.nio.file.Path source = java.nio.file.Path.of(
-                "src/main/java/com/digalco/erp/shared/infrastructure/external/wingest/postalcodes/repository/WingestPostalCodeGateway.java");
+                "src/main/java/com/digalco/erp/shared/infrastructure/erp/wingest/postalcodes/repository/WingestPostalCodeGateway.java");
         String body = java.nio.file.Files.readString(source);
 
         assertThat(body)

@@ -107,7 +107,7 @@ class WingestPaymentMethodGatewayTest {
         }
 
         Path source = Path.of(
-                "src/main/java/com/digalco/erp/shared/infrastructure/external/wingest/paymentmethods/repository/WingestPaymentMethodGateway.java");
+                "src/main/java/com/digalco/erp/shared/infrastructure/erp/wingest/paymentmethods/repository/WingestPaymentMethodGateway.java");
         String body = Files.readString(source);
 
         assertThat(body)
