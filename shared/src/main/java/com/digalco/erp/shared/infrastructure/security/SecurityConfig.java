@@ -1,5 +1,8 @@
 package com.digalco.erp.shared.infrastructure.security;
 
+import java.util.Arrays;
+import java.util.List;
+
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -16,6 +19,7 @@ import org.springframework.security.web.authentication.www.BasicAuthenticationEn
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
 import org.springframework.security.web.util.matcher.AnyRequestMatcher;
 import org.springframework.security.web.util.matcher.OrRequestMatcher;
+import org.springframework.security.web.util.matcher.RequestMatcher;
 
 @Configuration
 @EnableWebSecurity
@@ -23,6 +27,16 @@ import org.springframework.security.web.util.matcher.OrRequestMatcher;
 public class SecurityConfig {
 
     private static final String DOCS_REALM = "erp-bridge-docs";
+
+    private static final String[] DOCS_PATHS = {
+            "/v3/api-docs",
+            "/v3/api-docs/**",
+            "/v3/api-docs.yaml",
+            "/v3/api-docs.yaml/**",
+            "/swagger-ui.html",
+            "/swagger-ui/**",
+            "/webjars/**"
+    };
 
     private final ApplicationSecurityProperties props;
 
@@ -46,13 +60,7 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/actuator/health", "/error").permitAll()
                         .requestMatchers("/h2-console", "/h2-console/**").permitAll()
-                        .requestMatchers("/v3/api-docs",
-                                "/v3/api-docs/**",
-                                "/v3/api-docs.yaml",
-                                "/v3/api-docs.yaml/**",
-                                "/swagger-ui.html",
-                                "/swagger-ui/**",
-                                "/webjars/**").hasRole("DOCS_VIEWER")
+                        .requestMatchers(DOCS_PATHS).hasRole("DOCS_VIEWER")
                         .requestMatchers("/api/customers/**").authenticated()
                         .anyRequest().denyAll()
                 )
@@ -65,17 +73,16 @@ public class SecurityConfig {
                 .exceptionHandling(e -> e
                         .defaultAuthenticationEntryPointFor(
                                 basicAuthEntryPoint,
-                                new OrRequestMatcher(
-                                        PathPatternRequestMatcher.pathPattern("/v3/api-docs"),
-                                        PathPatternRequestMatcher.pathPattern("/v3/api-docs/**"),
-                                        PathPatternRequestMatcher.pathPattern("/v3/api-docs.yaml"),
-                                        PathPatternRequestMatcher.pathPattern("/v3/api-docs.yaml/**"),
-                                        PathPatternRequestMatcher.pathPattern("/swagger-ui.html"),
-                                        PathPatternRequestMatcher.pathPattern("/swagger-ui/**"),
-                                        PathPatternRequestMatcher.pathPattern("/webjars/**")))
+                                new OrRequestMatcher(docsMatchers()))
                         .defaultAuthenticationEntryPointFor(
                                 new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED),
                                 AnyRequestMatcher.INSTANCE))
                 .build();
+    }
+
+    private static List<RequestMatcher> docsMatchers() {
+        return Arrays.stream(DOCS_PATHS)
+                .map(s -> (RequestMatcher) PathPatternRequestMatcher.pathPattern(s))
+                .toList();
     }
 }
