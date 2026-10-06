@@ -9,6 +9,7 @@ import com.digalco.erp.customer.infrastructure.erp.wingest.entity.CustomerEntity
 import com.digalco.erp.customer.infrastructure.erp.wingest.mapper.ColumnResolvers;
 import com.digalco.erp.customer.infrastructure.erp.wingest.mapper.CustomerEntityMapper;
 import com.digalco.erp.customer.infrastructure.erp.wingest.mapper.address.PostalCodeProjectionResolver;
+import com.digalco.erp.customer.infrastructure.erp.wingest.mapper.error.WingestSyncErrorMapper;
 import com.digalco.erp.customer.infrastructure.erp.wingest.repository.WingestCustomerJpaRepository;
 import com.digalco.erp.shared.application.ports.ErpPostalCodeGateway;
 import com.digalco.erp.shared.application.usecase.LocatePaymentMethodUseCase;
@@ -16,7 +17,6 @@ import com.digalco.erp.shared.application.usecase.LocatePostalCodeUseCase;
 import com.digalco.erp.shared.application.usecase.PaymentMethodError;
 import com.digalco.erp.shared.application.usecase.PostalCodeError;
 import com.digalco.erp.shared.domain.valueobjects.identity.Code;
-import com.digalco.erp.shared.domain.valueobjects.geography.Country;
 import com.digalco.erp.shared.infrastructure.erp.projection.PaymentMethodProjection;
 import com.digalco.erp.shared.infrastructure.erp.projection.PostalCodeProjection;
 import com.digalco.erp.shared.result.Result;
@@ -132,7 +132,7 @@ public class WingestCustomerGateway implements ErpCustomerGateway {
         Result<PaymentMethodProjection, PaymentMethodError> pmResult =
                 locatePaymentMethodUseCase.locate(customer.paymentMethod().paymentMethod().value());
         if (pmResult instanceof Result.Error<PaymentMethodProjection, PaymentMethodError> e) {
-            return mapPaymentMethodError(e.cause());
+            return new Result.Error<>(WingestSyncErrorMapper.fromPaymentMethodError(e.cause()));
         }
         return new Result.Ok<>(((Result.Ok<PaymentMethodProjection, PaymentMethodError>) pmResult)
                 .value().forpag());
@@ -143,37 +143,11 @@ public class WingestCustomerGateway implements ErpCustomerGateway {
                 customer.billingAddress().country(),
                 customer.billingAddress().postalCode().value());
         if (pcResult instanceof Result.Error<PostalCodeProjection, PostalCodeError> e) {
-            return mapPostalCodeError(e.cause(), customer.billingAddress().country());
+            return new Result.Error<>(
+                    WingestSyncErrorMapper.fromPostalCodeError(e.cause(), customer.billingAddress().country()));
         }
         return new Result.Ok<>(((Result.Ok<PostalCodeProjection, PostalCodeError>) pcResult)
                 .value());
-    }
-
-    private static <T> Result.Error<T, ErrorSincronizacion> mapPaymentMethodError(
-            PaymentMethodError error) {
-        return switch (error) {
-            case PaymentMethodError.NotFound n -> new Result.Error<>(
-                    new ErrorSincronizacion.ValidationError(
-                            "ERP Externo no tiene forma de pago '" + n.name() + "'"));
-            case PaymentMethodError.Validation v -> new Result.Error<>(
-                    new ErrorSincronizacion.ValidationError(v.message()));
-            case PaymentMethodError.Technical t -> new Result.Error<>(
-                    new ErrorSincronizacion.TechnicalError(t.message()));
-        };
-    }
-
-    private static <T> Result.Error<T, ErrorSincronizacion> mapPostalCodeError(
-            PostalCodeError error, Country country) {
-        return switch (error) {
-            case PostalCodeError.NotFound n -> new Result.Error<>(
-                    new ErrorSincronizacion.ValidationError(
-                            "ERP Externo no tiene códigos postales para el país '"
-                                    + country.code().value() + "'"));
-            case PostalCodeError.Validation v -> new Result.Error<>(
-                    new ErrorSincronizacion.ValidationError(v.message()));
-            case PostalCodeError.Technical t -> new Result.Error<>(
-                    new ErrorSincronizacion.TechnicalError(t.message()));
-        };
     }
 
     private Result<CustomerDto, ErrorSincronizacion> persistAndProject(
