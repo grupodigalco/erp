@@ -8,11 +8,11 @@ import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
 @SpringBootApplication(scanBasePackages = "com.digalco.erp")
 @EnableJpaRepositories(basePackages = {
         "com.digalco.erp.shared.infrastructure",
-        "com.digalco.erp.customer.infrastructure.external.wingest.repository"
+        "com.digalco.erp.customer.infrastructure.erp.wingest.repository"
 })
 @EntityScan(basePackages = {
         "com.digalco.erp.shared.infrastructure",
-        "com.digalco.erp.customer.infrastructure.external.wingest.entity"
+        "com.digalco.erp.customer.infrastructure.erp.wingest.entity"
 })
 public class ErpBridgeApplication {
 

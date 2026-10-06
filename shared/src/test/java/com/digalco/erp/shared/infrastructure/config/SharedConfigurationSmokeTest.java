@@ -25,8 +25,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @DataJpaTest
 @EntityScan(basePackages = {
-        "com.digalco.erp.shared.infrastructure.external.wingest.postalcodes.entity",
-        "com.digalco.erp.shared.infrastructure.external.wingest.paymentmethods.entity"
+        "com.digalco.erp.shared.infrastructure.erp.wingest.postalcodes.entity",
+        "com.digalco.erp.shared.infrastructure.erp.wingest.paymentmethods.entity"
 })
 @Import({
         SharedConfiguration.class,
@@ -34,8 +34,8 @@ import static org.assertj.core.api.Assertions.assertThat;
         WingestPaymentMethodGateway.class
 })
 @EnableJpaRepositories(basePackages = {
-        "com.digalco.erp.shared.infrastructure.external.wingest.postalcodes.repository",
-        "com.digalco.erp.shared.infrastructure.external.wingest.paymentmethods.repository"
+        "com.digalco.erp.shared.infrastructure.erp.wingest.postalcodes.repository",
+        "com.digalco.erp.shared.infrastructure.erp.wingest.paymentmethods.repository"
 })
 @ActiveProfiles("test")
 @DisplayName("SharedConfiguration wires cross-module use cases")

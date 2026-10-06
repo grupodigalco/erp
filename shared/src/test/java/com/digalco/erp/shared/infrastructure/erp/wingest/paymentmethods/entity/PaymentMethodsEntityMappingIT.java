@@ -25,8 +25,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @ActiveProfiles("test")
 @EntityScan(basePackages = {
-        "com.digalco.erp.shared.infrastructure.external.wingest.postalcodes.entity",
-        "com.digalco.erp.shared.infrastructure.external.wingest.paymentmethods.entity"
+        "com.digalco.erp.shared.infrastructure.erp.wingest.postalcodes.entity",
+        "com.digalco.erp.shared.infrastructure.erp.wingest.paymentmethods.entity"
 })
 @Import(SharedJpaTestConfiguration.class)
 class PaymentMethodsEntityMappingIT {

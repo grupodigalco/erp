@@ -21,7 +21,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @DataJpaTest(showSql = true)
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @ActiveProfiles("test")
-@EntityScan(basePackages = "com.digalco.erp.shared.infrastructure.external.wingest.postalcodes.entity")
+@EntityScan(basePackages = "com.digalco.erp.shared.infrastructure.erp.wingest.postalcodes.entity")
 @Import(SharedJpaTestConfiguration.class)
 class PostalCodesEntityMappingIT {
 
