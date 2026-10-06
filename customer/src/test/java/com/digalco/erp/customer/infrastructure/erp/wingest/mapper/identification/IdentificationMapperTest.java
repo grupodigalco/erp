@@ -535,13 +535,73 @@ class IdentificationMapperTest {
         }
 
         @Test
-        @DisplayName("Activity is hardcoded to Set.of('Empresa') on the read path (bypass canonical)")
-        void toDomain_activity_is_always_Empresa_set() {
-            CustomerEntity entity = CustomerEntityMother.aValidCustomer().build();
+        @DisplayName("Activity se deriva de commercial.tipcli a través de TipcliColumnResolver (no más hardcode)")
+        void toDomain_activity_is_resolved_by_TipcliColumnResolver_not_hardcoded() {
+            CustomerEntity entity = CustomerEntityMother.aValidCustomer()
+                    .withTipcli("COL")
+                    .build();
 
             CustomerIdentification id = IdentificationMapper.toDomain(entity, SPANISH_PROJECTION, entity.getCommercial().getTipcli());
 
-            assertThat(id.activity().values()).containsExactly("Empresa");
+            assertThat(id.activity().values())
+                    .as("After the refactor, Activity is no longer hardcoded — toDomain delegates to TipcliColumnResolver.resolveActivity")
+                    .containsExactly("COL");
+        }
+
+        @Test
+        @DisplayName("commercial.tipcli 'PAR' → activity = 'Particulares' (end-to-end via the resolver)")
+        void toDomain_tipcli_PAR_projects_to_activity_Particulares() {
+            CustomerEntity entity = CustomerEntityMother.aValidCustomer()
+                    .withTipcli("PAR")
+                    .build();
+
+            CustomerIdentification id = IdentificationMapper.toDomain(entity, SPANISH_PROJECTION, entity.getCommercial().getTipcli());
+
+            assertThat(id.activity().values())
+                    .as("Mother already defaults tipcli='PAR' — re-asserted end-to-end through the mapper")
+                    .containsExactly("Particulares");
+        }
+
+        @Test
+        @DisplayName("commercial.tipcli 'DIS' → activity = 'Distribución' (origen dela firma)")
+        void toDomain_tipcli_DIS_projects_to_activity_Distribucion() {
+            CustomerEntity entity = CustomerEntityMother.aValidCustomer()
+                    .withTipcli("DIS")
+                    .build();
+
+            CustomerIdentification id = IdentificationMapper.toDomain(entity, SPANISH_PROJECTION, entity.getCommercial().getTipcli());
+
+            assertThat(id.activity().values())
+                    .as("'DIS' originates from CustomerTypeName='Distribución' on the write path — round-trip closes at the domain layer")
+                    .containsExactly("Distribución");
+        }
+
+        @Test
+        @DisplayName("commercial.tipcli 'DIS2' → activity = 'Distribución' (DIS2 = DIS + inversión)")
+        void toDomain_tipcli_DIS2_projects_to_activity_Distribucion() {
+            CustomerEntity entity = CustomerEntityMother.aValidCustomer()
+                    .withTipcli("DIS2")
+                    .build();
+
+            CustomerIdentification id = IdentificationMapper.toDomain(entity, SPANISH_PROJECTION, entity.getCommercial().getTipcli());
+
+            assertThat(id.activity().values())
+                    .as("'DIS2' is a 'DIS' with taxInvestment flag — still Distribución at the domain layer")
+                    .containsExactly("Distribución");
+        }
+
+        @Test
+        @DisplayName("commercial.tipcli vacío (DDL NOT NULL default) → activity fallback 'Particulares'")
+        void toDomain_tipcli_empty_falls_back_to_activity_Particulares() {
+            CustomerEntity entity = CustomerEntityMother.aValidCustomer()
+                    .withTipcli("")
+                    .build();
+
+            CustomerIdentification id = IdentificationMapper.toDomain(entity, SPANISH_PROJECTION, entity.getCommercial().getTipcli());
+
+            assertThat(id.activity().values())
+                    .as("Empty tipcli must NOT crash — symmetric default mirrors TipcliColumnResolver.resolve return 'PAR'")
+                    .containsExactly("Particulares");
         }
 
         @Test

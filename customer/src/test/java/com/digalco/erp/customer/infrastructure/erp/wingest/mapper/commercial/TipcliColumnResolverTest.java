@@ -14,6 +14,7 @@ import com.digalco.erp.shared.domain.valueobjects.name.TradeName;
 import com.digalco.erp.shared.domain.valueobjects.identity.VatNumber;
 import com.digalco.erp.shared.domain.valueobjects.tax.WithholdingRate;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
@@ -199,6 +200,103 @@ class TipcliColumnResolverTest {
 
         assertThat(firstPos).isEqualTo(TIPCLI_COL);
         assertThat(lastPos).isEqualTo(TIPCLI_COL);
+    }
+
+    // --------------------------------------------------------------------
+    // Read path: tipcli → Activity (mirror of resolve(customerType, identification)).
+    // Mapeo simétrico con el write path: COL/ORG/EMPP → mismo código,
+    // PAR → "Particulares" (etiqueta canónica de dominio),
+    // DIS/DIS2 → "Distribución" (etiqueta de CustomerTypeName que originó la rama),
+    // fallback → "Particulares" (espejo del default return "PAR" del write path).
+    // --------------------------------------------------------------------
+
+    @Nested
+    @DisplayName("resolveActivity (read path — tipcli → Activity)")
+    class ResolveActivity {
+
+        @Test
+        @DisplayName("tipcli 'COL' → Activity con único 'COL'")
+        void tipcli_COL_projects_to_Activity_COL() {
+            assertThat(TipcliColumnResolver.resolveActivity("COL").values())
+                    .containsExactly("COL");
+        }
+
+        @Test
+        @DisplayName("tipcli 'ORG' → Activity con único 'ORG'")
+        void tipcli_ORG_projects_to_Activity_ORG() {
+            assertThat(TipcliColumnResolver.resolveActivity("ORG").values())
+                    .containsExactly("ORG");
+        }
+
+        @Test
+        @DisplayName("tipcli 'EMPP' → Activity con único 'EMPP'")
+        void tipcli_EMPP_projects_to_Activity_EMPP() {
+            assertThat(TipcliColumnResolver.resolveActivity("EMPP").values())
+                    .containsExactly("EMPP");
+        }
+
+        @Test
+        @DisplayName("tipcli 'PAR' → Activity con 'Particulares' (etiqueta canónica de dominio)")
+        void tipcli_PAR_projects_to_Activity_Particulares() {
+            assertThat(TipcliColumnResolver.resolveActivity("PAR").values())
+                    .as("'PAR' is the Wingest code for Particulares — the write path resolves Activity('Particulares') → 'PAR'")
+                    .containsExactly("Particulares");
+        }
+
+        @Test
+        @DisplayName("tipcli 'DIS' → Activity con 'Distribución' (origen: CustomerTypeName)")
+        void tipcli_DIS_projects_to_Activity_Distribucion() {
+            assertThat(TipcliColumnResolver.resolveActivity("DIS").values())
+                    .as("'DIS' originates from CustomerTypeName='Distribución' branch on the write path")
+                    .containsExactly("Distribución");
+        }
+
+        @Test
+        @DisplayName("tipcli 'DIS2' → Activity con 'Distribución' (DIS2 = DIS + inversión)")
+        void tipcli_DIS2_projects_to_Activity_Distribucion() {
+            assertThat(TipcliColumnResolver.resolveActivity("DIS2").values())
+                    .as("'DIS2' is a 'DIS' with taxInvestment flag — still Distribución at the domain layer")
+                    .containsExactly("Distribución");
+        }
+
+        @Test
+        @DisplayName("tipcli en minúsculas + espacios → normaliza y resuelve (tolerante a DDL char(N))")
+        void tipcli_lowercase_with_padding_normalizes_and_resolves() {
+            assertThat(TipcliColumnResolver.resolveActivity(" col ").values())
+                    .as("DDL char(N) padding is tolerated — ' col ' / 'COL' / ' col' are equivalent")
+                    .containsExactly("COL");
+        }
+
+        @Test
+        @DisplayName("tipcli ' par ' (case-fold + trim) → Activity con 'Particulares'")
+        void tipcli_PAR_lowercase_padded_normalizes_and_resolves() {
+            assertThat(TipcliColumnResolver.resolveActivity(" par ").values())
+                    .containsExactly("Particulares");
+        }
+
+        @Test
+        @DisplayName("tipcli vacío (DDL NOT NULL default '') → fallback 'Particulares' (defensivo, no NPE)")
+        void tipcli_empty_falls_back_to_Particulares() {
+            assertThat(TipcliColumnResolver.resolveActivity("").values())
+                    .as("Empty tipcli must NOT throw — collapses to the symmetric fallback matching the write-path default 'PAR'")
+                    .containsExactly("Particulares");
+        }
+
+        @Test
+        @DisplayName("tipcli null (defensivo) → fallback 'Particulares' (no NPE)")
+        void tipcli_null_falls_back_to_Particulares() {
+            assertThat(TipcliColumnResolver.resolveActivity(null).values())
+                    .as("Null tipcli must NOT throw NPE — symmetric fallback mirrors write-path default")
+                    .containsExactly("Particulares");
+        }
+
+        @Test
+        @DisplayName("tipcli desconocido (e.g. 'XXX') → fallback 'Particulares' (OCP-friendly)")
+        void tipcli_unknown_value_falls_back_to_Particulares() {
+            assertThat(TipcliColumnResolver.resolveActivity("XXX").values())
+                    .as("Unrecognized tipcli codes must collapse to a coherent default — never silently mapped to EMPP or COL")
+                    .containsExactly("Particulares");
+        }
     }
 
     // --------------------------------------------------------------------

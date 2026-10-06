@@ -4,6 +4,7 @@ import com.digalco.erp.customer.domain.valueobjects.CustomerIdentification;
 import com.digalco.erp.customer.infrastructure.erp.wingest.entity.CustomerEntity;
 import com.digalco.erp.customer.infrastructure.erp.wingest.entity.CustomerEntityIdentification;
 import com.digalco.erp.customer.infrastructure.erp.wingest.mapper.MappingUtils;
+import com.digalco.erp.customer.infrastructure.erp.wingest.mapper.commercial.TipcliColumnResolver;
 import com.digalco.erp.shared.domain.valueobjects.identity.Code;
 import com.digalco.erp.shared.domain.valueobjects.geography.Country;
 import com.digalco.erp.shared.domain.valueobjects.identity.IdentificationType;
@@ -53,7 +54,7 @@ public final class IdentificationMapper {
                 resolveTaxInvestment(commercialTipcli),
                 new LegalName(MappingUtils.nz(id.getNom())),
                 new TradeName(MappingUtils.nz(id.getNomcom())),
-                new com.digalco.erp.customer.domain.valueobjects.Activity(java.util.Set.of("Empresa")),
+                TipcliColumnResolver.resolveActivity(commercialTipcli),
                 GroupCodeColumnTranslator.toDomain(id.getCodter()));
     }
 
