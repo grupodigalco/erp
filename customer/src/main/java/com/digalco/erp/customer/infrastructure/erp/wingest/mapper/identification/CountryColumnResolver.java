@@ -14,10 +14,10 @@ public final class CountryColumnResolver {
         Integer tipivacl2 = id.getTipivacl2();
         String cif = id.getCif();
         if (tipivacl2 == null || tipivacl2 == 1 || tipivacl2 == 4) {
-            return new CountryCode(CountryDefaults.SPAIN_CODE);
+            return CountryCode.SPAIN;
         }
         if (cif == null || cif.length() < 2) {
-            return new CountryCode(CountryDefaults.SPAIN_CODE);
+            return CountryCode.SPAIN;
         }
         return new CountryCode(cif.substring(0, 2));
     }
@@ -32,7 +32,7 @@ public final class CountryColumnResolver {
                 ? MappingUtils.nz(entity.getAddress().getPais())
                 : "";
         String name = persistedPais.isEmpty() ? null : persistedPais;
-        return new Country(new CountryCode(CountryDefaults.SPAIN_CODE), name);
+        return new Country(CountryCode.SPAIN, name);
     }
 
     private CountryColumnResolver() {

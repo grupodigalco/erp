@@ -2,6 +2,7 @@ package com.digalco.erp.customer.infrastructure.erp.wingest.mapper.identificatio
 
 import com.digalco.erp.customer.domain.valueobjects.CustomerIdentification;
 import com.digalco.erp.shared.domain.valueobjects.geography.Country;
+import com.digalco.erp.shared.domain.valueobjects.geography.CountryCode;
 import com.digalco.erp.shared.domain.valueobjects.identity.VatNumber;
 
 public final class CifColumnTranslator {
@@ -10,20 +11,21 @@ public final class CifColumnTranslator {
 
     public static String toColumn(CustomerIdentification id) {
         String vat = id.vatNumber().value();
-        String code = id.country().code().value();
-        return CountryDefaults.SPAIN_CODE.equals(code) ? vat : code + vat;
+        CountryCode code = id.country().code();
+        return CountryCode.SPAIN.equals(code) ? vat : code.value() + vat;
     }
 
     static VatNumber toDomain(String cif, Country country) {
-        String code = country.code().value();
+        CountryCode code = country.code();
         String vat = cif == null ? "" : cif;
-        if (CountryDefaults.SPAIN_CODE.equals(code)) {
-            return new VatNumber(country.code(), vat);
+        if (CountryCode.SPAIN.equals(code)) {
+            return new VatNumber(code, vat);
         }
-        if (vat.startsWith(code)) {
-            return new VatNumber(country.code(), vat.substring(code.length()));
+        String codeStr = code.value();
+        if (vat.startsWith(codeStr)) {
+            return new VatNumber(code, vat.substring(codeStr.length()));
         }
-        return new VatNumber(country.code(), vat);
+        return new VatNumber(code, vat);
     }
 
     private CifColumnTranslator() {
