@@ -37,12 +37,6 @@ public class WingestCustomerGateway implements ErpCustomerGateway {
     private static final int MAX_DIAPAG_WINGEST = 2;
 
     // Wingest caps CIF at varchar(20) (verifactu carries it verbatim).
-    // Domain is intentionally unbounded per ADR-006 — adapter is the
-    // layer that turns a too-long cif into a 422, NOT a truncation.
-    // Per ADR-009 (round-trip field policy): future IBAN/BIC follow
-    // the same shape here; derived fields are silently truncated by
-    // the mapper and never reach this gate. Message omits the raw cif
-    // (PII concern).
     private static final String CIF_TOO_LONG_MESSAGE =
             "El cif del cliente excede los %d caracteres del ERP Externo (tiene %d). "
           + "No se puede truncar el identificador fiscal.";
@@ -78,30 +72,22 @@ public class WingestCustomerGateway implements ErpCustomerGateway {
     public Result<CustomerDto, ErrorSincronizacion> save(Customer customer) {
         Optional<ErrorSincronizacion> failure;
 
-        // CIF cap fires BEFORE the lookup pipeline and the JPA flush so
-        // an over-long cif short-circuits with a clean 422 — never a flush
-        // error, never a truncated identifier.
+        // Run before the lookup pipeline so an over-long CIF yields a 422, not a flush error.
         failure = validateCifLength(customer);
         if (failure.isPresent()) return new Result.Error<>(failure.get());
 
-        // ERP-specific payment-days cap. Domain allows any size; Wingest
-        // caps at 2. Guard lives here so the use case stays free of
-        // ERP-specific concerns.
+        // Wingest caps DIAPAG at 2; domain allows any size.
         int paymentDaysSize = paymentDaysSize(customer);
         failure = validatePaymentDaysSize(paymentDaysSize);
         if (failure.isPresent()) return new Result.Error<>(failure.get());
 
-        // Payment-method lookup is ALWAYS required: every customer carries
-        // a payment method, and without a Wingest-resolved code we cannot
-        // populate FORPAG.
+        // FORPAG is mandatory; every customer carries a payment method.
         Result<String, ErrorSincronizacion> pmResult = resolvePaymentMethod(customer);
         if (pmResult instanceof Result.Error<String, ErrorSincronizacion> e) {
             return new Result.Error<>(e.cause());
         }
         String forpagCode = ((Result.Ok<String, ErrorSincronizacion>) pmResult).value();
 
-        // Postal-code lookup is CONDITIONAL on billingAddress. A customer
-        // without billingAddress skips the lookup entirely.
         PostalCodeProjection postalProjection = null;
         if (customer.billingAddress() != null) {
             Result<PostalCodeProjection, ErrorSincronizacion> pcResult = resolvePostalCode(customer);
@@ -194,9 +180,7 @@ public class WingestCustomerGateway implements ErpCustomerGateway {
             Customer customer, CustomerEntity entity,
             PostalCodeProjection postalProjection,
             String forpagCode, int paymentDaysSize) {
-        // Spring Data's JpaRepository.save delegates to EntityManager.merge
-        // when @Id is non-null — UPSERT semantics. Natural-PK design makes
-        // this race-free for single-writer flows (Datom).
+        // Natural-PK + single-writer (Datom) makes the UPSERT race-free.
         log.info("save code={} forpag={} paymentDays={} billingAddress={}",
                 customer.identification().code().value(),
                 forpagCode,
@@ -205,14 +189,7 @@ public class WingestCustomerGateway implements ErpCustomerGateway {
         log.debug("mapped entity: {}", entity);
         jpaRepository.save(entity);
 
-        // Reload + project to DTO: echo what actually landed in the DB
-        // (audit timestamps, defaults, server-side adjustments) rather than
-        // the input. The reload reuses the same PostalCodeProjection the
-        // write path already resolved — no need to re-issue the lookup.
-        // CustomerEntityMapper.toDomain uses bypass canonical constructors
-        // (ADR-007) so legacy / sentinel column values (empty strings,
-        // 1900-01-01 dates, etc.) survive the round-trip even when the
-        // validated factories would reject them.
+        // Reload to echo what landed in the DB (audit timestamps, server-side defaults), not the input.
         Integer code = customer.identification().code().value();
         CustomerEntity reloaded = jpaRepository.findById(code)
                 .orElseThrow(() -> new IllegalStateException(

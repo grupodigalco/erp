@@ -115,6 +115,37 @@ El `cif` del proveedor es tan round-trip como el del cliente: las facturas que c
 
 Cada módulo que aterrice confirma su propia tabla y, si añade un campo round-trip nuevo (futuros casos: número de serie de producto en verifactu, código de lote sanitario, etc.), **lo declara explícitamente** en su mapper y en su adapter siguiendo este patrón.
 
+### 2.8 Futuros round-trip fields en `customer/`
+
+CIF no es el único round-trip field del cliente. Los siguientes casos
+están identificados como futuros y replican exactamente la misma forma
+fijada en §2.2:
+
+| Campo futuro | Clase | Cap esperado (Wingest `clientes`) | Fuente del cap |
+|---|---|---|---|
+| IBAN (cuenta bancaria del cliente) | Round-trip | 34 (varchar) — ISO 13616 | DDL `clientes.IBAN` cuando se añada la columna |
+| BIC / SWIFT | Round-trip | 11 (varchar) — ISO 9362 | DDL `clientes.BIC` cuando se añada la columna |
+
+Cada uno exigirá, en el adapter que lo introduzca:
+
+1. Constante `XXX_MAX` en `CustomerEntityMapper` que espeje el
+   `@Column(length=N)` de la nueva columna (regla §2.2.1).
+2. `resolveXxx(customer)` o `xxxLength(customer)` como `public static`
+   en el mapper, para que el adapter consulte sin acoplarse al detalle
+   de la columna (regla §2.2.3).
+3. Branch de validación en `WingestCustomerGateway.save()` con el
+   mensaje estándar de §2.4, ubicado **antes** del lookup pipeline y
+   **antes** del persist — siguiendo §3.4.
+
+La regla "domain unbounded / mapper constant / adapter check" (§2.3) se
+replica tal cual. El dominio no carga con un `IBAN_MAX` ni un `BIC_MAX`.
+
+> **Por qué no se enumera aquí la lista completa ni se decide hoy**:
+> `docs/requirements/SPEC.md` RF-4 no contempla IBAN ni BIC en el
+> cliente todavía. Cuando aterricen, este ADR se actualiza con la
+> entrada concreta y la columna DDL de referencia. La **forma** se
+> fija aquí para que el implementador no re-debate el principio.
+
 ## 3. Justificación
 
 ### 3.1 Por qué clasificar, no tratar todos los campos igual
@@ -190,6 +221,7 @@ Considerada pero rechazada. La pregunta correcta no es "¿quién origina el dato
 - **ADR-006 §1.4 + §3.2** — `VatNumber` reducido a carrier puro (sin regex, sin length check en dominio). Este ADR completa la pieza: el cap vive en el mapper + el check vive en el adapter.
 - **`AGENTS.md §2.1`** — capas Clean Architecture; este ADR encaja el round-trip check en `infrastructure/external/<vendor>/` sin contaminar `domain/` ni `application/`.
 - **`AGENTS.md §6.2`** — `WingestCustomerGateway` no es el único adapter; `provider/` (RF-5) y los futuros adapters replican este patrón.
+- **ADR-007 §3.8** (write path) — el reload tras el UPSERT usa el bypass mapper sobre la entity recargada, lo que cubre los sentinel values (`empty strings`, `1900-01-01`, `0`) que las factories validadas rechazarían sobre una fila recién insertada.
 - **`docs/requirements/SPEC.md` RF-4** — sincronización de clientes; el round-trip de CIF es un requisito implícito (verifactu).
 
 ---

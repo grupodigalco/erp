@@ -206,6 +206,76 @@ or a malformed VAT must surface as a `CustomerDto.city = ""` or
 `CustomerDto.vatNumber = "<raw>"`, not as a 500. Datom decides what to
 do with the mismatch; the bridge's job is to surface it honestly.
 
+### 3.8 Reload-after-UPSERT en el write path
+
+El write path (`<Vendor><Module>Gateway.save()`) sigue una secuencia
+fija cuando persiste vía Spring Data JPA con `@Id` no-null:
+
+```
+save(entity)             ← UPSERT (save → EntityManager.merge si @Id no-null)
+findById(code)           ← reload
+toDomain(reloaded, ...)  ← bypass mapper (§3.1 canonical constructor)
+toDto(domain)            ← proyecta al DTO de respuesta
+```
+
+Implementación de referencia: `WingestCustomerGateway.persistAndProject(...)`.
+
+**Por qué se hace el reload**:
+
+1. **Audit timestamps + server-side defaults**. La entity que vuelve de
+   `findById` lleva los timestamps (`updated_at`, etc.) y los defaults
+   que el DDL o los triggers hayan aplicado. Si el adapter proyectara
+   al DTO la entity de entrada, perdería esa información. Datom espera
+   ver **lo que realmente quedó en Wingest**, no lo que el bridge le
+   envió.
+
+2. **Bypass mapper sobre el reload**. La fila recargada puede llevar
+   valores sentinel de Wingest que la factory validada rechazaría
+   (`empty strings`, `1900-01-01` para fechas, `0` para códigos) — por
+   ejemplo, una columna recién insertada que aún no tiene valor
+   definitivo. `CustomerEntityMapper.toDomain(reloaded, ...)` usa el
+   canonical constructor bypass (§3.1) precisamente para tolerar
+   esos valores.
+
+3. **Reuso de la proyección resuelta en el write path**. El
+   `PostalCodeProjection` (o cualquier proyección de lookup
+   cross-module) ya se resolvió antes del `save()`. El reload NO la
+   vuelve a pedir: el método `persistAndProject(...)` recibe la
+   proyección como parámetro y la pasa al bypass mapper. Evita una
+   segunda consulta al ERP Externo.
+
+**Por qué el reload es defensivo con `orElseThrow`**:
+
+`save()` con `@Id` no-null siempre emite UPSERT (UPDATE si existe,
+INSERT si no). Por construcción, la fila debe existir tras el `save`.
+Si `findById` devuelve `Optional.empty()`, eso es un bug del driver,
+de la transacción, o de un trigger `INSTEAD OF` mal configurado — no
+del flujo normal. `orElseThrow(IllegalStateException)` lo surface
+como crash visible (logs + tests), no como un `Optional.empty()`
+silencioso que se propagaría hasta el caller.
+
+**Por qué no se hace un UPSERT explícito**: Spring Data JPA ya da
+UPSERT semantics con `save()` cuando el `@Id` es no-null
+(`EntityManager.merge`). Reescribir esto con un `@Query` nativo
+pierde la portabilidad H2 ↔ MSSQL que da JPA y duplica lógica que el
+framework ya aporta. La decisión completa sobre UPSERT semantics y
+por qué no se introduce `@Version` / `@Lock(PESSIMISTIC_*)` vive en
+[ADR-012](./ADR-012-jpa-upsert-natural-pk.md) §3.
+
+**Cuándo NO aplicar este patrón**:
+
+- **Read path puro** (`findByCode(...)`): el reload ES el read. No
+  hay write previo. No se aplica el patrón.
+- **Adapters sin lookups cross-module**: el reuso de proyección no
+  aplica. Pero el reload sí (para audit timestamps + defaults).
+- **Adapters sin round-trip fields**: idéntico al anterior.
+
+> **Convención fijada por aquí**: cualquier futuro
+> `<Vendor><Module>Gateway.save()` que use Spring Data JPA con `@Id`
+> no-null replica este flujo. Los detalles concretos (qué
+> proyección se reutiliza, qué entity se recarga) los decide cada
+> adapter.
+
 ## 4. Migration
 
 For every VO in scope:

@@ -127,7 +127,9 @@ Resist `@Data`, `@Builder`, etc. Verbose = the design wants a `record` or a diff
 | [ADR-007](docs/architecture/adr/ADR-007-two-path-vo-construction.md) | Two-path construction (validated + bypass canonical) — encoded in `vo-construction` skill. |
 | [ADR-008](docs/architecture/adr/ADR-008-erp-gateway-naming-convention.md) | `Erp*Gateway` / `<Vendor>*Gateway` naming — encoded in `erp-gateway-naming` skill. |
 | [ADR-009](docs/architecture/adr/ADR-009-politica-truncado-campos-sync-erp.md) | Field-level truncation: round-trip (422) vs derived (silent) — encoded in `truncation-policy` skill. |
+| [ADR-010](docs/architecture/adr/ADR-010-mapper-phase-sub-packages.md) | Phase-based sub-packages under `wingest/mapper/` (facade + per-phase orchestrators + translators + helpers). |
 | [ADR-011](docs/architecture/adr/ADR-011-country-and-phone-vo-split.md) | Country + PhoneNumber split into separate VOs — encoded in `vo-construction` skill. |
+| [ADR-012](docs/architecture/adr/ADR-012-jpa-upsert-natural-pk.md) | `JpaRepository.save()` = UPSERT for natural-PK repos; no `@Version` / `@Lock` (single-caller invariant, ADR-001 §2.2). |
 
 **Rule:** if an architectural decision is not in an ADR and is relevant, propose a new ADR. Don't decide on the fly.
 
@@ -149,6 +151,7 @@ This project ships Agent Skills (per the agentskills.io spec) under `skills/`. E
 | `erp-gateway-naming` | gateway naming, Erp*Gateway, Wingest*Gateway, vendor, @ConditionalOnProperty, erp.<module>.adapter | ADR-008 + ADR-005 |
 | `truncation-policy` | truncate, round-trip, derived field, CIF too long, IBAN length, 422 validation, mapper MAX, varchar overflow | ADR-009 |
 | `vo-construction` | new value object, new aggregate, factory, invariant, country, phone, ISO 3166-1 alpha-2, two-path | ADR-007 + ADR-011 |
+| `jpa-repository-conventions` | JPA repository, JpaRepository, save(), UPSERT, EntityManager.merge, natural PK, @Version, @Lock, PESSIMISTIC_WRITE, reload after save, reload-after-UPSERT, findById after save, orElseThrow missing row | ADR-012 + ADR-007 §3.8 |
 
 All paths under `skills/<name>/SKILL.md`. Each skill has `assets/`, `references/`, `scripts/` subfolders per the `clean-architecture` precedent.
 
