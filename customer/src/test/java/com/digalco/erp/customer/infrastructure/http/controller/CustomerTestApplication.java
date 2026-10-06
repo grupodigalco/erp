@@ -1,6 +1,9 @@
 package com.digalco.erp.customer.infrastructure.http.controller;
 
+import com.digalco.erp.customer.application.ports.CifValidatorPort;
 import com.digalco.erp.customer.application.ports.ErpCustomerGateway;
+import com.digalco.erp.customer.application.ports.PaymentDaysValidatorPort;
+import com.digalco.erp.shared.application.usecase.LocatePaymentMethodUseCase;
 import com.digalco.erp.shared.application.usecase.LocatePostalCodeUseCase;
 import com.digalco.erp.shared.infrastructure.security.ApplicationSecurityProperties;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
@@ -23,6 +26,21 @@ class CustomerTestApplication {
         @Bean
         ErpCustomerGateway erpCustomerGateway() {
             return mock(ErpCustomerGateway.class);
+        }
+
+        @Bean
+        CifValidatorPort cifValidatorPort() {
+            return mock(CifValidatorPort.class);
+        }
+
+        @Bean
+        PaymentDaysValidatorPort paymentDaysValidatorPort() {
+            return mock(PaymentDaysValidatorPort.class);
+        }
+
+        @Bean
+        LocatePaymentMethodUseCase locatePaymentMethodUseCase() {
+            return mock(LocatePaymentMethodUseCase.class);
         }
 
         @Bean

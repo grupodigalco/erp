@@ -1,4 +1,4 @@
-package com.digalco.erp.customer.infrastructure.erp.wingest.mapper.error;
+package com.digalco.erp.customer.application.mapper;
 
 import com.digalco.erp.customer.application.usecase.ErrorSincronizacion;
 import com.digalco.erp.shared.application.usecase.PaymentMethodError;
@@ -10,8 +10,8 @@ import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@DisplayName("WingestSyncErrorMapper (cross-module ErrorSincronizacion translation)")
-class WingestSyncErrorMapperTest {
+@DisplayName("SyncErrorMapper (cross-module ErrorSincronizacion translation)")
+class SyncErrorMapperTest {
 
     private static final Country ES = Country.create("ES", "España");
     private static final Country FR = Country.create("FR", "Francia");
@@ -25,11 +25,11 @@ class WingestSyncErrorMapperTest {
         void notFound_mapsToValidationError_carryingTheName() {
             PaymentMethodError error = new PaymentMethodError.NotFound("METODO INEXISTENTE");
 
-            ErrorSincronizacion mapped = WingestSyncErrorMapper.fromPaymentMethodError(error);
+            ErrorSincronizacion mapped = SyncErrorMapper.fromPaymentMethodError(error);
 
             assertThat(mapped)
                     .as("NotFound must surface as ValidationError (4xx), NOT TechnicalError (5xx) — "
-                            + "Wingest simply does not have that payment method, which is a 422 for Datom")
+                            + "the external ERP simply does not have that payment method, which is a 422 for Datom")
                     .isInstanceOf(ErrorSincronizacion.ValidationError.class);
             assertThat(((ErrorSincronizacion.ValidationError) mapped).message())
                     .isEqualTo("ERP Externo no tiene forma de pago 'METODO INEXISTENTE'");
@@ -40,12 +40,12 @@ class WingestSyncErrorMapperTest {
         void validation_mapsToValidationError_messageVerbatim() {
             PaymentMethodError error = new PaymentMethodError.Validation("paymentMethod mal formado");
 
-            ErrorSincronizacion mapped = WingestSyncErrorMapper.fromPaymentMethodError(error);
+            ErrorSincronizacion mapped = SyncErrorMapper.fromPaymentMethodError(error);
 
             assertThat(mapped).isInstanceOf(ErrorSincronizacion.ValidationError.class);
             assertThat(((ErrorSincronizacion.ValidationError) mapped).message())
                     .as("Validation message from the use case must propagate VERBATIM — "
-                            + "the adapter does not own translation rules for use-case validation")
+                            + "the mapper does not own translation rules for use-case validation")
                     .isEqualTo("paymentMethod mal formado");
         }
 
@@ -54,7 +54,7 @@ class WingestSyncErrorMapperTest {
         void technical_mapsToTechnicalError_messageVerbatim() {
             PaymentMethodError error = new PaymentMethodError.Technical("JDBC pool exhausted");
 
-            ErrorSincronizacion mapped = WingestSyncErrorMapper.fromPaymentMethodError(error);
+            ErrorSincronizacion mapped = SyncErrorMapper.fromPaymentMethodError(error);
 
             assertThat(mapped).isInstanceOf(ErrorSincronizacion.TechnicalError.class);
             assertThat(((ErrorSincronizacion.TechnicalError) mapped).message())
@@ -73,11 +73,11 @@ class WingestSyncErrorMapperTest {
             PostalCodeError postalError = new PostalCodeError.NotFound();
 
             ErrorSincronizacion mapped =
-                    WingestSyncErrorMapper.fromPostalCodeError(postalError, FR);
+                    SyncErrorMapper.fromPostalCodeError(postalError, FR);
 
             assertThat(mapped)
                     .as("NotFound must surface as ValidationError (4xx) — same rationale as the PM branch: "
-                            + "Wingest having no postal codes for a country is a 422 for Datom, not a 500")
+                            + "the external ERP having no postal codes for a country is a 422 for Datom, not a 500")
                     .isInstanceOf(ErrorSincronizacion.ValidationError.class);
             assertThat(((ErrorSincronizacion.ValidationError) mapped).message())
                     .isEqualTo("ERP Externo no tiene códigos postales para el país 'FR'");
@@ -86,7 +86,7 @@ class WingestSyncErrorMapperTest {
         @Test
         @DisplayName("NotFound() para ES usa el código del país ES — el argumento country es la fuente")
         void notFound_forEs_carriesEsCountryCode() {
-            ErrorSincronizacion mapped = WingestSyncErrorMapper.fromPostalCodeError(
+            ErrorSincronizacion mapped = SyncErrorMapper.fromPostalCodeError(
                     new PostalCodeError.NotFound(), ES);
 
             assertThat(((ErrorSincronizacion.ValidationError) mapped).message())
@@ -102,7 +102,7 @@ class WingestSyncErrorMapperTest {
             PostalCodeError error = new PostalCodeError.Validation("postalCode con formato inválido");
 
             ErrorSincronizacion mapped =
-                    WingestSyncErrorMapper.fromPostalCodeError(error, ES);
+                    SyncErrorMapper.fromPostalCodeError(error, ES);
 
             assertThat(mapped).isInstanceOf(ErrorSincronizacion.ValidationError.class);
             assertThat(((ErrorSincronizacion.ValidationError) mapped).message())
@@ -115,7 +115,7 @@ class WingestSyncErrorMapperTest {
             PostalCodeError error = new PostalCodeError.Technical("JDBC connection timeout");
 
             ErrorSincronizacion mapped =
-                    WingestSyncErrorMapper.fromPostalCodeError(error, ES);
+                    SyncErrorMapper.fromPostalCodeError(error, ES);
 
             assertThat(mapped).isInstanceOf(ErrorSincronizacion.TechnicalError.class);
             assertThat(((ErrorSincronizacion.TechnicalError) mapped).message())

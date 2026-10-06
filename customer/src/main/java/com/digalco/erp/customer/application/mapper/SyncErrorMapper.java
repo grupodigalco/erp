@@ -1,13 +1,13 @@
-package com.digalco.erp.customer.infrastructure.erp.wingest.mapper.error;
+package com.digalco.erp.customer.application.mapper;
 
 import com.digalco.erp.customer.application.usecase.ErrorSincronizacion;
 import com.digalco.erp.shared.application.usecase.PaymentMethodError;
 import com.digalco.erp.shared.application.usecase.PostalCodeError;
 import com.digalco.erp.shared.domain.valueobjects.geography.Country;
 
-public final class WingestSyncErrorMapper {
+public final class SyncErrorMapper {
 
-    private WingestSyncErrorMapper() {
+    private SyncErrorMapper() {
     }
 
     public static ErrorSincronizacion fromPaymentMethodError(PaymentMethodError error) {
