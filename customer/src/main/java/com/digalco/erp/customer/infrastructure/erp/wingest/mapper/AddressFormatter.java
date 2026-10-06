@@ -2,6 +2,9 @@ package com.digalco.erp.customer.infrastructure.erp.wingest.mapper;
 
 public final class AddressFormatter {
 
+    // Cap mirrors @Column(length=100) on CustomerEntityAddress.cal1
+    private static final int CAL1_MAX = 100;
+
     private AddressFormatter() {
     }
 
@@ -29,8 +32,8 @@ public final class AddressFormatter {
             sb.append(apartment);
         }
         String result = sb.toString();
-        if (result.length() > 100) {
-            return result.substring(0, 100);
+        if (result.length() > CAL1_MAX) {
+            return result.substring(0, CAL1_MAX);
         }
         return result;
     }
