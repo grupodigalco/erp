@@ -57,25 +57,33 @@ public class SyncCustomerUseCaseImpl implements SyncCustomerUseCase {
         if (failure.isPresent()) return new Result.Error<>(failure.get());
 
         Result<String, ErrorSincronizacion> pmResult = resolvePaymentMethod(customer);
-        if (pmResult instanceof Result.Error<String, ErrorSincronizacion> e) {
-            return new Result.Error<>(e.cause());
+        String forpagCode;
+        switch (pmResult) {
+            case Result.Ok<String, ErrorSincronizacion> ok -> forpagCode = ok.value();
+            case Result.Error<String, ErrorSincronizacion> err -> {
+                return new Result.Error<>(err.cause());
+            }
         }
-        String forpagCode = ((Result.Ok<String, ErrorSincronizacion>) pmResult).value();
 
         PostalCodeProjection postalProjection = null;
         if (customer.billingAddress() != null) {
             Result<PostalCodeProjection, ErrorSincronizacion> pcResult = resolvePostalCode(customer);
-            if (pcResult instanceof Result.Error<PostalCodeProjection, ErrorSincronizacion> e) {
-                return new Result.Error<>(e.cause());
+            switch (pcResult) {
+                case Result.Ok<PostalCodeProjection, ErrorSincronizacion> ok -> postalProjection = ok.value();
+                case Result.Error<PostalCodeProjection, ErrorSincronizacion> err -> {
+                    return new Result.Error<>(err.cause());
+                }
             }
-            postalProjection = ((Result.Ok<PostalCodeProjection, ErrorSincronizacion>) pcResult).value();
         }
 
         Result<Customer, TechnicalError> persistResult = gateway.save(customer, forpagCode, postalProjection);
-        if (persistResult instanceof Result.Error<Customer, TechnicalError> e) {
-            return new Result.Error<>(new ErrorSincronizacion.TechnicalError(e.cause().message()));
+        Customer saved;
+        switch (persistResult) {
+            case Result.Ok<Customer, TechnicalError> ok -> saved = ok.value();
+            case Result.Error<Customer, TechnicalError> err -> {
+                return new Result.Error<>(new ErrorSincronizacion.TechnicalError(err.cause().message()));
+            }
         }
-        Customer saved = ((Result.Ok<Customer, TechnicalError>) persistResult).value();
 
         return new Result.Ok<>(CustomerDtoMapper.toDto(saved));
     }
@@ -83,22 +91,22 @@ public class SyncCustomerUseCaseImpl implements SyncCustomerUseCase {
     private Result<String, ErrorSincronizacion> resolvePaymentMethod(Customer customer) {
         Result<PaymentMethodProjection, PaymentMethodError> pmResult =
                 locatePaymentMethodUseCase.locate(customer.paymentMethod().paymentMethod().value());
-        if (pmResult instanceof Result.Error<PaymentMethodProjection, PaymentMethodError> e) {
-            return new Result.Error<>(SyncErrorMapper.fromPaymentMethodError(e.cause()));
-        }
-        return new Result.Ok<>(
-                ((Result.Ok<PaymentMethodProjection, PaymentMethodError>) pmResult).value().forpag());
+        return switch (pmResult) {
+            case Result.Ok<PaymentMethodProjection, PaymentMethodError> ok ->
+                    new Result.Ok<>(ok.value().forpag());
+            case Result.Error<PaymentMethodProjection, PaymentMethodError> err ->
+                    new Result.Error<>(SyncErrorMapper.fromPaymentMethodError(err.cause()));
+        };
     }
 
     private Result<PostalCodeProjection, ErrorSincronizacion> resolvePostalCode(Customer customer) {
         Result<PostalCodeProjection, PostalCodeError> pcResult = locatePostalCodeUseCase.locate(
                 customer.billingAddress().country(),
                 customer.billingAddress().postalCode().value());
-        if (pcResult instanceof Result.Error<PostalCodeProjection, PostalCodeError> e) {
-            return new Result.Error<>(
-                    SyncErrorMapper.fromPostalCodeError(e.cause(), customer.billingAddress().country()));
-        }
-        return new Result.Ok<>(
-                ((Result.Ok<PostalCodeProjection, PostalCodeError>) pcResult).value());
+        return switch (pcResult) {
+            case Result.Ok<PostalCodeProjection, PostalCodeError> ok -> new Result.Ok<>(ok.value());
+            case Result.Error<PostalCodeProjection, PostalCodeError> err -> new Result.Error<>(
+                    SyncErrorMapper.fromPostalCodeError(err.cause(), customer.billingAddress().country()));
+        };
     }
 }
