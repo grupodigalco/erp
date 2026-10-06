@@ -24,7 +24,7 @@ public final class IdentificationMapper {
         w.setNom(MappingUtils.truncate(id.legalName().value(), NOM_MAX));
         w.setNomcom(MappingUtils.truncate(id.tradeName().value(), NOMCOM_MAX));
         w.setCif(CifColumnTranslator.toColumn(id));
-        w.setTipodni(id.identificationType().ordinal());
+        w.setTipodni(TipodniColumnTranslator.toColumn(id.identificationType()));
         w.setTipivacl2(ResidenceTypeColumnTranslator.toColumn(id.residenceType()));
         w.setTipivacli(VatRegimeColumnTranslator.toColumn(id.vatRegime()));
         w.setCodter(GroupCodeColumnTranslator.toColumn(id.groupCode()));
@@ -45,7 +45,7 @@ public final class IdentificationMapper {
                 country,
                 ResidenceTypeColumnTranslator.toDomain(id.getTipivacl2()),
                 CifColumnTranslator.toDomain(id.getCif(), country),
-                IdentificationType.NIF_CIF_NIE,
+                TipodniColumnTranslator.toDomain(id.getTipodni()),
                 PersonType.LEGAL,
                 VatRegimeColumnTranslator.toDomain(id.getRegiva()),
                 WithholdingRateColumnTranslator.toDomain(id.getTanirpf()),

@@ -64,7 +64,7 @@ class IdentificationMapperTest {
             assertThat(w.getNomcom()).isEqualTo("EMPRESA TEST");
             assertThat(w.getCif()).isEqualTo("B12345678");
             assertThat(w.getTipodni())
-                    .as("tipodni mirrors IdentificationType.ordinal() — NIF_CIF_NIE = 0")
+                    .as("tipodni delegates to TipodniColumnTranslator.toColumn — NIF_CIF_NIE = 0")
                     .isEqualTo(0);
             assertThat(w.getTipivacl2()).isEqualTo(1);
             assertThat(w.getTipivacli()).isEqualTo("M");
@@ -166,8 +166,8 @@ class IdentificationMapperTest {
         }
 
         @Test
-        @DisplayName("identificationType.ordinal() written verbatim to tipodni")
-        void toEntity_identificationType_ordinal_writes_tipodni() {
+        @DisplayName("Every identificationType projects to tipodni via TipodniColumnTranslator (decoupled from enum ordinal)")
+        void toEntity_every_identificationType_delegates_to_tipodni_translator() {
             CustomerEntity nifCif = new CustomerEntity();
             IdentificationMapper.toEntity(nifCif,
                     identificationBuilder().withIdentificationType(IdentificationType.NIF_CIF_NIE).build());
@@ -366,7 +366,7 @@ class IdentificationMapperTest {
     class ToDomain {
 
         @Test
-        @DisplayName("Full entity + ES projection round-trips into a complete CustomerIdentification")
+        @DisplayName("Full entity + ES projection round-trips into a complete CustomerIdentification (tipodni=0 → NIF_CIF_NIE)")
         void toDomain_full_entity_round_trips_into_complete_identification() {
             CustomerEntity entity = CustomerEntityMother.aValidCustomer()
                     .withCodcli(7777771)
@@ -376,6 +376,7 @@ class IdentificationMapperTest {
                     .withTipivacl2(1)
                     .withTipivacli("M")
                     .withCodter("42")
+                    .withTipodni(0)
                     .build();
 
             CustomerIdentification id = IdentificationMapper.toDomain(entity, SPANISH_PROJECTION);
@@ -386,7 +387,7 @@ class IdentificationMapperTest {
             assertThat(id.residenceType()).isEqualTo(ResidenceType.SPAIN);
             assertThat(id.vatNumber().value()).isEqualTo("B12345678");
             assertThat(id.identificationType())
-                    .as("Read path hardcodes identificationType to NIF_CIF_NIE (the only type Wingest carries)")
+                    .as("tipodni=0 projects to NIF_CIF_NIE via TipodniColumnTranslator.toDomain")
                     .isEqualTo(IdentificationType.NIF_CIF_NIE);
             assertThat(id.personType())
                     .as("Read path hardcodes personType to LEGAL (the only person type Wingest carries)")
@@ -399,6 +400,78 @@ class IdentificationMapperTest {
             assertThat(id.tradeName().value()).isEqualTo("DEFAULT NOMBRE COMERCIAL");
             assertThat(id.groupCode()).isNotNull();
             assertThat(id.groupCode().value()).isEqualTo(42);
+        }
+
+        @Test
+        @DisplayName("tipodni=1 (DDL DEFAULT) projects to NIF_IVA — proves the read path now reflects the column (bug fix)")
+        void toDomain_tipodni_1_projects_to_NIF_IVA() {
+            CustomerEntity entity = CustomerEntityMother.aValidCustomer()
+                    .withCodcli(7777772)
+                    .withTipodni(1)
+                    .build();
+
+            CustomerIdentification id = IdentificationMapper.toDomain(entity, SPANISH_PROJECTION);
+
+            assertThat(id.identificationType())
+                    .as("Before the refactor, the read path always returned NIF_CIF_NIE — NIF_IVA was lost")
+                    .isEqualTo(IdentificationType.NIF_IVA);
+        }
+
+        @Test
+        @DisplayName("tipodni=2 projects to PASSPORT — proves the read path now reflects the column (bug fix)")
+        void toDomain_tipodni_2_projects_to_PASSPORT() {
+            CustomerEntity entity = CustomerEntityMother.aValidCustomer()
+                    .withCodcli(7777773)
+                    .withTipodni(2)
+                    .build();
+
+            CustomerIdentification id = IdentificationMapper.toDomain(entity, SPANISH_PROJECTION);
+
+            assertThat(id.identificationType())
+                    .as("Before the refactor, PASSPORT was unreachable from the read path — it always returned NIF_CIF_NIE")
+                    .isEqualTo(IdentificationType.PASSPORT);
+        }
+
+        @Test
+        @DisplayName("Every persisted tipodni (0..6) projects to its corresponding IdentificationType — bug fix coverage")
+        void toDomain_every_tipodni_value_projects_to_corresponding_identificationType() {
+            IdentificationType[] expected = {
+                    IdentificationType.NIF_CIF_NIE,
+                    IdentificationType.NIF_IVA,
+                    IdentificationType.PASSPORT,
+                    IdentificationType.OFFICIAL_DOCUMENT,
+                    IdentificationType.RESIDENCE_CERTIFICATE,
+                    IdentificationType.OTHER_DOCUMENT,
+                    IdentificationType.NOT_CENSUSED
+            };
+            for (int tipodni = 0; tipodni < expected.length; tipodni++) {
+                int codcli = 7_777_800 + tipodni;
+                CustomerEntity entity = CustomerEntityMother.aValidCustomer()
+                        .withCodcli(codcli)
+                        .withTipodni(tipodni)
+                        .build();
+
+                CustomerIdentification id = IdentificationMapper.toDomain(entity, SPANISH_PROJECTION);
+
+                assertThat(id.identificationType())
+                        .as("tipodni=%d must project to %s via TipodniColumnTranslator", tipodni, expected[tipodni])
+                        .isEqualTo(expected[tipodni]);
+            }
+        }
+
+        @Test
+        @DisplayName("tipodni out of range (7) propagates IllegalStateException from the translator — no silent coercion")
+        void toDomain_tipodni_out_of_range_propagates_IllegalStateException() {
+            CustomerEntity entity = CustomerEntityMother.aValidCustomer()
+                    .withCodcli(7777799)
+                    .withTipodni(7)
+                    .build();
+
+            org.assertj.core.api.Assertions.assertThatThrownBy(
+                            () -> IdentificationMapper.toDomain(entity, SPANISH_PROJECTION))
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessageContaining("tipodni")
+                    .hasMessageContaining("7");
         }
 
         @Test
