@@ -193,7 +193,9 @@ Each artifact lives in engram under the key `sdd/{change-name}/<phase>`.
 - Conventional commits (`feat:`, `fix:`, `test:`, `refactor:`, `docs:`, `chore:`).
 - Scope by module when applicable: `feat(customer): ...`.
 - No "Co-Authored-By" or AI attribution.
-- **The agent does NOT commit.** Read-only inspection (`git status`, `git log`, `git diff`, `git show`, `git ls-tree`, `git grep`) is fine. State-changing git operations (`git add`, `git commit`, `git push`, `git pull --rebase`, `git merge`, `git cherry-pick`, `git rebase`, `git reset`, `git checkout <branch>`, `git switch`, `git branch -d`, `git tag`, `gh pr create`, `gh pr merge`) are out of scope. The user owns every mutation. Authorization in one session does not carry forward.
+- **The agent does NOT commit automatically.** Before every `git commit`, the agent asks the user for explicit authorization. When the user explicitly authorizes a commit, the agent executes it following the commit conventions above (Conventional Commits, module scope, no `Co-Authored-By`, no AI attribution). `git add` is allowed as part of preparing a commit the user has explicitly authorized — the user inspects the staged diff before approving the commit.
+- **Branches:** the agent NEVER creates or switches branches without explicit user authorization — this is unconditional, not even "unless asked". Covers `git checkout <branch>`, `git switch`, `git branch` (create/delete), `git worktree`, and any other branch-mutating operation.
+- Read-only inspection (`git status`, `git log`, `git diff`, `git show`, `git ls-tree`, `git grep`) is free. All other state-changing git operations (`git push`, `git pull --rebase`, `git merge`, `git cherry-pick`, `git rebase`, `git reset`, `git tag`, `gh pr create`, `gh pr merge`) are out of scope. The user owns every mutation. Authorization in one session does not carry forward.
 
 ---
 
