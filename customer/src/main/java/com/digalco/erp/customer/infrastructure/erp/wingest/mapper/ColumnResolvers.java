@@ -43,7 +43,7 @@ public final class ColumnResolvers {
     }
 
     static boolean resolveTaxInvestment(CustomerEntity entity) {
-        return IdentificationMapper.resolveTaxInvestment(entity);
+        return IdentificationMapper.resolveTaxInvestment(entity.getCommercial().getTipcli());
     }
 
     static String resolveCoddiv(Currency currency) {

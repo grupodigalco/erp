@@ -379,7 +379,7 @@ class IdentificationMapperTest {
                     .withTipodni(0)
                     .build();
 
-            CustomerIdentification id = IdentificationMapper.toDomain(entity, SPANISH_PROJECTION);
+            CustomerIdentification id = IdentificationMapper.toDomain(entity, SPANISH_PROJECTION, entity.getCommercial().getTipcli());
 
             assertThat(id.code().value()).isEqualTo(7777771);
             assertThat(id.country().code().value()).isEqualTo("ES");
@@ -390,8 +390,8 @@ class IdentificationMapperTest {
                     .as("tipodni=0 projects to NIF_CIF_NIE via TipodniColumnTranslator.toDomain")
                     .isEqualTo(IdentificationType.NIF_CIF_NIE);
             assertThat(id.personType())
-                    .as("Read path hardcodes personType to LEGAL (the only person type Wingest carries)")
-                    .isEqualTo(PersonType.LEGAL);
+                    .as("Mother defaults commercial.tipcli='PAR' → PersonTypeColumnResolver.toDomain → PHYSICAL (bug fix: was hardcoded LEGAL)")
+                    .isEqualTo(PersonType.PHYSICAL);
             assertThat(id.vatRegime()).isNotNull();
             assertThat(id.vatRegime().code()).isEqualTo("R1");
             assertThat(id.withholdings()).isNotNull();
@@ -410,7 +410,7 @@ class IdentificationMapperTest {
                     .withTipodni(1)
                     .build();
 
-            CustomerIdentification id = IdentificationMapper.toDomain(entity, SPANISH_PROJECTION);
+            CustomerIdentification id = IdentificationMapper.toDomain(entity, SPANISH_PROJECTION, entity.getCommercial().getTipcli());
 
             assertThat(id.identificationType())
                     .as("Before the refactor, the read path always returned NIF_CIF_NIE — NIF_IVA was lost")
@@ -425,7 +425,7 @@ class IdentificationMapperTest {
                     .withTipodni(2)
                     .build();
 
-            CustomerIdentification id = IdentificationMapper.toDomain(entity, SPANISH_PROJECTION);
+            CustomerIdentification id = IdentificationMapper.toDomain(entity, SPANISH_PROJECTION, entity.getCommercial().getTipcli());
 
             assertThat(id.identificationType())
                     .as("Before the refactor, PASSPORT was unreachable from the read path — it always returned NIF_CIF_NIE")
@@ -451,7 +451,7 @@ class IdentificationMapperTest {
                         .withTipodni(tipodni)
                         .build();
 
-                CustomerIdentification id = IdentificationMapper.toDomain(entity, SPANISH_PROJECTION);
+                CustomerIdentification id = IdentificationMapper.toDomain(entity, SPANISH_PROJECTION, entity.getCommercial().getTipcli());
 
                 assertThat(id.identificationType())
                         .as("tipodni=%d must project to %s via TipodniColumnTranslator", tipodni, expected[tipodni])
@@ -468,10 +468,70 @@ class IdentificationMapperTest {
                     .build();
 
             org.assertj.core.api.Assertions.assertThatThrownBy(
-                            () -> IdentificationMapper.toDomain(entity, SPANISH_PROJECTION))
+                            () -> IdentificationMapper.toDomain(entity, SPANISH_PROJECTION, entity.getCommercial().getTipcli()))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessageContaining("tipodni")
                     .hasMessageContaining("7");
+        }
+
+        @Test
+        @DisplayName("commercial.tipcli = 'EMP' → personType = LEGAL (bug fix: was hardcoded LEGAL, now derived from column)")
+        void toDomain_tipcli_EMP_projects_to_LEGAL() {
+            CustomerEntity entity = CustomerEntityMother.aValidCustomer()
+                    .withCodcli(7777801)
+                    .withTipcli("EMP")
+                    .build();
+
+            CustomerIdentification id = IdentificationMapper.toDomain(entity, SPANISH_PROJECTION, entity.getCommercial().getTipcli());
+
+            assertThat(id.personType())
+                    .as("Non-'PAR' tipcli collapses to LEGAL via PersonTypeColumnResolver.toDomain")
+                    .isEqualTo(PersonType.LEGAL);
+        }
+
+        @Test
+        @DisplayName("commercial.tipcli = 'PAR' → personType = PHYSICAL (bug fix: was always LEGAL)")
+        void toDomain_tipcli_PAR_projects_to_PHYSICAL() {
+            CustomerEntity entity = CustomerEntityMother.aValidCustomer()
+                    .withCodcli(7777802)
+                    .withTipcli("PAR")
+                    .build();
+
+            CustomerIdentification id = IdentificationMapper.toDomain(entity, SPANISH_PROJECTION, entity.getCommercial().getTipcli());
+
+            assertThat(id.personType())
+                    .as("Mother already defaults tipcli='PAR'; this re-asserts the contract end-to-end via the mapper")
+                    .isEqualTo(PersonType.PHYSICAL);
+        }
+
+        @Test
+        @DisplayName("commercial.tipcli = ' par ' (lowercase + padded) → personType = PHYSICAL (normalization tolerant)")
+        void toDomain_tipcli_normalized_projects_to_PHYSICAL() {
+            CustomerEntity entity = CustomerEntityMother.aValidCustomer()
+                    .withCodcli(7777803)
+                    .withTipcli(" par ")
+                    .build();
+
+            CustomerIdentification id = IdentificationMapper.toDomain(entity, SPANISH_PROJECTION, entity.getCommercial().getTipcli());
+
+            assertThat(id.personType())
+                    .as("PersonTypeColumnResolver.toDomain trims + case-folds before comparing — 'par' / 'PAR' / ' Par ' are equivalent")
+                    .isEqualTo(PersonType.PHYSICAL);
+        }
+
+        @Test
+        @DisplayName("commercial.tipcli empty (DDL NOT NULL default) → personType = LEGAL (defensive, no NPE)")
+        void toDomain_tipcli_empty_projects_to_LEGAL() {
+            CustomerEntity entity = CustomerEntityMother.aValidCustomer()
+                    .withCodcli(7777804)
+                    .withTipcli("")
+                    .build();
+
+            CustomerIdentification id = IdentificationMapper.toDomain(entity, SPANISH_PROJECTION, entity.getCommercial().getTipcli());
+
+            assertThat(id.personType())
+                    .as("Empty tipcli must NOT project to PHYSICAL — only 'PAR' triggers it")
+                    .isEqualTo(PersonType.LEGAL);
         }
 
         @Test
@@ -479,7 +539,7 @@ class IdentificationMapperTest {
         void toDomain_activity_is_always_Empresa_set() {
             CustomerEntity entity = CustomerEntityMother.aValidCustomer().build();
 
-            CustomerIdentification id = IdentificationMapper.toDomain(entity, SPANISH_PROJECTION);
+            CustomerIdentification id = IdentificationMapper.toDomain(entity, SPANISH_PROJECTION, entity.getCommercial().getTipcli());
 
             assertThat(id.activity().values()).containsExactly("Empresa");
         }
@@ -491,7 +551,7 @@ class IdentificationMapperTest {
                     .withNom("")
                     .build();
 
-            CustomerIdentification id = IdentificationMapper.toDomain(entity, SPANISH_PROJECTION);
+            CustomerIdentification id = IdentificationMapper.toDomain(entity, SPANISH_PROJECTION, entity.getCommercial().getTipcli());
 
             assertThat(id.legalName().value()).isEqualTo("");
         }
@@ -503,7 +563,7 @@ class IdentificationMapperTest {
                     .withNomcom("")
                     .build();
 
-            CustomerIdentification id = IdentificationMapper.toDomain(entity, SPANISH_PROJECTION);
+            CustomerIdentification id = IdentificationMapper.toDomain(entity, SPANISH_PROJECTION, entity.getCommercial().getTipcli());
 
             assertThat(id.tradeName().value()).isEqualTo("");
         }
@@ -515,7 +575,7 @@ class IdentificationMapperTest {
                     .withRegiva("")
                     .build();
 
-            CustomerIdentification id = IdentificationMapper.toDomain(entity, SPANISH_PROJECTION);
+            CustomerIdentification id = IdentificationMapper.toDomain(entity, SPANISH_PROJECTION, entity.getCommercial().getTipcli());
 
             assertThat(id.vatRegime()).isNull();
         }
@@ -527,7 +587,7 @@ class IdentificationMapperTest {
                     .withTanirpf(BigDecimal.ZERO)
                     .build();
 
-            CustomerIdentification id = IdentificationMapper.toDomain(entity, SPANISH_PROJECTION);
+            CustomerIdentification id = IdentificationMapper.toDomain(entity, SPANISH_PROJECTION, entity.getCommercial().getTipcli());
 
             assertThat(id.withholdings()).isNull();
         }
@@ -539,24 +599,20 @@ class IdentificationMapperTest {
                     .withCodter("")
                     .build();
 
-            CustomerIdentification id = IdentificationMapper.toDomain(entity, SPANISH_PROJECTION);
+            CustomerIdentification id = IdentificationMapper.toDomain(entity, SPANISH_PROJECTION, entity.getCommercial().getTipcli());
 
             assertThat(id.groupCode()).isNull();
         }
     }
 
     @Nested
-    @DisplayName("resolveTaxInvestment: commercial.tipcli → taxInvestment")
+    @DisplayName("resolveTaxInvestment: String tipcli → boolean (pure function, no entity)")
     class ResolveTaxInvestment {
 
         @Test
         @DisplayName("tipcli = 'DIS2' → taxInvestment = true (DIS + tax investment)")
         void tipcli_DIS2_returns_true() {
-            CustomerEntity entity = CustomerEntityMother.aValidCustomer()
-                    .withTipcli("DIS2")
-                    .build();
-
-            assertThat(IdentificationMapper.resolveTaxInvestment(entity))
+            assertThat(IdentificationMapper.resolveTaxInvestment("DIS2"))
                     .as("'DIS2' is the only marker for taxInvestment = true")
                     .isTrue();
         }
@@ -564,11 +620,7 @@ class IdentificationMapperTest {
         @Test
         @DisplayName("tipcli = 'DIS' (Distribución sin inversión) → taxInvestment = false")
         void tipcli_DIS_returns_false() {
-            CustomerEntity entity = CustomerEntityMother.aValidCustomer()
-                    .withTipcli("DIS")
-                    .build();
-
-            assertThat(IdentificationMapper.resolveTaxInvestment(entity))
+            assertThat(IdentificationMapper.resolveTaxInvestment("DIS"))
                     .as("'DIS' is distribution WITHOUT investment — must collapse to false")
                     .isFalse();
         }
@@ -576,21 +628,13 @@ class IdentificationMapperTest {
         @Test
         @DisplayName("tipcli = 'PAR' (Particulares default) → taxInvestment = false")
         void tipcli_PAR_returns_false() {
-            CustomerEntity entity = CustomerEntityMother.aValidCustomer()
-                    .withTipcli("PAR")
-                    .build();
-
-            assertThat(IdentificationMapper.resolveTaxInvestment(entity)).isFalse();
+            assertThat(IdentificationMapper.resolveTaxInvestment("PAR")).isFalse();
         }
 
         @Test
         @DisplayName("tipcli = '' (DDL NOT NULL default) → taxInvestment = false (boundary)")
         void tipcli_empty_returns_false() {
-            CustomerEntity entity = CustomerEntityMother.aValidCustomer()
-                    .withTipcli("")
-                    .build();
-
-            assertThat(IdentificationMapper.resolveTaxInvestment(entity))
+            assertThat(IdentificationMapper.resolveTaxInvestment(""))
                     .as("DDL NOT NULL default '' for tipcli must NOT be confused with 'DIS2'")
                     .isFalse();
         }
@@ -598,11 +642,7 @@ class IdentificationMapperTest {
         @Test
         @DisplayName("tipcli null (defensive) → taxInvestment = false (no NPE)")
         void tipcli_null_returns_false() {
-            CustomerEntity entity = CustomerEntityMother.aValidCustomer()
-                    .withTipcli(null)
-                    .build();
-
-            assertThat(IdentificationMapper.resolveTaxInvestment(entity))
+            assertThat(IdentificationMapper.resolveTaxInvestment(null))
                     .as("Constant-on-left equals(...) must tolerate null — no NPE, no false positive")
                     .isFalse();
         }

@@ -8,7 +8,6 @@ import com.digalco.erp.shared.domain.valueobjects.identity.Code;
 import com.digalco.erp.shared.domain.valueobjects.geography.Country;
 import com.digalco.erp.shared.domain.valueobjects.identity.IdentificationType;
 import com.digalco.erp.shared.domain.valueobjects.name.LegalName;
-import com.digalco.erp.shared.domain.valueobjects.person.PersonType;
 import com.digalco.erp.shared.domain.valueobjects.name.TradeName;
 import com.digalco.erp.shared.infrastructure.erp.projection.PostalCodeProjection;
 
@@ -37,7 +36,9 @@ public final class IdentificationMapper {
         }
     }
 
-    public static CustomerIdentification toDomain(CustomerEntity entity, PostalCodeProjection postalProjection) {
+    public static CustomerIdentification toDomain(CustomerEntity entity,
+                                              PostalCodeProjection postalProjection,
+                                              String commercialTipcli) {
         CustomerEntityIdentification id = entity.getIdentification();
         Country country = CountryColumnResolver.resolveCountry(entity, postalProjection);
         return new CustomerIdentification(
@@ -46,18 +47,18 @@ public final class IdentificationMapper {
                 ResidenceTypeColumnTranslator.toDomain(id.getTipivacl2()),
                 CifColumnTranslator.toDomain(id.getCif(), country),
                 TipodniColumnTranslator.toDomain(id.getTipodni()),
-                PersonType.LEGAL,
+                PersonTypeColumnResolver.toDomain(commercialTipcli),
                 VatRegimeColumnTranslator.toDomain(id.getRegiva()),
                 WithholdingRateColumnTranslator.toDomain(id.getTanirpf()),
-                resolveTaxInvestment(entity),
+                resolveTaxInvestment(commercialTipcli),
                 new LegalName(MappingUtils.nz(id.getNom())),
                 new TradeName(MappingUtils.nz(id.getNomcom())),
                 new com.digalco.erp.customer.domain.valueobjects.Activity(java.util.Set.of("Empresa")),
                 GroupCodeColumnTranslator.toDomain(id.getCodter()));
     }
 
-    public static boolean resolveTaxInvestment(CustomerEntity entity) {
-        return TIPCLI_DIS2.equals(entity.getCommercial().getTipcli());
+    public static boolean resolveTaxInvestment(String commercialTipcli) {
+        return TIPCLI_DIS2.equals(commercialTipcli);
     }
 
     private IdentificationMapper() {

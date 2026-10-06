@@ -40,7 +40,7 @@ public final class CustomerEntityMapper {
         }
         Currency currency = CurrencyColumnTranslator.toDomain(entity.getPaymentMethod().getCoddiv());
         return new Customer(
-                IdentificationMapper.toDomain(entity, postalProjection),
+                IdentificationMapper.toDomain(entity, postalProjection, entity.getCommercial().getTipcli()),
                 CommercialMapper.toDomain(entity.getCommercial(), currency),
                 PaymentMethodMapper.toDomain(entity.getPaymentMethod()),
                 AddressMapper.toDomain(entity, postalProjection),
