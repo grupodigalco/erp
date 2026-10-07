@@ -1,0 +1,85 @@
+# ERP Bridge — Visión general
+
+Documento de incorporación para programadores que entran al proyecto por primera vez. Para decisiones formales y "por qué" consulta los ADRs en `docs/architecture/adr/`. Para el "cómo se hace" concreto, las skills en `skills/<nombre>/SKILL.md`.
+
+---
+
+## 1. Motivo
+
+`erp-bridge` es un **puente stateless** entre dos sistemas ERP:
+
+- **Datom** — ERP interno. Fuente de verdad operativa (clientes, ventas, compras).
+- **External ERP** — ERP externo de facturación y contabilidad.
+
+El puente **no tiene lógica de negocio propia**: solo mantiene ambos sistemas sincronizados. Recibe peticiones REST desde Datom y, contra el External ERP, **es el único consumidor directo** (vía JDBC). No tiene base de datos propia: cada llamada es una operación contra el ERP externo, sin estado intermedio.
+
+Contrato funcional completo en `docs/requirements/SPEC.md` (RF-1 a RF-8).
+
+---
+
+## 2. Estructura — Monolito modular
+
+Un único proceso desplegable (`app/`) que contiene seis módulos de negocio y dos de soporte. Cada módulo **se compila como artefacto Maven independiente** dentro del mismo repositorio y aplica Clean Architecture por dentro.
+
+```
+erp-bridge-parent
+├── app/          # Entrada Spring Boot + transporte HTTP (único @RestController)
+├── shared/       # Result<T,E>, errores base, adaptadores ERP transversales (ADR-005)
+├── customer/     # RF-4   clientes — sincronización con ERP externo
+├── provider/     # RF-5   proveedores
+├── catalog/      # RF-6   productos
+├── sales/        # RF-1, RF-3, RF-7   ventas
+└── purchasing/   # RF-2, RF-8        compras
+```
+
+Reglas que aplican a todo el árbol:
+
+- `app/` **solo** expone el transporte HTTP. No conoce reglas de negocio.
+- Las dependencias entre módulos van por **objetos de valor compartidos** (`shared/domain/valueobjects/*`) o por orquestación desde `app/`. Un módulo de negocio no importa a otro módulo de negocio.
+- Los **objetos de valor** consumidos por dos o más módulos viven en `shared/`. Los que solo usa un módulo, viven en ese módulo.
+
+---
+
+## 3. Arquitectura — Clean Architecture por módulo
+
+Dentro de cada módulo las capas son cuatro y el sentido de las dependencias siempre apunta **hacia el dominio**:
+
+```
+                      ┌──────────────────────────────┐
+                      │  domain                      │   ← negocio puro, sin framework
+                      │  (VOs, agregados, errores)   │
+                      └──────────────▲───────────────┘
+                                     │ depende de
+                      ┌──────────────┴───────────────┐
+                      │  application                 │   ← casos de uso + puertos
+                      │  (orquesta, sin framework)   │
+                      └──────────────▲───────────────┘
+                                     │ implementado por
+                      ┌──────────────┴───────────────┐
+                      │  infrastructure              │   ← JPA, JDBC, REST externo, mappers
+                      │  (adaptadores)               │
+                      └──────────────▲───────────────┘
+                                     │ consumido solo por
+                      ┌──────────────┴───────────────┐
+                      │  app                         │   ← único módulo que sabe de Spring/HTTP
+                      └──────────────────────────────┘
+```
+
+Lo que conviene memorizar el primer día:
+
+- **Inversión de dependencias estricta.** El dominio no importa nada de Spring ni de Jakarta. Si ves `org.springframework.*` o `jakarta.persistence.*` en `domain/`, es un bug.
+- **Puertos = interfaces en `application/ports/`.** Adaptadores = implementaciones en `infrastructure/`. Nunca al revés. Detalle en `skills/clean-architecture/SKILL.md`.
+- **`Result<T, E>` para errores esperados**; excepciones solo para errores de marco no recuperables.
+- **Value Objects con invariante propio.** Construcción validada (`Country.of("ES")`), nunca `new Country("ES")` desde fuera del VO.
+- **Sin Lombok.** Records para DTOs y VOs.
+- **Inyección por constructor**, nunca `@Autowired` sobre campos.
+
+---
+
+## Ruta de lectura recomendada para el día 1
+
+1. Este archivo (5 min).
+2. `docs/architecture/adr/ADR-002-stack-tecnológico.md` — qué stack y por qué (10 min).
+3. `docs/architecture/adr/ADR-001-patrón-comunicacion-persistencia-bridge-erp.md` — por qué sync REST + JDBC stateless (5 min).
+4. Cargar la skill `clean-architecture` antes de tocar código de cualquier módulo.
+5. Elegir un módulo, leer su `Skill` correspondiente (`vo-construction`, `jpa-repository-conventions`, `truncation-policy`, etc.) y abrir un test existente como referencia.
