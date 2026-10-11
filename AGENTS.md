@@ -96,7 +96,7 @@ export PATH="$JAVA_HOME/bin:$PATH"
 
 ### 6.3 Multi-module `spring-boot:run` reads the local repo, not `target/classes`
 
-`mvn spring-boot:run -pl app -am` compiles siblings into `target/classes` but resolves cross-module Maven deps from `~/.m2/repository`. If a sibling JAR is older than its `target/classes`, the running app silently uses the stale JAR with no warning. **Rule of thumb:** before `spring-boot:run` on a module that depends on a sibling, run `./mvnw install -DskipTests` (15–30s on a warm cache) if any sibling was touched.
+`mvn spring-boot:run -pl app -am` compiles siblings into `target/classes` but resolves cross-module Maven deps from `~/.m2/repository`. If a sibling JAR is older than its `target/classes`, the running app silently uses the stale JAR with no warning. **Rule of thumb:** before `spring-boot:run` on a module that depends on a sibling, run `./mvnw install -DskipTests` (15–30s on a warm cache) if any sibling was touched. Same rule applies to any other `-pl`-scoped goal (e.g. `./mvnw -pl <module> test` / `verify`): the sibling JAR is also resolved from the local repo, and staleness silently yields `cannot find symbol` cascades during the dependent module's test-compile.
 
 Staleness check:
 
