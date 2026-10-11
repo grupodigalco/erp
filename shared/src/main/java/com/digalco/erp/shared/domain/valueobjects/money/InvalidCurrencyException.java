@@ -1,4 +1,4 @@
-package com.digalco.erp.customer.domain.exception;
+package com.digalco.erp.shared.domain.valueobjects.money;
 
 import com.digalco.erp.shared.domain.exception.DomainException;
 

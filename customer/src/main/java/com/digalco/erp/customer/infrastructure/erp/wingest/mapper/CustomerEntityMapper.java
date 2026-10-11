@@ -1,7 +1,7 @@
 package com.digalco.erp.customer.infrastructure.erp.wingest.mapper;
 
 import com.digalco.erp.customer.domain.entities.Customer;
-import com.digalco.erp.customer.domain.valueobjects.Currency;
+import com.digalco.erp.shared.domain.valueobjects.money.Currency;
 import com.digalco.erp.customer.domain.valueobjects.CustomerAddress;
 import com.digalco.erp.customer.domain.valueobjects.CustomerCommercial;
 import com.digalco.erp.customer.domain.valueobjects.CustomerContact;

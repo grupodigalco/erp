@@ -1,7 +1,7 @@
 package com.digalco.erp.customer.infrastructure.erp.wingest.mapper.others;
 
-import com.digalco.erp.customer.domain.exception.InvalidCurrencyException;
-import com.digalco.erp.customer.domain.valueobjects.Currency;
+import com.digalco.erp.shared.domain.valueobjects.money.Currency;
+import com.digalco.erp.shared.domain.valueobjects.money.InvalidCurrencyException;
 import com.digalco.erp.customer.infrastructure.erp.wingest.entity.CustomerEntity;
 import com.digalco.erp.customer.infrastructure.erp.wingest.entity.CustomerEntityMother;
 import org.junit.jupiter.api.DisplayName;

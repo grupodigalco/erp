@@ -1,6 +1,6 @@
 package com.digalco.erp.customer.application.dto;
 
-import com.digalco.erp.customer.domain.valueobjects.Currency;
+import com.digalco.erp.shared.domain.valueobjects.money.Currency;
 import com.digalco.erp.customer.domain.valueobjects.CustomerCommercial;
 import com.digalco.erp.shared.domain.valueobjects.payment.BillingType;
 import com.digalco.erp.shared.domain.valueobjects.shipping.TransportType;
@@ -58,7 +58,7 @@ class CustomerCommercialDtoTest {
         @DisplayName("unknown currencyCode 'JPY' raises InvalidCurrencyException (DomainException → 422, not 500)")
         void unknownRejected() {
             assertThatThrownBy(() -> baseDto("JPY").toDomain())
-                    .isInstanceOf(com.digalco.erp.customer.domain.exception.InvalidCurrencyException.class)
+                    .isInstanceOf(com.digalco.erp.shared.domain.valueobjects.money.InvalidCurrencyException.class)
                     .hasMessageContaining("JPY");
         }
     }

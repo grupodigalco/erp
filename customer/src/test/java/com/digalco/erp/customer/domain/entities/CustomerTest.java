@@ -69,7 +69,7 @@ class CustomerTest {
                 AgentName.create("Zoca"),
                 TransportType.PAID,
                 ShippingServiceName.create("Servicio Normal"),
-                com.digalco.erp.customer.domain.valueobjects.Currency.EUR);
+                com.digalco.erp.shared.domain.valueobjects.money.Currency.EUR);
     }
 
     private static CustomerPaymentMethod paymentMethod() {
@@ -137,12 +137,12 @@ class CustomerTest {
                     AgentName.create("Zoca"),
                     TransportType.PAID,
                     ShippingServiceName.create("Servicio Normal"),
-                    com.digalco.erp.customer.domain.valueobjects.Currency.USD);
+                    com.digalco.erp.shared.domain.valueobjects.money.Currency.USD);
             Customer c = Customer.create(
                     identification(), withUsd, paymentMethod(),
                     address(), contact(),
                     validRegistrationDate(), null, true);
-            assertThat(c.commercial().currency()).isEqualTo(com.digalco.erp.customer.domain.valueobjects.Currency.USD);
+            assertThat(c.commercial().currency()).isEqualTo(com.digalco.erp.shared.domain.valueobjects.money.Currency.USD);
         }
 
         @Test
