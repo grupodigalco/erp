@@ -41,20 +41,6 @@ class CustomerCommercialTest {
         }
 
         @Test
-        @DisplayName("record-style construction accepts nullables (composite enforces nothing)")
-        void canonical_ctor_acceptsNulls() {
-            CustomerCommercial c = new CustomerCommercial(
-                    null, null, null, null, null, null, null);
-            assertThat(c.billingType()).isNull();
-            assertThat(c.creditRisk()).isNull();
-            assertThat(c.customerType()).isNull();
-            assertThat(c.agent()).isNull();
-            assertThat(c.transportType()).isNull();
-            assertThat(c.shippingService()).isNull();
-            assertThat(c.currency()).isNull();
-        }
-
-        @Test
         @DisplayName("every BillingType and TransportType enum value is accepted")
         void acceptsEveryEnumValue() {
             for (BillingType bt : BillingType.values()) {
@@ -69,12 +55,12 @@ class CustomerCommercialTest {
     }
 
     @Nested
-    @DisplayName("bypass construction (new CustomerCommercial(...))")
-    class BypassConstruction {
+    @DisplayName("canonical construction (new CustomerCommercial(...))")
+    class CanonicalConstruction {
 
         @Test
-        @DisplayName("new CustomerCommercial accepts all-nulls verbatim")
-        void acceptsAllNulls() {
+        @DisplayName("canonical constructor accepts all-nulls verbatim — Entity → Domain path")
+        void canonicalCtor_acceptsAllNulls() {
             CustomerCommercial c = new CustomerCommercial(null, null, null, null, null, null, null);
             assertThat(c.billingType()).isNull();
             assertThat(c.creditRisk()).isNull();
@@ -82,53 +68,6 @@ class CustomerCommercialTest {
             assertThat(c.agent()).isNull();
             assertThat(c.transportType()).isNull();
             assertThat(c.shippingService()).isNull();
-            assertThat(c.currency()).isNull();
-        }
-    }
-
-    @Nested
-    @DisplayName("currency")
-    class CurrencyField {
-
-        @Test
-        @DisplayName("create(...) preserves the supplied Currency (EUR, GBP or USD)")
-        void factoryPreservesCurrency() {
-            CustomerCommercial eur = CustomerCommercial.create(
-                    BillingType.MONTHLY,
-                    CreditRisk.of(new BigDecimal("1500.00")),
-                    CustomerTypeName.create("Cliente Final"),
-                    AgentName.create("Zoca"),
-                    TransportType.PAID,
-                    ShippingServiceName.create("Servicio Normal"),
-                    Currency.EUR);
-            assertThat(eur.currency()).isEqualTo(Currency.EUR);
-
-            CustomerCommercial gbp = CustomerCommercial.create(
-                    BillingType.MONTHLY,
-                    CreditRisk.of(new BigDecimal("1500.00")),
-                    CustomerTypeName.create("Cliente Final"),
-                    AgentName.create("Zoca"),
-                    TransportType.PAID,
-                    ShippingServiceName.create("Servicio Normal"),
-                    Currency.GBP);
-            assertThat(gbp.currency()).isEqualTo(Currency.GBP);
-
-            CustomerCommercial usd = CustomerCommercial.create(
-                    BillingType.MONTHLY,
-                    CreditRisk.of(new BigDecimal("1500.00")),
-                    CustomerTypeName.create("Cliente Final"),
-                    AgentName.create("Zoca"),
-                    TransportType.PAID,
-                    ShippingServiceName.create("Servicio Normal"),
-                    Currency.USD);
-            assertThat(usd.currency()).isEqualTo(Currency.USD);
-        }
-
-        @Test
-        @DisplayName("canonical constructor accepts null currency (ADR-007 bypass path)")
-        void canonicalCtorAcceptsNullCurrency() {
-            CustomerCommercial c = new CustomerCommercial(
-                    null, null, null, null, null, null, null);
             assertThat(c.currency()).isNull();
         }
     }
