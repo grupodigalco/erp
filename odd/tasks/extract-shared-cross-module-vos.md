@@ -106,7 +106,7 @@ Source of truth: untracked `provider/src/test/java/com/digalco/erp/provider/doma
   - [x] No substring collision this time (provider no tiene DTO `ProviderContactDto`).
   - [x] User inspected diff; explicit commit OK at hash `266cc97`.
 
-### Task 3 — PaymentMethod (BLOCKED until Task 2 reviewed)
+### Task 3 — PaymentMethod (IN PROGRESS — Task 2 reviewed and approved 2026-10-13)
 
 - [ ] **Commit 7 — `feat(shared): add PaymentMethod VO + test`**
   - [ ] New `InvalidPaymentMethodException` in `shared/domain/exception/`.
@@ -149,4 +149,5 @@ Source of truth: untracked `provider/src/test/java/com/digalco/erp/provider/doma
 - 2026-10-13 — **Task 1 (Address) complete and reviewed.** 6 commits on branch: 3 feature (`402c12b`, `e668f86`, `7e96494`) + 3 bookkeeping (`601ff5f`, `76a5f8b`, `67b347b`). User reviewed Task 1 and approved. Task 2 (Contact) starting.
 - 2026-10-13 — **Commit 4 landed at `6292210`** — `feat(shared): add Contact VO + test (Task 2, Commit 4 of 9)`. 192 insertions across 2 new files; 11/11 tests green via TDD red→green (RED was compile failure "cannot find symbol class Contact", GREEN after writing the class). `Contact.create(...)` takes inner VOs not Strings — validation lives in the inner VO factories.
 - 2026-10-13 — **Commit 5 landed at `8db7283`** — `refactor(customer): migrate to shared Contact, remove CustomerContact`. 12 files staged (10 M + 2 D), +46/−236. Worker correctly identified 6 of 16 prep-list files as false positives (referenced only `CustomerContactDto` which is preserved). Substring-collision lesson: `CustomerContact` and `CustomerContactDto` — `replaceAll: true` would corrupt the DTO name; used targeted edits with unique oldString context. 621/621 tests green (632→621 = 11 cases moved to shared/ContactTest.java in Commit 4). Awaiting Commit 6 (provider migration to shared Contact).
-- 2026-10-13 — **Commit 6 landed at `266cc97`** — `refactor(provider): migrate to shared Contact, remove ProviderContact`. 2 files staged (1 M + 1 D), +5/−26. Worker detected + fixed whitespace gotcha in `edit` tool (multiple non-identical indentation contexts). 22/22 tests green. Awaiting bookkeeping + Task 2 closure.
+- 2026-10-13 — **Commit 6 landed at `266cc97`** — `refactor(provider): migrate to shared Contact, remove ProviderContact`. 2 files staged (1 M + 1 D), +5/−26. Worker detected + fixed whitespace gotcha in `edit` tool (multiple non-identical indentation contexts). 22/22 tests green. Bookkeeping landed (`6183260`).
+- 2026-10-13 — **Task 2 (Contact) complete and reviewed.** 6 commits on branch: 3 feature (`6292210`, `8db7283`, `266cc97`) + 3 bookkeeping (`6180020`, `13f97c3`, `6183260`). User reviewed Task 2 and approved. Task 3 (PaymentMethod) starting — note the new `InvalidPaymentMethodException` setup required (CustomerPaymentMethod + ProviderPaymentMethod currently use per-module exceptions in `require(...)`).
