@@ -1,7 +1,7 @@
 package com.digalco.erp.provider.domain.entities;
 
 import com.digalco.erp.provider.domain.exception.InvalidProviderException;
-import com.digalco.erp.provider.domain.valueobjects.ProviderAddress;
+import com.digalco.erp.shared.domain.valueobjects.address.Address;
 import com.digalco.erp.provider.domain.valueobjects.ProviderCommercial;
 import com.digalco.erp.provider.domain.valueobjects.ProviderContact;
 import com.digalco.erp.provider.domain.valueobjects.ProviderIdentification;
@@ -13,7 +13,7 @@ public final class Provider {
     private final ProviderIdentification identification;
     private final ProviderCommercial commercial;
     private final ProviderPaymentMethod paymentMethod;
-    private final ProviderAddress billingAddress;
+    private final Address billingAddress;
     private final ProviderContact contact;
     private final RegistrationDate registrationDate;
     private final String notes;
@@ -22,7 +22,7 @@ public final class Provider {
     public Provider(ProviderIdentification identification,
                      ProviderCommercial commercial,
                      ProviderPaymentMethod paymentMethod,
-                     ProviderAddress billingAddress,
+                     Address billingAddress,
                      ProviderContact contact,
                      RegistrationDate registrationDate,
                      String notes,
@@ -40,7 +40,7 @@ public final class Provider {
     public static Provider create(ProviderIdentification identification,
                                   ProviderCommercial commercial,
                                   ProviderPaymentMethod paymentMethod,
-                                  ProviderAddress billingAddress,
+                                  Address billingAddress,
                                   ProviderContact contact,
                                   RegistrationDate registrationDate,
                                   String notes,
@@ -72,7 +72,7 @@ public final class Provider {
         return paymentMethod;
     }
 
-    public ProviderAddress billingAddress() {
+    public Address billingAddress() {
         return billingAddress;
     }
 
