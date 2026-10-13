@@ -65,12 +65,14 @@ Source of truth: untracked `provider/src/test/java/com/digalco/erp/provider/doma
   - [x] No consumer of `CustomerAddress` or `ProviderAddress` touched.
   - [x] User inspected diff; explicit commit OK at hash `402c12b`.
 
-- [ ] **Commit 2 — `refactor(customer): migrate to shared Address, remove CustomerAddress`**
-  - [ ] Update 5 production files: `Customer.java`, `CustomerAddressDto.java`, `CustomerObsintSerializer.java`, `customer/.../infrastructure/erp/wingest/mapper/address/AddressMapper.java`, `CustomerEntityMapper.java`.
-  - [ ] Update 6 test files: `CustomerAddressTest`, `CustomerTest`, `CustomerAddressDtoTest`, `CustomerObsintSerializerTest`, `AddressMapperTest`, `CustomerMother`.
-  - [ ] Delete `customer/.../domain/valueobjects/CustomerAddress.java` (also clears the dead `InvalidCustomerException` import).
-  - [ ] `./mvnw -pl customer test` green.
-  - [ ] User inspects diff; explicit commit OK.
+- [x] **Commit 2 — `refactor(customer): migrate to shared Address, remove CustomerAddress`** — landed at `e668f86` (2026-10-13)
+  - [x] Updated 5 production files: `Customer.java`, `CustomerAddressDto.java`, `CustomerObsintSerializer.java`, `AddressMapper.java`, `CustomerEntityMapper.java`.
+  - [x] Renamed `CustomerAddress` → `Address` in 5 test files: `CustomerTest`, `CustomerAddressDtoTest`, `CustomerObsintSerializerTest`, `AddressMapperTest`, `CustomerMother`.
+  - [x] Dropped dead import in `CustomerEntityMapperTest.java` (line 6 — not in original task list, caught by exploratory grep).
+  - [x] Deleted `customer/.../domain/valueobjects/CustomerAddress.java` (also dropped the dead `InvalidCustomerException` import).
+  - [x] Deleted `customer/.../test/.../CustomerAddressTest.java` (28-case coverage now lives in `shared/.../AddressTest.java`).
+  - [x] `./mvnw -pl customer test` green (632/632, BUILD SUCCESS, after `./mvnw -pl shared install -DskipTests` per AGENTS §6.3 stale-JAR protocol).
+  - [x] User inspected diff; explicit commit OK at hash `e668f86` (originally `5d1d0f6`, amended because the first commit had only the 2 deletes — staging bug caught and corrected).
 
 - [ ] **Commit 3 — `refactor(provider): migrate to shared Address, remove ProviderAddress`**
   - [ ] Update `Provider.java` (field type, constructor, getter).
@@ -124,4 +126,5 @@ Source of truth: untracked `provider/src/test/java/com/digalco/erp/provider/doma
 ## Status
 
 - 2026-10-13 — branch `extract-shared-cross-module-vos` created from `providers_implements` (commit `0d33ed4`). Task tracking file created.
-- 2026-10-13 — **Commit 1 landed at `402c12b`** — `feat(shared): add Address VO + test` (488 insertions, 0 tracked files modified; 28/28 tests green). Awaiting user review before Task 2 (Contact).
+- 2026-10-13 — **Commit 1 landed at `402c12b`** — `feat(shared): add Address VO + test` (488 insertions, 0 tracked files modified; 28/28 tests green).
+- 2026-10-13 — **Commit 2 landed at `e668f86`** — `refactor(customer): migrate to shared Address, remove CustomerAddress` (13 files changed, 47+/427−). Initial hash `5d1d0f6` was amended because the first commit had only the 2 deletes (staging bug — `edit` requires explicit `git add`, only `git rm` auto-stages). `mvnw -pl customer test` → 632/632 green. Awaiting user review before Commit 3 (provider migration).
