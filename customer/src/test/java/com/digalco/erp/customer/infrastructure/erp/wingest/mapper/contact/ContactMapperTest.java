@@ -1,6 +1,6 @@
 package com.digalco.erp.customer.infrastructure.erp.wingest.mapper.contact;
 
-import com.digalco.erp.customer.domain.valueobjects.CustomerContact;
+import com.digalco.erp.shared.domain.valueobjects.contact.Contact;
 import com.digalco.erp.customer.infrastructure.erp.wingest.entity.CustomerEntity;
 import com.digalco.erp.customer.infrastructure.erp.wingest.entity.CustomerEntityMother;
 import com.digalco.erp.shared.domain.valueobjects.name.ContactPersonFirstName;
@@ -20,7 +20,7 @@ class ContactMapperTest {
     private static final int PERCON_MAX = 50;
 
     // ====================================================================
-    // toEntity — CustomerContact VO → Wingest contact columns
+    // toEntity — Contact VO → Wingest contact columns
     //
     // El método compone:
     //   - tel1   ← contact.phone().localNumber()           (prefijo descartado)
@@ -30,14 +30,14 @@ class ContactMapperTest {
     // ====================================================================
 
     @Nested
-    @DisplayName("toEntity: CustomerContact → Wingest contact columns")
+    @DisplayName("toEntity: Contact → Wingest contact columns")
     class ToEntity {
 
         @Test
         @DisplayName("tel1 contains only the local subscriberNumber — no '+34' international prefix")
         void toEntity_tel1_is_localNumber_without_international_prefix() {
             PhoneNumber phone = PhoneNumber.create("+34", "981123456");
-            CustomerContact contact = CustomerContact.create(
+            Contact contact = Contact.create(
                     phone,
                     Email.create("user@example.com"),
                     ContactPersonFirstName.create("Juan"),
@@ -57,7 +57,7 @@ class ContactMapperTest {
         @DisplayName("email > 100 chars → truncated to exactly 100 chars (DDL varchar(100) cap)")
         void toEntity_email_truncated_to_100_chars() {
             String longEmail = "a".repeat(EMAIL_MAX + 5) + "@x.io";
-            CustomerContact contact = CustomerContact.create(
+            Contact contact = Contact.create(
                     PhoneNumber.create("+34", "981123456"),
                     Email.create(longEmail),
                     ContactPersonFirstName.create("Juan"),
@@ -78,7 +78,7 @@ class ContactMapperTest {
             String longFirst = "a".repeat(60);
             String last = "b";
             String composed = longFirst + " " + last;
-            CustomerContact contact = CustomerContact.create(
+            Contact contact = Contact.create(
                     PhoneNumber.create("+34", "981123456"),
                     Email.create("user@example.com"),
                     new ContactPersonFirstName(longFirst),
@@ -118,7 +118,7 @@ class ContactMapperTest {
     }
 
     // ====================================================================
-    // toDomain — Wingest contact columns → CustomerContact
+    // toDomain — Wingest contact columns → Contact
     //
     // PERCON es concatenación one-way de first+last — Wingest NO es la
     // fuente de verdad, así que el read path:
@@ -130,7 +130,7 @@ class ContactMapperTest {
     // ====================================================================
 
     @Nested
-    @DisplayName("toDomain: Wingest contact columns → CustomerContact")
+    @DisplayName("toDomain: Wingest contact columns → Contact")
     class ToDomain {
 
         @Test
@@ -143,7 +143,7 @@ class ContactMapperTest {
                     .withPercon("Juan Pérez")
                     .build();
 
-            CustomerContact contact = ContactMapper.toDomain(entity.getContact());
+            Contact contact = ContactMapper.toDomain(entity.getContact());
 
             assertThat(contact.contactPersonFirstName().value())
                     .as("PERCON is one-way concat — the whole string lands on firstName, no decomposition")
@@ -161,7 +161,7 @@ class ContactMapperTest {
                     .withTel1("981123456")
                     .build();
 
-            CustomerContact contact = ContactMapper.toDomain(entity.getContact());
+            Contact contact = ContactMapper.toDomain(entity.getContact());
 
             assertThat(contact.phone().prefix())
                     .as("phone.prefix() must collapse to null on the read path — Wingest has no structured prefix column")
@@ -176,7 +176,7 @@ class ContactMapperTest {
                     .withTel1("981123456")
                     .build();
 
-            CustomerContact contact = ContactMapper.toDomain(entity.getContact());
+            Contact contact = ContactMapper.toDomain(entity.getContact());
 
             assertThat(contact.phone().localNumber())
                     .as("localNumber mirrors the tel1 column verbatim")
@@ -194,7 +194,7 @@ class ContactMapperTest {
                     .withEmail("legacy-no-at-sign")
                     .build();
 
-            CustomerContact contact = ContactMapper.toDomain(entity.getContact());
+            Contact contact = ContactMapper.toDomain(entity.getContact());
 
             assertThat(contact.email().value())
                     .as("bypass canonical: even an email value that Email.create would reject round-trips verbatim")
@@ -211,7 +211,7 @@ class ContactMapperTest {
                     .withPercon("")
                     .build();
 
-            CustomerContact contact = ContactMapper.toDomain(entity.getContact());
+            Contact contact = ContactMapper.toDomain(entity.getContact());
 
             assertThat(contact.phone().localNumber())
                     .as("blank tel1 maps to empty subscriberNumber (nz() → '' + bypass canonical, no crash)")

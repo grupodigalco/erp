@@ -3,7 +3,7 @@ package com.digalco.erp.customer.infrastructure.erp.wingest.testutil;
 import com.digalco.erp.customer.domain.entities.Customer;
 import com.digalco.erp.shared.domain.valueobjects.address.Address;
 import com.digalco.erp.customer.domain.valueobjects.CustomerCommercial;
-import com.digalco.erp.customer.domain.valueobjects.CustomerContact;
+import com.digalco.erp.shared.domain.valueobjects.contact.Contact;
 import com.digalco.erp.customer.domain.valueobjects.CustomerIdentification;
 import com.digalco.erp.customer.domain.valueobjects.CustomerPaymentMethod;
 import com.digalco.erp.shared.domain.valueobjects.name.AgentName;
@@ -237,7 +237,7 @@ public final class CustomerMother {
                 numberOfPayments == null ? null : com.digalco.erp.shared.domain.valueobjects.payment.NumberOfPayments.create(numberOfPayments));
 
         Address billingAddress = hasBillingAddress ? buildBillingAddress() : null;
-        CustomerContact contact = hasContact ? buildContact() : null;
+        Contact contact = hasContact ? buildContact() : null;
 
         return Customer.create(
                 buildIdentification(),
@@ -336,8 +336,8 @@ private CustomerIdentification buildIdentification() {
                 city, postalCode, "A Coruña", billingCountryCode, billingCountryName);
     }
 
-    private CustomerContact buildContact() {
-        return CustomerContact.create(
+    private Contact buildContact() {
+        return Contact.create(
                 PhoneNumber.create(phonePrefix, "981123456"),
                 Email.create(email),
                 ContactPersonFirstName.create("Juan"),

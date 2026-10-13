@@ -1,6 +1,6 @@
 package com.digalco.erp.customer.infrastructure.erp.wingest.mapper.contact;
 
-import com.digalco.erp.customer.domain.valueobjects.CustomerContact;
+import com.digalco.erp.shared.domain.valueobjects.contact.Contact;
 import com.digalco.erp.customer.infrastructure.erp.wingest.entity.CustomerEntity;
 import com.digalco.erp.customer.infrastructure.erp.wingest.entity.CustomerEntityContact;
 import com.digalco.erp.customer.infrastructure.erp.wingest.mapper.MappingUtils;
@@ -16,7 +16,7 @@ public final class ContactMapper {
     private ContactMapper() {
     }
 
-    public static void toEntity(CustomerEntity entity, CustomerContact contact) {
+    public static void toEntity(CustomerEntity entity, Contact contact) {
         if (contact == null) {
             return;
         }
@@ -30,8 +30,8 @@ public final class ContactMapper {
                 PERCON_MAX));
     }
 
-    public static CustomerContact toDomain(CustomerEntityContact w) {
-        return new CustomerContact(
+    public static Contact toDomain(CustomerEntityContact w) {
+        return new Contact(
                 new PhoneNumber(null, MappingUtils.nz(w.getTel1())),
                 new Email(MappingUtils.nz(w.getEmail())),
                 new ContactPersonFirstName(MappingUtils.nz(w.getPercon())),

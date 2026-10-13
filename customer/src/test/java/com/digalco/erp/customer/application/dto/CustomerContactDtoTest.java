@@ -1,6 +1,6 @@
 package com.digalco.erp.customer.application.dto;
 
-import com.digalco.erp.customer.domain.valueobjects.CustomerContact;
+import com.digalco.erp.shared.domain.valueobjects.contact.Contact;
 import com.digalco.erp.shared.domain.valueobjects.name.ContactPersonFirstName;
 import com.digalco.erp.shared.domain.valueobjects.name.ContactPersonLastName;
 import com.digalco.erp.shared.domain.valueobjects.contact.Email;
@@ -14,13 +14,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 class CustomerContactDtoTest {
 
     @Test
-    @DisplayName("every DTO field is carried into the domain CustomerContact")
+    @DisplayName("every DTO field is carried into the domain Contact")
     void everyFieldCarried() {
         CustomerContactDto d = new CustomerContactDto(
                 "+34", "981123456",
                 "u" + "@" + "example.com",
                 "Juan", "Pérez");
-        CustomerContact c = d.toDomain();
+        Contact c = d.toDomain();
         assertThat(c.phone()).isEqualTo(PhoneNumber.create("+34", "981123456"));
         assertThat(c.email()).isEqualTo(Email.create("u" + "@" + "example.com"));
         assertThat(c.contactPersonFirstName()).isEqualTo(ContactPersonFirstName.create("Juan"));

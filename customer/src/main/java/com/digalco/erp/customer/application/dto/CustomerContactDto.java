@@ -1,6 +1,6 @@
 package com.digalco.erp.customer.application.dto;
 
-import com.digalco.erp.customer.domain.valueobjects.CustomerContact;
+import com.digalco.erp.shared.domain.valueobjects.contact.Contact;
 import com.digalco.erp.shared.domain.valueobjects.name.ContactPersonFirstName;
 import com.digalco.erp.shared.domain.valueobjects.name.ContactPersonLastName;
 import com.digalco.erp.shared.domain.valueobjects.contact.PhoneNumber;
@@ -33,7 +33,7 @@ public record CustomerContactDto(
         String contactPersonLastName
 ) {
 
-    public static CustomerContactDto from(CustomerContact contact) {
+    public static CustomerContactDto from(Contact contact) {
         if (contact == null) {
             return null;
         }
@@ -46,8 +46,8 @@ public record CustomerContactDto(
         );
     }
 
-    public CustomerContact toDomain() {
-        return CustomerContact.create(
+    public Contact toDomain() {
+        return Contact.create(
                 PhoneNumber.create(phonePrefix, phoneNumber),
                 com.digalco.erp.shared.domain.valueobjects.contact.Email.create(email),
                 ContactPersonFirstName.create(contactPersonFirstName),

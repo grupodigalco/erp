@@ -4,7 +4,7 @@ import com.digalco.erp.customer.domain.entities.Customer;
 import com.digalco.erp.shared.domain.valueobjects.payment.Currency;
 import com.digalco.erp.shared.domain.valueobjects.address.Address;
 import com.digalco.erp.customer.domain.valueobjects.CustomerCommercial;
-import com.digalco.erp.customer.domain.valueobjects.CustomerContact;
+import com.digalco.erp.shared.domain.valueobjects.contact.Contact;
 import com.digalco.erp.customer.domain.valueobjects.CustomerIdentification;
 import com.digalco.erp.customer.infrastructure.erp.wingest.entity.CustomerEntity;
 import com.digalco.erp.customer.infrastructure.erp.wingest.mapper.address.AddressMapper;
@@ -66,7 +66,7 @@ public final class CustomerEntityMapper {
         PaymentMethodMapper.toEntity(entity, customer.paymentMethod(), customer.commercial().currency(), forpagCode);
     }
 
-    static void toEntityContact(CustomerEntity entity, CustomerContact contact) {
+    static void toEntityContact(CustomerEntity entity, Contact contact) {
         ContactMapper.toEntity(entity, contact);
     }
 

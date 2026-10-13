@@ -2,7 +2,7 @@ package com.digalco.erp.customer.infrastructure.erp.wingest.mapper;
 
 import com.digalco.erp.customer.domain.valueobjects.Activity;
 import com.digalco.erp.shared.domain.valueobjects.address.Address;
-import com.digalco.erp.customer.domain.valueobjects.CustomerContact;
+import com.digalco.erp.shared.domain.valueobjects.contact.Contact;
 import com.digalco.erp.customer.domain.valueobjects.CustomerIdentification;
 import com.digalco.erp.shared.domain.valueobjects.tax.VatRegime;
 import com.digalco.erp.shared.domain.valueobjects.identity.Code;
@@ -69,7 +69,7 @@ class CustomerObsintSerializerTest {
         @DisplayName("Payload completo → 11 claves en orden legacy con valores del dominio")
         void serialize_full_payload_produces_json_with_legacy_key_order() throws Exception {
             Address address = aFullAddress();
-            CustomerContact contact = aFullContact();
+            Contact contact = aFullContact();
             CustomerIdentification identification = aFullIdentification();
 
             String json = serializer.serialize(address, contact, identification);
@@ -133,7 +133,7 @@ class CustomerObsintSerializerTest {
             // Contact con prefijo internacional explícito — el serializer debe
             // emitir SOLO el subscriberNumber (981123456), NO "+34981123456" ni
             // "+34 981123456".
-            CustomerContact contact = CustomerContact.create(
+            Contact contact = Contact.create(
                     PhoneNumber.create("+34", "981123456"),
                     Email.create("user@example.com"),
                     ContactPersonFirstName.create("Juan"),
@@ -160,7 +160,7 @@ class CustomerObsintSerializerTest {
             Address address = Address.create(
                     "CL", "Mayor", "12", null, null,
                     "Madrid", "28013", "Madrid", "ES", "España");
-            CustomerContact contact = aFullContact();
+            Contact contact = aFullContact();
             CustomerIdentification identification = aFullIdentification();
 
             String json = serializer.serialize(address, contact, identification);
@@ -187,8 +187,8 @@ class CustomerObsintSerializerTest {
                 "Madrid", "28013", "Madrid", "ES", "España");
     }
 
-    private static CustomerContact aFullContact() {
-        return CustomerContact.create(
+    private static Contact aFullContact() {
+        return Contact.create(
                 PhoneNumber.create("+34", "981123456"),
                 Email.create("user@example.com"),
                 ContactPersonFirstName.create("Juan"),

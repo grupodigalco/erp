@@ -2,7 +2,7 @@ package com.digalco.erp.customer.domain.entities;
 
 import com.digalco.erp.shared.domain.valueobjects.address.Address;
 import com.digalco.erp.customer.domain.valueobjects.CustomerCommercial;
-import com.digalco.erp.customer.domain.valueobjects.CustomerContact;
+import com.digalco.erp.shared.domain.valueobjects.contact.Contact;
 import com.digalco.erp.customer.domain.valueobjects.CustomerIdentification;
 import com.digalco.erp.customer.domain.valueobjects.CustomerPaymentMethod;
 import com.digalco.erp.customer.domain.exception.InvalidCustomerException;
@@ -14,7 +14,7 @@ public final class Customer {
     private final CustomerCommercial commercial;
     private final CustomerPaymentMethod paymentMethod;
     private final Address billingAddress;
-    private final CustomerContact contact;
+    private final Contact contact;
     private final RegistrationDate registrationDate;
     private final String notes;
     private final boolean active;
@@ -23,7 +23,7 @@ public final class Customer {
                      CustomerCommercial commercial,
                      CustomerPaymentMethod paymentMethod,
                      Address billingAddress,
-                     CustomerContact contact,
+                     Contact contact,
                      RegistrationDate registrationDate,
                      String notes,
                      boolean active) {
@@ -41,7 +41,7 @@ public final class Customer {
                                   CustomerCommercial commercial,
                                   CustomerPaymentMethod paymentMethod,
                                   Address billingAddress,
-                                  CustomerContact contact,
+                                  Contact contact,
                                   RegistrationDate registrationDate,
                                   String notes,
                                   boolean active) {
@@ -76,7 +76,7 @@ public final class Customer {
         return billingAddress;
     }
 
-    public CustomerContact contact() {
+    public Contact contact() {
         return contact;
     }
 

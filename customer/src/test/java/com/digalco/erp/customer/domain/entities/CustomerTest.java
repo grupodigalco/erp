@@ -3,7 +3,7 @@ package com.digalco.erp.customer.domain.entities;
 import com.digalco.erp.shared.domain.valueobjects.payment.BillingType;
 import com.digalco.erp.shared.domain.valueobjects.address.Address;
 import com.digalco.erp.customer.domain.valueobjects.CustomerCommercial;
-import com.digalco.erp.customer.domain.valueobjects.CustomerContact;
+import com.digalco.erp.shared.domain.valueobjects.contact.Contact;
 import com.digalco.erp.customer.domain.valueobjects.CustomerIdentification;
 import com.digalco.erp.customer.domain.valueobjects.CustomerPaymentMethod;
 import com.digalco.erp.customer.domain.valueobjects.Activity;
@@ -86,8 +86,8 @@ class CustomerTest {
                 "A Coruña", "15010", "A Coruña", "ES", "España");
     }
 
-    private static CustomerContact contact() {
-        return CustomerContact.create(
+    private static Contact contact() {
+        return Contact.create(
                 com.digalco.erp.shared.domain.valueobjects.contact.PhoneNumber.create(
                         "+34",
                         "981123456"),
