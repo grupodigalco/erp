@@ -36,7 +36,9 @@ domain entirely (no activity, no groups, no credit risk).
 
 2. **`ProviderType` enum** (provider classification). Three values:
    `PROVIDER`, `CREDITOR`, `CARRIER`. The user gave the values as a
-   closed list; no descriptions specified (mirror `Currency` shape).
+   closed list; no descriptions specified (mirror `BillingType`
+   shape — enum only, no `fromCode()`; parsing happens at JSON
+   deserialisation).
 
 3. **No `CustomerTypeName` equivalent.** Customers have a free-form
    `CustomerTypeName` String; providers replace it with the typed
@@ -79,12 +81,12 @@ domain entirely (no activity, no groups, no credit risk).
   `GroupCode.of(Integer)`. Returns `null` for `null` input (parallel
   to `WithholdingRate.of(null) == null` — provider is allowed to
   opt out of financial expense).
-- **`IsoStatus` factory: `fromCode(String code)`**, parallel to
-  `Currency.fromCode(...)`. Trim + uppercase; throws
-  `InvalidIsoStatusException` on `null`/blank/unknown.
-- **`ProviderType` factory: `fromCode(String code)`**, parallel to
-  `Currency.fromCode(...)`. Throws `InvalidProviderTypeException` on
-  `null`/blank/unknown.
+- `IsoStatus` — enum only, parallel to `BillingType`. Values are
+  deserialised directly from the JSON DTO (Jackson handles the enum
+  mapping); no `fromCode(...)` is needed. Descriptions stay as UI
+  labels.
+- `ProviderType` — enum only, parallel to `BillingType`. Same shape
+  as `IsoStatus`.
 - **Aggregates follow the two-path construction (ADR-007)**:
   empty-body compact constructor (bypass) + `create(...)` factory
   with `requireNonNull` on the four composite VOs and on
@@ -111,10 +113,8 @@ case) can follow the proven path.
 `provider/`:
 
 - `provider/src/main/java/com/digalco/erp/provider/domain/exception/InvalidProviderException.java` — `extends DomainException`, fieldName-carrying, parallel to `InvalidCustomerException`.
-- `provider/src/main/java/com/digalco/erp/provider/domain/exception/InvalidProviderTypeException.java` — for `ProviderType.fromCode(...)` failures.
-- `provider/src/main/java/com/digalco/erp/provider/domain/exception/InvalidIsoStatusException.java` — for `IsoStatus.fromCode(...)` failures.
-- `provider/src/main/java/com/digalco/erp/provider/domain/valueobjects/ProviderType.java` — `enum { PROVIDER, CREDITOR, CARRIER }`, `fromCode(String)`.
-- `provider/src/main/java/com/digalco/erp/provider/domain/valueobjects/IsoStatus.java` — `enum` with the six values + descriptions the user supplied, `fromCode(String)`, `description()`.
+- `provider/src/main/java/com/digalco/erp/provider/domain/valueobjects/ProviderType.java` — `enum { PROVIDER, CREDITOR, CARRIER }`, parallel to `BillingType`.
+- `provider/src/main/java/com/digalco/erp/provider/domain/valueobjects/IsoStatus.java` — `enum` with the six values + Spanish descriptions the user supplied, parallel to `BillingType` (enum only, no `fromCode(...)`).
 - `provider/src/main/java/com/digalco/erp/provider/domain/valueobjects/ProviderAddress.java` — `record` of address sub-VOs, `create(String...)` factory, parallel to `CustomerAddress`.
 - `provider/src/main/java/com/digalco/erp/provider/domain/valueobjects/ProviderContact.java` — `record` of contact sub-VOs, parallel to `CustomerContact`.
 - `provider/src/main/java/com/digalco/erp/provider/domain/valueobjects/ProviderCommercial.java` — `record` carrying `ProviderType` + `IsoStatus` + the other commercial VOs; `customerType` AND `creditRisk` are gone (Datom's provider has no credit-risk concept).
@@ -162,10 +162,8 @@ case) can follow the proven path.
 - [ ] **T1** — `shared/.../tax/FinancialExpenseRate.java` (record + `of(...)`).
 - [ ] **T2** — `shared/.../tax/InvalidFinancialExpenseRateException.java`.
 - [ ] **T3** — `provider/.../domain/exception/InvalidProviderException.java`.
-- [ ] **T4** — `provider/.../domain/exception/InvalidProviderTypeException.java`.
-- [ ] **T5** — `provider/.../domain/exception/InvalidIsoStatusException.java`.
-- [ ] **T6** — `provider/.../domain/valueobjects/ProviderType.java` (enum + `fromCode(...)`).
-- [ ] **T7** — `provider/.../domain/valueobjects/IsoStatus.java` (enum + descriptions + `fromCode(...)` + `description()`).
+- [ ] **T6** — `provider/.../domain/valueobjects/ProviderType.java` (enum, parallel to `BillingType`).
+- [ ] **T7** — `provider/.../domain/valueobjects/IsoStatus.java` (enum + descriptions + `description()`).
 - [ ] **T8** — `provider/.../domain/valueobjects/ProviderAddress.java` (record + `create(String...)`).
 - [ ] **T9** — `provider/.../domain/valueobjects/ProviderContact.java` (record + `create(...)`).
 - [ ] **T10** — `provider/.../domain/valueobjects/ProviderCommercial.java` (record + `create(...)` carrying `ProviderType` + `IsoStatus`).
@@ -196,8 +194,6 @@ assume it.
 - [x] **T1** — `shared/.../tax/FinancialExpenseRate.java` ✅
 - [x] **T2** — `shared/.../tax/InvalidFinancialExpenseRateException.java` ✅
 - [x] **T3** — `provider/.../domain/exception/InvalidProviderException.java` ✅
-- [x] **T4** — `provider/.../domain/exception/InvalidProviderTypeException.java` ✅
-- [x] **T5** — `provider/.../domain/exception/InvalidIsoStatusException.java` ✅
 - [x] **T6** — `provider/.../domain/valueobjects/ProviderType.java` ✅
 - [x] **T7** — `provider/.../domain/valueobjects/IsoStatus.java` ✅
 - [x] **T8** — `provider/.../domain/valueobjects/ProviderAddress.java` ✅
@@ -262,8 +258,6 @@ decides whether to commit. The follow-up feature
 - `shared/src/main/java/com/digalco/erp/shared/domain/valueobjects/tax/FinancialExpenseRate.java` — new
 - `shared/src/main/java/com/digalco/erp/shared/domain/valueobjects/tax/InvalidFinancialExpenseRateException.java` — new
 - `provider/src/main/java/com/digalco/erp/provider/domain/exception/InvalidProviderException.java` — new
-- `provider/src/main/java/com/digalco/erp/provider/domain/exception/InvalidProviderTypeException.java` — new
-- `provider/src/main/java/com/digalco/erp/provider/domain/exception/InvalidIsoStatusException.java` — new
 - `provider/src/main/java/com/digalco/erp/provider/domain/valueobjects/ProviderType.java` — new
 - `provider/src/main/java/com/digalco/erp/provider/domain/valueobjects/IsoStatus.java` — new
 - `provider/src/main/java/com/digalco/erp/provider/domain/valueobjects/ProviderAddress.java` — new
