@@ -1,6 +1,6 @@
 package com.digalco.erp.customer.application.dto;
 
-import com.digalco.erp.customer.domain.valueobjects.CustomerAddress;
+import com.digalco.erp.shared.domain.valueobjects.address.Address;
 import com.digalco.erp.shared.application.dto.CountryDto;
 import com.digalco.erp.shared.domain.valueobjects.geography.Country;
 import org.junit.jupiter.api.DisplayName;
@@ -17,7 +17,7 @@ class CustomerAddressDtoTest {
         CustomerAddressDto d = new CustomerAddressDto(
                 "CL", "Río Condomiñas", "6", "4º", "E",
                 "A Coruña", "15010", "A Coruña", new CountryDto("es", "España"));
-        CustomerAddress a = d.toDomain();
+        Address a = d.toDomain();
         assertThat(a.streetType().value()).isEqualTo("CL");
         assertThat(a.streetName().value()).isEqualTo("Río Condomiñas");
         assertThat(a.streetNumber().value()).isEqualTo("6");

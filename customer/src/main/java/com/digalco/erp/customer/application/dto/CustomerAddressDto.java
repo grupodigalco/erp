@@ -1,6 +1,6 @@
 package com.digalco.erp.customer.application.dto;
 
-import com.digalco.erp.customer.domain.valueobjects.CustomerAddress;
+import com.digalco.erp.shared.domain.valueobjects.address.Address;
 import com.digalco.erp.shared.application.dto.CountryDto;
 import io.swagger.v3.oas.annotations.media.Schema;
 
@@ -35,7 +35,7 @@ public record CustomerAddressDto(
         CountryDto country
 ) {
 
-    public static CustomerAddressDto from(CustomerAddress address) {
+    public static CustomerAddressDto from(Address address) {
         if (address == null) {
             return null;
         }
@@ -52,8 +52,8 @@ public record CustomerAddressDto(
         );
     }
 
-    public CustomerAddress toDomain() {
-        return CustomerAddress.create(
+    public Address toDomain() {
+        return Address.create(
                 streetType,
                 streetName,
                 streetNumber,

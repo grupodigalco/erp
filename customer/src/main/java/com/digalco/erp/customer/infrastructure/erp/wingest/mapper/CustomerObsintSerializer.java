@@ -1,6 +1,6 @@
 package com.digalco.erp.customer.infrastructure.erp.wingest.mapper;
 
-import com.digalco.erp.customer.domain.valueobjects.CustomerAddress;
+import com.digalco.erp.shared.domain.valueobjects.address.Address;
 import com.digalco.erp.customer.domain.valueobjects.CustomerContact;
 import com.digalco.erp.customer.domain.valueobjects.CustomerIdentification;
 import com.digalco.erp.customer.infrastructure.erp.wingest.mapper.contact.ContactNameFormatter;
@@ -12,7 +12,7 @@ public final class CustomerObsintSerializer {
 
     private static final JsonMapper MAPPER = JsonMapper.builder().build();
 
-    public String serialize(CustomerAddress address,
+    public String serialize(Address address,
                      CustomerContact contact,
                      CustomerIdentification identification) {
         ObjectNode root = MAPPER.createObjectNode();

@@ -1,7 +1,7 @@
 package com.digalco.erp.customer.infrastructure.erp.wingest.testutil;
 
 import com.digalco.erp.customer.domain.entities.Customer;
-import com.digalco.erp.customer.domain.valueobjects.CustomerAddress;
+import com.digalco.erp.shared.domain.valueobjects.address.Address;
 import com.digalco.erp.customer.domain.valueobjects.CustomerCommercial;
 import com.digalco.erp.customer.domain.valueobjects.CustomerContact;
 import com.digalco.erp.customer.domain.valueobjects.CustomerIdentification;
@@ -236,7 +236,7 @@ public final class CustomerMother {
                 intervalDays == null ? null : com.digalco.erp.shared.domain.valueobjects.payment.PaymentIntervalDays.create(intervalDays),
                 numberOfPayments == null ? null : com.digalco.erp.shared.domain.valueobjects.payment.NumberOfPayments.create(numberOfPayments));
 
-        CustomerAddress billingAddress = hasBillingAddress ? buildBillingAddress() : null;
+        Address billingAddress = hasBillingAddress ? buildBillingAddress() : null;
         CustomerContact contact = hasContact ? buildContact() : null;
 
         return Customer.create(
@@ -277,7 +277,7 @@ public final class CustomerMother {
                 null,
                 null);
 
-        CustomerAddress billingAddress = new CustomerAddress(
+        Address billingAddress = new Address(
                 new StreetType("CL"),
                 new StreetName("Calle Real"),
                 new StreetNumber("6"),
@@ -330,8 +330,8 @@ private CustomerIdentification buildIdentification() {
                 currency);
     }
 
-    private CustomerAddress buildBillingAddress() {
-        return CustomerAddress.create(
+    private Address buildBillingAddress() {
+        return Address.create(
                 "CL", "Calle Real", "6", null, null,
                 city, postalCode, "A Coruña", billingCountryCode, billingCountryName);
     }

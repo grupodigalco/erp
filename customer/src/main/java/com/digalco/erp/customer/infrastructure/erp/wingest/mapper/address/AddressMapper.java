@@ -1,6 +1,6 @@
 package com.digalco.erp.customer.infrastructure.erp.wingest.mapper.address;
 
-import com.digalco.erp.customer.domain.valueobjects.CustomerAddress;
+import com.digalco.erp.shared.domain.valueobjects.address.Address;
 import com.digalco.erp.customer.domain.valueobjects.CustomerIdentification;
 import com.digalco.erp.customer.infrastructure.erp.wingest.entity.CustomerEntity;
 import com.digalco.erp.customer.infrastructure.erp.wingest.entity.CustomerEntityAddress;
@@ -24,7 +24,7 @@ public final class AddressMapper {
     }
 
     public static void toEntity(CustomerEntity entity,
-                                CustomerAddress address,
+                                Address address,
                                 PostalCodeProjection projection,
                                 CustomerIdentification identification) {
         if (address == null) {
@@ -52,10 +52,10 @@ public final class AddressMapper {
                 projection));
     }
 
-    public static CustomerAddress toDomain(CustomerEntity entity, PostalCodeProjection projection) {
+    public static Address toDomain(CustomerEntity entity, PostalCodeProjection projection) {
         CustomerEntityAddress w = entity.getAddress();
         String provinceSource = projection != null ? projection.province() : w.getEstado();
-        return new CustomerAddress(
+        return new Address(
                 null,
                 new StreetName(MappingUtils.nz(w.getCal1())),
                 null,

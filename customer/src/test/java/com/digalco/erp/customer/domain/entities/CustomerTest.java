@@ -1,7 +1,7 @@
 package com.digalco.erp.customer.domain.entities;
 
 import com.digalco.erp.shared.domain.valueobjects.payment.BillingType;
-import com.digalco.erp.customer.domain.valueobjects.CustomerAddress;
+import com.digalco.erp.shared.domain.valueobjects.address.Address;
 import com.digalco.erp.customer.domain.valueobjects.CustomerCommercial;
 import com.digalco.erp.customer.domain.valueobjects.CustomerContact;
 import com.digalco.erp.customer.domain.valueobjects.CustomerIdentification;
@@ -80,8 +80,8 @@ class CustomerTest {
                 null);
     }
 
-    private static CustomerAddress address() {
-        return CustomerAddress.create(
+    private static Address address() {
+        return Address.create(
                 "CL", "Río Condomiñas", "6", "4º", "E",
                 "A Coruña", "15010", "A Coruña", "ES", "España");
     }

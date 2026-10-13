@@ -1,6 +1,6 @@
 package com.digalco.erp.customer.domain.entities;
 
-import com.digalco.erp.customer.domain.valueobjects.CustomerAddress;
+import com.digalco.erp.shared.domain.valueobjects.address.Address;
 import com.digalco.erp.customer.domain.valueobjects.CustomerCommercial;
 import com.digalco.erp.customer.domain.valueobjects.CustomerContact;
 import com.digalco.erp.customer.domain.valueobjects.CustomerIdentification;
@@ -13,7 +13,7 @@ public final class Customer {
     private final CustomerIdentification identification;
     private final CustomerCommercial commercial;
     private final CustomerPaymentMethod paymentMethod;
-    private final CustomerAddress billingAddress;
+    private final Address billingAddress;
     private final CustomerContact contact;
     private final RegistrationDate registrationDate;
     private final String notes;
@@ -22,7 +22,7 @@ public final class Customer {
     public Customer(CustomerIdentification identification,
                      CustomerCommercial commercial,
                      CustomerPaymentMethod paymentMethod,
-                     CustomerAddress billingAddress,
+                     Address billingAddress,
                      CustomerContact contact,
                      RegistrationDate registrationDate,
                      String notes,
@@ -40,7 +40,7 @@ public final class Customer {
     public static Customer create(CustomerIdentification identification,
                                   CustomerCommercial commercial,
                                   CustomerPaymentMethod paymentMethod,
-                                  CustomerAddress billingAddress,
+                                  Address billingAddress,
                                   CustomerContact contact,
                                   RegistrationDate registrationDate,
                                   String notes,
@@ -72,7 +72,7 @@ public final class Customer {
         return paymentMethod;
     }
 
-    public CustomerAddress billingAddress() {
+    public Address billingAddress() {
         return billingAddress;
     }
 

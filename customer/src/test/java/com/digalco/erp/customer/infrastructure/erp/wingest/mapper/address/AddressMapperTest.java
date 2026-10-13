@@ -1,7 +1,7 @@
 package com.digalco.erp.customer.infrastructure.erp.wingest.mapper.address;
 
 import com.digalco.erp.customer.domain.valueobjects.Activity;
-import com.digalco.erp.customer.domain.valueobjects.CustomerAddress;
+import com.digalco.erp.shared.domain.valueobjects.address.Address;
 import com.digalco.erp.customer.domain.valueobjects.CustomerIdentification;
 import com.digalco.erp.shared.domain.valueobjects.tax.VatRegime;
 import com.digalco.erp.customer.infrastructure.erp.wingest.entity.CustomerEntity;
@@ -54,7 +54,7 @@ class AddressMapperTest {
         @Test
         @DisplayName("With projection: cal2 comes from address.city(); pob/estado/pais come from the projection (verbatim, fits)")
         void toEntity_with_projection_writes_city_province_country_from_projection() {
-            CustomerAddress address = aValidAddress("Madrid", "28013");
+            Address address = aValidAddress("Madrid", "28013");
             CustomerIdentification identification = aValidIdentification();
             CustomerEntity entity = new CustomerEntity();
 
@@ -81,7 +81,7 @@ class AddressMapperTest {
         @Test
         @DisplayName("Without projection: pob/estado/pais stay at the entity default (projection is the SOLE source)")
         void toEntity_without_projection_skips_pob_estado_pais() {
-            CustomerAddress address = aValidAddress("Madrid", "28013");
+            Address address = aValidAddress("Madrid", "28013");
             CustomerIdentification identification = aValidIdentification();
             // El Mother tiene pob="MADRID", estado="MADRID", pais="ESPAÑA" como
             // defaults. Verificar que toEntity NO los sobrescribe cuando la
@@ -159,7 +159,7 @@ class AddressMapperTest {
         @DisplayName("address.city() > 100 chars → cal2 truncated to CAL2_MAX = 100 (DDL varchar(100) cap)")
         void toEntity_cal2_truncated_to_100_chars() {
             String longCity = "C".repeat(CAL2_MAX + 30);
-            CustomerAddress address = aValidAddress(longCity, "28013");
+            Address address = aValidAddress(longCity, "28013");
             CustomerIdentification identification = aValidIdentification();
             CustomerEntity entity = new CustomerEntity();
 
@@ -178,7 +178,7 @@ class AddressMapperTest {
             String longProjectionCountry = "R".repeat(PAIS_MAX + 10);
             PostalCodeProjection projection = new PostalCodeProjection(
                     "15010", longProjectionCity, longProjectionProvince, longProjectionCountry, "ES");
-            CustomerAddress address = aValidAddress("A Coruña", "15010");
+            Address address = aValidAddress("A Coruña", "15010");
             CustomerIdentification identification = aValidIdentification();
             CustomerEntity entity = new CustomerEntity();
 
@@ -197,7 +197,7 @@ class AddressMapperTest {
     }
 
     // ====================================================================
-    // toDomain — Wingest address columns → CustomerAddress
+    // toDomain — Wingest address columns → Address
     //
     // El método siempre tira del bypass canónico (ADR-007) para construir
     // los sub-VOs (StreetName, City, PostalCode, Province) usando
@@ -209,7 +209,7 @@ class AddressMapperTest {
     // ====================================================================
 
     @Nested
-    @DisplayName("toDomain: Wingest address columns → CustomerAddress")
+    @DisplayName("toDomain: Wingest address columns → Address")
     class ToDomain {
 
         @Test
@@ -227,7 +227,7 @@ class AddressMapperTest {
             PostalCodeProjection projection = new PostalCodeProjection(
                     "28013", "Madrid", "Madrid", "España", "ES");
 
-            CustomerAddress address = AddressMapper.toDomain(entity, projection);
+            Address address = AddressMapper.toDomain(entity, projection);
 
             assertThat(address.streetName().value())
                     .as("cal1 lands in wholeness on streetName (no decomposition)")
@@ -274,7 +274,7 @@ class AddressMapperTest {
                     .withPais("ESPAÑA")
                     .build();
 
-            CustomerAddress address = AddressMapper.toDomain(entity, null);
+            Address address = AddressMapper.toDomain(entity, null);
 
             assertThat(address.streetName().value()).isEqualTo("CL Sol 5");
             assertThat(address.city().value()).isEqualTo("Barcelona");
@@ -304,7 +304,7 @@ class AddressMapperTest {
                     .withUsuprop("")
                     .build();
 
-            CustomerAddress address = AddressMapper.toDomain(entity, null);
+            Address address = AddressMapper.toDomain(entity, null);
 
             assertThat(address).isNotNull();
             assertThat(address.streetName().value())
@@ -341,7 +341,7 @@ class AddressMapperTest {
                     .withPais("España")
                     .build();
 
-            CustomerAddress address = AddressMapper.toDomain(entity, null);
+            Address address = AddressMapper.toDomain(entity, null);
 
             assertThat(address.streetName().value())
                     .as("cal1 must not be decomposed — the whole string lands on streetName")
@@ -359,8 +359,8 @@ class AddressMapperTest {
     // Builders
     // --------------------------------------------------------------------
 
-    private static CustomerAddress aValidAddress(String city, String postalCode) {
-        return CustomerAddress.create(
+    private static Address aValidAddress(String city, String postalCode) {
+        return Address.create(
                 "CL", "Real 6", null, null, null,
                 city, postalCode, city, "ES", "España");
     }

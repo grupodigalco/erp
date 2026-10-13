@@ -1,7 +1,7 @@
 package com.digalco.erp.customer.infrastructure.erp.wingest.mapper;
 
 import com.digalco.erp.customer.domain.valueobjects.Activity;
-import com.digalco.erp.customer.domain.valueobjects.CustomerAddress;
+import com.digalco.erp.shared.domain.valueobjects.address.Address;
 import com.digalco.erp.customer.domain.valueobjects.CustomerContact;
 import com.digalco.erp.customer.domain.valueobjects.CustomerIdentification;
 import com.digalco.erp.shared.domain.valueobjects.tax.VatRegime;
@@ -68,7 +68,7 @@ class CustomerObsintSerializerTest {
         @Test
         @DisplayName("Payload completo → 11 claves en orden legacy con valores del dominio")
         void serialize_full_payload_produces_json_with_legacy_key_order() throws Exception {
-            CustomerAddress address = aFullAddress();
+            Address address = aFullAddress();
             CustomerContact contact = aFullContact();
             CustomerIdentification identification = aFullIdentification();
 
@@ -98,7 +98,7 @@ class CustomerObsintSerializerTest {
         @Test
         @DisplayName("contact == null → fullname / email / phone colapsan a '' (sin NPE); resto del payload se mantiene")
         void serialize_null_contact_renders_personal_fields_as_empty_strings() throws Exception {
-            CustomerAddress address = aFullAddress();
+            Address address = aFullAddress();
             CustomerIdentification identification = aFullIdentification();
 
             String json = serializer.serialize(address, null, identification);
@@ -129,7 +129,7 @@ class CustomerObsintSerializerTest {
         @Test
         @DisplayName("phone usa PhoneNumber.localNumber() — prefijo internacional '+34' descartado")
         void serialize_phone_field_uses_localNumber_without_international_prefix() throws Exception {
-            CustomerAddress address = aFullAddress();
+            Address address = aFullAddress();
             // Contact con prefijo internacional explícito — el serializer debe
             // emitir SOLO el subscriberNumber (981123456), NO "+34981123456" ni
             // "+34 981123456".
@@ -157,7 +157,7 @@ class CustomerObsintSerializerTest {
             // Country del dominio: "ES" / "España". La rama del serializer usa
             // address.country().name() — NO acepta projection como parámetro
             // (asimetría documentada en ADR-011 §5: el obsint vive en Datom, no en Wingest).
-            CustomerAddress address = CustomerAddress.create(
+            Address address = Address.create(
                     "CL", "Mayor", "12", null, null,
                     "Madrid", "28013", "Madrid", "ES", "España");
             CustomerContact contact = aFullContact();
@@ -181,8 +181,8 @@ class CustomerObsintSerializerTest {
     // aggregate Customer, no las primitivas que necesita este serializer).
     // --------------------------------------------------------------------
 
-    private static CustomerAddress aFullAddress() {
-        return CustomerAddress.create(
+    private static Address aFullAddress() {
+        return Address.create(
                 "CL", "Mayor", "12", "1º", "A",
                 "Madrid", "28013", "Madrid", "ES", "España");
     }

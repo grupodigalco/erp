@@ -2,7 +2,7 @@ package com.digalco.erp.customer.infrastructure.erp.wingest.mapper;
 
 import com.digalco.erp.customer.domain.entities.Customer;
 import com.digalco.erp.shared.domain.valueobjects.payment.Currency;
-import com.digalco.erp.customer.domain.valueobjects.CustomerAddress;
+import com.digalco.erp.shared.domain.valueobjects.address.Address;
 import com.digalco.erp.customer.domain.valueobjects.CustomerCommercial;
 import com.digalco.erp.customer.domain.valueobjects.CustomerContact;
 import com.digalco.erp.customer.domain.valueobjects.CustomerIdentification;
@@ -71,7 +71,7 @@ public final class CustomerEntityMapper {
     }
 
     static void toEntityAddress(CustomerEntity entity,
-                                CustomerAddress address,
+                                Address address,
                                 PostalCodeProjection projection,
                                 CustomerIdentification identification) {
         AddressMapper.toEntity(entity, address, projection, identification);
