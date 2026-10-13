@@ -58,12 +58,12 @@ After each VO lands, the user reviews before the next one starts. **No batching.
 
 Source of truth: untracked `provider/src/test/java/com/digalco/erp/provider/domain/valueobjects/ProviderAddressTest.java` (28 cases, all green).
 
-- [ ] **Commit 1 — `feat(shared): add Address VO + test`**
-  - [ ] Create `shared/src/main/java/com/digalco/erp/shared/domain/valueobjects/address/Address.java` (9-field record + 10-arg `create(...)` factory; **NO** exception, **NO** `require()` for null — delegates to inner VOs).
-  - [ ] Create `shared/src/test/java/com/digalco/erp/shared/domain/valueobjects/address/AddressTest.java` (port of `ProviderAddressTest.java`; mechanical rename of class + `@DisplayName`; 28 cases preserved).
-  - [ ] `./mvnw -pl shared test -Dtest=AddressTest` green.
-  - [ ] No consumer of `CustomerAddress` or `ProviderAddress` is touched in this commit.
-  - [ ] User inspects diff; explicit commit OK.
+- [x] **Commit 1 — `feat(shared): add Address VO + test`** — landed at `402c12b` (2026-10-13)
+  - [x] Created `shared/src/main/java/com/digalco/erp/shared/domain/valueobjects/address/Address.java` (9-field record + 10-arg `create(...)` factory delegating to inner VOs; no exception, no `require()`).
+  - [x] Created `shared/src/test/java/com/digalco/erp/shared/domain/valueobjects/address/AddressTest.java` (28 cases across 6 `@Nested` blocks; port of `ProviderAddressTest.java`).
+  - [x] `./mvnw -pl shared test -Dtest=AddressTest` green (28/28, BUILD SUCCESS).
+  - [x] No consumer of `CustomerAddress` or `ProviderAddress` touched.
+  - [x] User inspected diff; explicit commit OK at hash `402c12b`.
 
 - [ ] **Commit 2 — `refactor(customer): migrate to shared Address, remove CustomerAddress`**
   - [ ] Update 5 production files: `Customer.java`, `CustomerAddressDto.java`, `CustomerObsintSerializer.java`, `customer/.../infrastructure/erp/wingest/mapper/address/AddressMapper.java`, `CustomerEntityMapper.java`.
@@ -123,4 +123,5 @@ Source of truth: untracked `provider/src/test/java/com/digalco/erp/provider/doma
 
 ## Status
 
-- 2026-10-13 — branch `extract-shared-cross-module-vos` created from `providers_implements` (commit `0d33ed4`). Task tracking file created. Commit 1 not yet started.
+- 2026-10-13 — branch `extract-shared-cross-module-vos` created from `providers_implements` (commit `0d33ed4`). Task tracking file created.
+- 2026-10-13 — **Commit 1 landed at `402c12b`** — `feat(shared): add Address VO + test` (488 insertions, 0 tracked files modified; 28/28 tests green). Awaiting user review before Task 2 (Contact).
