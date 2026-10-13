@@ -4,7 +4,7 @@ import com.digalco.erp.shared.domain.valueobjects.address.Address;
 import com.digalco.erp.customer.domain.valueobjects.CustomerCommercial;
 import com.digalco.erp.shared.domain.valueobjects.contact.Contact;
 import com.digalco.erp.customer.domain.valueobjects.CustomerIdentification;
-import com.digalco.erp.customer.domain.valueobjects.CustomerPaymentMethod;
+import com.digalco.erp.shared.domain.valueobjects.payment.PaymentMethod;
 import com.digalco.erp.customer.domain.exception.InvalidCustomerException;
 import com.digalco.erp.shared.domain.valueobjects.temporal.RegistrationDate;
 
@@ -12,7 +12,7 @@ public final class Customer {
 
     private final CustomerIdentification identification;
     private final CustomerCommercial commercial;
-    private final CustomerPaymentMethod paymentMethod;
+    private final PaymentMethod paymentMethod;
     private final Address billingAddress;
     private final Contact contact;
     private final RegistrationDate registrationDate;
@@ -21,7 +21,7 @@ public final class Customer {
 
     public Customer(CustomerIdentification identification,
                      CustomerCommercial commercial,
-                     CustomerPaymentMethod paymentMethod,
+                     PaymentMethod paymentMethod,
                      Address billingAddress,
                      Contact contact,
                      RegistrationDate registrationDate,
@@ -39,7 +39,7 @@ public final class Customer {
 
     public static Customer create(CustomerIdentification identification,
                                   CustomerCommercial commercial,
-                                  CustomerPaymentMethod paymentMethod,
+                                  PaymentMethod paymentMethod,
                                   Address billingAddress,
                                   Contact contact,
                                   RegistrationDate registrationDate,
@@ -68,7 +68,7 @@ public final class Customer {
         return commercial;
     }
 
-    public CustomerPaymentMethod paymentMethod() {
+    public PaymentMethod paymentMethod() {
         return paymentMethod;
     }
 

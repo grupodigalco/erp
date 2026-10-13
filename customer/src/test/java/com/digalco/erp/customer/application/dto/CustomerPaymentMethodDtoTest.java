@@ -1,6 +1,6 @@
 package com.digalco.erp.customer.application.dto;
 
-import com.digalco.erp.customer.domain.valueobjects.CustomerPaymentMethod;
+import com.digalco.erp.shared.domain.valueobjects.payment.PaymentMethod;
 import com.digalco.erp.shared.domain.valueobjects.payment.InvalidPaymentIntervalDaysException;
 import com.digalco.erp.shared.domain.valueobjects.payment.PaymentDay;
 import org.junit.jupiter.api.DisplayName;
@@ -44,7 +44,7 @@ class CustomerPaymentMethodDtoTest {
         void recibo30_60() {
             CustomerPaymentMethodDto d = new CustomerPaymentMethodDto(
                     "Recibo 30/60 días", null, 30, 2);
-            CustomerPaymentMethod pm = d.toDomain();
+            PaymentMethod pm = d.toDomain();
             assertThat(pm.intervalDays().value()).isEqualTo(30);
             assertThat(pm.numberOfPayments().value()).isEqualTo(2);
         }
@@ -62,7 +62,7 @@ class CustomerPaymentMethodDtoTest {
         @DisplayName("intervalDays and numberOfPayments independently optional (both null preserved)")
         void bothNullPreserved() {
             CustomerPaymentMethodDto d = new CustomerPaymentMethodDto("Contado", null, null, null);
-            CustomerPaymentMethod pm = d.toDomain();
+            PaymentMethod pm = d.toDomain();
             assertThat(pm.intervalDays()).isNull();
             assertThat(pm.numberOfPayments()).isNull();
         }

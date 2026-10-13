@@ -1,6 +1,6 @@
 package com.digalco.erp.customer.application.dto;
 
-import com.digalco.erp.customer.domain.valueobjects.CustomerPaymentMethod;
+import com.digalco.erp.shared.domain.valueobjects.payment.PaymentMethod;
 import com.digalco.erp.shared.domain.valueobjects.payment.NumberOfPayments;
 import com.digalco.erp.shared.domain.valueobjects.payment.PaymentDay;
 import com.digalco.erp.shared.domain.valueobjects.payment.PaymentDays;
@@ -29,7 +29,7 @@ public record CustomerPaymentMethodDto(
         Integer numberOfPayments
 ) {
 
-    public static CustomerPaymentMethodDto from(CustomerPaymentMethod paymentMethod) {
+    public static CustomerPaymentMethodDto from(PaymentMethod paymentMethod) {
         PaymentMethodName name = paymentMethod.paymentMethod();
         PaymentDays days = paymentMethod.paymentDays();
         PaymentIntervalDays interval = paymentMethod.intervalDays();
@@ -48,8 +48,8 @@ public record CustomerPaymentMethodDto(
                 count == null ? null : count.value());
     }
 
-    public CustomerPaymentMethod toDomain() {
-        return CustomerPaymentMethod.create(
+    public PaymentMethod toDomain() {
+        return PaymentMethod.create(
                 PaymentMethodName.create(paymentMethod),
                 PaymentDays.of(paymentDays),
                 intervalDays == null ? null : PaymentIntervalDays.create(intervalDays),

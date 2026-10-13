@@ -1,7 +1,7 @@
 package com.digalco.erp.customer.infrastructure.erp.wingest.mapper.payment;
 
 import com.digalco.erp.shared.domain.valueobjects.payment.Currency;
-import com.digalco.erp.customer.domain.valueobjects.CustomerPaymentMethod;
+import com.digalco.erp.shared.domain.valueobjects.payment.PaymentMethod;
 import com.digalco.erp.customer.infrastructure.erp.wingest.entity.CustomerEntity;
 import com.digalco.erp.customer.infrastructure.erp.wingest.entity.CustomerEntityPaymentMethod;
 import com.digalco.erp.customer.infrastructure.erp.wingest.mapper.others.CurrencyColumnTranslator;
@@ -15,7 +15,7 @@ public final class PaymentMethodMapper {
     }
 
     public static void toEntity(CustomerEntity entity,
-                                CustomerPaymentMethod paymentMethod,
+                                PaymentMethod paymentMethod,
                                 Currency currency,
                                 String forpagCode) {
         CustomerEntityPaymentMethod w = entity.getPaymentMethod();
@@ -35,8 +35,8 @@ public final class PaymentMethodMapper {
         w.setEntpag(entpag);
     }
 
-    public static CustomerPaymentMethod toDomain(CustomerEntityPaymentMethod pm) {
-        return new CustomerPaymentMethod(
+    public static PaymentMethod toDomain(CustomerEntityPaymentMethod pm) {
+        return new PaymentMethod(
                 new PaymentMethodName(""),
                 PaymentDaysColumnTranslator.toDomain(pm),
                 (pm.getPripag() != null && pm.getPripag() != 0) ? PaymentIntervalDays.create(pm.getPripag()) : null,

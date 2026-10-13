@@ -5,7 +5,7 @@ import com.digalco.erp.shared.domain.valueobjects.address.Address;
 import com.digalco.erp.customer.domain.valueobjects.CustomerCommercial;
 import com.digalco.erp.shared.domain.valueobjects.contact.Contact;
 import com.digalco.erp.customer.domain.valueobjects.CustomerIdentification;
-import com.digalco.erp.customer.domain.valueobjects.CustomerPaymentMethod;
+import com.digalco.erp.shared.domain.valueobjects.payment.PaymentMethod;
 import com.digalco.erp.shared.domain.valueobjects.name.AgentName;
 import com.digalco.erp.shared.domain.valueobjects.payment.BillingType;
 import com.digalco.erp.customer.domain.valueobjects.CreditRisk;
@@ -230,7 +230,7 @@ public final class CustomerMother {
 
     
     public Customer build() {
-        CustomerPaymentMethod paymentMethod = CustomerPaymentMethod.create(
+        PaymentMethod paymentMethod = PaymentMethod.create(
                 PaymentMethodName.create(paymentMethodName),
                 PaymentDays.of(paymentDays),
                 intervalDays == null ? null : com.digalco.erp.shared.domain.valueobjects.payment.PaymentIntervalDays.create(intervalDays),
@@ -252,7 +252,7 @@ public final class CustomerMother {
 
     
     public Customer buildWithBlankPaymentMethodName() {
-        CustomerPaymentMethod paymentMethod = new CustomerPaymentMethod(
+        PaymentMethod paymentMethod = new PaymentMethod(
                 new PaymentMethodName(""),
                 PaymentDays.of(paymentDays),
                 null,
@@ -271,7 +271,7 @@ public final class CustomerMother {
 
     
     public Customer buildWithNullPostalCode() {
-        CustomerPaymentMethod paymentMethod = CustomerPaymentMethod.create(
+        PaymentMethod paymentMethod = PaymentMethod.create(
                 PaymentMethodName.create(paymentMethodName),
                 PaymentDays.of(paymentDays),
                 null,

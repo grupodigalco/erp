@@ -1,7 +1,7 @@
 package com.digalco.erp.customer.infrastructure.erp.wingest.mapper.payment;
 
 import com.digalco.erp.shared.domain.valueobjects.payment.Currency;
-import com.digalco.erp.customer.domain.valueobjects.CustomerPaymentMethod;
+import com.digalco.erp.shared.domain.valueobjects.payment.PaymentMethod;
 import com.digalco.erp.customer.infrastructure.erp.wingest.entity.CustomerEntity;
 import com.digalco.erp.customer.infrastructure.erp.wingest.entity.CustomerEntityMother;
 import com.digalco.erp.shared.domain.valueobjects.payment.NumberOfPayments;
@@ -28,7 +28,7 @@ class PaymentMethodMapperTest {
         @Test
         @DisplayName("forpag is persisted verbatim from the forpagCode parameter (ignores VO name)")
         void toEntity_forpag_persists_input_forpag_code_verbatim() {
-            CustomerPaymentMethod pm = aPaymentMethod()
+            PaymentMethod pm = aPaymentMethod()
                     .withPaymentMethodName("Recibo 30 días")
                     .build();
 
@@ -43,7 +43,7 @@ class PaymentMethodMapperTest {
         @Test
         @DisplayName("pripag is intervalDays.value() when intervalDays is present")
         void toEntity_pripag_is_intervalDays_value_when_present() {
-            CustomerPaymentMethod pm = aPaymentMethod()
+            PaymentMethod pm = aPaymentMethod()
                     .withIntervalDays(30)
                     .build();
 
@@ -56,7 +56,7 @@ class PaymentMethodMapperTest {
         @Test
         @DisplayName("pripag collapses to 0 when intervalDays is null (DDL default sentinel)")
         void toEntity_pripag_collapses_to_zero_when_intervalDays_null() {
-            CustomerPaymentMethod pm = aPaymentMethod()
+            PaymentMethod pm = aPaymentMethod()
                     .withIntervalDays(null)
                     .build();
 
@@ -71,7 +71,7 @@ class PaymentMethodMapperTest {
         @Test
         @DisplayName("numpag is numberOfPayments.value() when numberOfPayments is present")
         void toEntity_numpag_is_numberOfPayments_value_when_present() {
-            CustomerPaymentMethod pm = aPaymentMethod()
+            PaymentMethod pm = aPaymentMethod()
                     .withNumberOfPayments(2)
                     .build();
 
@@ -84,7 +84,7 @@ class PaymentMethodMapperTest {
         @Test
         @DisplayName("numpag collapses to 0 when numberOfPayments is null (DDL default sentinel)")
         void toEntity_numpag_collapses_to_zero_when_numberOfPayments_null() {
-            CustomerPaymentMethod pm = aPaymentMethod()
+            PaymentMethod pm = aPaymentMethod()
                     .withNumberOfPayments(null)
                     .build();
 
@@ -99,7 +99,7 @@ class PaymentMethodMapperTest {
         @Test
         @DisplayName("diapag1 / diapag2 are written via PaymentDaysColumnTranslator (seam)")
         void toEntity_diapag1_diapag2_persisted_via_PaymentDaysColumnTranslator() {
-            CustomerPaymentMethod pm = aPaymentMethod()
+            PaymentMethod pm = aPaymentMethod()
                     .withPaymentDays(List.of(5, 25))
                     .build();
 
@@ -113,7 +113,7 @@ class PaymentMethodMapperTest {
         @Test
         @DisplayName("pripag and numpag are independent: one present, the other null")
         void toEntity_pripag_and_numpag_are_independent() {
-            CustomerPaymentMethod pm = aPaymentMethod()
+            PaymentMethod pm = aPaymentMethod()
                     .withIntervalDays(30)
                     .withNumberOfPayments(null)
                     .build();
@@ -137,7 +137,7 @@ class PaymentMethodMapperTest {
         @Test
         @DisplayName("Currency.EUR → coddiv '   ' (base-currency empty-sentinel)")
         void toEntity_coddiv_maps_EUR_to_three_spaces() {
-            CustomerPaymentMethod pm = aPaymentMethod().build();
+            PaymentMethod pm = aPaymentMethod().build();
             CustomerEntity entity = new CustomerEntity();
 
             PaymentMethodMapper.toEntity(entity, pm, Currency.EUR, FORPAG);
@@ -150,7 +150,7 @@ class PaymentMethodMapperTest {
         @Test
         @DisplayName("Currency.USD → coddiv '002'")
         void toEntity_coddiv_maps_USD_to_002() {
-            CustomerPaymentMethod pm = aPaymentMethod().build();
+            PaymentMethod pm = aPaymentMethod().build();
             CustomerEntity entity = new CustomerEntity();
 
             PaymentMethodMapper.toEntity(entity, pm, Currency.USD, FORPAG);
@@ -163,7 +163,7 @@ class PaymentMethodMapperTest {
         @Test
         @DisplayName("Currency.GBP → coddiv '003'")
         void toEntity_coddiv_maps_GBP_to_003() {
-            CustomerPaymentMethod pm = aPaymentMethod().build();
+            PaymentMethod pm = aPaymentMethod().build();
             CustomerEntity entity = new CustomerEntity();
 
             PaymentMethodMapper.toEntity(entity, pm, Currency.GBP, FORPAG);
@@ -181,7 +181,7 @@ class PaymentMethodMapperTest {
         @Test
         @DisplayName("numberOfPayments=2 + intervalDays=30 → entpag=30 (intervalDays.value() takes over)")
         void toEntity_entpag_is_intervalDays_value_when_numberOfPayments_above_one() {
-            CustomerPaymentMethod pm = aPaymentMethod()
+            PaymentMethod pm = aPaymentMethod()
                     .withNumberOfPayments(2)
                     .withIntervalDays(30)
                     .build();
@@ -197,7 +197,7 @@ class PaymentMethodMapperTest {
         @Test
         @DisplayName("numberOfPayments=1 + intervalDays=30 → entpag=0 (single payment, no interval applied)")
         void toEntity_entpag_collapses_when_numberOfPayments_equals_one() {
-            CustomerPaymentMethod pm = aPaymentMethod()
+            PaymentMethod pm = aPaymentMethod()
                     .withNumberOfPayments(1)
                     .withIntervalDays(30)
                     .build();
@@ -213,7 +213,7 @@ class PaymentMethodMapperTest {
         @Test
         @DisplayName("numberOfPayments=2 + intervalDays=null → entpag=0 (intervalDays missing is the safe default)")
         void toEntity_entpag_collapses_when_intervalDays_null_and_numberOfPayments_above_one() {
-            CustomerPaymentMethod pm = aPaymentMethod()
+            PaymentMethod pm = aPaymentMethod()
                     .withNumberOfPayments(2)
                     .withIntervalDays(null)
                     .build();
@@ -229,7 +229,7 @@ class PaymentMethodMapperTest {
         @Test
         @DisplayName("numberOfPayments=null → entpag=0 (no schedule → no interval written)")
         void toEntity_entpag_collapses_when_numberOfPayments_null() {
-            CustomerPaymentMethod pm = aPaymentMethod()
+            PaymentMethod pm = aPaymentMethod()
                     .withNumberOfPayments(null)
                     .withIntervalDays(30)
                     .build();
@@ -250,7 +250,7 @@ class PaymentMethodMapperTest {
         @Test
         @DisplayName("after toEntity, getNopagini1() and getNopagfin1() remain on the constructor default ''")
         void toEntity_nopagini1_and_nopagfin1_stay_at_default() {
-            CustomerPaymentMethod pm = aPaymentMethod()
+            PaymentMethod pm = aPaymentMethod()
                     .withNumberOfPayments(2)
                     .withIntervalDays(30)
                     .build();
@@ -278,7 +278,7 @@ class PaymentMethodMapperTest {
                     .withForpag("99")
                     .build();
 
-            CustomerPaymentMethod pm = PaymentMethodMapper.toDomain(entity.getPaymentMethod());
+            PaymentMethod pm = PaymentMethodMapper.toDomain(entity.getPaymentMethod());
 
             assertThat(pm.paymentMethod().value())
                     .as("forpag is the Wingest code; domain name lives on a different column")
@@ -292,7 +292,7 @@ class PaymentMethodMapperTest {
                     .withPripag(30)
                     .build();
 
-            CustomerPaymentMethod pm = PaymentMethodMapper.toDomain(entity.getPaymentMethod());
+            PaymentMethod pm = PaymentMethodMapper.toDomain(entity.getPaymentMethod());
 
             assertThat(pm.intervalDays()).isNotNull();
             assertThat(pm.intervalDays().value()).isEqualTo(30);
@@ -305,7 +305,7 @@ class PaymentMethodMapperTest {
                     .withNumpag(2)
                     .build();
 
-            CustomerPaymentMethod pm = PaymentMethodMapper.toDomain(entity.getPaymentMethod());
+            PaymentMethod pm = PaymentMethodMapper.toDomain(entity.getPaymentMethod());
 
             assertThat(pm.numberOfPayments()).isNotNull();
             assertThat(pm.numberOfPayments().value()).isEqualTo(2);
@@ -318,7 +318,7 @@ class PaymentMethodMapperTest {
                     .withPripag(0)
                     .build();
 
-            CustomerPaymentMethod pm = PaymentMethodMapper.toDomain(entity.getPaymentMethod());
+            PaymentMethod pm = PaymentMethodMapper.toDomain(entity.getPaymentMethod());
 
             assertThat(pm.intervalDays())
                     .as("pripag = 0 is the DDL 'ausente' sentinel — must collapse to null")
@@ -332,7 +332,7 @@ class PaymentMethodMapperTest {
                     .withNumpag(0)
                     .build();
 
-            CustomerPaymentMethod pm = PaymentMethodMapper.toDomain(entity.getPaymentMethod());
+            PaymentMethod pm = PaymentMethodMapper.toDomain(entity.getPaymentMethod());
 
             assertThat(pm.numberOfPayments())
                     .as("numpag = 0 is the DDL 'ausente' sentinel — must collapse to null")
@@ -347,7 +347,7 @@ class PaymentMethodMapperTest {
                     .withNumpag(1)
                     .build();
 
-            CustomerPaymentMethod pm = PaymentMethodMapper.toDomain(entity.getPaymentMethod());
+            PaymentMethod pm = PaymentMethodMapper.toDomain(entity.getPaymentMethod());
 
             assertThat(pm.intervalDays()).isNull();
             assertThat(pm.numberOfPayments()).isNotNull();
@@ -356,7 +356,7 @@ class PaymentMethodMapperTest {
     }
 
     // --------------------------------------------------------------------
-    // Tiny builder for CustomerPaymentMethod so each @Test stays focused on
+    // Tiny builder for PaymentMethod so each @Test stays focused on
     // the single field it overrides. Mirrors the IdentificationVOBuilder
     // pattern in IdentificationMapperTest.
     // --------------------------------------------------------------------
@@ -391,8 +391,8 @@ class PaymentMethodMapperTest {
             return this;
         }
 
-        CustomerPaymentMethod build() {
-            return CustomerPaymentMethod.create(name, days, intervalDays, numberOfPayments);
+        PaymentMethod build() {
+            return PaymentMethod.create(name, days, intervalDays, numberOfPayments);
         }
     }
 }

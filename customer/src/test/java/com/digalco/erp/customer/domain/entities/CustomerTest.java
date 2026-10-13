@@ -5,7 +5,7 @@ import com.digalco.erp.shared.domain.valueobjects.address.Address;
 import com.digalco.erp.customer.domain.valueobjects.CustomerCommercial;
 import com.digalco.erp.shared.domain.valueobjects.contact.Contact;
 import com.digalco.erp.customer.domain.valueobjects.CustomerIdentification;
-import com.digalco.erp.customer.domain.valueobjects.CustomerPaymentMethod;
+import com.digalco.erp.shared.domain.valueobjects.payment.PaymentMethod;
 import com.digalco.erp.customer.domain.valueobjects.Activity;
 import com.digalco.erp.shared.domain.valueobjects.geography.Country;
 import com.digalco.erp.shared.domain.valueobjects.geography.CountryCode;
@@ -72,8 +72,8 @@ class CustomerTest {
                 com.digalco.erp.shared.domain.valueobjects.payment.Currency.EUR);
     }
 
-    private static CustomerPaymentMethod paymentMethod() {
-        return CustomerPaymentMethod.create(
+    private static PaymentMethod paymentMethod() {
+        return PaymentMethod.create(
                 PaymentMethodName.create("Recibo 30 días"),
                 PaymentDays.of(List.of(15, 30)),
                 null,
