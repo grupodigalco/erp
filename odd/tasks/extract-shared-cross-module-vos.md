@@ -74,12 +74,12 @@ Source of truth: untracked `provider/src/test/java/com/digalco/erp/provider/doma
   - [x] `./mvnw -pl customer test` green (632/632, BUILD SUCCESS, after `./mvnw -pl shared install -DskipTests` per AGENTS §6.3 stale-JAR protocol).
   - [x] User inspected diff; explicit commit OK at hash `e668f86` (originally `5d1d0f6`, amended because the first commit had only the 2 deletes — staging bug caught and corrected).
 
-- [ ] **Commit 3 — `refactor(provider): migrate to shared Address, remove ProviderAddress`**
-  - [ ] Update `Provider.java` (field type, constructor, getter).
-  - [ ] Delete `provider/.../domain/valueobjects/ProviderAddress.java`.
-  - [ ] Delete the untracked `provider/.../ProviderAddressTest.java` (its content now lives in `shared/.../AddressTest.java`).
-  - [ ] `./mvnw -pl provider test` green.
-  - [ ] User inspects diff; explicit commit OK.
+- [x] **Commit 3 — `refactor(provider): migrate to shared Address, remove ProviderAddress`** — landed at `7e96494` (2026-10-13)
+  - [x] Updated `Provider.java` (5 token swaps: import + field + ctor param + create param + getter return type).
+  - [x] Deleted `provider/.../domain/valueobjects/ProviderAddress.java` (tracked, `git rm`).
+  - [x] Deleted the untracked `provider/.../ProviderAddressTest.java` (plain `rm`, was never committed; 28-case coverage already lives in `shared/.../AddressTest.java`).
+  - [x] `./mvnw -pl provider test` green (22/22, BUILD SUCCESS, after `./mvnw -pl shared install -DskipTests` per AGENTS §6.3).
+  - [x] User inspected diff; explicit commit OK at hash `7e96494`.
 
 ### Task 2 — Contact (BLOCKED until Task 1 reviewed)
 
@@ -127,4 +127,6 @@ Source of truth: untracked `provider/src/test/java/com/digalco/erp/provider/doma
 
 - 2026-10-13 — branch `extract-shared-cross-module-vos` created from `providers_implements` (commit `0d33ed4`). Task tracking file created.
 - 2026-10-13 — **Commit 1 landed at `402c12b`** — `feat(shared): add Address VO + test` (488 insertions, 0 tracked files modified; 28/28 tests green).
-- 2026-10-13 — **Commit 2 landed at `e668f86`** — `refactor(customer): migrate to shared Address, remove CustomerAddress` (13 files changed, 47+/427−). Initial hash `5d1d0f6` was amended because the first commit had only the 2 deletes (staging bug — `edit` requires explicit `git add`, only `git rm` auto-stages). `mvnw -pl customer test` → 632/632 green. Awaiting user review before Commit 3 (provider migration).
+- 2026-10-13 — **Commit 2 landed at `e668f86`** — `refactor(customer): migrate to shared Address, remove CustomerAddress` (13 files changed, 47+/427−). Initial hash `5d1d0f6` was amended because the first commit had only the 2 deletes (staging bug — `edit` requires explicit `git add`, only `git rm` auto-stages). `mvnw -pl customer test` → 632/632 green.
+- 2026-10-13 — **Commit 3 landed at `7e96494`** — `refactor(provider): migrate to shared Address, remove ProviderAddress` (2 files staged, 5+/58−; the untracked `ProviderAddressTest.java` deleted via plain `rm` doesn't appear in stat). `mvnw -pl provider test` → 22/22 green. Worker autocorrected a `replaceAll: true` deviation (FQFN import line caught `Provider` token).
+- 2026-10-13 — **Task 1 (Address) complete.** 6 commits on branch: 3 feature (`402c12b`, `e668f86`, `7e96494`) + 3 bookkeeping (`601ff5f`, `76a5f8b`, this one). Awaiting user review before Task 2 (Contact).
