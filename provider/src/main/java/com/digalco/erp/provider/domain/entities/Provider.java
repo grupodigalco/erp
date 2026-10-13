@@ -3,7 +3,7 @@ package com.digalco.erp.provider.domain.entities;
 import com.digalco.erp.provider.domain.exception.InvalidProviderException;
 import com.digalco.erp.shared.domain.valueobjects.address.Address;
 import com.digalco.erp.provider.domain.valueobjects.ProviderCommercial;
-import com.digalco.erp.provider.domain.valueobjects.ProviderContact;
+import com.digalco.erp.shared.domain.valueobjects.contact.Contact;
 import com.digalco.erp.provider.domain.valueobjects.ProviderIdentification;
 import com.digalco.erp.provider.domain.valueobjects.ProviderPaymentMethod;
 import com.digalco.erp.shared.domain.valueobjects.temporal.RegistrationDate;
@@ -14,7 +14,7 @@ public final class Provider {
     private final ProviderCommercial commercial;
     private final ProviderPaymentMethod paymentMethod;
     private final Address billingAddress;
-    private final ProviderContact contact;
+    private final Contact contact;
     private final RegistrationDate registrationDate;
     private final String notes;
     private final boolean active;
@@ -23,7 +23,7 @@ public final class Provider {
                      ProviderCommercial commercial,
                      ProviderPaymentMethod paymentMethod,
                      Address billingAddress,
-                     ProviderContact contact,
+                     Contact contact,
                      RegistrationDate registrationDate,
                      String notes,
                      boolean active) {
@@ -41,7 +41,7 @@ public final class Provider {
                                   ProviderCommercial commercial,
                                   ProviderPaymentMethod paymentMethod,
                                   Address billingAddress,
-                                  ProviderContact contact,
+                                  Contact contact,
                                   RegistrationDate registrationDate,
                                   String notes,
                                   boolean active) {
@@ -76,7 +76,7 @@ public final class Provider {
         return billingAddress;
     }
 
-    public ProviderContact contact() {
+    public Contact contact() {
         return contact;
     }
 
