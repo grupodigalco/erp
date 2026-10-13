@@ -98,7 +98,13 @@ Source of truth: untracked `provider/src/test/java/com/digalco/erp/provider/doma
   - [x] Worker correctly identified 6 of 16 prep-list files as false positives (referenced only `CustomerContactDto` which is preserved, not `CustomerContact` the VO).
   - [x] Substring-collision lesson: `CustomerContact` and `CustomerContactDto` — `replaceAll: true` would corrupt the DTO name; used targeted edits with unique `oldString` context.
   - [x] User inspected diff; explicit commit OK at hash `8db7283`.
-- [ ] **Commit 6 — `refactor(provider): migrate to shared Contact, remove ProviderContact`**
+- [x] **Commit 6 — `refactor(provider): migrate to shared Contact, remove ProviderContact`** — landed at `266cc97` (2026-10-13)
+  - [x] 5 token swaps in `Provider.java` (import + field + ctor param + create param + getter return type). Field/method name kept as `contact` (matches `ProviderContact.contact`).
+  - [x] Deleted `provider/.../domain/valueobjects/ProviderContact.java` (tracked, `git rm`).
+  - [x] `./mvnw -pl provider test` green (22/22, BUILD SUCCESS, after `./mvnw -pl shared install -DskipTests` per AGENTS §6.3).
+  - [x] Edit tool whitespace gotcha: worker detected + fixed (multiple non-identical indentation contexts). Diff final limpio.
+  - [x] No substring collision this time (provider no tiene DTO `ProviderContactDto`).
+  - [x] User inspected diff; explicit commit OK at hash `266cc97`.
 
 ### Task 3 — PaymentMethod (BLOCKED until Task 2 reviewed)
 
@@ -143,3 +149,4 @@ Source of truth: untracked `provider/src/test/java/com/digalco/erp/provider/doma
 - 2026-10-13 — **Task 1 (Address) complete and reviewed.** 6 commits on branch: 3 feature (`402c12b`, `e668f86`, `7e96494`) + 3 bookkeeping (`601ff5f`, `76a5f8b`, `67b347b`). User reviewed Task 1 and approved. Task 2 (Contact) starting.
 - 2026-10-13 — **Commit 4 landed at `6292210`** — `feat(shared): add Contact VO + test (Task 2, Commit 4 of 9)`. 192 insertions across 2 new files; 11/11 tests green via TDD red→green (RED was compile failure "cannot find symbol class Contact", GREEN after writing the class). `Contact.create(...)` takes inner VOs not Strings — validation lives in the inner VO factories.
 - 2026-10-13 — **Commit 5 landed at `8db7283`** — `refactor(customer): migrate to shared Contact, remove CustomerContact`. 12 files staged (10 M + 2 D), +46/−236. Worker correctly identified 6 of 16 prep-list files as false positives (referenced only `CustomerContactDto` which is preserved). Substring-collision lesson: `CustomerContact` and `CustomerContactDto` — `replaceAll: true` would corrupt the DTO name; used targeted edits with unique oldString context. 621/621 tests green (632→621 = 11 cases moved to shared/ContactTest.java in Commit 4). Awaiting Commit 6 (provider migration to shared Contact).
+- 2026-10-13 — **Commit 6 landed at `266cc97`** — `refactor(provider): migrate to shared Contact, remove ProviderContact`. 2 files staged (1 M + 1 D), +5/−26. Worker detected + fixed whitespace gotcha in `edit` tool (multiple non-identical indentation contexts). 22/22 tests green. Awaiting bookkeeping + Task 2 closure.
