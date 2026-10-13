@@ -83,9 +83,14 @@ Source of truth: untracked `provider/src/test/java/com/digalco/erp/provider/doma
 
 ### Task 2 — Contact (IN PROGRESS — Task 1 reviewed and approved 2026-10-13)
 
-- [ ] **Commit 4 — `feat(shared): add Contact VO + test`**
-  - [ ] Source of truth: existing `customer/.../domain/valueobjects/CustomerContactTest.java` and any provider equivalent.
-  - [ ] Same 3-commit pattern (shared / customer / provider).
+- [x] **Commit 4 — `feat(shared): add Contact VO + test`** — landed at `6292210` (2026-10-13)
+  - [x] Created `shared/.../contact/Contact.java` (23 LoC, record 4 fields + explicit empty compact ctor + ADR-007 comment + passthrough `create(...)`).
+  - [x] Created `shared/.../contact/ContactTest.java` (169 LoC, port verbatim of `CustomerContactTest.java` with 3 token replaces; 11 tests in 4 `@Nested` blocks: ValidConstruction:2, SubVoViolations:6, Equality:1, BypassConstruction:2).
+  - [x] `./mvnw -pl shared test -Dtest=ContactTest` green (11/11, BUILD SUCCESS). TDD red→green documented: RED was compile failure "cannot find symbol class Contact", GREEN after writing Contact.java.
+  - [x] Source of truth: `CustomerContactTest.java` (no `ProviderContactTest.java` exists — asymmetric by design in the provider module).
+  - [x] `Contact.create(...)` takes inner VOs (PhoneNumber, Email, ContactPersonFirstName, ContactPersonLastName), not Strings — validation lives in the inner VO factories.
+  - [x] No consumer of `CustomerContact` or `ProviderContact` touched in this commit.
+  - [x] User inspected diff; explicit commit OK at hash `6292210`.
 - [ ] **Commit 5 — `refactor(customer): migrate to shared Contact, remove CustomerContact`**
 - [ ] **Commit 6 — `refactor(provider): migrate to shared Contact, remove ProviderContact`**
 
@@ -130,3 +135,4 @@ Source of truth: untracked `provider/src/test/java/com/digalco/erp/provider/doma
 - 2026-10-13 — **Commit 2 landed at `e668f86`** — `refactor(customer): migrate to shared Address, remove CustomerAddress` (13 files changed, 47+/427−). Initial hash `5d1d0f6` was amended because the first commit had only the 2 deletes (staging bug — `edit` requires explicit `git add`, only `git rm` auto-stages). `mvnw -pl customer test` → 632/632 green.
 - 2026-10-13 — **Commit 3 landed at `7e96494`** — `refactor(provider): migrate to shared Address, remove ProviderAddress` (2 files staged, 5+/58−; the untracked `ProviderAddressTest.java` deleted via plain `rm` doesn't appear in stat). `mvnw -pl provider test` → 22/22 green. Worker autocorrected a `replaceAll: true` deviation (FQFN import line caught `Provider` token).
 - 2026-10-13 — **Task 1 (Address) complete and reviewed.** 6 commits on branch: 3 feature (`402c12b`, `e668f86`, `7e96494`) + 3 bookkeeping (`601ff5f`, `76a5f8b`, `67b347b`). User reviewed Task 1 and approved. Task 2 (Contact) starting.
+- 2026-10-13 — **Commit 4 landed at `6292210`** — `feat(shared): add Contact VO + test (Task 2, Commit 4 of 9)`. 192 insertions across 2 new files; 11/11 tests green via TDD red→green (RED was compile failure "cannot find symbol class Contact", GREEN after writing the class). `Contact.create(...)` takes inner VOs not Strings — validation lives in the inner VO factories. Awaiting Commit 5 (customer migration to shared Contact).
