@@ -5,14 +5,14 @@ import com.digalco.erp.shared.domain.valueobjects.address.Address;
 import com.digalco.erp.provider.domain.valueobjects.ProviderCommercial;
 import com.digalco.erp.shared.domain.valueobjects.contact.Contact;
 import com.digalco.erp.provider.domain.valueobjects.ProviderIdentification;
-import com.digalco.erp.provider.domain.valueobjects.ProviderPaymentMethod;
+import com.digalco.erp.shared.domain.valueobjects.payment.PaymentMethod;
 import com.digalco.erp.shared.domain.valueobjects.temporal.RegistrationDate;
 
 public final class Provider {
 
     private final ProviderIdentification identification;
     private final ProviderCommercial commercial;
-    private final ProviderPaymentMethod paymentMethod;
+    private final PaymentMethod paymentMethod;
     private final Address billingAddress;
     private final Contact contact;
     private final RegistrationDate registrationDate;
@@ -21,7 +21,7 @@ public final class Provider {
 
     public Provider(ProviderIdentification identification,
                      ProviderCommercial commercial,
-                     ProviderPaymentMethod paymentMethod,
+                     PaymentMethod paymentMethod,
                      Address billingAddress,
                      Contact contact,
                      RegistrationDate registrationDate,
@@ -39,7 +39,7 @@ public final class Provider {
 
     public static Provider create(ProviderIdentification identification,
                                   ProviderCommercial commercial,
-                                  ProviderPaymentMethod paymentMethod,
+                                  PaymentMethod paymentMethod,
                                   Address billingAddress,
                                   Contact contact,
                                   RegistrationDate registrationDate,
@@ -68,7 +68,7 @@ public final class Provider {
         return commercial;
     }
 
-    public ProviderPaymentMethod paymentMethod() {
+    public PaymentMethod paymentMethod() {
         return paymentMethod;
     }
 
