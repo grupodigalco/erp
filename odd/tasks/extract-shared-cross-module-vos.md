@@ -108,9 +108,15 @@ Source of truth: untracked `provider/src/test/java/com/digalco/erp/provider/doma
 
 ### Task 3 — PaymentMethod (IN PROGRESS — Task 2 reviewed and approved 2026-10-13)
 
-- [ ] **Commit 7 — `feat(shared): add PaymentMethod VO + test`**
-  - [ ] New `InvalidPaymentMethodException` in `shared/domain/exception/`.
-  - [ ] Source of truth: existing per-module `PaymentMethod` tests.
+- [x] **Commit 7 — `feat(shared): add PaymentMethod VO + test`** — landed at `adb4800` (2026-10-13)
+  - [x] Created `shared/.../exception/InvalidPaymentMethodException.java` (15 LoC, mirrors `InvalidCustomerException`: `final class extends DomainException`, carries `fieldName`, message prefix "Invalid payment method: ").
+  - [x] Created `shared/.../payment/PaymentMethod.java` (30 LoC, record 4 fields + explicit compact ctor ADR-007 + private `require(...)` helper; `create(...)` validates only the non-optional `paymentMethod`).
+  - [x] Created `shared/.../payment/PaymentMethodTest.java` (102 LoC, port verbatim of `CustomerPaymentMethodTest.java` with 3 token replaces; 6 tests in 3 `@Nested` blocks: `ValidConstruction`:3, `NullPaymentMethod`:1, `BypassConstruction`:2).
+  - [x] `./mvnw -pl shared test -Dtest=PaymentMethodTest` green (6/6, BUILD SUCCESS). TDD red→green documented (RED was compile failure for both `PaymentMethod` and `InvalidPaymentMethodException`; intermediate cycle after writing only the exception still failed on `PaymentMethod`).
+  - [x] Source of truth: `CustomerPaymentMethodTest.java` (no `ProviderPaymentMethodTest.java` exists — asymmetric by design).
+  - [x] `PaymentMethod.create(...)` takes inner VOs (`PaymentMethodName`, `PaymentDays`, `PaymentIntervalDays`, `NumberOfPayments`); only `paymentMethod` validated at composite level.
+  - [x] No consumer of `CustomerPaymentMethod` or `ProviderPaymentMethod` touched in this commit.
+  - [x] User inspected diff; explicit commit OK at hash `adb4800`.
 - [ ] **Commit 8 — `refactor(customer): migrate to shared PaymentMethod, remove CustomerPaymentMethod`**
 - [ ] **Commit 9 — `refactor(provider): migrate to shared PaymentMethod, remove ProviderPaymentMethod`**
 
@@ -151,3 +157,4 @@ Source of truth: untracked `provider/src/test/java/com/digalco/erp/provider/doma
 - 2026-10-13 — **Commit 5 landed at `8db7283`** — `refactor(customer): migrate to shared Contact, remove CustomerContact`. 12 files staged (10 M + 2 D), +46/−236. Worker correctly identified 6 of 16 prep-list files as false positives (referenced only `CustomerContactDto` which is preserved). Substring-collision lesson: `CustomerContact` and `CustomerContactDto` — `replaceAll: true` would corrupt the DTO name; used targeted edits with unique oldString context. 621/621 tests green (632→621 = 11 cases moved to shared/ContactTest.java in Commit 4). Awaiting Commit 6 (provider migration to shared Contact).
 - 2026-10-13 — **Commit 6 landed at `266cc97`** — `refactor(provider): migrate to shared Contact, remove ProviderContact`. 2 files staged (1 M + 1 D), +5/−26. Worker detected + fixed whitespace gotcha in `edit` tool (multiple non-identical indentation contexts). 22/22 tests green. Bookkeeping landed (`6183260`).
 - 2026-10-13 — **Task 2 (Contact) complete and reviewed.** 6 commits on branch: 3 feature (`6292210`, `8db7283`, `266cc97`) + 3 bookkeeping (`6180020`, `13f97c3`, `6183260`). User reviewed Task 2 and approved. Task 3 (PaymentMethod) starting — note the new `InvalidPaymentMethodException` setup required (CustomerPaymentMethod + ProviderPaymentMethod currently use per-module exceptions in `require(...)`).
+- 2026-10-13 — **Commit 7 landed at `adb4800`** — `feat(shared): add PaymentMethod VO + test (Task 3, Commit 7 of 9)`. 3 new files, 147 insertions. New shared exception `InvalidPaymentMethodException` mirrors per-module pattern (eliminates per-module exception difference between CustomerPaymentMethod + ProviderPaymentMethod). 6/6 tests green via TDD red→green (RED was compile failure for both `PaymentMethod` + `InvalidPaymentMethodException`; intermediate cycle after writing only the exception still failed on `PaymentMethod`). Awaiting Commit 8 (customer migration to shared PaymentMethod).
