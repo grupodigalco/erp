@@ -91,7 +91,13 @@ Source of truth: untracked `provider/src/test/java/com/digalco/erp/provider/doma
   - [x] `Contact.create(...)` takes inner VOs (PhoneNumber, Email, ContactPersonFirstName, ContactPersonLastName), not Strings — validation lives in the inner VO factories.
   - [x] No consumer of `CustomerContact` or `ProviderContact` touched in this commit.
   - [x] User inspected diff; explicit commit OK at hash `6292210`.
-- [ ] **Commit 5 — `refactor(customer): migrate to shared Contact, remove CustomerContact`**
+- [x] **Commit 5 — `refactor(customer): migrate to shared Contact, remove CustomerContact`** — landed at `8db7283` (2026-10-13)
+  - [x] 10 files modified (5 prod + 5 test), 2 deleted (`CustomerContact.java` + `CustomerContactTest.java`).
+  - [x] `CustomerContactDto` (the DTO) preserved per Commit 2 pattern.
+  - [x] `./mvnw -pl customer test` green (621/621, down 11 from 632 — exactly the 11 cases ported to `shared/.../ContactTest.java` in Commit 4).
+  - [x] Worker correctly identified 6 of 16 prep-list files as false positives (referenced only `CustomerContactDto` which is preserved, not `CustomerContact` the VO).
+  - [x] Substring-collision lesson: `CustomerContact` and `CustomerContactDto` — `replaceAll: true` would corrupt the DTO name; used targeted edits with unique `oldString` context.
+  - [x] User inspected diff; explicit commit OK at hash `8db7283`.
 - [ ] **Commit 6 — `refactor(provider): migrate to shared Contact, remove ProviderContact`**
 
 ### Task 3 — PaymentMethod (BLOCKED until Task 2 reviewed)
@@ -135,4 +141,5 @@ Source of truth: untracked `provider/src/test/java/com/digalco/erp/provider/doma
 - 2026-10-13 — **Commit 2 landed at `e668f86`** — `refactor(customer): migrate to shared Address, remove CustomerAddress` (13 files changed, 47+/427−). Initial hash `5d1d0f6` was amended because the first commit had only the 2 deletes (staging bug — `edit` requires explicit `git add`, only `git rm` auto-stages). `mvnw -pl customer test` → 632/632 green.
 - 2026-10-13 — **Commit 3 landed at `7e96494`** — `refactor(provider): migrate to shared Address, remove ProviderAddress` (2 files staged, 5+/58−; the untracked `ProviderAddressTest.java` deleted via plain `rm` doesn't appear in stat). `mvnw -pl provider test` → 22/22 green. Worker autocorrected a `replaceAll: true` deviation (FQFN import line caught `Provider` token).
 - 2026-10-13 — **Task 1 (Address) complete and reviewed.** 6 commits on branch: 3 feature (`402c12b`, `e668f86`, `7e96494`) + 3 bookkeeping (`601ff5f`, `76a5f8b`, `67b347b`). User reviewed Task 1 and approved. Task 2 (Contact) starting.
-- 2026-10-13 — **Commit 4 landed at `6292210`** — `feat(shared): add Contact VO + test (Task 2, Commit 4 of 9)`. 192 insertions across 2 new files; 11/11 tests green via TDD red→green (RED was compile failure "cannot find symbol class Contact", GREEN after writing the class). `Contact.create(...)` takes inner VOs not Strings — validation lives in the inner VO factories. Awaiting Commit 5 (customer migration to shared Contact).
+- 2026-10-13 — **Commit 4 landed at `6292210`** — `feat(shared): add Contact VO + test (Task 2, Commit 4 of 9)`. 192 insertions across 2 new files; 11/11 tests green via TDD red→green (RED was compile failure "cannot find symbol class Contact", GREEN after writing the class). `Contact.create(...)` takes inner VOs not Strings — validation lives in the inner VO factories.
+- 2026-10-13 — **Commit 5 landed at `8db7283`** — `refactor(customer): migrate to shared Contact, remove CustomerContact`. 12 files staged (10 M + 2 D), +46/−236. Worker correctly identified 6 of 16 prep-list files as false positives (referenced only `CustomerContactDto` which is preserved). Substring-collision lesson: `CustomerContact` and `CustomerContactDto` — `replaceAll: true` would corrupt the DTO name; used targeted edits with unique oldString context. 621/621 tests green (632→621 = 11 cases moved to shared/ContactTest.java in Commit 4). Awaiting Commit 6 (provider migration to shared Contact).
