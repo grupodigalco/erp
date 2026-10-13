@@ -125,7 +125,13 @@ Source of truth: untracked `provider/src/test/java/com/digalco/erp/provider/doma
   - [x] Substring-collision handled: 5 of 7 files used `replaceAll: true` (no DTO), 2 used targeted edits (`CustomerPaymentMethodDto.java`, `CustomerPaymentMethodDtoTest.java`).
   - [x] `Customer.create()` still raises `InvalidCustomerException` at aggregate level; the new `InvalidPaymentMethodException` is only thrown by the shared VO.
   - [x] User inspected diff; explicit commit OK at hash `de90bb6`.
-- [ ] **Commit 9 — `refactor(provider): migrate to shared PaymentMethod, remove ProviderPaymentMethod`**
+- [x] **Commit 9 — `refactor(provider): migrate to shared PaymentMethod, remove ProviderPaymentMethod`** — landed at `bfe5a85` (2026-10-13)
+  - [x] 5 token swaps in `Provider.java` (import + field + ctor param + create param + getter return type). Field/method name kept as `paymentMethod`.
+  - [x] Deleted `provider/.../domain/valueobjects/ProviderPaymentMethod.java` (tracked, `git rm`).
+  - [x] `./mvnw -pl provider test` green (22/22, BUILD SUCCESS, after `./mvnw -pl shared install -DskipTests` per AGENTS §6.3).
+  - [x] `requireNonNull(paymentMethod, "paymentMethod")` at aggregate level preserved (still raises `InvalidProviderException`, not the new shared one).
+  - [x] No substring collision this time (provider no tiene DTO `ProviderPaymentMethodDto`).
+  - [x] User inspected diff; explicit commit OK at hash `bfe5a85`.
 
 ## Constraints
 
@@ -165,4 +171,5 @@ Source of truth: untracked `provider/src/test/java/com/digalco/erp/provider/doma
 - 2026-10-13 — **Commit 6 landed at `266cc97`** — `refactor(provider): migrate to shared Contact, remove ProviderContact`. 2 files staged (1 M + 1 D), +5/−26. Worker detected + fixed whitespace gotcha in `edit` tool (multiple non-identical indentation contexts). 22/22 tests green. Bookkeeping landed (`6183260`).
 - 2026-10-13 — **Task 2 (Contact) complete and reviewed.** 6 commits on branch: 3 feature (`6292210`, `8db7283`, `266cc97`) + 3 bookkeeping (`6180020`, `13f97c3`, `6183260`). User reviewed Task 2 and approved. Task 3 (PaymentMethod) starting — note the new `InvalidPaymentMethodException` setup required (CustomerPaymentMethod + ProviderPaymentMethod currently use per-module exceptions in `require(...)`).
 - 2026-10-13 — **Commit 7 landed at `adb4800`** — `feat(shared): add PaymentMethod VO + test (Task 3, Commit 7 of 9)`. 3 new files, 147 insertions. New shared exception `InvalidPaymentMethodException` mirrors per-module pattern (eliminates per-module exception difference between CustomerPaymentMethod + ProviderPaymentMethod). 6/6 tests green via TDD red→green (RED was compile failure for both `PaymentMethod` + `InvalidPaymentMethodException`; intermediate cycle after writing only the exception still failed on `PaymentMethod`).
-- 2026-10-13 — **Commit 8 landed at `de90bb6`** — `refactor(customer): migrate to shared PaymentMethod, remove CustomerPaymentMethod`. 9 files staged (7 M + 2 D), +48/−188. Worker identified 6 of 15 prep-list files as false positives (same lesson as Commit 5). Substring-collision handled: 5 files used `replaceAll: true` (no DTO), 2 used targeted edits (CustomerPaymentMethodDto.java + CustomerPaymentMethodDtoTest.java). 615/615 tests green (621→615 = -6 = cases moved to shared/PaymentMethodTest.java in Commit 7). Awaiting Commit 9 (provider migration to shared PaymentMethod).
+- 2026-10-13 — **Commit 8 landed at `de90bb6`** — `refactor(customer): migrate to shared PaymentMethod, remove CustomerPaymentMethod`. 9 files staged (7 M + 2 D), +48/−188. Worker identified 6 of 15 prep-list files as false positives (same lesson as Commit 5). Substring-collision handled: 5 files used `replaceAll: true` (no DTO), 2 used targeted edits (CustomerPaymentMethodDto.java + CustomerPaymentMethodDtoTest.java). 615/615 tests green (621→615 = -6 = cases moved to shared/PaymentMethodTest.java in Commit 7).
+- 2026-10-13 — **Commit 9 landed at `bfe5a85`** — `refactor(provider): migrate to shared PaymentMethod, remove ProviderPaymentMethod`. 2 files staged (1 M + 1 D), +5/−39. 22/22 tests green. **All 9 feature commits landed — feature complete.** Awaiting final user review.
