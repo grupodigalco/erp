@@ -1,6 +1,6 @@
-package com.digalco.erp.customer.domain.valueobjects;
+package com.digalco.erp.shared.domain.valueobjects.payment;
 
-import com.digalco.erp.customer.domain.exception.InvalidCurrencyException;
+import com.digalco.erp.shared.domain.valueobjects.payment.InvalidCurrencyException;
 
 import java.util.Locale;
 

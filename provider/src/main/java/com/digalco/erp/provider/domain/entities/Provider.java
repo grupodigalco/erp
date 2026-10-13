@@ -1,0 +1,117 @@
+package com.digalco.erp.provider.domain.entities;
+
+import com.digalco.erp.provider.domain.exception.InvalidProviderException;
+import com.digalco.erp.provider.domain.valueobjects.ProviderAddress;
+import com.digalco.erp.provider.domain.valueobjects.ProviderCommercial;
+import com.digalco.erp.provider.domain.valueobjects.ProviderContact;
+import com.digalco.erp.provider.domain.valueobjects.ProviderIdentification;
+import com.digalco.erp.provider.domain.valueobjects.ProviderPaymentMethod;
+import com.digalco.erp.shared.domain.valueobjects.temporal.RegistrationDate;
+
+public final class Provider {
+
+    private final ProviderIdentification identification;
+    private final ProviderCommercial commercial;
+    private final ProviderPaymentMethod paymentMethod;
+    private final ProviderAddress billingAddress;
+    private final ProviderContact contact;
+    private final RegistrationDate registrationDate;
+    private final String notes;
+    private final boolean active;
+
+    public Provider(ProviderIdentification identification,
+                     ProviderCommercial commercial,
+                     ProviderPaymentMethod paymentMethod,
+                     ProviderAddress billingAddress,
+                     ProviderContact contact,
+                     RegistrationDate registrationDate,
+                     String notes,
+                     boolean active) {
+        this.identification = identification;
+        this.commercial = commercial;
+        this.paymentMethod = paymentMethod;
+        this.billingAddress = billingAddress;
+        this.contact = contact;
+        this.registrationDate = registrationDate;
+        this.notes = notes;
+        this.active = active;
+    }
+
+    public static Provider create(ProviderIdentification identification,
+                                  ProviderCommercial commercial,
+                                  ProviderPaymentMethod paymentMethod,
+                                  ProviderAddress billingAddress,
+                                  ProviderContact contact,
+                                  RegistrationDate registrationDate,
+                                  String notes,
+                                  boolean active) {
+        requireNonNull(identification, "identification");
+        requireNonNull(commercial, "commercial");
+        requireNonNull(paymentMethod, "paymentMethod");
+        requireNonNull(registrationDate, "registrationDate");
+        return new Provider(identification, commercial, paymentMethod,
+                billingAddress, contact, registrationDate, notes, active);
+    }
+
+    private static <T> T requireNonNull(T value, String fieldName) {
+        if (value == null) {
+            throw new InvalidProviderException(fieldName);
+        }
+        return value;
+    }
+
+    public ProviderIdentification identification() {
+        return identification;
+    }
+
+    public ProviderCommercial commercial() {
+        return commercial;
+    }
+
+    public ProviderPaymentMethod paymentMethod() {
+        return paymentMethod;
+    }
+
+    public ProviderAddress billingAddress() {
+        return billingAddress;
+    }
+
+    public ProviderContact contact() {
+        return contact;
+    }
+
+    public RegistrationDate registrationDate() {
+        return registrationDate;
+    }
+
+    public String notes() {
+        return notes;
+    }
+
+    public boolean active() {
+        return active;
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        return o instanceof Provider other
+                && this.identification.code().equals(other.identification.code());
+    }
+
+    @Override
+    public int hashCode() {
+        return identification.code().hashCode();
+    }
+
+    @Override
+    public String toString() {
+        return "Provider{code=" + identification.code().value()
+                + ", legalName=" + identification.legalName().value()
+                + ", tradeName=" + identification.tradeName().value()
+                + ", vatNumber=" + identification.vatNumber().value()
+                + ", providerType=" + commercial.providerType()
+                + ", isoStatus=" + commercial.isoStatus()
+                + ", paymentMethod=" + paymentMethod.paymentMethod().value()
+                + ", active=" + active + "}";
+    }
+}

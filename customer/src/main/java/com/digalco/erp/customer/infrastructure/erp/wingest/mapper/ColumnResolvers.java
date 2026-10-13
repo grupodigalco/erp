@@ -1,6 +1,6 @@
 package com.digalco.erp.customer.infrastructure.erp.wingest.mapper;
 
-import com.digalco.erp.customer.domain.valueobjects.Currency;
+import com.digalco.erp.shared.domain.valueobjects.payment.Currency;
 import com.digalco.erp.customer.domain.valueobjects.CustomerIdentification;
 import com.digalco.erp.customer.domain.valueobjects.CustomerTypeName;
 import com.digalco.erp.customer.domain.valueobjects.GroupCode;
