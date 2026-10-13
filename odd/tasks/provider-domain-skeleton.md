@@ -17,17 +17,20 @@ clarification: 3 customer-only VOs are absent from the provider
 domain entirely (no activity, no groups, no credit risk).
 
 1. **`IsoStatus` enum** (provider-specific quality/certification
-   status). Six values with Spanish descriptions, exactly as
-   supplied by the user:
+   status). Six values originally supplied in Spanish by the user
+   and subsequently renamed to English (per project convention —
+   all other enums in the repo are English); descriptions stay in
+   Spanish as UI labels and are not sent to Wingest (only the
+   ordinal is mapped):
 
    ```java
    public enum IsoStatus {
-       SIN_ISO(""),
-       APROBADO_CERTIFICADO("Aprovado por certificado/ISO"),
-       APROBADO_HISTORICO("Aprobado por Histórico"),
-       APROBADO_PERIODO_PRUEBA("Aprobado por período de prueba"),
-       APROBADO_SUSPENSO("Aprovado por suspenso"),
-       SUSPENSO("Suspenso");
+       NONE(""),
+       CERTIFICATE_APPROVED("Aprovado por certificado/ISO"),
+       HISTORY_APPROVED("Aprobado por Histórico"),
+       TRIAL_APPROVED("Aprovado por período de prueba"),
+       REJECTED_APPROVED("Aprobado por suspenso"),
+       REJECTED("Suspenso");
    }
    ```
 

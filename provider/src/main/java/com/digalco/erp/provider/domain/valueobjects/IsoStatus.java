@@ -5,12 +5,12 @@ import com.digalco.erp.provider.domain.exception.InvalidIsoStatusException;
 import java.util.Locale;
 
 public enum IsoStatus {
-    SIN_ISO(""),
-    APROBADO_CERTIFICADO("Aprovado por certificado/ISO"),
-    APROBADO_HISTORICO("Aprobado por Histórico"),
-    APROBADO_PERIODO_PRUEBA("Aprovado por período de prueba"),
-    APROBADO_SUSPENSO("Aprobado por suspenso"),
-    SUSPENSO("Suspenso");
+    NONE(""),
+    CERTIFICATE_APPROVED("Aprovado por certificado/ISO"),
+    HISTORY_APPROVED("Aprobado por Histórico"),
+    TRIAL_APPROVED("Aprovado por período de prueba"),
+    REJECTED_APPROVED("Aprobado por suspenso"),
+    REJECTED("Suspenso");
 
     private final String description;
 
@@ -27,9 +27,9 @@ public enum IsoStatus {
             throw new InvalidIsoStatusException(code);
         }
         String normalised = code.trim().toUpperCase(Locale.ROOT);
-        // Datom sends "" for providers with no ISO certification; SIN_ISO is the no-ISO sentinel.
+        // Datom sends "" for providers with no ISO certification; NONE is the no-ISO sentinel.
         if (normalised.isEmpty()) {
-            return SIN_ISO;
+            return NONE;
         }
         for (IsoStatus s : values()) {
             if (s.name().equals(normalised)) {
