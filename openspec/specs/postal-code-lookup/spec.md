@@ -9,7 +9,7 @@
 > accordingly. The cascading-fallback lookup behaviour is unchanged; the
 > country format invariant is the pivot.
 >
-> **Cross-module consumers**: RF-4 (customer), RF-5 (supplier),
+> **Cross-module consumers**: RF-4 (customer), RF-5 (provider),
 > RF-7 / RF-8 (sales / purchase delivery notes).
 > **Reference-data projection**: per AGENTS.md §2.1 exception clause +
 > ADR-005 "Reference-data projections" section.
@@ -77,7 +77,7 @@ suffix `[A-Z0-9]{3}` (e.g. `Country('ESP')`, `Country('808')`); now
 alpha-2 ISO 3166-1 `[A-Z]{2}` only per ADR-006, validated by the
 `Country` compact constructor.)
 
-**Rationale.** Customer, supplier, sales-delivery-note, and
+**Rationale.** Customer, provider, sales-delivery-note, and
 purchase-delivery-note synchronization (RF-4, RF-5, RF-7, RF-8) all need
 to populate the city / province / country fields from a
 `(country, postal code)` pair. The cascading fallback compensates for

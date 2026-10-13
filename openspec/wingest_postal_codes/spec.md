@@ -16,7 +16,7 @@
 > Change: `wingest_postal_codes`
 > Capability: **`postal-code-lookup`** (NEW capability)
 > Cited RF: **RF-4** (Customer Synchronization — city/province derivation from country + postal code; cross-module consumers RF-5, RF-7, RF-8)
-> Cross-module consumers: RF-4 (customer), RF-5 (supplier), RF-7/RF-8 (sales/purchase delivery notes)
+> Cross-module consumers: RF-4 (customer), RF-5 (provider), RF-7/RF-8 (sales/purchase delivery notes)
 > Artifact store: openspec (file-based)
 > TDD mode: ACTIVE (AGENTS.md §5)
 
@@ -75,7 +75,7 @@ On each step:
 - IF all three steps return `Ok(Optional.empty())` → the use case returns
   `Error(PostalCodeError.NotFound)`.
 
-**Rationale.** Customer, supplier, sales-delivery-note, and
+**Rationale.** Customer, provider, sales-delivery-note, and
 purchase-delivery-note synchronization (RF-4, RF-5, RF-7, RF-8) all need
 to populate the city/province fields from a `(country, postal code)` pair.
 The cascading fallback compensates for Wingest's dirty `poblacio` table,

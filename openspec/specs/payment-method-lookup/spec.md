@@ -64,7 +64,7 @@ The use case's input type is raw `String` (no domain VO). The use
 case validates non-blank before delegating; the port does not see a
 `PaymentMethod` VO wrapper.
 
-**Rationale.** Customer, supplier, sales-delivery-note and
+**Rationale.** Customer, provider, sales-delivery-note and
 purchase-delivery-note synchronisation (RF-4, RF-5, RF-7, RF-8) all
 need to populate the `FORPAG char(2)` sink column from a Datom-supplied
 name. The capability is the read-only bridge between Datom's name and

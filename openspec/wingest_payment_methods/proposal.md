@@ -20,7 +20,7 @@ synchronization (RF-4, RF-5, RF-7, RF-8) all need to populate the
 Datom-supplied data. Datom supplies a **name** (e.g. `"30-day Receipt"`,
 `"Bank transfer"`, `"Direct debit"`); Wingest stores a **code**
 (`"00"`, `"01"`, `"02"`, …). The bridge needs a way to translate one to
-the other before writing the customer / supplier / delivery-note row.
+the other before writing the customer / provider / delivery-note row.
 
 The current External ERP (Wingest) does not expose a REST API — the lookup
 must happen via JPA against the MSSQL table `forpag`. That table is

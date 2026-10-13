@@ -71,7 +71,7 @@ port method.
 
 ### Rationale
 
-Customer, supplier, sales-delivery-note and purchase-delivery-note
+Customer, provider, sales-delivery-note and purchase-delivery-note
 synchronisation (RF-4, RF-5, RF-7, RF-8) all need to populate the
 `FORPAG char(2)` sink column from a Datom-supplied name; the lookup is the
 read-only bridge between Datom's name and Wingest's code. The single-step

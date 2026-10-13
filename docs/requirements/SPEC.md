@@ -4,31 +4,31 @@
 
 ERP is a service that acts as a one-way bridge between the internal ERP (Datom) and the external ERP.
 
-**Datom** is the ERP that manages all operational business information: customers, suppliers, products, sales and purchase delivery notes, on-account deliveries. It is the source-of-truth system.
+**Datom** is the ERP that manages all operational business information: customers, providers, products, sales and purchase delivery notes, on-account deliveries. It is the source-of-truth system.
 
 **External ERP** is the system in charge of invoicing, receipt generation, and accounting. It does not manage stock or statistics.
 
 Synchronization always flows from Datom to the external ERP. Datom initiates all calls: it sends data to synchronize, requests information (e.g.: invoice listings, PDFs) and queries states. The ERP does not call Datom nor write to Datom; it limits itself to processing Datom's requests and returning responses (data or errors).
 
-In order to invoice in the external ERP, it is necessary to have previously synchronized: customers, suppliers, and products.
+In order to invoice in the external ERP, it is necessary to have previously synchronized: customers, providers, and products.
 
 Each delivery note sent from Datom remains in "pending to invoice" state until synchronization is confirmed. The state of the delivery notes (invoiced/not invoiced) is controlled from Datom. Before invoicing, Datom verifies that the delivery notes in both systems match.
 
 **Entities to synchronize:**
 - Products: Products
 - Sales: Customers, Sales Delivery Notes
-- Purchases: Suppliers, Purchase Delivery Notes
+- Purchases: Providers, Purchase Delivery Notes
 - On-Account Deliveries: Sales On-Account Deliveries, Purchase On-Account Deliveries
 
 **Synchronization Order**
 
-Synchronization must respect a logical order: independent entities (Customers, Suppliers, Products) are synchronized first, and then dependent entities (Delivery Notes, On-Account Deliveries). If a Delivery Note references a Product or Customer that does not yet exist in the External ERP, synchronization will fail and the error will be detected in the mass validation.
+Synchronization must respect a logical order: independent entities (Customers, Providers, Products) are synchronized first, and then dependent entities (Delivery Notes, On-Account Deliveries). If a Delivery Note references a Product or Customer that does not yet exist in the External ERP, synchronization will fail and the error will be detected in the mass validation.
 
 **Auxiliary Tables (Payment Methods, VAT Regimes, Postal Codes)**
 
-Auxiliary tables are not synchronized with the external ERP. They are managed through a technical mapping when saving Customer, Supplier, Delivery Note, or other entity in the external ERP. For example, a payment method "30-day Receipt" in Datom will be mapped to the corresponding identifier in the external ERP.
+Auxiliary tables are not synchronized with the external ERP. They are managed through a technical mapping when saving Customer, Provider, Delivery Note, or other entity in the external ERP. For example, a payment method "30-day Receipt" in Datom will be mapped to the corresponding identifier in the external ERP.
 
-Postal codes are an additional auxiliary table: they are read-only reference data owned by the external ERP and queried by the bridge when materializing the address fields of Customer (RF-4), Supplier (RF-5), Sales Delivery Note (RF-7) and Purchase Delivery Note (RF-8). They follow the reference-data projection pattern documented in [ADR-005](../architecture/adr/ADR-005-cross-erp-lookup-adapter-convention.md) — the bridge never creates, modifies or validates business rules on the `poblacio` rows, only projects them. The next cross-module auxiliary lookup (Formas de pago) should reuse the same pattern when a second consumer appears.
+Postal codes are an additional auxiliary table: they are read-only reference data owned by the external ERP and queried by the bridge when materializing the address fields of Customer (RF-4), Provider (RF-5), Sales Delivery Note (RF-7) and Purchase Delivery Note (RF-8). They follow the reference-data projection pattern documented in [ADR-005](../architecture/adr/ADR-005-cross-erp-lookup-adapter-convention.md) — the bridge never creates, modifies or validates business rules on the `poblacio` rows, only projects them. The next cross-module auxiliary lookup (Formas de pago) should reuse the same pattern when a second consumer appears.
 
 **Communication with the External ERP**
 
@@ -52,7 +52,7 @@ Datom never receives events from the external ERP. If the external ERP modifies 
 
 Source-of-truth system. Sole consumer of the ERP service. Initiates all synchronizations and queries. Datom can:
 
-- Synchronize entities (customers, suppliers, delivery notes, on-account deliveries)
+- Synchronize entities (customers, providers, delivery notes, on-account deliveries)
 - Query invoices in the external ERP
 - Request invoice PDFs
 - Manage on-account deliveries
@@ -73,12 +73,12 @@ Technical actor representing the automated logic of the ERP service. The System 
 - **Datom**: Source-of-truth system, manages operational information
 - **External ERP**: Invoicing, receipts, and accounting system
 - **Customer**: Entity to synchronize with the external ERP
-- **Supplier**: Entity to synchronize with the external ERP
+- **Provider**: Entity to synchronize with the external ERP
 - **Product**: Entity to synchronize with the external ERP
 - **Sales Delivery Note**: Sales document to synchronize
 - **Purchase Delivery Note**: Purchase document to synchronize
 - **Sales On-Account Delivery**: Advance collection from a customer on account of a future sale
-- **Purchase On-Account Delivery**: Advance payment to a supplier on account of a future purchase
+- **Purchase On-Account Delivery**: Advance payment to a provider on account of a future purchase
 - **Synchronization State**: State indicating whether an entity is synchronized
 - **Invoice**: Fiscal document generated in the external ERP
 
@@ -114,7 +114,7 @@ Technical actor representing the automated logic of the ERP service. The System 
 **Options to consider:**
 - Search by invoice number (most common criterion)
 - Search by date range
-- Search by customer/supplier
+- Search by customer/provider
 - Combination of criteria
 - Pagination with a maximum number of results
 
@@ -134,7 +134,7 @@ Technical actor representing the automated logic of the ERP service. The System 
 
 ### 4. Modification of Invoiced Delivery Notes
 
-**Description:** It has not been defined which fields of an already-invoiced Delivery Note can be modified without needing to synchronize with the External ERP. It is known that changes that do NOT alter the total (e.g.: shipping address, notes, non-invoiceable transport costs to the supplier) could be allowed.
+**Description:** It has not been defined which fields of an already-invoiced Delivery Note can be modified without needing to synchronize with the External ERP. It is known that changes that do NOT alter the total (e.g.: shipping address, notes, non-invoiceable transport costs to the provider) could be allowed.
 
 **Impact:** This decision affects:
 - The pre-synchronization validation logic for delivery notes
@@ -198,7 +198,7 @@ Technical actor representing the automated logic of the ERP service. The System 
 
 1. THE ERP SHALL allow Datom to search purchase invoices using search criteria
 2. WHEN Datom provides valid criteria, THE ERP SHALL filter the matching invoices
-3. THE ERP SHALL return at least the Supplier name, Supplier code, invoice number, issue date, and total in Euros
+3. THE ERP SHALL return at least the Provider name, Provider code, invoice number, issue date, and total in Euros
 4. WHEN there are no matching invoices, THE ERP SHALL return a message indicating there are no results
 
 ### RF-3: Request Sales Invoices as PDF
@@ -246,39 +246,39 @@ Technical actor representing the automated logic of the ERP service. The System 
 3. IF the Customer has no dependencies, THE ERP SHALL delete it from the External ERP
 4. IF deletion fails for another reason, THE ERP SHALL return a response with the error reason; Datom SHALL NOT delete the Customer locally
 
-### RF-5: Supplier Synchronization
+### RF-5: Provider Synchronization
 
-**User Story:** As System, I need to synchronize Datom suppliers with the External ERP, so that they are available in the invoicing system.
-
-#### Acceptance Criteria
-
-1. WHEN Datom saves or updates a Supplier, THE ERP SHALL synchronize it with the External ERP
-2. THE ERP SHALL search the Supplier in the External ERP by its Code; IF it exists, THE ERP SHALL update it; IF it does not exist, THE ERP SHALL create it
-3. WHEN synchronization is successful, THE ERP SHALL return a response indicating success with the synchronization date and time; Datom will update the Supplier state to "Synchronized" with this information
-4. IF synchronization fails, THE ERP SHALL return a response with the error reason; Datom will update the Supplier state according to this information
-
-### RF-5b: Validate Supplier Deletion in External ERP
-
-**User Story:** As System, I need to validate whether a supplier can be deleted from the External ERP, before proceeding with the deletion.
+**User Story:** As System, I need to synchronize Datom providers with the External ERP, so that they are available in the invoicing system.
 
 #### Acceptance Criteria
 
-1. THE ERP SHALL allow Datom to validate whether a Supplier can be deleted in the External ERP
-2. WHEN Datom requests the validation, THE ERP SHALL check whether the Supplier has dependencies (Delivery Notes, Invoices, On-Account Deliveries, etc.) in the External ERP
-3. IF the Supplier has no dependencies, THE ERP SHALL return a positive response (OK)
-4. IF the Supplier has dependencies, THE ERP SHALL return an error with the reason
+1. WHEN Datom saves or updates a Provider, THE ERP SHALL synchronize it with the External ERP
+2. THE ERP SHALL search the Provider in the External ERP by its Code; IF it exists, THE ERP SHALL update it; IF it does not exist, THE ERP SHALL create it
+3. WHEN synchronization is successful, THE ERP SHALL return a response indicating success with the synchronization date and time; Datom will update the Provider state to "Synchronized" with this information
+4. IF synchronization fails, THE ERP SHALL return a response with the error reason; Datom will update the Provider state according to this information
+
+### RF-5b: Validate Provider Deletion in External ERP
+
+**User Story:** As System, I need to validate whether a provider can be deleted from the External ERP, before proceeding with the deletion.
+
+#### Acceptance Criteria
+
+1. THE ERP SHALL allow Datom to validate whether a Provider can be deleted in the External ERP
+2. WHEN Datom requests the validation, THE ERP SHALL check whether the Provider has dependencies (Delivery Notes, Invoices, On-Account Deliveries, etc.) in the External ERP
+3. IF the Provider has no dependencies, THE ERP SHALL return a positive response (OK)
+4. IF the Provider has dependencies, THE ERP SHALL return an error with the reason
 5. The validation of RF-5b is indicative and preliminary; THE ERP SHALL revalidate the state in RF-5c before deleting in order to prevent race conditions
 
-### RF-5c: Delete Supplier in External ERP
+### RF-5c: Delete Provider in External ERP
 
-**User Story:** As System, I need to delete a supplier from the External ERP when Datom deletes it, ensuring that it has no dependencies between the preliminary validation and the deletion.
+**User Story:** As System, I need to delete a provider from the External ERP when Datom deletes it, ensuring that it has no dependencies between the preliminary validation and the deletion.
 
 #### Acceptance Criteria
 
-1. WHEN Datom deletes a Supplier, THE ERP SHALL revalidate whether it has dependencies in the External ERP before proceeding to delete
-2. IF the Supplier has dependencies, THE ERP SHALL return an error with the reason; Datom SHALL NOT delete the Supplier locally
-3. IF the Supplier has no dependencies, THE ERP SHALL delete it from the External ERP
-4. IF deletion fails for another reason, THE ERP SHALL return a response with the error reason; Datom SHALL NOT delete the Supplier locally
+1. WHEN Datom deletes a Provider, THE ERP SHALL revalidate whether it has dependencies in the External ERP before proceeding to delete
+2. IF the Provider has dependencies, THE ERP SHALL return an error with the reason; Datom SHALL NOT delete the Provider locally
+3. IF the Provider has no dependencies, THE ERP SHALL delete it from the External ERP
+4. IF deletion fails for another reason, THE ERP SHALL return a response with the error reason; Datom SHALL NOT delete the Provider locally
 
 ### RF-6: Product Synchronization
 
@@ -448,7 +448,7 @@ Technical actor representing the automated logic of the ERP service. The System 
 #### Acceptance Criteria
 
 1. THE ERP SHALL allow Datom to query records in "Pending" synchronization state
-2. THE ERP SHALL allow Datom to filter by entity type (Customer, Supplier, Delivery Note, etc.)
+2. THE ERP SHALL allow Datom to filter by entity type (Customer, Provider, Delivery Note, etc.)
 3. THE ERP SHALL return for each record the state, reason, and basic identification data
 
 ## Non-Functional Requirements

@@ -71,7 +71,7 @@ suffix `[A-Z0-9]{3}` (e.g. `Country('ESP')`, `Country('808')`); now
 alpha-2 ISO 3166-1 `[A-Z]{2}` only per ADR-006, validated by the
 `Country` compact constructor.)
 
-**Rationale.** Customer, supplier, sales-delivery-note, and
+**Rationale.** Customer, provider, sales-delivery-note, and
 purchase-delivery-note synchronization (RF-4, RF-5, RF-7, RF-8) all need
 to populate the city / province / country fields from a
 `(country, postal code)` pair. The cascading fallback compensates for

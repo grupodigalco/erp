@@ -290,7 +290,7 @@ post-filter in Java — and lets the use case swap in additional steps
   ships reference-data adapters; the wording update for that
   shift lives in this change alongside the AGENTS.md edits.
 - **SPEC.md** — RF-4 (customer city/province derivation), RF-5
-  (supplier), RF-7 / RF-8 (sales / purchase delivery notes) — the
+  (provider), RF-7 / RF-8 (sales / purchase delivery notes) — the
   four consumers that justify this ADR. The SPEC's "Auxiliary
   Tables (Payment Methods, VAT Regimes)" section lists postal
   codes as an additional auxiliary table sourced by this pattern.
