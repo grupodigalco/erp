@@ -1,16 +1,15 @@
 package com.digalco.erp.provider.infrastructure.erp.wingest.gateway;
 
-import com.digalco.erp.provider.application.ports.SyncError;
 import com.digalco.erp.provider.application.ports.ErpProviderGateway;
+import com.digalco.erp.provider.application.ports.TechnicalError;
 import com.digalco.erp.provider.domain.entities.Provider;
 import com.digalco.erp.provider.infrastructure.erp.wingest.entity.ProviderEntity;
 import com.digalco.erp.provider.infrastructure.erp.wingest.mapper.ProviderEntityMapper;
 import com.digalco.erp.provider.infrastructure.erp.wingest.repository.WingestProviderJpaRepository;
 import com.digalco.erp.provider.infrastructure.erp.wingest.testutil.ProviderMother;
-import com.digalco.erp.shared.application.ports.ErpPostalCodeGateway;
+import com.digalco.erp.shared.application.usecase.LocatePostalCodeUseCase;
 import com.digalco.erp.shared.domain.valueobjects.identity.Code;
 import com.digalco.erp.shared.infrastructure.config.SharedConfiguration;
-import com.digalco.erp.shared.infrastructure.erp.projection.PaymentMethodProjection;
 import com.digalco.erp.shared.infrastructure.erp.projection.PostalCodeProjection;
 import com.digalco.erp.shared.infrastructure.erp.wingest.paymentmethods.entity.PaymentMethodsEntity;
 import com.digalco.erp.shared.infrastructure.erp.wingest.paymentmethods.repository.WingestPaymentMethodGateway;
@@ -33,7 +32,6 @@ import org.springframework.context.annotation.Import;
 import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
 import org.springframework.test.context.ActiveProfiles;
 
-import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -56,8 +54,11 @@ import static org.assertj.core.api.Assertions.assertThat;
         "com.digalco.erp.shared.infrastructure.erp.wingest.postalcodes.repository",
         "com.digalco.erp.shared.infrastructure.erp.wingest.paymentmethods.repository"
 })
-@DisplayName("WingestProviderGateway (port impl — UPSERT + reload + truncation guards)")
+@DisplayName("WingestProviderGateway (port impl — persistence only)")
 class WingestProviderGatewayIT {
+
+    private static final PostalCodeProjection ES_PROJECTION =
+            new PostalCodeProjection("15010", "A Coruña", "A Coruña", "España", "ES");
 
     @SpringBootConfiguration
     @EnableAutoConfiguration
@@ -65,10 +66,9 @@ class WingestProviderGatewayIT {
 
         @Bean
         WingestProviderGateway wingestProviderGateway(
-                com.digalco.erp.shared.application.usecase.LocatePostalCodeUseCase postalUseCase,
-                com.digalco.erp.shared.application.usecase.LocatePaymentMethodUseCase paymentMethodUseCase,
+                LocatePostalCodeUseCase postalUseCase,
                 WingestProviderJpaRepository jpaRepository) {
-            return new WingestProviderGateway(postalUseCase, paymentMethodUseCase, jpaRepository);
+            return new WingestProviderGateway(postalUseCase, jpaRepository);
         }
     }
 
@@ -109,7 +109,7 @@ class WingestProviderGatewayIT {
                     .withLegalName("ACME PROVEEDOR S.L.")
                     .build();
 
-            Result<Provider, SyncError> result = gateway.sync(input);
+            Result<Provider, TechnicalError> result = gateway.save(input, "00", ES_PROJECTION);
 
             assertThat(result).isInstanceOf(Result.Ok.class);
             assertThat(countProviderRows()).isEqualTo(1L);
@@ -126,7 +126,7 @@ class WingestProviderGatewayIT {
                     .withLegalName("ORIGINAL NOM")
                     .withVatNumber("B00000000")
                     .build();
-            Result<Provider, SyncError> seed = gateway.sync(seedInput);
+            Result<Provider, TechnicalError> seed = gateway.save(seedInput, "00", ES_PROJECTION);
             assertThat(seed).isInstanceOf(Result.Ok.class);
             assertThat(countProviderRows()).isEqualTo(1L);
 
@@ -136,7 +136,7 @@ class WingestProviderGatewayIT {
                     .withVatNumber("B00000000")
                     .build();
 
-            Result<Provider, SyncError> result = gateway.sync(input);
+            Result<Provider, TechnicalError> result = gateway.save(input, "00", ES_PROJECTION);
 
             assertThat(result).isInstanceOf(Result.Ok.class);
             assertThat(countProviderRows()).isEqualTo(1L);
@@ -167,46 +167,6 @@ class WingestProviderGatewayIT {
         }
     }
 
-    @Nested
-    @DisplayName("truncation guards (order: CIF → paymentDays → lookups → save)")
-    class TruncationGuards {
-
-        @Test
-        @DisplayName("cif > 20 chars → Result.Error(ValidationError) + count = 0 (guard runs before save)")
-        void cifExceedingWingestLimit_returnsValidationErrorAndNoInsert() {
-            Provider bad = ProviderMother.aValidProvider()
-                    .withCode(1234567)
-                    .withVatNumber("X".repeat(21))
-                    .build();
-
-            Result<Provider, SyncError> result = gateway.sync(bad);
-
-            assertThat(result).isInstanceOf(Result.Error.class);
-            SyncError cause =
-                    ((Result.Error<Provider, SyncError>) result).cause();
-            assertThat(cause).isInstanceOf(SyncError.ValidationError.class);
-            assertThat(((SyncError.ValidationError) cause).message())
-                    .contains("20");
-            assertThat(countProviderRows()).isZero();
-        }
-
-        @Test
-        @DisplayName("paymentDays > 2 → Result.Error(ValidationError) + count = 0")
-        void paymentDaysExceedingWingestCap_returnsValidationErrorAndNoInsert() {
-            Provider bad = ProviderMother.aValidProvider()
-                    .withCode(1234567)
-                    .withPaymentDays(List.of(5, 15, 30))
-                    .build();
-
-            Result<Provider, SyncError> result = gateway.sync(bad);
-
-            assertThat(result).isInstanceOf(Result.Error.class);
-            assertThat(((Result.Error<Provider, SyncError>) result).cause())
-                    .isInstanceOf(SyncError.ValidationError.class);
-            assertThat(countProviderRows()).isZero();
-        }
-    }
-
     private long countProviderRows() {
         return em.getEntityManager()
                 .createQuery("SELECT COUNT(p) FROM ProviderEntity p", Long.class)
@@ -221,8 +181,6 @@ class WingestProviderGatewayIT {
                 .build();
         PostalCodeProjection postal = new PostalCodeProjection("15010", "A Coruña",
                 "A Coruña", "España", "ES");
-        PaymentMethodProjection payment = new PaymentMethodProjection("00", "Recibo 30 días", true);
-        return ProviderEntityMapper.toEntity(
-                seed, postal, payment, seed.commercial().currency());
+        return ProviderEntityMapper.toEntity(seed, "00", postal);
     }
 }

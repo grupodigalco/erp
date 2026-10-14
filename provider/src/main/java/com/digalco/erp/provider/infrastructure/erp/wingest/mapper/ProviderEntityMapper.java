@@ -10,7 +10,6 @@ import com.digalco.erp.provider.infrastructure.erp.wingest.mapper.others.Provide
 import com.digalco.erp.provider.infrastructure.erp.wingest.mapper.payment.ProviderCurrencyColumnTranslator;
 import com.digalco.erp.provider.infrastructure.erp.wingest.mapper.payment.ProviderPaymentMethodMapper;
 import com.digalco.erp.shared.domain.valueobjects.payment.Currency;
-import com.digalco.erp.shared.infrastructure.erp.projection.PaymentMethodProjection;
 import com.digalco.erp.shared.infrastructure.erp.projection.PostalCodeProjection;
 
 public final class ProviderEntityMapper {
@@ -19,13 +18,12 @@ public final class ProviderEntityMapper {
     }
 
     public static ProviderEntity toEntity(Provider provider,
-                                          PostalCodeProjection postalProjection,
-                                          PaymentMethodProjection paymentProjection,
-                                          Currency currency) {
+                                          String forpagCode,
+                                          PostalCodeProjection postalProjection) {
         ProviderEntity entity = new ProviderEntity();
         toEntityIdentification(entity, provider.identification());
         toEntityCommercial(entity, provider.commercial());
-        toEntityPaymentMethod(entity, provider, paymentProjection, currency);
+        toEntityPaymentMethod(entity, provider, forpagCode);
         toEntityContact(entity, provider.contact());
         toEntityAddress(entity, provider.billingAddress(), postalProjection);
         toEntityOthersFields(entity, provider);
@@ -33,9 +31,7 @@ public final class ProviderEntityMapper {
     }
 
     public static Provider toDomain(ProviderEntity entity,
-                                    PostalCodeProjection postalProjection,
-                                    PaymentMethodProjection paymentProjection,
-                                    Currency currency) {
+                                    PostalCodeProjection postalProjection) {
         if (entity == null) {
             return null;
         }
@@ -43,9 +39,8 @@ public final class ProviderEntityMapper {
         // embeddable boundary for coddiv. The commercial sub-mapper
         // receives the resolved Currency as a parameter — it never reads
         // paymentMethod.coddiv itself.
-        Currency coddivCurrency = currency == null
-                ? ProviderCurrencyColumnTranslator.toDomain(entity.getPaymentMethod().getCoddiv())
-                : currency;
+        Currency coddivCurrency = ProviderCurrencyColumnTranslator.toDomain(
+                entity.getPaymentMethod().getCoddiv());
         return new Provider(
                 ProviderIdentificationMapper.toDomain(entity, postalProjection),
                 ProviderCommercialMapper.toDomain(entity.getCommercial(), coddivCurrency),
@@ -69,16 +64,15 @@ public final class ProviderEntityMapper {
 
     static void toEntityPaymentMethod(ProviderEntity entity,
                                       Provider provider,
-                                      PaymentMethodProjection projection,
-                                      Currency currency) {
-        // Currency lives on commercial — the root passes it down to
-        // PaymentMethodMapper so the SRP discipline holds (mirrored from
-        // the customer mapper).
+                                      String forpagCode) {
+        // Currency lives on commercial — the root extracts it and passes it
+        // down to PaymentMethodMapper so the SRP discipline holds
+        // (mirrored from the customer mapper).
         ProviderPaymentMethodMapper.toEntity(
                 entity,
                 provider.paymentMethod(),
-                projection,
-                currency == null ? provider.commercial().currency() : currency);
+                forpagCode,
+                provider.commercial().currency());
     }
 
     static void toEntityContact(ProviderEntity entity,

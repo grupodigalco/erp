@@ -7,7 +7,6 @@ import com.digalco.erp.shared.domain.valueobjects.payment.PaymentDays;
 import com.digalco.erp.shared.domain.valueobjects.payment.PaymentIntervalDays;
 import com.digalco.erp.shared.domain.valueobjects.payment.PaymentMethod;
 import com.digalco.erp.shared.domain.valueobjects.payment.PaymentMethodName;
-import com.digalco.erp.shared.infrastructure.erp.projection.PaymentMethodProjection;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -19,8 +18,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 @DisplayName("ProviderPaymentMethodMapper (apply path + read path + coddiv cross-orchestrator)")
 class ProviderPaymentMethodMapperTest {
 
-    private static final PaymentMethodProjection FORPAG_PROJECTION =
-            new PaymentMethodProjection("30", "Recibo 30 días", false);
+    private static final String FORPAG_CODE = "30";
 
     // ====================================================================
     // toEntity — PaymentMethod VO + PaymentMethodProjection + Currency
@@ -40,7 +38,7 @@ class ProviderPaymentMethodMapperTest {
             PaymentMethod pm = aPaymentMethod().build();
 
             ProviderEntity entity = new ProviderEntity();
-            ProviderPaymentMethodMapper.toEntity(entity, pm, FORPAG_PROJECTION, Currency.EUR);
+            ProviderPaymentMethodMapper.toEntity(entity, pm, FORPAG_CODE, Currency.EUR);
 
             assertThat(entity.getPaymentMethod().getForpag())
                     .as("forpag must mirror the WHOLE PaymentMethodProjection.forpag() string verbatim")
@@ -55,7 +53,7 @@ class ProviderPaymentMethodMapperTest {
             ProviderEntity entity = new ProviderEntity();
             ProviderPaymentMethodMapper.toEntity(
                     entity, pm,
-                    new PaymentMethodProjection("99", "Otro", false),
+                    "99",
                     Currency.EUR);
 
             assertThat(entity.getPaymentMethod().getForpag())
@@ -70,7 +68,7 @@ class ProviderPaymentMethodMapperTest {
                     .build();
 
             ProviderEntity entity = new ProviderEntity();
-            ProviderPaymentMethodMapper.toEntity(entity, pm, FORPAG_PROJECTION, Currency.EUR);
+            ProviderPaymentMethodMapper.toEntity(entity, pm, FORPAG_CODE, Currency.EUR);
 
             assertThat(entity.getPaymentMethod().getPripag()).isEqualTo(30);
         }
@@ -83,7 +81,7 @@ class ProviderPaymentMethodMapperTest {
                     .build();
 
             ProviderEntity entity = new ProviderEntity();
-            ProviderPaymentMethodMapper.toEntity(entity, pm, FORPAG_PROJECTION, Currency.EUR);
+            ProviderPaymentMethodMapper.toEntity(entity, pm, FORPAG_CODE, Currency.EUR);
 
             assertThat(entity.getPaymentMethod().getPripag())
                     .as("null intervalDays must collapse to 0 — DDL 'ausente' sentinel")
@@ -98,7 +96,7 @@ class ProviderPaymentMethodMapperTest {
                     .build();
 
             ProviderEntity entity = new ProviderEntity();
-            ProviderPaymentMethodMapper.toEntity(entity, pm, FORPAG_PROJECTION, Currency.EUR);
+            ProviderPaymentMethodMapper.toEntity(entity, pm, FORPAG_CODE, Currency.EUR);
 
             assertThat(entity.getPaymentMethod().getNumpag()).isEqualTo(2);
         }
@@ -111,7 +109,7 @@ class ProviderPaymentMethodMapperTest {
                     .build();
 
             ProviderEntity entity = new ProviderEntity();
-            ProviderPaymentMethodMapper.toEntity(entity, pm, FORPAG_PROJECTION, Currency.EUR);
+            ProviderPaymentMethodMapper.toEntity(entity, pm, FORPAG_CODE, Currency.EUR);
 
             assertThat(entity.getPaymentMethod().getNumpag())
                     .as("null numberOfPayments must collapse to 0 — DDL 'ausente' sentinel")
@@ -126,7 +124,7 @@ class ProviderPaymentMethodMapperTest {
                     .build();
 
             ProviderEntity entity = new ProviderEntity();
-            ProviderPaymentMethodMapper.toEntity(entity, pm, FORPAG_PROJECTION, Currency.EUR);
+            ProviderPaymentMethodMapper.toEntity(entity, pm, FORPAG_CODE, Currency.EUR);
 
             assertThat(entity.getPaymentMethod().getDiapag1()).isEqualTo(5);
             assertThat(entity.getPaymentMethod().getDiapag2()).isEqualTo(25);
@@ -141,7 +139,7 @@ class ProviderPaymentMethodMapperTest {
                     .build();
 
             ProviderEntity entity = new ProviderEntity();
-            ProviderPaymentMethodMapper.toEntity(entity, pm, FORPAG_PROJECTION, Currency.EUR);
+            ProviderPaymentMethodMapper.toEntity(entity, pm, FORPAG_CODE, Currency.EUR);
 
             assertThat(entity.getPaymentMethod().getPripag()).isEqualTo(30);
             assertThat(entity.getPaymentMethod().getNumpag()).isEqualTo(0);
@@ -162,7 +160,7 @@ class ProviderPaymentMethodMapperTest {
             PaymentMethod pm = aPaymentMethod().build();
             ProviderEntity entity = new ProviderEntity();
 
-            ProviderPaymentMethodMapper.toEntity(entity, pm, FORPAG_PROJECTION, Currency.EUR);
+            ProviderPaymentMethodMapper.toEntity(entity, pm, FORPAG_CODE, Currency.EUR);
 
             assertThat(entity.getPaymentMethod().getCoddiv())
                     .as("EUR must map to the DDL empty-sentinel '   ' on the apply path")
@@ -175,7 +173,7 @@ class ProviderPaymentMethodMapperTest {
             PaymentMethod pm = aPaymentMethod().build();
             ProviderEntity entity = new ProviderEntity();
 
-            ProviderPaymentMethodMapper.toEntity(entity, pm, FORPAG_PROJECTION, Currency.USD);
+            ProviderPaymentMethodMapper.toEntity(entity, pm, FORPAG_CODE, Currency.USD);
 
             assertThat(entity.getPaymentMethod().getCoddiv())
                     .as("USD must map to Wingest code '002' on the apply path")
@@ -188,7 +186,7 @@ class ProviderPaymentMethodMapperTest {
             PaymentMethod pm = aPaymentMethod().build();
             ProviderEntity entity = new ProviderEntity();
 
-            ProviderPaymentMethodMapper.toEntity(entity, pm, FORPAG_PROJECTION, Currency.GBP);
+            ProviderPaymentMethodMapper.toEntity(entity, pm, FORPAG_CODE, Currency.GBP);
 
             assertThat(entity.getPaymentMethod().getCoddiv())
                     .as("GBP must map to Wingest code '003' on the apply path")
@@ -209,7 +207,7 @@ class ProviderPaymentMethodMapperTest {
                     .build();
 
             ProviderEntity entity = new ProviderEntity();
-            ProviderPaymentMethodMapper.toEntity(entity, pm, FORPAG_PROJECTION, Currency.EUR);
+            ProviderPaymentMethodMapper.toEntity(entity, pm, FORPAG_CODE, Currency.EUR);
 
             assertThat(entity.getPaymentMethod().getEntpag())
                     .as("numberOfPayments > 1 with intervalDays present → entpag mirrors intervalDays.value()")
@@ -225,7 +223,7 @@ class ProviderPaymentMethodMapperTest {
                     .build();
 
             ProviderEntity entity = new ProviderEntity();
-            ProviderPaymentMethodMapper.toEntity(entity, pm, FORPAG_PROJECTION, Currency.EUR);
+            ProviderPaymentMethodMapper.toEntity(entity, pm, FORPAG_CODE, Currency.EUR);
 
             assertThat(entity.getPaymentMethod().getEntpag())
                     .as("numberOfPayments <= 1 must collapse entpag to zero regardless of intervalDays")
@@ -241,7 +239,7 @@ class ProviderPaymentMethodMapperTest {
                     .build();
 
             ProviderEntity entity = new ProviderEntity();
-            ProviderPaymentMethodMapper.toEntity(entity, pm, FORPAG_PROJECTION, Currency.EUR);
+            ProviderPaymentMethodMapper.toEntity(entity, pm, FORPAG_CODE, Currency.EUR);
 
             assertThat(entity.getPaymentMethod().getEntpag())
                     .as("numberOfPayments > 1 with intervalDays null → entpag collapses to zero")
@@ -257,7 +255,7 @@ class ProviderPaymentMethodMapperTest {
                     .build();
 
             ProviderEntity entity = new ProviderEntity();
-            ProviderPaymentMethodMapper.toEntity(entity, pm, FORPAG_PROJECTION, Currency.EUR);
+            ProviderPaymentMethodMapper.toEntity(entity, pm, FORPAG_CODE, Currency.EUR);
 
             assertThat(entity.getPaymentMethod().getEntpag())
                     .as("null numberOfPayments must collapse entpag to zero regardless of intervalDays")

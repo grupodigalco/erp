@@ -7,7 +7,6 @@ import com.digalco.erp.shared.domain.valueobjects.payment.NumberOfPayments;
 import com.digalco.erp.shared.domain.valueobjects.payment.PaymentIntervalDays;
 import com.digalco.erp.shared.domain.valueobjects.payment.PaymentMethod;
 import com.digalco.erp.shared.domain.valueobjects.payment.PaymentMethodName;
-import com.digalco.erp.shared.infrastructure.erp.projection.PaymentMethodProjection;
 
 public final class ProviderPaymentMethodMapper {
 
@@ -16,10 +15,10 @@ public final class ProviderPaymentMethodMapper {
 
     public static void toEntity(ProviderEntity entity,
                                 PaymentMethod paymentMethod,
-                                PaymentMethodProjection projection,
+                                String forpagCode,
                                 Currency currency) {
         ProviderEntityPaymentMethod w = entity.getPaymentMethod();
-        w.setForpag(projection.forpag());
+        w.setForpag(forpagCode);
         w.setCoddiv(ProviderCurrencyColumnTranslator.toColumn(currency));
         ProviderPaymentDaysColumnTranslator.toColumn(w, paymentMethod.paymentDays());
 
