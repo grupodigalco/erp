@@ -1,0 +1,59 @@
+package com.digalco.erp.provider.application.dto;
+
+import com.digalco.erp.provider.domain.valueobjects.IsoStatus;
+import com.digalco.erp.provider.domain.valueobjects.ProviderCommercial;
+import com.digalco.erp.provider.domain.valueobjects.ProviderType;
+import com.digalco.erp.shared.domain.valueobjects.name.AgentName;
+import com.digalco.erp.shared.domain.valueobjects.payment.Currency;
+import com.digalco.erp.shared.domain.valueobjects.shipping.ShippingServiceName;
+import com.digalco.erp.shared.domain.valueobjects.shipping.TransportType;
+import io.swagger.v3.oas.annotations.media.Schema;
+
+@Schema(description = ProviderSchemaDescriptions.PROVIDER_COMMERCIAL_DESC)
+public record ProviderCommercialDto(
+
+        @Schema(description = "Tipo de proveedor (PROVIDER, CREDITOR, CARRIER)", example = "PROVIDER")
+        ProviderType providerType,
+
+        @Schema(description = "Estado ISO del proveedor (NONE, CERTIFICATE_APPROVED, HISTORY_APPROVED, TRIAL_APPROVED, REJECTED_APPROVED, REJECTED)", example = "NONE")
+        IsoStatus isoStatus,
+
+        @Schema(description = "Agente comercial del proveedor", example = "Zoca")
+        String agent,
+
+        @Schema(description = "Tipo de portes del proveedor (PAID = pagados, DUE = debidos)", example = "PAID")
+        TransportType transportType,
+
+        @Schema(description = "Servicio de envío del proveedor (texto libre). Si es nulo se interpreta como 'Servicio Normal' en el ERP Externo actual.", example = "Servicio Normal")
+        String shippingService,
+
+        @Schema(type = "string",
+                allowableValues = {"EUR", "GBP", "USD"},
+                example = "EUR",
+                description = "Código ISO 4217 de la divisa de facturación del proveedor. Null en el payload se interpreta como 'EUR' por convención Datom. Valores fuera del conjunto cerrado se rechazan con 422 (InvalidCurrencyException).")
+        String currencyCode
+) {
+
+    public static ProviderCommercialDto from(ProviderCommercial commercial) {
+        return new ProviderCommercialDto(
+                commercial.providerType(),
+                commercial.isoStatus(),
+                commercial.agent() == null ? null : commercial.agent().value(),
+                commercial.transportType(),
+                commercial.shippingService() == null ? null : commercial.shippingService().value(),
+                commercial.currency() == null ? null : commercial.currency().name()
+        );
+    }
+
+    public ProviderCommercial toDomain() {
+        String rawCurrency = currencyCode == null ? "EUR" : currencyCode;
+        Currency resolvedCurrency = Currency.fromCode(rawCurrency);
+        return ProviderCommercial.create(
+                providerType,
+                isoStatus,
+                AgentName.create(agent),
+                transportType,
+                ShippingServiceName.create(shippingService),
+                resolvedCurrency);
+    }
+}
