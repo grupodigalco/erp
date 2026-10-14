@@ -1,0 +1,257 @@
+package com.digalco.erp.provider.infrastructure.erp.wingest.mapper.address;
+
+import com.digalco.erp.provider.infrastructure.erp.wingest.entity.ProviderEntity;
+import com.digalco.erp.shared.domain.valueobjects.address.Address;
+import com.digalco.erp.shared.domain.valueobjects.address.City;
+import com.digalco.erp.shared.domain.valueobjects.address.PostalCode;
+import com.digalco.erp.shared.infrastructure.erp.projection.PostalCodeProjection;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+@DisplayName("ProviderAddressMapper (cal1 street build + cal2 truncation + codpos from projection + usuprop composition)")
+class ProviderAddressMapperTest {
+
+    private static final int CAL1_MAX = 100;
+    private static final int CAL2_MAX = 100;
+
+    private static final PostalCodeProjection SPANISH_PROJECTION =
+            new PostalCodeProjection("15010", "A Coruña", "A Coruña", "España", "ES");
+
+    // ====================================================================
+    // toEntity — Address VO + PostalCodeProjection → ProviderEntityAddress
+    //
+    // El método compone:
+    //   - call1 ← AddressFormatter.formatStreet(streetType, streetName, streetNumber, floor, apartment)
+    //   - call2 ← MappingUtils.truncate(address.city().value(), CAL2_MAX=100)
+    //   - codpos ← projection.codpos() (not address.postalCode()) — falls back to address.postalCode() only if projection is null
+    //   - usuprop ← UsupropFormatter.format(legalName, call1, postalCode, city, projection)
+    // address == null es no-op (no NPE, no escritura silenciosa).
+    // ====================================================================
+
+    @Nested
+    @DisplayName("toEntity: address VO + projection → Wingest address columns")
+    class ToEntity {
+
+        @Test
+        @DisplayName("With projection: call1 is the formatted street; call2 is the truncated city; codpos is the projection codpos (not the address postalCode)")
+        void toEntity_with_projection_writes_call1_call2_codpos_usuprop() {
+            Address address = aValidAddress("Madrid", "99999");
+            ProviderEntity entity = new ProviderEntity();
+            // The root mapper sets the identification's nom BEFORE the address,
+            // so the usuprop line 1 can read it. Mirror that ordering here.
+            entity.getIdentification().setNom("EMPRESA TEST S.L.");
+
+            ProviderAddressMapper.toEntity(entity, address, SPANISH_PROJECTION);
+
+            assertThat(entity.getAddress().getCall1())
+                    .as("call1 is the AddressFormatter formatStreet output — type + name + number composed")
+                    .isEqualTo("CL Real 6");
+            assertThat(entity.getAddress().getCall2())
+                    .as("call2 mirrors address.city().value() — truncated to CAL2_MAX=100")
+                    .isEqualTo("Madrid");
+            assertThat(entity.getAddress().getCodpos())
+                    .as("codpos mirrors the projection.codpos() — NOT address.postalCode() (projection is the source of truth)")
+                    .isEqualTo("15010");
+            assertThat(entity.getAddress().getUsuprop())
+                    .as("usuprop is the 4-line composition (legalName + call1 + postalCode city + projection province (country))")
+                    .isEqualTo("EMPRESA TEST S.L.\nCL Real 6\n99999 Madrid\nA Coruña (España)");
+        }
+
+        @Test
+        @DisplayName("Without projection: codpos falls back to address.postalCode().value()")
+        void toEntity_without_projection_falls_back_to_address_postalCode() {
+            Address address = aValidAddress("Madrid", "28013");
+            ProviderEntity entity = new ProviderEntity();
+            entity.getIdentification().setNom("EMPRESA TEST S.L.");
+
+            ProviderAddressMapper.toEntity(entity, address, null);
+
+            assertThat(entity.getAddress().getCodpos())
+                    .as("Without projection, codpos falls back to address.postalCode().value() (legacy tolerance)")
+                    .isEqualTo("28013");
+            assertThat(entity.getAddress().getCall2()).isEqualTo("Madrid");
+            assertThat(entity.getAddress().getUsuprop())
+                    .as("Without projection, line 4 of usuprop collapses to '' (line 3 still has postalCode city)")
+                    .isEqualTo("EMPRESA TEST S.L.\nCL Real 6\n28013 Madrid\n");
+        }
+
+        @Test
+        @DisplayName("address.city() > 100 chars → call2 truncated to CAL2_MAX = 100 (DDL varchar(100) cap)")
+        void toEntity_call2_truncated_to_100_chars() {
+            String longCity = "C".repeat(CAL2_MAX + 30);
+            Address address = aValidAddress(longCity, "28013");
+            ProviderEntity entity = new ProviderEntity();
+
+            ProviderAddressMapper.toEntity(entity, address, SPANISH_PROJECTION);
+
+            assertThat(entity.getAddress().getCall2())
+                    .hasSize(CAL2_MAX)
+                    .isEqualTo(longCity.substring(0, CAL2_MAX));
+        }
+
+        @Test
+        @DisplayName("long street composition > 100 chars → call1 truncated to CAL1_MAX = 100 (DDL varchar(100) cap)")
+        void toEntity_call1_truncated_to_100_chars() {
+            String longName = "N".repeat(CAL1_MAX + 30);
+            Address address = Address.create(
+                    "CL", longName, "1", null, null,
+                    "Madrid", "28013", "Madrid", "ES", "España");
+            ProviderEntity entity = new ProviderEntity();
+            entity.getIdentification().setNom("EMPRESA TEST S.L.");
+
+            ProviderAddressMapper.toEntity(entity, address, SPANISH_PROJECTION);
+
+            assertThat(entity.getAddress().getCall1())
+                    .hasSize(CAL1_MAX)
+                    .isEqualTo(("CL " + longName + ", 1").substring(0, CAL1_MAX));
+        }
+
+        @Test
+        @DisplayName("address == null is a no-op: call1/call2/codpos/usuprop stay at the entity defaults")
+        void toEntity_null_address_is_a_noop() {
+            ProviderEntity entity = new ProviderEntity();
+            entity.getAddress().setCall1("PRE-EXISTING-CALL1");
+            entity.getAddress().setCall2("PRE-EXISTING-CALL2");
+            entity.getAddress().setCodpos("99999");
+            entity.getAddress().setUsuprop("PRE-EXISTING USUPROP");
+            String preCall1 = entity.getAddress().getCall1();
+            String preCall2 = entity.getAddress().getCall2();
+            String preCodpos = entity.getAddress().getCodpos();
+            String preUsuprop = entity.getAddress().getUsuprop();
+
+            ProviderAddressMapper.toEntity(entity, null, SPANISH_PROJECTION);
+
+            assertThat(entity.getAddress().getCall1())
+                    .as("call1 must stay on its entity default when address is null")
+                    .isEqualTo(preCall1);
+            assertThat(entity.getAddress().getCall2())
+                    .as("call2 must stay on its entity default when address is null")
+                    .isEqualTo(preCall2);
+            assertThat(entity.getAddress().getCodpos())
+                    .as("codpos must stay on its entity default when address is null — even if projection is present")
+                    .isEqualTo(preCodpos);
+            assertThat(entity.getAddress().getUsuprop())
+                    .as("usuprop must stay on its entity default when address is null")
+                    .isEqualTo(preUsuprop);
+        }
+    }
+
+    // ====================================================================
+    // toDomain — read path: ProviderEntityAddress + PostalCodeProjection → Address
+    //
+    // El método siempre tira del bypass canónico (ADR-007) para construir
+    // los sub-VOs (StreetName, City, PostalCode, Province) usando
+    // MappingUtils.nz (null/empty collapsed to ""). El country se resuelve
+    // a partir de la PostalCodeProjection (si está) o de la combinación
+    // tipivacl2/cif de la entity (fallback inline).
+    // ====================================================================
+
+    @Nested
+    @DisplayName("toDomain: Wingest address columns + projection → Address")
+    class ToDomain {
+
+        @Test
+        @DisplayName("With projection: streetName = call1 verbatim; country = projection.countryCode/country (projection wins)")
+        void toDomain_with_projection_uses_projection_country_code_and_name() {
+            ProviderEntity entity = new ProviderEntity();
+            entity.getAddress().setCall1("PZ Mayor, 12, 1º A");
+            entity.getAddress().setCall2("Madrid");
+            entity.getAddress().setCodpos("28013");
+            PostalCodeProjection projection = new PostalCodeProjection(
+                    "28013", "Madrid", "Madrid", "España", "ES");
+
+            Address address = ProviderAddressMapper.toDomain(entity, projection);
+
+            assertThat(address.streetName().value())
+                    .as("call1 lands in wholeness on streetName (no decomposition)")
+                    .isEqualTo("PZ Mayor, 12, 1º A");
+            assertThat(address.streetType())
+                    .as("streetType stays null on the read path")
+                    .isNull();
+            assertThat(address.streetNumber())
+                    .as("streetNumber stays null on the read path")
+                    .isNull();
+            assertThat(address.floor())
+                    .as("floor stays null on the read path")
+                    .isNull();
+            assertThat(address.apartment())
+                    .as("apartment stays null on the read path")
+                    .isNull();
+            assertThat(address.city().value())
+                    .as("call2 maps to city verbatim")
+                    .isEqualTo("Madrid");
+            assertThat(address.postalCode().value())
+                    .as("codpos maps to postalCode verbatim")
+                    .isEqualTo("28013");
+            assertThat(address.province().value())
+                    .as("province comes from PostalCodeProjection.province() when projection is present")
+                    .isEqualTo("Madrid");
+            assertThat(address.country().code().value())
+                    .as("country code comes from PostalCodeProjection.countryCode()")
+                    .isEqualTo("ES");
+            assertThat(address.country().name())
+                    .as("country name comes from PostalCodeProjection.country()")
+                    .isEqualTo("España");
+        }
+
+        @Test
+        @DisplayName("Without projection: country.code = 'ES' placeholder; country.name = null; province = null")
+        void toDomain_without_projection_falls_back_to_ES_placeholder() {
+            ProviderEntity entity = new ProviderEntity();
+            entity.getAddress().setCall1("CL Sol 5");
+            entity.getAddress().setCall2("Barcelona");
+            entity.getAddress().setCodpos("08001");
+
+            Address address = ProviderAddressMapper.toDomain(entity, null);
+
+            assertThat(address.streetName().value()).isEqualTo("CL Sol 5");
+            assertThat(address.city().value()).isEqualTo("Barcelona");
+            assertThat(address.postalCode().value()).isEqualTo("08001");
+            assertThat(address.province().value())
+                    .as("Without projection, province stays null (no entity address.province column on provider)")
+                    .isEqualTo("");
+            assertThat(address.country().code().value())
+                    .as("Without projection, country.code is the ES placeholder")
+                    .isEqualTo("ES");
+            assertThat(address.country().name())
+                    .as("Without projection, country.name is null (no entity address.pais column on provider)")
+                    .isNull();
+        }
+
+        @Test
+        @DisplayName("Blank address columns build empty sub-VOs without throwing (legacy tolerance — nz() → '' + bypass canonical)")
+        void toDomain_blank_address_columns_build_empty_subVOs() {
+            ProviderEntity entity = new ProviderEntity();
+            entity.getAddress().setCall1("");
+            entity.getAddress().setCall2("");
+            entity.getAddress().setCodpos("");
+            entity.getAddress().setUsuprop("");
+
+            Address address = ProviderAddressMapper.toDomain(entity, null);
+
+            assertThat(address).isNotNull();
+            assertThat(address.streetName().value())
+                    .as("blank call1 maps to empty streetName via nz() + bypass canonical (no crash)")
+                    .isEqualTo("");
+            assertThat(address.city().value())
+                    .as("blank call2 maps to empty city via nz() + bypass canonical (no crash)")
+                    .isEqualTo("");
+            assertThat(address.postalCode().value())
+                    .as("blank codpos maps to empty postalCode via nz() + bypass canonical (no crash)")
+                    .isEqualTo("");
+        }
+    }
+
+    // --------------------------------------------------------------------
+    // Builders
+    // --------------------------------------------------------------------
+
+    private static Address aValidAddress(String city, String postalCode) {
+        return Address.create(
+                "CL", "Real 6", null, null, null,
+                city, postalCode, city, "ES", "España");
+    }
+}
