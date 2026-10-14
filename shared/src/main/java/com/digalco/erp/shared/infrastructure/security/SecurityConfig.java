@@ -62,6 +62,7 @@ public class SecurityConfig {
                         .requestMatchers("/h2-console", "/h2-console/**").permitAll()
                         .requestMatchers(DOCS_PATHS).hasRole("DOCS_VIEWER")
                         .requestMatchers("/api/customers/**").authenticated()
+                        .requestMatchers("/api/providers/**").authenticated()
                         .anyRequest().denyAll()
                 )
                 .headers(h -> h.frameOptions(f -> f.sameOrigin()))

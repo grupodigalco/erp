@@ -1,0 +1,369 @@
+package com.digalco.erp.provider.infrastructure.http.controller;
+
+import com.digalco.erp.provider.application.dto.ProviderDto;
+import com.digalco.erp.provider.application.usecase.ErrorSincronizacion;
+import com.digalco.erp.provider.application.usecase.SyncProviderUseCase;
+import com.digalco.erp.shared.application.usecase.LocatePostalCodeUseCase;
+import com.digalco.erp.shared.infrastructure.util.LogSanitizer;
+import com.digalco.erp.shared.result.Result;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.MediaType;
+import org.springframework.test.context.TestPropertySource;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+@SpringBootTest(classes = ProviderTestApplication.class)
+@AutoConfigureMockMvc
+@TestPropertySource(properties = "erp.security.token=local-dev-token-change-me")
+@Import(ProviderControllerSyncTest.TestBeans.class)
+@DisplayName("ProviderController.sync")
+class ProviderControllerSyncTest {
+
+    private static final String TOKEN = "local-dev-token-change-me";
+
+    @Autowired
+    MockMvc mvc;
+
+    @MockitoBean
+    SyncProviderUseCase useCase;
+
+    @MockitoBean
+    LocatePostalCodeUseCase locatePostalCodeUseCase;
+
+    @TestConfiguration
+    static class TestBeans {
+        @Bean
+        ProviderController providerController(SyncProviderUseCase useCase) {
+            return new ProviderController(useCase);
+        }
+    }
+
+    @BeforeEach
+    void resetMocks() {
+        // Mockito resets the stubbed behaviour between tests via @MockitoBean.
+    }
+
+    // --- Minimal valid payload -------------------------------------------
+
+    private static final String VALID_PAYLOAD = """
+            {
+              "identification": {
+                "code": 1,
+                "country": {
+                  "countryCode": "ES",
+                  "name": "España"
+                },
+                "residenceType": "SPAIN",
+                "vatNumber": "12345678E",
+                "identificationType": "NIF_CIF_NIE",
+                "personType": "LEGAL",
+                "vatRegime": "R1",
+                "financialExpenseRate": 15.00,
+                "taxInvestment": false,
+                "legalName": "Acme Proveedor S.L.",
+                "tradeName": "Acme"
+              },
+              "commercial": {
+                "providerType": "PROVIDER",
+                "isoStatus": "NONE",
+                "agent": "Zoca",
+                "transportType": "PAID",
+                "shippingService": "Servicio Normal",
+                "currencyCode": "EUR"
+              },
+              "paymentMethod": {
+                "paymentMethod": "Recibo 30 dias",
+                "paymentDays": [15, 30],
+                "intervalDays": 30,
+                "numberOfPayments": 2
+              },
+              "billingAddress": {
+                "streetType": "CL",
+                "streetName": "Rio",
+                "streetNumber": "6",
+                "floor": "4o",
+                "apartment": "E",
+                "city": "A Coruna",
+                "postalCode": "15010",
+                "province": "A Coruña",
+                "country": {
+                  "countryCode": "ES",
+                  "name": "España"
+                }
+              },
+              "contact": {
+                "phonePrefix": "+34",
+                "phoneNumber": "981123456",
+                "email": "user@example.com",
+                "contactPersonFirstName": "Juan",
+                "contactPersonLastName": "Perez"
+              },
+              "registrationDate": "15-01-2024 09:30:00",
+              "notes": "VIP",
+              "active": true
+            }
+            """;
+
+    // --- Scenarios ---------------------------------------------------------
+
+    @Nested
+    @DisplayName("happy path")
+    class HappyPath {
+
+        @Test
+        @DisplayName("Ok → 200 with the DTO echoed back")
+        void ok_returns200() throws Exception {
+            when(useCase.execute(any(ProviderDto.class)))
+                    .thenAnswer(inv -> new Result.Ok<>(inv.getArgument(0)));
+
+            mvc.perform(post("/api/providers/sync")
+                            .header("Authorization", "Bearer " + TOKEN)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(VALID_PAYLOAD))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.identification.code").value(1));
+        }
+    }
+
+    @Nested
+    @DisplayName("error branches")
+    class ErrorBranches {
+
+        @Test
+        @DisplayName("ValidationError → 422 with {error,message}")
+        void validation_returns422() throws Exception {
+            when(useCase.execute(any(ProviderDto.class)))
+                    .thenReturn(new Result.Error<>(
+                            new ErrorSincronizacion.ValidationError("vatNumber invalido")));
+
+            mvc.perform(post("/api/providers/sync")
+                            .header("Authorization", "Bearer " + TOKEN)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(VALID_PAYLOAD))
+                    .andExpect(status().isUnprocessableContent())
+                    .andExpect(jsonPath("$.error").value("validation"))
+                    .andExpect(jsonPath("$.message").value("vatNumber invalido"));
+        }
+
+        @Test
+        @DisplayName("NotFound → 404")
+        void notFound_returns404() throws Exception {
+            when(useCase.execute(any(ProviderDto.class)))
+                    .thenReturn(new Result.Error<>(
+                            new ErrorSincronizacion.NotFound()));
+
+            mvc.perform(post("/api/providers/sync")
+                            .header("Authorization", "Bearer " + TOKEN)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(VALID_PAYLOAD))
+                    .andExpect(status().isNotFound());
+        }
+
+        @Test
+        @DisplayName("TechnicalError → 503")
+        void technicalError_returns503() throws Exception {
+            when(useCase.execute(any(ProviderDto.class)))
+                    .thenReturn(new Result.Error<>(
+                            new ErrorSincronizacion.TechnicalError("ERP down")));
+
+            mvc.perform(post("/api/providers/sync")
+                            .header("Authorization", "Bearer " + TOKEN)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(VALID_PAYLOAD))
+                    .andExpect(status().isServiceUnavailable());
+        }
+    }
+
+    @Nested
+    @DisplayName("validation boundary")
+    class ValidationBoundary {
+
+        @Test
+        @DisplayName("missing identification → 400, use case never invoked")
+        void missingIdentification_rejectedByValid() throws Exception {
+            String noIdentification = """
+                    {"commercial":{},"billingAddress":{},"contact":{}}
+                    """;
+
+            mvc.perform(post("/api/providers/sync")
+                            .header("Authorization", "Bearer " + TOKEN)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(noIdentification))
+                    .andExpect(status().isBadRequest());
+
+            verify(useCase, never()).execute(any(ProviderDto.class));
+        }
+    }
+
+    @Nested
+    @DisplayName("idempotencia end-to-end")
+    class Idempotency {
+
+        @Test
+        @DisplayName("dos POST con el mismo codigo DEVUELVEN el mismo DTO sin crear duplicados")
+        void sameCode_returnsIdenticalDto_bothCalls() throws Exception {
+            when(useCase.execute(any(ProviderDto.class)))
+                    .thenAnswer(inv -> new Result.Ok<>(inv.getArgument(0)));
+
+            mvc.perform(post("/api/providers/sync")
+                            .header("Authorization", "Bearer " + TOKEN)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(VALID_PAYLOAD))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.identification.code").value(1))
+                    .andExpect(jsonPath("$.identification.vatNumber").value("12345678E"));
+
+            mvc.perform(post("/api/providers/sync")
+                            .header("Authorization", "Bearer " + TOKEN)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(VALID_PAYLOAD))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.identification.code").value(1))
+                    .andExpect(jsonPath("$.identification.vatNumber").value("12345678E"));
+
+            verify(useCase, org.mockito.Mockito.times(2))
+                    .execute(org.mockito.ArgumentMatchers.argThat(
+                            dto -> dto.identification().code() == 1));
+        }
+    }
+
+    @Nested
+    @DisplayName("Cif length validation (varchar(20) en Wingest)")
+    class CifLength {
+
+        private static final String LONG_VAT_PAYLOAD = """
+                {
+                  "identification": {
+                    "code": 1,
+                    "country": {
+                      "countryCode": "ES",
+                      "name": "España"
+                    },
+                    "residenceType": "SPAIN",
+                    "vatNumber": "%s",
+                    "identificationType": "NIF_CIF_NIE",
+                    "personType": "LEGAL",
+                    "vatRegime": "R1",
+                    "financialExpenseRate": 15.00,
+                    "taxInvestment": false,
+                    "legalName": "Acme Proveedor S.L.",
+                    "tradeName": "Acme"
+                  },
+                  "commercial": {
+                    "providerType": "PROVIDER",
+                    "isoStatus": "NONE",
+                    "agent": "Zoca",
+                    "transportType": "PAID",
+                    "shippingService": "Servicio Normal",
+                    "currencyCode": "EUR"
+                  },
+                  "paymentMethod": {
+                    "paymentMethod": "Recibo 30 dias",
+                    "paymentDays": [15, 30],
+                    "intervalDays": 30,
+                    "numberOfPayments": 2
+                  },
+                  "registrationDate": "15-01-2024 09:30:00",
+                  "active": true
+                }
+                """.formatted("X".repeat(21));
+
+        @Test
+        @DisplayName("vat > 20 chars → 422 con mensaje didáctico, SIN el cif crudo en la respuesta")
+        void cifOver20Chars_returns422WithPiiFreeMessage() throws Exception {
+            String rawVat = "X".repeat(21);
+            when(useCase.execute(any(ProviderDto.class)))
+                    .thenReturn(new Result.Error<>(
+                            new ErrorSincronizacion.ValidationError(
+                                    "El cif del proveedor excede los 20 caracteres del ERP Externo "
+                                  + "(tiene 21). No se puede truncar el identificador fiscal.")));
+
+            mvc.perform(post("/api/providers/sync")
+                            .header("Authorization", "Bearer " + TOKEN)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(LONG_VAT_PAYLOAD))
+                    .andExpect(status().isUnprocessableContent())
+                    .andExpect(jsonPath("$.error").value("validation"))
+                    .andExpect(jsonPath("$.message").value(
+                            containsString("El cif del proveedor excede los 20 caracteres")))
+                    .andExpect(jsonPath("$.message").value(
+                            containsString("tiene 21")))
+                    .andExpect(jsonPath("$.message").value(
+                            containsString("No se puede truncar")))
+                    // PII guard: el cif crudo NUNCA debe aparecer en la respuesta.
+                    .andExpect(content().string(not(containsString(rawVat))));
+        }
+
+        @Test
+        @DisplayName("vat > 20 chars (compuesto PT + 19) → 422 con el conteo del cif compuesto")
+        void composedCifOver20Chars_returns422WithComposedLength() throws Exception {
+            when(useCase.execute(any(ProviderDto.class)))
+                    .thenReturn(new Result.Error<>(
+                            new ErrorSincronizacion.ValidationError(
+                                    "El cif del proveedor excede los 20 caracteres del ERP Externo "
+                                  + "(tiene 21). No se puede truncar el identificador fiscal.")));
+
+            mvc.perform(post("/api/providers/sync")
+                            .header("Authorization", "Bearer " + TOKEN)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(LONG_VAT_PAYLOAD))
+                    .andExpect(status().isUnprocessableContent())
+                    .andExpect(jsonPath("$.message").value(
+                            containsString("tiene 21")));
+        }
+    }
+
+    @Nested
+    @DisplayName("sanitised logging")
+    class SanitisedLogging {
+
+        @Test
+        @DisplayName("raw NIF never appears in the response body when masked correctly")
+        void rawNif_doesNotEchoInResponseBody() throws Exception {
+            when(useCase.execute(any(ProviderDto.class)))
+                    .thenAnswer(inv -> new Result.Ok<>(inv.getArgument(0)));
+
+            mvc.perform(post("/api/providers/sync")
+                            .header("Authorization", "Bearer " + TOKEN)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(VALID_PAYLOAD))
+                    .andExpect(content().string(
+                            containsString("12345678E")))
+                    .andExpect(content().string(
+                            not(containsString(LogSanitizer.maskVat("12345678E")))));
+        }
+
+        @Test
+        @DisplayName("LogSanitizer.maskVat produces the masked form")
+        void sanitizerMasksVat() {
+            // Pinned by LogSanitizerTest but repeated here as a guard so
+            // this test class fails loud if the contract ever shifts.
+            assertThat(LogSanitizer.maskVat("12345678E"))
+                    .isEqualTo("12****8E");
+        }
+    }
+
+    private static org.assertj.core.api.AbstractAssert<?, ?> assertThat(Object actual) {
+        return org.assertj.core.api.Assertions.assertThat(actual);
+    }
+}

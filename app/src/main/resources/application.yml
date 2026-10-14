@@ -1,6 +1,8 @@
 erp:
   customer:
     adapter: wingest
+  provider:
+    adapter: wingest
   shared:
     postalCodes:
       adapter: wingest
