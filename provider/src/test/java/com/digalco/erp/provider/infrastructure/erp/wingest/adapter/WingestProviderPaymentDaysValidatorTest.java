@@ -1,6 +1,6 @@
-package com.digalco.erp.provider.infrastructure.erp.wingest.gateway;
+package com.digalco.erp.provider.infrastructure.erp.wingest.adapter;
 
-import com.digalco.erp.provider.application.ports.SyncError;
+import com.digalco.erp.provider.application.ports.ValidationError;
 import com.digalco.erp.provider.domain.entities.Provider;
 import com.digalco.erp.provider.infrastructure.erp.wingest.testutil.ProviderMother;
 import org.junit.jupiter.api.DisplayName;
@@ -29,7 +29,7 @@ class WingestProviderPaymentDaysValidatorTest {
                     .withPaymentDays(null)
                     .build();
 
-            Optional<SyncError.ValidationError> result = validator.validate(provider);
+            Optional<ValidationError> result = validator.validate(provider);
 
             assertThat(result).isEmpty();
         }
@@ -41,7 +41,7 @@ class WingestProviderPaymentDaysValidatorTest {
                     .withPaymentDays(List.of(15, 30))
                     .build();
 
-            Optional<SyncError.ValidationError> result = validator.validate(provider);
+            Optional<ValidationError> result = validator.validate(provider);
 
             assertThat(result).isEmpty();
         }
@@ -58,7 +58,7 @@ class WingestProviderPaymentDaysValidatorTest {
                     .withPaymentDays(List.of(5, 15, 30))
                     .build();
 
-            Optional<SyncError.ValidationError> result = validator.validate(provider);
+            Optional<ValidationError> result = validator.validate(provider);
 
             assertThat(result).isPresent();
             assertThat(result.get().message())

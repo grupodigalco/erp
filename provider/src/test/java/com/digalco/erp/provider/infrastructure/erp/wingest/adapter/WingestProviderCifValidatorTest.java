@@ -1,6 +1,6 @@
-package com.digalco.erp.provider.infrastructure.erp.wingest.gateway;
+package com.digalco.erp.provider.infrastructure.erp.wingest.adapter;
 
-import com.digalco.erp.provider.application.ports.SyncError;
+import com.digalco.erp.provider.application.ports.ValidationError;
 import com.digalco.erp.provider.domain.entities.Provider;
 import com.digalco.erp.provider.infrastructure.erp.wingest.testutil.ProviderMother;
 import org.junit.jupiter.api.DisplayName;
@@ -27,7 +27,7 @@ class WingestProviderCifValidatorTest {
                     .withVatNumber("Z".repeat(20))
                     .build();
 
-            Optional<SyncError.ValidationError> result = validator.validate(provider);
+            Optional<ValidationError> result = validator.validate(provider);
 
             assertThat(result).isEmpty();
         }
@@ -39,7 +39,7 @@ class WingestProviderCifValidatorTest {
                     .withVatNumber("B12345678")
                     .build();
 
-            Optional<SyncError.ValidationError> result = validator.validate(provider);
+            Optional<ValidationError> result = validator.validate(provider);
 
             assertThat(result).isEmpty();
         }
@@ -56,7 +56,7 @@ class WingestProviderCifValidatorTest {
                     .withVatNumber("X".repeat(21))
                     .build();
 
-            Optional<SyncError.ValidationError> result = validator.validate(provider);
+            Optional<ValidationError> result = validator.validate(provider);
 
             assertThat(result).isPresent();
             assertThat(result.get().message())
@@ -72,7 +72,7 @@ class WingestProviderCifValidatorTest {
                     .withVatNumber("Y".repeat(19))
                     .build();
 
-            Optional<SyncError.ValidationError> result = validator.validate(provider);
+            Optional<ValidationError> result = validator.validate(provider);
 
             assertThat(result).isPresent();
             assertThat(result.get().message())
@@ -87,7 +87,7 @@ class WingestProviderCifValidatorTest {
                     .withVatNumber(vat)
                     .build();
 
-            Optional<SyncError.ValidationError> result = validator.validate(provider);
+            Optional<ValidationError> result = validator.validate(provider);
 
             assertThat(result).isPresent();
             assertThat(result.get().message())

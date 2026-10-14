@@ -1,6 +1,7 @@
-package com.digalco.erp.provider.infrastructure.erp.wingest.gateway;
+package com.digalco.erp.provider.infrastructure.erp.wingest.adapter;
 
-import com.digalco.erp.provider.application.ports.SyncError;
+import com.digalco.erp.provider.application.ports.CifValidatorPort;
+import com.digalco.erp.provider.application.ports.ValidationError;
 import com.digalco.erp.provider.domain.entities.Provider;
 import com.digalco.erp.provider.infrastructure.erp.wingest.mapper.identification.ProviderCifColumnTranslator;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -10,16 +11,17 @@ import java.util.Optional;
 
 @Component
 @ConditionalOnProperty(name = "erp.provider.adapter", havingValue = "wingest")
-public class WingestProviderCifValidator {
+public class WingestProviderCifValidator implements CifValidatorPort {
 
     private static final String CIF_TOO_LONG_MESSAGE =
             "El cif del proveedor excede los %d caracteres del ERP Externo (tiene %d). "
           + "No se puede truncar el identificador fiscal.";
 
-    public Optional<SyncError.ValidationError> validate(Provider provider) {
+    @Override
+    public Optional<ValidationError> validate(Provider provider) {
         String cif = ProviderCifColumnTranslator.toColumn(provider.identification());
         if (cif.length() > ProviderCifColumnTranslator.CIF_MAX) {
-            return Optional.of(new SyncError.ValidationError(
+            return Optional.of(new ValidationError.Generic(
                     String.format(CIF_TOO_LONG_MESSAGE,
                             ProviderCifColumnTranslator.CIF_MAX, cif.length())));
         }
