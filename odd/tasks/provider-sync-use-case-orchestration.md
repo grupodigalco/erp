@@ -285,17 +285,19 @@ them); no compile risk beyond the dto package itself.
 - `provider/src/test/java/com/digalco/erp/provider/application/dto/ProviderDtoTest.java`
 - (No test for `ProviderSchemaDescriptions` — constants holder.)
 
-**Commit 2 — Error + Mapper:**
+**Commit 2 — Error type + Mapper:**
 - `provider/src/main/java/com/digalco/erp/provider/application/usecase/ErrorSincronizacion.java`
+- `provider/src/main/java/com/digalco/erp/provider/application/ports/ValidationError.java`
 - `provider/src/main/java/com/digalco/erp/provider/application/mapper/ProviderDtoMapper.java`
 - `provider/src/main/java/com/digalco/erp/provider/application/mapper/SyncErrorMapper.java`
 - `provider/src/test/java/.../application/mapper/ProviderDtoMapperTest.java`
 - `provider/src/test/java/.../application/mapper/SyncErrorMapperTest.java`
 
-**Commit 3 — Ports + validator move:**
+> Note: `ValidationError` lives in commit 2 (not commit 3) because `SyncErrorMapper.fromValidationError(error)` needs it to compile. Mirrored from `customer/.../ports/ValidationError.java`.
+
+**Commit 3 — Validator ports + TechnicalError + validator move:**
 - `provider/src/main/java/com/digalco/erp/provider/application/ports/CifValidatorPort.java`
 - `provider/src/main/java/com/digalco/erp/provider/application/ports/PaymentDaysValidatorPort.java`
-- `provider/src/main/java/com/digalco/erp/provider/application/ports/ValidationError.java`
 - `provider/src/main/java/com/digalco/erp/provider/application/ports/TechnicalError.java`
 - `provider/src/main/java/com/digalco/erp/provider/infrastructure/erp/wingest/adapter/WingestProviderCifValidator.java` (moved from `gateway/`, now `@Component` implementing `CifValidatorPort`)
 - `provider/src/main/java/com/digalco/erp/provider/infrastructure/erp/wingest/adapter/WingestProviderPaymentDaysValidator.java` (moved from `gateway/`, now `@Component` implementing `PaymentDaysValidatorPort`)
