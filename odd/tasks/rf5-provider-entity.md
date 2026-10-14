@@ -498,9 +498,10 @@ priority order:
    remove the field. Entity 60→59. ✅ Domain-level cleanup of
    `billingType` from `ProviderCommercial` VO also DONE 2026-10-14 as
    pre-work for the RF-5b/5c reopen.
-2. **`@Column(name=...)` / `@Convert(...)` enrichment** for the 59 entity
+2. ~~**`@Column(name=...)` / `@Convert(...)` enrichment** for the 59 entity
    fields — driven by IT layer (Testcontainers) when schema generation
-   reveals any column-name mismatch.
+   reveals any column-name mismatch.~~ ✅ **Cerrado 2026-10-14** — ver
+   §Re-apertura 2026-10-14 abajo.
 3. **ProviderEntityMapper** (RF-5 main task, beyond this entity-only feature)
    — uses these 59 JPA fields as the destination for Datom-sourced data.
 4. **WingestProviderJpaRepository** + **WingestProviderGateway** (RF-5 gateway)
@@ -538,3 +539,75 @@ The customer module's parallel entity work serves as the template for #3-5.
 **Memory**:
 - `odd/rf5-provider-entity/tasks` (architecture, 2 revisions) — feature closure.
 - `domain/billingtype-client-only` (pattern) — domain-concept audit on VO inheritance.
+
+---
+
+## Re-apertura 2026-10-14 — `@Column`/`@Convert` enrichment
+
+### Trigger
+
+El homework §Next step #2 (TDD-mínimo diferido al IT layer) se adelanta
+por petición explícita del usuario, con el DDL de `proveedo` ya en mano.
+Razón operativa: la homework ya estaba lista conceptualmente y el
+beneficio de tener nombres de columna explícitos se materializa ahora
+sin coste — los 33 tests existentes cubren la no-regresión del mapeo.
+
+### Decisiones
+
+- **Local `TrimmedStringConverter`** en `provider/.../wingest/converter/`
+  (byte-equivalente al de `customer/`). Razón: `provider/pom.xml` no
+  depende de `customer/`, así que la nota "Cross-module reference" de este
+  task §Design decisions era aspiracional y queda obsoleta. `@Converter`
+  con `autoApply = false` por defecto evita cualquier colisión en tiempo
+  de ejecución. Promote-to-shared se reabre como follow-up cuando haya
+  ≥ 2 consumidores cross-module (convención ADR-005 §6).
+- **`@Column(name=...)` con case DDL mayúscula** en los 59 campos; cap
+  mirrors DDL (`length` en varchar/char, `precision+scale` en numeric,
+  `1048576` para `varchar(MAX)`, sin `length` para `bit`/`datetime`).
+- **`@Convert(converter = TrimmedStringConverter.class)` solo en `char(N)`**.
+  `varchar(N)` NO recibe `@Convert` (no hay pad de espacios). Misma
+  disciplina que `CustomerEntity`.
+- **`@UpdateTimestamp` se mantiene arriba de `@Column(name="COMTS")`** en
+  `ProviderEntityOthersFields.comts` — el orden importa para que
+  Hibernate resuelva correctamente el interceptor.
+- **No `git commit`** — el usuario autoriza el commit después de revisar
+  el diff.
+
+### Files
+
+| Path | Acción |
+|---|---|
+| `provider/src/main/java/.../wingest/converter/TrimmedStringConverter.java` | **NEW** (byte-equivalente a `customer/...`) |
+| `provider/src/main/java/.../entity/ProviderEntityIdentification.java` | EDIT — 11 anotaciones (4 `@Convert` + 7 `@Column`) |
+| `provider/src/main/java/.../entity/ProviderEntityCommercial.java` | EDIT — 10 anotaciones (1 `@Convert` + 9 `@Column`) |
+| `provider/src/main/java/.../entity/ProviderEntityPaymentMethod.java` | EDIT — 7 anotaciones (2 `@Convert` + 5 `@Column`) |
+| `provider/src/main/java/.../entity/ProviderEntityContact.java` | EDIT — 4 anotaciones (2 `@Convert` + 2 `@Column`) |
+| `provider/src/main/java/.../entity/ProviderEntityAddress.java` | EDIT — 4 anotaciones (1 `@Convert` + 3 `@Column`) |
+| `provider/src/main/java/.../entity/ProviderEntityOthersFields.java` | EDIT — 22 anotaciones (6 `@Convert` + 16 `@Column`); `ts` reordenado antes de `comts` para reflejar `CustomerEntityOthersFields` |
+| `provider/docs/provider-entity-non-mapped-columns.md` | EDIT — §7 + §8 actualizados |
+| `odd/tasks/rf5-provider-entity.md` | EDIT — esta sección + tachado §Next step #2 |
+
+`ProviderEntity.java` (raíz) NO se tocó — `@Column(name="CODPRO")` ya
+estaba en `@Id`. Ningún test se tocó — los 33 tests del constructor de
+entity + VOs son la red de regresión y no necesitaron tocarse.
+
+### Verification
+
+```
+$ ./mvnw -pl provider test-compile -q   → EXIT_CODE=0
+$ ./mvnw -pl provider test -q           → Tests run: 33, Failures: 0, Errors: 0, Skipped: 0  (BUILD SUCCESS)
+$ grep -rn '@Version\|@Lock' provider/.../wingest/entity/             → empty
+$ grep -rn '@Column'   provider/.../wingest/entity/ | wc -l          → 59  (1 raíz CODPRO + 58 nuevos)
+$ grep -rn '@Convert'  provider/.../wingest/entity/ | wc -l          → 16  (uno por char(N))
+$ ls provider/.../wingest/converter/                                 → TrimmedStringConverter.java
+```
+
+### Suggested work-unit commit message (user executes)
+
+```
+feat(provider): map @Column/@Convert across the 59 proveedo fields
+```
+
+(Scope: `provider/`. Una sola unidad coherente — la enrichment es
+mecánica y el converter local completa la dependencia. Conventional
+Commits, sin `Co-Authored-By`.)

@@ -1,5 +1,8 @@
 package com.digalco.erp.provider.infrastructure.erp.wingest.entity;
 
+import com.digalco.erp.provider.infrastructure.erp.wingest.converter.TrimmedStringConverter;
+import jakarta.persistence.Column;
+import jakarta.persistence.Convert;
 import jakarta.persistence.Embeddable;
 import org.hibernate.annotations.UpdateTimestamp;
 
@@ -42,35 +45,81 @@ public class ProviderEntityOthersFields {
     }
 
     // Display/audit strings
+    @Column(name = "OBS", nullable = false, length = 1048576)
     private String obs;
+
+    @Column(name = "AVISO", nullable = false, length = 1048576)
     private String aviso;
+
+    @Column(name = "PAGWEB", nullable = false, length = 100)
     private String pagweb;
+
+    @Convert(converter = TrimmedStringConverter.class)
+    @Column(name = "CODIDI", nullable = false, length = 3)
     private String codidi;
+
+    @Convert(converter = TrimmedStringConverter.class)
+    @Column(name = "CUECON", nullable = false, length = 15)
     private String cuecon;
+
+    @Convert(converter = TrimmedStringConverter.class)
+    @Column(name = "CUECONSER", nullable = false, length = 15)
     private String cueconser;
+
+    @Convert(converter = TrimmedStringConverter.class)
+    @Column(name = "ACC", nullable = false, length = 15)
     private String acc;
+
+    @Convert(converter = TrimmedStringConverter.class)
+    @Column(name = "CODEAN", nullable = false, length = 13)
     private String codean;
+
+    @Convert(converter = TrimmedStringConverter.class)
+    @Column(name = "CONDENTR", nullable = false, length = 4)
     private String condentr;
+
+    @Column(name = "HORARIOENT", nullable = false, length = 50)
     private String horarioent;
+
+    @Column(name = "DESOPE", nullable = false, length = 200)
     private String desope;
 
     // Boolean flags
+    @Column(name = "BLOQUEAR", nullable = false)
     private boolean bloquear;
+
+    @Column(name = "NOCONTAB", nullable = false)
     private boolean nocontab;
+
+    @Column(name = "OBSOLETO", nullable = false)
     private boolean obsoleto;
+
+    @Column(name = "DUAREL", nullable = false)
     private boolean duarel;
+
+    @Column(name = "IPNR", nullable = false)
     private boolean ipnr;
+
+    @Column(name = "SCRAP", nullable = false)
     private boolean scrap;
+
+    @Column(name = "PRORRATA", nullable = false)
     private boolean prorrata;
 
     // Numerics
+    @Column(name = "MINCOMPRA", nullable = false, precision = 18, scale = 6)
     private BigDecimal mincompra;
+
+    @Column(name = "CODPROFIS", nullable = false, precision = 18, scale = 0)
     private BigDecimal codprofis;
 
     // Audit timestamps
-    @UpdateTimestamp
-    private LocalDateTime comts;
+    @Column(name = "TS", nullable = false)
     private LocalDateTime ts;
+
+    @UpdateTimestamp
+    @Column(name = "COMTS", nullable = false)
+    private LocalDateTime comts;
 
     public String getObs() { return obs; }
     public void setObs(String obs) { this.obs = obs; }

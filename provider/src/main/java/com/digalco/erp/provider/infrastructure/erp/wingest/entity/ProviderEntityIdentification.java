@@ -1,5 +1,8 @@
 package com.digalco.erp.provider.infrastructure.erp.wingest.entity;
 
+import com.digalco.erp.provider.infrastructure.erp.wingest.converter.TrimmedStringConverter;
+import jakarta.persistence.Column;
+import jakarta.persistence.Convert;
 import jakarta.persistence.Embeddable;
 
 import java.math.BigDecimal;
@@ -23,16 +26,41 @@ public class ProviderEntityIdentification {
         this.codter = "";
     }
 
+    @Column(name = "NOM", nullable = false, length = 100)
     private String nom;
+
+    @Convert(converter = TrimmedStringConverter.class)
+    @Column(name = "CIF", nullable = false, length = 20)
     private String cif;
+
+    @Column(name = "TIPODNI", nullable = false, precision = 1, scale = 0)
     private Integer tipodni;
+
+    @Column(name = "TIPIVACL2", nullable = false, precision = 1, scale = 0)
     private Integer tipivacl2;
+
+    @Convert(converter = TrimmedStringConverter.class)
+    @Column(name = "TIPIVA", nullable = false, length = 1)
     private String tipiva;
+
+    @Convert(converter = TrimmedStringConverter.class)
+    @Column(name = "REGIVA", nullable = false, length = 3)
     private String regiva;
+
+    @Column(name = "TANIRPF", nullable = false, precision = 5, scale = 2)
     private BigDecimal tanirpf;
+
+    @Column(name = "TANGASFIN", nullable = false, precision = 5, scale = 2)
     private BigDecimal tangasfin;
+
+    @Column(name = "IRPFBASTOT", nullable = false, precision = 1, scale = 0)
     private Integer irpfbastot;
+
+    @Column(name = "GFINBASTOT", nullable = false, precision = 1, scale = 0)
     private Integer gfinbastot;
+
+    @Convert(converter = TrimmedStringConverter.class)
+    @Column(name = "CODTER", nullable = false, length = 12)
     private String codter;
 
     public String getNom() { return nom; }

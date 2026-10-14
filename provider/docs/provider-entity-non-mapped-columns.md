@@ -182,14 +182,18 @@ bridge los termine manipulando. Hasta entonces, siguen con el
   (lossy, indistinguible de `PROVIDER`). Pendiente de una decisión
   arquitectural: ¿columna nueva, sub-agregado, o se acepta la pérdida?
 
-## 7. Re-aperturas pendientes
+## 7. Re-aperturas
 
-- **Cuando entre el IT layer (Testcontainers)** — validar que los 60
+- ~~**Cuando entre el IT layer (Testcontainers)** — validar que los 60
   nombres de campo Java (todos minúsculas en el default JPA/Hibernate)
-  coincidan con la case del DDL mayúscula. Por ahora H2 `MODE=MSSQLServer`
-  y MSSQL Server son case-insensitive, así que los datos pasan.
-  Cuando aparezca un mismatch en producción, añadir `@Column(name="...")`
-  explícito.
+  coincidan con la case del DDL mayúscula.~~ ✅ **Cerrado 2026-10-14**
+  (adelanto a la iniciativa del IT). Los 59 campos reciben `@Column(name=...)`
+  explícito y los 16 `char(N)` reciben además `@Convert(converter = TrimmedStringConverter.class)`.
+  Ver [`odd/tasks/rf5-provider-entity.md` §Re-apertura 2026-10-14](../../odd/tasks/rf5-provider-entity.md)
+  para el detalle (7 archivos tocados, 59 `@Column` + 16 `@Convert`,
+  `./mvnw -pl provider test` → 33 verde). El IT cuando llegue
+  **verificará** la unión columna-campo contra MSSQL real; ya no
+  tendrá que inventarla.
 - **Cuando se añada el mapper** (siguiente task RF-5 main) — el mapper
   confirmará qué columnas escribe y cuáles deja con el `DEFAULT` del
   constructor. Este doc se actualizará con el catálogo real (análogo
@@ -201,12 +205,9 @@ bridge los termine manipulando. Hasta entonces, siguen con el
 - **T1..T14** ✅ en [`odd/tasks/rf5-provider-entity.md`](../../odd/tasks/rf5-provider-entity.md).
 - **33 tests passing** en `provider/` (8 tests de entity + 25 VO/OTROS).
 - **Sin Lombok, sin `@Version`, sin `@Lock`, sin `@Autowired`** (reglas AGENTS.md §3 + §10).
-- **Sin `@Column(name=...)` ni `@Convert(...)`** sobre los 60 campos
-  (TDD-mínimo acordado; ver §7 re-apertura).
-- **Accepted acceptance-criterion re-baseline**: el criterio original
-  *"Every entity field has an `@Column(name=...)` matching the DDL case"*
-  se difiere — el Hibernate dialect default (nombre de campo verbatim)
-  coincide con DDL case bajo H2 `MODE=MSSQLServer` y MSSQL Server
-  (case-insensitive), así que el round-trip de datos es correcto hoy.
-  La anotación `@Column` se materializará cuando el IT layer revele
-  algún mismatch.
+- **`@Column(name=...)` aplicado en los 59 campos** + `@Convert(...)` en los 16
+  `char(N)` (re-apertura 2026-10-14; ver §7 + §Re-apertura 2026-10-14
+  en [`odd/tasks/rf5-provider-entity.md`](../../odd/tasks/rf5-provider-entity.md)).
+  Cross-check: `grep -rn '@Column' provider/.../wingest/entity/ | wc -l`
+  devuelve 59 (1 raíz `CODPRO` + 58 nuevos); `grep -rn '@Convert' | wc -l`
+  devuelve 16 (uno por cada `char(N)` del DDL).

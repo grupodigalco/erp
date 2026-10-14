@@ -1,5 +1,8 @@
 package com.digalco.erp.provider.infrastructure.erp.wingest.entity;
 
+import com.digalco.erp.provider.infrastructure.erp.wingest.converter.TrimmedStringConverter;
+import jakarta.persistence.Column;
+import jakarta.persistence.Convert;
 import jakarta.persistence.Embeddable;
 
 import java.math.BigDecimal;
@@ -23,15 +26,35 @@ public class ProviderEntityCommercial {
         this.acreedor = false;
     }
 
+    @Column(name = "TIPPOR", nullable = false, length = 75)
     private String tippor;
+
+    @Column(name = "TANDESPRO", nullable = false, precision = 5, scale = 2)
     private BigDecimal tandespro;
+
+    @Column(name = "TANDESCOM", nullable = false, precision = 5, scale = 2)
     private BigDecimal tandescom;
+
+    @Column(name = "CODPUN", nullable = false, precision = 7, scale = 0)
     private Integer codpun;
+
+    @Convert(converter = TrimmedStringConverter.class)
+    @Column(name = "ESTISO", nullable = false, length = 4)
     private String estiso;
+
+    @Column(name = "ENVPED", nullable = false)
     private boolean envped;
+
+    @Column(name = "TRANS", nullable = false)
     private boolean trans;
+
+    @Column(name = "ACTCOM", nullable = false)
     private boolean actcom;
+
+    @Column(name = "PUNVER", nullable = false)
     private boolean punver;
+
+    @Column(name = "ACREEDOR", nullable = false)
     private boolean acreedor;
 
     public String getTippor() { return tippor; }

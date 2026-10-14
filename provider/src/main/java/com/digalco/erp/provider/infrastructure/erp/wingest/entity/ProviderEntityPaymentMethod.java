@@ -1,5 +1,8 @@
 package com.digalco.erp.provider.infrastructure.erp.wingest.entity;
 
+import com.digalco.erp.provider.infrastructure.erp.wingest.converter.TrimmedStringConverter;
+import jakarta.persistence.Column;
+import jakarta.persistence.Convert;
 import jakarta.persistence.Embeddable;
 
 @Embeddable
@@ -18,12 +21,27 @@ public class ProviderEntityPaymentMethod {
         this.coddiv = "   ";
     }
 
+    @Convert(converter = TrimmedStringConverter.class)
+    @Column(name = "FORPAG", nullable = false, length = 2)
     private String forpag;
+
+    @Column(name = "DIAPAG1", nullable = false, precision = 2, scale = 0)
     private Integer diapag1;
+
+    @Column(name = "DIAPAG2", nullable = false, precision = 2, scale = 0)
     private Integer diapag2;
+
+    @Column(name = "PRIPAG", nullable = false, precision = 3, scale = 0)
     private Integer pripag;
+
+    @Column(name = "ENTPAG", nullable = false, precision = 3, scale = 0)
     private Integer entpag;
+
+    @Column(name = "NUMPAG", nullable = false, precision = 3, scale = 0)
     private Integer numpag;
+
+    @Convert(converter = TrimmedStringConverter.class)
+    @Column(name = "CODDIV", nullable = false, length = 3)
     private String coddiv;
 
     public String getForpag() { return forpag; }
