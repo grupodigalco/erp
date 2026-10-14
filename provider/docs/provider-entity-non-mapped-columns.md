@@ -119,9 +119,13 @@ columna `TIPFAC`** (a diferencia de `clientes`, que sí la tiene).
 
 Tres opciones de cierre:
 
-- **(a) Eliminar el campo** de la entidad. `ProviderCommercial.billingType()`
-  se perderá hasta que se añada una migración `ALTER TABLE proveedo ADD TIPFAC ...`.
-  Reabre cuando Datom incluya `billing_type` en el contrato.
+- **(a) Eliminar el campo** de la entidad. ✅ Ejecutado en T14a:
+  `ProviderEntityCommercial.tipfac`, getter/setter y aserción de test
+  borrados; la entidad pasó de 60 a 59 campos. Con `proveedo` sin
+  `TIPFAC` en DDL, no hay cómo sincronizar `BillingType` desde el lado
+  bridge. Si Datom llega a emitir `billing_type` para proveedores,
+  hará falta migración `ALTER TABLE proveedo ADD TIPFAC ...` **y**
+  reintroducir el campo en `ProviderCommercial` + mapper.
 - **(b) Mantener como phantom** — el mapper no lo usa; cuando se añada
   `TIPFAC` al DDL, el mapper lo conectará sin tocar la entidad.
   Documentar como "future sync" en §6.
@@ -147,6 +151,17 @@ Tres opciones de cierre:
 > **Acción de seguimiento recomendada** (no en esta feature): limpiar
 > `billingType` del VO `ProviderCommercial` en `provider/domain/` para
 > mantener coherencia. Se reabre como RF-5b/5c cuando entre el mapper.
+>
+> **Actualización 2026-10-14** (este turno, pre-work del reopen RF-5b/5c):
+> la acción de seguimiento se ejecutó. `billingType` ya no existe en
+> `ProviderCommercial`: el registro pasa de 7 a 6 componentes
+> (`providerType`, `isoStatus`, `agent`, `transportType`,
+> `shippingService`, `currency`); el `import` de `BillingType` desapareció;
+> `ProviderCommercialTest` pierde el lazo `for BillingType` (el test del
+> bypass aceptaba cada valor de `BillingType`, ahora solo cubre
+> `TransportType`). 33 tests verde en `./mvnw -pl provider test`. El
+> reopen RF-5b/5c absorbe ahora la validación + borrado + mapper; este
+> cleanup es su primer entregable.
 
 ## 6. Candidatos a sincronización futura
 

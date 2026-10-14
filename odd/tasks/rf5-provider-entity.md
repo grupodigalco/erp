@@ -495,8 +495,9 @@ docs(provider): catalog non-mapped columns in proveedo                          
 priority order:
 
 1. **`tipfac` phantom decision** ✅ RESOLVED at T14a — user chose (a)
-   remove the field. Entity 60→59. Domain-level cleanup of
-   `billingType` from `ProviderCommercial` VO deferred to RF-5b/5c.
+   remove the field. Entity 60→59. ✅ Domain-level cleanup of
+   `billingType` from `ProviderCommercial` VO also DONE 2026-10-14 as
+   pre-work for the RF-5b/5c reopen.
 2. **`@Column(name=...)` / `@Convert(...)` enrichment** for the 59 entity
    fields — driven by IT layer (Testcontainers) when schema generation
    reveals any column-name mismatch.
@@ -504,10 +505,10 @@ priority order:
    — uses these 59 JPA fields as the destination for Datom-sourced data.
 4. **WingestProviderJpaRepository** + **WingestProviderGateway** (RF-5 gateway)
    — implements the natural-PK UPSERT + reload-after-UPSERT (ADR-012).
-5. **Domain-level cleanup**: removing `billingType` from `ProviderCommercial`
-   value object — improves aggregate coherence (BillingType is meaningless
-   in the provider domain: "the provider chooses when to invoice, not the
-   bridge"). Reopen as RF-5b/5c alongside the mapper.
+5. **RF-5b/5c reopen** — Provider deletion validation (RF-5b) + deletion
+   (RF-5c) use cases from SPEC.md §6. Triggered by the billingType
+   coherence cleanup (DONE 2026-10-14). Pairs with the `ProviderEntityMapper`
+   work (#3) per the user's "junto al mapper" framing.
 6. **Use case, DTOs, controller, swagger, IT** — full RF-5 stack.
 
 The customer module's parallel entity work serves as the template for #3-5.
@@ -532,7 +533,7 @@ The customer module's parallel entity work serves as the template for #3-5.
 **Final state**: 1 root + 6 `@Embeddable` entity files (59 fields mapped) + 1 documentation deliverable. 33 tests verde (8 entity + 25 VO/OTROS). No Lombok, no `@Version` / `@Lock` / `@Autowired`. TDD-minimal stance (no `@Column`/`@Convert`) deferred to IT layer.
 **Branch**: `providers_implements`. **No commit executed** — user owns the git state per AGENTS.md §9 (conventional-commits scope `feat(provider):` for the entity, `docs(provider):` for the non-mapped-columns doc; suggested work-unit commit messages in §"Suggested work-unit commit messages" of the legacy revision).
 
-**Follow-ups** (out-of-feature, tracked in §Next step): domain VO cleanup of `billingType`, `@Column`/`@Convert` enrichment, `ProviderEntityMapper`, `WingestProviderJpaRepository` + `WingestProviderGateway`, use case + DTOs + controller + swagger + IT.
+**Follow-ups** (out-of-feature, tracked in §Next step): `@Column`/`@Convert` enrichment, `ProviderEntityMapper`, `WingestProviderJpaRepository` + `WingestProviderGateway`, RF-5b/5c (provider deletion flow), use case + DTOs + controller + swagger + IT. The `billingType` domain VO cleanup is now DONE (2026-10-14, this turn).
 
 **Memory**:
 - `odd/rf5-provider-entity/tasks` (architecture, 2 revisions) — feature closure.

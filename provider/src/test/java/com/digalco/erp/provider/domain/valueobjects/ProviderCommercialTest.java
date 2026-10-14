@@ -1,7 +1,6 @@
 package com.digalco.erp.provider.domain.valueobjects;
 
 import com.digalco.erp.shared.domain.valueobjects.name.AgentName;
-import com.digalco.erp.shared.domain.valueobjects.payment.BillingType;
 import com.digalco.erp.shared.domain.valueobjects.payment.Currency;
 import com.digalco.erp.shared.domain.valueobjects.shipping.ShippingServiceName;
 import com.digalco.erp.shared.domain.valueobjects.shipping.TransportType;
@@ -30,7 +29,6 @@ class ProviderCommercialTest {
         @DisplayName("create(...) preserves every supplied component wrapped in its VO")
         void create_preservesEveryComponent() {
             ProviderCommercial commercial = ProviderCommercial.create(
-                    BillingType.DAILY,
                     ProviderType.PROVIDER,
                     IsoStatus.CERTIFICATE_APPROVED,
                     agent(),
@@ -38,7 +36,6 @@ class ProviderCommercialTest {
                     shippingService(),
                     Currency.EUR);
 
-            assertThat(commercial.billingType()).isEqualTo(BillingType.DAILY);
             assertThat(commercial.providerType()).isEqualTo(ProviderType.PROVIDER);
             assertThat(commercial.isoStatus()).isEqualTo(IsoStatus.CERTIFICATE_APPROVED);
             assertThat(commercial.agent()).isEqualTo(agent());
@@ -48,15 +45,12 @@ class ProviderCommercialTest {
         }
 
         @Test
-        @DisplayName("every BillingType and TransportType enum value is accepted")
-        void acceptsEveryEnumValue() {
-            for (BillingType billing : BillingType.values()) {
-                for (TransportType transport : TransportType.values()) {
-                    ProviderCommercial commercial = new ProviderCommercial(
-                            billing, null, null, null, transport, null, null);
-                    assertThat(commercial.billingType()).isEqualTo(billing);
-                    assertThat(commercial.transportType()).isEqualTo(transport);
-                }
+        @DisplayName("every TransportType enum value is accepted")
+        void acceptsEveryTransportTypeValue() {
+            for (TransportType transport : TransportType.values()) {
+                ProviderCommercial commercial = new ProviderCommercial(
+                        null, null, null, transport, null, null);
+                assertThat(commercial.transportType()).isEqualTo(transport);
             }
         }
     }
@@ -69,9 +63,8 @@ class ProviderCommercialTest {
         @DisplayName("canonical constructor accepts all-nulls verbatim — Entity → Domain path")
         void canonicalCtor_acceptsAllNulls() {
             ProviderCommercial commercial = new ProviderCommercial(
-                    null, null, null, null, null, null, null);
+                    null, null, null, null, null, null);
 
-            assertThat(commercial.billingType()).isNull();
             assertThat(commercial.providerType()).isNull();
             assertThat(commercial.isoStatus()).isNull();
             assertThat(commercial.agent()).isNull();
@@ -87,7 +80,6 @@ class ProviderCommercialTest {
             // but the canonical constructor skips validation entirely — that is the
             // Entity → Domain path, where the entity is responsible for shape.
             ProviderCommercial commercial = new ProviderCommercial(
-                    BillingType.DAILY,
                     ProviderType.PROVIDER,
                     IsoStatus.NONE,
                     null,
