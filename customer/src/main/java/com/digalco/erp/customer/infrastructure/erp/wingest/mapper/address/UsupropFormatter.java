@@ -21,7 +21,7 @@ public final class UsupropFormatter {
     }
 
     private static String line3(String postalCode, String city) {
-        return postalCode + " " + city;
+        return MappingUtils.nz(postalCode) + " " + MappingUtils.nz(city);
     }
 
     private static String line4(PostalCodeProjection projection) {

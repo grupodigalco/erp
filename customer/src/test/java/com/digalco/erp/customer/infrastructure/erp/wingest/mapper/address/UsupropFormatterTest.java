@@ -91,5 +91,21 @@ class UsupropFormatterTest {
                     .as("the 'null' literal must NEVER appear in the usuprop string — nz() collapses before any string concat")
                     .doesNotContain("null");
         }
+
+        @Test
+        @DisplayName("Null postalCode + null city → ' ' (single space, via nz per part) — never emits the literal 'null'")
+        void format_null_postalCode_and_null_city_collapse_via_nz_per_part() {
+            String usuprop = UsupropFormatter.format(
+                    "Acme S.L.",
+                    "CL Real 6",
+                    null,
+                    null,
+                    SPANISH_PROJECTION);
+
+            assertThat(usuprop)
+                    .as("line 3 must null-collapse per part (never emit the literal 'null null')")
+                    .doesNotContain("null")
+                    .isEqualTo("Acme S.L.\nCL Real 6\n \nA Coruña (España)");
+        }
     }
 }
