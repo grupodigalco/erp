@@ -101,5 +101,21 @@ class UsupropFormatterTest {
                     .as("null call1 collapses via nz to '' (line 2); postalCode+city still join; projection==null collapses line 4")
                     .isEqualTo("Acme Proveedor S.L.\n\n15010 A Coruña\n");
         }
+
+        @Test
+        @DisplayName("Null postalCode + null city → ' ' (single space, via nz per part) — never emits the literal 'null'")
+        void format_null_postalCode_and_null_city_collapse_via_nz_per_part() {
+            String usuprop = UsupropFormatter.format(
+                    "Acme Proveedor S.L.",
+                    "CL Real 6",
+                    null,
+                    null,
+                    SPANISH_PROJECTION);
+
+            assertThat(usuprop)
+                    .as("line 3 must null-collapse per part (never emit the literal 'null null')")
+                    .doesNotContain("null")
+                    .isEqualTo("Acme Proveedor S.L.\nCL Real 6\n \nA Coruña (España)");
+        }
     }
 }
