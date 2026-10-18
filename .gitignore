@@ -38,6 +38,7 @@ spring.log
 **/application-local.properties
 .env
 .env.*
+!.env.example
 !**/application.yml
 !**/application.yaml
 

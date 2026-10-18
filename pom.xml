@@ -30,7 +30,10 @@
         <resource.delimiter>@</resource.delimiter>
 
         <spring-boot.version>4.1.0</spring-boot.version>
-        <mssql-jdbc.version>13.4.0</mssql-jdbc.version>
+        <!-- 13.4.0 "plana" no existe en Maven Central: Microsoft publica las versiones
+             13.x con sufijo .jre11/.jre8 desde abril 2024 (ver
+             https://repo1.maven.org/maven2/com/microsoft/sqlserver/mssql-jdbc/). -->
+        <mssql-jdbc.version>13.4.0.jre11</mssql-jdbc.version>
         <resilience4j.version>2.2.0</resilience4j.version>
         <springdoc.version>2.6.0</springdoc.version>
 

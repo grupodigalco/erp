@@ -1,0 +1,38 @@
+# --- Build output (se regenera dentro del Dockerfile) ---
+**/target/
+
+# --- Source control ---
+.git/
+
+# --- IDEs y editores ---
+.idea/
+**/*.iml
+**/*.ipr
+**/*.iws
+.vscode/
+.settings/
+.classpath
+.project
+.factorypath
+
+# --- OS junk ---
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# --- Logs ---
+*.log
+logs/
+
+# --- Secretos (NUNCA al contexto de build) ---
+.env
+.env.*
+
+# --- Tooling, docs y specs (no son parte del binario) ---
+.atl/
+openspec/
+odd/
+skills/
+docs/
+README.md
+AGENTS.md

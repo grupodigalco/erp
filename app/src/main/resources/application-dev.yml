@@ -1,3 +1,7 @@
+erp:
+  security:
+    token: ${API_KEY:local-dev-token-change-me}
+
 spring:
   application:
     name: erp-bridge
@@ -6,9 +10,24 @@ spring:
       enabled: true
   main:
     keep-alive: true
+  datasource:
+    url: jdbc:sqlserver://${DB_HOST:localhost}:${DB_PORT:1433};databaseName=${DB_NAME:erp_db};encrypt=false;trustServerCertificate=true
+    username: ${DB_USER:sa}
+    password: ${DB_PASSWORD}
+    driver-class-name: com.microsoft.sqlserver.jdbc.SQLServerDriver
+  jpa:
+    database-platform: org.hibernate.dialect.SQLServerDialect
+    hibernate:
+      ddl-auto: update
+    defer-datasource-initialization: true
+  sql:
+    init:
+      mode: always
+      continue-on-error: true
+      data-locations: classpath:data.sql
 
 server:
-  port: 8080
+  port: 8085
 
 management:
   endpoints:

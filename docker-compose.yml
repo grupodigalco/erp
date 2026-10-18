@@ -1,0 +1,66 @@
+# docker-compose.yml — orquestación local del ERP Bridge + SQL Server.
+# Compose Specification (sin clave `version:` — es opcional desde Compose v2).
+
+services:
+  sqlserver:
+    # azure-sql-edge es ARM64 nativo (mssql/server solo publica x86_64 y se
+    # rompe con segfault bajo emulación QEMU en Apple Silicon).
+    # Para producción real en host x86_64, volver a mssql/server:2022-latest.
+    image: mcr.microsoft.com/azure-sql-edge:latest
+    container_name: erp-sqlserver-dev
+    environment:
+      ACCEPT_EULA: ${ACCEPT_EULA}
+      MSSQL_SA_PASSWORD: ${DB_PASSWORD}
+    ports:
+      - "1433:1433"
+    volumes:
+      - mssql_data:/var/opt/mssql
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c '</dev/tcp/127.0.0.1/1433' || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+
+  db-init:
+    # Imagen ligera solo con sqlcmd (x86_64 emulada bajo ARM64 — sqlcmd es un
+    # CLI simple, no causa los segfaults del motor SQL Server completo).
+    # Servicio efímero: arranca, crea la BD si no existe, termina con exit 0.
+    image: mcr.microsoft.com/mssql-tools:latest
+    container_name: erp-db-init-dev
+    env_file:
+      - .env
+    command:
+      - /bin/sh
+      - -c
+      - >-
+        /opt/mssql-tools/bin/sqlcmd
+        -S sqlserver
+        -U sa
+        -P "$$DB_PASSWORD"
+        -Q "IF NOT EXISTS (SELECT name FROM sys.databases WHERE name = N'$$DB_NAME') CREATE DATABASE [$$DB_NAME];"
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+    restart: "no"
+
+  app:
+    build:
+      context: .
+      dockerfile: ./Dockerfile
+    container_name: erp-app-dev
+    env_file:
+      - .env
+    environment:
+      SPRING_PROFILES_ACTIVE: dev
+      DB_HOST: sqlserver
+    ports:
+      - "8085:8085"
+    depends_on:
+      db-init:
+        condition: service_completed_successfully
+
+# Volumen nombrado para persistir la BD entre reinicios del contenedor.
+# Sin esto, los datos se pierden cada vez que se recrea el contenedor.
+volumes:
+  mssql_data:
