@@ -18,7 +18,7 @@ public final class ProviderOthersMapper {
         LocalDateTime now = LocalDateTime.now();
         w.setTs(now);
         w.setComts(now);
-        w.setBloquear(provider.active());
+        w.setBloquear(!provider.active());
         w.setObs(provider.notes() != null ? provider.notes() : "");
     }
 

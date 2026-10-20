@@ -9,12 +9,15 @@ services:
     image: mcr.microsoft.com/azure-sql-edge:latest
     container_name: erp-sqlserver-dev
     environment:
+      TZ: "Europe/Madrid"
       ACCEPT_EULA: ${ACCEPT_EULA}
       MSSQL_SA_PASSWORD: ${DB_PASSWORD}
     ports:
       - "1433:1433"
     volumes:
       - mssql_data:/var/opt/mssql
+      - /usr/share/zoneinfo/Europe/Madrid:/etc/localtime:ro
+      - /usr/share/zoneinfo/Europe/Madrid:/etc/timezone:ro
     healthcheck:
       test: ["CMD-SHELL", "bash -c '</dev/tcp/127.0.0.1/1433' || exit 1"]
       interval: 5s
@@ -52,6 +55,7 @@ services:
     env_file:
       - .env
     environment:
+      TZ: Europe/Madrid
       SPRING_PROFILES_ACTIVE: dev
       DB_HOST: sqlserver
     ports:

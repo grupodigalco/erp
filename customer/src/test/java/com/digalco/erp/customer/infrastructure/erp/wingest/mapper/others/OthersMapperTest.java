@@ -27,9 +27,9 @@ class OthersMapperTest {
     // toEntity — Customer aggregate → CustomerEntityOthersFields embeddable
     //
     // El método SIEMPRE escribe:
-    //   ts       ← LocalDateTime.now()                  (audit stamp, refreshed per call)
-    //   bloquear ← customer.active()                     (mirrors the active flag)
-    //   obs      ← customer.notes() != null ? notes : "" (null notes collapse to "")
+    //   ts       ← LocalDateTime.now()                       (audit stamp, refreshed per call)
+    //   bloquear ← !customer.active()                        (active means NOT blocked; toDomain applies ! again)
+    //   obs      ← customer.notes() != null ? notes : ""      (null notes collapse to "")
     //   libre1   ← truncate(customer.identification.tradeName().value(), 50)
     // Y escribe CONDICIONALMENTE:
     //   fecalt   ← customer.registrationDate().dateTime().value() (if not null)
@@ -83,31 +83,31 @@ class OthersMapperTest {
     }
 
     @Nested
-    @DisplayName("toEntity: bloquear ← customer.active()")
+    @DisplayName("toEntity: bloquear ← !customer.active() (BLOQUEAR is the negated active flag)")
     class ToEntityBloquear {
 
         @Test
-        @DisplayName("active=true → bloquear=true (mirrors the customer active flag)")
-        void toEntity_bloquear_mirrors_customer_active_flag_true() {
+        @DisplayName("active=true → BLOQUEAR=false (active customer is NOT blocked)")
+        void toEntity_active_true_means_not_blocked() {
             CustomerEntity entity = new CustomerEntity();
 
             OthersMapper.toEntity(entity, CustomerMother.aValidCustomer().withActive(true).build());
 
             assertThat(entity.getOthersFields().isBloquear())
-                    .as("bloquear must mirror customer.active() — true in, true out")
-                    .isTrue();
+                    .as("active=true → BLOQUEAR=false; toDomain negates back with !isBloquear()")
+                    .isFalse();
         }
 
         @Test
-        @DisplayName("active=false → bloquear=false (mirrors the customer active flag)")
-        void toEntity_bloquear_mirrors_customer_active_flag_false() {
+        @DisplayName("active=false → BLOQUEAR=true (inactive customer IS blocked)")
+        void toEntity_active_false_means_blocked() {
             CustomerEntity entity = new CustomerEntity();
 
             OthersMapper.toEntity(entity, CustomerMother.aValidCustomer().withActive(false).build());
 
             assertThat(entity.getOthersFields().isBloquear())
-                    .as("bloquear must mirror customer.active() — false in, false out")
-                    .isFalse();
+                    .as("active=false → BLOQUEAR=true; toDomain negates back with !isBloquear()")
+                    .isTrue();
         }
     }
 

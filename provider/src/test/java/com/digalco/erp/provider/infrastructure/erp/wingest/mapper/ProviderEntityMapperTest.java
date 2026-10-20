@@ -189,8 +189,8 @@ class ProviderEntityMapperTest {
         }
 
         @Test
-        @DisplayName("othersFields.bloquear mirrors provider.active() verbatim (no inversion on apply)")
-        void toEntity_bloquear_mirrors_active_verbatim() {
+        @DisplayName("othersFields.bloquear stores !provider.active() (BLOQUEAR is the negated active flag)")
+        void toEntity_bloquear_is_inverted_active() {
             Provider provider = ProviderMother.aValidProvider()
                     .withActive(true)
                     .build();
@@ -199,8 +199,8 @@ class ProviderEntityMapperTest {
                     provider, FORPAG_CODE, SPANISH_PROJECTION);
 
             assertThat(entity.getOthersFields().isBloquear())
-                    .as("bloquear must mirror provider.active() verbatim on the apply path — inversion happens in the root's toDomain")
-                    .isTrue();
+                    .as("BLOQUEAR is the negated active flag — active=true → BLOQUEAR=false; toDomain applies ! to round-trip back")
+                    .isFalse();
         }
     }
 
@@ -427,8 +427,8 @@ class ProviderEntityMapperTest {
         }
 
         @Test
-        @DisplayName("bloquear ↔ active does NOT round-trip (root inverts active=!bloquear on read) — documented asymmetry")
-        void roundTrip_bloquear_active_is_INVERTED_by_read_path() {
+        @DisplayName("bloquear ↔ active round-trips: !active on write cancels with !isBloquear() on read")
+        void roundTrip_bloquear_active_preserves_active() {
             Provider original = ProviderMother.aValidProvider()
                     .withCode(1700310)
                     .withActive(true)
@@ -439,9 +439,12 @@ class ProviderEntityMapperTest {
             Provider domain = ProviderEntityMapper.toDomain(
                     entity, SPANISH_PROJECTION);
 
+            // BLOQUEAR carries the negated active flag: toEntity writes !active,
+            // toDomain reads !isBloquear() — the two negations cancel, so the
+            // round-trip must preserve active verbatim.
             assertThat(domain.active())
-                    .as("active is INVERTED by the read path — toEntity mirrors (bloquear=true when active=true), but toDomain returns active=!bloquear. The round-trip therefore flips active. Documented behaviour, not a bug.")
-                    .isFalse();
+                    .as("active must round-trip: BLOQUEAR stores !active on write, toDomain applies ! on read")
+                    .isEqualTo(original.active());
         }
     }
 }

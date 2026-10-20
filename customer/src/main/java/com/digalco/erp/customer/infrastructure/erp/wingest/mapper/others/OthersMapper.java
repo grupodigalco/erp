@@ -24,7 +24,7 @@ public final class OthersMapper {
     public static void toEntity(CustomerEntity entity, Customer customer) {
         CustomerEntityOthersFields w = entity.getOthersFields();
         w.setTs(LocalDateTime.now());
-        w.setBloquear(customer.active());
+        w.setBloquear(!customer.active());
         w.setObs(customer.notes() != null ? customer.notes() : "");
         w.setLibre1(MappingUtils.truncate(
                 customer.identification().tradeName().value(),

@@ -12,10 +12,33 @@
 -- identifiers to upper-case so the casing here matches.
 
 INSERT INTO poblacio (CODPOS, POB, PROV, PAIS, CODPAIS) VALUES ('15010', N'A Coruña',  N'A Coruña',  N'España', 'ES');
-INSERT INTO poblacio (CODPOS, POB, PROV, PAIS, CODPAIS) VALUES ('28013', 'Madrid',     'Madrid',    N'España', 'ES');
-INSERT INTO poblacio (CODPOS, POB, PROV, PAIS, CODPAIS) VALUES ('00100', 'Roma',       'Roma',      'Italia',  'IT');
-INSERT INTO poblacio (CODPOS, POB, PROV, PAIS, CODPAIS) VALUES ('4000-001', 'Porto',    'Porto',     'Portugal','PT');
-
+INSERT INTO poblacio (CODPOS, POB, PROV, PAIS, CODPAIS) VALUES ('28013', N'Madrid',     N'Madrid',    N'España', 'ES');
+INSERT INTO poblacio (CODPOS, POB, PROV, PAIS, CODPAIS) VALUES ('00100', N'Roma',       N'Roma',      N'Italia',  'IT');
+INSERT INTO poblacio (CODPOS, POB, PROV, PAIS, CODPAIS) VALUES ('4000-001', N'Porto',    N'Porto',     N'Portugal','PT');
+INSERT INTO poblacio (CODPOS, POB, PROV, PAIS, CODPAIS) VALUES ('--',       N'MUNICIPIO DO CACUACO', N'Luanda',                  N'ANGOLA',                 'AO');
+INSERT INTO poblacio (CODPOS, POB, PROV, PAIS, CODPAIS) VALUES ('00001',    N'SHARJAH',              N'SHARJAH',                 N'EMIRATOS ÁRABES UNIDOS', 'AE');
+INSERT INTO poblacio (CODPOS, POB, PROV, PAIS, CODPAIS) VALUES ('06210',    N'MANDELIEU',            N'Mandalieu',               N'FRANCIA',                'FR');
+INSERT INTO poblacio (CODPOS, POB, PROV, PAIS, CODPAIS) VALUES ('07340',    N'ALARO',                N'Baleares',                N'ESPAÑA',                 'ES');
+INSERT INTO poblacio (CODPOS, POB, PROV, PAIS, CODPAIS) VALUES ('1083',     N'BRUSELAS',             N'',                       N'BÉLGICA',                'BE');
+INSERT INTO poblacio (CODPOS, POB, PROV, PAIS, CODPAIS) VALUES ('1215',     N'GENEVE',               N'Geneve',                  N'SUIZA',                  'CH');
+INSERT INTO poblacio (CODPOS, POB, PROV, PAIS, CODPAIS) VALUES ('15690',    N'MORAS (ARTEIXO)',      N'A Coruña',                N'ESPAÑA',                 'ES');
+INSERT INTO poblacio (CODPOS, POB, PROV, PAIS, CODPAIS) VALUES ('1750-012', N'LISBOA',               N'Lisboa',                  N'PORTUGAL',               'PT');
+INSERT INTO poblacio (CODPOS, POB, PROV, PAIS, CODPAIS) VALUES ('27880',    N'BURELA',               N'Lugo',                    N'ESPAÑA',                 'ES');
+INSERT INTO poblacio (CODPOS, POB, PROV, PAIS, CODPAIS) VALUES ('28025',    N'MADRID',               N'Madrid',                  N'ESPAÑA',                 'ES');
+INSERT INTO poblacio (CODPOS, POB, PROV, PAIS, CODPAIS) VALUES ('28046',    N'MADRID',               N'Madrid',                  N'ESPAÑA',                 'ES');
+INSERT INTO poblacio (CODPOS, POB, PROV, PAIS, CODPAIS) VALUES ('39120',    N'LIENCRES',             N'Cantabria',               N'ESPAÑA',                 'ES');
+INSERT INTO poblacio (CODPOS, POB, PROV, PAIS, CODPAIS) VALUES ('41560',    N'ESTEPA',               N'Sevilla',                 N'ESPAÑA',                 'ES');
+INSERT INTO poblacio (CODPOS, POB, PROV, PAIS, CODPAIS) VALUES ('617 00',   N'BRNO',                 N'BRNO',                    N'REPÚBLICA CHECA',        'CZ');
+INSERT INTO poblacio (CODPOS, POB, PROV, PAIS, CODPAIS) VALUES ('69100',    N'VILLEURBANNE',         N'Villeurbanne',            N'FRANCIA',                'FR');
+INSERT INTO poblacio (CODPOS, POB, PROV, PAIS, CODPAIS) VALUES ('CR-10000', N'ZAGREB',               N'Zabreb',                  N'COSTA RICA',             'CR');
+INSERT INTO poblacio (CODPOS, POB, PROV, PAIS, CODPAIS) VALUES ('DB-EAU',   N'DUBAI',                N'Emirato de Dubai',        N'EMIRATOS ÁRABES UNIDOS', 'AE');
+INSERT INTO poblacio (CODPOS, POB, PROV, PAIS, CODPAIS) VALUES ('E-15008',  N'CORUÑA, A',            N'CORUÑA, A',               N'ESPAÑA',                 'ES');
+INSERT INTO poblacio (CODPOS, POB, PROV, PAIS, CODPAIS) VALUES ('E-38400',  N'PUERTO DE LA CRUZ',    N'SANTA CRUZ DE TENERIFE',  N'ESPAÑA',                 'ES');
+INSERT INTO poblacio (CODPOS, POB, PROV, PAIS, CODPAIS) VALUES ('E-41567',  N'CEÑUELAS, LAS',        N'SEVILLA',                 N'ESPAÑA',                 'ES');
+INSERT INTO poblacio (CODPOS, POB, PROV, PAIS, CODPAIS) VALUES ('LA00000',  N'SISATTANAK',           N'DIST. VIENTIANE',         N'LAOS',                   'LA');
+INSERT INTO poblacio (CODPOS, POB, PROV, PAIS, CODPAIS) VALUES ('M15 8HF',  N'MILTON KEYNES',        N'Buckinghamshire',         N'REINO UNIDO',            'GB');
+INSERT INTO poblacio (CODPOS, POB, PROV, PAIS, CODPAIS) VALUES ('SL1 5AN',  N'SLOUGH',               N'Berkshire',               N'Reino Unido',            'GB');
+INSERT INTO poblacio (CODPOS, POB, PROV, PAIS, CODPAIS) VALUES ('TA21 9PZ', N'WELLINGTON',           N'Somerset',                N'REINO UNIDO',            'GB');
 -- forpag — payment-method codes for the LocatePaymentMethodUseCase lookup.
 -- Both tilde and no-tilde variants seeded because the lookup is
 -- case-insensitive yet accent-sensitive on H2/MSSQLServer.
@@ -29,50 +52,129 @@ INSERT INTO poblacio (CODPOS, POB, PROV, PAIS, CODPAIS) VALUES ('4000-001', 'Por
 -- which of these do print. Flip the relevant rows when the business rule
 -- is clear. (SQL Server BIT uses 0/1, NOT TRUE/FALSE — H2 accepted FALSE
 -- via legacy parser but MSSQL rejects it.)
-INSERT INTO forpag (FORPAG, RECIMP, DES) VALUES ('00', 0, N'Recibo 30 días');
-INSERT INTO forpag (FORPAG, RECIMP, DES) VALUES ('01', 0, 'Recibo 30 dias');
-INSERT INTO forpag (FORPAG, RECIMP, DES) VALUES ('02', 0, 'Contado');
-INSERT INTO forpag (FORPAG, RECIMP, DES) VALUES ('03', 0, N'Recibo 60 días');
-INSERT INTO forpag (FORPAG, RECIMP, DES) VALUES ('04', 0, 'Recibo 60 dias');
-INSERT INTO forpag (FORPAG, RECIMP, DES) VALUES ('CC', 0, 'Criterio de Caja');
-INSERT INTO forpag (FORPAG, RECIMP, DES) VALUES ('CF', 0, 'Confirming');
-INSERT INTO forpag (FORPAG, RECIMP, DES) VALUES ('CO', 0, 'Contado Contra Entrega');
-INSERT INTO forpag (FORPAG, RECIMP, DES) VALUES ('CR', 0, 'Contrareembolso');
-INSERT INTO forpag (FORPAG, RECIMP, DES) VALUES ('E',  0, N'NO USAR - Contado - NO USAR');
-INSERT INTO forpag (FORPAG, RECIMP, DES) VALUES ('G',  0, N'NO USAR - Recibo a día 30');
-INSERT INTO forpag (FORPAG, RECIMP, DES) VALUES ('G0', 0, 'Recibo a la Vista');
-INSERT INTO forpag (FORPAG, RECIMP, DES) VALUES ('G1', 0, N'Recibo a 120 días');
-INSERT INTO forpag (FORPAG, RECIMP, DES) VALUES ('G2', 0, N'Recibo a 15 días');
-INSERT INTO forpag (FORPAG, RECIMP, DES) VALUES ('G3', 0, N'Recibo a 30 días');
-INSERT INTO forpag (FORPAG, RECIMP, DES) VALUES ('G4', 0, N'Recibo a 45 días');
-INSERT INTO forpag (FORPAG, RECIMP, DES) VALUES ('G6', 0, N'Recibo a 60 días');
-INSERT INTO forpag (FORPAG, RECIMP, DES) VALUES ('G9', 0, N'Recibo a 90 días');
-INSERT INTO forpag (FORPAG, RECIMP, DES) VALUES ('LE', 0, 'Letra');
-INSERT INTO forpag (FORPAG, RECIMP, DES) VALUES ('P1', 0, N'Pagaré a 180 días');
-INSERT INTO forpag (FORPAG, RECIMP, DES) VALUES ('P2', 0, N'Pagaré a 120 días');
-INSERT INTO forpag (FORPAG, RECIMP, DES) VALUES ('P3', 0, N'Pagaré a 30 días Fecha Factura');
-INSERT INTO forpag (FORPAG, RECIMP, DES) VALUES ('P6', 0, N'Pagaré a 60 días Fecha Factura');
-INSERT INTO forpag (FORPAG, RECIMP, DES) VALUES ('P9', 0, N'Pagaré a 90 días Fecha Factura');
-INSERT INTO forpag (FORPAG, RECIMP, DES) VALUES ('PA', 0, N'NO USAR - Pagaré');
-INSERT INTO forpag (FORPAG, RECIMP, DES) VALUES ('PP', 0, 'PayPal Europe');
-INSERT INTO forpag (FORPAG, RECIMP, DES) VALUES ('RB', 0, 'NO USAR - Recibo Domiciliado');
-INSERT INTO forpag (FORPAG, RECIMP, DES) VALUES ('RC', 0, 'NO USAR - Contrareembolso');
-INSERT INTO forpag (FORPAG, RECIMP, DES) VALUES ('T0', 0, N'Talón Contra Entrega');
-INSERT INTO forpag (FORPAG, RECIMP, DES) VALUES ('T3', 0, N'Talón a 30 días');
-INSERT INTO forpag (FORPAG, RECIMP, DES) VALUES ('TC', 0, N'Tarjeta de Crédito - NO USAR');
-INSERT INTO forpag (FORPAG, RECIMP, DES) VALUES ('TF', 0, 'Transferencia - NO USAR');
-INSERT INTO forpag (FORPAG, RECIMP, DES) VALUES ('TS', 0, 'Transferencia Segura - NO USAR');
-INSERT INTO forpag (FORPAG, RECIMP, DES) VALUES ('VA', 0, 'Visa Nacional Web');
-INSERT INTO forpag (FORPAG, RECIMP, DES) VALUES ('VB', 0, 'Visa Nacional Tienda');
-INSERT INTO forpag (FORPAG, RECIMP, DES) VALUES ('VE', 0, 'Visa Europea');
-INSERT INTO forpag (FORPAG, RECIMP, DES) VALUES ('VI', 0, 'Visa No Europea');
-INSERT INTO forpag (FORPAG, RECIMP, DES) VALUES ('X0', 0, 'Transferencia Previa');
-INSERT INTO forpag (FORPAG, RECIMP, DES) VALUES ('X1', 0, N'Transferencia Contra Recibo de Mercancía');
-INSERT INTO forpag (FORPAG, RECIMP, DES) VALUES ('X2', 0, 'Transferencia a 15 días');
-INSERT INTO forpag (FORPAG, RECIMP, DES) VALUES ('X3', 0, N'Transferencia a 30 días');
-INSERT INTO forpag (FORPAG, RECIMP, DES) VALUES ('X6', 0, N'Transferencia a 60 días');
-INSERT INTO forpag (FORPAG, RECIMP, DES) VALUES ('XA', 0, 'Trans. Internac. No UE');
-INSERT INTO forpag (FORPAG, RECIMP, DES) VALUES ('XB', 0, N'Trans. Internac. No UE Contra Recibo de Mercancía');
-INSERT INTO forpag (FORPAG, RECIMP, DES) VALUES ('XC', 0, N'Trans. Internac. UE Contra Recibo de Mercancía');
-INSERT INTO forpag (FORPAG, RECIMP, DES) VALUES ('XI', 0, 'Trans. Internac. UE');
-INSERT INTO forpag (FORPAG, RECIMP, DES) VALUES ('ZF', 0, 'Factoring UE');
+INSERT INTO forpag
+(FORPAG, RECIMP, DES)
+VALUES(N'CC', 1, N'Criterio de Caja                        ');
+INSERT INTO forpag
+(FORPAG, RECIMP, DES)
+VALUES(N'CF', 0, N'Confirming                              ');
+INSERT INTO forpag
+(FORPAG, RECIMP, DES)
+VALUES(N'CO', 0, N'Contado Contra Entrega                  ');
+INSERT INTO forpag
+(FORPAG, RECIMP, DES)
+VALUES(N'CR', 0, N'Contrareembolso                         ');
+INSERT INTO forpag
+(FORPAG, RECIMP, DES)
+VALUES(N'E ', 0, N'NO USAR - Contado - NO USAR             ');
+INSERT INTO forpag
+(FORPAG, RECIMP, DES)
+VALUES(N'G ', 1, N'NO USAR - Recibo a día 30               ');
+INSERT INTO forpag
+(FORPAG, RECIMP, DES)
+VALUES(N'G0', 1, N'Recibo a la Vista                       ');
+INSERT INTO forpag
+(FORPAG, RECIMP, DES)
+VALUES(N'G1', 1, N'Recibo a 120 días                       ');
+INSERT INTO forpag
+(FORPAG, RECIMP, DES)
+VALUES(N'G2', 1, N'Recibo a 15 días                        ');
+INSERT INTO forpag
+(FORPAG, RECIMP, DES)
+VALUES(N'G3', 1, N'Recibo a 30 días                        ');
+INSERT INTO forpag
+(FORPAG, RECIMP, DES)
+VALUES(N'G4', 1, N'Recibo a 45 días                                                                                    ');
+INSERT INTO forpag
+(FORPAG, RECIMP, DES)
+VALUES(N'G6', 1, N'Recibo a 60 días                        ');
+INSERT INTO forpag
+(FORPAG, RECIMP, DES)
+VALUES(N'G9', 1, N'Recibo a 90 días                        ');
+INSERT INTO forpag
+(FORPAG, RECIMP, DES)
+VALUES(N'LE', 1, N'Letra                                   ');
+INSERT INTO forpag
+(FORPAG, RECIMP, DES)
+VALUES(N'P1', 0, N'Pagaré a 180 días                       ');
+INSERT INTO forpag
+(FORPAG, RECIMP, DES)
+VALUES(N'P2', 0, N'Pagaré a 120 días                       ');
+INSERT INTO forpag
+(FORPAG, RECIMP, DES)
+VALUES(N'P3', 0, N'Pagaré a 30 días');
+INSERT INTO forpag
+(FORPAG, RECIMP, DES)
+VALUES(N'P6', 0, N'Pagaré a 60 días');
+INSERT INTO forpag
+(FORPAG, RECIMP, DES)
+VALUES(N'P9', 0, N'Pagaré a 90 días');
+INSERT INTO forpag
+(FORPAG, RECIMP, DES)
+VALUES(N'PA', 0, N'NO USAR - Pagaré                        ');
+INSERT INTO forpag
+(FORPAG, RECIMP, DES)
+VALUES(N'PP', 0, N'PayPal Europa');
+INSERT INTO forpag
+(FORPAG, RECIMP, DES)
+VALUES(N'RB', 1, N'NO USAR - Recibo Domiciliado            ');
+INSERT INTO forpag
+(FORPAG, RECIMP, DES)
+VALUES(N'RC', 0, N'NO USAR - Contrareembolso               ');
+INSERT INTO forpag
+(FORPAG, RECIMP, DES)
+VALUES(N'T0', 0, N'Talón Contra Entrega                    ');
+INSERT INTO forpag
+(FORPAG, RECIMP, DES)
+VALUES(N'T3', 0, N'Talón a 30 días                         ');
+INSERT INTO forpag
+(FORPAG, RECIMP, DES)
+VALUES(N'TC', 1, N'Tarjeta de Crédito - NO USAR                                                                        ');
+INSERT INTO forpag
+(FORPAG, RECIMP, DES)
+VALUES(N'TF', 0, N'Transferencia - NO USAR                                                                             ');
+INSERT INTO forpag
+(FORPAG, RECIMP, DES)
+VALUES(N'TS', 1, N'Transferencia Segura - NO USAR                                                                      ');
+INSERT INTO forpag
+(FORPAG, RECIMP, DES)
+VALUES(N'VA', 0, N'Tarjeta Nacional');
+INSERT INTO forpag
+(FORPAG, RECIMP, DES)
+VALUES(N'VB', 0, N'Tarjeta Nacional Tienda');
+INSERT INTO forpag
+(FORPAG, RECIMP, DES)
+VALUES(N'VE', 0, N'Tarjeta Europea');
+INSERT INTO forpag
+(FORPAG, RECIMP, DES)
+VALUES(N'VI', 0, N'Tarjeta No Europea');
+INSERT INTO forpag
+(FORPAG, RECIMP, DES)
+VALUES(N'X0', 0, N'Transferencia Previa                    ');
+INSERT INTO forpag
+(FORPAG, RECIMP, DES)
+VALUES(N'X1', 0, N'Transferencia Contra Entrega');
+INSERT INTO forpag
+(FORPAG, RECIMP, DES)
+VALUES(N'X2', 0, N'Transferencia 15 días');
+INSERT INTO forpag
+(FORPAG, RECIMP, DES)
+VALUES(N'X3', 0, N'Transferencia 30 días');
+INSERT INTO forpag
+(FORPAG, RECIMP, DES)
+VALUES(N'X6', 0, N'Transferencia a 60 días                 ');
+INSERT INTO forpag
+(FORPAG, RECIMP, DES)
+VALUES(N'XA', 0, N'Transferencia Internac. No EU');
+INSERT INTO forpag
+(FORPAG, RECIMP, DES)
+VALUES(N'XB', 0, N'Transferencia Internac. No EU Contra Entrega');
+INSERT INTO forpag
+(FORPAG, RECIMP, DES)
+VALUES(N'XC', 0, N'Transferencia Internac. UE Contra Entrega');
+INSERT INTO forpag
+(FORPAG, RECIMP, DES)
+VALUES(N'XI', 0, N'Transferencia Internac. UE');
+INSERT INTO forpag
+(FORPAG, RECIMP, DES)
+VALUES(N'ZF', 0, N'Factoring UE');

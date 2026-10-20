@@ -83,14 +83,12 @@ class CustomerEntityMapperTest {
             assertThat(domain.notes())
                     .as("null notes on the input collapse to '' on write, then back to null on read")
                     .isNull();
-            // KNOWN-QUIRK: toEntity writes bloquear=customer.active(), toDomain
-            // returns active=!bloquear — the read path inverts the bit. This
-            // is intentional per the mapper's existing convention (the BLOQUEAR
-            // column is treated as "mirrored, not blocked" on the wire); the
-            // round-trip therefore flips active. Documented behaviour, not a bug.
+            // BLOQUEAR carries the negated active flag: toEntity writes !active,
+            // toDomain reads !isBloquear() — the two negations cancel, so the
+            // round-trip must preserve active verbatim.
             assertThat(domain.active())
-                    .as("active is INVERTED by the read path (toEntity mirrors, toDomain inverts — see OthersMapper.setBloquear vs CustomerEntityMapper.toDomain)")
-                    .isFalse();
+                    .as("active must round-trip: BLOQUEAR stores !active on write, toDomain applies ! on read")
+                    .isEqualTo(original.active());
         }
     }
 
@@ -271,8 +269,8 @@ class CustomerEntityMapperTest {
                     .isAfterOrEqualTo(before)
                     .isBeforeOrEqualTo(after);
             assertThat(entity.getOthersFields().isBloquear())
-                    .as("bloquear mirrors customer.active() verbatim on the write path — input was active=true")
-                    .isTrue();
+                    .as("BLOQUEAR is the negated active flag — input was active=true → BLOQUEAR=false")
+                    .isFalse();
             assertThat(entity.getOthersFields().getObs())
                     .as("obs receives customer.notes() verbatim (null → '')")
                     .isEqualTo("");

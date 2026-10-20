@@ -20,10 +20,10 @@ class ProviderOthersMapperTest {
     // toEntity — Provider aggregate → ProviderEntityOthersFields embeddable
     //
     // El método SIEMPRE escribe:
-    //   ts       ← LocalDateTime.now()                  (audit stamp, refreshed per call)
-    //   comts    ← LocalDateTime.now()                  (same as ts; @UpdateTimestamp refreshes on UPDATE)
-    //   bloquear ← customer.active()                     (mirrors the active flag)
-    //   obs      ← customer.notes() != null ? notes : "" (null notes collapse to "")
+    //   ts       ← LocalDateTime.now()                       (audit stamp, refreshed per call)
+    //   comts    ← LocalDateTime.now()                       (same as ts; @UpdateTimestamp refreshes on UPDATE)
+    //   bloquear ← !provider.active()                         (active means NOT blocked; toDomain applies ! again)
+    //   obs      ← provider.notes() != null ? notes : ""      (null notes collapse to "")
     // Y NO TOCA las otras 18 columnas (aviso, pagweb, codidi, cuecon,
     // cueconser, acc, codean, condentr, horarioent, desope, 7 booleans,
     // 2 BigDecimals — DDL defaults).
@@ -92,31 +92,31 @@ class ProviderOthersMapperTest {
     }
 
     @Nested
-    @DisplayName("toEntity: bloquear ← customer.active() (mirror — provider does NOT invert on read)")
+    @DisplayName("toEntity: bloquear ← !provider.active() (BLOQUEAR is the negated active flag)")
     class ToEntityBloquear {
 
         @Test
-        @DisplayName("active=true → bloquear=true (mirrors the provider active flag)")
-        void toEntity_bloquear_mirrors_provider_active_flag_true() {
+        @DisplayName("active=true → BLOQUEAR=false (active provider is NOT blocked)")
+        void toEntity_active_true_means_not_blocked() {
             ProviderEntity entity = new ProviderEntity();
 
             ProviderOthersMapper.toEntity(entity, ProviderMother.aValidProvider().withActive(true).build());
 
             assertThat(entity.getOthersFields().isBloquear())
-                    .as("bloquear must mirror provider.active() — true in, true out (no inversion on the apply path)")
-                    .isTrue();
+                    .as("active=true → BLOQUEAR=false; toDomain negates back with !isBloquear()")
+                    .isFalse();
         }
 
         @Test
-        @DisplayName("active=false → bloquear=false (mirrors the provider active flag)")
-        void toEntity_bloquear_mirrors_provider_active_flag_false() {
+        @DisplayName("active=false → BLOQUEAR=true (inactive provider IS blocked)")
+        void toEntity_active_false_means_blocked() {
             ProviderEntity entity = new ProviderEntity();
 
             ProviderOthersMapper.toEntity(entity, ProviderMother.aValidProvider().withActive(false).build());
 
             assertThat(entity.getOthersFields().isBloquear())
-                    .as("bloquear must mirror provider.active() — false in, false out (no inversion on the apply path)")
-                    .isFalse();
+                    .as("active=false → BLOQUEAR=true; toDomain negates back with !isBloquear()")
+                    .isTrue();
         }
     }
 
