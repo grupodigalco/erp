@@ -15,7 +15,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
-@DisplayName("PostalCodeLookupStrategyFactory: dispatch por país")
+@DisplayName("PostalCodeLookupStrategyFactory: dispatch by country")
 class PostalCodeLookupStrategyFactoryTest {
 
     private static final Country ES = new Country(new CountryCode("ES"), "España");
@@ -40,7 +40,7 @@ class PostalCodeLookupStrategyFactoryTest {
     }
 
     @Test
-    @DisplayName("ES → SpainPostalCodeLookupStrategy")
+    @DisplayName("ES -> SpainPostalCodeLookupStrategy")
     void resolvesSpainStrategyForSpain() {
         when(spain.supports(ES)).thenReturn(true);
 
@@ -48,7 +48,7 @@ class PostalCodeLookupStrategyFactoryTest {
     }
 
     @Test
-    @DisplayName("PT → PortugalPostalCodeLookupStrategy")
+    @DisplayName("PT -> PortugalPostalCodeLookupStrategy")
     void resolvesPortugalStrategyForPortugal() {
         when(portugal.supports(PT)).thenReturn(true);
 
@@ -56,7 +56,7 @@ class PostalCodeLookupStrategyFactoryTest {
     }
 
     @Test
-    @DisplayName("FR y AD → OtherCountryPostalCodeLookupStrategy (todo lo que no sea ES/PT)")
+    @DisplayName("FR and AD -> OtherCountryPostalCodeLookupStrategy (everything except ES/PT)")
     void resolvesOtherStrategyForRemainingCountries() {
         when(other.supports(FR)).thenReturn(true);
         when(other.supports(AD)).thenReturn(true);

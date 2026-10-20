@@ -16,11 +16,9 @@ public final class PostalCodeProjectionResolver {
     }
 
     // Read-path projection: only resolve postal when billingAddress has a
-    // non-blank codpos (write path stores "" for absent address). The lookup
-    // goes through LocatePostalCodeUseCase — the same entry point the write
-    // path uses — so the postal-code rules live in exactly one place. On an
-    // empty lookup we pass null: the read path never fails on stale
-    // reference data.
+    // non-blank codpos (write path stores "" for absent address). On empty
+    // lookup (legacy postal removed from Wingest's reference table) we
+    // pass null — the read path never fails on stale reference data.
     public static PostalCodeProjection resolve(CustomerEntity entity,
                                                LocatePostalCodeUseCase locatePostalCodeUseCase) {
         CustomerEntityAddress address = entity.getAddress();

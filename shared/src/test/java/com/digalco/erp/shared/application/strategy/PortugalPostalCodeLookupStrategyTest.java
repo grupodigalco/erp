@@ -22,7 +22,7 @@ import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
-@DisplayName("PortugalPostalCodeLookupStrategy: contención + fallback al primer CP del país")
+@DisplayName("PortugalPostalCodeLookupStrategy: containment + fallback to the first country row")
 class PortugalPostalCodeLookupStrategyTest {
 
     private static final Country PT = new Country(new CountryCode("PT"), "Portugal");
@@ -37,7 +37,7 @@ class PortugalPostalCodeLookupStrategyTest {
     private PortugalPostalCodeLookupStrategy strategy;
 
     @Test
-    @DisplayName("contención hit → Ok(projection); findByCountry NOT invoked")
+    @DisplayName("containment hit -> Ok(projection); findByCountry NOT invoked")
     void containmentHitReturnsOk() {
         when(gateway.findByCodeContaining(PT, POSTAL_CODE))
                 .thenReturn(Optional.of(PROJECTION));
@@ -54,7 +54,7 @@ class PortugalPostalCodeLookupStrategyTest {
     }
 
     @Test
-    @DisplayName("contención empty + country hit → Ok(projection) — fallback al primer CP del país (diferencia vs España)")
+    @DisplayName("containment empty + country hit -> Ok(projection) — falls back to the first country row (differs from Spain)")
     void containmentEmptyFallsBackToFirstCountryRow() {
         PostalCodeProjection countryHit =
                 new PostalCodeProjection("1000-001", "Porto", "Porto", "Portugal", "PT");
@@ -75,7 +75,7 @@ class PortugalPostalCodeLookupStrategyTest {
     }
 
     @Test
-    @DisplayName("contención empty + country empty → Error(NotFound)")
+    @DisplayName("containment empty + country empty -> Error(NotFound)")
     void bothEmptyReturnsNotFound() {
         when(gateway.findByCodeContaining(PT, POSTAL_CODE))
                 .thenReturn(Optional.empty());

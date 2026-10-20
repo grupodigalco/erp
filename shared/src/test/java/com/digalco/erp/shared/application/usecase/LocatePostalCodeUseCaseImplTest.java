@@ -19,7 +19,7 @@ import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
-@DisplayName("LocatePostalCodeUseCaseImpl (delega en la strategy del país)")
+@DisplayName("LocatePostalCodeUseCaseImpl (delegates to the country strategy)")
 class LocatePostalCodeUseCaseImplTest {
 
     private static final Country ES = new Country(new CountryCode("ES"), "España");
@@ -37,7 +37,7 @@ class LocatePostalCodeUseCaseImplTest {
     private LocatePostalCodeUseCaseImpl useCase;
 
     @Test
-    @DisplayName("delega en la strategy del país y propaga su Ok")
+    @DisplayName("delegates to the country strategy and propagates its Ok")
     void locateDelegatesToCountryStrategy() {
         when(factory.forCountry(ES)).thenReturn(strategy);
         when(strategy.execute(ES, POSTAL_CODE))
@@ -55,7 +55,7 @@ class LocatePostalCodeUseCaseImplTest {
     }
 
     @Test
-    @DisplayName("propaga el Error de la strategy sin traducirlo")
+    @DisplayName("propagates the strategy Error without translating it")
     void locatePropagatesStrategyError() {
         when(factory.forCountry(ES)).thenReturn(strategy);
         when(strategy.execute(ES, POSTAL_CODE))

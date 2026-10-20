@@ -22,7 +22,7 @@ import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
-@DisplayName("OtherCountryPostalCodeLookupStrategy: contención + fallback al primer CP del país")
+@DisplayName("OtherCountryPostalCodeLookupStrategy: containment + fallback to the first country row")
 class OtherCountryPostalCodeLookupStrategyTest {
 
     private static final Country FR = new Country(new CountryCode("FR"), "France");
@@ -37,7 +37,7 @@ class OtherCountryPostalCodeLookupStrategyTest {
     private OtherCountryPostalCodeLookupStrategy strategy;
 
     @Test
-    @DisplayName("contención hit → Ok(projection); findByCountry NOT invoked")
+    @DisplayName("containment hit -> Ok(projection); findByCountry NOT invoked")
     void containmentHitReturnsOk() {
         when(gateway.findByCodeContaining(FR, POSTAL_CODE))
                 .thenReturn(Optional.of(PROJECTION));
@@ -54,7 +54,7 @@ class OtherCountryPostalCodeLookupStrategyTest {
     }
 
     @Test
-    @DisplayName("contención empty + country hit → Ok(projection) — fallback al primer CP del país")
+    @DisplayName("containment empty + country hit -> Ok(projection) — falls back to the first country row")
     void containmentEmptyFallsBackToFirstCountryRow() {
         PostalCodeProjection countryHit =
                 new PostalCodeProjection("75002", "Paris", "Île-de-France", "France", "FR");
@@ -75,7 +75,7 @@ class OtherCountryPostalCodeLookupStrategyTest {
     }
 
     @Test
-    @DisplayName("contención empty + country empty → Error(NotFound)")
+    @DisplayName("containment empty + country empty -> Error(NotFound)")
     void bothEmptyReturnsNotFound() {
         when(gateway.findByCodeContaining(FR, POSTAL_CODE))
                 .thenReturn(Optional.empty());
@@ -93,7 +93,7 @@ class OtherCountryPostalCodeLookupStrategyTest {
     }
 
     @Test
-    @DisplayName("supports(otros países) → true; supports(ES) y supports(PT) → false (Resto = todo lo que no sea ES/PT)")
+    @DisplayName("supports(other countries) -> true; supports(ES) and supports(PT) -> false (Resto = everything except ES/PT)")
     void supportsEveryCountryExceptSpainAndPortugal() {
         Country fr = new Country(new CountryCode("FR"), "France");
         Country ad = new Country(new CountryCode("AD"), "Andorra");

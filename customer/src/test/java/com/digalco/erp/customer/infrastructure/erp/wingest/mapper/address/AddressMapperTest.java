@@ -40,12 +40,12 @@ class AddressMapperTest {
     // ====================================================================
     // toEntity — address VO → Wingest address columns
     //
-    // El método compone: cal1 (AddressFormatter.formatStreet),
-    // cal2 (address.city().value() truncado a 100), codpos (projection.codpos() when present;
-    // otherwise address.postalCode() — provably in poblacio via FK),
-    // y pob/estado/pais SOLO si la PostalCodeProjection está presente.
-    // usuprop lo delega a UsupropFormatter — su cobertura vive en
-    // UsupropFormatterTest, no aquí.
+    // Composes: cal1 (AddressFormatter.formatStreet),
+    // cal2 (address.city().value() truncated to 100), codpos (projection.codpos()
+    // when present, otherwise address.postalCode()),
+    // and pob/estado/pais ONLY when the PostalCodeProjection is present.
+    // usuprop is delegated to UsupropFormatter — its coverage lives in
+    // UsupropFormatterTest, not here.
     // ====================================================================
 
     @Nested
@@ -84,10 +84,10 @@ class AddressMapperTest {
         void toEntity_without_projection_skips_pob_estado_pais() {
             Address address = aValidAddress("Madrid", "28013");
             CustomerIdentification identification = aValidIdentification();
-            // El Mother tiene pob="MADRID", estado="MADRID", pais="ESPAÑA" como
-            // defaults. Verificar que toEntity NO los sobrescribe cuando la
-            // proyección está ausente — la fuente es el projection, no la
-            // dirección del dominio.
+            // The Mother has pob="MADRID", estado="MADRID", pais="ESPAÑA" as
+            // defaults. Verify that toEntity does NOT overwrite them when the
+            // projection is absent — the projection is the source, not the
+            // domain address.
             CustomerEntity entity = CustomerEntityMother.aValidCustomer()
                     .withCodcli(8200101)
                     .build();
@@ -122,7 +122,7 @@ class AddressMapperTest {
             CustomerEntity entity = CustomerEntityMother.aValidCustomer()
                     .withCodcli(8200102)
                     .build();
-            // Capturar el estado pre-invocación para detectar cualquier escritura silenciosa.
+            // Capture the pre-invocation state to detect any silent write.
             String preCal1 = entity.getAddress().getCal1();
             String preCal2 = entity.getAddress().getCal2();
             String preCodpos = entity.getAddress().getCodpos();
@@ -200,13 +200,13 @@ class AddressMapperTest {
     // ====================================================================
     // toDomain — Wingest address columns → Address
     //
-    // El método siempre tira del bypass canónico (ADR-007) para construir
-    // los sub-VOs (StreetName, City, PostalCode, Province) usando
-    // MappingUtils.nz (null/empty collapsed to ""). El country lo delega
-    // a CountryColumnResolver.resolveCountry — la cobertura de la rama
-    // de resolución por país vive en CountryColumnResolverTest; aquí
-    // verificamos que AddressMapper.toDomain PASA la entity+projection
-    // y que el resultado aterriza en address.country.
+    // The method always uses the canonical bypass (ADR-007) to build the
+    // sub-VOs (StreetName, City, PostalCode, Province) via MappingUtils.nz
+    // (null/empty collapsed to ""). The country is delegated to
+    // CountryColumnResolver.resolveCountry — the country-resolution branch is
+    // covered by CountryColumnResolverTest; here we verify that
+    // AddressMapper.toDomain PASSES the entity+projection and that the result
+    // lands on address.country.
     // ====================================================================
 
     @Nested
@@ -347,8 +347,8 @@ class AddressMapperTest {
             assertThat(address.streetName().value())
                     .as("cal1 must not be decomposed — the whole string lands on streetName")
                     .isEqualTo(composedCal1);
-            // Todas las sub-VOs de la calle (streetType/Number/Floor/Apartment)
-            // quedan a null: el read path no reconstruye la composición.
+            // All the street sub-VOs (streetType/Number/Floor/Apartment) stay
+            // null: the read path does not rebuild the composition.
             assertThat(address.streetType()).isNull();
             assertThat(address.streetNumber()).isNull();
             assertThat(address.floor()).isNull();

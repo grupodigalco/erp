@@ -19,8 +19,7 @@ public class OtherCountryPostalCodeLookupStrategy extends AbstractPostalCodeLook
 
     @Override
     public boolean supports(Country country) {
-        // Todo país que no sea ES ni PT. Explícito (no "true" catch-all) para que
-        // el dispatch sea determinista sin depender del orden de los beans.
+        // Explicit rather than a true catch-all, so the factory dispatch does not depend on bean order.
         return !"ES".equals(country.code().value())
                 && !"PT".equals(country.code().value());
     }

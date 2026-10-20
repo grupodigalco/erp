@@ -14,9 +14,8 @@ public class SpainPostalCodeLookupStrategy extends AbstractPostalCodeLookupStrat
 
     @Override
     protected Result<PostalCodeProjection, PostalCodeError> fallback(Country country, String postalCode) {
-        // Spain strict: pago un módulo de Códigos Postales al ERP Externo, los datos deberían
-        // estar todos. Si contención falla → Error(NotFound) → HTTP 422. NO fallback a país
-        // (sería asignar un CP arbitrario para IVA, operacionalmente incorrecto).
+        // Spain's external ERP has a paid postal-code module and its data should be
+        // complete: a miss is an anomaly, not a reason to substitute an arbitrary row.
         return new Result.Error<>(new PostalCodeError.NotFound());
     }
 

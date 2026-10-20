@@ -22,7 +22,7 @@ import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
-@DisplayName("SpainPostalCodeLookupStrategy: contención + NotFound sin fallback a país")
+@DisplayName("SpainPostalCodeLookupStrategy: containment + NotFound without country fallback")
 class SpainPostalCodeLookupStrategyTest {
 
     private static final Country ES = new Country(new CountryCode("ES"), "España");
@@ -37,7 +37,7 @@ class SpainPostalCodeLookupStrategyTest {
     private SpainPostalCodeLookupStrategy strategy;
 
     @Test
-    @DisplayName("contención hit → Ok(projection); findByCountry NOT invoked")
+    @DisplayName("containment hit -> Ok(projection); findByCountry NOT invoked")
     void containmentHitReturnsOk() {
         when(gateway.findByCodeContaining(ES, POSTAL_CODE))
                 .thenReturn(Optional.of(PROJECTION));
@@ -54,7 +54,7 @@ class SpainPostalCodeLookupStrategyTest {
     }
 
     @Test
-    @DisplayName("contención empty → Error(NotFound); findByCountry NOT invoked (Spain strict, sin fallback a país)")
+    @DisplayName("containment empty -> Error(NotFound); findByCountry NOT invoked (Spain strict, no country fallback)")
     void containmentEmptyReturnsNotFoundNoCountryFallback() {
         when(gateway.findByCodeContaining(ES, POSTAL_CODE))
                 .thenReturn(Optional.empty());
