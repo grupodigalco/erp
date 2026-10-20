@@ -1,0 +1,67 @@
+package com.digalco.erp.shared.application.strategy;
+
+import com.digalco.erp.shared.domain.valueobjects.geography.Country;
+import com.digalco.erp.shared.domain.valueobjects.geography.CountryCode;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.util.List;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.when;
+
+@ExtendWith(MockitoExtension.class)
+@DisplayName("PostalCodeLookupStrategyFactory: dispatch por país")
+class PostalCodeLookupStrategyFactoryTest {
+
+    private static final Country ES = new Country(new CountryCode("ES"), "España");
+    private static final Country PT = new Country(new CountryCode("PT"), "Portugal");
+    private static final Country FR = new Country(new CountryCode("FR"), "France");
+    private static final Country AD = new Country(new CountryCode("AD"), "Andorra");
+
+    @Mock
+    private SpainPostalCodeLookupStrategy spain;
+
+    @Mock
+    private PortugalPostalCodeLookupStrategy portugal;
+
+    @Mock
+    private OtherCountryPostalCodeLookupStrategy other;
+
+    private PostalCodeLookupStrategyFactory factory;
+
+    @BeforeEach
+    void setUp() {
+        factory = new PostalCodeLookupStrategyFactory(List.of(spain, portugal, other));
+    }
+
+    @Test
+    @DisplayName("ES → SpainPostalCodeLookupStrategy")
+    void resolvesSpainStrategyForSpain() {
+        when(spain.supports(ES)).thenReturn(true);
+
+        assertThat(factory.forCountry(ES)).isSameAs(spain);
+    }
+
+    @Test
+    @DisplayName("PT → PortugalPostalCodeLookupStrategy")
+    void resolvesPortugalStrategyForPortugal() {
+        when(portugal.supports(PT)).thenReturn(true);
+
+        assertThat(factory.forCountry(PT)).isSameAs(portugal);
+    }
+
+    @Test
+    @DisplayName("FR y AD → OtherCountryPostalCodeLookupStrategy (todo lo que no sea ES/PT)")
+    void resolvesOtherStrategyForRemainingCountries() {
+        when(other.supports(FR)).thenReturn(true);
+        when(other.supports(AD)).thenReturn(true);
+
+        assertThat(factory.forCountry(FR)).isSameAs(other);
+        assertThat(factory.forCountry(AD)).isSameAs(other);
+    }
+}

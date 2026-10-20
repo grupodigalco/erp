@@ -1,6 +1,7 @@
 package com.digalco.erp.shared.application.usecase;
 
-import com.digalco.erp.shared.application.ports.ErpPostalCodeGateway;
+import com.digalco.erp.shared.application.strategy.PostalCodeLookupStrategy;
+import com.digalco.erp.shared.application.strategy.PostalCodeLookupStrategyFactory;
 import com.digalco.erp.shared.domain.valueobjects.geography.Country;
 import com.digalco.erp.shared.domain.valueobjects.geography.CountryCode;
 import com.digalco.erp.shared.infrastructure.erp.projection.PostalCodeProjection;
@@ -12,101 +13,62 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import java.util.Optional;
-
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
-@DisplayName("LocatePostalCodeUseCaseImpl (single-flow: containment + country fallback)")
+@DisplayName("LocatePostalCodeUseCaseImpl (delega en la strategy del país)")
 class LocatePostalCodeUseCaseImplTest {
 
-    private static final Country ESP = new Country(new CountryCode("ES"), null);
-    private static final String POSTAL_15165 = "15165";
+    private static final Country ES = new Country(new CountryCode("ES"), "España");
+    private static final String POSTAL_CODE = "15165";
+    private static final PostalCodeProjection PROJECTION =
+            new PostalCodeProjection(POSTAL_CODE, "A Coruña", "A Coruña", "España", "ES");
 
     @Mock
-    private ErpPostalCodeGateway gateway;
+    private PostalCodeLookupStrategyFactory factory;
+
+    @Mock
+    private PostalCodeLookupStrategy strategy;
 
     @InjectMocks
     private LocatePostalCodeUseCaseImpl useCase;
 
-    private PostalCodeProjection givenProjection() {
-        return new PostalCodeProjection(POSTAL_15165, "A Coruña", "A Coruña", "España", "ES");
-    }
-
     @Test
-    @DisplayName("scenario 1: containment hit -> Ok(projection); country fallback NOT invoked")
-    void containmentHitShortCircuits() {
-        when(gateway.findByCodeContaining(ESP, POSTAL_15165))
-                .thenReturn(Optional.of(givenProjection()));
+    @DisplayName("delega en la strategy del país y propaga su Ok")
+    void locateDelegatesToCountryStrategy() {
+        when(factory.forCountry(ES)).thenReturn(strategy);
+        when(strategy.execute(ES, POSTAL_CODE))
+                .thenReturn(new Result.Ok<PostalCodeProjection, PostalCodeError>(PROJECTION));
 
-        Result<PostalCodeProjection, PostalCodeError> result = useCase.locate(ESP, POSTAL_15165);
+        Result<PostalCodeProjection, PostalCodeError> result = useCase.locate(ES, POSTAL_CODE);
 
         assertThat(result).isInstanceOf(Result.Ok.class);
         assertThat(((Result.Ok<PostalCodeProjection, PostalCodeError>) result).value())
-                .isEqualTo(givenProjection());
+                .isEqualTo(PROJECTION);
 
-        verify(gateway).findByCodeContaining(ESP, POSTAL_15165);
-        verify(gateway, never()).findByCountry(ESP);
-        verifyNoMoreInteractions(gateway);
+        verify(factory).forCountry(ES);
+        verify(strategy).execute(ES, POSTAL_CODE);
+        verifyNoMoreInteractions(factory, strategy);
     }
 
     @Test
-    @DisplayName("scenario 2: containment empty + country hit -> Ok(projection) — interim behaviour for ALL countries")
-    void countryFallbackWhenContainmentMisses() {
-        PostalCodeProjection countryHit = givenProjection();
+    @DisplayName("propaga el Error de la strategy sin traducirlo")
+    void locatePropagatesStrategyError() {
+        when(factory.forCountry(ES)).thenReturn(strategy);
+        when(strategy.execute(ES, POSTAL_CODE))
+                .thenReturn(new Result.Error<PostalCodeProjection, PostalCodeError>(
+                        new PostalCodeError.NotFound()));
 
-        when(gateway.findByCodeContaining(ESP, POSTAL_15165))
-                .thenReturn(Optional.empty());
-        when(gateway.findByCountry(ESP))
-                .thenReturn(Optional.of(countryHit));
-
-        Result<PostalCodeProjection, PostalCodeError> result = useCase.locate(ESP, POSTAL_15165);
-
-        assertThat(result).isInstanceOf(Result.Ok.class);
-        assertThat(((Result.Ok<PostalCodeProjection, PostalCodeError>) result).value())
-                .isEqualTo(countryHit);
-
-        verify(gateway).findByCodeContaining(ESP, POSTAL_15165);
-        verify(gateway).findByCountry(ESP);
-    }
-
-    @Test
-    @DisplayName("scenario 3: containment empty + country empty -> Error(NotFound)")
-    void bothStepsEmptyYieldsNotFound() {
-        when(gateway.findByCodeContaining(ESP, POSTAL_15165))
-                .thenReturn(Optional.empty());
-        when(gateway.findByCountry(ESP))
-                .thenReturn(Optional.empty());
-
-        Result<PostalCodeProjection, PostalCodeError> result = useCase.locate(ESP, POSTAL_15165);
+        Result<PostalCodeProjection, PostalCodeError> result = useCase.locate(ES, POSTAL_CODE);
 
         assertThat(result).isInstanceOf(Result.Error.class);
         assertThat(((Result.Error<PostalCodeProjection, PostalCodeError>) result).cause())
                 .isInstanceOf(PostalCodeError.NotFound.class);
 
-        verify(gateway).findByCodeContaining(ESP, POSTAL_15165);
-        verify(gateway).findByCountry(ESP);
-    }
-
-    @Test
-    @DisplayName("scenario 4: null/blank postal -> Error(Validation); port NEVER invoked")
-    void nullOrBlankPostalShortCircuitsToValidation() {
-        Result<PostalCodeProjection, PostalCodeError> resultNull = useCase.locate(ESP, null);
-        Result<PostalCodeProjection, PostalCodeError> resultBlank = useCase.locate(ESP, "   ");
-
-        assertThat(resultNull).isInstanceOf(Result.Error.class);
-        assertThat(((Result.Error<PostalCodeProjection, PostalCodeError>) resultNull).cause())
-                .isInstanceOf(PostalCodeError.Validation.class);
-        assertThat(resultBlank).isInstanceOf(Result.Error.class);
-        assertThat(((Result.Error<PostalCodeProjection, PostalCodeError>) resultBlank).cause())
-                .isInstanceOf(PostalCodeError.Validation.class);
-
-        verify(gateway, never()).findByCodeContaining(ESP, null);
-        verify(gateway, never()).findByCodeContaining(ESP, "   ");
-        verifyNoMoreInteractions(gateway);
+        verify(factory).forCountry(ES);
+        verify(strategy).execute(ES, POSTAL_CODE);
     }
 }
