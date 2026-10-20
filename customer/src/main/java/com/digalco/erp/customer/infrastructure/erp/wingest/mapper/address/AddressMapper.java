@@ -38,7 +38,10 @@ public final class AddressMapper {
                 address.floor()         == null ? null : address.floor().value(),
                 address.apartment()     == null ? null : address.apartment().value()));
         w.setCal2(MappingUtils.truncate(address.city().value(), CAL2_MAX));
-        w.setCodpos(address.postalCode().value());
+        String postalCode = projection != null
+                ? projection.codpos()
+                : address.postalCode().value();
+        w.setCodpos(postalCode);
         if (projection != null) {
             w.setPob(MappingUtils.truncate(projection.city(), POB_MAX));
             w.setEstado(MappingUtils.truncate(projection.province(), ESTADO_MAX));
