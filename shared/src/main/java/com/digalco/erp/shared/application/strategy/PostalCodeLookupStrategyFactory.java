@@ -13,6 +13,10 @@ public class PostalCodeLookupStrategyFactory {
     }
 
     public PostalCodeLookupStrategy forCountry(Country country) {
+        if (strategies.isEmpty()) {
+            throw new IllegalStateException(
+                    "No postal code lookup strategy is registered for the active ERP adapter");
+        }
         return strategies.stream()
                 .filter(s -> s.supports(country))
                 .findFirst()

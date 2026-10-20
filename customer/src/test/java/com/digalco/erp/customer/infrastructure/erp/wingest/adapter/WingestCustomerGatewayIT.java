@@ -9,6 +9,7 @@ import com.digalco.erp.customer.infrastructure.erp.wingest.testutil.CustomerMoth
 import com.digalco.erp.shared.application.usecase.PostalCodeProjectionResolver;
 import com.digalco.erp.shared.domain.valueobjects.identity.Code;
 import com.digalco.erp.shared.infrastructure.config.SharedConfiguration;
+import com.digalco.erp.shared.infrastructure.erp.wingest.postalcodes.config.WingestPostalCodeLookupConfiguration;
 import com.digalco.erp.shared.infrastructure.erp.projection.PostalCodeProjection;
 import com.digalco.erp.shared.infrastructure.erp.wingest.paymentmethods.repository.WingestPaymentMethodGateway;
 import com.digalco.erp.shared.infrastructure.erp.wingest.postalcodes.repository.WingestPostalCodeGateway;
@@ -43,6 +44,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 })
 @Import({
         SharedConfiguration.class,
+        WingestPostalCodeLookupConfiguration.class,
         WingestPostalCodeGateway.class,
         WingestPaymentMethodGateway.class
 })

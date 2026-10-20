@@ -1,5 +1,8 @@
 package com.digalco.erp.shared.application.strategy;
 
+import com.digalco.erp.shared.infrastructure.erp.wingest.postalcodes.strategy.OtherCountryPostalCodeLookupStrategy;
+import com.digalco.erp.shared.infrastructure.erp.wingest.postalcodes.strategy.PortugalPostalCodeLookupStrategy;
+import com.digalco.erp.shared.infrastructure.erp.wingest.postalcodes.strategy.SpainPostalCodeLookupStrategy;
 import com.digalco.erp.shared.domain.valueobjects.geography.Country;
 import com.digalco.erp.shared.domain.valueobjects.geography.CountryCode;
 import org.junit.jupiter.api.BeforeEach;
@@ -12,6 +15,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -63,5 +67,15 @@ class PostalCodeLookupStrategyFactoryTest {
 
         assertThat(factory.forCountry(FR)).isSameAs(other);
         assertThat(factory.forCountry(AD)).isSameAs(other);
+    }
+
+    @Test
+    @DisplayName("An empty registry fails with a message about the missing adapter, not about the country")
+    void emptyRegistry_failsWithAnAdapterMessage() {
+        PostalCodeLookupStrategyFactory empty = new PostalCodeLookupStrategyFactory(List.of());
+
+        assertThatThrownBy(() -> empty.forCountry(ES))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("adapter");
     }
 }
