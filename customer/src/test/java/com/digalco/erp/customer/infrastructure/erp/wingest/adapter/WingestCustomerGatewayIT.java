@@ -6,7 +6,7 @@ import com.digalco.erp.customer.domain.entities.Customer;
 import com.digalco.erp.customer.infrastructure.erp.wingest.entity.CustomerEntity;
 import com.digalco.erp.customer.infrastructure.erp.wingest.entity.CustomerEntityMother;
 import com.digalco.erp.customer.infrastructure.erp.wingest.testutil.CustomerMother;
-import com.digalco.erp.shared.application.ports.ErpPostalCodeGateway;
+import com.digalco.erp.shared.application.usecase.LocatePostalCodeUseCase;
 import com.digalco.erp.shared.domain.valueobjects.identity.Code;
 import com.digalco.erp.shared.infrastructure.config.SharedConfiguration;
 import com.digalco.erp.shared.infrastructure.erp.projection.PostalCodeProjection;
@@ -63,9 +63,9 @@ class WingestCustomerGatewayIT {
 
         @Bean
         WingestCustomerGateway wingestCustomerGateway(
-                ErpPostalCodeGateway erpPostalCodeGateway,
+                LocatePostalCodeUseCase locatePostalCodeUseCase,
                 WingestCustomerJpaRepository jpaRepository) {
-            return new WingestCustomerGateway(erpPostalCodeGateway, jpaRepository);
+            return new WingestCustomerGateway(locatePostalCodeUseCase, jpaRepository);
         }
     }
 

@@ -7,7 +7,7 @@ import com.digalco.erp.customer.infrastructure.erp.wingest.entity.CustomerEntity
 import com.digalco.erp.customer.infrastructure.erp.wingest.mapper.CustomerEntityMapper;
 import com.digalco.erp.customer.infrastructure.erp.wingest.mapper.address.PostalCodeProjectionResolver;
 import com.digalco.erp.customer.infrastructure.erp.wingest.repository.WingestCustomerJpaRepository;
-import com.digalco.erp.shared.application.ports.ErpPostalCodeGateway;
+import com.digalco.erp.shared.application.usecase.LocatePostalCodeUseCase;
 import com.digalco.erp.shared.domain.valueobjects.identity.Code;
 import com.digalco.erp.shared.infrastructure.erp.projection.PostalCodeProjection;
 import com.digalco.erp.shared.result.Result;
@@ -26,13 +26,13 @@ public class WingestCustomerGateway implements ErpCustomerGateway {
 
     private static final Logger log = LoggerFactory.getLogger(WingestCustomerGateway.class);
 
-    private final ErpPostalCodeGateway erpPostalCodeGateway;
+    private final LocatePostalCodeUseCase locatePostalCodeUseCase;
     private final WingestCustomerJpaRepository jpaRepository;
 
     public WingestCustomerGateway(
-            ErpPostalCodeGateway erpPostalCodeGateway,
+            LocatePostalCodeUseCase locatePostalCodeUseCase,
             WingestCustomerJpaRepository jpaRepository) {
-        this.erpPostalCodeGateway = erpPostalCodeGateway;
+        this.locatePostalCodeUseCase = locatePostalCodeUseCase;
         this.jpaRepository = jpaRepository;
     }
 
@@ -43,7 +43,7 @@ public class WingestCustomerGateway implements ErpCustomerGateway {
         return jpaRepository.findById(code.value())
                 .map(entity -> CustomerEntityMapper.toDomain(
                         entity,
-                        PostalCodeProjectionResolver.resolve(entity, erpPostalCodeGateway)));
+                        PostalCodeProjectionResolver.resolve(entity, locatePostalCodeUseCase)));
     }
 
     @Override
