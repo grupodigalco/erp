@@ -3,14 +3,12 @@ package com.digalco.erp.shared.infrastructure.erp.wingest.postalcodes.repository
 import com.digalco.erp.shared.application.ports.ErpPostalCodeGateway;
 import com.digalco.erp.shared.domain.valueobjects.geography.Country;
 import com.digalco.erp.shared.infrastructure.erp.projection.PostalCodeProjection;
-import com.digalco.erp.shared.infrastructure.erp.wingest.postalcodes.entity.PostalCodesEntity;
 import com.digalco.erp.shared.infrastructure.erp.wingest.postalcodes.mapper.PostalCodesEntityMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
-import java.util.List;
 import java.util.Optional;
 
 @Component
@@ -26,23 +24,11 @@ public final class WingestPostalCodeGateway implements ErpPostalCodeGateway {
     }
 
     @Override
-    public Optional<PostalCodeProjection> findByFullCode(Country country, String postalCode) {
+    public Optional<PostalCodeProjection> findByCodeContaining(Country country, String postalCode) {
         String codpais = country.code().value();
-        log.debug("Wingest JDBC exact lookup (codpais={}, codpos={})", codpais, postalCode);
-        return springData.findByCodpaisAndCodpos(codpais, postalCode)
+        log.debug("Wingest JDBC containment lookup (codpais={}, postalCode={})", codpais, postalCode);
+        return springData.findFirstByCodpaisAndCodposContainingOrderByCodposAsc(codpais, postalCode)
                 .map(PostalCodesEntityMapper::toProjection);
-    }
-
-    @Override
-    public Optional<PostalCodeProjection> findByPrefix(Country country, String prefixTwoDigits) {
-        String codpais = country.code().value();
-        log.debug("Wingest JDBC prefix lookup (codpais={}, prefix={})", codpais, prefixTwoDigits);
-        List<PostalCodesEntity> rows = springData.findByCountryPrefijo(codpais, prefixTwoDigits);
-        if (rows.isEmpty()) {
-            return Optional.empty();
-        }
-        // @Query sorts by codpos ASC; pick the first row.
-        return Optional.of(PostalCodesEntityMapper.toProjection(rows.get(0)));
     }
 
     @Override

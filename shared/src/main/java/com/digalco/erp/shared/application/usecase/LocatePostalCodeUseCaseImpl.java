@@ -9,8 +9,6 @@ import java.util.Optional;
 
 public final class LocatePostalCodeUseCaseImpl implements LocatePostalCodeUseCase {
 
-    private static final int PREFIX_LENGTH = 2;
-
     private final ErpPostalCodeGateway gateway;
 
     public LocatePostalCodeUseCaseImpl(ErpPostalCodeGateway gateway) {
@@ -19,25 +17,20 @@ public final class LocatePostalCodeUseCaseImpl implements LocatePostalCodeUseCas
 
     @Override
     public Result<PostalCodeProjection, PostalCodeError> locate(Country country, String postalCode) {
-        if (postalCode == null) {
+        if (postalCode == null || postalCode.isBlank()) {
             return new Result.Error<>(new PostalCodeError.Validation("postalCode es obligatorio"));
         }
 
-        Optional<PostalCodeProjection> hit1 = gateway.findByFullCode(country, postalCode);
-        if (hit1.isPresent()) {
-            return new Result.Ok<>(hit1.get());
+        Optional<PostalCodeProjection> hit = gateway.findByCodeContaining(country, postalCode);
+        if (hit.isPresent()) {
+            return new Result.Ok<>(hit.get());
         }
 
-        // The E-letter fallback lives in the @Query of the adapter, not in this use case.
-        String prefix = postalCode.substring(0, Math.min(PREFIX_LENGTH, postalCode.length()));
-        Optional<PostalCodeProjection> hit2 = gateway.findByPrefix(country, prefix);
-        if (hit2.isPresent()) {
-            return new Result.Ok<>(hit2.get());
-        }
-
-        Optional<PostalCodeProjection> hit3 = gateway.findByCountry(country);
-        if (hit3.isPresent()) {
-            return new Result.Ok<>(hit3.get());
+        // Interim behaviour (pre-Strategy-Pattern): country fallback for every country.
+        // The ES -> Error / PT + Resto -> country differentiation arrives in C1-C6.
+        Optional<PostalCodeProjection> countryHit = gateway.findByCountry(country);
+        if (countryHit.isPresent()) {
+            return new Result.Ok<>(countryHit.get());
         }
 
         // NotFound is a legitimate business outcome, not a technical failure.
