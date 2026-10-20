@@ -16,9 +16,16 @@ public class PortugalPostalCodeLookupStrategy implements PostalCodeLookupStrateg
 
     @Override
     public Result<PostalCodeProjection, PostalCodeError> execute(Country country, String postalCode) {
-        // TODO C4: Portugal lookup — findByCodeContaining hit → Ok; miss → fallback al primer CP del país.
-        throw new UnsupportedOperationException(
-                "PortugalPostalCodeLookupStrategy.execute not yet implemented — see C4");
+        // Portugal: si la contención falla → fallback al primer CP del país (necesitamos
+        // 'pais' poblado para el IVA). Si el país tampoco tiene CPs → NotFound.
+        if (postalCode == null || postalCode.isBlank()) {
+            return new Result.Error<>(new PostalCodeError.Validation("postalCode es obligatorio"));
+        }
+        return gateway.findByCodeContaining(country, postalCode)
+                .<Result<PostalCodeProjection, PostalCodeError>>map(p -> new Result.Ok<>(p))
+                .orElseGet(() -> gateway.findByCountry(country)
+                        .<Result<PostalCodeProjection, PostalCodeError>>map(p -> new Result.Ok<>(p))
+                        .orElseGet(() -> new Result.Error<>(new PostalCodeError.NotFound())));
     }
 
     @Override
