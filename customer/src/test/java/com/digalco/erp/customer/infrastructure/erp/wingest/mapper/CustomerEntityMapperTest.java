@@ -10,7 +10,6 @@ import com.digalco.erp.customer.infrastructure.erp.wingest.entity.CustomerEntity
 import com.digalco.erp.customer.infrastructure.erp.wingest.testutil.CustomerMother;
 import com.digalco.erp.shared.domain.valueobjects.identity.Code;
 import com.digalco.erp.shared.domain.valueobjects.geography.Country;
-import com.digalco.erp.shared.domain.valueobjects.geography.CountryCode;
 import com.digalco.erp.shared.domain.valueobjects.identity.IdentificationType;
 import com.digalco.erp.shared.domain.valueobjects.name.LegalName;
 import com.digalco.erp.shared.domain.valueobjects.person.PersonType;
@@ -39,10 +38,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 // tests. This file asserts only that:
 //   - the seams (toEntity, toDomain, toEntity*) wire through to their per-column
 //     collaborators without throwing and write SOMETHING observable, and
-//   - the public APIs the gateway consumes from ColumnResolvers (resolveCif,
-//     resolveCountryCode) still delegate correctly with their full coverage
-//     kept here as the single seam-level source of truth; resolveCoddiv is
-//     also exercised here because no production caller owns it.
+//   - the public APIs the gateway consumes from ColumnResolvers (resolveCif)
+//     still delegate correctly; resolveCoddiv is also exercised here because
+//     no production caller owns it.
 class CustomerEntityMapperTest {
 
     private static final String FORPAG_CODE = "30";
@@ -405,115 +403,6 @@ class CustomerEntityMapperTest {
                     identificationWithCountry(Country.create("PT", "Portugal"), ResidenceType.EU, vat));
             assertThat(cif).hasSize(ColumnResolvers.CIF_MAX).isEqualTo("PT" + vat);
             assertThat(cif.length()).isLessThanOrEqualTo(ColumnResolvers.CIF_MAX);
-        }
-    }
-
-    @Nested
-    @DisplayName("M9 — resolveCountryCode: cif + tipivacl2 → CountryCode (alpha-2) — public API consumed by gateway")
-    class ResolveCountryCode {
-
-        @Test
-        @DisplayName("tipivacl2 = 1 (SPAIN) → 'ES' (sin prefijo en cif, country fijo)")
-        void spainTipivacl2_mapsToEs() {
-            CustomerEntity entity = CustomerEntityMother.aValidCustomer()
-                    .withCodcli(9000001)
-                    .withCif("B12345678")
-                    .withTipivacl2(1)
-                    .build();
-
-            CountryCode code = ColumnResolvers.resolveCountryCode(entity);
-
-            assertThat(code.value()).isEqualTo("ES");
-        }
-
-        @Test
-        @DisplayName("tipivacl2 = 2 (EU) + cif 'PT123456789' → 'PT' (prefijo alfa-2 extraído)")
-        void euTipivacl2_ptCif_mapsToPt() {
-            CustomerEntity entity = CustomerEntityMother.aValidCustomer()
-                    .withCodcli(9000002)
-                    .withCif("PT123456789")
-                    .withTipivacl2(2)
-                    .build();
-
-            CountryCode code = ColumnResolvers.resolveCountryCode(entity);
-
-            assertThat(code.value()).isEqualTo("PT");
-        }
-
-        @Test
-        @DisplayName("tipivacl2 = 3 (NON_EU) + cif 'IT12345678901' → 'IT'")
-        void nonEuTipivacl2_itCif_mapsToIt() {
-            CustomerEntity entity = CustomerEntityMother.aValidCustomer()
-                    .withCodcli(9000003)
-                    .withCif("IT12345678901")
-                    .withTipivacl2(3)
-                    .build();
-
-            CountryCode code = ColumnResolvers.resolveCountryCode(entity);
-
-            assertThat(code.value()).isEqualTo("IT");
-        }
-
-        @Test
-        @DisplayName("tipivacl2 = 4 (CANARY_ISLANDS) + cif 'B12345678' → 'ES' (Canarias es ES fiscalmente)")
-        void canaryIslandsTipivacl2_esCif_mapsToEs() {
-            CustomerEntity entity = CustomerEntityMother.aValidCustomer()
-                    .withCodcli(9000004)
-                    .withCif("B12345678")
-                    .withTipivacl2(4)
-                    .build();
-
-            CountryCode code = ColumnResolvers.resolveCountryCode(entity);
-
-            assertThat(code.value())
-                    .as("tipivacl2 = 4 (Canary Islands) is Spanish fiscal territory — no cif prefix → ES")
-                    .isEqualTo("ES");
-        }
-
-        @Test
-        @DisplayName("tipivacl2 null → 'ES' (fallback SPAIN por defecto)")
-        void nullTipivacl2_mapsToEs() {
-            CustomerEntity entity = CustomerEntityMother.aValidCustomer()
-                    .withCodcli(9000005)
-                    .withCif("B12345678")
-                    .withTipivacl2(null)
-                    .build();
-
-            CountryCode code = ColumnResolvers.resolveCountryCode(entity);
-
-            assertThat(code.value()).isEqualTo("ES");
-        }
-
-        @Test
-        @DisplayName("cif null + tipivacl2 = 2 → 'ES' (fallback cuando el cif no se puede parsear)")
-        void nullCif_euTipivacl2_mapsToEs() {
-            CustomerEntity entity = CustomerEntityMother.aValidCustomer()
-                    .withCodcli(9000006)
-                    .withCif(null)
-                    .withTipivacl2(2)
-                    .build();
-
-            CountryCode code = ColumnResolvers.resolveCountryCode(entity);
-
-            assertThat(code.value())
-                    .as("A null cif with non-Spain tipivacl2 must NOT throw — falls back to ES")
-                    .isEqualTo("ES");
-        }
-
-        @Test
-        @DisplayName("cif de 1 char + tipivacl2 = 2 → 'ES' (cif demasiado corto para extraer prefijo)")
-        void tooShortCif_euTipivacl2_mapsToEs() {
-            CustomerEntity entity = CustomerEntityMother.aValidCustomer()
-                    .withCodcli(9000007)
-                    .withCif("X")
-                    .withTipivacl2(2)
-                    .build();
-
-            CountryCode code = ColumnResolvers.resolveCountryCode(entity);
-
-            assertThat(code.value())
-                    .as("A cif shorter than 2 chars cannot host a country prefix — falls back to ES")
-                    .isEqualTo("ES");
         }
     }
 

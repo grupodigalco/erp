@@ -6,20 +6,13 @@ import com.digalco.erp.customer.infrastructure.erp.wingest.mapper.MappingUtils;
 import com.digalco.erp.shared.domain.valueobjects.geography.Country;
 import com.digalco.erp.shared.domain.valueobjects.geography.CountryCode;
 import com.digalco.erp.shared.infrastructure.erp.projection.PostalCodeProjection;
+import com.digalco.erp.shared.infrastructure.erp.wingest.identification.CountryCodeResolver;
 
 public final class CountryColumnResolver {
 
     public static CountryCode resolveCountryCode(CustomerEntity entity) {
         CustomerEntityIdentification id = entity.getIdentification();
-        Integer tipivacl2 = id.getTipivacl2();
-        String cif = id.getCif();
-        if (tipivacl2 == null || tipivacl2 == 1 || tipivacl2 == 4) {
-            return CountryCode.SPAIN;
-        }
-        if (cif == null || cif.length() < 2) {
-            return CountryCode.SPAIN;
-        }
-        return new CountryCode(cif.substring(0, 2));
+        return CountryCodeResolver.resolve(id.getTipivacl2(), id.getCif());
     }
 
     public static Country resolveCountry(CustomerEntity entity, PostalCodeProjection postalProjection) {

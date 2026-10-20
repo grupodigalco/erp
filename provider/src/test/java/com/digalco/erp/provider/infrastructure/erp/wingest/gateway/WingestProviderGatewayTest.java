@@ -8,6 +8,7 @@ import com.digalco.erp.provider.infrastructure.erp.wingest.mapper.ProviderEntity
 import com.digalco.erp.provider.infrastructure.erp.wingest.repository.WingestProviderJpaRepository;
 import com.digalco.erp.provider.infrastructure.erp.wingest.testutil.ProviderMother;
 import com.digalco.erp.shared.application.usecase.LocatePostalCodeUseCase;
+import com.digalco.erp.shared.application.usecase.PostalCodeProjectionResolver;
 import com.digalco.erp.shared.domain.valueobjects.identity.Code;
 import com.digalco.erp.shared.infrastructure.erp.projection.PostalCodeProjection;
 import com.digalco.erp.shared.result.Result;
@@ -43,7 +44,8 @@ class WingestProviderGatewayTest {
     void setUp() {
         repository = mock(WingestProviderJpaRepository.class);
         postalUseCase = mock(LocatePostalCodeUseCase.class);
-        gateway = new WingestProviderGateway(postalUseCase, repository);
+        gateway = new WingestProviderGateway(
+                new PostalCodeProjectionResolver(postalUseCase), repository);
 
         when(postalUseCase.locate(any(), anyString())).thenReturn(new Result.Ok<>(ES_PROJECTION));
         when(repository.findById(anyInt())).thenReturn(Optional.empty());

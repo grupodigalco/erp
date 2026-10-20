@@ -4,13 +4,15 @@ import com.digalco.erp.provider.application.ports.ErpProviderGateway;
 import com.digalco.erp.provider.application.ports.TechnicalError;
 import com.digalco.erp.provider.domain.entities.Provider;
 import com.digalco.erp.provider.infrastructure.erp.wingest.entity.ProviderEntity;
+import com.digalco.erp.provider.infrastructure.erp.wingest.entity.ProviderEntityAddress;
+import com.digalco.erp.provider.infrastructure.erp.wingest.mapper.MappingUtils;
 import com.digalco.erp.provider.infrastructure.erp.wingest.mapper.ProviderEntityMapper;
 import com.digalco.erp.provider.infrastructure.erp.wingest.repository.WingestProviderJpaRepository;
-import com.digalco.erp.shared.application.usecase.LocatePostalCodeUseCase;
-import com.digalco.erp.shared.domain.valueobjects.geography.Country;
+import com.digalco.erp.shared.application.usecase.PostalCodeProjectionResolver;
 import com.digalco.erp.shared.domain.valueobjects.geography.CountryCode;
 import com.digalco.erp.shared.domain.valueobjects.identity.Code;
 import com.digalco.erp.shared.infrastructure.erp.projection.PostalCodeProjection;
+import com.digalco.erp.shared.infrastructure.erp.wingest.identification.CountryCodeResolver;
 import com.digalco.erp.shared.result.Result;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -27,13 +29,13 @@ public class WingestProviderGateway implements ErpProviderGateway {
 
     private static final Logger log = LoggerFactory.getLogger(WingestProviderGateway.class);
 
-    private final LocatePostalCodeUseCase postalUseCase;
+    private final PostalCodeProjectionResolver postalCodeProjectionResolver;
     private final WingestProviderJpaRepository jpaRepository;
 
     public WingestProviderGateway(
-            LocatePostalCodeUseCase postalUseCase,
+            PostalCodeProjectionResolver postalCodeProjectionResolver,
             WingestProviderJpaRepository jpaRepository) {
-        this.postalUseCase = postalUseCase;
+        this.postalCodeProjectionResolver = postalCodeProjectionResolver;
         this.jpaRepository = jpaRepository;
     }
 
@@ -71,25 +73,11 @@ public class WingestProviderGateway implements ErpProviderGateway {
     }
 
     private PostalCodeProjection resolveProjectionForRead(ProviderEntity entity) {
-        String codpos = entity.getAddress().getCodpos();
-        String countryCode = inferCountryCode(entity);
-        if (codpos == null || codpos.isBlank() || countryCode == null || countryCode.isBlank()) {
-            return null;
-        }
-        var country = new Country(new CountryCode(countryCode), null);
-        Result<PostalCodeProjection, ?> result = postalUseCase.locate(country, codpos);
-        return result instanceof Result.Ok<PostalCodeProjection, ?> ok ? ok.value() : null;
-    }
-
-    private String inferCountryCode(ProviderEntity entity) {
-        Integer tipivacl2 = entity.getIdentification().getTipivacl2();
-        if (tipivacl2 == null || tipivacl2 == 1 || tipivacl2 == 4) {
-            return "ES";
-        }
-        String cif = entity.getIdentification().getCif();
-        if (cif == null || cif.length() < 2) {
-            return "ES";
-        }
-        return cif.substring(0, 2);
+        ProviderEntityAddress address = entity.getAddress();
+        String codpos = address != null ? MappingUtils.nz(address.getCodpos()) : "";
+        CountryCode countryCode = CountryCodeResolver.resolve(
+                entity.getIdentification().getTipivacl2(),
+                entity.getIdentification().getCif());
+        return postalCodeProjectionResolver.resolve(codpos, countryCode).orElse(null);
     }
 }

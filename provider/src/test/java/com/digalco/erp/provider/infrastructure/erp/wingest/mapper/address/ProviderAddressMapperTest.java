@@ -222,6 +222,26 @@ class ProviderAddressMapperTest {
         }
 
         @Test
+        @DisplayName("Without projection: a non-Spanish party keeps the country code derived from its Wingest columns")
+        void toDomain_without_projection_derives_country_from_wingest_columns() {
+            ProviderEntity entity = new ProviderEntity();
+            entity.getAddress().setCall1("CL Sol 5");
+            entity.getAddress().setCall2("Lisboa");
+            entity.getAddress().setCodpos("1000-001");
+            entity.getIdentification().setTipivacl2(2);
+            entity.getIdentification().setCif("PT123456789");
+
+            Address address = ProviderAddressMapper.toDomain(entity, null);
+
+            assertThat(address.country().code().value())
+                    .as("Without projection, the country code comes from the shared Wingest tipivacl2 + cif rule")
+                    .isEqualTo("PT");
+            assertThat(address.country().name())
+                    .as("Without projection, country.name is null (no entity address.pais column on provider)")
+                    .isNull();
+        }
+
+        @Test
         @DisplayName("Blank address columns build empty sub-VOs without throwing (legacy tolerance — nz() → '' + bypass canonical)")
         void toDomain_blank_address_columns_build_empty_subVOs() {
             ProviderEntity entity = new ProviderEntity();

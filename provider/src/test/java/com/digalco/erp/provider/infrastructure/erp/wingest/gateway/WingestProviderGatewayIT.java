@@ -7,7 +7,7 @@ import com.digalco.erp.provider.infrastructure.erp.wingest.entity.ProviderEntity
 import com.digalco.erp.provider.infrastructure.erp.wingest.mapper.ProviderEntityMapper;
 import com.digalco.erp.provider.infrastructure.erp.wingest.repository.WingestProviderJpaRepository;
 import com.digalco.erp.provider.infrastructure.erp.wingest.testutil.ProviderMother;
-import com.digalco.erp.shared.application.usecase.LocatePostalCodeUseCase;
+import com.digalco.erp.shared.application.usecase.PostalCodeProjectionResolver;
 import com.digalco.erp.shared.domain.valueobjects.identity.Code;
 import com.digalco.erp.shared.infrastructure.config.SharedConfiguration;
 import com.digalco.erp.shared.infrastructure.erp.projection.PostalCodeProjection;
@@ -66,9 +66,9 @@ class WingestProviderGatewayIT {
 
         @Bean
         WingestProviderGateway wingestProviderGateway(
-                LocatePostalCodeUseCase postalUseCase,
+                PostalCodeProjectionResolver postalCodeProjectionResolver,
                 WingestProviderJpaRepository jpaRepository) {
-            return new WingestProviderGateway(postalUseCase, jpaRepository);
+            return new WingestProviderGateway(postalCodeProjectionResolver, jpaRepository);
         }
     }
 

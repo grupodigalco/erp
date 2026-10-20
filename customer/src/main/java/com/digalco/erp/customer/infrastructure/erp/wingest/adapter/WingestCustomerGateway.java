@@ -4,10 +4,12 @@ import com.digalco.erp.customer.application.ports.ErpCustomerGateway;
 import com.digalco.erp.customer.application.ports.TechnicalError;
 import com.digalco.erp.customer.domain.entities.Customer;
 import com.digalco.erp.customer.infrastructure.erp.wingest.entity.CustomerEntity;
+import com.digalco.erp.customer.infrastructure.erp.wingest.entity.CustomerEntityAddress;
 import com.digalco.erp.customer.infrastructure.erp.wingest.mapper.CustomerEntityMapper;
-import com.digalco.erp.customer.infrastructure.erp.wingest.mapper.address.PostalCodeProjectionResolver;
+import com.digalco.erp.customer.infrastructure.erp.wingest.mapper.MappingUtils;
+import com.digalco.erp.customer.infrastructure.erp.wingest.mapper.identification.CountryColumnResolver;
 import com.digalco.erp.customer.infrastructure.erp.wingest.repository.WingestCustomerJpaRepository;
-import com.digalco.erp.shared.application.usecase.LocatePostalCodeUseCase;
+import com.digalco.erp.shared.application.usecase.PostalCodeProjectionResolver;
 import com.digalco.erp.shared.domain.valueobjects.identity.Code;
 import com.digalco.erp.shared.infrastructure.erp.projection.PostalCodeProjection;
 import com.digalco.erp.shared.result.Result;
@@ -26,13 +28,13 @@ public class WingestCustomerGateway implements ErpCustomerGateway {
 
     private static final Logger log = LoggerFactory.getLogger(WingestCustomerGateway.class);
 
-    private final LocatePostalCodeUseCase locatePostalCodeUseCase;
+    private final PostalCodeProjectionResolver postalCodeProjectionResolver;
     private final WingestCustomerJpaRepository jpaRepository;
 
     public WingestCustomerGateway(
-            LocatePostalCodeUseCase locatePostalCodeUseCase,
+            PostalCodeProjectionResolver postalCodeProjectionResolver,
             WingestCustomerJpaRepository jpaRepository) {
-        this.locatePostalCodeUseCase = locatePostalCodeUseCase;
+        this.postalCodeProjectionResolver = postalCodeProjectionResolver;
         this.jpaRepository = jpaRepository;
     }
 
@@ -41,9 +43,7 @@ public class WingestCustomerGateway implements ErpCustomerGateway {
     public Optional<Customer> findByCode(Code code) {
         log.debug("findByCode code={}", code.value());
         return jpaRepository.findById(code.value())
-                .map(entity -> CustomerEntityMapper.toDomain(
-                        entity,
-                        PostalCodeProjectionResolver.resolve(entity, locatePostalCodeUseCase)));
+                .map(entity -> CustomerEntityMapper.toDomain(entity, resolveProjection(entity)));
     }
 
     @Override
@@ -64,5 +64,13 @@ public class WingestCustomerGateway implements ErpCustomerGateway {
             return new Result.Error<>(
                     new TechnicalError.PersistenceFailure(ex.getMostSpecificCause().getMessage()));
         }
+    }
+
+    private PostalCodeProjection resolveProjection(CustomerEntity entity) {
+        CustomerEntityAddress address = entity.getAddress();
+        String codpos = address != null ? MappingUtils.nz(address.getCodpos()) : "";
+        return postalCodeProjectionResolver
+                .resolve(codpos, CountryColumnResolver.resolveCountryCode(entity))
+                .orElse(null);
     }
 }

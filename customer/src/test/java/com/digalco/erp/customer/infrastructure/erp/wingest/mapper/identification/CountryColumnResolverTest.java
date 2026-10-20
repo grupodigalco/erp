@@ -13,11 +13,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 class CountryColumnResolverTest {
 
     @Nested
-    @DisplayName("resolveCountryCode: cif + tipivacl2 → alpha-2 code")
+    @DisplayName("resolveCountryCode: reads the entity identification and delegates to the Wingest rule")
     class ResolveCountryCode {
 
         @Test
-        @DisplayName("tipivacl2 = 1 (SPAIN) → 'ES' (no cif prefix, code is fixed)")
+        @DisplayName("tipivacl2 = 1 (SPAIN) → 'ES'")
         void spain_tipivacl2_maps_to_ES() {
             CustomerEntity entity = CustomerEntityMother.aValidCustomer()
                     .withCodcli(9000001)
@@ -29,7 +29,7 @@ class CountryColumnResolverTest {
         }
 
         @Test
-        @DisplayName("tipivacl2 = 2 (EU) + cif 'PT123456789' → 'PT' (alpha-2 prefix extracted)")
+        @DisplayName("tipivacl2 = 2 (EU) + cif 'PT123456789' → 'PT'")
         void eu_tipivacl2_ptCif_maps_to_PT() {
             CustomerEntity entity = CustomerEntityMother.aValidCustomer()
                     .withCodcli(9000002)
@@ -41,45 +41,7 @@ class CountryColumnResolverTest {
         }
 
         @Test
-        @DisplayName("tipivacl2 = 3 (NON_EU) + cif 'IT12345678901' → 'IT'")
-        void non_eu_tipivacl2_itCif_maps_to_IT() {
-            CustomerEntity entity = CustomerEntityMother.aValidCustomer()
-                    .withCodcli(9000003)
-                    .withCif("IT12345678901")
-                    .withTipivacl2(3)
-                    .build();
-
-            assertThat(CountryColumnResolver.resolveCountryCode(entity).value()).isEqualTo("IT");
-        }
-
-        @Test
-        @DisplayName("tipivacl2 = 4 (CANARY_ISLANDS) + cif 'B12345678' → 'ES' (Canary Islands is ES fiscally)")
-        void canary_islands_tipivacl2_esCif_maps_to_ES() {
-            CustomerEntity entity = CustomerEntityMother.aValidCustomer()
-                    .withCodcli(9000004)
-                    .withCif("B12345678")
-                    .withTipivacl2(4)
-                    .build();
-
-            assertThat(CountryColumnResolver.resolveCountryCode(entity).value())
-                    .as("Canary Islands is Spanish fiscal territory — no cif prefix → ES")
-                    .isEqualTo("ES");
-        }
-
-        @Test
-        @DisplayName("tipivacl2 null → 'ES' (SPAIN fallback by default)")
-        void null_tipivacl2_maps_to_ES() {
-            CustomerEntity entity = CustomerEntityMother.aValidCustomer()
-                    .withCodcli(9000005)
-                    .withCif("B12345678")
-                    .withTipivacl2(null)
-                    .build();
-
-            assertThat(CountryColumnResolver.resolveCountryCode(entity).value()).isEqualTo("ES");
-        }
-
-        @Test
-        @DisplayName("cif null + tipivacl2 = 2 → 'ES' (no NPE; falls back when cif cannot be parsed)")
+        @DisplayName("cif null + tipivacl2 = 2 → 'ES' (no NPE)")
         void null_cif_euTipivacl2_maps_to_ES() {
             CustomerEntity entity = CustomerEntityMother.aValidCustomer()
                     .withCodcli(9000006)
@@ -89,20 +51,6 @@ class CountryColumnResolverTest {
 
             assertThat(CountryColumnResolver.resolveCountryCode(entity).value())
                     .as("A null cif with non-Spain tipivacl2 must NOT throw — falls back to ES")
-                    .isEqualTo("ES");
-        }
-
-        @Test
-        @DisplayName("cif of 1 char + tipivacl2 = 2 → 'ES' (too short to host a country prefix)")
-        void too_short_cif_euTipivacl2_maps_to_ES() {
-            CustomerEntity entity = CustomerEntityMother.aValidCustomer()
-                    .withCodcli(9000007)
-                    .withCif("X")
-                    .withTipivacl2(2)
-                    .build();
-
-            assertThat(CountryColumnResolver.resolveCountryCode(entity).value())
-                    .as("A cif shorter than 2 chars cannot host a country prefix — falls back to ES")
                     .isEqualTo("ES");
         }
     }

@@ -12,6 +12,7 @@ import com.digalco.erp.shared.domain.valueobjects.address.StreetName;
 import com.digalco.erp.shared.domain.valueobjects.geography.Country;
 import com.digalco.erp.shared.domain.valueobjects.geography.CountryCode;
 import com.digalco.erp.shared.infrastructure.erp.projection.PostalCodeProjection;
+import com.digalco.erp.shared.infrastructure.erp.wingest.identification.CountryCodeResolver;
 
 public final class ProviderAddressMapper {
 
@@ -69,12 +70,6 @@ public final class ProviderAddressMapper {
         }
         Integer tipivacl2 = entity.getIdentification().getTipivacl2();
         String cif = entity.getIdentification().getCif();
-        if (tipivacl2 == null || tipivacl2 == 1 || tipivacl2 == 4) {
-            return new Country(CountryCode.SPAIN, null);
-        }
-        if (cif == null || cif.length() < 2) {
-            return new Country(CountryCode.SPAIN, null);
-        }
-        return new Country(new CountryCode(cif.substring(0, 2)), null);
+        return new Country(CountryCodeResolver.resolve(tipivacl2, cif), null);
     }
 }
