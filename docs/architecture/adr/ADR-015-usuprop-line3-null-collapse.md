@@ -223,9 +223,9 @@ return p + " " + c;
 
 ## 6. Disparadores de revisión
 
-- **Reapertura de Opción C (`nzJoin`)**: 3+ call sites de join con null-safety en cualquier módulo. La decisión es local al módulo donde ocurra; si es cross-module, abrir ADR-016.
+- **Reapertura de Opción C (`nzJoin`)**: 3+ call sites de join con null-safety en cualquier módulo. La decisión es local al módulo donde ocurra; si es cross-module, abrir un ADR nuevo (ADR-017 o posterior).
 - **Reapertura de Opción D (guarda `""`)**: requisito de spec (RF o RNF nuevo) que la línea 3 con ambos operandos `null` colapse sin espacio huérfano.
-- **Reapertura de "lift a `shared/`"**: si provider y customer pasan de "duplicate a `UsupropFormatter`" a "share un `UsupropFormatter` con la columna `usuprop` reutilizada", abrir ADR-016 con el análisis de impacto (actualmente no procede — la columna `usuprop` es distinta en Wingest para proveedor vs cliente, e.g. truncado y orden de campos pueden divergir).
+- **Reapertura de "lift a `shared/`"**: si provider y customer pasan de "duplicate a `UsupropFormatter`" a "share un `UsupropFormatter` con la columna `usuprop` reutilizada", abrir un ADR nuevo (ADR-017 o posterior) con el análisis de impacto (actualmente no procede — la columna `usuprop` es distinta en Wingest para proveedor vs cliente, e.g. truncado y orden de campos pueden divergir).
 
 ## 7. Cross-references
 

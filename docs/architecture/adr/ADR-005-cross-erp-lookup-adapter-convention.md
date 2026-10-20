@@ -5,6 +5,12 @@
 > cross-ERP lookup adapters. Supersedes the per-module precedent set by
 > ADR-004 §2.2 for cases where the capability is consumed by ≥ 2 business
 > modules.
+> **Amended**: the postal-code lookup contract (port methods, cascade
+> shape, per-country behaviour) is superseded by
+> [ADR-016](./ADR-016-per-country-postal-code-lookup-contract.md).
+> The conventions below — port in `shared/application/ports/`, adapter
+> under `shared/infrastructure/<erp>/`, reference-data projections, and
+> unwrapped `Optional` returns — remain in force.
 
 ---
 
@@ -233,31 +239,41 @@ shared/
 ├── application/
 │   ├── ports/
 │   │   └── ErpPostalCodeGateway.java     ← Optional<PostalCodeProjection>
+│   ├── strategy/                          ← per-country lookup behaviour (ADR-016)
+│   │   ├── PostalCodeLookupStrategy.java      (interface)
+│   │   ├── AbstractPostalCodeLookupStrategy.java (template method)
+│   │   ├── SpainPostalCodeLookupStrategy.java
+│   │   ├── PortugalPostalCodeLookupStrategy.java
+│   │   ├── OtherCountryPostalCodeLookupStrategy.java
+│   │   └── PostalCodeLookupStrategyFactory.java
 │   └── usecase/
 │       ├── LocatePostalCodeUseCase.java    ← Result<PostalCodeProjection, PostalCodeError>
-│       └── LocatePostalCodeUseCaseImpl.java ← cascade orchestrator
+│       └── LocatePostalCodeUseCaseImpl.java ← delegates to the factory
 ├── infrastructure/
-│   ├── external/
-│   │   ├── projection/
-│   │   │   └── PostalCodeProjection.java   ← record (5 fields from poblacio)
-│   │   └── wingest/
-│   │       ├── converter/                  ← TrimmedStringConverter (shared)
-│   │       ├── paymentmethods/             ← forpag lookup (REQ-PML-*)
-│   │       │   ├── entity/   (PaymentMethodsEntity)
-│   │       │   ├── mapper/   (PaymentMethodsEntityMapper)
-│   │       │   └── repository/(JpaRepository + Adapter)
-│   │       └── postalcodes/                ← poblacio cascading lookup (REQ-PCL-*)
-│   │           ├── entity/    (PostalCodesEntity)
-│   │           ├── mapper/    (PostalCodesEntityMapper)
-│   │           └── repository/(PostalCodesJpaRepository + WingestPostalCodeGateway)
+│   ├── config/
+│   │   └── SharedConfiguration.java        ← @Bean for the strategies, factory and use case
+│   └── erp/
+│       ├── projection/
+│       │   └── PostalCodeProjection.java   ← record (5 fields from poblacio)
+│       └── wingest/
+│           ├── converter/                  ← TrimmedStringConverter (shared)
+│           ├── paymentmethods/             ← forpag lookup (REQ-PML-*)
+│           │   ├── entity/   (PaymentMethodsEntity)
+│           │   ├── mapper/   (PaymentMethodsEntityMapper)
+│           │   └── repository/(PaymentMethodsJpaRepository + WingestPaymentMethodGateway)
+│           └── postalcodes/                ← poblacio lookup (REQ-PCL-*)
+│               ├── entity/    (PostalCodesEntity)
+│               ├── mapper/    (PostalCodesEntityMapper)
+│               └── repository/(PostalCodesJpaRepository + WingestPostalCodeGateway)
 ```
 
-The cascade (`findByFullCode` → `findByPrefix` → `findByCountry`) is owned
-by the use case, not the port. The port exposes the three primitive
-lookups; the use case composes them. This separation keeps a future SQLpyme
-adapter honest — it implements the same three primitives via REST + a
-post-filter in Java — and lets the use case swap in additional steps
-(e.g. a future `findByCity`) without touching the port.
+The lookup contract is superseded by
+[ADR-016](./ADR-016-per-country-postal-code-lookup-contract.md): the port
+exposes two primitives (`findByCodeContaining` → `findByCountry`), and the
+per-country behaviour — whether a miss falls back to the first row of the
+country or is an error — lives in the strategies under
+`application/strategy/`, selected by a factory. The use case delegates to
+the factory; the port stays free of business rules.
 
 ---
 

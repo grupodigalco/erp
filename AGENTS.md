@@ -130,6 +130,10 @@ Resist `@Data`, `@Builder`, etc. Verbose = the design wants a `record` or a diff
 | [ADR-010](docs/architecture/adr/ADR-010-mapper-phase-sub-packages.md) | Phase-based sub-packages under `wingest/mapper/` (facade + per-phase orchestrators + translators + helpers). |
 | [ADR-011](docs/architecture/adr/ADR-011-country-and-phone-vo-split.md) | Country + PhoneNumber split into separate VOs — encoded in `vo-construction` skill. |
 | [ADR-012](docs/architecture/adr/ADR-012-jpa-upsert-natural-pk.md) | `JpaRepository.save()` = UPSERT for natural-PK repos; no `@Version` / `@Lock` (single-caller invariant, ADR-001 §2.2). |
+| [ADR-013](docs/architecture/adr/ADR-013-customer-sync-use-case-orchestration.md) | Customer sync orchestration lives in the use case; the gateway is a thin persistence adapter. |
+| [ADR-014](docs/architecture/adr/ADR-014-provider-sync-use-case-orchestration.md) | Provider sync orchestration — same shape as ADR-013, applied to RF-5. |
+| [ADR-015](docs/architecture/adr/ADR-015-usuprop-line3-null-collapse.md) | `UsupropFormatter` line 3 null-collapse strategy. |
+| [ADR-016](docs/architecture/adr/ADR-016-per-country-postal-code-lookup-contract.md) | Per-country postal-code lookup: containment match + per-country fallback (ES strict, PT/Resto country fallback); port keeps 2 methods. |
 
 **Rule:** if an architectural decision is not in an ADR and is relevant, propose a new ADR. Don't decide on the fly.
 
