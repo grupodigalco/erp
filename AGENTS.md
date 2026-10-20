@@ -134,6 +134,7 @@ Resist `@Data`, `@Builder`, etc. Verbose = the design wants a `record` or a diff
 | [ADR-014](docs/architecture/adr/ADR-014-provider-sync-use-case-orchestration.md) | Provider sync orchestration — same shape as ADR-013, applied to RF-5. |
 | [ADR-015](docs/architecture/adr/ADR-015-usuprop-line3-null-collapse.md) | `UsupropFormatter` line 3 null-collapse strategy. |
 | [ADR-016](docs/architecture/adr/ADR-016-per-country-postal-code-lookup-contract.md) | Per-country postal-code lookup: containment match + per-country fallback (ES strict, PT/Resto country fallback); port keeps 2 methods. |
+| [ADR-017](docs/architecture/adr/ADR-017-lookup-codigos-postales-agnostico-del-erp.md) | Postal-code lookup capability is ERP-agnostic: per-country policies + country-code rule live under the vendor subtree; one country-code rule, one read-path resolver, one copy of the sync error texts. |
 
 **Rule:** if an architectural decision is not in an ADR and is relevant, propose a new ADR. Don't decide on the fly.
 
