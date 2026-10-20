@@ -16,9 +16,15 @@ public class SpainPostalCodeLookupStrategy implements PostalCodeLookupStrategy {
 
     @Override
     public Result<PostalCodeProjection, PostalCodeError> execute(Country country, String postalCode) {
-        // TODO C2: Spain lookup — findByCodeContaining hit → Ok; miss → Error(NotFound), NO country fallback.
-        throw new UnsupportedOperationException(
-                "SpainPostalCodeLookupStrategy.execute not yet implemented — see C2");
+        // Spain strict: pago un módulo de Códigos Postales al ERP Externo, los datos deberían
+        // estar todos. Si contención falla → Error(NotFound) → HTTP 422. NO fallback a país
+        // (sería asignar un CP arbitrario para IVA, operacionalmente incorrecto).
+        if (postalCode == null || postalCode.isBlank()) {
+            return new Result.Error<>(new PostalCodeError.Validation("postalCode es obligatorio"));
+        }
+        return gateway.findByCodeContaining(country, postalCode)
+                .<Result<PostalCodeProjection, PostalCodeError>>map(p -> new Result.Ok<>(p))
+                .orElseGet(() -> new Result.Error<>(new PostalCodeError.NotFound()));
     }
 
     @Override
