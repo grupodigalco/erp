@@ -47,9 +47,9 @@ Score each diagnostic 0 (fail) / 1 (warn) / 2 (pass). Pass band: **6/6**.
 
 ### 1. Natural-PK UPSERT semantics — `save()` is UPSERT, no SQL
 
-**Core concept:** when the `@Id` of a JPA entity is **non-null**, `JpaRepository.save(entity)` inspects the identifier, sees a known key, and delegates to `EntityManager.merge(entity)` instead of `EntityManager.persist(entity)`. `merge` performs SELECT-by-PK followed by UPDATE (if the row exists) or INSERT (if it does not). This is **UPSERT** — provided by the JPA contract, portable across H2 and MSSQL, with no native SQL and no `@Modifying` annotation.
+**Core concept:** when the `@Id` of a JPA entity is **non-null**, `JpaRepository.save(entity)` inspects the identifier, sees a known key, and delegates to `EntityManager.merge(entity)` instead of `EntityManager.persist(entity)`. `merge` performs SELECT-by-PK followed by UPDATE (if the row exists) or INSERT (if it does not). This is **UPSERT** — provided by the JPA contract, portable across databases, with no native SQL and no `@Modifying` annotation.
 
-**Why it works:** the bridge's `@Id` is the **natural key coming from Datom** (`Customer.code`, future `Provider.code`, etc.). Datom never sends an entity without a `code`, so the `@Id` is always non-null, so `save()` always routes through `merge`, so the write is always UPSERT. Writing a native `INSERT ... ON DUPLICATE KEY UPDATE` query would (a) lose portability H2 ↔ MSSQL, (b) bypass JPA cascades, converters, and future `@PrePersist` / `@PreUpdate` hooks, (c) duplicate logic the framework already provides. There is no UPSERT edge case that the JPA contract does not cover.
+**Why it works:** the bridge's `@Id` is the **natural key coming from Datom** (`Customer.code`, future `Provider.code`, etc.). Datom never sends an entity without a `code`, so the `@Id` is always non-null, so `save()` always routes through `merge`, so the write is always UPSERT. Writing a native `INSERT ... ON DUPLICATE KEY UPDATE` query would (a) lose portability across databases, (b) bypass JPA cascades, converters, and future `@PrePersist` / `@PreUpdate` hooks, (c) duplicate logic the framework already provides. There is no UPSERT edge case that the JPA contract does not cover.
 
 > **Example (erp) — `customer/infrastructure/erp/wingest/repository/WingestCustomerJpaRepository.java`:**
 >
@@ -63,7 +63,7 @@ Score each diagnostic 0 (fail) / 1 (warn) / 2 (pass). Pass band: **6/6**.
 **Anti-patterns:**
 
 - ❌ Injecting `EntityManager` and calling `em.merge(entity)` directly — duplicates what `JpaRepository.save(...)` already does; bypasses the Spring Data transaction integration; couples the adapter to JPA plumbing.
-- ❌ Writing `@Modifying @Query(value = "INSERT ... ON DUPLICATE KEY UPDATE ...", nativeQuery = true)` — locks the code to MSSQL syntax; tests in H2 would need a parallel query; future JPQL / `@PrePersist` hooks stop firing.
+- ❌ Writing `@Modifying @Query(value = "INSERT ... ON DUPLICATE KEY UPDATE ...", nativeQuery = true)` — locks the code to MSSQL syntax; the ITs (which now run on real SQL Server, ADR-019) would need a parallel query; future JPQL / `@PrePersist` hooks stop firing.
 - ❌ `if (repo.existsById(code)) repo.save(entity); else repo.save(entity);` — `existsById` is a SELECT plus the `save` is another SELECT (from the merge). Two queries for what `save` alone does in one.
 
 ### 2. No `@Version`, no `@Lock` — the single-caller invariant
@@ -199,7 +199,7 @@ Score each diagnostic 0 (fail) / 1 (warn) / 2 (pass). Pass band: **6/6**.
 Canonical sources this skill defers to (do NOT duplicate their content here — link only):
 
 - **`AGENTS.md §2.1`** — *Layers per module* — the project's golden rule that locates the repository in `infrastructure/erp/<vendor>/repository/` and the gateway in `…/adapter/`. This skill's rules apply only inside those layers.
-- **`AGENTS.md §6.2`** — *MSSQL not yet in use* — production MSSQL is deferred; H2 in `MODE=MSSQLServer` is the test profile. UPSERT semantics are JPA-contract portable; tests cannot rely on driver-specific lock behaviour.
+- **`AGENTS.md §6.2`** — *MSSQL: wired in tests, not yet in production* — production MSSQL is deferred; the integration tests run against a real SQL Server container (ADR-019). UPSERT semantics are JPA-contract portable; tests cannot rely on driver-specific lock behaviour.
 - **`docs/architecture/adr/ADR-012-jpa-upsert-natural-pk.md`** — the canonical decision. §1 (context — natural PK + single-caller), §2 (decision — `save()` only, no `@Version`, no `@Lock`, reload mandatory), §3 (rationale), §4 (consequences), §5 (alternatives considered: optimistic, pessimistic, native UPSERT, `existsById + save`).
 - **`docs/architecture/adr/ADR-001-patrón-comunicacion-persistencia-bridge-erp.md` §2.2`** — the **single-caller commitment** that lets ADR-012 skip `@Version` / `@Lock`. If §2.2 changes, this skill's diagnostic #2 and #6 update.
 - **`docs/architecture/adr/ADR-007-two-path-vo-construction.md` §3.8`** — the **reload-after-UPSERT write pattern** this skill's diagnostic #3, #4, and #5 enforce.

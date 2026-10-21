@@ -6,8 +6,8 @@ description: >
   external ERP (Wingest today, SQLpyme later). Load when extending an entity
   mapper, deciding whether a behaviour accepts or rejects overflow, picking
   the cap constant location, choosing between truncate and 422, writing the
-  error message for a long fiscal field, or auditing tests against H2 that
-  exercise long values. Trigger phrases: truncate, truncation, round-trip,
+  error message for a long fiscal field, or auditing tests that exercise long
+  values against the SQL Server test container. Trigger phrases: truncate, truncation, round-trip,
   derived field, CIF too long, IBAN length, 422 validation, ERP external
   capacity, legal document, verifactu, mapper MAX, EntityMapper, @Column
   length, varchar overflow, cap, dimension limit.
@@ -19,7 +19,7 @@ metadata:
 
 # Truncation Policy (erp bridge)
 
-> When to activate: adding or reviewing a field that flows from the domain to the external ERP; classifying a field as round-trip or derived; placing the cap constant; choosing between silent truncate and HTTP 422; writing the standard error message for a too-long fiscal identifier; auditing tests that exercise long values against an H2 in-memory profile.
+> When to activate: adding or reviewing a field that flows from the domain to the external ERP; classifying a field as round-trip or derived; placing the cap constant; choosing between silent truncate and HTTP 422; writing the standard error message for a too-long fiscal identifier; auditing tests that exercise long values against the SQL Server test container (ADR-019).
 
 ## Core Principle
 
@@ -36,7 +36,7 @@ Score each diagnostic 0 (fail) / 1 (warn) / 2 (pass). Pass band: **6/6**.
 | 3 | Cap constant lives outside the entity mapper (in the entity, the DTO, the use case, or the domain) | Cap constant (`<FIELD>_MAX = N`) lives in `<Module>EntityMapper.java`, mirrors the entity's `@Column(length=N)` | `grep -rn '<FIELD>_MAX = ' <module>/infrastructure/external/` — every constant is declared in the mapper |
 | 4 | DTO carries `@Size(max=N)` on a round-trip field (e.g., CIF) | DTO has NO `@Size(max=...)` on round-trip fields | `grep -B2 '@Size' <module>/application/dto/*Dto.java` — round-trip fields are commented with `@Schema(description)` only |
 | 5 | Length check on a round-trip field lives in the use case or domain | Length check is the **adapter's** responsibility; use case is ERP-agnostic | Read the use case `*UseCaseImpl`; the check is absent — the use case calls `gateway.save(...)` and lets the adapter enforce |
-| 6 | Test asserts a `varchar(N)` overflow raises a DDL error from H2 | Test asserts `Result.Error` branch + `countCustomerRows == 0`; H2 does NOT enforce `@Column(length=N)` in `MODE=MSSQLServer` | Read the IT test for `CifLength` (or equivalent); assertions are on `Result` and row count, not on a Hibernate `DataIntegrityViolationException` |
+| 6 | Test asserts a `varchar(N)` overflow raises a DDL error from the engine | Test asserts `Result.Error` branch + `countCustomerRows == 0`; the assertion must not depend on engine-specific DDL behaviour | Read the IT test for `CifLength` (or equivalent); assertions are on `Result` and row count, not on a Hibernate `DataIntegrityViolationException` |
 
 **Pass band: 6/6.** Anything below is a code-review reject. Re-run after every entity-mapper change, every gateway save-path change, and every new fiscal field.
 
@@ -154,7 +154,7 @@ Score each diagnostic 0 (fail) / 1 (warn) / 2 (pass). Pass band: **6/6**.
 **Anti-patterns:**
 
 - ❌ Adding only the mapper cap and the adapter check without the IT test — the length check is the line of defense; if it regresses, only the test catches it.
-- ❌ Asserting that H2 raises `DataIntegrityViolationException` on overflow — H2 in `MODE=MSSQLServer` does NOT enforce `@Column(length=N)`. The assertion is a false pass.
+- ❌ Asserting that the engine raises `DataIntegrityViolationException` on overflow — that is the symptom of a **missing** guard, not the bridge's contract. The assertion is a false pass.
 
 ### 5. Cross-module duplication is the design
 
@@ -175,11 +175,11 @@ Score each diagnostic 0 (fail) / 1 (warn) / 2 (pass). Pass band: **6/6**.
 - ❌ Building a global `RoundTripFields.CIF` registry — caps are per-table; a global registry hides the per-table reality and breaks when SQLpyme ships with a different cap.
 - ❌ Forgetting the `provider/` CIF round-trip because "we already have CIF on customer" — the `proveedores` table is a separate physical table with its own varchar(20) cap; both must be guarded.
 
-### 6. H2 tests assert behaviour, not DDL
+### 6. Tests assert behaviour, not DDL
 
-**Core concept:** the integration test profile is H2 in `MODE=MSSQLServer`. H2 **does not** enforce `@Column(length=N)` — a string longer than the column length is accepted by the JPA save without raising `DataIntegrityViolationException`. Tests for round-trip rejection MUST therefore assert the `Result.Error(ValidationError)` branch **and** the row count (`countCustomerRows == 0`), not the DDL error. The pattern is `WingestCustomerGatewayIT.CifLength` (per ADR-009 §4.2.3).
+**Core concept:** the integration test profile is a **real SQL Server** (ADR-019), which **does** enforce `@Column(length=N)`: a string longer than the column length is rejected by the engine, with a generic `DataIntegrityViolationException` instead of the bridge's `ValidationError`. Tests for round-trip rejection MUST therefore assert the `Result.Error(ValidationError)` branch **and** the row count (`countCustomerRows == 0`), not the DDL error. The pattern is `WingestCustomerGatewayIT.CifLength` (per ADR-009 §4.2.3).
 
-**Why it works:** production MSSQL Server **does** enforce varchar length — but the bridge is not wired to production MSSQL yet (AGENTS.md §6.2), so the production rejection cannot be the test. A test that relies on H2 raising a DDL error would pass trivially in H2 (it doesn't raise) and fail on the first MSSQL deploy (it does raise, but with a generic message instead of the `ValidationError` branch). The H2 pattern asserts **what the bridge decides** — the adapter's `Result.Error`. That is the contract; MSSQL is downstream of the adapter's `return`.
+**Why it works:** the contract is **what the bridge decides** — the adapter's `Result.Error`, which is what the controller maps to 422. An engine error is a downstream symptom: it proves the guard did *not* run (a regression), not that the guard behaved as designed. Asserting the `Result` branch pins the designed behaviour, and the row count proves the order of operations — the check ran before `jpa.save(...)`.
 
 > **Example (erp) — `WingestCustomerGatewayIT.CifLength`:**
 >
@@ -199,7 +199,7 @@ Score each diagnostic 0 (fail) / 1 (warn) / 2 (pass). Pass band: **6/6**.
 
 **Anti-patterns:**
 
-- ❌ Asserting `assertThatThrownBy(() -> gateway.save(dto)).isInstanceOf(DataIntegrityViolationException.class)` — H2 will not throw; the test passes vacuously; the production MSSQL run will fail with a generic error that is not the bridge's `ValidationError`. The branch in the `Result` is what the controller maps to 422.
+- ❌ Asserting `assertThatThrownBy(() -> gateway.save(dto)).isInstanceOf(DataIntegrityViolationException.class)` — it asserts the symptom of a missing guard instead of the contract; the engine's generic error is not the bridge's `ValidationError`. The branch in the `Result` is what the controller maps to 422.
 - ❌ Skipping the row-count assertion — a passing `Result.Error` does not prove the adapter **did not** persist a partial row first. The count assertion is the proof that the order-of-operations is correct (the check ran before `jpa.save(...)`).
 
 ## Project Anchors
@@ -209,7 +209,8 @@ Score each diagnostic 0 (fail) / 1 (warn) / 2 (pass). Pass band: **6/6**.
 Canonical sources this skill defers to (do NOT duplicate their content here — link only):
 
 - **`AGENTS.md §2.1`** — *Layers per module* — the project's golden rule that locates the mapper in `infrastructure/external/<vendor>/<capability>/mapper/` and the adapter in `…/gateway/`; the policy that places the round-trip check in the adapter without leaking into `domain/` or `application/`.
-- **`AGENTS.md §6.2`** — *MSSQL not yet in use* — the production MSSQL DataSource is deferred; H2 in `MODE=MSSQLServer` is the test profile, which is why the IT tests cannot rely on DDL-level rejection of `@Column(length=N)` overflows.
+- **`AGENTS.md §6.2`** — *MSSQL: wired in tests, not yet in production* — the production MSSQL DataSource is deferred; the integration tests run against a real SQL Server container (ADR-019), which is why the IT tests cannot rely on DDL-level rejection of `@Column(length=N)` overflows as the asserted contract.
+- **`docs/architecture/adr/ADR-019-testcontainers-mssql-singleton.md`** — the integration-test environment: a real SQL Server engine (Testcontainers, Singleton) in which the ITs of §6 above run.
 - **`docs/architecture/adr/ADR-009-politica-truncado-campos-sync-erp.md`** — the canonical policy. §2.1 (the two classes), §2.2 (the encoding rule — cap in mapper, truncate in mapper for derived, check in adapter for round-trip), §2.3 (where NOT to encode — DTO, use case, domain), §2.4 (the error template), §3.2 / §3.3 / §3.4 (rationale for placement), §5 (alternatives considered).
 - **`docs/architecture/adr/ADR-006-open-country-code-in-customer-sync.md` §1.4 + §3.2** — `VatNumber` reduced to a carrier (no length check in domain). This ADR-009 layer completes the picture: the cap lives in the mapper, the check lives in the adapter.
 - **`docs/requirements/SPEC.md` RF-4** — the customer sync that motivates the CIF round-trip guard; RF-5 (provider) carries the same obligation by composition.

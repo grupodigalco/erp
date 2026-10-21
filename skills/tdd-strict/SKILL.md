@@ -34,7 +34,7 @@ Score each diagnostic 0 (fail) / 1 (warn) / 2 (pass). Pass band: **7/7**.
 | 3 | Test covering only the happy path with no error branch | Happy path + at least one relevant error case per behavior | Read each test file — for every `void happyCase_*` there is at least one `void *_returns_*error*` or `void *_fails_when_*` |
 | 4 | Mock of the system under test or of its own value objects | Mocks only for external dependencies (JDBC client, REST clients, Spring beans outside the test scope) | `grep -rn 'mock(' <module>/src/test/java/**/` — every mock target is from a port (Erp*Gateway, JpaRepository, etc.) or a framework client, never the SUT class itself |
 | 5 | Test that boots Spring (`@SpringBootTest`) where a plain unit test would suffice | Unit tests stay free of Spring context | `grep -rn '@SpringBootTest' <module>/src/test/java/**/` — used only for cross-layer wiring (e.g. `app/` smoke); use case / port / adapter tests are plain JUnit |
-| 6 | Integration test not clearly separated from unit test, no `@Container` / Testcontainers marker | Integration tests end with `IT` suffix and use Testcontainers (`@Container`); unit tests end with `Test`; Maven failsafe runs `*IT` only on `./mvnw verify` | File naming convention + `grep -rn '@Container\|@Testcontainers' <module>/src/test/java/**/` |
+| 6 | Integration test not clearly separated from unit test, no Testcontainers marker | Integration tests end with `IT` suffix and use Testcontainers — either the Singleton pattern (`extends AbstractMssqlIT`, ADR-019) or the classic `@Container` / `@Testcontainers`; unit tests end with `Test`; Maven failsafe runs `*IT` only on `./mvnw verify` | File naming convention + `grep -rn 'extends AbstractMssqlIT\|@Container\|@Testcontainers' <module>/src/test/java/**/` |
 | 7 | Cycle **red → green → refactor** skipped (e.g., commit history shows green tests added after green production code) | Commit history shows test-first ordering or the test failed before the feature landed | `git log --oneline -10 --stat` — tests added/updated **before** production code in the diff stack |
 
 **Pass band: 7/7.** Anything below is a code-review reject. Re-run after every feature change.
@@ -173,7 +173,17 @@ class BadTest {
 
 - **Unit** — no Spring, no Testcontainers. Plain JUnit 5 + Mockito + AssertJ. Tests `domain/`, `application/usecase/`, mappers. Run by `mvnw test`.
 - **Slice / Light integration** — `@DataJpaTest`, `@WebMvcTest`. A single layer with minimum Spring auto-config. Tests adapters. Run by `mvnw test`.
-- **Full integration (IT)** — `@SpringBootTest` + Testcontainers (SQL Server container for Wingest). Cross-layer wiring. Run only by `mvnw verify` (failsafe plugin).
+- **Full integration (IT)** — Testcontainers against a **real SQL Server** (the Wingest engine), not an in-memory emulation. Cross-layer wiring. Run only by `mvnw verify` (failsafe plugin) — **requires Docker**.
+
+**Integration test pattern (ADR-019):** the ITs of `shared/`, `provider/` and
+`customer/` are `@DataJpaTest` slices that extend `AbstractMssqlIT` (module
+`test-support/`). That base class owns the `@DynamicPropertySource` that
+publishes the container URL and credentials, so the IT itself carries no
+Testcontainers boilerplate. The container is started **statically** (Singleton)
+— one container per Maven module, shared by every `*IT` of that module —
+not through the JUnit extension model, so **`@Container` / `@Testcontainers`
+are not used**. `mvnw verify` runs the `*IT` through failsafe; `mvnw test`
+does not.
 
 **Naming convention:** unit tests end with `Test`; integration tests end with `IT`. Maven failsafe runs `*IT` patterns only during `verify`.
 
@@ -197,7 +207,7 @@ class BadTest {
 ```bash
 ./mvnw test                    # unit + slice only, fast
 ./mvnw -pl <module> test       # unit + slice for one module
-./mvnw verify                  # unit + slice + IT (Testcontainers)
+./mvnw verify                  # unit + slice + IT (Testcontainers — requires Docker)
 ./mvnw -pl <module> verify     # full chain for one module
 ```
 
@@ -218,5 +228,6 @@ Canonical sources this skill defers to (do NOT duplicate their content here — 
 - **`AGENTS.md §9`** — *How to work in this repo* — workflow for feature work (TDD steps 1–3 in §9's small-change path).
 - **`docs/architecture/adr/ADR-002-stack-tecnológico.md` §7** — *Estrategia de Testing* — the testing stack and conventions (JUnit 5, Mockito, AssertJ, Testcontainers) and the unit/slice/integration layering.
 - **`docs/architecture/adr/ADR-002-stack-tecnológico.md` §6** — *Convenciones de Código* — naming rules that affect tests (`*UseCase`/`*UseCaseImpl`, `*Test`/`*IT`).
+- **`docs/architecture/adr/ADR-019-testcontainers-mssql-singleton.md`** — *Tests de integración contra SQL Server real con Testcontainers (Singleton)* — the integration-test environment: real SQL Server engine, the Singleton container pattern, the `test-support/` module, and the `extends AbstractMssqlIT` base class that diagnostic #6 and §5 above refer to.
 
 If `AGENTS.md §5` changes (new rule, new layer, new naming convention), this skill's anchors update; the scoring rubric is a *checklist* derived from the canonical docs, not an alternative source of truth. When the docs change, re-run `sdd-verify` against this skill using the same spec format as `sdd-verify-report-skill_clean_architecture.md`.

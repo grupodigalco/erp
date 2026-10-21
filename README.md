@@ -15,6 +15,7 @@ contra el ERP Externo y expone una API REST síncrona a Datom.
 > - [`docs/architecture/adr/ADR-007`](docs/architecture/adr/ADR-007-two-path-vo-construction.md) — doble vía de construcción (validada + bypass) en VOs y agregados.
 > - [`docs/architecture/adr/ADR-008`](docs/architecture/adr/ADR-008-erp-gateway-naming-convention.md) — convención de nombres para puertos/adapters de integración con el ERP.
 > - [`docs/architecture/adr/ADR-009`](docs/architecture/adr/ADR-009-politica-truncado-campos-sync-erp.md) — política de truncado por campo: round-trip (CIF, IBAN, BIC) vs. derived (nombre comercial, email, ciudad). Define dónde vive el cap, dónde se enforce el check y por qué el dominio no lo sabe.
+> - [`docs/architecture/adr/ADR-019`](docs/architecture/adr/ADR-019-testcontainers-mssql-singleton.md) — tests de integración contra SQL Server real con Testcontainers (patrón Singleton en el módulo `test-support/`).
 
 ## Estado
 
@@ -43,7 +44,7 @@ body of work: RF-5 (`provider/`) o RF-4b/4c.
 | Spring Boot | 4.1.0 |
 | SpringDoc OpenAPI | 2.x |
 | Resilience4j | 2.x |
-| mssql-jdbc | 13.4.0 (referenciado; el driver real se activa con el `DataSource` MSSQL de producción — pendiente de `wingest-customer-adapter` / `wingest-postal-codes-adapter`. H2 `MODE=MSSQLServer` cubre los tests) |
+| mssql-jdbc | 13.4.0 (referenciado; el driver real se activa con el `DataSource` MSSQL de producción — pendiente de `wingest-customer-adapter` / `wingest-postal-codes-adapter`. Los tests de integración corren contra SQL Server real en Docker, ADR-019; H2 queda sólo para los *slice* tests) |
 
 ## Estructura de módulos
 
@@ -51,6 +52,7 @@ body of work: RF-5 (`provider/`) o RF-4b/4c.
 erp/
 ├── app/              Entry point Spring Boot + transport HTTP
 ├── shared/           Tipos transversales (Result<T,E>, errores base)
+├── test-support/     Fixtures de test: contenedor MSSQL (Testcontainers, Singleton) + base @DynamicPropertySource
 ├── customer/         RF-4, RF-4b, RF-4c
 ├── provider/         RF-5, RF-5b, RF-5c
 ├── catalog/          RF-6, RF-6b, RF-6c  (productos)
@@ -78,6 +80,17 @@ depende solo del dominio. La infraestructura implementa los puertos.
   PATH (`/usr/bin/java`) sigue siendo Java 11 y rompe `--release 25` con
   *"release version 25 not supported"*.
 - Maven 3.9.14 (opcional si usas `./mvnw`; el wrapper lo descarga solo).
+- **Docker** operativo — necesario para `./mvnw verify`: los tests de
+  integración levantan un contenedor **SQL Server real** con Testcontainers
+  (ADR-019). Sin Docker, la suite de integración no puede ejecutarse.
+
+Opcional, para compartir el mismo contenedor entre módulos:
+
+- `testcontainers.reuse.enable=true` en `~/.testcontainers.properties` habilita
+  `withReuse(true)` en el soporte de test.
+- La variable de entorno `ERP_TEST_MSSQL_URL` (o la propiedad
+  `erp.test.mssql.url`) apunta los tests a una instancia MSSQL externa en
+  lugar de arrancar el contenedor local.
 
 ### Export rápido del JDK
 
@@ -101,6 +114,7 @@ Recomendado persistirlo en `~/.zshrc` para no repetirlo cada sesión.
 ./mvnw test
 
 # Pipeline completo (compile + test + integration-test)
+# Los *IT levantan un contenedor SQL Server con Testcontainers → requiere Docker
 ./mvnw verify
 
 # Arrancar la aplicación
@@ -137,4 +151,6 @@ Swagger es el **contrato vivo** que consume Datom: cada endpoint lleva
 - **Inyección**: por constructor, sin `@Autowired` en campos.
 - **Logs**: SLF4J explícito, sin Lombok.
 - **Tests**: JUnit 5 + Mockito + AssertJ. Slice tests Spring
-  (`@WebMvcTest`, `@DataJpaTest`) y tests de integración con Testcontainers.
+  (`@WebMvcTest`, `@DataJpaTest`) y tests de integración con Testcontainers
+  (patrón Singleton del módulo `test-support/`, ADR-019: un contenedor SQL
+  Server por módulo Maven, compartido por todos sus `*IT`).

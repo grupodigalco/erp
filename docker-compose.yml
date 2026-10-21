@@ -3,8 +3,8 @@
 
 services:
   sqlserver:
-    # azure-sql-edge es ARM64 nativo (mssql/server solo publica x86_64 y se
-    # rompe con segfault bajo emulación QEMU en Apple Silicon).
+    # azure-sql-edge es ARM64 nativo (mssql/server solo publica x86_64, así
+    # que en Apple Silicon corre emulada y su arranque es más lento).
     # Para producción real en host x86_64, volver a mssql/server:2022-latest.
     image: mcr.microsoft.com/azure-sql-edge:latest
     container_name: erp-sqlserver-dev
