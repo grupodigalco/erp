@@ -76,6 +76,29 @@ Lo que conviene memorizar el primer día:
 
 ---
 
+## 4. Diagramas
+
+Los diagramas se organizan **por módulo Maven**, en un subdirectorio con el nombre del módulo.
+
+| Módulo | Fichero | Qué muestra |
+|---|---|---|
+| `customer` | [`customers/customer-flow-diagram.svg`](customers/customer-flow-diagram.svg) | Flujo de sincronización de cliente (swimlanes: presentación → aplicación → dominio → persistencia). |
+| `customer` | [`customers/sync-customer-usecase-ports.svg`](customers/sync-customer-usecase-ports.svg) | `SyncCustomerUseCase` — Ports & Adapters: driving adapter, puertos y adaptadores Wingest. |
+| `shared` | [`shared/locate-postalcode-usecase-ports.svg`](shared/locate-postalcode-usecase-ports.svg) | `LocatePostalCodeUseCase` — Ports & Adapters con despacho por país (patrón estrategia: ES · PT · resto) e implementación Wingest. |
+| `shared` | [`shared/locate-postalcode-usecase-ports.excalidraw.md`](shared/locate-postalcode-usecase-ports.excalidraw.md) | El mismo diagrama en **formato Excalidraw** (plugin Excalidraw de Obsidian; se abre con "Switch to EXCALIDRAW VIEW"). |
+
+### Qué formato usar
+
+- **`.excalidraw.md`** → formato de **trabajo**. Se edita visualmente con el plugin Excalidraw de Obsidian (⋯ → *Switch to EXCALIDRAW VIEW*). Es texto plano: cabe en un diff de git.
+- **`.svg`** → formato de **archivo**. Versión vectorial ya maquetada, lista para documentación, wikis o informes. No se edita a mano.
+
+Cuando los dos existen para el mismo diagrama, el `.excalidraw.md` es la fuente de trabajo y el `.svg` es la versión congelada.
+
+Formato: SVG editable a mano, con el mismo vocabulario visual (cajas flotantes por capa,
+«realize» en triángulo hueco, dependencias en línea discontinua, herencia hacia arriba).
+
+---
+
 ## Ruta de lectura recomendada para el día 1
 
 1. Este archivo (5 min).
