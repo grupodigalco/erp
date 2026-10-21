@@ -9,7 +9,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 @Configuration
-@ConditionalOnProperty(name = "erp.shared.postalCodes.adapter", havingValue = "wingest")
+@ConditionalOnProperty(name = "erp.adapter", havingValue = "wingest")
 public class WingestPostalCodeLookupConfiguration {
 
     @Bean

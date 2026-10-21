@@ -12,7 +12,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @SpringBootTest
 @AutoConfigureMockMvc
-@Disabled("Requires an active ERP adapter (erp.customer.adapter); "
+@Disabled("Requires an active ERP adapter (erp.adapter); "
         + "no adapter exists yet. See ADR-004 §2.3.")
 class ErpBridgeApplicationSmokeTest {
 

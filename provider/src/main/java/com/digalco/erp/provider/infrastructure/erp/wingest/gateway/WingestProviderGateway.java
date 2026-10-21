@@ -24,7 +24,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.Optional;
 
 @Component
-@ConditionalOnProperty(name = "erp.provider.adapter", havingValue = "wingest")
+@ConditionalOnProperty(name = "erp.adapter", havingValue = "wingest")
 public class WingestProviderGateway implements ErpProviderGateway {
 
     private static final Logger log = LoggerFactory.getLogger(WingestProviderGateway.class);

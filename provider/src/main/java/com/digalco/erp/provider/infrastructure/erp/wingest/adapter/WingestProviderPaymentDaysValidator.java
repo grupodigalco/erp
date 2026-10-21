@@ -9,7 +9,7 @@ import org.springframework.stereotype.Component;
 import java.util.Optional;
 
 @Component
-@ConditionalOnProperty(name = "erp.provider.adapter", havingValue = "wingest")
+@ConditionalOnProperty(name = "erp.adapter", havingValue = "wingest")
 public class WingestProviderPaymentDaysValidator implements PaymentDaysValidatorPort {
 
     private static final int MAX_DIAPAG_WINGEST = 2;

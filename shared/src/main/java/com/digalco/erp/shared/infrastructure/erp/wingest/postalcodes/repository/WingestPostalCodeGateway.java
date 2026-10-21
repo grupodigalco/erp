@@ -12,7 +12,7 @@ import org.springframework.stereotype.Component;
 import java.util.Optional;
 
 @Component
-@ConditionalOnProperty(name = "erp.shared.postalCodes.adapter", havingValue = "wingest")
+@ConditionalOnProperty(name = "erp.adapter", havingValue = "wingest")
 public final class WingestPostalCodeGateway implements ErpPostalCodeGateway {
 
     private static final Logger log = LoggerFactory.getLogger(WingestPostalCodeGateway.class);

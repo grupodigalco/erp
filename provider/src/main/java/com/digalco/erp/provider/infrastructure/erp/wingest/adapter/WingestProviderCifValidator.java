@@ -10,7 +10,7 @@ import org.springframework.stereotype.Component;
 import java.util.Optional;
 
 @Component
-@ConditionalOnProperty(name = "erp.provider.adapter", havingValue = "wingest")
+@ConditionalOnProperty(name = "erp.adapter", havingValue = "wingest")
 public class WingestProviderCifValidator implements CifValidatorPort {
 
     private static final String CIF_TOO_LONG_MESSAGE =

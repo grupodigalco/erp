@@ -1,9 +1,5 @@
 erp:
-  shared:
-    postalCodes:
-      adapter: wingest
-    paymentMethods:
-      adapter: wingest
+  adapter: wingest
 
 spring:
   datasource:

@@ -23,7 +23,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.Optional;
 
 @Component
-@ConditionalOnProperty(name = "erp.customer.adapter", havingValue = "wingest")
+@ConditionalOnProperty(name = "erp.adapter", havingValue = "wingest")
 public class WingestCustomerGateway implements ErpCustomerGateway {
 
     private static final Logger log = LoggerFactory.getLogger(WingestCustomerGateway.class);

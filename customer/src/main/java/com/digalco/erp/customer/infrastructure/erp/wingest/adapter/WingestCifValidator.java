@@ -10,7 +10,7 @@ import org.springframework.stereotype.Component;
 import java.util.Optional;
 
 @Component
-@ConditionalOnProperty(name = "erp.customer.adapter", havingValue = "wingest")
+@ConditionalOnProperty(name = "erp.adapter", havingValue = "wingest")
 public class WingestCifValidator implements CifValidatorPort {
 
     // Wingest caps CIF at varchar(20) (verifactu carries it verbatim).
