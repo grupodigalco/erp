@@ -273,7 +273,7 @@
     <line x1="0" y1="56" x2="400" y2="56" class="class-sep"/>
     <text x="200" y="72" class="class-package" text-anchor="middle">com.digalco.erp.customer.infrastructure.erp.wingest.adapter</text>
     <line x1="0" y1="84" x2="400" y2="84" class="class-sep"/>
-    <text x="14" y="101" class="annotation-text">@ConditionalOnProperty("erp.customer.adapter=wingest")</text>
+    <text x="14" y="101" class="annotation-text">@ConditionalOnProperty("erp.adapter=wingest")</text>
     <text x="14" y="119" class="field-text">- erpPostalCodeGateway: ErpPostalCodeGateway</text>
     <text x="14" y="135" class="field-text">- jpaRepository: WingestCustomerJpaRepository</text>
     <line x1="14" y1="146" x2="386" y2="146" stroke="#e8ecef" stroke-width="0.8"/>
@@ -418,7 +418,7 @@
   <!-- =============================================================== -->
   <text x="30" y="1250" class="footer-text">
     Diagrama generado para inspeccion arquitectonica del modulo customer. Ports (input/output) viven en application/ports · el dominio (com.digalco.erp.customer.domain) es pure Java sin Spring/JPA ·
-    el adaptador Wingest es swappable por SQLpyme u otro ERP via @ConditionalOnProperty("erp.customer.adapter").
+    el adaptador Wingest es swappable por SQLpyme u otro ERP via @ConditionalOnProperty("erp.adapter").
   </text>
 
 </svg>

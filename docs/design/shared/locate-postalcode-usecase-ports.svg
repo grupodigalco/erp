@@ -390,7 +390,7 @@
       <rect class="class-header-bg class-wingest-header" x="1340" y="1540" width="280" height="22"/>
       <text class="class-section" x="1480" y="1556" text-anchor="middle">DRIVEN ADAPTER &#183; GATEWAY</text>
       <text class="class-stereotype" x="1352" y="1582" font-size="9.5">&#171;@Component&#187; &#171;@ConditionalOnProperty(</text>
-      <text class="class-stereotype" x="1352" y="1596" font-size="9.5">erp.shared.postalCodes.adapter=wingest)&#187;</text>
+      <text class="class-stereotype" x="1352" y="1596" font-size="9.5">erp.adapter=wingest)&#187;</text>
       <text class="class-name"   x="1352" y="1616">WingestPostalCodeGateway</text>
       <text class="class-package" x="1352" y="1630">...wingest.postalcodes.repository</text>
       <line class="class-sep" x1="1340" y1="1640" x2="1620" y2="1640"/>
@@ -458,7 +458,7 @@
   <g id="wingest-config">
     <rect class="annotation-box" x="200" y="1225" width="1420" height="55" rx="6" ry="6"/>
     <text class="annotation-title" x="220" y="1248">WingestPostalCodeLookupConfiguration &#183; com.digalco.erp.shared.infrastructure.erp.wingest.postalcodes.config</text>
-    <text class="annotation-text"  x="220" y="1268">&#171;@Configuration&#187; &#183; &#171;@ConditionalOnProperty(erp.shared.postalCodes.adapter=wingest)&#187; &#183; registers the three strategy beans, each with the ErpPostalCodeGateway injected</text>
+    <text class="annotation-text"  x="220" y="1268">&#171;@Configuration&#187; &#183; &#171;@ConditionalOnProperty(erp.adapter=wingest)&#187; &#183; registers the three strategy beans, each with the ErpPostalCodeGateway injected</text>
   </g>
   <g id="legend">
     <rect class="legend-box" x="160" y="1760" width="1480" height="150"/>
