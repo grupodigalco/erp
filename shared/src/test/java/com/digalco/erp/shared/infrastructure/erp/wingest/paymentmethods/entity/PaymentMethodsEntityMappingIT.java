@@ -11,6 +11,7 @@ import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabas
 import org.springframework.boot.jpa.test.autoconfigure.TestEntityManager;
 import org.springframework.boot.persistence.autoconfigure.EntityScan;
 import org.springframework.context.annotation.Import;
+import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
 import org.springframework.test.context.ActiveProfiles;
 
 import java.lang.reflect.Field;
@@ -24,10 +25,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 @DataJpaTest
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @ActiveProfiles("test")
-@EntityScan(basePackages = {
-        "com.digalco.erp.shared.infrastructure.erp.wingest.postalcodes.entity",
-        "com.digalco.erp.shared.infrastructure.erp.wingest.paymentmethods.entity"
-})
+@EntityScan(basePackages = "com.digalco.erp.shared.infrastructure.erp.wingest.paymentmethods.entity")
+@EnableJpaRepositories(basePackages = "com.digalco.erp.shared.infrastructure.erp.wingest.paymentmethods.repository")
 @Import(SharedJpaTestConfiguration.class)
 class PaymentMethodsEntityMappingIT {
 
@@ -54,8 +53,8 @@ class PaymentMethodsEntityMappingIT {
     @Test
     @DisplayName("FORPAG char(2) is trimmed on read by TrimmedStringConverter (REQ-PML-7)")
     void mapsForpagPkThroughTrimmedStringConverter() {
-        // H2 pads char(2) values to length 2 on write; without the converter the
-        // read would yield "02 " with trailing spaces.
+        // The Wingest DDL uses char(2) columns, which pad on read; without the
+        // converter the value could come back as "02 " with trailing spaces.
         PaymentMethodsEntity e = PaymentMethodsEntityMother.aValidPaymentMethodRow()
                 .withForpag("02")
                 .withDes("Direct debit")

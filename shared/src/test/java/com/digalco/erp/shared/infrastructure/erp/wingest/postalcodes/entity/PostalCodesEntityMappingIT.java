@@ -11,6 +11,7 @@ import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabas
 import org.springframework.boot.jpa.test.autoconfigure.TestEntityManager;
 import org.springframework.boot.persistence.autoconfigure.EntityScan;
 import org.springframework.context.annotation.Import;
+import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
 import org.springframework.test.context.ActiveProfiles;
 
 import java.util.List;
@@ -22,6 +23,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @ActiveProfiles("test")
 @EntityScan(basePackages = "com.digalco.erp.shared.infrastructure.erp.wingest.postalcodes.entity")
+@EnableJpaRepositories(basePackages = "com.digalco.erp.shared.infrastructure.erp.wingest.postalcodes.repository")
 @Import(SharedJpaTestConfiguration.class)
 class PostalCodesEntityMappingIT {
 
@@ -29,7 +31,7 @@ class PostalCodesEntityMappingIT {
     private TestEntityManager em;
 
     @Test
-    @DisplayName("Spring context boots with H2 + JPA (test profile, shared slice)")
+    @DisplayName("Spring context boots with MSSQL + JPA (test profile, shared slice)")
     void contextBoots() {
         assertThat(em).isNotNull();
     }
@@ -130,7 +132,7 @@ class PostalCodesEntityMappingIT {
     }
 
     @Test
-    @DisplayName("H2 MODE=MSSQLServer matches a row by UPPER(codpais) — pins case-insensitive country match")
+    @DisplayName("MSSQL matches a row by UPPER(codpais) — pins case-insensitive country match")
     void caseInsensitiveCountryMatch() {
         PostalCodesEntity e = PostalCodesEntityMother.aValidPostalCodeRow()
                 .withCodpos("15165")
@@ -205,10 +207,12 @@ class PostalCodesEntityMappingIT {
                 .withCodpos("20000").withCodpais("ES").build());
         em.clear();
 
+        // CODPAIS stores the ISO 3166-1 alpha-2 code, because the production
+        // country-only lookup matches on country.code().value() (WingestPostalCodeGateway).
         List<PostalCodesEntity> hits = em.getEntityManager()
                 .createQuery(
                     "SELECT p FROM PostalCodesEntity p "
-                  + "WHERE UPPER(p.codpais) = UPPER('ESP') "
+                  + "WHERE UPPER(p.codpais) = UPPER('ES') "
                   + "ORDER BY p.codpos ASC",
                     PostalCodesEntity.class)
                 .getResultList();
