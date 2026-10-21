@@ -2,6 +2,7 @@ package com.digalco.erp.shared.infrastructure.erp.wingest.postalcodes.entity;
 
 import com.digalco.erp.shared.infrastructure.erp.wingest.SharedJpaTestConfiguration;
 import com.digalco.erp.shared.infrastructure.erp.wingest.testutil.SqlCapture;
+import com.digalco.erp.testsupport.mssql.AbstractMssqlIT;
 import jakarta.persistence.PersistenceException;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -25,7 +26,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @EntityScan(basePackages = "com.digalco.erp.shared.infrastructure.erp.wingest.postalcodes.entity")
 @EnableJpaRepositories(basePackages = "com.digalco.erp.shared.infrastructure.erp.wingest.postalcodes.repository")
 @Import(SharedJpaTestConfiguration.class)
-class PostalCodesEntityMappingIT {
+class PostalCodesEntityMappingIT extends AbstractMssqlIT {
 
     @Autowired
     private TestEntityManager em;

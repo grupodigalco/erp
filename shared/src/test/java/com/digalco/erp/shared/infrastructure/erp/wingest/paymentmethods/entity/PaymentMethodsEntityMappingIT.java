@@ -1,6 +1,7 @@
 package com.digalco.erp.shared.infrastructure.erp.wingest.paymentmethods.entity;
 
 import com.digalco.erp.shared.infrastructure.erp.wingest.SharedJpaTestConfiguration;
+import com.digalco.erp.testsupport.mssql.AbstractMssqlIT;
 import jakarta.persistence.Column;
 import jakarta.persistence.Id;
 import org.junit.jupiter.api.DisplayName;
@@ -28,7 +29,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 @EntityScan(basePackages = "com.digalco.erp.shared.infrastructure.erp.wingest.paymentmethods.entity")
 @EnableJpaRepositories(basePackages = "com.digalco.erp.shared.infrastructure.erp.wingest.paymentmethods.repository")
 @Import(SharedJpaTestConfiguration.class)
-class PaymentMethodsEntityMappingIT {
+class PaymentMethodsEntityMappingIT extends AbstractMssqlIT {
 
     @Autowired
     private TestEntityManager em;

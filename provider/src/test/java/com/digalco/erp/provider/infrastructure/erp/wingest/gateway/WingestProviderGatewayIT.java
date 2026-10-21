@@ -17,6 +17,7 @@ import com.digalco.erp.shared.infrastructure.erp.wingest.paymentmethods.reposito
 import com.digalco.erp.shared.infrastructure.erp.wingest.postalcodes.entity.PostalCodesEntity;
 import com.digalco.erp.shared.infrastructure.erp.wingest.postalcodes.repository.WingestPostalCodeGateway;
 import com.digalco.erp.shared.result.Result;
+import com.digalco.erp.testsupport.mssql.AbstractMssqlIT;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -57,7 +58,7 @@ import static org.assertj.core.api.Assertions.assertThat;
         "com.digalco.erp.shared.infrastructure.erp.wingest.paymentmethods.repository"
 })
 @DisplayName("WingestProviderGateway (port impl — persistence only)")
-class WingestProviderGatewayIT {
+class WingestProviderGatewayIT extends AbstractMssqlIT {
 
     private static final PostalCodeProjection ES_PROJECTION =
             new PostalCodeProjection("15010", "A Coruña", "A Coruña", "España", "ES");

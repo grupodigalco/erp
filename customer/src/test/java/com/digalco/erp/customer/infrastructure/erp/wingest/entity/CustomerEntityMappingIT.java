@@ -5,6 +5,7 @@ import com.digalco.erp.customer.infrastructure.erp.wingest.CustomerJpaTestConfig
 import com.digalco.erp.customer.infrastructure.erp.wingest.converter.TrimmedStringConverter;
 import com.digalco.erp.customer.infrastructure.erp.wingest.mapper.CustomerEntityMapper;
 import com.digalco.erp.customer.infrastructure.erp.wingest.testutil.SqlCapture;
+import com.digalco.erp.testsupport.mssql.AbstractMssqlIT;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -26,13 +27,13 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @ActiveProfiles("test")
 @EntityScan(basePackages = "com.digalco.erp.customer.infrastructure.erp.wingest.entity")
 @Import(CustomerJpaTestConfiguration.class)
-class CustomerEntityMappingIT {
+class CustomerEntityMappingIT extends AbstractMssqlIT {
 
     @Autowired
     private TestEntityManager em;
 
     @Test
-    @DisplayName("Spring context boots with H2 + JPA (test profile, customer slice)")
+    @DisplayName("Spring context boots with MSSQL + JPA (test profile, customer slice)")
     void contextBoots() {
         assertThat(em).isNotNull();
     }
@@ -499,7 +500,7 @@ class CustomerEntityMappingIT {
         CustomerEntity found = em.find(CustomerEntity.class, 1234585);
         assertThat(found).isNotNull();
         assertThat(found.getOthersFields().getFecalt())
-                .as("FECALT must survive the H2 persist+flush+clear cycle")
+                .as("FECALT must survive the MSSQL persist+flush+clear cycle")
                 .isEqualTo(storedFecalt);
 
         // The T8 mapper change: CustomerEntityMapper.toDomain derives

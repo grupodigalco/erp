@@ -3,6 +3,7 @@ package com.digalco.erp.provider.infrastructure.erp.wingest.entity;
 import com.digalco.erp.provider.infrastructure.erp.wingest.ProviderJpaTestConfiguration;
 import com.digalco.erp.provider.infrastructure.erp.wingest.converter.TrimmedStringConverter;
 import com.digalco.erp.provider.infrastructure.erp.wingest.testutil.SqlCapture;
+import com.digalco.erp.testsupport.mssql.AbstractMssqlIT;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -24,13 +25,13 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @ActiveProfiles("test")
 @EntityScan(basePackages = "com.digalco.erp.provider.infrastructure.erp.wingest.entity")
 @Import(ProviderJpaTestConfiguration.class)
-class ProviderEntityMappingIT {
+class ProviderEntityMappingIT extends AbstractMssqlIT {
 
     @Autowired
     private TestEntityManager em;
 
     @Test
-    @DisplayName("Spring context boots with H2 + JPA (test profile, provider slice)")
+    @DisplayName("Spring context boots with MSSQL + JPA (test profile, provider slice)")
     void contextBoots() {
         assertThat(em).isNotNull();
     }
@@ -425,7 +426,7 @@ class ProviderEntityMappingIT {
         ProviderEntity found = em.find(ProviderEntity.class, 1234587);
         assertThat(found).isNotNull();
         assertThat(found.getOthersFields().getTs())
-                .as("TS must survive the H2 persist+flush+clear cycle")
+                .as("TS must survive the MSSQL persist+flush+clear cycle")
                 .isEqualTo(storedTs);
     }
 
