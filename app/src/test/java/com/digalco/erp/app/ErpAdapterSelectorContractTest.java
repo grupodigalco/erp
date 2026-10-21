@@ -1,0 +1,63 @@
+package com.digalco.erp.app;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.core.io.ClassPathResource;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+class ErpAdapterSelectorContractTest {
+
+    private static final String SELECTOR_PROPERTY = "erp.adapter";
+    private static final String WINGEST = "wingest";
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "com.digalco.erp.customer.infrastructure.erp.wingest.adapter.WingestCustomerGateway",
+            "com.digalco.erp.customer.infrastructure.erp.wingest.adapter.WingestCifValidator",
+            "com.digalco.erp.customer.infrastructure.erp.wingest.adapter.WingestPaymentDaysValidator",
+            "com.digalco.erp.provider.infrastructure.erp.wingest.gateway.WingestProviderGateway",
+            "com.digalco.erp.provider.infrastructure.erp.wingest.adapter.WingestProviderCifValidator",
+            "com.digalco.erp.provider.infrastructure.erp.wingest.adapter.WingestProviderPaymentDaysValidator",
+            "com.digalco.erp.shared.infrastructure.erp.wingest.postalcodes.repository.WingestPostalCodeGateway",
+            "com.digalco.erp.shared.infrastructure.erp.wingest.postalcodes.config.WingestPostalCodeLookupConfiguration",
+            "com.digalco.erp.shared.infrastructure.erp.wingest.paymentmethods.repository.WingestPaymentMethodGateway"
+    })
+    void wingest_adapter_binds_to_the_single_global_selector(String className) throws ClassNotFoundException {
+        Class<?> adapterClass = Class.forName(className);
+
+        ConditionalOnProperty condition = adapterClass.getAnnotation(ConditionalOnProperty.class);
+
+        assertThat(condition)
+                .as("%s must declare @ConditionalOnProperty", className)
+                .isNotNull();
+        assertThat(condition.name())
+                .as("%s must bind to the single selector %s", className, SELECTOR_PROPERTY)
+                .containsExactly(SELECTOR_PROPERTY);
+        assertThat(condition.havingValue())
+                .as("%s must select the wingest vendor", className)
+                .isEqualTo(WINGEST);
+        assertThat(condition.prefix())
+                .as("%s must not use a prefix, the full property name is used", className)
+                .isEmpty();
+    }
+
+    @Test
+    void application_configuration_declares_only_the_single_global_selector() throws IOException {
+        String applicationYaml = new String(
+                new ClassPathResource("application.yml").getInputStream().readAllBytes(),
+                StandardCharsets.UTF_8);
+
+        assertThat(applicationYaml)
+                .as("application.yml must declare the global selector")
+                .contains("erp:\n  adapter: wingest");
+        assertThat(applicationYaml)
+                .as("application.yml must not declare per-module selectors")
+                .doesNotContain("customer:", "provider:", "postalCodes:", "paymentMethods:");
+    }
+}
