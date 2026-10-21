@@ -162,4 +162,18 @@ Parent: verificación por `./mvnw` (delegado a worker de verificación) + spot c
 
 ## Next step
 
-Feature implementada y verificada. Pendiente de decisión del usuario: **autorización de commit** (y, si se quiere, de rama). No se ha creado ninguna rama ni commit: `AGENTS.md` §9 exige autorización explícita y la rama actual es `providers_implements`.
+Feature implementada, verificada y commiteada. Commits (rama `providers_implements`):
+
+| Commit | Unidad de trabajo |
+|---|---|
+| `b7b0753` | `test(app)` — tests del contrato (RED contra los selectores por módulo) |
+| `93ef6e7` | `refactor(app,shared,customer,provider)` — selector único + YAML (GREEN) |
+| `996ab2e` | `docs(design)` — 3 SVG + 1 `.excalidraw.md` |
+| `49a162c` | `docs(adr)` — ADR-018 + ADR-004/005/008/013/014/017 + skill + `AGENTS.md` |
+| `9724fd2` | `docs(odd)` — este documento |
+
+Pendiente (decisiones del usuario, fuera de esta feature):
+- **Push / PR**: no ejecutados. La rama `providers_implements` está 5 commits por delante de `a50818d`.
+- **Rama propia**: no se creó `feat/unified-erp-adapter-selector`; el commit fue sobre la rama activa porque la autorización cubría el commit, no la creación de rama (`AGENTS.md` §9 la exige explícitamente).
+- **Capa IT ausente**: `maven-failsafe-plugin` no está vinculado en ningún módulo ⇒ `./mvnw verify` no ejecuta los 6 `*IT` del repo. Defecto preexistente del pom raíz.
+- **Cobertura runtime parcial**: `ErpAdapterSelectorWiringTest` cubre el único `@Configuration` condicional (`WingestPostalCodeLookupConfiguration`); los 8 adaptadores que son `@Component` quedan cubiertos sólo por el test reflectivo del contrato.
