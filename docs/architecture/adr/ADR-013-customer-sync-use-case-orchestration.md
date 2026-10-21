@@ -54,7 +54,7 @@ Se adopta la regla **"el gateway es un thin persistence adapter; la orquestació
 
 | Puerto | Paquete | Implementaciones |
 |---|---|---|
-| `CifValidatorPort` | `customer/application/ports/` | `WingestCifValidator` (`@ConditionalOnProperty(name="erp.customer.adapter", havingValue="wingest")`) |
+| `CifValidatorPort` | `customer/application/ports/` | `WingestCifValidator` (`@ConditionalOnProperty(name="erp.adapter", havingValue="wingest")`) |
 | `PaymentDaysValidatorPort` | `customer/application/ports/` | `WingestPaymentDaysValidator` (idem) |
 | `TechnicalError` (sealed) | `customer/application/ports/` | `TechnicalError.PersistenceFailure(message)` |
 | `ErpCustomerGateway.save` (firma nueva) | `customer/application/ports/` | `WingestCustomerGateway.save(Customer, String forpagCode, PostalCodeProjection postalProjection) → Result<Customer, TechnicalError>` |
@@ -175,7 +175,7 @@ Mientras ninguno de los tres se cumpla, las cuatro jerarquías selladas permanec
 - **ADR-001 §2.2** — bridge stateless, single-caller. El UPSERT (ADR-012) sigue funcionando con la nueva firma: `save(Customer, forpagCode, postalProjection)` mapea a `CustomerEntity` y persiste; el reload sigue ahí.
 - **ADR-002 §5** — Clean Architecture. El movimiento refuerza la regla: `application/` no importa `infrastructure/`; el gateway (`infrastructure/`) implementa los ports de `application/ports/`.
 - **ADR-005** — cross-module lookup convention. Los `LocatePaymentMethodUseCase` y `LocatePostalCodeUseCase` siguen en `shared/`; el `SyncCustomerUseCaseImpl` los orquesta pero no los redefine.
-- **ADR-008** — naming convention. `WingestCifValidator` y `WingestPaymentDaysValidator` siguen el patrón `<Vendor><Capability>` + `@ConditionalOnProperty(name="erp.customer.adapter", havingValue="wingest")`.
+- **ADR-008** — naming convention. `WingestCifValidator` y `WingestPaymentDaysValidator` siguen el patrón `<Vendor><Capability>` + `@ConditionalOnProperty(name="erp.adapter", havingValue="wingest")` (selector global unificado por ADR-018).
 - **ADR-009 §2.2** — caps en mapper, checks en adapter. Las validaciones viven en los `Wingest*Validator` (adapter layer), no en los mappers; consistente con la política.
 - **ADR-012** — UPSERT + reload-after-save. `WingestCustomerGateway.save` mantiene el `findById(code).orElseThrow(IllegalStateException)` post-save.
 - **AGENTS.md §3** — sealed types for closed hierarchies. `TechnicalError` es sealed con un solo permit hoy; la regla admite más cuando el patrón se replique.

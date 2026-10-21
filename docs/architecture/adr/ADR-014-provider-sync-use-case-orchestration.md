@@ -54,7 +54,7 @@ Se adopta la **misma regla que ADR-013 aplicada al módulo provider**: "el gatew
 
 | Puerto | Paquete | Implementación |
 |---|---|---|
-| `CifValidatorPort` | `provider/application/ports/` | `WingestProviderCifValidator` (`@ConditionalOnProperty(name="erp.provider.adapter", havingValue="wingest")`) |
+| `CifValidatorPort` | `provider/application/ports/` | `WingestProviderCifValidator` (`@ConditionalOnProperty(name="erp.adapter", havingValue="wingest")`) |
 | `PaymentDaysValidatorPort` | `provider/application/ports/` | `WingestProviderPaymentDaysValidator` (idem) |
 | `TechnicalError` (sealed) | `provider/application/ports/` | `TechnicalError.PersistenceFailure(message)` |
 | `ErpProviderGateway.save` (firma nueva) | `provider/application/ports/` | `WingestProviderGateway.save(Provider, String forpagCode, PostalCodeProjection postalProjection) → Result<Provider, TechnicalError>` |
@@ -227,7 +227,7 @@ El segundo trigger previsto es que aparezca un consumidor cross-cutting (HealthI
 - **ADR-001 §2.2** — bridge stateless, single-caller. El UPSERT (ADR-012) sigue funcionando con la nueva firma `save(Provider, forpagCode, postalProjection)` del gateway provider.
 - **ADR-002 §5** — Clean Architecture. El movimiento refuerza la regla: `provider/application/` no importa `provider/infrastructure/`; el gateway (`infrastructure/erp/wingest/gateway/`) implementa los ports de `provider/application/ports/`.
 - **ADR-005** — cross-ERP lookup convention. Los `LocatePaymentMethodUseCase` y `LocatePostalCodeUseCase` siguen en `shared/`; el `SyncProviderUseCaseImpl` los orquesta pero no los redefine.
-- **ADR-008** — naming convention. `WingestProviderCifValidator` y `WingestProviderPaymentDaysValidator` siguen el patrón `<Vendor><Capability>` + `@ConditionalOnProperty(name="erp.provider.adapter", havingValue="wingest")`. `WingestProviderGateway` también.
+- **ADR-008** — naming convention. `WingestProviderCifValidator` y `WingestProviderPaymentDaysValidator` siguen el patrón `<Vendor><Capability>` + `@ConditionalOnProperty(name="erp.adapter", havingValue="wingest")` (selector global unificado por ADR-018). `WingestProviderGateway` también.
 - **ADR-009 §2.2** — caps en mapper, checks en adapter. Las validaciones viven en los `Wingest*Validator` (adapter layer), no en los mappers; consistente con la política.
 - **ADR-012** — UPSERT + reload-after-save. `WingestProviderGateway.save` mantiene el `findById(code).orElseThrow(IllegalStateException)` post-save.
 - **ADR-013** — precedente inmediato. Misma forma, mismo orquestador, mismo test split (IT persistencia + use case orquestación). Diferencias: shape del DTO (3.1–3.3), mensajes vendor en español (3.4–3.5), no se unifica la jerarquía de error (§4.5).
@@ -271,7 +271,7 @@ ADR-014 cierra el feature con la fase wiring + tests + ADR:
 | `ProviderControllerSecurityTest` | 3 escenarios (valid token 200, no token 401, bad token 401). |
 | `SwaggerSecurityTest` | 7 escenarios para `/v3/api-docs` (anon 401, valid basic 200, wrong basic 401, unknown user 401, valid yaml 200, anon returns Basic challenge, API endpoint does not expose Basic challenge). |
 | `ProviderConfigurationGateTest` | 7 escenarios (dormant state x 3 + active state x 4) — el `@ConditionalOnBean` no expone el bean si no hay gateway; sí lo expone + registra `ProviderConfiguration` si lo hay. |
-| `app/src/main/resources/application.yml` | Nueva clave `erp.provider.adapter: wingest` para activar `@ConditionalOnProperty` en el gateway y los validadores. |
+| `app/src/main/resources/application.yml` | Clave de activación de `@ConditionalOnProperty` en el gateway y los validadores. Nació como `erp.provider.adapter: wingest` y ADR-018 la unificó en `erp.adapter: wingest`. |
 
 El controller NO queda dentro de `provider/domain/` ni de `provider/application/` — el controller pertenece a `infrastructure/http/controller/` (regla de capas ADR-002 §5). El test fixture mantiene la convención de `customer/.../CustomerTestApplication`.
 

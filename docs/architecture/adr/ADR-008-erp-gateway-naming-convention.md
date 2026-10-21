@@ -7,7 +7,7 @@
 | **Estado** | Aceptado |
 | **Fecha** | 2026-09-30 |
 | **Alcance** | RF-1 a RF-8 (todos los módulos de negocio) + cross-module (`shared/`) |
-| **Decisiones relacionadas** | ADR-004 §7.2 (deuda cerrada), ADR-005 (convención cross-module), ADR-001 §2.3 |
+| **Decisiones relacionadas** | ADR-004 §7.2 (deuda cerrada), ADR-005 (convención cross-module), ADR-001 §2.3, [ADR-018](./ADR-018-selector-unico-de-adaptador-erp.md) (selector global `erp.adapter` — sustituye la forma de la clave fijada en §2.3) |
 
 ---
 
@@ -48,7 +48,23 @@ ADR-004 §7.2 ("Renombrado del puerto — **no urge**") queda **resuelta** por e
 
 ### 2.3. Nombre de la propiedad de selección del adaptador
 
+> **Sustituido en cuanto a la forma de la clave por
+> [ADR-018](./ADR-018-selector-unico-de-adaptador-erp.md)**: la forma
+> `erp.<module>.adapter` queda reemplazada por el selector global único
+> `erp.adapter` (una sola clave para todos los módulos y todas las
+> capacidades). El texto original de esta sección se conserva por
+> trazabilidad histórica.
+
 `erp.<module>.external.adapter` se acorta a `erp.<module>.adapter` (ejemplo: `erp.customer.adapter=wingest`). La preposición `external` ya se sobreentiende por estar bajo `infrastructure/external/`.
+
+**Estado vigente (ADR-018)**: la propiedad se llama `erp.adapter` y su
+valor es la clave del vendor (`wingest`, `sqlpyme`). Este ADR sigue
+vigente en lo que le corresponde —la **convención de nombres** de puertos y
+adaptadores (`Erp<Capability>Gateway` / `<Vendor><Capability>Gateway`)—;
+lo que cambia es únicamente la **clave de configuración** que el wiring
+consulta. ADR-018 §3.2 recoge el coste de esa decisión (se pierde la
+granularidad por módulo) y su modo de fallo (vendor desconocido ⇒ el
+contexto no arranca).
 
 ## 3. Consecuencias
 
@@ -80,6 +96,11 @@ ADR-004 §7.2 ("Renombrado del puerto — **no urge**") queda **resuelta** por e
 | Editado | `app/src/main/resources/application.yml`: `erp.customer.external.adapter` → `erp.customer.adapter` |
 | Editado | `customer/src/main/java/.../infrastructure/external/wingest/adapter/WingestCustomerGateway.java`: `@ConditionalOnProperty(name = "erp.customer.adapter", ...)` |
 | Actualizado | ADR-004 §1, §2.1, §2.3, §3, §7.2 (deuda cerrada), ADR-005 (nombres de los puertos cross-module), ADR-007 §"out-of-scope" |
+
+> **Nota posterior (ADR-018, 2026-10-21)**: las dos filas que citan la clave
+> `erp.customer.adapter` describen lo que se hizo **en este cambio**. La
+> clave vigente es `erp.adapter` (ADR-018 §2.1); el histórico se conserva
+> sin reescribir.
 
 ## 5. Criterios de revisión
 
@@ -116,3 +137,4 @@ Los `sdd-archive-*.md`, `sdd-verify-*.md` y `sdd-verification-*.md` que menciona
 | ADR-005 | ✅ Vigente, **nombres actualizados** | `ExternalPostalCodeQuery` → `ErpPostalCodeGateway`; `WingestPostCodeQueryAdapter` → `WingestPostalCodeGateway`; idem para payment methods |
 | ADR-006 | ✅ Vigente | Sin cambios |
 | ADR-007 | ✅ Vigente, **referencia actualizada** | línea 182 ("`WingestCustomerRepository.findByCode` real implementation") → "`WingestCustomerGateway.findByCode`" |
+| ADR-018 | ✅ Vigente, **§2.3 sustituido** | La forma de la clave pasa de `erp.<module>.adapter` al selector global `erp.adapter`; la convención de nombres de este ADR no cambia |

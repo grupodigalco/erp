@@ -135,6 +135,7 @@ Resist `@Data`, `@Builder`, etc. Verbose = the design wants a `record` or a diff
 | [ADR-015](docs/architecture/adr/ADR-015-usuprop-line3-null-collapse.md) | `UsupropFormatter` line 3 null-collapse strategy. |
 | [ADR-016](docs/architecture/adr/ADR-016-per-country-postal-code-lookup-contract.md) | Per-country postal-code lookup: containment match + per-country fallback (ES strict, PT/Resto country fallback); port keeps 2 methods. |
 | [ADR-017](docs/architecture/adr/ADR-017-lookup-codigos-postales-agnostico-del-erp.md) | Postal-code lookup capability is ERP-agnostic: per-country policies + country-code rule live under the vendor subtree; one country-code rule, one read-path resolver, one copy of the sync error texts. |
+| [ADR-018](docs/architecture/adr/ADR-018-selector-unico-de-adaptador-erp.md) | One global ERP selector `erp.adapter` for every module and capability — replaces the four per-module selectors. |
 
 **Rule:** if an architectural decision is not in an ADR and is relevant, propose a new ADR. Don't decide on the fly.
 
@@ -153,7 +154,7 @@ This project ships Agent Skills (per the agentskills.io spec) under `skills/`. E
 | `clean-architecture` | module boundary, port, adapter, layer, dependency direction, @Autowired, JPA entity in use case, reference data, postal-code lookup | ADR-002 §5 + ADR-005 + this §2 |
 | `swagger-contracts` | @Tag, @Operation, @ApiResponse, @Schema, controller, REST contract, Datom contract | ADR-002 §2.7 + §9 + §10 + this §4 |
 | `tdd-strict` | TDD, test first, red green refactor, mock external, Testcontainers, no mock on SUT | this §5 + ADR-002 §7 |
-| `erp-gateway-naming` | gateway naming, Erp*Gateway, Wingest*Gateway, vendor, @ConditionalOnProperty, erp.<module>.adapter | ADR-008 + ADR-005 |
+| `erp-gateway-naming` | gateway naming, Erp*Gateway, Wingest*Gateway, vendor, @ConditionalOnProperty, erp.adapter | ADR-008 + ADR-005 + ADR-018 |
 | `truncation-policy` | truncate, round-trip, derived field, CIF too long, IBAN length, 422 validation, mapper MAX, varchar overflow | ADR-009 |
 | `vo-construction` | new value object, new aggregate, factory, invariant, country, phone, ISO 3166-1 alpha-2, two-path | ADR-007 + ADR-011 |
 | `jpa-repository-conventions` | JPA repository, JpaRepository, save(), UPSERT, EntityManager.merge, natural PK, @Version, @Lock, PESSIMISTIC_WRITE, reload after save, reload-after-UPSERT, findById after save, orElseThrow missing row | ADR-012 + ADR-007 §3.8 |

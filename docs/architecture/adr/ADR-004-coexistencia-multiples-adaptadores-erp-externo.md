@@ -7,7 +7,7 @@
 | **Estado** | Aceptado |
 | **Fecha** | 2026-09-18 |
 | **Alcance** | RF-1 a RF-8 (todos los módulos de negocio) |
-| **Decisiones relacionadas** | ADR-001 §2.3 (conectividad con ERP Externo), ADR-001 §7 (criterios de revisión) |
+| **Decisiones relacionadas** | ADR-001 §2.3 (conectividad con ERP Externo), ADR-001 §7 (criterios de revisión), [ADR-018](./ADR-018-selector-unico-de-adaptador-erp.md) (selector único `erp.adapter` — sustituye la forma por módulo de §2.3) |
 
 ---
 
@@ -129,24 +129,27 @@ Reglas:
 
 ### 2.3. Selección del adaptador activo
 
+> **Forma vigente**: la selección se hace con **un único selector global**
+> `erp.adapter` (ver [ADR-018](./ADR-018-selector-unico-de-adaptador-erp.md)).
+> La forma por módulo que se muestra más abajo queda **sustituida**; se
+> conserva aquí por trazabilidad histórica (ver §2.3-bis).
+
 La elección se hace por **propiedad de configuración**, no por perfil de
 Spring ni por `@Primary`:
 
 ```yaml
 # application.yml
 erp:
-  customer:
-    external:
-      adapter: wingest   # o "sqlpyme"
+  adapter: wingest   # o "sqlpyme"
 ```
 
-Cada adaptador activa su wiring sólo si su nombre está seleccionado:
+Cada adaptador activa su wiring sólo si su vendor está seleccionado:
 
 ```java
 // WingestDataSourceConfig.java
 @Configuration
 @ConditionalOnProperty(
-    name = "erp.customer.adapter",
+    name = "erp.adapter",
     havingValue = "wingest"
 )
 public class WingestDataSourceConfig { ... }
@@ -154,7 +157,7 @@ public class WingestDataSourceConfig { ... }
 // SqlpymeRestClientConfig.java
 @Configuration
 @ConditionalOnProperty(
-    name = "erp.customer.adapter",
+    name = "erp.adapter",
     havingValue = "sqlpyme"
 )
 public class SqlpymeRestClientConfig { ... }
@@ -164,6 +167,36 @@ public class SqlpymeRestClientConfig { ... }
 `ErpCustomerGateway` activo. Si la propiedad está mal escrita o
 falta, el contexto de Spring **falla al startup** con un error claro
 (`No qualifying bean of type 'ErpCustomerGateway'`).
+
+### 2.3-bis. Forma por módulo (sustituida por ADR-018)
+
+Históricamente la selección era **por módulo**, con una clave por módulo
+(de hecho, cuatro: dos para los módulos de negocio y dos para las
+capacidades cross-module de `shared/`).
+ADR-008 §2.3 acortó antes la forma `erp.<module>.external.adapter` a
+`erp.<module>.adapter`. La forma vigente era:
+
+```yaml
+# application.yml
+erp:
+  customer:
+    adapter: wingest   # o "sqlpyme"
+```
+
+```java
+@ConditionalOnProperty(
+    name = "erp.<module>.adapter",
+    havingValue = "wingest"
+)
+```
+
+Esa forma contradecía el modelo de despliegue que este mismo ADR fija en §1
+(«Sólo un ERP está activo por despliegue»): cuatro interruptores que sólo
+coincidían por casualidad permitían un despliegue mixto (Wingest en
+`customer/`, SQLpyme en `provider/`). ADR-018 §"Deuda técnica" en ADR-017 ya
+lo señalaba. La decisión vigente —un selector global `erp.adapter` para todos
+los módulos y capacidades— está en
+[ADR-018](./ADR-018-selector-unico-de-adaptador-erp.md).
 
 ### 2.4. Por qué NO un puerto por ERP (Opción 2 rechazada)
 
@@ -220,7 +253,7 @@ implementa.
 
 - **Dominio limpio**: `application/` no sabe qué ERPs existen. Mañana se
   añade un tercero (e.g. SAP) sin tocar ni un use case.
-- **Selección centralizada**: una sola propiedad (`erp.<module>.external.adapter`)
+- **Selección centralizada**: una sola propiedad (`erp.adapter`, ver ADR-018)
   controla toda la integración. Cambio de ERP = cambio de config, no de
   código.
 - **Testabilidad**: cada adaptador se testea en aislamiento con su propio
@@ -240,7 +273,7 @@ implementa.
 - **Más carpetas**: cada ERP nuevo añade un sub-paquete entero. Mitigado
   con la convención paralela (`adapter/`, `config/`, `exception/`,
   `mapper/`) que hace predecible el árbol.
-- **Configuración obligatoria**: olvidar `erp.customer.adapter`
+- **Configuración obligatoria**: olvidar `erp.adapter`
   rompe el startup. Mitigado con un test de contexto Spring mínimo que
   verifica el wiring en cada CI.
 - **Sin runtime swap**: una vez arrancado el bridge, no se puede cambiar

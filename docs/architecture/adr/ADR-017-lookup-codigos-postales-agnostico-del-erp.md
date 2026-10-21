@@ -6,7 +6,7 @@
 | **Fecha** | 2026-10-20 |
 | **Promoción** | Aceptado el 2026-10-20 tras la unificación DRY del read path de códigos postales y del mapeo de errores de sync (rama `refactor/unify-postal-code-read-path`, base `fix/wingest-postal-code-redesign` @ `a0369bc`). Originado en una observación del usuario: el bridge es un puente entre Datom y un ERP Externo que puede cambiar, de modo que localizar un código postal debe ser una capacidad agnóstica del ERP, con una implementación distinta por ERP. Referencia operativa: [`odd/tasks/postal-code-read-path-unification.md`](../../odd/tasks/postal-code-read-path-unification.md). |
 | **Alcance** | `shared/` (capacidad genérica de lookup + políticas por país re-escopadas al adaptador Wingest + textos de mensaje de sync) + `customer/` y `provider/` (consumo de la regla de país, read path y mappers de error). |
-| **Decisiones relacionadas** | [ADR-004](./ADR-004-coexistencia-multiples-adaptadores-erp-externo.md) (coexistencia de ERPs — un ERP activo por despliegue); [ADR-005](./ADR-005-cross-erp-lookup-adapter-convention.md) (convención de lookup cross-ERP y subárbol de `shared/`); [ADR-008](./ADR-008-erp-gateway-naming-convention.md) (naming `Erp*Gateway` / `<Vendor>*Gateway` y selector `erp.<module>.adapter`); [ADR-013](./ADR-013-customer-sync-use-case-orchestration.md) y [ADR-014](./ADR-014-provider-sync-use-case-orchestration.md) (orquestación del sync en el use case; §5.4 difiere la promoción de las jerarquías `ErrorSincronizacion` a `shared/`); [ADR-016](./ADR-016-per-country-postal-code-lookup-contract.md) (**este ADR actualiza su §2.4**: el árbol de las strategies por país cambia de `shared/application/strategy/` al subárbol Wingest). |
+| **Decisiones relacionadas** | [ADR-004](./ADR-004-coexistencia-multiples-adaptadores-erp-externo.md) (coexistencia de ERPs — un ERP activo por despliegue); [ADR-005](./ADR-005-cross-erp-lookup-adapter-convention.md) (convención de lookup cross-ERP y subárbol de `shared/`); [ADR-008](./ADR-008-erp-gateway-naming-convention.md) (naming `Erp*Gateway` / `<Vendor>*Gateway`; su §2.3 fijó la forma del selector, sustituida por ADR-018); [ADR-018](./ADR-018-selector-unico-de-adaptador-erp.md) (**selector global `erp.adapter`** — resuelve la deuda de §4.3 y actualiza el ejemplo de código de §1.2 y §2.4); [ADR-013](./ADR-013-customer-sync-use-case-orchestration.md) y [ADR-014](./ADR-014-provider-sync-use-case-orchestration.md) (orquestación del sync en el use case; §5.4 difiere la promoción de las jerarquías `ErrorSincronizacion` a `shared/`); [ADR-016](./ADR-016-per-country-postal-code-lookup-contract.md) (**este ADR actualiza su §2.4**: el árbol de las strategies por país cambia de `shared/application/strategy/` al subárbol Wingest). |
 | **Actualizado** | Inicial. No hay versión anterior. |
 
 ---
@@ -32,8 +32,8 @@ La **política** sí estaba filtrada a la capa genérica. `shared/application/st
 
 Tres consecuencias observadas:
 
-1. **El selector de ERP estaba a medias.** `WingestPostalCodeGateway` es condicional (`erp.shared.postalCodes.adapter=wingest`), pero `SharedConfiguration` declaraba las strategies **sin condición**. Cambiar esa propiedad no daba otro comportamiento: daba **fallo de arranque** por bean inexistente.
-2. **La elección de ERP estaba dispersa en cuatro propiedades** independientes: `erp.customer.adapter`, `erp.provider.adapter`, `erp.shared.postalCodes.adapter` y `erp.shared.paymentMethods.adapter`. Cuatro interruptores que hoy coinciden por casualidad (`wingest`).
+1. **El selector de ERP estaba a medias.** `WingestPostalCodeGateway` es condicional (`erp.adapter=wingest` — la clave vigente desde [ADR-018](./ADR-018-selector-unico-de-adaptador-erp.md); en el momento en que se escribió este ADR era `erp.shared.postalCodes.adapter=wingest`), pero `SharedConfiguration` declaraba las strategies **sin condición**. Cambiar esa propiedad no daba otro comportamiento: daba **fallo de arranque** por bean inexistente.
+2. **La elección de ERP estaba dispersa en cuatro propiedades** independientes: `erp.customer.adapter`, `erp.provider.adapter`, `erp.shared.postalCodes.adapter` y `erp.shared.paymentMethods.adapter`. Cuatro interruptores que hoy coinciden por casualidad (`wingest`). **Resuelto por [ADR-018](./ADR-018-selector-unico-de-adaptador-erp.md)**: los cuatro se unifican en `erp.adapter`.
 3. **La regla de derivación de país estaba escrita cuatro veces** (no tres): `customer/…/CountryColumnResolver`, `provider/…/ProviderAddressMapper`, `provider/…/ProviderIdentificationMapper` y `provider/…/WingestProviderGateway`. Cuatro copias de una regla que lee **columnas del esquema de Wingest** (`tipivacl2`, `cif`).
 
 A eso se sumaban dos duplicaciones más: la resolución de la `PostalCodeProjection` en el read path (2 copias) y los textos de mensaje de error de sync (2 copies byte a byte).
@@ -119,9 +119,14 @@ Las strategies por país se registran en una `@Configuration` del adaptador, con
 
 ```java
 @Configuration
-@ConditionalOnProperty(name = "erp.shared.postalCodes.adapter", havingValue = "wingest")
+@ConditionalOnProperty(name = "erp.adapter", havingValue = "wingest")
 public class WingestPostalCodeLookupConfiguration { … }
 ```
+
+> **Nota**: la clave del ejemplo cambió. Cuando este ADR se escribió era
+> `erp.shared.postalCodes.adapter`; desde
+> [ADR-018](./ADR-018-selector-unico-de-adaptador-erp.md) el selector es el
+> global `erp.adapter`.
 
 `SharedConfiguration` conserva únicamente la factory, el use case, el resolver del read path y el lookup de formas de pago. La factory sigue|genérica: recoge `List<PostalCodeLookupStrategy>` del contexto, así que un ERP futuro aporta sus propias strategies sin tocar la capa genérica.
 
@@ -159,7 +164,7 @@ El read path necesita el país **antes** de poder buscar: el lookup se scopea po
 
 ### 4.1 Positivas
 
-- **La costura del ERP existe de verdad**: cambiar `erp.shared.postalCodes.adapter` ya no rompe el arranque — selecciona (o no) un conjunto de policies. Un ERP futuro trae sus propias strategies y su gateway; el núcleo no se toca.
+- **La costura del ERP existe de verdad**: cambiar `erp.adapter` ya no rompe el arranque — selecciona (o no) un conjunto de policies. Un ERP futuro trae sus propias strategies y su gateway; el núcleo no se toca.
 - **Cada regla tiene una casa**: derivación de país, resolución de projection del read path y textos de mensaje tienen una copia cada una, y cada una está en la capa que le corresponde.
 - **La política por país es legible en el sitio del adaptador**: quien lea `shared/infrastructure/erp/wingest/postalcodes/strategy/` ve exactamente qué garantiza Wingest sobre sus datos.
 - **La cobertura de provider mejora**: la regla de país no tenía ningún test en `provider/`; ahora hay un caso (CIF con prefijo PT → `Country(code="PT")`) que pinea el comportamiento unificado.
@@ -170,12 +175,17 @@ El read path necesita el país **antes** de poder buscar: el lookup se scopea po
 2. **Los `switch` de los `SyncErrorMapper` siguen duplicados** (3 ramas cada uno). Es intencionado: traducen a la jerarquía local, que ADR-013 §5.4 mantiene local. La duplicación *de textos* —la que Datom ve— sí está unificada.
 3. **Los tests de `country/` y `provider/` pierden unos casos**: los que probaban la regla han migrado al test del helper compartido. La cobertura equivalente, no idéntica.
 4. **El read path de provider ahora tolera un `address` nulo** donde antes habría lanzado `NullPointerException`. `ProviderEntity` inicializa el embeddable en la declaración del campo, así que el caso no se da en producción; es una diferencia de robustez, no de comportamiento observable.
-5. **Siguen existiendo cuatro propiedades `erp.*.adapter`.** Ver §4.3.
+5. **Siguen existiendo cuatro propiedades `erp.*.adapter`.** Ver §4.3. → **RESUELTO por [ADR-018](./ADR-018-selector-unico-de-adaptador-erp.md)** (2026-10-21): las cuatro se unifican en `erp.adapter`.
 
 ### 4.3 Deuda observada (fuera de alcance)
 
-- **Cuatro selectores de ERP** (`erp.customer.adapter`, `erp.provider.adapter`, `erp.shared.postalCodes.adapter`, `erp.shared.paymentMethods.adapter`). Un ERP activo por despliegue (ADR-004) sugiere **un** interruptor. Unificarlos es un ADR propio: ADR-008 §2.2 fija la forma `erp.<module>.adapter`, y `shared/` no es un módulo de negocio sino un contenedor de capacidades.
-- **Las rutas del skill `clean-architecture` §5 están desactualizadas**: documenta `shared/infrastructure/external/projection/` y una cascada de 3 pasos; el código real usa `shared/infrastructure/erp/projection/` y el contrato de ADR-016. El skill debe re-verificarse contra los ADRs (AGENTS.md §8.3).
+Registro histórico de deudas. Cada entrada indica su estado actual; las
+resueltas **no se borran** (son el rastro de lo que se decidió).
+
+| Deuda | Estado | Resuelta en |
+|---|---|---|
+| **Cuatro selectores de ERP** (`erp.customer.adapter`, `erp.provider.adapter`, `erp.shared.postalCodes.adapter`, `erp.shared.paymentMethods.adapter`). Un ERP activo por despliegue (ADR-004) sugiere **un** interruptor. Unificarlos es un ADR propio: ADR-008 §2.2 fija la forma `erp.<module>.adapter`, y `shared/` no es un módulo de negocio sino un contenedor de capacidades. | **RESUELTO** | [ADR-018](./ADR-018-selector-unico-de-adaptador-erp.md) (2026-10-21) — un selector global `erp.adapter` para todos los módulos y capacidades. |
+| **Las rutas del skill `clean-architecture` §5 están desactualizadas**: documenta `shared/infrastructure/external/projection/` y una cascada de 3 pasos; el código real usa `shared/infrastructure/erp/projection/` y el contrato de ADR-016. El skill debe re-verificarse contra los ADRs (AGENTS.md §8.3). | **ABIERTA** | — |
 
 ---
 
@@ -216,6 +226,7 @@ El read path necesita el país **antes** de poder buscar: el lookup se scopea po
 | Los dos textos de mensaje que ve Datom | preservados (mismo string; ahora con una sola copia) |
 | Jerarquías `ErrorSincronizacion` de cada módulo | intactas (ADR-013 §5.4) |
 | `SharedConfiguration` como punto de wiring de `shared/` | preservado (más una `@Configuration` de vendor) |
+| Clave de selección del ERP | **cambiada**: de `erp.shared.postalCodes.adapter` a `erp.adapter` (ADR-018) — es el único cambio observable de este ADR |
 
 ---
 
@@ -223,7 +234,8 @@ El read path necesita el país **antes** de poder buscar: el lookup se scopea po
 
 - **ADR-004** — coexistencia de ERPs: un ERP activo por despliegue, seleccionado por configuración. Este ADR hace que esa selección tenga efecto real también para el lookup de códigos postales.
 - **ADR-005** — convención de lookup cross-ERP: los puertos viven en `shared/application/ports/`, los adaptadores en `shared/infrastructure/erp/<vendor>/`. Este ADR aplica la misma frontera al **tercer** nivel: las políticas por país.
-- **ADR-008** — naming `Erp<Capability>Gateway` / `<Vendor><Capability>Gateway` y selector `erp.<module>.adapter`. `WingestPostalCodeLookupConfiguration` usa `erp.shared.postalCodes.adapter`, el mismo selector que `WingestPostalCodeGateway`.
+- **ADR-008** — naming `Erp<Capability>Gateway` / `<Vendor><Capability>Gateway` y selector `erp.<module>.adapter` (forma sustituida por ADR-018). `WingestPostalCodeLookupConfiguration` usa `erp.adapter`, el mismo selector que `WingestPostalCodeGateway`.
+- **ADR-018** — **selector único de adaptador**: unifica las cuatro propiedades `erp.*.adapter` en `erp.adapter`. Resuelve la deuda de §4.3 y actualiza el ejemplo de §2.4.
 - **ADR-016** — **§2.4 queda sustituido**: el árbol de las strategies por país pasa de `shared/application/strategy/` a `shared/infrastructure/erp/wingest/postalcodes/strategy/`. El contrato por país (§2.3), el puerto (§2.1) y el comportamiento del `codpos` persistido (§2.6) no cambian.
 - **ADR-013 / ADR-014** — la orquestación del sync sigue en el use case de cada módulo; el lookup es una capacidad de `shared/` que ambos orquestan.
 - **AGENTS.md §2.1** — las proyecciones de datos de referencia viven en `infrastructure/`; `PostalCodeProjection` es una de ellas y la consumen tanto la capa genérica como los adaptadores.

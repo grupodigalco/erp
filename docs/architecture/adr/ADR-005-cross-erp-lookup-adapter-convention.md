@@ -60,18 +60,25 @@ We adopt the following convention for cross-module ERP adapters under
    Mirrors ADR-004 §2.2 sub-package layout one-to-one so the codebase
    stays consistent regardless of which module the subtree lives under.
 
-3. **Selection mechanism mirrors ADR-004 §2.3**:
-   `@ConditionalOnProperty(name = "erp.shared.postalCodes.adapter",
-   havingValue = "wingest|sqlpyme")`. The first adapter ships as a
-   plain `@Component` (no conditional); the deferred
-   `wingest-postal-codes-adapter` change owns the swap to the
-   `@ConditionalOnProperty` form so unit and IT tests can wire the
+3. **Selection mechanism mirrors ADR-004 §2.3**, which is now the
+   single global selector `erp.adapter` (see
+   [ADR-018](./ADR-018-selector-unico-de-adaptador-erp.md)):
+   `@ConditionalOnProperty(name = "erp.adapter", havingValue = "wingest")`.
+   The `shared/` subtree does **not** get a selector of its own — it is
+   a container of capabilities, not a business module. The first adapter
+   shipped as a plain `@Component` (no conditional); the
+   `wingest-postal-codes-adapter` change owned the swap to the
+   `@ConditionalOnProperty` form, so unit and IT tests can wire the
    bean directly via `@Import`.
 
 4. **The deferred production-wiring follow-up change owns the
    `@ConditionalOnProperty` + DataSource config** (parallel to
    `wingest-customer-adapter`). It lands before the SQLpyme adapter so
-   two adapters never co-wire as ambiguous beans.
+   two adapters never co-wire as ambiguous beans. **Historical note:**
+   this follow-up has already landed — the conditional annotation is
+   now in place on `WingestPostalCodeGateway` and on
+   `WingestPostalCodeLookupConfiguration`, and it reads the global
+   `erp.adapter` key (ADR-018). The text is kept for traceability.
 
 ---
 
@@ -143,8 +150,9 @@ one test seam.
 - `shared/` now ships `@Component` adapters — not strictly "cross-cutting
   types" per AGENTS.md §2.1. AGENTS.md §2 + §6.2 wording is updated in
   the deferred C7 doc commit.
-- The `@ConditionalOnProperty` swap is deferred; until it lands, two
-  adapters on the classpath would be ambiguous beans. Mitigation: the
+- The `@ConditionalOnProperty` swap was deferred; it has since landed
+  (see §2.3 item 4). Until it landed, two adapters on the classpath
+  would be ambiguous beans. Mitigation: the
   `wingest-postal-codes-adapter` change lands before the SQLpyme
   adapter.
 
