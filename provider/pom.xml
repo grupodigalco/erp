@@ -14,6 +14,10 @@
     <name>ERP Bridge Provider</name>
     <description>RF-5, RF-5b, RF-5c: sincronización, validación y eliminación de proveedores.</description>
 
+    <properties>
+        <erp.test.mssql.database>erp_bridge_it_provider</erp.test.mssql.database>
+    </properties>
+
     <dependencies>
         <dependency>
             <groupId>com.digalco.erp</groupId>

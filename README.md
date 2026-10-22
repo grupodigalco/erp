@@ -16,6 +16,7 @@ contra el ERP Externo y expone una API REST síncrona a Datom.
 > - [`docs/architecture/adr/ADR-008`](docs/architecture/adr/ADR-008-erp-gateway-naming-convention.md) — convención de nombres para puertos/adapters de integración con el ERP.
 > - [`docs/architecture/adr/ADR-009`](docs/architecture/adr/ADR-009-politica-truncado-campos-sync-erp.md) — política de truncado por campo: round-trip (CIF, IBAN, BIC) vs. derived (nombre comercial, email, ciudad). Define dónde vive el cap, dónde se enforce el check y por qué el dominio no lo sabe.
 > - [`docs/architecture/adr/ADR-019`](docs/architecture/adr/ADR-019-testcontainers-mssql-singleton.md) — tests de integración contra SQL Server real con Testcontainers (patrón Singleton en el módulo `test-support/`).
+> - [`docs/architecture/adr/ADR-020`](docs/architecture/adr/ADR-020-contenedor-mssql-unico-bd-por-modulo.md) — un único contenedor MSSQL para todo el reactor, con una base de datos por módulo (aislamiento de datos entre `shared`, `provider` y `customer`).
 
 ## Estado
 
@@ -52,7 +53,7 @@ body of work: RF-5 (`provider/`) o RF-4b/4c.
 erp/
 ├── app/              Entry point Spring Boot + transport HTTP
 ├── shared/           Tipos transversales (Result<T,E>, errores base)
-├── test-support/     Fixtures de test: contenedor MSSQL (Testcontainers, Singleton) + base @DynamicPropertySource
+├── test-support/     Fixtures de test: contenedor MSSQL (Testcontainers, Singleton + reutilización) + base @DynamicPropertySource + provisión de BD por módulo
 ├── customer/         RF-4, RF-4b, RF-4c
 ├── provider/         RF-5, RF-5b, RF-5c
 ├── catalog/          RF-6, RF-6b, RF-6c  (productos)
@@ -84,13 +85,27 @@ depende solo del dominio. La infraestructura implementa los puertos.
   integración levantan un contenedor **SQL Server real** con Testcontainers
   (ADR-019). Sin Docker, la suite de integración no puede ejecutarse.
 
-Opcional, para compartir el mismo contenedor entre módulos:
+El contenedor MSSQL es **uno solo para todo el reactor** (ADR-020): el POM raíz
+activa la reutilización de Testcontainers (`TESTCONTAINERS_REUSE_ENABLE`), así
+que `shared`, `provider` y `customer` comparten la misma instancia de SQL
+Server. El aislamiento de datos lo garantiza **una base de datos por módulo**
+dentro de ese contenedor (`erp_bridge_it_shared`, `erp_bridge_it_provider`,
+`erp_bridge_it_customer`), recreada en cada arranque de módulo.
 
-- `testcontainers.reuse.enable=true` en `~/.testcontainers.properties` habilita
-  `withReuse(true)` en el soporte de test.
+Como el contenedor es reutilizable, **queda vivo entre builds** (no se detiene
+al terminar). Para limpiarlo:
+
+```bash
+docker rm -f $(docker ps -q --filter label=org.testcontainers.reuse=true)
+```
+
+Opcional, para apuntar los tests a una instancia MSSQL **externa** en lugar
+del contenedor local:
+
 - La variable de entorno `ERP_TEST_MSSQL_URL` (o la propiedad
-  `erp.test.mssql.url`) apunta los tests a una instancia MSSQL externa en
-  lugar de arrancar el contenedor local.
+  `erp.test.mssql.url`) tiene prioridad sobre el contenedor. En este modo el
+  soporte de test no crea ni reinicia bases de datos: la URL y las credenciales
+  se usan tal cual.
 
 ### Export rápido del JDK
 
@@ -114,7 +129,7 @@ Recomendado persistirlo en `~/.zshrc` para no repetirlo cada sesión.
 ./mvnw test
 
 # Pipeline completo (compile + test + integration-test)
-# Los *IT levantan un contenedor SQL Server con Testcontainers → requiere Docker
+# Los *IT usan un único contenedor SQL Server con Testcontainers → requiere Docker
 ./mvnw verify
 
 # Arrancar la aplicación
@@ -152,5 +167,6 @@ Swagger es el **contrato vivo** que consume Datom: cada endpoint lleva
 - **Logs**: SLF4J explícito, sin Lombok.
 - **Tests**: JUnit 5 + Mockito + AssertJ. Slice tests Spring
   (`@WebMvcTest`, `@DataJpaTest`) y tests de integración con Testcontainers
-  (patrón Singleton del módulo `test-support/`, ADR-019: un contenedor SQL
-  Server por módulo Maven, compartido por todos sus `*IT`).
+  (módulo `test-support/`, ADR-019 + ADR-020: un único contenedor SQL Server
+  para todo el reactor, con una base de datos por módulo — `shared`, `provider`
+  y `customer` no comparten datos).

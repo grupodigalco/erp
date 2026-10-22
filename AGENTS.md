@@ -34,7 +34,7 @@ Dependencies and versions are managed in `<dependencyManagement>` of the **root 
 erp/
 ├── app/          Spring Boot entry point + HTTP transport (only @RestController)
 ├── shared/       Result<T,E>, base errors, framework exceptions, cross-module ERP adapters (ADR-005)
-├── test-support/ Testcontainers fixtures (MSSQL Singleton) + base @DynamicPropertySource for the ITs (ADR-019)
+├── test-support/ Testcontainers fixtures (MSSQL Singleton, one container per reactor) + base @DynamicPropertySource + per-module database provisioning for the ITs (ADR-019 + ADR-020)
 ├── customer/     RF-4 ✅, RF-4b ⬜, RF-4c ⬜
 ├── provider/     RF-5, RF-5b, RF-5c
 ├── catalog/      RF-6, RF-6b, RF-6c  (products)
@@ -78,7 +78,7 @@ Strict TDD (test first, one test per behavior, red → green → refactor, mocks
 
 Quick reference: `./mvnw test` for unit/slice, `./mvnw verify` for full IT (Testcontainers — **requires Docker**).
 
-The IT layer runs against a real SQL Server container in the Singleton pattern of the `test-support/` module (ADR-019): one container per Maven module, shared by every `*IT` of that module.
+The IT layer runs against a real SQL Server container in the Singleton pattern of the `test-support/` module (ADR-019): **one container for the whole reactor**, shared by every `*IT` of every module (ADR-020). Data isolation is guaranteed by **one database per module** inside that container (`erp_bridge_it_shared`, `erp_bridge_it_provider`, `erp_bridge_it_customer`), recreated at each module startup.
 
 ---
 
@@ -98,7 +98,7 @@ export PATH="$JAVA_HOME/bin:$PATH"
 Two separate facts — do not merge them:
 
 - **Production is still not wired.** `mssql-jdbc` is in the root pom but the **production `spring.datasource.url` is not configured**. The production DataSource for `WingestCustomerGateway` (`customer/`) and the `WingestPostalCodeGateway`/`WingestPaymentMethodGateway` (`shared/`) is deferred to the `wingest-customer-adapter` and `wingest-postal-codes-adapter` follow-ups respectively.
-- **Integration tests already run against real SQL Server** (ADR-019). The `*IT` of `shared/`, `provider/` and `customer/` hit a SQL Server container in Docker (Testcontainers, Singleton pattern in the `test-support/` module) — **not** an in-memory emulation. H2 survives only as the embedded datasource of the *slice* tests (`@DataJpaTest` without `replace=NONE`, the `@SpringBootTest` of the controllers).
+- **Integration tests already run against real SQL Server** (ADR-019). The `*IT` of `shared/`, `provider/` and `customer/` hit a SQL Server container in Docker (Testcontainers, Singleton pattern in the `test-support/` module) — **not** an in-memory emulation. H2 survives only as the embedded datasource of the *slice* tests (`@DataJpaTest` without `replace=NONE`, the `@SpringBootTest` of the controllers). All three modules share **one** container (ADR-020) but never **one** database: each module gets its own, recreated at every module startup, so data stays isolated between modules and between runs.
 
 ### 6.3 Multi-module `spring-boot:run` reads the local repo, not `target/classes`
 
@@ -143,6 +143,7 @@ Resist `@Data`, `@Builder`, etc. Verbose = the design wants a `record` or a diff
 | [ADR-017](docs/architecture/adr/ADR-017-lookup-codigos-postales-agnostico-del-erp.md) | Postal-code lookup capability is ERP-agnostic: per-country policies + country-code rule live under the vendor subtree; one country-code rule, one read-path resolver, one copy of the sync error texts. |
 | [ADR-018](docs/architecture/adr/ADR-018-selector-unico-de-adaptador-erp.md) | One global ERP selector `erp.adapter` for every module and capability — replaces the four per-module selectors. |
 | [ADR-019](docs/architecture/adr/ADR-019-testcontainers-mssql-singleton.md) | Integration tests run against real SQL Server via Testcontainers, Singleton pattern in the `test-support/` module — one container per Maven module. |
+| [ADR-020](docs/architecture/adr/ADR-020-contenedor-mssql-unico-bd-por-modulo.md) | One MSSQL container for the whole reactor (reusable container enabled from the root POM) with **one database per module**, recreated at each module startup — data isolation between `shared`, `provider` and `customer`, and between runs. |
 
 **Rule:** if an architectural decision is not in an ADR and is relevant, propose a new ADR. Don't decide on the fly.
 
@@ -160,7 +161,7 @@ This project ships Agent Skills (per the agentskills.io spec) under `skills/`. E
 |---|---|---|
 | `clean-architecture` | module boundary, port, adapter, layer, dependency direction, @Autowired, JPA entity in use case, reference data, postal-code lookup | ADR-002 §5 + ADR-005 + this §2 |
 | `swagger-contracts` | @Tag, @Operation, @ApiResponse, @Schema, controller, REST contract, Datom contract | ADR-002 §2.7 + §9 + §10 + this §4 |
-| `tdd-strict` | TDD, test first, red green refactor, mock external, Testcontainers, no mock on SUT | this §5 + ADR-002 §7 + ADR-019 |
+| `tdd-strict` | TDD, test first, red green refactor, mock external, Testcontainers, no mock on SUT | this §5 + ADR-002 §7 + ADR-019 + ADR-020 |
 | `erp-gateway-naming` | gateway naming, Erp*Gateway, Wingest*Gateway, vendor, @ConditionalOnProperty, erp.adapter | ADR-008 + ADR-005 + ADR-018 |
 | `truncation-policy` | truncate, round-trip, derived field, CIF too long, IBAN length, 422 validation, mapper MAX, varchar overflow | ADR-009 |
 | `vo-construction` | new value object, new aggregate, factory, invariant, country, phone, ISO 3166-1 alpha-2, two-path | ADR-007 + ADR-011 |

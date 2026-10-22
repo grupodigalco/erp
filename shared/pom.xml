@@ -14,6 +14,10 @@
     <name>ERP Bridge Shared</name>
     <description>Utilidades comunes: tipo Result, errores base, constantes.</description>
 
+    <properties>
+        <erp.test.mssql.database>erp_bridge_it_shared</erp.test.mssql.database>
+    </properties>
+
     <dependencies>
         <dependency>
             <groupId>org.springframework.boot</groupId>

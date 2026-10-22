@@ -43,6 +43,8 @@
         <assertj.version>3.26.3</assertj.version>
         <testcontainers.version>1.20.4</testcontainers.version>
         <maven-failsafe-plugin.version>3.5.4</maven-failsafe-plugin.version>
+
+        <erp.test.mssql.database>erp_bridge_it</erp.test.mssql.database>
     </properties>
 
     <dependencyManagement>
@@ -110,6 +112,14 @@
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-failsafe-plugin</artifactId>
+                <configuration>
+                    <environmentVariables>
+                        <TESTCONTAINERS_REUSE_ENABLE>true</TESTCONTAINERS_REUSE_ENABLE>
+                    </environmentVariables>
+                    <systemPropertyVariables>
+                        <erp.test.mssql.database>${erp.test.mssql.database}</erp.test.mssql.database>
+                    </systemPropertyVariables>
+                </configuration>
             </plugin>
         </plugins>
         <pluginManagement>

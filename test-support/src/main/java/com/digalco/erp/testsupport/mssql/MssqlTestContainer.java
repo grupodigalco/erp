@@ -4,11 +4,7 @@ import org.testcontainers.containers.MSSQLServerContainer;
 import org.testcontainers.utility.DockerImageName;
 import org.testcontainers.utility.TestcontainersConfiguration;
 
-import java.sql.Connection;
-import java.sql.DriverManager;
-import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.sql.Statement;
 import java.time.Duration;
 
 // Holder of the single MSSQL instance used by the integration test suite.
@@ -16,7 +12,6 @@ import java.time.Duration;
 // An external instance (ERP_TEST_MSSQL_URL) takes precedence over a local container.
 public final class MssqlTestContainer {
 
-    public static final String DEFAULT_DATABASE = "erp_bridge_it";
     public static final String DRIVER_CLASS_NAME = "com.microsoft.sqlserver.jdbc.SQLServerDriver";
 
     private static final String IMAGE = "mcr.microsoft.com/mssql/server:2022-latest";
@@ -93,9 +88,20 @@ public final class MssqlTestContainer {
 
         String host = container.getHost();
         int port = container.getMappedPort(1433);
-        createDatabaseIfAbsent(jdbcUrl(host, port, "master"), DEFAULT_DATABASE);
 
-        return new MssqlTestContainer(jdbcUrl(host, port, DEFAULT_DATABASE), SA_USER, SA_PASSWORD);
+        String databaseName = MssqlDatabaseNames.resolve(
+                System.getProperty(MssqlDatabaseNames.DATABASE_PROPERTY),
+                System.getProperty("user.dir"));
+
+        try {
+            MssqlDatabaseProvisioner.reset(
+                    new JdbcMssqlAdminGateway(jdbcUrl(host, port, "master"), SA_USER, SA_PASSWORD),
+                    databaseName);
+        } catch (SQLException ex) {
+            throw new IllegalStateException("Could not reset the dedicated database " + databaseName, ex);
+        }
+
+        return new MssqlTestContainer(jdbcUrl(host, port, databaseName), SA_USER, SA_PASSWORD);
     }
 
     private static void applyDockerApiVersionIfNeeded() {
@@ -135,23 +141,5 @@ public final class MssqlTestContainer {
         return "jdbc:sqlserver://" + host + ":" + port
                 + ";databaseName=" + database
                 + ";encrypt=false;trustServerCertificate=true";
-    }
-
-    private static void createDatabaseIfAbsent(String masterJdbcUrl, String database) {
-        try (Connection connection = DriverManager.getConnection(masterJdbcUrl, SA_USER, SA_PASSWORD);
-             Statement statement = connection.createStatement()) {
-
-            try (ResultSet resultSet = statement.executeQuery(
-                    "SELECT name FROM sys.databases WHERE name = '" + database + "'")) {
-                if (resultSet.next()) {
-                    return;
-                }
-            }
-
-            // CREATE DATABASE cannot run inside a transaction, hence the plain statement.
-            statement.execute("CREATE DATABASE [" + database + "]");
-        } catch (SQLException ex) {
-            throw new IllegalStateException("Could not create the dedicated database " + database, ex);
-        }
     }
 }

@@ -14,6 +14,10 @@
     <name>ERP Bridge Customer</name>
     <description>RF-4, RF-4b, RF-4c: sincronización, validación y eliminación de clientes.</description>
 
+    <properties>
+        <erp.test.mssql.database>erp_bridge_it_customer</erp.test.mssql.database>
+    </properties>
+
     <dependencies>
         <dependency>
             <groupId>com.digalco.erp</groupId>

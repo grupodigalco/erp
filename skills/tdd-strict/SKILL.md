@@ -175,14 +175,18 @@ class BadTest {
 - **Slice / Light integration** — `@DataJpaTest`, `@WebMvcTest`. A single layer with minimum Spring auto-config. Tests adapters. Run by `mvnw test`.
 - **Full integration (IT)** — Testcontainers against a **real SQL Server** (the Wingest engine), not an in-memory emulation. Cross-layer wiring. Run only by `mvnw verify` (failsafe plugin) — **requires Docker**.
 
-**Integration test pattern (ADR-019):** the ITs of `shared/`, `provider/` and
+**Integration test pattern (ADR-019 + ADR-020):** the ITs of `shared/`, `provider/` and
 `customer/` are `@DataJpaTest` slices that extend `AbstractMssqlIT` (module
 `test-support/`). That base class owns the `@DynamicPropertySource` that
 publishes the container URL and credentials, so the IT itself carries no
 Testcontainers boilerplate. The container is started **statically** (Singleton)
-— one container per Maven module, shared by every `*IT` of that module —
-not through the JUnit extension model, so **`@Container` / `@Testcontainers`
-are not used**. `mvnw verify` runs the `*IT` through failsafe; `mvnw test`
+— **one container for the whole Maven reactor**, shared by every `*IT` of every
+module — not through the JUnit extension model, so **`@Container` /
+`@Testcontainers` are not used**. The container is *reusable* (the root POM
+enables Testcontainers reuse), so it survives between builds; data isolation
+comes from **one database per module** (`erp_bridge_it_shared`,
+`erp_bridge_it_provider`, `erp_bridge_it_customer`), recreated at each module
+startup. `mvnw verify` runs the `*IT` through failsafe; `mvnw test`
 does not.
 
 **Naming convention:** unit tests end with `Test`; integration tests end with `IT`. Maven failsafe runs `*IT` patterns only during `verify`.
@@ -229,5 +233,6 @@ Canonical sources this skill defers to (do NOT duplicate their content here — 
 - **`docs/architecture/adr/ADR-002-stack-tecnológico.md` §7** — *Estrategia de Testing* — the testing stack and conventions (JUnit 5, Mockito, AssertJ, Testcontainers) and the unit/slice/integration layering.
 - **`docs/architecture/adr/ADR-002-stack-tecnológico.md` §6** — *Convenciones de Código* — naming rules that affect tests (`*UseCase`/`*UseCaseImpl`, `*Test`/`*IT`).
 - **`docs/architecture/adr/ADR-019-testcontainers-mssql-singleton.md`** — *Tests de integración contra SQL Server real con Testcontainers (Singleton)* — the integration-test environment: real SQL Server engine, the Singleton container pattern, the `test-support/` module, and the `extends AbstractMssqlIT` base class that diagnostic #6 and §5 above refer to.
+- **`docs/architecture/adr/ADR-020-contenedor-mssql-unico-bd-por-modulo.md`** — *Un único contenedor MSSQL para todo el reactor, con base de datos por módulo* — the container granularity (one per reactor, reusable between builds) and the per-module database that keeps `shared`, `provider` and `customer` data-isolated.
 
 If `AGENTS.md §5` changes (new rule, new layer, new naming convention), this skill's anchors update; the scoring rubric is a *checklist* derived from the canonical docs, not an alternative source of truth. When the docs change, re-run `sdd-verify` against this skill using the same spec format as `sdd-verify-report-skill_clean_architecture.md`.
