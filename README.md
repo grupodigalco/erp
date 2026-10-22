@@ -20,21 +20,46 @@ contra el ERP Externo y expone una API REST síncrona a Datom.
 
 ## Estado
 
-**RF-4 cerrado** — sincronización de cliente end-to-end: controller REST
-(`POST /api/customers/sync`) con Swagger como contrato, dominio de VOs tipados,
-mapper DTO↔domain, gateway con UPSERT contra Wingest (JPA, 163 campos mapeados
-en `CustomerEntity`), seed de pruebas y 198 tests verdes. Detalle en
-[`openspec/customer_dto_to_domain/archive-report.md`](openspec/customer_dto_to_domain/archive-report.md).
+### Funcionalidad
 
-**Capacidades transversales en `shared/`** (patrón de proyecciones de datos
-de referencia, ADR-005):
-- `wingest_postal_codes` — `LocatePostalCodeUseCase` con cascada
-  exact-match → prefijo → país. ADR-006 fija el formato ISO 3166-1 alfa-2.
-- `wingest_payment_methods` — `LocatePaymentMethodUseCase` single-step.
+| RF | Módulo | Estado |
+|---|---|---|
+| RF-4 — Sincronización de cliente | `customer/` | ✅ End-to-end: `POST /api/customers/sync`, VOs tipados, mapper DTO↔domain, UPSERT JPA contra Wingest (59 columnas mapeadas de las 163 de la tabla `clientes`). [Detalle](docs/sdd-archive-customer_dto_to_domain.md) |
+| RF-5 — Sincronización de proveedor | `provider/` | ✅ End-to-end: `POST /api/providers/sync`, misma arquitectura que RF-4 |
+| RF-4b/4c, RF-5b/5c — Validar y borrar | `customer/`, `provider/` | ⬜ Pendiente — sin código de borrado |
+| RF-6/6b/6c — Catálogo (productos) | `catalog/` | ⬜ Pendiente — módulo vacío |
+| RF-7/7b/7c — Albaranes de venta | `sales/` | ⬜ Pendiente — módulo vacío |
+| RF-8/8b/8c — Albaranes de compra | `purchasing/` | ⬜ Pendiente — módulo vacío |
+| RF-9..RF-12 | — | ⬜ Pendiente |
 
-**Pendiente** — RF-4b (validar borrado) + RF-4c (borrar) en `customer/`;
-RF-5..RF-8 en sus módulos; adapter SQLpyme del customer (ADR-004). Próximo
-body of work: RF-5 (`provider/`) o RF-4b/4c.
+**Pendiente transversal** — adapter SQLpyme del customer (ADR-004). Próximo
+body of work: RF-4b/4c o RF-6.
+
+Capacidades transversales en `shared/` (patrón de proyecciones de datos de
+referencia, ADR-005):
+- `wingest_postal_codes` — `LocatePostalCodeUseCase`: containment + fallback por
+  país (ES estricta, PT y el resto → país). ADR-016.
+- `wingest_payment_methods` — `LocatePaymentMethodUseCase`: single-step por nombre.
+
+**Suite** — 181 ficheros de test, ~1.479 métodos declarados (`shared` 475,
+`customer` 544, `provider` 444, `app` 8, `test-support` 8). Los casos
+ejecutados son más: los `@ParameterizedTest` se expanden por fila. La suite de
+integración requiere Docker (ADR-019/ADR-020).
+
+### Dónde vive la documentación de cada cambio
+
+El proyecto ha usado tres flujos de especificación a lo largo del tiempo.
+**Solo ODD está vivo**:
+
+| Flujo | Dónde | Periodo |
+|---|---|---|
+| **ODD** (canónico) | `odd/tasks/<feature>.md` + mirror Engram `odd/<feature>/tasks` | Activo |
+| SDD (engram) | `docs/sdd-archive-<change>.md` | 2026-09-11 → 2026-09-18 |
+| OpenSpec | `openspec/` | 2026-09-21 → 2026-10-05 |
+
+Un cambio nuevo escribe su documento de feature en `odd/tasks/` (índice en
+[`odd/README.md`](odd/README.md)). `openspec/` y `docs/sdd-archive-*.md` son
+histórico: se leen, no se actualizan.
 
 ## Stack
 

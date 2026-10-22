@@ -196,14 +196,19 @@ The canonical docs (AGENTS.md, ADRs) win. The skill's `## Project Anchors` alway
 
 ### Substantial changes (new module, new pattern, new stack)
 
-Use the SDD flow:
+Use the **ODD** flow. Each change writes a feature document at
+`odd/tasks/<feature-name>.md`, with an Engram mirror under the topic
+`odd/<feature-name>/tasks`. The index of feature documents lives in
+[`odd/README.md`](odd/README.md).
 
-```
-/sdd-new <change-name>          # exploration + proposal
-/sdd-continue <change-name>     # specs → design → tasks → apply → verify → archive
-```
+Small, well-understood changes need no feature document.
 
-Each artifact lives in engram under the key `sdd/{change-name}/<phase>`.
+Historic flows — **not to be used for new work**:
+
+- SDD (engram): artifacts survive only as `docs/sdd-archive-<change>.md`
+  (2026-09-11 → 2026-09-18).
+- OpenSpec: artifacts live in `openspec/` (2026-09-21 → 2026-10-05). No OpenSpec
+  CLI is installed or invoked; the directory is read-only history.
 
 ### Commit conventions
 
