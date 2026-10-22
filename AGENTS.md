@@ -89,9 +89,12 @@ The IT layer runs against a real SQL Server container in the Singleton pattern o
 System `java` is Java 11; it breaks `--release 25`. Set:
 
 ```bash
-export JAVA_HOME=/opt/homebrew/Cellar/openjdk/25.0.2/libexec/openjdk.jdk/Contents/Home
+export JAVA_HOME=/opt/homebrew/opt/openjdk/libexec/openjdk.jdk/Contents/Home
 export PATH="$JAVA_HOME/bin:$PATH"
 ```
+
+Use the `opt` symlink, never the `Cellar/<version>` path: `brew upgrade` moves the Cellar
+version and breaks the pinned path.
 
 ### 6.2 MSSQL: wired in tests, not yet in production
 
