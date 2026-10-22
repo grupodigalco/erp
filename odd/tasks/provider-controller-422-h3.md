@@ -1,3 +1,12 @@
+---
+id: provider-controller-422-h3
+module: provider
+title: "Verificar que las excepciones de dominio del mapper devuelven HTTP 422"
+status: closed
+updated: 2026-10-15
+rf: RF-5
+---
+
 # Feature: provider-controller-domain-422-h3
 
 ## Objective

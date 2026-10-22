@@ -1,3 +1,12 @@
+---
+id: provider-entity-others-fields-srp
+module: provider
+title: "ProviderEntityOthersFields — SRP audit (Tarea 4 SOLID-DRY)"
+status: closed
+updated: 2026-10-15
+rf: RF-5
+---
+
 # ProviderEntityOthersFields — SRP audit (Tarea 4 SOLID-DRY)
 
 ## Goal

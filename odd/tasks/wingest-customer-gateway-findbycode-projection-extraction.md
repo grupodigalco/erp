@@ -1,3 +1,12 @@
+---
+id: wingest-customer-gateway-findbycode-projection-extraction
+module: customer
+title: "Extraer la resolución de projection a PostalCodeProjectionResolver (SRP)"
+status: draft
+updated: 2026-10-05
+rf: RF-4
+---
+
 # Feature: wingest-customer-gateway-findbycode-projection-extraction
 
 ## Objective

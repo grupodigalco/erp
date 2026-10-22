@@ -1,3 +1,12 @@
+---
+id: provider-domain-skeleton
+module: provider
+title: "Crear el esqueleto de dominio de provider/: entidad y VOs, sin DTOs ni tests"
+status: closed
+updated: 2026-10-13
+rf: RF-5
+---
+
 # Feature: provider-domain-skeleton
 
 ## Objective

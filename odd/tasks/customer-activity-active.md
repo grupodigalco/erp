@@ -1,3 +1,12 @@
+---
+id: customer-activity-active
+module: customer
+title: "Añadir activity y active al flujo de sincronización de clientes"
+status: closed
+updated: 2026-09-20
+rf: RF-4
+---
+
 # Feature: customer-activity-active
 
 ## Objective

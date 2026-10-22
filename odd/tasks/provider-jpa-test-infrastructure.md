@@ -1,3 +1,12 @@
+---
+id: provider-jpa-test-infrastructure
+module: provider
+title: "IT de round-trip JPA de ProviderEntity con las 59 columnas mapeadas"
+status: draft
+updated: 2026-10-15
+rf: RF-5
+---
+
 # Feature: provider-jpa-test-infrastructure
 
 ## Objective

@@ -1,3 +1,12 @@
+---
+id: customer-sync-use-case-orchestration
+module: customer
+title: "Mover la orquestación de negocio del gateway al caso de uso SyncCustomer"
+status: draft
+updated: 2026-10-06
+rf: RF-4
+---
+
 # Feature: customer-sync-use-case-orchestration
 
 ## Objective

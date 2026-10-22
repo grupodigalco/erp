@@ -1,3 +1,12 @@
+---
+id: provider-application-style-alignment
+module: provider
+title: "provider/application/ — sealed-type idiom alignment (audit finding N1)"
+status: closed
+updated: 2026-10-15
+rf: RF-5
+---
+
 # Tracking: provider/application/ — sealed-type idiom alignment (audit finding N1)
 
 > **Status:** audited, no production change required

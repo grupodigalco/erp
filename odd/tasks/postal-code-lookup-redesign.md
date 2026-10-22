@@ -1,3 +1,12 @@
+---
+id: postal-code-lookup-redesign
+module: shared
+title: "Postal Code Lookup Redesign — fix/wingest-postal-code-redesign"
+status: closed
+updated: 2026-10-20
+rf: "RF-4, RF-5"
+---
+
 # Postal Code Lookup Redesign — fix/wingest-postal-code-redesign
 
 > Feature document para el rediseño del lookup de códigos postales en `customer` + `provider` + `shared`.

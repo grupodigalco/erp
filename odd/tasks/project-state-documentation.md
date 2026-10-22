@@ -1,3 +1,12 @@
+---
+id: project-state-documentation
+module: docs
+title: "Reescribir el Estado del README, AGENTS §9 y el índice de ODD"
+status: closed
+updated: 2026-10-22
+rf: none
+---
+
 # Feature: project-state-documentation
 
 ## Objective

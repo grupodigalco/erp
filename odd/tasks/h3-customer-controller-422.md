@@ -1,3 +1,12 @@
+---
+id: h3-customer-controller-422
+module: customer
+title: "Verificar que las excepciones de dominio del mapper devuelven HTTP 422"
+status: closed
+updated: 2026-10-04
+rf: RF-4
+---
+
 # Feature: customer-controller-domain-422-h3
 
 ## Objective

@@ -1,3 +1,12 @@
+---
+id: postal-code-read-path-unification
+module: shared
+title: "Postal Code Read-Path Unification + ERP-Scoped Lookup Policy"
+status: closed
+updated: 2026-10-20
+rf: "RF-4, RF-5"
+---
+
 # Postal Code Read-Path Unification + ERP-Scoped Lookup Policy — refactor/unify-postal-code-read-path
 
 > Feature document para la unificación DRY del read path de códigos postales y del mapeo de errores de sync, más el re-escopado de la política por país al adaptador Wingest.

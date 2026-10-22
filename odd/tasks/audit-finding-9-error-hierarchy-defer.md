@@ -1,3 +1,12 @@
+---
+id: audit-finding-9-error-hierarchy-defer
+module: transversal
+title: "Audit finding #9 — sealed error hierarchy duplication"
+status: deferred
+updated: 2026-10-06
+rf: none
+---
+
 # Tracking: Audit finding #9 — sealed error hierarchy duplication
 
 > **Status:** DEFERRED (formal re-evaluation 2026-10-06 of the §5.3 deferral in ADR-013).

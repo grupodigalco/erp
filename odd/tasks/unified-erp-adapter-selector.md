@@ -1,3 +1,12 @@
+---
+id: unified-erp-adapter-selector
+module: transversal
+title: "Unificar los cuatro selectores de ERP en la propiedad única erp.adapter"
+status: closed
+updated: 2026-10-21
+rf: none
+---
+
 # Unified ERP Adapter Selector — feat/unified-erp-adapter-selector
 
 > Feature document para la unificación del selector de ERP Externo: de **4 propiedades** dispersas a **1 sola** (`erp.adapter`).

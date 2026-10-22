@@ -1,3 +1,12 @@
+---
+id: provider-usuprop-line3-null-collapse
+module: provider
+title: "Evitar el literal null null en UsupropFormatter.line3 (ADR-015)"
+status: closed
+updated: 2026-10-15
+rf: RF-5
+---
+
 # Feature: provider-usuprop-line3-null-collapse
 
 ## Objective

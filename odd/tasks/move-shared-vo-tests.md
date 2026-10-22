@@ -1,3 +1,12 @@
+---
+id: move-shared-vo-tests
+module: shared
+title: "Move shared-VO invariant tests into shared/"
+status: closed
+updated: 2026-10-11
+rf: none
+---
+
 # Move shared-VO invariant tests into shared/
 
 ## Goal

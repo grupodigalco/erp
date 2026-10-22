@@ -1,3 +1,12 @@
+---
+id: validator-ports-decoupling
+module: customer
+title: "Desacoplar CifValidatorPort y PaymentDaysValidatorPort de ErrorSincronizacion"
+status: closed
+updated: 2026-10-06
+rf: RF-4
+---
+
 # validator-ports-decoupling
 
 ## Objective

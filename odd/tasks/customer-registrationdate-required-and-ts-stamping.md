@@ -1,3 +1,12 @@
+---
+id: customer-registrationdate-required-and-ts-stamping
+module: customer
+title: "Hacer registrationDate obligatorio y estampar TS en cada guardado"
+status: draft
+updated: 2026-10-03
+rf: RF-4
+---
+
 # Feature: customer-registrationdate-required-and-ts-stamping
 
 ## Objective

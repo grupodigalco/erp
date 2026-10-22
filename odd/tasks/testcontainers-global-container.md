@@ -1,3 +1,12 @@
+---
+id: testcontainers-global-container
+module: transversal
+title: "Un único contenedor SQL Server para todo el reactor, una BD por módulo"
+status: closed
+updated: 2026-10-22
+rf: none
+---
+
 # Feature: testcontainers-global-container
 
 ## Objetivo

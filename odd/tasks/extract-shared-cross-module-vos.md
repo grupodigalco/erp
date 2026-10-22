@@ -1,3 +1,12 @@
+---
+id: extract-shared-cross-module-vos
+module: shared
+title: "Extract cross-module composite VOs to shared"
+status: closed
+updated: 2026-10-13
+rf: "RF-4, RF-5"
+---
+
 # Extract cross-module composite VOs to shared
 
 ## Goal

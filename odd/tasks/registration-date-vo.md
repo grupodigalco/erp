@@ -1,3 +1,12 @@
+---
+id: registration-date-vo
+module: shared
+title: "registration-date-vo (layered)"
+status: closed
+updated: 2026-09-20
+rf: RF-4
+---
+
 # Feature: registration-date-vo (layered)
 
 ## Objective

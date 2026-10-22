@@ -1,3 +1,12 @@
+---
+id: rf5-provider-entity
+module: provider
+title: "Generar la capa JPA de ProviderEntity y sus seis @Embeddable"
+status: closed
+updated: 2026-10-14
+rf: RF-5
+---
+
 # Feature: rf5-provider-entity
 
 ## Objective

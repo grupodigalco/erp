@@ -1,3 +1,12 @@
+---
+id: customer-currency
+module: customer
+title: "Añadir la Currency del cliente hasta la columna CODDIV de Wingest"
+status: draft
+updated: 2026-10-03
+rf: RF-4
+---
+
 # Feature: customer-currency
 
 ## Objective

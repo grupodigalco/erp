@@ -1,3 +1,12 @@
+---
+id: truncation-policy-mssql-reframe
+module: transversal
+title: "Reencuadrar la §6 de truncation-policy según SQL Server real (ADR-019)"
+status: draft
+updated: 2026-10-21
+rf: none
+---
+
 # Feature: reencuadre de skills/truncation-policy §6 al comportamiento real de SQL Server
 
 ## Objetivo

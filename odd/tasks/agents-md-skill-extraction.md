@@ -1,3 +1,12 @@
+---
+id: agents-md-skill-extraction
+module: docs
+title: "Extraer el contenido operativo duplicado de AGENTS.md a skills"
+status: closed
+updated: 2026-10-03
+rf: none
+---
+
 # Feature: agents-md-skill-extraction
 
 ## Goal

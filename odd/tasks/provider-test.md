@@ -1,3 +1,12 @@
+---
+id: provider-test
+module: provider
+title: "Añadir el test del agregado Provider con sus invariantes de fábrica"
+status: closed
+updated: 2026-10-15
+rf: RF-5
+---
+
 # Feature: provider-aggregate-test
 
 ## Objective

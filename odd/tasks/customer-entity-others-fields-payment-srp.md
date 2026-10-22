@@ -1,3 +1,12 @@
+---
+id: customer-entity-others-fields-payment-srp
+module: customer
+title: "CustomerEntityOthersFields — SRP: move payment-shape fields to CustomerEntityPaymentMethod (Tarea 5 SOLID-DRY)"
+status: closed
+updated: 2026-10-05
+rf: RF-4
+---
+
 # CustomerEntityOthersFields — SRP: move payment-shape fields to CustomerEntityPaymentMethod (Tarea 5 SOLID-DRY)
 
 ## Goal

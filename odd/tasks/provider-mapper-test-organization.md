@@ -1,3 +1,12 @@
+---
+id: provider-mapper-test-organization
+module: provider
+title: "Un test por clase de producción en el paquete mapper/ de provider/"
+status: closed
+updated: 2026-10-15
+rf: RF-5
+---
+
 # Feature: provider-mapper-test-organization
 
 ## Objective

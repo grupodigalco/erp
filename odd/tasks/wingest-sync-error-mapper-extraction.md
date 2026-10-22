@@ -1,3 +1,12 @@
+---
+id: wingest-sync-error-mapper-extraction
+module: customer
+title: "Extraer el mapeo de errores de lookup a WingestSyncErrorMapper"
+status: closed
+updated: 2026-10-06
+rf: RF-4
+---
+
 # Feature: wingest-sync-error-mapper-extraction
 
 ## Objective

@@ -1,3 +1,12 @@
+---
+id: vat-regime-vo
+module: shared
+title: "Extraer VatRegime como VO con la invariante de longitud en código"
+status: closed
+updated: 2026-09-20
+rf: RF-4
+---
+
 # Feature: vat-regime-vo
 
 ## Objective

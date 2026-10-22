@@ -1,3 +1,12 @@
+---
+id: customer-mapper-test-organization
+module: customer
+title: "Un test por clase de producción en el paquete mapper/ de customer/"
+status: closed
+updated: 2026-10-04
+rf: RF-4
+---
+
 # Feature: customer-mapper-test-organization
 
 ## Objective

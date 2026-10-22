@@ -1,3 +1,12 @@
+---
+id: wingest-customer-gateway-save-refactor
+module: customer
+title: "Descomponer save() del gateway en helpers con responsabilidad única (SRP/DRY)"
+status: draft
+updated: 2026-10-05
+rf: RF-4
+---
+
 # Feature: wingest-customer-gateway-save-refactor
 
 ## Objective

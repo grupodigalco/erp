@@ -1,3 +1,12 @@
+---
+id: customer-application-style-alignment
+module: customer
+title: "customer/application/ — sealed-type idiom alignment (audit finding N1)"
+status: closed
+updated: 2026-10-06
+rf: RF-4
+---
+
 # Tracking: customer/application/ — sealed-type idiom alignment (audit finding N1)
 
 > **Status:** in progress

@@ -1,3 +1,12 @@
+---
+id: customer-mapper-refactor
+module: customer
+title: "Reparar las capas de CustomerMapper y su frontera DTO-dominio (SOLID/DRY)"
+status: closed
+updated: 2026-10-05
+rf: RF-4
+---
+
 # Feature: customer-mapper-refactor
 
 ## Objective

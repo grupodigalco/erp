@@ -1,3 +1,12 @@
+---
+id: javadoc-package-info-cleanup
+module: docs
+title: "Eliminar todo el Javadoc y los package-info.java del proyecto"
+status: draft
+updated: 2026-10-04
+rf: none
+---
+
 # Feature: javadoc-package-info-cleanup
 
 ## Objective

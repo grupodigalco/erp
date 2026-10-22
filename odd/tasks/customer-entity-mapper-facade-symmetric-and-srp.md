@@ -1,3 +1,12 @@
+---
+id: customer-entity-mapper-facade-symmetric-and-srp
+module: customer
+title: "CustomerEntityMapper — facade alignment and SRP cleanup (Tarea 4 SOLID-DRY)"
+status: closed
+updated: 2026-10-05
+rf: RF-4
+---
+
 # CustomerEntityMapper — facade alignment and SRP cleanup (Tarea 4 SOLID-DRY)
 
 ## Goal

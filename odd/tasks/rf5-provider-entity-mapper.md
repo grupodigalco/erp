@@ -1,3 +1,12 @@
+---
+id: rf5-provider-entity-mapper
+module: provider
+title: "Puente Entity–Domain de Provider: fachada más seis sub-mappers"
+status: draft
+updated: 2026-10-14
+rf: RF-5
+---
+
 # Feature: rf5-provider-entity-mapper
 
 ## Objective

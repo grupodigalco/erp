@@ -1,3 +1,12 @@
+---
+id: customer-entity-mapper-composition
+module: customer
+title: "Descomponer CustomerEntityMapper en seis sub-mappers y una fachada fina"
+status: closed
+updated: 2026-10-04
+rf: RF-4
+---
+
 # Feature: customer-entity-mapper-composition
 
 ## Objective

@@ -1,3 +1,12 @@
+---
+id: provider-sync-use-case-orchestration
+module: provider
+title: "Mover la orquestación al caso de uso SyncProvider y adelgazar el gateway"
+status: draft
+updated: 2026-10-14
+rf: RF-5
+---
+
 # Feature: provider-sync-use-case-orchestration
 
 ## Objective

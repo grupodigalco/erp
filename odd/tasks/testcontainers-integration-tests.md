@@ -1,3 +1,12 @@
+---
+id: testcontainers-integration-tests
+module: transversal
+title: "Ejecutar los IT contra SQL Server real con Testcontainers (un contenedor)"
+status: closed
+updated: 2026-10-21
+rf: none
+---
+
 # Feature: testcontainers-integration-tests
 
 ## Objetivo

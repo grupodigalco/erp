@@ -1,3 +1,12 @@
+---
+id: shared-domain-restructure
+module: shared
+title: "Shared domain restructure — Slice 1 (excepciones mal ubicadas + VOs comunes)"
+status: closed
+updated: 2026-10-05
+rf: "RF-4, RF-5"
+---
+
 # Shared domain restructure — Slice 1 (excepciones mal ubicadas + VOs comunes)
 
 > Estado: **slice 1 + 2a + 2b cerrados — refactor completo** · Inicio: 2026-10-05 · Rama: feature/shared-domain-restructure

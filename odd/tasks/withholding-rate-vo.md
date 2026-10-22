@@ -1,3 +1,12 @@
+---
+id: withholding-rate-vo
+module: shared
+title: "Extraer WithholdingRate como VO con invariantes 0–100 y 2 decimales"
+status: closed
+updated: 2026-09-20
+rf: RF-4
+---
+
 # Feature: withholding-rate-vo
 
 ## Objective

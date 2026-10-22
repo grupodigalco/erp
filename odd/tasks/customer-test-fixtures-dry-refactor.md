@@ -1,3 +1,12 @@
+---
+id: customer-test-fixtures-dry-refactor
+module: customer
+title: "Customer Test Fixtures — DRY refactor (Tarea 9 SOLID-DRY)"
+status: closed
+updated: 2026-10-05
+rf: RF-4
+---
+
 # Customer Test Fixtures — DRY refactor (Tarea 9 SOLID-DRY)
 
 ## Goal

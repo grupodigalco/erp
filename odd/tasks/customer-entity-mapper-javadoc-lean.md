@@ -1,3 +1,12 @@
+---
+id: customer-entity-mapper-javadoc-lean
+module: customer
+title: "Reducir el Javadoc de CustomerEntityMapper a lo estrictamente necesario"
+status: draft
+updated: 2026-10-04
+rf: RF-4
+---
+
 # Feature: customer-entity-mapper-javadoc-lean
 
 ## Objective

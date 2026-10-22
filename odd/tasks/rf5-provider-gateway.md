@@ -1,3 +1,12 @@
+---
+id: rf5-provider-gateway
+module: provider
+title: "Puerto y adaptador ErpProviderGateway con UPSERT y preflight 422"
+status: in-progress
+updated: 2026-10-14
+rf: RF-5
+---
+
 # Feature: rf5-provider-gateway
 
 ## Objective
