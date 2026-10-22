@@ -76,7 +76,9 @@ depende solo del dominio. La infraestructura implementa los puertos.
 ## Requisitos
 
 - **Java 25 LTS** instalado. En este host vive en
-  `/opt/homebrew/Cellar/openjdk/25.0.2/libexec/openjdk.jdk/Contents/Home`.
+  `/opt/homebrew/opt/openjdk/libexec/openjdk.jdk/Contents/Home` (symlink `opt`,
+  estable entre actualizaciones de Homebrew; evita la ruta `Cellar/<versión>`,
+  que se rompe con cada `brew upgrade`).
   `JAVA_HOME` debe apuntar a esa ruta antes de invocar `./mvnw`; el `java` del
   PATH (`/usr/bin/java`) sigue siendo Java 11 y rompe `--release 25` con
   *"release version 25 not supported"*.
@@ -110,7 +112,7 @@ del contenedor local:
 ### Export rápido del JDK
 
 ```bash
-export JAVA_HOME=/opt/homebrew/Cellar/openjdk/25.0.2/libexec/openjdk.jdk/Contents/Home
+export JAVA_HOME=/opt/homebrew/opt/openjdk/libexec/openjdk.jdk/Contents/Home
 export PATH="$JAVA_HOME/bin:$PATH"
 ```
 
