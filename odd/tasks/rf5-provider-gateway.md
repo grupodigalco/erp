@@ -2,8 +2,8 @@
 id: rf5-provider-gateway
 module: provider
 title: "Puerto y adaptador ErpProviderGateway con UPSERT y preflight 422"
-status: in-progress
-updated: 2026-10-14
+status: closed
+updated: 2026-10-22
 rf: RF-5
 ---
 
@@ -23,12 +23,52 @@ RF-5 provider sync. The gateway:
      `proveedo.cif varchar(20)`).
    - **paymentDays cap** (HTTP 422 if the domain carries more than
      2 days; `proveedo.diapag1` + `diapag2` is the Wingest schema).
-3. Returns `Result<Provider, SyncError>` — never throws for
+3. Returns a typed error instead of throwing: the port yields
+   `Result<Provider, TechnicalError>` and never throws for
    expected errors (4xx / 422); framework errors propagate as
    exceptions (5xx).
-4. Resolves two cross-module lookups (`LocatePostalCodeUseCase`,
-   `LocatePaymentMethodUseCase`) before mapping; their `Error`s
-   surface as `Result.Error(SyncError.ValidationError|...)`.
+4. The two cross-module lookups (`LocatePostalCodeUseCase`,
+   `LocatePaymentMethodUseCase`) are resolved by the use case, not
+   by the gateway; their errors surface as
+   `ErrorSincronizacion.ValidationError` / `.NotFound` via
+   `SyncErrorMapper`.
+
+> The design this feature was written against was renegotiated by
+> [ADR-014](../../docs/architecture/adr/ADR-014-provider-sync-use-case-orchestration.md)
+> before the RF-5 use case landed. **"Contrato final (ADR-014)"**
+> below is the live contract; the original design is preserved
+> afterwards as history.
+
+## Contrato final (ADR-014) — vigente
+
+| Layer | Type | Location | Role |
+|---|---|---|---|
+| Port | `ErpProviderGateway` | `provider/application/ports/` | `Optional<Provider> findByCode(Code code)` and `Result<Provider, TechnicalError> save(Provider provider, String forpagCode, PostalCodeProjection postalProjection)` |
+| Port error | `TechnicalError` (sealed, single permit `PersistenceFailure`) | `provider/application/ports/` | The only failure the adapter can produce; it decouples the gateway from the use-case vocabulary |
+| Port error | `ValidationError` (sealed, single permit `Generic`) | `provider/application/ports/` | Returned by `CifValidatorPort` and `PaymentDaysValidatorPort` |
+| Use case | `ErrorSincronizacion` (sealed: `NotFound`, `ValidationError`, `TechnicalError`) | `provider/application/usecase/` | The error vocabulary of the sync flow |
+| Translation | `SyncErrorMapper` | `provider/application/mapper/` | Maps the shared `PaymentMethodError` / `PostalCodeError` to `ErrorSincronizacion` |
+
+Three consequences of ADR-014 that changed this feature's design:
+
+1. **The port has no `sync(Provider)` method.** The gateway became a thin
+   persistence adapter: it receives both projections already resolved and
+   returns `Result<Provider, TechnicalError>`. Orchestration — guards,
+   lookups, error mapping — moved to `SyncProviderUseCaseImpl`.
+2. **The guards are ports, not inline collaborators.**
+   `CifValidatorPort` and `PaymentDaysValidatorPort` return
+   `Optional<ValidationError>`; their implementations live in
+   `infrastructure/erp/wingest/adapter/`, and the use case injects them.
+   The gateway no longer knows about validation at all.
+3. **The `SyncError` sealed type was removed.** It was the port-side error
+   type of the original design. ADR-014 replaced it with `TechnicalError` in
+   the port and `ErrorSincronizacion` in the use case, leaving the type
+   orphaned; it was deleted in `d19ce05` (2026-10-22).
+   `provider/application/ports/` is now structurally identical to
+   `customer/application/ports/`.
+
+The adapter is selected by the global `erp.adapter` property (ADR-018), not by
+the per-module `erp.provider.adapter` selector the original design assumed.
 
 ## Problem
 
@@ -38,24 +78,29 @@ The gateway is the seam between the domain (mapped) and the
 external ERP table (persisted). Without it, RF-5 has no write path
 and the controller (next feature) has no port to invoke.
 
-## Design decisions (carry-over — DO NOT renegotiate)
+## Diseño original (superseded por ADR-014)
+
+> Esta sección es el diseño tal y como se escribió **antes** de que
+> ADR-014 lo renegociara. Se conserva como historia; el contrato
+> **vigente** es el de "Contrato final (ADR-014)" más arriba. Donde
+> los dos discrepen, gana ADR-014.
 
 - **Port naming** — `application/ports/ErpProviderGateway.java`
   (ADR-008): `Erp<Capability>Gateway`, vendor-agnostic, lives in
   `application/ports/`. Adapter `WingestProviderGateway` lives in
   `infrastructure/erp/wingest/gateway/` (new folder; `adapter/` is
   customer legacy). `@ConditionalOnProperty(name =
-  "erp.provider.adapter", havingValue = "wingest")`.
-- **Result model** — port returns
-  `Result<Provider, SyncError>` where `SyncError` is a sealed type
-  with `ValidationError`, `NotFound`, `TechnicalError` variants
-  (parallel to `customer/.../usecase/ErrorSincronizacion.java`).
-  `SyncError` lives in `provider/application/ports/` alongside
-  the port contract (since the use case that would unify it lives
-  in a future slice). User-facing error *strings* stay in
-  Spanish per AGENTS.md §3 ("naming" → English; "messages to the
-  user" → Spanish); only identifiers/notes/DisplayNames are in
-  English.
+  "erp.adapter", havingValue = "wingest")` — **el selector global de
+  ADR-018, no el selector por módulo que se suponía aquí.**
+- **Result model (superseded)** — el port se diseñó para devolver
+  `Result<Provider, SyncError>`, un sealed type con variantes
+  `ValidationError`, `NotFound` y `TechnicalError`. ADR-014 lo
+  sustituyó: el port devuelve `Result<Provider, TechnicalError>` y el
+  vocabulario del caso de uso es `ErrorSincronizacion`, con
+  `SyncErrorMapper` haciendo la traducción. User-facing error
+  *strings* stay in Spanish per AGENTS.md §3 ("naming" → English;
+  "messages to the user" → Spanish); only identifiers/notes/DisplayNames
+  are in English.
 - **UPSERT pattern** — `WingestProviderJpaRepository extends
   JpaRepository<ProviderEntity, Integer>` keyed on `@Id Integer
   codpro`. `save(entity)` is INSERT-or-UPDATE via JPA `merge`
@@ -78,31 +123,35 @@ and the controller (next feature) has no port to invoke.
   `proveedo.cif varchar(20)` DDL. The adapter's
   `WingestProviderCifValidator` reads the constant from there
   (single source of truth). The guard runs BEFORE any lookup or
-  save, so a too-long CIF produces `Result.Error(
-  SyncError.ValidationError(...))` AND `count == 0`
-  rows in `proveedo`.
+  save, so a too-long CIF produces
+  `Optional<ValidationError.Generic>(...)` AND `count == 0`
+  rows in `proveedo`. *(ADR-014: the guard now runs in the use
+  case, not in the gateway, and returns the port-side
+  `ValidationError`.)*
 - **paymentDays cap** — `WingestProviderPaymentDaysValidator`
   enforces `size <= 2` (`proveedo.diapag1` + `diapag2` is the
-  Wingest schema). Same `Result.Error(SyncError
-  .ValidationError(...))` shape and the same "before lookup"
-  position (truncation-policy §3 step 0b).
-- **Validation guards as `@Component`s** — both validators are
-  concrete classes injected into the gateway (no
-  `CifValidatorPort` interface this time). Rationale: the
-  provider use case is out of scope for this feature; the
-  gateway calls the validators directly.
-- **Order of operations** (truncation-policy §3, jpa-repository
-  §6):
-  1. `validateCif(provider)` → `Result.Error(ValidationError)`
-  2. `validatePaymentDays(provider)` → `Result.Error(
-     ValidationError)`
+  Wingest schema). Same `Optional<ValidationError.Generic>(...)`
+  shape and the same "before lookup" position (truncation-policy §3
+  step 0b).
+- **Validation guards as `@Component`s (superseded)** — the original
+  design injected the validators into the gateway, with no
+  `CifValidatorPort` interface ("not this time"), on the grounds
+  that the provider use case was out of scope. ADR-014 introduced
+  `CifValidatorPort` and `PaymentDaysValidatorPort` and moved the
+  guards into the use case. The implementations now live in
+  `infrastructure/erp/wingest/adapter/`, not in `gateway/`.
+- **Order of operations** (truncation-policy §3, jpa-repository §6) —
+  steps 1-4 run in the **use case** since ADR-014; steps 5-9 are the
+  gateway's:
+  1. `validateCif(provider)` → `Optional<ValidationError.Generic>`
+  2. `validatePaymentDays(provider)` → `Optional<ValidationError.Generic>`
   3. `locatePostalCode(address.country, address.postalCode)` →
-     `Result.Error(ValidationError on Validation(...)` /
-     `Result.Error(NotFound)` on `NotFound()`); `null` billing
+     `ErrorSincronizacion.ValidationError` on `Validation(...)` /
+     `ErrorSincronizacion.NotFound` on `NotFound()`; `null` billing
      address → skip (address mapper handles null)
   4. `locatePaymentMethod(paymentMethod.paymentMethod.value())`
-     → `Result.Error` on `NotFound`; the gateway maps the
-     shared `PaymentMethodError` to `SyncError`
+     → `ErrorSincronizacion.NotFound` on `NotFound`; the use case
+     maps the shared `PaymentMethodError` through `SyncErrorMapper`
   5. `ProviderEntityMapper.toEntity(...)` (pure projection)
   6. `jpaRepository.save(entity)`
   7. `jpaRepository.findById(codpro).orElseThrow(...)` (reload)
@@ -146,17 +195,22 @@ and the controller (next feature) has no port to invoke.
 
 | Method | Sign | Purpose |
 |---|---|---|
-| `Optional<Provider> findByCode(Code code)` | Read-only | Returns the provider row by natural PK, or empty. Resolves the `PostalCodeProjection` via the shared use case (the entity carries only `codpos`; the projection re-hydrates the city/province/country). |
-| `Result<Provider, SyncError> sync(Provider provider)` | Write | Enforces the two preflight guards, resolves both projections, maps, UPSERTs, reloads, returns the reloaded `Provider` or a structured `Result.Error`. |
+| `Optional<Provider> findByCode(Code code)` | Read-only | Returns the provider row by natural PK, or empty. Re-hydrates the `PostalCodeProjection` through the shared `PostalCodeProjectionResolver` (the entity carries only `codpos`; the projection restores city/province/country). |
+| `Result<Provider, TechnicalError> save(Provider provider, String forpagCode, PostalCodeProjection postalProjection)` | Write | Maps, UPSERTs, reloads, and returns the reloaded `Provider` or a `Result.Error(TechnicalError.PersistenceFailure)`. Both projections arrive already resolved and the guards live in the use case — the adapter owns no business rules. |
+
+There is no `sync(Provider)` method: ADR-014 split the original contract
+into a read method plus a narrow write method, and moved the orchestration to
+`SyncProviderUseCaseImpl`.
 
 ### `WingestProviderGateway` (adapter)
 
 | Concern | Mechanism |
 |---|---|
-| Constructor injection | `LocatePostalCodeUseCase`, `LocatePaymentMethodUseCase`, `WingestProviderJpaRepository` — three `final` fields |
+| Constructor injection | `PostalCodeProjectionResolver`, `WingestProviderJpaRepository` — two `final` fields. It no longer injects the two lookup use cases (ADR-014) |
+| Bean selection | `@ConditionalOnProperty(name = "erp.adapter", havingValue = "wingest")` — the global selector of ADR-018 |
 | Logging | Explicit SLF4J `Logger` (no Lombok) — `debug` on entry, `warn` on guard rejections, `error` on persistence failures |
-| `@Transactional` | `@Transactional(readOnly = true)` on `findByCode`; `@Transactional` on `sync` — mirrors customer |
-| `DataAccessException` catch | `sync` wraps the failure as `SyncError.TechnicalError(ex.getMostSpecificCause().getMessage())` — mirrors customer `TechnicalError.PersistenceFailure` shape |
+| `@Transactional` | `@Transactional(readOnly = true)` on `findByCode`; `@Transactional` on `save` — mirrors customer |
+| `DataAccessException` catch | `save` wraps the failure as `Result.Error(new TechnicalError.PersistenceFailure(...))` — the port-side error; the use case translates it to `ErrorSincronizacion.TechnicalError` |
 
 ### `WingestProviderCifValidator`
 
@@ -187,43 +241,61 @@ public interface WingestProviderJpaRepository
 Five lines. UPSERT comes from `JpaRepository.save(entity)` — no
 `@Query`, no `@Modifying`, no `EntityManager`.
 
-### `SyncError` (sealed type)
+### Tipos de error (vigente)
+
+The port and the use case speak **different** error vocabularies, on purpose
+(ADR-014 §4.3): the adapter must not know the use case's vocabulary.
 
 ```java
-public sealed interface SyncError
-        permits SyncError.NotFound,
-                SyncError.ValidationError,
-                SyncError.TechnicalError {
+// provider/application/ports/TechnicalError.java — what the adapter can fail with
+public sealed interface TechnicalError
+        permits TechnicalError.PersistenceFailure {
+    record PersistenceFailure(String message) implements TechnicalError {}
+}
 
-    record NotFound() implements SyncError {}
-    record ValidationError(String message) implements SyncError {}
-    record TechnicalError(String message) implements SyncError {}
+// provider/application/ports/ValidationError.java — what a guard can reject with
+public sealed interface ValidationError
+        permits ValidationError.Generic {
+    record Generic(String message) implements ValidationError {}
+}
+
+// provider/application/usecase/ErrorSincronizacion.java — the sync flow's vocabulary
+public sealed interface ErrorSincronizacion
+        permits ErrorSincronizacion.NotFound,
+                ErrorSincronizacion.ValidationError,
+                ErrorSincronizacion.TechnicalError {
+    record NotFound() implements ErrorSincronizacion {}
+    record ValidationError(String message) implements ErrorSincronizacion {}
+    record TechnicalError(String message) implements ErrorSincronizacion {}
 }
 ```
 
-Mirror of `customer/.../usecase/ErrorSincronizacion.java`.
-`ValidationError` carries the same `String message` so the
-controller layer's 422 translator (next feature) maps uniformly.
-Renamed from `ErrorSincronizacion` in this feature — AGENTS.md
-§3 forbids Spanish identifiers; the customer file has the same
-issue and should be migrated to `SyncError` in a separate commit
-(out of scope here, requires touching the customer module).
+`SyncErrorMapper` (`provider/application/mapper/`) is the only bridge between
+the shared lookup errors (`PaymentMethodError`, `PostalCodeError` in `shared/`)
+and `ErrorSincronizacion`.
+
+> **Historical:** the original design introduced a `SyncError` sealed type in
+> `provider/application/ports/` as the port's error type, mirroring
+> `customer/.../usecase/ErrorSincronizacion.java` — with the idea of renaming
+> the customer type to English later. ADR-014 replaced that design, the type
+> was left with zero references, and it was deleted in `d19ce05` (2026-10-22).
+> The customer-side rename was never performed: `ErrorSincronizacion` remains
+> the shipped name in both modules.
 
 ## Scope
 
 **In (this feature):**
 
 - `provider/src/main/java/com/digalco/erp/provider/application/ports/ErpProviderGateway.java` — port.
-- `provider/src/main/java/com/digalco/erp/provider/application/ports/SyncError.java` — sealed result type.
 - `provider/src/main/java/com/digalco/erp/provider/infrastructure/erp/wingest/repository/WingestProviderJpaRepository.java` — Spring Data interface.
 - `provider/src/main/java/com/digalco/erp/provider/infrastructure/erp/wingest/gateway/WingestProviderGateway.java` — `@Component` adapter.
-- `provider/src/main/java/com/digalco/erp/provider/infrastructure/erp/wingest/gateway/WingestProviderCifValidator.java` — CIF guard.
-- `provider/src/main/java/com/digalco/erp/provider/infrastructure/erp/wingest/gateway/WingestProviderPaymentDaysValidator.java` — paymentDays guard.
+- `provider/src/main/java/com/digalco/erp/provider/infrastructure/erp/wingest/adapter/WingestProviderCifValidator.java` — CIF guard. *(ADR-014 moved it from `gateway/` to `adapter/`.)*
+- `provider/src/main/java/com/digalco/erp/provider/infrastructure/erp/wingest/adapter/WingestProviderPaymentDaysValidator.java` — paymentDays guard. *(Same move.)*
 - 3 unit tests (CIF validator, paymentDays validator, gateway)
-  + 1 IT (`WingestProviderGatewayIT.java` — `@DataJpaTest` +
-  H2, the proven pattern in this repo; `customer`'s IT layer
-  does not use Testcontainers despite the AGENTS.md aspirational
-  mention).
+  + 1 IT (`WingestProviderGatewayIT.java` — it runs against a real SQL Server
+  container through `AbstractMssqlIT` with
+  `@AutoConfigureTestDatabase(replace = NONE)`, per ADR-019/ADR-020. The
+  original H2 `@DataJpaTest` plan was superseded.)
 - `provider/src/test/resources/application-test.yml` — if not
   present already (verify).
 - This feature doc (`odd/tasks/rf5-provider-gateway.md`).
@@ -243,7 +315,9 @@ issue and should be migrated to `SyncError` in a separate commit
 - Migrating `customer/.../ErrorSincronizacion` to English
   (`SyncError`-equivalent) — separate commit, requires an ADR
   because the customer file is already committed and the rename
-  changes a public type.
+  changes a public type. **Never happened**: ADR-014 kept
+  `ErrorSincronizacion` as the shipped name in both modules, and
+  the planned English rename was dropped along with `SyncError`.
 
 ## Constraints (carry-over)
 
@@ -254,7 +328,7 @@ issue and should be migrated to `SyncError` in a separate commit
   `domain/` or `application/`. No `EntityManager` /
   `@PersistenceContext` in `gateway/`. **The port
   (`ErpProviderGateway.java`) knows NOTHING about JPA — it
-  imports `Provider`, `Code`, `Result`, `SyncError` only.**
+  imports `Provider`, `Code`, `Result`, `TechnicalError` only.**
 - **English for code, classes, developer notes, test
   DisplayNames, test identifiers.** Spanish ONLY for
   user-facing message strings (HTTP response bodies, log
@@ -268,7 +342,8 @@ issue and should be migrated to `SyncError` in a separate commit
   (`cifOver20Chars_returnsValidationErrorAndNoSave`,
   `findByCode_passes_postalProjection_existing_postal_code`,
   `saveExistingProvider_updatesRowAndReturnsReloadedDomain`).
-- **`Result<Provider, SyncError>` for expected errors** (CIF,
+- **`Result<Provider, TechnicalError>` for expected errors** at the
+  port, and `ErrorSincronizacion` inside the use case (CIF,
   paymentDays, lookup NotFound, JPA persistence failure);
   exceptions only for **framework** errors not expressible in
   the type (none expected — every failure path has a Result
@@ -279,23 +354,22 @@ issue and should be migrated to `SyncError` in a separate commit
   interfaces in `shared/application/usecase/`.
 - **No `git commit`** (AGENTS.md §9); user owns commits +
   branches + push + PR.
-- **Validators as `@Component`s + gateway uses `new` for
-  now.** The validators (`WingestProviderCifValidator`,
+- **Validators as `@Component`s behind ports (ADR-014).** The
+  validators (`WingestProviderCifValidator`,
   `WingestProviderPaymentDaysValidator`) are `@Component`s
-  with `@ConditionalOnProperty(name = "erp.provider.adapter",
-  havingValue = "wingest")` so the future `SyncProviderUseCase`
-  can inject them through the same plugin seam the customer
-  uses. The gateway itself `new`s them internally for now —
-  they have no state, no Spring beans, and no behaviour that
-  varies. Future refactor (when the use case lands): inject
-  the two validators into the gateway and into the use case.
+  implementing `CifValidatorPort` and `PaymentDaysValidatorPort`,
+  selected by the global `erp.adapter` property. They are injected
+  into `SyncProviderUseCaseImpl`, **not** into the gateway. The
+  original plan — validators with no port interface, `new`ed
+  inside the gateway — was renegotiated by ADR-014 and is
+  historical.
 
 ## Task checklist (TDD order)
 
 | ID    | Cycle | Class under test | Notes |
 |-------|-------|------------------|-------|
 | T0    | doc   | `odd/tasks/rf5-provider-gateway.md` | This feature doc + Engram mirror |
-| T1b   | GREEN | `SyncError.java` | (paired with T2a — the type is exercised by every gateway test that constructs a `Result.Error(...)`) |
+| T1b   | GREEN | `TechnicalError.java` + `ValidationError.java` | ADR-014 replaced the original port-side `SyncError` type with these two; both are exercised by the gateway and validator tests |
 | T2a   | RED   | `WingestProviderCifValidatorTest` | VAT within cap (20 ES + 19 PT + composition) → empty; VAT over cap → `ValidationError`; length-only assertions to keep the test English (the actual message stays Spanish per project rule); PII non-echo |
 | T2b   | GREEN | `WingestProviderCifValidator.java` | (paired with T2a) |
 | T3a   | RED   | `WingestProviderPaymentDaysValidatorTest` | null `paymentDays` → empty; `[15, 30]` → empty; `[5, 15, 30]` → `ValidationError`; size-number assertions |
@@ -304,68 +378,70 @@ issue and should be migrated to `SyncError` in a separate commit
 | T5    | port  | `ErpProviderGateway.java` | port + (imports only domain/shared types) |
 | T6a   | RED   | `WingestProviderGatewayTest` | unit, mocks the repository + 2 use cases; covers happy path / CIF rejection / paymentDays rejection / unknown paymentMethod / unknown postalCode / null billingAddress / reload semantics |
 | T6b   | GREEN | `WingestProviderGateway.java` | (paired with T6a) |
-| T7a   | RED   | `WingestProviderGatewayIT` | full UPSERT + reload + truncation guards against H2 (`@DataJpaTest`) |
-| T7b   | GREEN | `WingestProviderGatewayIT` (still RED — only adjusts test setup if needed) | assertions pass on H2 (rejection branches do NOT touch the row) |
+| T7a   | RED   | `WingestProviderGatewayIT` | full UPSERT + reload against a real SQL Server container (`AbstractMssqlIT` + `@AutoConfigureTestDatabase(replace = NONE)`, ADR-019/ADR-020) |
+| T7b   | GREEN | `WingestProviderGatewayIT` | assertions pass against SQL Server (rejection branches do NOT touch the row) |
 
 H2 does NOT enforce `@Column(length=N)` (jpa-repository §6,
-truncation-policy §6). The IT test asserts
+truncation-policy §6), which is why the original plan asserted
 `Result.Error(ValidationError)` + `countProviderRows == 0` to
-prove the guard ran **before** the save — the adapter's
-contract, not the DDL's.
+prove the guard ran **before** the save. Against real SQL Server
+the DDL itself enforces the cap, so the guard assertions moved to
+the use-case test (`SyncProviderUseCaseImplTest`), which asserts
+that `save` is never called on the gateway when a guard rejects —
+the adapter's contract, not the DDL's.
 
 ## Verification
 
 ```bash
-export JAVA_HOME=/opt/homebrew/Cellar/openjdk/25.0.2/libexec/openjdk.jdk/Contents/Home
+export JAVA_HOME=/opt/homebrew/opt/openjdk/libexec/openjdk.jdk/Contents/Home
 export PATH="$JAVA_HOME/bin:$PATH"
 
-./mvnw -pl provider test-compile -q                    # exit 0
-./mvnw -pl provider test -q                            # 185 (167 mapper-era + 18 new) verde
-./mvnw -pl provider test -Dtest=WingestProviderGatewayIT # 6 IT verde (H2 + @DataJpaTest)
-grep -rn '@EntityManager\|@PersistenceContext\|@Autowired\|@SpringBootTest' \
-  provider/src/main/java/com/digalco/erp/provider/application/ports/ErpProviderGateway.java \
-  provider/src/main/java/com/digalco/erp/provider/application/ports/SyncError.java \
+./mvnw test-compile            # exit 0
+./mvnw test                    # unit + slice suites
+./mvnw verify                  # + integration suites (requires Docker)
+
+grep -rn '@EntityManager\|@PersistenceContext\|@Autowired' \
+  provider/src/main/java/com/digalco/erp/provider/application/ports/ \
   provider/src/main/java/com/digalco/erp/provider/infrastructure/erp/wingest/repository/ \
   provider/src/main/java/com/digalco/erp/provider/infrastructure/erp/wingest/gateway/ \
-                                                       # @SpringBootTest SÍ permitido en el IT
+                                                       # empty
 grep -rn 'Lombok\|@Data\|@Builder' \
   provider/src/main/java/.../ports/ \
   provider/src/main/java/.../repository/ \
   provider/src/main/java/.../gateway/                  # empty
 grep -rn '@Version\|@Lock' provider/src/main/java/.../  # empty (ADR-012)
-grep -rn 'mock(' provider/src/test/java/.../gateway/WingestProviderGatewayTest.java  # mocks ONLY on JpaRepository + 2 use cases — no Provider nor VOs
+grep -rn 'mock(' provider/src/test/java/.../gateway/WingestProviderGatewayTest.java  # mocks ONLY on JpaRepository + LocatePostalCodeUseCase — no Provider nor VOs
 ```
 
-> NOTE — **project-wide failsafe wiring**: the parent POM's
-> `<pluginManagement>` declares `maven-failsafe-plugin` **without**
-> a `<phase>` binding, and no child module's `<build>` block
-> activates it. This means `*IT.java` classes are **NOT** picked
-> up by `mvn verify` at the project level — they only run when
-> invoked explicitly via surefire
-> (`-Dtest=WingestProviderGatewayIT`). This is a pre-existing
-> issue that also affects `customer/.../WingestCustomerGatewayIT`.
-> Fixing it requires binding failsafe to the
-> `integration-test` / `verify` phases in the parent POM, which
-> is **out of scope for this feature** (parent POM changes
-> per AGENTS.md §10 require an ADR). Run the IT explicitly with
-> the command above until the project fixes the binding.
+> NOTE — the commands run from the **reactor root**, not with `-pl
+> provider`: sibling modules are then compiled in the same reactor and no
+> stale JAR in `~/.m2` can mask a result (AGENTS.md §6.3).
+>
+> NOTE — the historical **failsafe wiring** issue is **fixed**: the parent
+> POM now binds `maven-failsafe-plugin` to the `integration-test` / `verify`
+> phases (commit `b88ea19`), so `*IT.java` classes run with `./mvnw verify`.
+> The old `-Dtest=WingestProviderGatewayIT` workaround is no longer needed.
+>
+> NOTE — `JAVA_HOME` must point at the `opt` symlink, never the
+> `Cellar/<version>` path: `brew upgrade` moves the Cellar version and
+> breaks the pinned path (AGENTS.md §6.1).
 
 ## Acceptance criteria
 
-- 6 main files created: 1 port + 1 sealed error type + 1 JPA
-  repository + 1 gateway + 2 validators.
+- 5 main files created: 1 port + 1 JPA repository + 1 gateway + 2
+  validators — plus the two port error types
+  (`TechnicalError`, `ValidationError`) and the two validator ports
+  (`CifValidatorPort`, `PaymentDaysValidatorPort`) that ADR-014 added.
 - ≥ 3 unit test files (validators, gateway) + 1 IT
   (`WingestProviderGatewayIT.java`).
-- `./mvnw -pl provider test -q` → 185 tests verde (167
-  mapper-era + 18 new from the validators and the gateway).
-- `./mvnw -pl provider test -Dtest=WingestProviderGatewayIT` →
-  6 IT tests verde (H2 `@DataJpaTest`, same pattern as customer).
-  See "Verification" NOTE about the project-wide failsafe
-  wiring — `./mvnw verify` does NOT auto-run the IT until the
-  parent POM fix lands; this is pre-existing.
-- Truncation guards verified with
-  `Result.Error(ValidationError)` + `countProviderRows == 0`
-  (NOT relying on H2 `DataIntegrityViolationException`).
+- `./mvnw test` → the provider module's unit and slice suites green
+  (505 tests at the time of this update).
+- `./mvnw verify` → the provider module's integration suites green against
+  a real SQL Server container (29 IT tests at the time of this update).
+- Truncation guards verified at the **use-case** level: the guard rejects
+  BEFORE the save, so `save` is never invoked on the gateway (asserted with
+  `verify(gateway, never()).save(...)`). ADR-014 moved the guards out of the
+  adapter, which is why they are asserted there and not in the IT.
 - Reload-after-UPSERT verified: the `Provider` returned reflects
   the reloaded `ts`/`comts` (or the DB-side defaults that the
   mapper does not write) — JPA `findById` returns a non-empty
@@ -383,6 +459,10 @@ grep -rn 'mock(' provider/src/test/java/.../gateway/WingestProviderGatewayTest.j
   itself + the two validators).
 
 ## Suggested work-unit commit messages (user executes)
+
+> Historical plan, kept for the record. The `SyncError` commit below was
+> superseded by ADR-014; the port-side error types that actually shipped are
+> `TechnicalError` and `ValidationError`.
 
 ```
 feat(provider): SyncError sealed type                                            (T1b)
@@ -411,46 +491,59 @@ T2a / T3a / T6a). Cycle order followed the task checklist above.
 ## Progress
 
 - [x] **T0** — Feature document + Engram mirror
-- [x] **T1b** — `SyncError` (sealed type, port-side)
+- [x] **T1b** — Port-side error types. Originally `SyncError`; ADR-014
+       replaced it with `TechnicalError` + `ValidationError`
 - [x] **T2a/T2b** — `WingestProviderCifValidator` (5 unit tests)
 - [x] **T3a/T3b** — `WingestProviderPaymentDaysValidator` (3 unit tests)
 - [x] **T4b** — `WingestProviderJpaRepository` (Spring Data interface)
-- [x] **T5** — `ErpProviderGateway` port (`Erp*Gateway` naming)
-- [x] **T6a/T6b** — `WingestProviderGateway` (10 unit tests across
-       findByCode / sync / truncation / framework-errors nested groups)
-- [x] **T7a/T7b** — `WingestProviderGatewayIT` (6 IT tests on
-       H2 + `@DataJpaTest` slice)
-- [x] **T8** — Verification sweep: `./mvnw -pl provider test` →
-       185 tests verde; IT verde via
-       `-Dtest=WingestProviderGatewayIT` (6 tests); all grep
-       checks clean.
-- [x] **T9** — Language sweep: `SyncError` rename +
-       DisplayName + assertion substring + test method name
-       translation to English (test source code is developer-
-       facing; user-facing error strings stay in Spanish per
-       AGENTS.md §3).
-- [ ] **Out of scope** (next features): `SyncProviderUseCase`,
-       `SyncProviderRequest` / `ProviderDto`, `ProviderController`,
-       Swagger annotations, SQLpyme adapter, parent-POM failsafe
-       wiring fix, customer-side `ErrorSincronizacion` → English
-       migration (separate ADR).
+- [x] **T5** — `ErpProviderGateway` port (`Erp*Gateway` naming). Signature
+       renegotiated by ADR-014: `save(provider, forpagCode, projection)`
+- [x] **T6a/T6b** — `WingestProviderGateway` (5 unit tests: `findByCode`
+       row missing / row present, save happy path, null billing address,
+       persistence failure)
+- [x] **T7a/T7b** — `WingestProviderGatewayIT` (4 IT tests against a real
+       SQL Server container via `AbstractMssqlIT`; the H2 `@DataJpaTest`
+       plan was superseded by ADR-019/ADR-020)
+- [x] **T8** — Verification sweep. Latest: `./mvnw test` → 1736 unit and
+       slice tests green; `./mvnw verify` → 74 IT tests green (provider
+       alone: 505 unit + 29 IT); all grep checks clean
+- [x] **T9** — Language sweep. The planned `SyncError` rename **never
+       shipped**: ADR-014 kept `ErrorSincronizacion` as the name in both
+       modules. DisplayName + assertion substring + test method names are
+       English; user-facing error strings stay in Spanish per AGENTS.md §3
+- [x] **T10** — ADR-014 renegotiation. The orphaned `SyncError` sealed type
+       was deleted in `d19ce05` (2026-10-22) after verification showed zero
+       references; this document was reconciled with the live contract and
+       the index regenerated
+
+**Delivered by later features** (were "out of scope" here): `SyncProviderUseCase`
++ `SyncProviderUseCaseImpl`, `ProviderController` + Swagger, `SyncErrorMapper`,
+`CifValidatorPort` / `PaymentDaysValidatorPort`, the global `erp.adapter`
+selector (ADR-018), the parent-POM failsafe binding fix (`b88ea19`), and the
+`AbstractMssqlIT` base for the integration suites.
+
+**Still open**: SQLpyme adapter (`<Vendor>ProviderGateway` symmetric),
+customer-side `ErrorSincronizacion` → English rename (requires an ADR), and
+RF-5b / RF-5c.
 
 ## Files created
 
 | Type | Path |
 |---|---|
 | Production | `provider/src/main/java/com/digalco/erp/provider/application/ports/ErpProviderGateway.java` |
-| Production | `provider/src/main/java/com/digalco/erp/provider/application/ports/SyncError.java` |
+| Production | `provider/src/main/java/com/digalco/erp/provider/application/ports/TechnicalError.java` — ADR-014; replaced the original `SyncError` |
+| Production | `provider/src/main/java/com/digalco/erp/provider/application/ports/ValidationError.java` — ADR-014 |
 | Production | `provider/src/main/java/com/digalco/erp/provider/infrastructure/erp/wingest/repository/WingestProviderJpaRepository.java` |
 | Production | `provider/src/main/java/com/digalco/erp/provider/infrastructure/erp/wingest/gateway/WingestProviderGateway.java` |
-| Production | `provider/src/main/java/com/digalco/erp/provider/infrastructure/erp/wingest/gateway/WingestProviderCifValidator.java` |
-| Production | `provider/src/main/java/com/digalco/erp/provider/infrastructure/erp/wingest/gateway/WingestProviderPaymentDaysValidator.java` |
-| Test | `provider/src/test/java/com/digalco/erp/provider/infrastructure/erp/wingest/gateway/WingestProviderCifValidatorTest.java` |
-| Test | `provider/src/test/java/com/digalco/erp/provider/infrastructure/erp/wingest/gateway/WingestProviderPaymentDaysValidatorTest.java` |
+| Production | `provider/src/main/java/com/digalco/erp/provider/infrastructure/erp/wingest/adapter/WingestProviderCifValidator.java` — ADR-014 moved it from `gateway/` to `adapter/` |
+| Production | `provider/src/main/java/com/digalco/erp/provider/infrastructure/erp/wingest/adapter/WingestProviderPaymentDaysValidator.java` — same move |
+| Test | `provider/src/test/java/com/digalco/erp/provider/infrastructure/erp/wingest/adapter/WingestProviderCifValidatorTest.java` |
+| Test | `provider/src/test/java/com/digalco/erp/provider/infrastructure/erp/wingest/adapter/WingestProviderPaymentDaysValidatorTest.java` |
 | Test | `provider/src/test/java/com/digalco/erp/provider/infrastructure/erp/wingest/gateway/WingestProviderGatewayTest.java` |
 | Test | `provider/src/test/java/com/digalco/erp/provider/infrastructure/erp/wingest/gateway/WingestProviderGatewayIT.java` |
-| Config | `provider/src/test/resources/application-test.yml` (H2 + 3 adapter properties) |
+| Config | `provider/src/test/resources/application-test.yml` |
 | Doc | `odd/tasks/rf5-provider-gateway.md` (this feature doc) |
+| Removed | `provider/src/main/java/com/digalco/erp/provider/application/ports/SyncError.java` — orphaned by ADR-014, deleted in `d19ce05` |
 
 ## Project anchors (no duplicar, solo enlazar)
 
@@ -480,6 +573,17 @@ T2a / T3a / T6a). Cycle order followed the task checklist above.
   → lookups → map → persist).
 - `docs/architecture/adr/ADR-012-jpa-upsert-natural-pk.md` —
   save = UPSERT, reload mandatory, no version/lock.
+- `docs/architecture/adr/ADR-014-provider-sync-use-case-orchestration.md` —
+  **the ADR that renegotiated this feature's design**: thin gateway with
+  `Result<Provider, TechnicalError>`, guards behind
+  `CifValidatorPort` / `PaymentDaysValidatorPort`, `ErrorSincronizacion`
+  as the use-case error vocabulary, and the deferred unification of the
+  sealed error hierarchies (§4.5).
+- `docs/architecture/adr/ADR-018-selector-unico-de-adaptador-erp.md` —
+  the global `erp.adapter` selector the adapter is bound to.
+- `docs/architecture/adr/ADR-019-testcontainers-mssql-singleton.md` and
+  `ADR-020-contenedor-mssql-unico-bd-por-modulo.md` — the real SQL Server
+  container the IT runs against.
 - `customer/src/main/java/.../wingest/adapter/WingestCustomerGateway.java`
   + `WingestCifValidator.java` + `WingestPaymentDaysValidator.java`
   — proven shape.
@@ -490,12 +594,14 @@ T2a / T3a / T6a). Cycle order followed the task checklist above.
 
 - `ProviderEntityMother` creation (lazy: only required if T4a
   needs to seed an entity; otherwise skipped).
-- `SyncProviderUseCase` (orchestrates findByCode → sync /
-  `ErrorSincronizacion` translation / DTO mapping).
-- `SyncProviderRequest` / `ProviderDto` records + Swagger.
-- `ProviderController` + OpenAPI annotations.
-- SQLpyme adapter (`<Vendor>ProviderGateway` symmetric).
-- Migrate `customer/.../ErrorSincronizacion` to
-  English (`SyncError` equivalent) — requires an ADR; out of
-  scope for this commit because the customer file is already
-  committed and the rename changes a public type.
+- ~~`SyncProviderUseCase`~~ — delivered by
+  `odd/tasks/provider-sync-use-case-orchestration.md`.
+- ~~`SyncProviderRequest` / `ProviderDto` records + Swagger~~ — delivered
+  with the RF-5 controller.
+- ~~`ProviderController` + OpenAPI annotations~~ — delivered by
+  `odd/tasks/provider-controller-422-h3.md`.
+- SQLpyme adapter (`<Vendor>ProviderGateway` symmetric) — **still open**.
+- Migrate `customer/.../ErrorSincronizacion` to English — requires an ADR;
+  **still open**. The `SyncError` rename it was meant to enable was dropped
+  with the type itself, so the two modules keep the Spanish name on
+  purpose until an ADR says otherwise.

@@ -82,7 +82,7 @@ Los cuatro valores de `status` significan:
 | provider-usuprop-line3-null-collapse | [provider-usuprop-line3-null-collapse](tasks/provider-usuprop-line3-null-collapse.md) | provider | closed | 2026-10-15 | RF-5 | Evitar el literal null null en UsupropFormatter.line3 (ADR-015) |
 | rf5-provider-entity | [rf5-provider-entity](tasks/rf5-provider-entity.md) | provider | closed | 2026-10-14 | RF-5 | Generar la capa JPA de ProviderEntity y sus seis @Embeddable |
 | rf5-provider-entity-mapper | [rf5-provider-entity-mapper](tasks/rf5-provider-entity-mapper.md) | provider | draft | 2026-10-14 | RF-5 | Puente Entity–Domain de Provider: fachada más seis sub-mappers |
-| rf5-provider-gateway | [rf5-provider-gateway](tasks/rf5-provider-gateway.md) | provider | in-progress | 2026-10-14 | RF-5 | Puerto y adaptador ErpProviderGateway con UPSERT y preflight 422 |
+| rf5-provider-gateway | [rf5-provider-gateway](tasks/rf5-provider-gateway.md) | provider | closed | 2026-10-22 | RF-5 | Puerto y adaptador ErpProviderGateway con UPSERT y preflight 422 |
 
 ### transversal
 
