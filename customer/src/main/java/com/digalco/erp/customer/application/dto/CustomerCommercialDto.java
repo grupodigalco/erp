@@ -1,7 +1,7 @@
 package com.digalco.erp.customer.application.dto;
 
 import com.digalco.erp.customer.domain.valueobjects.CreditRisk;
-import com.digalco.erp.shared.domain.valueobjects.payment.Currency;
+import com.digalco.erp.shared.domain.valueobjects.money.Currency;
 import com.digalco.erp.customer.domain.valueobjects.CustomerCommercial;
 import com.digalco.erp.customer.domain.valueobjects.CustomerTypeName;
 import com.digalco.erp.shared.domain.valueobjects.name.AgentName;

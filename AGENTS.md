@@ -105,7 +105,7 @@ Two separate facts — do not merge them:
 
 ### 6.3 Multi-module `spring-boot:run` reads the local repo, not `target/classes`
 
-`mvn spring-boot:run -pl app -am` compiles siblings into `target/classes` but resolves cross-module Maven deps from `~/.m2/repository`. If a sibling JAR is older than its `target/classes`, the running app silently uses the stale JAR with no warning. **Rule of thumb:** before `spring-boot:run` on a module that depends on a sibling, run `./mvnw install -DskipTests` (15–30s on a warm cache) if any sibling was touched.
+`mvn spring-boot:run -pl app -am` compiles siblings into `target/classes` but resolves cross-module Maven deps from `~/.m2/repository`. If a sibling JAR is older than its `target/classes`, the running app silently uses the stale JAR with no warning. **Rule of thumb:** before `spring-boot:run` on a module that depends on a sibling, run `./mvnw install -DskipTests` (15–30s on a warm cache) if any sibling was touched. Same rule applies to any other `-pl`-scoped goal (e.g. `./mvnw -pl <module> test` / `verify`): the sibling JAR is also resolved from the local repo, and staleness silently yields `cannot find symbol` cascades during the dependent module's test-compile.
 
 Staleness check:
 
@@ -211,8 +211,8 @@ Each artifact lives in engram under the key `sdd/{change-name}/<phase>`.
 - Scope by module when applicable: `feat(customer): ...`.
 - No "Co-Authored-By" or AI attribution.
 - **The agent does NOT commit automatically.** Before every `git commit`, the agent asks the user for explicit authorization. When the user explicitly authorizes a commit, the agent executes it following the commit conventions above (Conventional Commits, module scope, no `Co-Authored-By`, no AI attribution). `git add` is allowed as part of preparing a commit the user has explicitly authorized — the user inspects the staged diff before approving the commit.
-- **Branches:** the agent NEVER creates or switches branches without explicit user authorization — this is unconditional, not even "unless asked". Covers `git checkout <branch>`, `git switch`, `git branch` (create/delete), `git worktree`, and any other branch-mutating operation.
-- Read-only inspection (`git status`, `git log`, `git diff`, `git show`, `git ls-tree`, `git grep`) is free. All other state-changing git operations (`git push`, `git pull --rebase`, `git merge`, `git cherry-pick`, `git rebase`, `git reset`, `git tag`, `gh pr create`, `gh pr merge`) are out of scope. The user owns every mutation. Authorization in one session does not carry forward.
+- **Branches:** the agent asks for explicit per-operation user authorization before any branch-mutating op — `git checkout <branch>`, `git switch`, `git branch` (create/delete), `git worktree`, and any other branch-mutating operation. Same ask-then-authorize model as commits and other state-changing git operations below.
+- Read-only inspection (`git status`, `git log`, `git diff`, `git show`, `git ls-tree`, `git grep`) is free. Other state-changing git operations (`git push`, `git pull --rebase`, `git merge`, `git cherry-pick`, `git rebase`, `git reset`, `git tag`, `gh pr create`, `gh pr merge`) follow the **same ask-then-authorize model as commits**: ask first, execute only when the user grants explicit per-operation authorization. The user owns every mutation; explicit per-op authorization does not carry forward across sessions.
 
 ---
 
@@ -232,7 +232,7 @@ Each artifact lives in engram under the key `sdd/{change-name}/<phase>`.
 - ❌ Validate a VO in the use case or DTO; the VO owns its invariant — see `vo-construction` skill.
 - ❌ Violate SOLID principles (**S**ingle Responsibility, **O**pen/Closed, **L**iskov Substitution, **I**nterface Segregation, **D**ependency Inversion) at any layer (class, use case, port, adapter).
 - ❌ Duplicate logic, business rules, or knowledge that should live in one place (DRY) — extract, don't copy.
-- ❌ Run any state-changing git operation.
+- ❌ Run any state-changing git operation without explicit per-operation user authorization (see §9).
 
 ---
 

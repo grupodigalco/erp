@@ -36,7 +36,7 @@ import com.digalco.erp.shared.domain.valueobjects.identity.VatNumber;
 import com.digalco.erp.shared.domain.valueobjects.tax.WithholdingRate;
 import com.digalco.erp.customer.domain.valueobjects.Activity;
 import com.digalco.erp.customer.domain.valueobjects.CustomerTypeName;
-import com.digalco.erp.shared.domain.valueobjects.payment.Currency;
+import com.digalco.erp.shared.domain.valueobjects.money.Currency;
 import com.digalco.erp.customer.domain.valueobjects.GroupCode;
 import com.digalco.erp.shared.domain.valueobjects.temporal.RegistrationDate;
 import com.digalco.erp.shared.domain.valueobjects.tax.VatRegime;

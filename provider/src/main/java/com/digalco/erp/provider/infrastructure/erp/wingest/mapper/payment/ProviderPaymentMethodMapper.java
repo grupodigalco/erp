@@ -2,7 +2,7 @@ package com.digalco.erp.provider.infrastructure.erp.wingest.mapper.payment;
 
 import com.digalco.erp.provider.infrastructure.erp.wingest.entity.ProviderEntity;
 import com.digalco.erp.provider.infrastructure.erp.wingest.entity.ProviderEntityPaymentMethod;
-import com.digalco.erp.shared.domain.valueobjects.payment.Currency;
+import com.digalco.erp.shared.domain.valueobjects.money.Currency;
 import com.digalco.erp.shared.domain.valueobjects.payment.NumberOfPayments;
 import com.digalco.erp.shared.domain.valueobjects.payment.PaymentIntervalDays;
 import com.digalco.erp.shared.domain.valueobjects.payment.PaymentMethod;

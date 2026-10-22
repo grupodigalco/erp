@@ -89,7 +89,7 @@ class CustomerDtoMapperTest {
                 LocalDateTime.of(2024, 1, 15, 9, 30),
                 "VIP", true);
         assertThatThrownBy(() -> CustomerDtoMapper.toDomain(dto))
-                .isInstanceOf(com.digalco.erp.shared.domain.valueobjects.payment.InvalidCurrencyException.class)
+                .isInstanceOf(com.digalco.erp.shared.domain.valueobjects.money.InvalidCurrencyException.class)
                 .hasMessageContaining("JPY");
     }
 }

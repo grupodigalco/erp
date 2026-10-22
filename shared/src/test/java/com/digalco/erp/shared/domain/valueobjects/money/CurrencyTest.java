@@ -1,6 +1,5 @@
-package com.digalco.erp.shared.domain.valueobjects.payment;
+package com.digalco.erp.shared.domain.valueobjects.money;
 
-import com.digalco.erp.shared.domain.valueobjects.payment.InvalidCurrencyException;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;

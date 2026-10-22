@@ -20,7 +20,7 @@ import com.digalco.erp.shared.domain.valueobjects.name.ContactPersonFirstName;
 import com.digalco.erp.shared.domain.valueobjects.name.ContactPersonLastName;
 import com.digalco.erp.shared.domain.valueobjects.name.LegalName;
 import com.digalco.erp.shared.domain.valueobjects.name.TradeName;
-import com.digalco.erp.shared.domain.valueobjects.payment.Currency;
+import com.digalco.erp.shared.domain.valueobjects.money.Currency;
 import com.digalco.erp.shared.domain.valueobjects.payment.NumberOfPayments;
 import com.digalco.erp.shared.domain.valueobjects.payment.PaymentDays;
 import com.digalco.erp.shared.domain.valueobjects.payment.PaymentIntervalDays;

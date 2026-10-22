@@ -1,7 +1,7 @@
 package com.digalco.erp.provider.infrastructure.erp.wingest.mapper.payment;
 
-import com.digalco.erp.shared.domain.valueobjects.payment.Currency;
-import com.digalco.erp.shared.domain.valueobjects.payment.InvalidCurrencyException;
+import com.digalco.erp.shared.domain.valueobjects.money.Currency;
+import com.digalco.erp.shared.domain.valueobjects.money.InvalidCurrencyException;
 
 public final class ProviderCurrencyColumnTranslator {
 

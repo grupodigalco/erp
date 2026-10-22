@@ -1,7 +1,7 @@
 package com.digalco.erp.provider.domain.valueobjects;
 
 import com.digalco.erp.shared.domain.valueobjects.name.AgentName;
-import com.digalco.erp.shared.domain.valueobjects.payment.Currency;
+import com.digalco.erp.shared.domain.valueobjects.money.Currency;
 import com.digalco.erp.shared.domain.valueobjects.shipping.ShippingServiceName;
 import com.digalco.erp.shared.domain.valueobjects.shipping.TransportType;
 import org.junit.jupiter.api.DisplayName;

@@ -1,6 +1,5 @@
-package com.digalco.erp.customer.domain.valueobjects;
+package com.digalco.erp.shared.domain.valueobjects.person;
 
-import com.digalco.erp.shared.domain.valueobjects.person.PersonType;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
