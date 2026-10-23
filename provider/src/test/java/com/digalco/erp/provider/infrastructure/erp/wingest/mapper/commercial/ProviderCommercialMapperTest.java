@@ -15,7 +15,7 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@DisplayName("ProviderCommercialMapper (tippor verbatim + estiso ordinal + acreedor from ProviderType)")
+@DisplayName("ProviderCommercialMapper (tippor verbatim + estiso code + acreedor from ProviderType)")
 class ProviderCommercialMapperTest {
 
     // ====================================================================
@@ -42,24 +42,24 @@ class ProviderCommercialMapperTest {
         }
 
         @Test
-        @DisplayName("estiso receives String.valueOf(isoStatus.ordinal())")
-        void toEntity_estiso_receives_isoStatus_ordinal_as_string() {
+        @DisplayName("estiso receives the Wingest code of the isoStatus")
+        void toEntity_estiso_receives_isoStatus_code_as_string() {
             ProviderEntity entity = applyToEntity(
                     aCommercial(ProviderType.PROVIDER, IsoStatus.CERTIFICATE_APPROVED, "Portes Pagados"));
 
             assertThat(entity.getCommercial().getEstiso())
-                    .as("estiso is the isoStatus.ordinal() projected as a string — '1' for CERTIFICATE_APPROVED")
+                    .as("estiso is the Wingest code of the isoStatus projected as a string — '1' for CERTIFICATE_APPROVED")
                     .isEqualTo("1");
         }
 
         @Test
-        @DisplayName("estiso is stamped for IsoStatus.NONE too (the ordinal 0 projects to '0')")
-        void toEntity_estiso_receives_ordinal_zero_for_NONE() {
+        @DisplayName("estiso is stamped for IsoStatus.NONE too (the code 0 projects to '0')")
+        void toEntity_estiso_receives_code_zero_for_NONE() {
             ProviderEntity entity = applyToEntity(
                     aCommercial(ProviderType.PROVIDER, IsoStatus.NONE, "Portes Pagados"));
 
             assertThat(entity.getCommercial().getEstiso())
-                    .as("IsoStatus.NONE ordinal 0 must project to '0' on estiso (not the empty DDL default)")
+                    .as("IsoStatus.NONE code 0 must project to '0' on estiso (not the empty DDL default)")
                     .isEqualTo("0");
         }
 
@@ -240,7 +240,7 @@ class ProviderCommercialMapperTest {
         }
 
         @Test
-        @DisplayName("estiso '0' → IsoStatus.NONE (ordinal round-trip)")
+        @DisplayName("estiso '0' → IsoStatus.NONE (code round-trip)")
         void toDomain_estiso_zero_round_trips_to_NONE() {
             ProviderEntity entity = new ProviderEntity();
             entity.getCommercial().setEstiso("0");
@@ -252,7 +252,7 @@ class ProviderCommercialMapperTest {
         }
 
         @Test
-        @DisplayName("estiso '1' → IsoStatus.CERTIFICATE_APPROVED (ordinal round-trip)")
+        @DisplayName("estiso '1' → IsoStatus.CERTIFICATE_APPROVED (code round-trip)")
         void toDomain_estiso_one_round_trips_to_CERTIFICATE_APPROVED() {
             ProviderEntity entity = new ProviderEntity();
             entity.getCommercial().setEstiso("1");
@@ -265,7 +265,7 @@ class ProviderCommercialMapperTest {
         }
 
         @Test
-        @DisplayName("estiso '3' → IsoStatus.TRIAL_APPROVED (ordinal round-trip)")
+        @DisplayName("estiso '3' → IsoStatus.TRIAL_APPROVED (code round-trip)")
         void toDomain_estiso_three_round_trips_to_TRIAL_APPROVED() {
             ProviderEntity entity = new ProviderEntity();
             entity.getCommercial().setEstiso("3");

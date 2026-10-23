@@ -8,7 +8,7 @@ public final class CountryCodeResolver {
     }
 
     public static CountryCode resolve(Integer tipivacl2, String cif) {
-        if (tipivacl2 == null || tipivacl2 == 1 || tipivacl2 == 4) {
+        if (tipivacl2 == null || ResidenceTypeColumnCodes.isSpanishResidence(tipivacl2)) {
             return CountryCode.SPAIN;
         }
         if (cif == null || cif.length() < 2) {
