@@ -18,4 +18,11 @@ public final class MappingUtils {
     public static String nz(String s) {
         return s == null ? "" : s;
     }
+
+    public static String nullIfBlank(String value) {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        return value;
+    }
 }

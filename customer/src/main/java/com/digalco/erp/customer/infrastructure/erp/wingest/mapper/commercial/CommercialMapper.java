@@ -34,10 +34,11 @@ public final class CommercialMapper {
         return new CustomerCommercial(
                 BillingType.MONTHLY,
                 commercial.getRiecon() != null ? new CreditRisk(commercial.getRiecon()) : null,
-                new CustomerTypeName(""),
-                new AgentName(""),
+                // The read path has no ERP source for the customer type or the agent: absence is null, never an empty value object (ADR-007).
+                CustomerTypeName.create(null),
+                AgentName.create(null),
                 TransportType.PAID,
-                new ShippingServiceName(MappingUtils.nz(commercial.getTippor())),
+                ShippingServiceName.create(MappingUtils.nullIfBlank(commercial.getTippor())),
                 currency);
     }
 

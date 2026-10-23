@@ -107,10 +107,10 @@ public final class Customer {
     public String toString() {
         return "Customer{code=" + identification.code().value()
                 + ", legalName=" + identification.legalName().value()
-                + ", tradeName=" + identification.tradeName().value()
+                + ", tradeName=" + (identification.tradeName() == null ? null : identification.tradeName().value())
                 + ", vatNumber=" + identification.vatNumber().value()
                 + ", billingType=" + commercial.billingType()
-                + ", paymentMethod=" + paymentMethod.paymentMethod().value()
+                + ", paymentMethod=" + (paymentMethod.paymentMethod() == null ? null : paymentMethod.paymentMethod().value())
                 + ", active=" + active + "}";
     }
 }

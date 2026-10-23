@@ -121,9 +121,10 @@ class ProviderCommercialMapperTest {
     // ====================================================================
     // toDomain — read path: ProviderEntityCommercial → ProviderCommercial
     //
-    // The mapper hardcodes placeholders for 4 fields (providerType is
-    // derived from acreedor, transportType=PAID, agent='', shippingService
-    // comes from tippor). currency is a parameter passed from the
+    // The mapper hardcodes placeholders for 3 fields (providerType is
+    // derived from acreedor, transportType=PAID, agent is absent) and
+    // derives shippingService from tippor. An absent value is null, never
+    // an empty value object (ADR-007). currency is a parameter passed from the
     // orchestrator (ProviderEntityMapper.toDomain), never read here — that
     // is the SRP discipline mirrored from the customer mapper.
     // ====================================================================
@@ -175,16 +176,16 @@ class ProviderCommercialMapperTest {
         }
 
         @Test
-        @DisplayName("agent is always empty (placeholder — codrep collapse)")
-        void toDomain_agent_is_hardcoded_to_empty_string() {
+        @DisplayName("agent is null (placeholder — the read path has no agent source)")
+        void toDomain_agent_is_null() {
             ProviderEntity entity = new ProviderEntity();
 
             ProviderCommercial commercial = ProviderCommercialMapper.toDomain(
                     entity.getCommercial(), Currency.EUR);
 
-            assertThat(commercial.agent().value())
-                    .as("agent is the read-path placeholder — collapsed to empty string (no codrep → name inverse)")
-                    .isEqualTo("");
+            assertThat(commercial.agent())
+                    .as("agent has no ERP source on the provider read path — absence is null, never an empty value object")
+                    .isNull();
         }
 
         @Test
@@ -228,15 +229,17 @@ class ProviderCommercialMapperTest {
         }
 
         @Test
-        @DisplayName("Empty tippor → empty shippingService (defensive)")
-        void toDomain_empty_tippor_collapses_to_empty_shippingService() {
+        @DisplayName("Empty tippor → null shippingService (defensive)")
+        void toDomain_empty_tippor_collapses_to_null_shippingService() {
             ProviderEntity entity = new ProviderEntity();
             entity.getCommercial().setTippor("");
 
             ProviderCommercial commercial = ProviderCommercialMapper.toDomain(
                     entity.getCommercial(), Currency.EUR);
 
-            assertThat(commercial.shippingService().value()).isEqualTo("");
+            assertThat(commercial.shippingService())
+                    .as("a blank tippor means absence — the shippingService is null, never an empty value object")
+                    .isNull();
         }
 
         @Test
@@ -304,9 +307,9 @@ class ProviderCommercialMapperTest {
         return new ProviderCommercial(
                 providerType,
                 isoStatus,
-                new AgentName(""),
+                AgentName.create("Zoca"),
                 TransportType.PAID,
-                new ShippingServiceName(tippor),
+                ShippingServiceName.create(tippor),
                 Currency.EUR);
     }
 }

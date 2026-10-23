@@ -9,8 +9,8 @@ import com.digalco.erp.shared.domain.valueobjects.address.PostalCode;
 import com.digalco.erp.shared.domain.valueobjects.address.Province;
 import com.digalco.erp.shared.domain.valueobjects.address.StreetName;
 import com.digalco.erp.shared.domain.valueobjects.geography.Country;
-import com.digalco.erp.shared.domain.valueobjects.geography.CountryCode;
 import com.digalco.erp.shared.infrastructure.erp.mapping.MappingUtils;
+import com.digalco.erp.shared.infrastructure.erp.projection.CountryProjectionResolver;
 import com.digalco.erp.shared.infrastructure.erp.projection.PostalCodeProjection;
 import com.digalco.erp.shared.infrastructure.erp.wingest.identification.CountryCodeResolver;
 
@@ -64,9 +64,7 @@ public final class ProviderAddressMapper {
 
     static Country resolveCountry(ProviderEntity entity, PostalCodeProjection projection) {
         if (projection != null) {
-            return new Country(
-                    new CountryCode(projection.countryCode()),
-                    projection.country());
+            return CountryProjectionResolver.toCountry(projection);
         }
         Integer tipivacl2 = entity.getIdentification().getTipivacl2();
         String cif = entity.getIdentification().getCif();

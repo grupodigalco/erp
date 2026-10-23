@@ -5,7 +5,7 @@ import java.util.regex.Pattern;
 
 public record CountryCode(String value) {
 
-    private static final int LENGTH = 2;
+    public static final int LENGTH = 2;
     private static final Pattern PATTERN = Pattern.compile("[A-Z]{" + LENGTH + "}");
 
     public static final CountryCode SPAIN = create("ES");

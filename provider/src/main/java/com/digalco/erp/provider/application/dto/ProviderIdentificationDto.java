@@ -69,7 +69,7 @@ public record ProviderIdentificationDto(
                 id.financialExpenseRate() == null ? null : id.financialExpenseRate().value(),
                 id.taxInvestment(),
                 id.legalName().value(),
-                id.tradeName().value()
+                id.tradeName() == null ? null : id.tradeName().value()
         );
     }
 
