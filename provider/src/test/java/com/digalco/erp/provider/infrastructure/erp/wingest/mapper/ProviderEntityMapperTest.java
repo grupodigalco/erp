@@ -118,8 +118,8 @@ class ProviderEntityMapperTest {
         }
 
         @Test
-        @DisplayName("commercial.estiso receives String.valueOf(isoStatus.ordinal())")
-        void toEntity_estiso_receives_ordinal_as_string() {
+        @DisplayName("commercial.estiso receives the Wingest code of the isoStatus")
+        void toEntity_estiso_receives_code_as_string() {
             Provider provider = ProviderMother.aValidProvider()
                     .withIsoStatus(IsoStatus.CERTIFICATE_APPROVED)
                     .build();
@@ -142,7 +142,7 @@ class ProviderEntityMapperTest {
                     provider, FORPAG_CODE, SPANISH_PROJECTION);
 
             assertThat(entity.getPaymentMethod().getCoddiv())
-                    .as("Currency.EUR must map to '   ' (DDL empty-sentinel) via the orchestrator → PaymentMethodMapper → CurrencyColumnTranslator")
+                    .as("Currency.EUR must map to '   ' (DDL empty-sentinel) via the orchestrator → PaymentMethodMapper → CurrencyColumnCodes")
                     .isEqualTo("   ");
         }
 
@@ -327,8 +327,8 @@ class ProviderEntityMapperTest {
         }
 
         @Test
-        @DisplayName("IsoStatus ordinal round-trips (CREDENTIAL_APPROVED → '1' → CERTIFICATE_APPROVED)")
-        void roundTrip_isoStatus_ordinal_is_preserved() {
+        @DisplayName("IsoStatus code round-trips (CERTIFICATE_APPROVED → '1' → CERTIFICATE_APPROVED)")
+        void roundTrip_isoStatus_code_is_preserved() {
             Provider original = ProviderMother.aValidProvider()
                     .withCode(1700304)
                     .withIsoStatus(IsoStatus.CERTIFICATE_APPROVED)

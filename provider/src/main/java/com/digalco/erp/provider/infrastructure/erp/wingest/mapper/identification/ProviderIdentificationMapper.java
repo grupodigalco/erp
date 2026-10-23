@@ -2,13 +2,12 @@ package com.digalco.erp.provider.infrastructure.erp.wingest.mapper.identificatio
 
 import com.digalco.erp.provider.domain.valueobjects.ProviderIdentification;
 import com.digalco.erp.provider.infrastructure.erp.wingest.entity.ProviderEntity;
-import com.digalco.erp.provider.infrastructure.erp.wingest.mapper.MappingUtils;
 import com.digalco.erp.shared.domain.valueobjects.identity.Code;
 import com.digalco.erp.shared.domain.valueobjects.geography.Country;
-import com.digalco.erp.shared.domain.valueobjects.geography.CountryCode;
 import com.digalco.erp.shared.domain.valueobjects.name.LegalName;
 import com.digalco.erp.shared.domain.valueobjects.person.PersonType;
-import com.digalco.erp.shared.domain.valueobjects.name.TradeName;
+import com.digalco.erp.shared.infrastructure.erp.mapping.MappingUtils;
+import com.digalco.erp.shared.infrastructure.erp.projection.CountryProjectionResolver;
 import com.digalco.erp.shared.infrastructure.erp.projection.PostalCodeProjection;
 import com.digalco.erp.shared.infrastructure.erp.wingest.identification.CountryCodeResolver;
 
@@ -49,15 +48,14 @@ public final class ProviderIdentificationMapper {
                 ProviderVatRegimeColumnTranslator.toDomain(id.getRegiva()),
                 ProviderFinancialExpenseRateColumnTranslator.toDomain(id.getTangasfin()),
                 false,
-                new LegalName(MappingUtils.nz(id.getNom())),
-                new TradeName(""));
+                MappingUtils.valueObjectOrNull(id.getNom(), LegalName::create),
+                // The provider read path has no ERP source for the trade name: absence is null, never an empty value object (ADR-007).
+                null);
     }
 
     static Country resolveCountry(ProviderEntity entity, PostalCodeProjection postalProjection) {
         if (postalProjection != null) {
-            return new Country(
-                    new CountryCode(postalProjection.countryCode()),
-                    postalProjection.country());
+            return CountryProjectionResolver.toCountry(postalProjection);
         }
         Integer tipivacl2 = entity.getIdentification().getTipivacl2();
         String cif = entity.getIdentification().getCif();

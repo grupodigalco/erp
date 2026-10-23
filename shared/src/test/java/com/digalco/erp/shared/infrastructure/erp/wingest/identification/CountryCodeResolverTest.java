@@ -74,4 +74,12 @@ class CountryCodeResolverTest {
 
         assertThat(code.value()).isEqualTo("ES");
     }
+
+    @Test
+    @DisplayName("cif '12ABC...' + non-Spain tipivacl2 → 'ES' (no alpha-2 prefix to extract)")
+    void nonAlpha2PrefixedCif_withNonSpainTipivacl2_resolvesToSpain() {
+        CountryCode code = CountryCodeResolver.resolve(NON_SPAIN_TIPIVACL2, "12ABC12345678");
+
+        assertThat(code.value()).isEqualTo("ES");
+    }
 }

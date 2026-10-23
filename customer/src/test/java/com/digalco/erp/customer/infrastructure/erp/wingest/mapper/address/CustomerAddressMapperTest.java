@@ -26,8 +26,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@DisplayName("AddressMapper (cal1 street build + cal2/pob/estado/pais truncation + toDomain address reconstruction)")
-class AddressMapperTest {
+@DisplayName("CustomerAddressMapper (cal1 street build + cal2/pob/estado/pais truncation + toDomain address reconstruction)")
+class CustomerAddressMapperTest {
 
     private static final int CAL2_MAX = 100;
     private static final int POB_MAX = 50;
@@ -40,12 +40,12 @@ class AddressMapperTest {
     // ====================================================================
     // toEntity — address VO → Wingest address columns
     //
-    // Composes: cal1 (AddressFormatter.formatStreet),
+    // Composes: cal1 (CustomerAddressFormatter.formatStreet),
     // cal2 (address.city().value() truncated to 100), codpos (projection.codpos()
     // when present, otherwise address.postalCode()),
     // and pob/estado/pais ONLY when the PostalCodeProjection is present.
-    // usuprop is delegated to UsupropFormatter — its coverage lives in
-    // UsupropFormatterTest, not here.
+    // usuprop is delegated to CustomerUsupropFormatter — its coverage lives in
+    // CustomerUsupropFormatterTest, not here.
     // ====================================================================
 
     @Nested
@@ -59,7 +59,7 @@ class AddressMapperTest {
             CustomerIdentification identification = aValidIdentification();
             CustomerEntity entity = new CustomerEntity();
 
-            AddressMapper.toEntity(entity, address, SPANISH_PROJECTION, identification);
+            CustomerAddressMapper.toEntity(entity, address, SPANISH_PROJECTION, identification);
 
             CustomerEntityAddress w = entity.getAddress();
             assertThat(w.getCal2())
@@ -95,7 +95,7 @@ class AddressMapperTest {
             assertThat(entity.getAddress().getEstado()).isEqualTo("MADRID");
             assertThat(entity.getAddress().getPais()).isEqualTo("ESPAÑA");
 
-            AddressMapper.toEntity(entity, address, null, identification);
+            CustomerAddressMapper.toEntity(entity, address, null, identification);
 
             CustomerEntityAddress w = entity.getAddress();
             assertThat(w.getCal2())
@@ -131,7 +131,7 @@ class AddressMapperTest {
             String prePais = entity.getAddress().getPais();
             String preUsuprop = entity.getAddress().getUsuprop();
 
-            AddressMapper.toEntity(entity, null, SPANISH_PROJECTION, identification);
+            CustomerAddressMapper.toEntity(entity, null, SPANISH_PROJECTION, identification);
 
             assertThat(entity.getAddress().getCal1())
                     .as("cal1 must stay on its entity default when address is null")
@@ -164,7 +164,7 @@ class AddressMapperTest {
             CustomerIdentification identification = aValidIdentification();
             CustomerEntity entity = new CustomerEntity();
 
-            AddressMapper.toEntity(entity, address, SPANISH_PROJECTION, identification);
+            CustomerAddressMapper.toEntity(entity, address, SPANISH_PROJECTION, identification);
 
             assertThat(entity.getAddress().getCal2())
                     .hasSize(CAL2_MAX)
@@ -183,7 +183,7 @@ class AddressMapperTest {
             CustomerIdentification identification = aValidIdentification();
             CustomerEntity entity = new CustomerEntity();
 
-            AddressMapper.toEntity(entity, address, projection, identification);
+            CustomerAddressMapper.toEntity(entity, address, projection, identification);
 
             assertThat(entity.getAddress().getPob())
                     .hasSize(POB_MAX)
@@ -201,11 +201,13 @@ class AddressMapperTest {
     // toDomain — Wingest address columns → Address
     //
     // The method always uses the canonical bypass (ADR-007) to build the
-    // sub-VOs (StreetName, City, PostalCode, Province) via MappingUtils.nz
-    // (null/empty collapsed to ""). The country is delegated to
+    // sub-VOs (StreetName, City, PostalCode, Province) via
+    // MappingUtils.valueObjectOrNull: a blank column yields absence (null),
+    // a present column yields the VO built by its validated factory. The
+    // country is delegated to
     // CountryColumnResolver.resolveCountry — the country-resolution branch is
     // covered by CountryColumnResolverTest; here we verify that
-    // AddressMapper.toDomain PASSES the entity+projection and that the result
+    // CustomerAddressMapper.toDomain PASSES the entity+projection and that the result
     // lands on address.country.
     // ====================================================================
 
@@ -228,7 +230,7 @@ class AddressMapperTest {
             PostalCodeProjection projection = new PostalCodeProjection(
                     "28013", "Madrid", "Madrid", "España", "ES");
 
-            Address address = AddressMapper.toDomain(entity, projection);
+            Address address = CustomerAddressMapper.toDomain(entity, projection);
 
             assertThat(address.streetName().value())
                     .as("cal1 lands in wholeness on streetName (no decomposition)")
@@ -275,7 +277,7 @@ class AddressMapperTest {
                     .withPais("ESPAÑA")
                     .build();
 
-            Address address = AddressMapper.toDomain(entity, null);
+            Address address = CustomerAddressMapper.toDomain(entity, null);
 
             assertThat(address.streetName().value()).isEqualTo("CL Sol 5");
             assertThat(address.city().value()).isEqualTo("Barcelona");
@@ -292,8 +294,8 @@ class AddressMapperTest {
         }
 
         @Test
-        @DisplayName("Blank address columns build empty sub-VOs without throwing (legacy tolerance — nz() → '' + bypass canonical)")
-        void toDomain_blank_address_columns_build_empty_subVOs() {
+        @DisplayName("Blank address columns build null sub-VOs without throwing (absence is null, never an empty value object)")
+        void toDomain_blank_address_columns_build_null_subVOs() {
             CustomerEntity entity = CustomerEntityMother.aValidCustomer()
                     .withCodcli(8200203)
                     .withCal1("")
@@ -305,21 +307,21 @@ class AddressMapperTest {
                     .withUsuprop("")
                     .build();
 
-            Address address = AddressMapper.toDomain(entity, null);
+            Address address = CustomerAddressMapper.toDomain(entity, null);
 
             assertThat(address).isNotNull();
-            assertThat(address.streetName().value())
-                    .as("blank cal1 maps to empty streetName via nz() + bypass canonical (no crash)")
-                    .isEqualTo("");
-            assertThat(address.city().value())
-                    .as("blank cal2 maps to empty city via nz() + bypass canonical (no crash)")
-                    .isEqualTo("");
-            assertThat(address.postalCode().value())
-                    .as("blank codpos maps to empty postalCode via nz() + bypass canonical (no crash)")
-                    .isEqualTo("");
-            assertThat(address.province().value())
-                    .as("blank estado maps to empty province via nz() + bypass canonical — even though Province.create('') throws")
-                    .isEqualTo("");
+            assertThat(address.streetName())
+                    .as("blank cal1 is absence — the streetName sub-VO is null, not a value object holding ''")
+                    .isNull();
+            assertThat(address.city())
+                    .as("blank cal2 is absence — the city sub-VO is null, not a value object holding ''")
+                    .isNull();
+            assertThat(address.postalCode())
+                    .as("blank codpos is absence — the postalCode sub-VO is null, not a value object holding ''")
+                    .isNull();
+            assertThat(address.province())
+                    .as("blank estado is absence — the province sub-VO is null, not a value object holding ''")
+                    .isNull();
             assertThat(address.country().code().value())
                     .as("Without projection and without a persisted pais, the code is the ES placeholder")
                     .isEqualTo("ES");
@@ -342,7 +344,7 @@ class AddressMapperTest {
                     .withPais("España")
                     .build();
 
-            Address address = AddressMapper.toDomain(entity, null);
+            Address address = CustomerAddressMapper.toDomain(entity, null);
 
             assertThat(address.streetName().value())
                     .as("cal1 must not be decomposed — the whole string lands on streetName")

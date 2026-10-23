@@ -7,8 +7,8 @@ import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@DisplayName("UsupropFormatter (4-line composition for the usuprop column)")
-class UsupropFormatterTest {
+@DisplayName("CustomerUsupropFormatter (4-line composition for the usuprop column)")
+class CustomerUsupropFormatterTest {
 
     private static final PostalCodeProjection SPANISH_PROJECTION =
             new PostalCodeProjection("15010", "A Coruña", "A Coruña", "España", "ES");
@@ -30,7 +30,7 @@ class UsupropFormatterTest {
         @Test
         @DisplayName("With projection: 4 complete lines — legalName, cal1, 'postalCode city', 'province (country)'")
         void format_with_projection_joins_4_lines_with_newline() {
-            String usuprop = UsupropFormatter.format(
+            String usuprop = CustomerUsupropFormatter.format(
                     "Acme S.L.",
                     "CL Real 6",
                     "15010",
@@ -56,7 +56,7 @@ class UsupropFormatterTest {
             // line3 sigue siendo `address.postalCode() + " " + address.city()`
             // porque la fuente de la línea 3 es SIEMPRE la dirección
             // (per Q4: "el city que escribió Datom"), no la proyección.
-            String usuprop = UsupropFormatter.format(
+            String usuprop = CustomerUsupropFormatter.format(
                     "Acme S.L.",
                     "CL Real 6",
                     "15010",
@@ -75,7 +75,7 @@ class UsupropFormatterTest {
         @Test
         @DisplayName("Null legalName renders as empty string via MappingUtils.nz (no NPE, no 'null' literal)")
         void format_null_legal_name_renders_as_empty_string_via_nz() {
-            String usuprop = UsupropFormatter.format(
+            String usuprop = CustomerUsupropFormatter.format(
                     null,
                     "CL Real 6",
                     "15010",
@@ -95,7 +95,7 @@ class UsupropFormatterTest {
         @Test
         @DisplayName("Null postalCode + null city → ' ' (single space, via nz per part) — never emits the literal 'null'")
         void format_null_postalCode_and_null_city_collapse_via_nz_per_part() {
-            String usuprop = UsupropFormatter.format(
+            String usuprop = CustomerUsupropFormatter.format(
                     "Acme S.L.",
                     "CL Real 6",
                     null,

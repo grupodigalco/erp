@@ -1,6 +1,6 @@
 package com.digalco.erp.customer.infrastructure.erp.wingest.entity;
 
-import com.digalco.erp.customer.infrastructure.erp.wingest.converter.TrimmedStringConverter;
+import com.digalco.erp.shared.infrastructure.erp.wingest.converter.TrimmedStringConverter;
 import jakarta.persistence.Column;
 import jakarta.persistence.Convert;
 import jakarta.persistence.Embeddable;
@@ -11,11 +11,19 @@ import java.time.LocalDateTime;
 @Embeddable
 public class CustomerEntityOthersFields {
 
+    // DDL DEFAULT '19000101' — sentinel for "no signed mandate yet".
+    // The domain has no mandate-date field, so this sentinel never crosses
+    // into the domain and therefore needs no null translation.
+    public static final LocalDateTime LEGACY_NO_MANDATE_DATE = LocalDateTime.of(1900, 1, 1, 0, 0);
+
+    public static final int DEFAULT_TARCLI = 6;
+    public static final int DEFAULT_SERFAC = 1;
+
     public CustomerEntityOthersFields() {
-        this.tarcli = 6;
+        this.tarcli = DEFAULT_TARCLI;
         this.bloquear = false;
 
-        this.serfac = 1;
+        this.serfac = DEFAULT_SERFAC;
 
         this.codban = "";
         this.nomban = "";
@@ -25,8 +33,7 @@ public class CustomerEntityOthersFields {
         this.iban = "";
         this.swift = "";
         this.mandatonum = "";
-        // DDL DEFAULT '19000101' — sentinel for "no signed mandate yet".
-        this.mandatofecfir = LocalDateTime.of(1900, 1, 1, 0, 0);
+        this.mandatofecfir = LEGACY_NO_MANDATE_DATE;
 
         this.numpolcre = "";
         this.diascob = 0;

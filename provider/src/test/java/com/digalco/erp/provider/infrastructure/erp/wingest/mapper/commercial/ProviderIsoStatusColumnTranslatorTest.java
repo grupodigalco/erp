@@ -11,14 +11,14 @@ import org.junit.jupiter.params.provider.ValueSource;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@DisplayName("ProviderIsoStatusColumnTranslator (IsoStatus ↔ estiso ordinal — inverso estricto)")
+@DisplayName("ProviderIsoStatusColumnTranslator (IsoStatus ↔ estiso code — inverso estricto)")
 class ProviderIsoStatusColumnTranslatorTest {
 
     @Nested
-    @DisplayName("toColumn: IsoStatus enum → ordinal string")
+    @DisplayName("toColumn: IsoStatus enum → estiso code string")
     class ToColumn {
 
-        @ParameterizedTest(name = "IsoStatus.{0} → \"{1}\" (ordinal as string)")
+        @ParameterizedTest(name = "IsoStatus.{0} → \"{1}\" (Wingest code)")
         @CsvSource({
                 "NONE, 0",
                 "CERTIFICATE_APPROVED, 1",
@@ -27,10 +27,10 @@ class ProviderIsoStatusColumnTranslatorTest {
                 "REJECTED_APPROVED, 4",
                 "REJECTED, 5"
         })
-        @DisplayName("Every enum value projects to its ordinal as a decimal string")
-        void every_isoStatus_projects_to_ordinal_string(String enumName, String expected) {
+        @DisplayName("Every enum value projects to its Wingest code as a decimal string")
+        void every_isoStatus_projects_to_code_string(String enumName, String expected) {
             assertThat(ProviderIsoStatusColumnTranslator.toColumn(IsoStatus.valueOf(enumName)))
-                    .as("IsoStatus.%s must project to ordinal=%s", enumName)
+                    .as("IsoStatus.%s must project to code=%s", enumName)
                     .isEqualTo(expected);
         }
     }
@@ -48,8 +48,8 @@ class ProviderIsoStatusColumnTranslatorTest {
                 "4, REJECTED_APPROVED",
                 "5, REJECTED"
         })
-        @DisplayName("Every valid ordinal string (0..5) projects to its corresponding IsoStatus value")
-        void every_valid_ordinal_projects_to_isoStatus(String estiso, String enumName) {
+        @DisplayName("Every valid estiso code (0..5) projects to its corresponding IsoStatus value")
+        void every_valid_code_projects_to_isoStatus(String estiso, String enumName) {
             assertThat(ProviderIsoStatusColumnTranslator.toDomain(estiso))
                     .isEqualTo(IsoStatus.valueOf(enumName));
         }
@@ -90,7 +90,7 @@ class ProviderIsoStatusColumnTranslatorTest {
 
         @ParameterizedTest(name = "estiso \"{0}\" (out of range) → IllegalStateException")
         @ValueSource(strings = {"-1", "6", "7", "50", "99"})
-        @DisplayName("Out-of-range ordinals (negative, >=6) throw IllegalStateException with the offending value")
+        @DisplayName("Out-of-range codes (negative, >=6) throw IllegalStateException with the offending value")
         void estiso_out_of_range_throws_IllegalStateException(String estiso) {
             assertThatThrownBy(() -> ProviderIsoStatusColumnTranslator.toDomain(estiso))
                     .isInstanceOf(IllegalStateException.class)
@@ -124,8 +124,8 @@ class ProviderIsoStatusColumnTranslatorTest {
 
         @ParameterizedTest(name = "estiso \"{0}\" → IsoStatus → back to \"{0}\"")
         @CsvSource({"0", "1", "2", "3", "4", "5"})
-        @DisplayName("Every valid ordinal string survives a full toDomain + toColumn round-trip")
-        void every_valid_ordinal_round_trips_through_isoStatus(String estiso) {
+        @DisplayName("Every valid estiso code survives a full toDomain + toColumn round-trip")
+        void every_valid_code_round_trips_through_isoStatus(String estiso) {
             IsoStatus iso = ProviderIsoStatusColumnTranslator.toDomain(estiso);
             String back = ProviderIsoStatusColumnTranslator.toColumn(iso);
 

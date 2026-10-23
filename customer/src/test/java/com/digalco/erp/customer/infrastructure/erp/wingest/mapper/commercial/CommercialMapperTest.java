@@ -22,6 +22,7 @@ import com.digalco.erp.shared.domain.valueobjects.name.TradeName;
 import com.digalco.erp.shared.domain.valueobjects.shipping.TransportType;
 import com.digalco.erp.shared.domain.valueobjects.identity.VatNumber;
 import com.digalco.erp.shared.domain.valueobjects.tax.WithholdingRate;
+import com.digalco.erp.shared.infrastructure.erp.wingest.commercial.CommercialReadDefaults;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -117,11 +118,13 @@ class CommercialMapperTest {
     // ====================================================================
     // toDomain — cobertura del read path desde CustomerEntityCommercial.
     //
-    // El método hardcodea 4 placeholders (billingType/customerType/agent/
-    // transportType) y re-construye creditRisk + shippingService desde las
-    // columnas persistidas. El currency YA NO es un placeholder: viaja
+    // El método hardcodea 3 placeholders (billingType/transportType y la
+    // ausencia de customerType/agent) y re-construye creditRisk +
+    // shippingService desde las columnas persistidas. La ausencia en el
+    // read path se representa como null, nunca como un VO vacío (ADR-007).
+    // El currency YA NO es un placeholder: viaja
     // como parámetro desde el orquestador (CustomerEntityMapper.toDomain),
-    // que cruza el límite de embeddables y llama a CurrencyColumnTranslator
+    // que cruza el límite de embeddables y llama a CurrencyColumnCodes
     // sobre CustomerEntityPaymentMethod.coddiv. CommercialMapper NO toca
     // paymentMethod — esa es la disciplina SRP. Estos tests pinean cada
     // placeholder para detectar "mejoras silenciosas" del read path.
@@ -140,31 +143,31 @@ class CommercialMapperTest {
 
             assertThat(domain.billingType())
                     .as("toDomain must NOT derive billingType from tipfac — it is the read-path placeholder, pinned to MONTHLY")
-                    .isEqualTo(BillingType.MONTHLY);
+                    .isEqualTo(CommercialReadDefaults.DEFAULT_BILLING_TYPE);
         }
 
         @Test
-        @DisplayName("customerType es siempre string vacío (placeholder)")
-        void toDomain_customerType_is_hardcoded_to_empty_string() {
+        @DisplayName("customerType es null (placeholder — el read path no tiene columna origen)")
+        void toDomain_customerType_is_null() {
             CustomerEntity entity = new CustomerEntity();
 
             CustomerCommercial domain = CommercialMapper.toDomain(entity.getCommercial(), Currency.EUR);
 
-            assertThat(domain.customerType().value())
-                    .as("customerType is the read-path placeholder — collapsed to empty string")
-                    .isEqualTo("");
+            assertThat(domain.customerType())
+                    .as("customerType has no ERP source on the read path — absence is null, never an empty value object (ADR-007)")
+                    .isNull();
         }
 
         @Test
-        @DisplayName("agent es siempre string vacío (placeholder)")
-        void toDomain_agent_is_hardcoded_to_empty_string() {
+        @DisplayName("agent es null (placeholder — el read path no tiene columna origen)")
+        void toDomain_agent_is_null() {
             CustomerEntity entity = new CustomerEntity();
 
             CustomerCommercial domain = CommercialMapper.toDomain(entity.getCommercial(), Currency.EUR);
 
-            assertThat(domain.agent().value())
-                    .as("agent is the read-path placeholder — collapsed to empty string (no codrep → name inverse)")
-                    .isEqualTo("");
+            assertThat(domain.agent())
+                    .as("agent has no ERP source on the read path — absence is null, never an empty value object (ADR-007)")
+                    .isNull();
         }
 
         @Test
@@ -179,7 +182,7 @@ class CommercialMapperTest {
 
             assertThat(domain.transportType())
                     .as("toDomain must NOT derive transportType from tippor — pinned to PAID regardless of column content")
-                    .isEqualTo(TransportType.PAID);
+                    .isEqualTo(CommercialReadDefaults.DEFAULT_TRANSPORT_TYPE);
         }
 
         @Test
@@ -237,8 +240,8 @@ class CommercialMapperTest {
         }
 
         @Test
-        @DisplayName("shippingService envuelve tippor a través de MappingUtils.nz (null → '' , valor → verbatim)")
-        void toDomain_shippingService_maps_tippor_through_MappingUtils_nz() {
+        @DisplayName("shippingService envuelve tippor a través de MappingUtils.nullIfBlank (null → null, valor → verbatim)")
+        void toDomain_shippingService_maps_tippor_through_MappingUtils_nullIfBlank() {
             CustomerEntity entityWithValue = new CustomerEntity();
             entityWithValue.getCommercial().setTippor("Recogerán");
             assertThat(CommercialMapper.toDomain(entityWithValue.getCommercial(), Currency.EUR).shippingService().value())
@@ -247,9 +250,9 @@ class CommercialMapperTest {
 
             CustomerEntity entityWithNull = new CustomerEntity();
             entityWithNull.getCommercial().setTippor(null);
-            assertThat(CommercialMapper.toDomain(entityWithNull.getCommercial(), Currency.EUR).shippingService().value())
-                    .as("null tippor must collapse to '' via MappingUtils.nz — the ShippingServiceName VO accepts the empty string")
-                    .isEqualTo("");
+            assertThat(CommercialMapper.toDomain(entityWithNull.getCommercial(), Currency.EUR).shippingService())
+                    .as("null tippor must collapse to null via MappingUtils.nullIfBlank — absence is never an empty value object")
+                    .isNull();
         }
     }
 

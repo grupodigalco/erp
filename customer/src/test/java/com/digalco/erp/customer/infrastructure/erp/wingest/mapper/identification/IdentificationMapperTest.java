@@ -605,27 +605,31 @@ class IdentificationMapperTest {
         }
 
         @Test
-        @DisplayName("empty nom → empty legalName (legacy tolerance, nz() collapses null but empty stays)")
-        void toDomain_empty_nom_collapses_to_empty_legalName() {
+        @DisplayName("empty nom → null legalName (absence is null, never an empty value object)")
+        void toDomain_empty_nom_collapses_to_null_legalName() {
             CustomerEntity entity = CustomerEntityMother.aValidCustomer()
                     .withNom("")
                     .build();
 
             CustomerIdentification id = IdentificationMapper.toDomain(entity, SPANISH_PROJECTION, entity.getCommercial().getTipcli());
 
-            assertThat(id.legalName().value()).isEqualTo("");
+            assertThat(id.legalName())
+                    .as("a blank nom is absence — the legalName sub-VO is null, not a value object holding ''")
+                    .isNull();
         }
 
         @Test
-        @DisplayName("empty nomcom → empty tradeName")
-        void toDomain_empty_nomcom_collapses_to_empty_tradeName() {
+        @DisplayName("empty nomcom → null tradeName (absence is null, never an empty value object)")
+        void toDomain_empty_nomcom_collapses_to_null_tradeName() {
             CustomerEntity entity = CustomerEntityMother.aValidCustomer()
                     .withNomcom("")
                     .build();
 
             CustomerIdentification id = IdentificationMapper.toDomain(entity, SPANISH_PROJECTION, entity.getCommercial().getTipcli());
 
-            assertThat(id.tradeName().value()).isEqualTo("");
+            assertThat(id.tradeName())
+                    .as("a blank nomcom is absence — the tradeName sub-VO is null, not a value object holding ''")
+                    .isNull();
         }
 
         @Test

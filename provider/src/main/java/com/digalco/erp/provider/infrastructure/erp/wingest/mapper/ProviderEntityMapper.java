@@ -7,10 +7,10 @@ import com.digalco.erp.provider.infrastructure.erp.wingest.mapper.commercial.Pro
 import com.digalco.erp.provider.infrastructure.erp.wingest.mapper.contact.ProviderContactMapper;
 import com.digalco.erp.provider.infrastructure.erp.wingest.mapper.identification.ProviderIdentificationMapper;
 import com.digalco.erp.provider.infrastructure.erp.wingest.mapper.others.ProviderOthersMapper;
-import com.digalco.erp.provider.infrastructure.erp.wingest.mapper.payment.ProviderCurrencyColumnTranslator;
 import com.digalco.erp.provider.infrastructure.erp.wingest.mapper.payment.ProviderPaymentMethodMapper;
 import com.digalco.erp.shared.domain.valueobjects.money.Currency;
 import com.digalco.erp.shared.infrastructure.erp.projection.PostalCodeProjection;
+import com.digalco.erp.shared.infrastructure.erp.wingest.currency.CurrencyColumnCodes;
 
 public final class ProviderEntityMapper {
 
@@ -39,7 +39,7 @@ public final class ProviderEntityMapper {
         // embeddable boundary for coddiv. The commercial sub-mapper
         // receives the resolved Currency as a parameter — it never reads
         // paymentMethod.coddiv itself.
-        Currency coddivCurrency = ProviderCurrencyColumnTranslator.toDomain(
+        Currency coddivCurrency = CurrencyColumnCodes.currencyOf(
                 entity.getPaymentMethod().getCoddiv());
         return new Provider(
                 ProviderIdentificationMapper.toDomain(entity, postalProjection),

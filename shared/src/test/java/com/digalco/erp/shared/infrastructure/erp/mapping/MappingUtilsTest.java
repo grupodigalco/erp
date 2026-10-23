@@ -1,4 +1,4 @@
-package com.digalco.erp.customer.infrastructure.erp.wingest.mapper;
+package com.digalco.erp.shared.infrastructure.erp.mapping;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -122,6 +122,108 @@ class MappingUtilsTest {
             assertThat(MappingUtils.nz("   "))
                     .as("whitespace is a non-null string — nz must NOT collapse it to empty (blank-cell is the caller's responsibility)")
                     .isEqualTo("   ");
+        }
+    }
+
+    // ====================================================================
+    // nullIfBlank(value) — blank-to-null collapse
+    //
+    // Comportamiento: null/blank → null (todo lo demás verbatim, sin trim).
+    // Es el helper de "ausencia" del read path: un valor ausente en el ERP
+    // se proyecta como null, nunca como un VO vacío.
+    // ====================================================================
+
+    @Nested
+    @DisplayName("nullIfBlank(value)")
+    class NullIfBlank {
+
+        @Test
+        @DisplayName("null → null (ausencia, sin coerción a \"\")")
+        void nullIfBlank_null_returns_null() {
+            assertThat(MappingUtils.nullIfBlank(null))
+                    .as("null input must pass through as null — absence is null, never ''")
+                    .isNull();
+        }
+
+        @Test
+        @DisplayName("\"\" → null (la cadena vacía es ausencia)")
+        void nullIfBlank_empty_string_returns_null() {
+            assertThat(MappingUtils.nullIfBlank(""))
+                    .as("an empty string is an absent value — it must collapse to null")
+                    .isNull();
+        }
+
+        @Test
+        @DisplayName("\"   \" (whitespace) → null (el blank también es ausencia)")
+        void nullIfBlank_whitespace_only_returns_null() {
+            assertThat(MappingUtils.nullIfBlank("   "))
+                    .as("a blank string is an absent value — it must collapse to null")
+                    .isNull();
+        }
+
+        @Test
+        @DisplayName("\"value\" → \"value\" (verbatim — el helper no es un trim)")
+        void nullIfBlank_non_blank_returns_verbatim() {
+            assertThat(MappingUtils.nullIfBlank("value"))
+                    .as("a present value must pass through verbatim")
+                    .isEqualTo("value");
+        }
+    }
+
+    // ====================================================================
+    // valueObjectOrNull(rawValue, factory) — ausencia → null, valor → VO
+    //
+    // Comportamiento:
+    //   - null/blank → null (ausencia) y la factory NO se invoca
+    //   - presente   → la factory validada del VO aplicada al valor
+    // La factory nunca recibe null: create(null) lanza InvalidNameException
+    // en los VOs de nombre, así que la ausencia debe resolverse antes.
+    // ====================================================================
+
+    @Nested
+    @DisplayName("valueObjectOrNull(rawValue, factory)")
+    class ValueObjectOrNull {
+
+        @Test
+        @DisplayName("null → null (ausencia, sin invocar la factory)")
+        void valueObjectOrNull_null_returns_null_without_invoking_factory() {
+            boolean[] factoryInvoked = {false};
+
+            String result = MappingUtils.valueObjectOrNull(null, value -> {
+                factoryInvoked[0] = true;
+                return value;
+            });
+
+            assertThat(result).isNull();
+            assertThat(factoryInvoked[0])
+                    .as("the factory must NOT be invoked for an absent value — create(null) would throw")
+                    .isFalse();
+        }
+
+        @Test
+        @DisplayName("\"   \" (whitespace) → null (el blank es ausencia, sin invocar la factory)")
+        void valueObjectOrNull_blank_returns_null_without_invoking_factory() {
+            boolean[] factoryInvoked = {false};
+
+            String result = MappingUtils.valueObjectOrNull("   ", value -> {
+                factoryInvoked[0] = true;
+                return value;
+            });
+
+            assertThat(result).isNull();
+            assertThat(factoryInvoked[0])
+                    .as("a blank value must NOT reach the factory")
+                    .isFalse();
+        }
+
+        @Test
+        @DisplayName("\"value\" → el VO construido por la factory validada")
+        void valueObjectOrNull_present_value_delegates_to_factory() {
+            String result = MappingUtils.valueObjectOrNull("value", String::toUpperCase);
+
+            assertThat(result)
+                    .as("a present value must be delegated to the VO's validated factory")
+                    .isEqualTo("VALUE");
         }
     }
 }

@@ -6,8 +6,8 @@ import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@DisplayName("AddressFormatter.formatStreet (5-field Spanish-style street composition with 100-char cap)")
-class AddressFormatterTest {
+@DisplayName("CustomerAddressFormatter.formatStreet (5-field Spanish-style street composition with 100-char cap)")
+class CustomerAddressFormatterTest {
 
     private static final int MAX_LEN = 100;
 
@@ -31,7 +31,7 @@ class AddressFormatterTest {
         @Test
         @DisplayName("Los cinco campos juntos producen 'type name, number, floor apartment' sin separador colgante")
         void formatStreet_all_five_fields_join_with_proper_separators() {
-            String result = AddressFormatter.formatStreet("CL", "Real", "6", "1º", "A");
+            String result = CustomerAddressFormatter.formatStreet("CL", "Real", "6", "1º", "A");
 
             assertThat(result)
                     .as("the canonical 5-field composition: type+' '+name+', '+number+', '+floor+' '+apartment")
@@ -44,7 +44,7 @@ class AddressFormatterTest {
         @Test
         @DisplayName("Sólo type + name → 'type name' (un solo espacio, sin coma)")
         void formatStreet_only_type_and_name_joins_with_space() {
-            String result = AddressFormatter.formatStreet("CL", "Real", null, null, null);
+            String result = CustomerAddressFormatter.formatStreet("CL", "Real", null, null, null);
 
             assertThat(result)
                     .as("type+name uses a single space — the comma+space only appears before a trailing number/floor")
@@ -55,7 +55,7 @@ class AddressFormatterTest {
         @Test
         @DisplayName("type + name + number → 'type name, number' (el número se une con ', ')")
         void formatStreet_only_number_joins_with_comma_space() {
-            String result = AddressFormatter.formatStreet("CL", "Real", "6", null, null);
+            String result = CustomerAddressFormatter.formatStreet("CL", "Real", "6", null, null);
 
             assertThat(result)
                     .as("number is always a trailing field — joined with ', ' once there is preceding content")
@@ -66,7 +66,7 @@ class AddressFormatterTest {
         @Test
         @DisplayName("type + name + floor → 'type name, floor' (sin apartment, floor se une con ', ')")
         void formatStreet_only_floor_joins_with_comma_space() {
-            String result = AddressFormatter.formatStreet("CL", "Real", null, "1º", null);
+            String result = CustomerAddressFormatter.formatStreet("CL", "Real", null, "1º", null);
 
             assertThat(result)
                     .as("floor without apartment joins the preceding content with ', '")
@@ -77,7 +77,7 @@ class AddressFormatterTest {
         @Test
         @DisplayName("type + name + apartment (sin floor) → 'type name, apartment' (rama else-if del bloque floor)")
         void formatStreet_only_apartment_without_floor_joins_with_comma_space() {
-            String result = AddressFormatter.formatStreet("CL", "Real", null, null, "A");
+            String result = CustomerAddressFormatter.formatStreet("CL", "Real", null, null, "A");
 
             assertThat(result)
                     .as("apartment without floor takes the else-if branch — joined with ', ' to preceding content")
@@ -88,7 +88,7 @@ class AddressFormatterTest {
         @Test
         @DisplayName("Sólo floor + apartment (sin contenido previo) → 'floor apartment' (espacio, sin coma inicial)")
         void formatStreet_floor_and_apartment_joined_with_space_no_comma() {
-            String result = AddressFormatter.formatStreet(null, null, null, "1º", "A");
+            String result = CustomerAddressFormatter.formatStreet(null, null, null, "1º", "A");
 
             assertThat(result)
                     .as("floor+apartment alone: no leading comma (sb starts empty), joined internally with a single space")
@@ -110,7 +110,7 @@ class AddressFormatterTest {
         @Test
         @DisplayName("type y number en blanco (whitespace) se omiten — sólo emite 'Real, A'")
         void formatStreet_null_or_blank_fields_are_skipped() {
-            String result = AddressFormatter.formatStreet("   ", "Real", "", " ", "A");
+            String result = CustomerAddressFormatter.formatStreet("   ", "Real", "", " ", "A");
 
             assertThat(result)
                     .as("blank and whitespace-only fields are equivalent to absent — no leading/trailing separators")
@@ -122,7 +122,7 @@ class AddressFormatterTest {
         @Test
         @DisplayName("Todos los campos null/blank → string vacío (sin separadores huérfanos)")
         void formatStreet_all_blank_returns_empty_string() {
-            String result = AddressFormatter.formatStreet(null, null, null, null, null);
+            String result = CustomerAddressFormatter.formatStreet(null, null, null, null, null);
 
             assertThat(result)
                     .as("all fields absent → empty string — never ', ' or '  ' (no orphan delimiters)")
@@ -132,7 +132,7 @@ class AddressFormatterTest {
         @Test
         @DisplayName("Todos los campos blank (whitespace) → string vacío (isPresent rechaza blank)")
         void formatStreet_all_whitespace_returns_empty_string() {
-            String result = AddressFormatter.formatStreet("", "  ", "\t", "\n", "  ");
+            String result = CustomerAddressFormatter.formatStreet("", "  ", "\t", "\n", "  ");
 
             assertThat(result)
                     .as("whitespace-only fields are treated as absent — isPresent rejects blanks")
@@ -157,7 +157,7 @@ class AddressFormatterTest {
             String composed = type + " " + name; // 100 chars
 
             assertThat(composed).hasSize(100);
-            assertThat(AddressFormatter.formatStreet(type, name, null, null, null))
+            assertThat(CustomerAddressFormatter.formatStreet(type, name, null, null, null))
                     .as("exactly 100 chars passes through verbatim — boundary, not over")
                     .isEqualTo(composed)
                     .hasSize(100);
@@ -172,7 +172,7 @@ class AddressFormatterTest {
             String composed = type + " " + name;
             assertThat(composed).hasSize(101);
 
-            assertThat(AddressFormatter.formatStreet(type, name, null, null, null))
+            assertThat(CustomerAddressFormatter.formatStreet(type, name, null, null, null))
                     .as(">100 chars: substring(0, 100) keeps the leading cap, drops the tail (no '...' marker)")
                     .hasSize(MAX_LEN)
                     .isEqualTo(composed.substring(0, MAX_LEN));
@@ -185,7 +185,7 @@ class AddressFormatterTest {
             // 30 + 30 + 30 + 30 + 30 = 150 chars, claramente sobre el cap.
             String field30 = "X".repeat(30);
 
-            assertThat(AddressFormatter.formatStreet(field30, field30, field30, field30, field30))
+            assertThat(CustomerAddressFormatter.formatStreet(field30, field30, field30, field30, field30))
                     .as("five long fields overflow: the formatter caps the final string at varchar(100)")
                     .hasSize(MAX_LEN);
         }

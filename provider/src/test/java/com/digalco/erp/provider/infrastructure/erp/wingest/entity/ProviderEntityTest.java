@@ -19,7 +19,7 @@ class ProviderEntityTest {
         assertThat(id.getNom()).isEmpty();
         assertThat(id.getCif()).isEmpty();
         assertThat(id.getTipodni()).isEqualTo(1);
-        assertThat(id.getTipivacl2()).isZero();
+        assertThat(id.getTipivacl2()).isEqualTo(1);
         assertThat(id.getTipiva()).isEmpty();
         assertThat(id.getRegiva()).isEmpty();
         assertThat(id.getTanirpf()).isEqualByComparingTo(BigDecimal.ZERO);

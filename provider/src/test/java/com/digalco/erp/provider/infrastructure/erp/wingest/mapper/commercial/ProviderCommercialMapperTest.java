@@ -8,6 +8,7 @@ import com.digalco.erp.shared.domain.valueobjects.money.Currency;
 import com.digalco.erp.shared.domain.valueobjects.name.AgentName;
 import com.digalco.erp.shared.domain.valueobjects.shipping.ShippingServiceName;
 import com.digalco.erp.shared.domain.valueobjects.shipping.TransportType;
+import com.digalco.erp.shared.infrastructure.erp.wingest.commercial.CommercialReadDefaults;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -15,7 +16,7 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@DisplayName("ProviderCommercialMapper (tippor verbatim + estiso ordinal + acreedor from ProviderType)")
+@DisplayName("ProviderCommercialMapper (tippor verbatim + estiso code + acreedor from ProviderType)")
 class ProviderCommercialMapperTest {
 
     // ====================================================================
@@ -42,24 +43,24 @@ class ProviderCommercialMapperTest {
         }
 
         @Test
-        @DisplayName("estiso receives String.valueOf(isoStatus.ordinal())")
-        void toEntity_estiso_receives_isoStatus_ordinal_as_string() {
+        @DisplayName("estiso receives the Wingest code of the isoStatus")
+        void toEntity_estiso_receives_isoStatus_code_as_string() {
             ProviderEntity entity = applyToEntity(
                     aCommercial(ProviderType.PROVIDER, IsoStatus.CERTIFICATE_APPROVED, "Portes Pagados"));
 
             assertThat(entity.getCommercial().getEstiso())
-                    .as("estiso is the isoStatus.ordinal() projected as a string — '1' for CERTIFICATE_APPROVED")
+                    .as("estiso is the Wingest code of the isoStatus projected as a string — '1' for CERTIFICATE_APPROVED")
                     .isEqualTo("1");
         }
 
         @Test
-        @DisplayName("estiso is stamped for IsoStatus.NONE too (the ordinal 0 projects to '0')")
-        void toEntity_estiso_receives_ordinal_zero_for_NONE() {
+        @DisplayName("estiso is stamped for IsoStatus.NONE too (the code 0 projects to '0')")
+        void toEntity_estiso_receives_code_zero_for_NONE() {
             ProviderEntity entity = applyToEntity(
                     aCommercial(ProviderType.PROVIDER, IsoStatus.NONE, "Portes Pagados"));
 
             assertThat(entity.getCommercial().getEstiso())
-                    .as("IsoStatus.NONE ordinal 0 must project to '0' on estiso (not the empty DDL default)")
+                    .as("IsoStatus.NONE code 0 must project to '0' on estiso (not the empty DDL default)")
                     .isEqualTo("0");
         }
 
@@ -121,9 +122,10 @@ class ProviderCommercialMapperTest {
     // ====================================================================
     // toDomain — read path: ProviderEntityCommercial → ProviderCommercial
     //
-    // The mapper hardcodes placeholders for 4 fields (providerType is
-    // derived from acreedor, transportType=PAID, agent='', shippingService
-    // comes from tippor). currency is a parameter passed from the
+    // The mapper hardcodes placeholders for 3 fields (providerType is
+    // derived from acreedor, transportType=PAID, agent is absent) and
+    // derives shippingService from tippor. An absent value is null, never
+    // an empty value object (ADR-007). currency is a parameter passed from the
     // orchestrator (ProviderEntityMapper.toDomain), never read here — that
     // is the SRP discipline mirrored from the customer mapper.
     // ====================================================================
@@ -171,20 +173,20 @@ class ProviderCommercialMapperTest {
 
             assertThat(commercial.transportType())
                     .as("transportType is the read-path placeholder — pinned to PAID regardless of tippor")
-                    .isEqualTo(TransportType.PAID);
+                    .isEqualTo(CommercialReadDefaults.DEFAULT_TRANSPORT_TYPE);
         }
 
         @Test
-        @DisplayName("agent is always empty (placeholder — codrep collapse)")
-        void toDomain_agent_is_hardcoded_to_empty_string() {
+        @DisplayName("agent is null (placeholder — the read path has no agent source)")
+        void toDomain_agent_is_null() {
             ProviderEntity entity = new ProviderEntity();
 
             ProviderCommercial commercial = ProviderCommercialMapper.toDomain(
                     entity.getCommercial(), Currency.EUR);
 
-            assertThat(commercial.agent().value())
-                    .as("agent is the read-path placeholder — collapsed to empty string (no codrep → name inverse)")
-                    .isEqualTo("");
+            assertThat(commercial.agent())
+                    .as("agent has no ERP source on the provider read path — absence is null, never an empty value object")
+                    .isNull();
         }
 
         @Test
@@ -228,19 +230,21 @@ class ProviderCommercialMapperTest {
         }
 
         @Test
-        @DisplayName("Empty tippor → empty shippingService (defensive)")
-        void toDomain_empty_tippor_collapses_to_empty_shippingService() {
+        @DisplayName("Empty tippor → null shippingService (defensive)")
+        void toDomain_empty_tippor_collapses_to_null_shippingService() {
             ProviderEntity entity = new ProviderEntity();
             entity.getCommercial().setTippor("");
 
             ProviderCommercial commercial = ProviderCommercialMapper.toDomain(
                     entity.getCommercial(), Currency.EUR);
 
-            assertThat(commercial.shippingService().value()).isEqualTo("");
+            assertThat(commercial.shippingService())
+                    .as("a blank tippor means absence — the shippingService is null, never an empty value object")
+                    .isNull();
         }
 
         @Test
-        @DisplayName("estiso '0' → IsoStatus.NONE (ordinal round-trip)")
+        @DisplayName("estiso '0' → IsoStatus.NONE (code round-trip)")
         void toDomain_estiso_zero_round_trips_to_NONE() {
             ProviderEntity entity = new ProviderEntity();
             entity.getCommercial().setEstiso("0");
@@ -252,7 +256,7 @@ class ProviderCommercialMapperTest {
         }
 
         @Test
-        @DisplayName("estiso '1' → IsoStatus.CERTIFICATE_APPROVED (ordinal round-trip)")
+        @DisplayName("estiso '1' → IsoStatus.CERTIFICATE_APPROVED (code round-trip)")
         void toDomain_estiso_one_round_trips_to_CERTIFICATE_APPROVED() {
             ProviderEntity entity = new ProviderEntity();
             entity.getCommercial().setEstiso("1");
@@ -265,7 +269,7 @@ class ProviderCommercialMapperTest {
         }
 
         @Test
-        @DisplayName("estiso '3' → IsoStatus.TRIAL_APPROVED (ordinal round-trip)")
+        @DisplayName("estiso '3' → IsoStatus.TRIAL_APPROVED (code round-trip)")
         void toDomain_estiso_three_round_trips_to_TRIAL_APPROVED() {
             ProviderEntity entity = new ProviderEntity();
             entity.getCommercial().setEstiso("3");
@@ -304,9 +308,9 @@ class ProviderCommercialMapperTest {
         return new ProviderCommercial(
                 providerType,
                 isoStatus,
-                new AgentName(""),
+                AgentName.create("Zoca"),
                 TransportType.PAID,
-                new ShippingServiceName(tippor),
+                ShippingServiceName.create(tippor),
                 Currency.EUR);
     }
 }

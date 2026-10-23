@@ -41,12 +41,12 @@ public record ProviderAddressDto(
         }
         return new ProviderAddressDto(
                 address.streetType() == null ? null : address.streetType().value(),
-                address.streetName().value(),
+                address.streetName() == null ? null : address.streetName().value(),
                 address.streetNumber() == null ? null : address.streetNumber().value(),
                 address.floor() == null ? null : address.floor().value(),
                 address.apartment() == null ? null : address.apartment().value(),
-                address.city().value(),
-                address.postalCode().value(),
+                address.city() == null ? null : address.city().value(),
+                address.postalCode() == null ? null : address.postalCode().value(),
                 address.province() == null ? null : address.province().value(),
                 CountryDto.from(address.country())
         );

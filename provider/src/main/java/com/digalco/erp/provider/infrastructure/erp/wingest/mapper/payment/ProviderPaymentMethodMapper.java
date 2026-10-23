@@ -7,6 +7,7 @@ import com.digalco.erp.shared.domain.valueobjects.payment.NumberOfPayments;
 import com.digalco.erp.shared.domain.valueobjects.payment.PaymentIntervalDays;
 import com.digalco.erp.shared.domain.valueobjects.payment.PaymentMethod;
 import com.digalco.erp.shared.domain.valueobjects.payment.PaymentMethodName;
+import com.digalco.erp.shared.infrastructure.erp.wingest.currency.CurrencyColumnCodes;
 
 public final class ProviderPaymentMethodMapper {
 
@@ -19,7 +20,7 @@ public final class ProviderPaymentMethodMapper {
                                 Currency currency) {
         ProviderEntityPaymentMethod w = entity.getPaymentMethod();
         w.setForpag(forpagCode);
-        w.setCoddiv(ProviderCurrencyColumnTranslator.toColumn(currency));
+        w.setCoddiv(CurrencyColumnCodes.codeOf(currency));
         ProviderPaymentDaysColumnTranslator.toColumn(w, paymentMethod.paymentDays());
 
         PaymentIntervalDays interval = paymentMethod.intervalDays();
@@ -36,7 +37,8 @@ public final class ProviderPaymentMethodMapper {
 
     public static PaymentMethod toDomain(ProviderEntityPaymentMethod pm) {
         return new PaymentMethod(
-                new PaymentMethodName(""),
+                // The read path has no ERP source for the payment method name (forpag is a Wingest code): absence is null (ADR-007).
+                PaymentMethodName.create(null),
                 ProviderPaymentDaysColumnTranslator.toDomain(pm),
                 (pm.getPripag() != null && pm.getPripag() != 0) ? PaymentIntervalDays.create(pm.getPripag()) : null,
                 (pm.getNumpag() != null && pm.getNumpag() != 0) ? NumberOfPayments.create(pm.getNumpag()) : null);

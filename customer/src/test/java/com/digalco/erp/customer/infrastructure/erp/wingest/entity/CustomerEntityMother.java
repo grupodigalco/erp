@@ -1,5 +1,7 @@
 package com.digalco.erp.customer.infrastructure.erp.wingest.entity;
 
+import com.digalco.erp.customer.infrastructure.erp.wingest.mapper.commercial.WingestAgentCode;
+
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.HashMap;
@@ -95,7 +97,7 @@ public final class CustomerEntityMother {
         d.put("commercial.riecon", new BigDecimal("0.000000"));
         d.put("commercial.conrie", false);
         d.put("commercial.tipcli", "PAR");
-        d.put("commercial.codrep", 0);
+        d.put("commercial.codrep", WingestAgentCode.NONE.code());
         d.put("commercial.tippor", "EN FACTURA");
 
         d.put("paymentMethod.forpag", "00");
@@ -121,9 +123,9 @@ public final class CustomerEntityMother {
         d.put("address.pais", "ESPAÑA");
         d.put("address.usuprop", "DEFAULT USUARIO PROPIETARIO");
 
-        d.put("othersFields.tarcli", 6);
+        d.put("othersFields.tarcli", CustomerEntityOthersFields.DEFAULT_TARCLI);
         d.put("othersFields.bloquear", false);
-        d.put("othersFields.serfac", 1);
+        d.put("othersFields.serfac", CustomerEntityOthersFields.DEFAULT_SERFAC);
         d.put("othersFields.codban", "BANCODFT00001");
         d.put("othersFields.nomban", "BANCO DEFAULT NOMBRE");
         d.put("othersFields.calban", "CALLE BANCO 1");
@@ -133,7 +135,7 @@ public final class CustomerEntityMother {
         d.put("othersFields.swift", "SWIFTDEF001");
         d.put("othersFields.mandatonum", "MANDATO-DEFAULT");
         // DDL DEFAULT '19000101' — sentinel for "no signed mandate yet".
-        d.put("othersFields.mandatofecfir", LocalDateTime.of(1900, 1, 1, 0, 0));
+        d.put("othersFields.mandatofecfir", CustomerEntityOthersFields.LEGACY_NO_MANDATE_DATE);
         d.put("othersFields.numpolcre", "POL-00000000001");
         d.put("othersFields.diascob", 0);
         d.put("othersFields.dudoso", false);

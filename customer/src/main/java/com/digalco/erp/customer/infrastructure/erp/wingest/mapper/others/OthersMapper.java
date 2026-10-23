@@ -5,9 +5,10 @@ import com.digalco.erp.shared.domain.valueobjects.money.Currency;
 import com.digalco.erp.customer.infrastructure.erp.wingest.entity.CustomerEntity;
 import com.digalco.erp.customer.infrastructure.erp.wingest.entity.CustomerEntityOthersFields;
 import com.digalco.erp.customer.infrastructure.erp.wingest.mapper.CustomerObsintSerializer;
-import com.digalco.erp.customer.infrastructure.erp.wingest.mapper.MappingUtils;
 import com.digalco.erp.shared.domain.valueobjects.temporal.DateTime;
 import com.digalco.erp.shared.domain.valueobjects.temporal.RegistrationDate;
+import com.digalco.erp.shared.infrastructure.erp.mapping.MappingUtils;
+import com.digalco.erp.shared.infrastructure.erp.wingest.currency.CurrencyColumnCodes;
 
 import java.time.LocalDateTime;
 
@@ -51,6 +52,6 @@ public final class OthersMapper {
     }
 
     public static String resolveCoddiv(Currency currency) {
-        return CurrencyColumnTranslator.toColumn(currency);
+        return CurrencyColumnCodes.codeOf(currency);
     }
 }

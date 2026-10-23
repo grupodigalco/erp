@@ -63,4 +63,26 @@ class ProviderAddressDtoTest {
                             .isEqualTo("city"));
         }
     }
+
+    @Nested
+    @DisplayName("from(domain) null-safe projection")
+    class FromDomainNullSafe {
+
+        @Test
+        @DisplayName("Absent sub-VOs project to null fields instead of throwing")
+        void absentSubVOs_project_to_nulls() {
+            Address address = new Address(
+                    null, null, null, null, null,
+                    null, null, null,
+                    Country.create("ES", "España"));
+
+            ProviderAddressDto dto = ProviderAddressDto.from(address);
+
+            assertThat(dto.streetName()).isNull();
+            assertThat(dto.city()).isNull();
+            assertThat(dto.postalCode()).isNull();
+            assertThat(dto.province()).isNull();
+            assertThat(dto.country().countryCode()).isEqualTo("ES");
+        }
+    }
 }

@@ -1,11 +1,11 @@
 package com.digalco.erp.provider.infrastructure.erp.wingest.mapper;
 
-public final class AddressFormatter {
+public final class ProviderAddressFormatter {
 
     // Cap mirrors @Column(length=100) on ProviderEntityAddress.call1
     private static final int CAL1_MAX = 100;
 
-    private AddressFormatter() {
+    private ProviderAddressFormatter() {
     }
 
     public static String formatStreet(String type, String name, String number, String floor, String apartment) {

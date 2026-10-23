@@ -7,14 +7,14 @@ import com.digalco.erp.customer.domain.valueobjects.CustomerCommercial;
 import com.digalco.erp.shared.domain.valueobjects.contact.Contact;
 import com.digalco.erp.customer.domain.valueobjects.CustomerIdentification;
 import com.digalco.erp.customer.infrastructure.erp.wingest.entity.CustomerEntity;
-import com.digalco.erp.customer.infrastructure.erp.wingest.mapper.address.AddressMapper;
+import com.digalco.erp.customer.infrastructure.erp.wingest.mapper.address.CustomerAddressMapper;
 import com.digalco.erp.customer.infrastructure.erp.wingest.mapper.commercial.CommercialMapper;
 import com.digalco.erp.customer.infrastructure.erp.wingest.mapper.contact.ContactMapper;
 import com.digalco.erp.customer.infrastructure.erp.wingest.mapper.identification.IdentificationMapper;
-import com.digalco.erp.customer.infrastructure.erp.wingest.mapper.others.CurrencyColumnTranslator;
 import com.digalco.erp.customer.infrastructure.erp.wingest.mapper.others.OthersMapper;
 import com.digalco.erp.customer.infrastructure.erp.wingest.mapper.payment.PaymentMethodMapper;
 import com.digalco.erp.shared.infrastructure.erp.projection.PostalCodeProjection;
+import com.digalco.erp.shared.infrastructure.erp.wingest.currency.CurrencyColumnCodes;
 
 public final class CustomerEntityMapper {
 
@@ -38,12 +38,12 @@ public final class CustomerEntityMapper {
         if (entity == null) {
             return null;
         }
-        Currency currency = CurrencyColumnTranslator.toDomain(entity.getPaymentMethod().getCoddiv());
+        Currency currency = CurrencyColumnCodes.currencyOf(entity.getPaymentMethod().getCoddiv());
         return new Customer(
                 IdentificationMapper.toDomain(entity, postalProjection, entity.getCommercial().getTipcli()),
                 CommercialMapper.toDomain(entity.getCommercial(), currency),
                 PaymentMethodMapper.toDomain(entity.getPaymentMethod()),
-                AddressMapper.toDomain(entity, postalProjection),
+                CustomerAddressMapper.toDomain(entity, postalProjection),
                 ContactMapper.toDomain(entity.getContact()),
                 OthersMapper.resolveRegistrationDate(entity.getOthersFields()),
                 OthersMapper.resolveNotes(entity.getOthersFields()),
@@ -74,7 +74,7 @@ public final class CustomerEntityMapper {
                                 Address address,
                                 PostalCodeProjection projection,
                                 CustomerIdentification identification) {
-        AddressMapper.toEntity(entity, address, projection, identification);
+        CustomerAddressMapper.toEntity(entity, address, projection, identification);
     }
 
     static void toEntityOthersFields(CustomerEntity entity, Customer customer) {

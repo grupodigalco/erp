@@ -41,9 +41,10 @@ work that follows (RF-5 sync, RF-5b validation, RF-5c deletion).
 - **`@UpdateTimestamp` on `COMTS`**; `TS` set in constructor to
   `LocalDateTime.now()` (interpretation B; per
   `customer/.../CustomerEntityOthersFields` precedent).
-- **ESTISO storage** = `String.valueOf(isoStatus.ordinal())`. The
-  `char(4)` DDL is oversized for single-digit ordinals; the
-  `TrimmedStringConverter` handles the round-trip.
+- **ESTISO storage** = the fixed Wingest code per `IsoStatus` constant
+  (see `ProviderIsoStatusColumnTranslator`; the mapping is explicit and
+  independent of the enum declaration order). The `char(4)` DDL is oversized
+  for single-digit codes; the `TrimmedStringConverter` handles the round-trip.
 - **ProviderType mapping** = `providerType == CREDITOR ? acreedor=true
   : false`. `CARRIER` is lossy → documented in
   `provider/docs/provider-entity-non-mapped-columns.md`.
