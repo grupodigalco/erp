@@ -131,10 +131,10 @@ class ProviderEntityMappingIT extends AbstractMssqlIT {
     }
 
     @Test
-    @DisplayName("ESTISO round-trips as the ordinal-as-string — char(4) but bridged as String")
-    void roundTripsEstisoOrdinal() {
-        // The project rule: estiso is always the ordinal-as-string of IsoStatus.
-        // IsoStatus.NONE = ordinal 0 ("0"), CERTIFICATE_APPROVED = ordinal 1 ("1").
+    @DisplayName("ESTISO round-trips as the Wingest code — char(4) but bridged as String")
+    void roundTripsEstisoCode() {
+        // The project rule: estiso is always the Wingest code of the ISO status.
+        // IsoStatus.NONE = code "0", CERTIFICATE_APPROVED = code "1".
         // char(4) stored; the converter trims trailing whitespace.
 
         ProviderEntity none = ProviderEntityMother.aValidProvider()
@@ -144,7 +144,7 @@ class ProviderEntityMappingIT extends AbstractMssqlIT {
         em.persistAndFlush(none);
         em.clear();
         assertThat(em.find(ProviderEntity.class, 1234571).getCommercial().getEstiso())
-                .as("ordnial 0 = IsoStatus.NONE")
+                .as("code 0 = IsoStatus.NONE")
                 .isEqualTo("0");
 
         ProviderEntity approved = ProviderEntityMother.aValidProvider()
@@ -154,7 +154,7 @@ class ProviderEntityMappingIT extends AbstractMssqlIT {
         em.persistAndFlush(approved);
         em.clear();
         assertThat(em.find(ProviderEntity.class, 1234572).getCommercial().getEstiso())
-                .as("ordinal 1 = IsoStatus.CERTIFICATE_APPROVED")
+                .as("code 1 = IsoStatus.CERTIFICATE_APPROVED")
                 .isEqualTo("1");
     }
 

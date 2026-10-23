@@ -1,6 +1,8 @@
 package com.digalco.erp.provider.infrastructure.erp.wingest.entity;
 
+import com.digalco.erp.provider.domain.valueobjects.IsoStatus;
 import com.digalco.erp.provider.infrastructure.erp.wingest.converter.TrimmedStringConverter;
+import com.digalco.erp.provider.infrastructure.erp.wingest.mapper.commercial.ProviderIsoStatusColumnTranslator;
 import jakarta.persistence.Column;
 import jakarta.persistence.Convert;
 import jakarta.persistence.Embeddable;
@@ -15,10 +17,11 @@ public class ProviderEntityCommercial {
         this.tandespro = BigDecimal.ZERO;
         this.tandescom = BigDecimal.ZERO;
         this.codpun = 0;
-        // Project rule: estiso is always the ordinal-as-string ("0" = IsoStatus.NONE).
-        // Datom never sends a null iso_status, so the bridge always writes the
-        // ordinal; the DDL DEFAULT '' is unused. Same pattern as IRPFBASTOT=1.
-        this.estiso = "0";
+        // Project rule: estiso is always the Wingest code of the ISO status
+        // ("0" = IsoStatus.NONE). Datom never sends a null iso_status, so the
+        // bridge always writes the code; the DDL DEFAULT '' is unused.
+        // Same pattern as IRPFBASTOT=1.
+        this.estiso = ProviderIsoStatusColumnTranslator.toColumn(IsoStatus.NONE);
         this.envped = false;
         this.trans = false;
         this.actcom = false;
