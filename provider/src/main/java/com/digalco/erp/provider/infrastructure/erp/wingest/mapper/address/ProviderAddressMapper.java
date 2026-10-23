@@ -2,7 +2,7 @@ package com.digalco.erp.provider.infrastructure.erp.wingest.mapper.address;
 
 import com.digalco.erp.provider.infrastructure.erp.wingest.entity.ProviderEntity;
 import com.digalco.erp.provider.infrastructure.erp.wingest.entity.ProviderEntityAddress;
-import com.digalco.erp.provider.infrastructure.erp.wingest.mapper.AddressFormatter;
+import com.digalco.erp.provider.infrastructure.erp.wingest.mapper.ProviderAddressFormatter;
 import com.digalco.erp.shared.domain.valueobjects.address.Address;
 import com.digalco.erp.shared.domain.valueobjects.address.City;
 import com.digalco.erp.shared.domain.valueobjects.address.PostalCode;
@@ -28,7 +28,7 @@ public final class ProviderAddressMapper {
             return;
         }
         ProviderEntityAddress w = entity.getAddress();
-        w.setCall1(AddressFormatter.formatStreet(
+        w.setCall1(ProviderAddressFormatter.formatStreet(
                 address.streetType()    == null ? null : address.streetType().value(),
                 address.streetName()    == null ? null : address.streetName().value(),
                 address.streetNumber()  == null ? null : address.streetNumber().value(),

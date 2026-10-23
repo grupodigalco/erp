@@ -3,9 +3,9 @@ package com.digalco.erp.customer.infrastructure.erp.wingest.mapper.address;
 import com.digalco.erp.shared.infrastructure.erp.mapping.MappingUtils;
 import com.digalco.erp.shared.infrastructure.erp.projection.PostalCodeProjection;
 
-public final class UsupropFormatter {
+public final class CustomerUsupropFormatter {
 
-    private UsupropFormatter() {
+    private CustomerUsupropFormatter() {
     }
 
     public static String format(String legalName,
