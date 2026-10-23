@@ -1,6 +1,7 @@
 package com.digalco.erp.customer.infrastructure.erp.wingest.mapper.others;
 
 import com.digalco.erp.customer.domain.entities.Customer;
+import com.digalco.erp.shared.domain.valueobjects.contact.Contact;
 import com.digalco.erp.shared.domain.valueobjects.temporal.RegistrationDate;
 import com.digalco.erp.customer.infrastructure.erp.wingest.entity.CustomerEntity;
 import com.digalco.erp.customer.infrastructure.erp.wingest.entity.CustomerEntityMother;
@@ -283,6 +284,41 @@ class OthersMapperTest {
             assertThat(json.get("iso"))
                     .as("obsint.iso is unchanged (independent of contact)")
                     .isEqualTo("ES");
+        }
+
+        @Test
+        @DisplayName("contact present but with absent VOs → obsint carries empty fullname/email/phone (no NPE)")
+        void toEntity_obsint_serializes_contact_with_absent_vos_as_empty_strings() throws Exception {
+            CustomerEntity entity = new CustomerEntity();
+
+            Customer valid = CustomerMother.aValidCustomer().build();
+            Customer input = Customer.create(
+                    valid.identification(),
+                    valid.commercial(),
+                    valid.paymentMethod(),
+                    valid.billingAddress(),
+                    new Contact(null, null, null, null),   // contact present, VOs absent
+                    valid.registrationDate(),
+                    valid.notes(),
+                    valid.active());
+
+            OthersMapper.toEntity(entity, input);
+
+            Map<String, String> json = new ObjectMapper().readValue(
+                    entity.getOthersFields().getObsint(), LinkedHashMap.class);
+
+            assertThat(json.get("fullname"))
+                    .as("obsint.fullname is empty when the contact name VOs are absent")
+                    .isEmpty();
+            assertThat(json.get("email"))
+                    .as("obsint.email is empty when the email VO is absent")
+                    .isEmpty();
+            assertThat(json.get("phone"))
+                    .as("obsint.phone is empty when the phone VO is absent")
+                    .isEmpty();
+            assertThat(json.get("company"))
+                    .as("obsint.company is unchanged (independent of contact)")
+                    .isEqualTo("EMPRESA TEST S.L.");
         }
 
         @Test

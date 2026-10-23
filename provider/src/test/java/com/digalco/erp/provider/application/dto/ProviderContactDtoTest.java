@@ -63,6 +63,24 @@ class ProviderContactDtoTest {
     }
 
     @Nested
+    @DisplayName("from(Contact) — null-safe projection")
+    class FromProjection {
+
+        @Test
+        @DisplayName("a Contact with absent VOs projects to null DTO fields (no NPE)")
+        void absentVosProjectToNullFields() {
+            ProviderContactDto dto = ProviderContactDto.from(new Contact(null, null, null, null));
+
+            assertThat(dto).isNotNull();
+            assertThat(dto.phonePrefix()).isNull();
+            assertThat(dto.phoneNumber()).isNull();
+            assertThat(dto.email()).isNull();
+            assertThat(dto.contactPersonFirstName()).isNull();
+            assertThat(dto.contactPersonLastName()).isNull();
+        }
+    }
+
+    @Nested
     @DisplayName("DTO-level Bean Validation constraints")
     class BeanValidationConstraints {
 

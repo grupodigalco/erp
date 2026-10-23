@@ -148,18 +148,42 @@ class ProviderContactMapperTest {
             assertThat(entity.getContact().getEmail()).isEqualTo("pre-existing@example.com");
             assertThat(entity.getContact().getPercon()).isEqualTo("PRE-EXISTING PERCON");
         }
+
+        @Test
+        @DisplayName("Contact with absent VOs → the NOT NULL columns keep the DDL default '' (no NPE, no null)")
+        void toEntity_absent_vos_write_empty_columns() {
+            Contact contact = new Contact(null, null, null, null);
+
+            ProviderEntity entity = new ProviderEntity();
+            ProviderContactMapper.toEntity(entity, contact);
+
+            assertThat(entity.getContact().getTel1())
+                    .as("an absent phone is written as '' — TEL1 is NOT NULL in the Wingest DDL")
+                    .isEmpty();
+            assertThat(entity.getContact().getTel2())
+                    .as("tel2 stays '' — provider has only one PhoneNumber")
+                    .isEmpty();
+            assertThat(entity.getContact().getEmail())
+                    .as("an absent email is written as '' — EMAIL is NOT NULL in the Wingest DDL")
+                    .isEmpty();
+            assertThat(entity.getContact().getPercon())
+                    .as("an absent contact name is written as '' — PERCON is NOT NULL in the Wingest DDL")
+                    .isEmpty();
+        }
     }
 
     // ====================================================================
     // toDomain — read path: ProviderEntityContact → Contact
     //
+    // Una columna nula o en blanco es AUSENCIA: MappingUtils.valueObjectOrNull
+    // devuelve null y no se construye ningún VO (nunca un VO con "").
     // PERCON es concatenación one-way de first+last — Wingest NO es la
     // fuente de verdad, así que el read path:
     //   - Deja el string completo como contactPersonFirstName
     //   - Deja contactPersonLastName a null (decomposition rejected)
     // El prefijo del teléfono siempre cae a null (ADR-011 §3.1).
-    // Email usa el bypass canonical — datos legacy que fallarían la
-    // regex de Email.create todavía round-trippean verbatim.
+    // La construcción usa el bypass canonical — datos legacy que fallarían la
+    // regex de Email.create todavía round-trippean verbatim (ADR-007 §3.7).
     // ====================================================================
 
     @Nested
@@ -228,8 +252,8 @@ class ProviderContactMapperTest {
         }
 
         @Test
-        @DisplayName("Blank tel1/email/percon build empty sub-VOs without throwing (DDL default tolerance)")
-        void toDomain_blank_columns_build_empty_subVOs() {
+        @DisplayName("Blank tel1/email/percon → the matching VO is null (absence), never a VO holding ''")
+        void toDomain_blank_columns_yield_null_vos() {
             ProviderEntity entity = new ProviderEntity();
             entity.getContact().setTel1("");
             entity.getContact().setTel2("");
@@ -238,20 +262,39 @@ class ProviderContactMapperTest {
 
             Contact contact = ProviderContactMapper.toDomain(entity.getContact());
 
-            assertThat(contact.phone().localNumber())
-                    .as("blank tel1 maps to empty subscriberNumber (nz() → '' + bypass canonical, no crash)")
-                    .isEqualTo("");
-            assertThat(contact.phone().prefix())
-                    .as("prefix is null regardless of tel1 content")
+            assertThat(contact.phone())
+                    .as("blank tel1 is absence — no PhoneNumber VO is built (never a VO holding '')")
                     .isNull();
-            assertThat(contact.email().value())
-                    .as("blank email maps to empty value (bypass canonical, no crash)")
-                    .isEqualTo("");
-            assertThat(contact.contactPersonFirstName().value())
-                    .as("blank percon maps to empty firstName (bypass canonical, no crash)")
-                    .isEqualTo("");
+            assertThat(contact.email())
+                    .as("blank email is absence — no Email VO is built (never a VO holding '')")
+                    .isNull();
+            assertThat(contact.contactPersonFirstName())
+                    .as("blank percon is absence — no ContactPersonFirstName VO is built (never a VO holding '')")
+                    .isNull();
             assertThat(contact.contactPersonLastName())
                     .as("lastName stays null on the read path")
+                    .isNull();
+        }
+
+        @Test
+        @DisplayName("Null tel1/email/percon → the matching VO is null (absence)")
+        void toDomain_null_columns_yield_null_vos() {
+            ProviderEntity entity = new ProviderEntity();
+            entity.getContact().setTel1(null);
+            entity.getContact().setTel2(null);
+            entity.getContact().setEmail(null);
+            entity.getContact().setPercon(null);
+
+            Contact contact = ProviderContactMapper.toDomain(entity.getContact());
+
+            assertThat(contact.phone())
+                    .as("null tel1 is absence — no PhoneNumber VO is built")
+                    .isNull();
+            assertThat(contact.email())
+                    .as("null email is absence — no Email VO is built")
+                    .isNull();
+            assertThat(contact.contactPersonFirstName())
+                    .as("null percon is absence — no ContactPersonFirstName VO is built")
                     .isNull();
         }
     }
