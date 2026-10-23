@@ -15,6 +15,7 @@ RUN chmod +x ./mvnw
 # pom.xml de cada módulo ANTES del código fuente.
 # Mientras los poms no cambien, este layer (y la descarga de deps) se cachea.
 COPY app/pom.xml          app/
+COPY test-support/pom.xml test-support/
 COPY shared/pom.xml       shared/
 COPY customer/pom.xml     customer/
 COPY provider/pom.xml     provider/
