@@ -57,7 +57,7 @@ public class ProviderController {
         return ResultMapper.toResponse(
                 syncProviderUseCase.execute(dto),
                 ProviderController::toHttpResponse,
-                () -> ResponseEntity.ok(dto));
+                (ProviderDto synced) -> ResponseEntity.ok(synced));
     }
 
     private static ResponseEntity<?> toHttpResponse(ErrorSincronizacion error) {

@@ -14,7 +14,10 @@ public class ProviderEntityIdentification {
         this.nom = "";
         this.cif = "";
         this.tipodni = 1;             // DDL: TIPODNI numeric(1,0) DEFAULT 1
-        this.tipivacl2 = 0;            // DDL: TIPIVACL2 numeric(1,0) DEFAULT 0
+        // tipivacl2 = 1 is the SPAIN default fallback the bridge uses
+        // when residenceType is null. Valid residence codes are 1..4,
+        // so 0 (the DDL placeholder) is never written to the ERP.
+        this.tipivacl2 = 1;
         this.tipiva = "";
         this.regiva = "";
         this.tanirpf = BigDecimal.ZERO;
