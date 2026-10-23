@@ -37,7 +37,8 @@ public final class PaymentMethodMapper {
 
     public static PaymentMethod toDomain(CustomerEntityPaymentMethod pm) {
         return new PaymentMethod(
-                new PaymentMethodName(""),
+                // The read path has no ERP source for the payment method name (forpag is a Wingest code): absence is null (ADR-007).
+                PaymentMethodName.create(null),
                 PaymentDaysColumnTranslator.toDomain(pm),
                 (pm.getPripag() != null && pm.getPripag() != 0) ? PaymentIntervalDays.create(pm.getPripag()) : null,
                 (pm.getNumpag() != null && pm.getNumpag() != 0) ? NumberOfPayments.create(pm.getNumpag()) : null);

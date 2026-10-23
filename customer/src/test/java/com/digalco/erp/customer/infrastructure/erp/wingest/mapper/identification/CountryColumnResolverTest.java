@@ -2,12 +2,14 @@ package com.digalco.erp.customer.infrastructure.erp.wingest.mapper.identificatio
 
 import com.digalco.erp.customer.infrastructure.erp.wingest.entity.CustomerEntity;
 import com.digalco.erp.customer.infrastructure.erp.wingest.entity.CustomerEntityMother;
+import com.digalco.erp.shared.domain.valueobjects.geography.InvalidCountryException;
 import com.digalco.erp.shared.infrastructure.erp.projection.PostalCodeProjection;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @DisplayName("CountryColumnResolver (alpha-2 derivation + Country projection)")
 class CountryColumnResolverTest {
@@ -91,6 +93,21 @@ class CountryColumnResolverTest {
 
             assertThat(country.code().value()).isEqualTo("PT");
             assertThat(country.name()).isEqualTo("Portugal");
+        }
+
+        @Test
+        @DisplayName("PostalCodeProjection with an invalid alpha-2 ('ESP') → InvalidCountryException")
+        void projection_with_invalid_alpha2_throws_InvalidCountryException() {
+            CustomerEntity entity = CustomerEntityMother.aValidCustomer()
+                    .withCodcli(9100106)
+                    .withCif("B12345678")
+                    .withTipivacl2(1)
+                    .build();
+            PostalCodeProjection projection = new PostalCodeProjection(
+                    "15010", "A Coruña", "A Coruña", "España", "ESP");
+
+            assertThatThrownBy(() -> CountryColumnResolver.resolveCountry(entity, projection))
+                    .isInstanceOf(InvalidCountryException.class);
         }
 
         @Test

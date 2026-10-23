@@ -107,11 +107,11 @@ public final class Provider {
     public String toString() {
         return "Provider{code=" + identification.code().value()
                 + ", legalName=" + identification.legalName().value()
-                + ", tradeName=" + identification.tradeName().value()
+                + ", tradeName=" + (identification.tradeName() == null ? null : identification.tradeName().value())
                 + ", vatNumber=" + identification.vatNumber().value()
                 + ", providerType=" + commercial.providerType()
                 + ", isoStatus=" + commercial.isoStatus()
-                + ", paymentMethod=" + paymentMethod.paymentMethod().value()
+                + ", paymentMethod=" + (paymentMethod.paymentMethod() == null ? null : paymentMethod.paymentMethod().value())
                 + ", active=" + active + "}";
     }
 }

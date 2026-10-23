@@ -276,16 +276,16 @@ class ProviderPaymentMethodMapperTest {
     class ToDomain {
 
         @Test
-        @DisplayName("forpag on disk is ignored: domain always carries an empty PaymentMethodName")
+        @DisplayName("forpag on disk is ignored: domain carries a null PaymentMethodName (absence)")
         void toDomain_forpag_not_applied_to_domain_paymentMethod() {
             ProviderEntity entity = new ProviderEntity();
             entity.getPaymentMethod().setForpag("99");
 
             PaymentMethod pm = ProviderPaymentMethodMapper.toDomain(entity.getPaymentMethod());
 
-            assertThat(pm.paymentMethod().value())
-                    .as("forpag is the Wingest code; domain name lives on a different column")
-                    .isEmpty();
+            assertThat(pm.paymentMethod())
+                    .as("forpag is the Wingest code; the domain name has no ERP source on the read path — absence is null, never an empty value object")
+                    .isNull();
         }
 
         @Test

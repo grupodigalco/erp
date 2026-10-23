@@ -365,9 +365,9 @@ class ProviderIdentificationMapperTest {
                     .as("No DDL column for taxInvestment on provider — read path hardcoded to false (placeholder)")
                     .isFalse();
             assertThat(id.legalName().value()).isEqualTo("DEFAULT NOMBRE S.L.");
-            assertThat(id.tradeName().value())
-                    .as("No DDL column for tradeName on provider — read path uses bypass canonical with empty string")
-                    .isEqualTo("");
+            assertThat(id.tradeName())
+                    .as("No DDL column for tradeName on provider — absence is null on the read path, never an empty value object")
+                    .isNull();
         }
 
         @Test

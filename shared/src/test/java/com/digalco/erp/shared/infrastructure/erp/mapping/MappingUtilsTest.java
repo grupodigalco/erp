@@ -124,4 +124,49 @@ class MappingUtilsTest {
                     .isEqualTo("   ");
         }
     }
+
+    // ====================================================================
+    // nullIfBlank(value) — blank-to-null collapse
+    //
+    // Comportamiento: null/blank → null (todo lo demás verbatim, sin trim).
+    // Es el helper de "ausencia" del read path: un valor ausente en el ERP
+    // se proyecta como null, nunca como un VO vacío.
+    // ====================================================================
+
+    @Nested
+    @DisplayName("nullIfBlank(value)")
+    class NullIfBlank {
+
+        @Test
+        @DisplayName("null → null (ausencia, sin coerción a \"\")")
+        void nullIfBlank_null_returns_null() {
+            assertThat(MappingUtils.nullIfBlank(null))
+                    .as("null input must pass through as null — absence is null, never ''")
+                    .isNull();
+        }
+
+        @Test
+        @DisplayName("\"\" → null (la cadena vacía es ausencia)")
+        void nullIfBlank_empty_string_returns_null() {
+            assertThat(MappingUtils.nullIfBlank(""))
+                    .as("an empty string is an absent value — it must collapse to null")
+                    .isNull();
+        }
+
+        @Test
+        @DisplayName("\"   \" (whitespace) → null (el blank también es ausencia)")
+        void nullIfBlank_whitespace_only_returns_null() {
+            assertThat(MappingUtils.nullIfBlank("   "))
+                    .as("a blank string is an absent value — it must collapse to null")
+                    .isNull();
+        }
+
+        @Test
+        @DisplayName("\"value\" → \"value\" (verbatim — el helper no es un trim)")
+        void nullIfBlank_non_blank_returns_verbatim() {
+            assertThat(MappingUtils.nullIfBlank("value"))
+                    .as("a present value must pass through verbatim")
+                    .isEqualTo("value");
+        }
+    }
 }
