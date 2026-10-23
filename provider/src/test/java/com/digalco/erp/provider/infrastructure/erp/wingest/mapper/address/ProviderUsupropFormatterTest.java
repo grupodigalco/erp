@@ -1,4 +1,4 @@
-package com.digalco.erp.provider.infrastructure.erp.wingest.mapper;
+package com.digalco.erp.provider.infrastructure.erp.wingest.mapper.address;
 
 import com.digalco.erp.shared.infrastructure.erp.projection.PostalCodeProjection;
 import org.junit.jupiter.api.DisplayName;
@@ -7,8 +7,8 @@ import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@DisplayName("UsupropFormatter (4-line composition for the usuprop column)")
-class UsupropFormatterTest {
+@DisplayName("ProviderUsupropFormatter (4-line composition for the usuprop column)")
+class ProviderUsupropFormatterTest {
 
     private static final PostalCodeProjection SPANISH_PROJECTION =
             new PostalCodeProjection("15010", "A Coruña", "A Coruña", "España", "ES");
@@ -20,7 +20,7 @@ class UsupropFormatterTest {
         @Test
         @DisplayName("With projection: 4 complete lines — legalName, cal1, 'postalCode city', 'province (country)'")
         void format_with_projection_joins_4_lines_with_newline() {
-            String usuprop = UsupropFormatter.format(
+            String usuprop = ProviderUsupropFormatter.format(
                     "Acme Proveedor S.L.",
                     "CL Real 6",
                     "15010",
@@ -38,7 +38,7 @@ class UsupropFormatterTest {
         @Test
         @DisplayName("Without projection: line4 collapses to '' (the only branch that flips on projection presence)")
         void format_without_projection_collapses_line4_to_empty() {
-            String usuprop = UsupropFormatter.format(
+            String usuprop = ProviderUsupropFormatter.format(
                     "Acme Proveedor S.L.",
                     "CL Real 6",
                     "15010",
@@ -56,7 +56,7 @@ class UsupropFormatterTest {
         @Test
         @DisplayName("Null legalName renders as empty string via MappingUtils.nz (no NPE, no 'null' literal)")
         void format_null_legal_name_renders_as_empty_string_via_nz() {
-            String usuprop = UsupropFormatter.format(
+            String usuprop = ProviderUsupropFormatter.format(
                     null,
                     "CL Real 6",
                     "15010",
@@ -74,7 +74,7 @@ class UsupropFormatterTest {
         @Test
         @DisplayName("Null call1 collapses via nz (no 'null' literal anywhere in the joined string)")
         void format_null_call1_collapses_via_nz() {
-            String usuprop = UsupropFormatter.format(
+            String usuprop = ProviderUsupropFormatter.format(
                     "Acme Proveedor S.L.",
                     null,
                     "15010",
@@ -90,7 +90,7 @@ class UsupropFormatterTest {
 @Test
         @DisplayName("Null call1 collapses via nz (line 2 is empty); null projection collapses line 4")
         void format_null_call1_and_null_projection_collapse_via_nz() {
-            String usuprop = UsupropFormatter.format(
+            String usuprop = ProviderUsupropFormatter.format(
                     "Acme Proveedor S.L.",
                     null,
                     "15010",
@@ -105,7 +105,7 @@ class UsupropFormatterTest {
         @Test
         @DisplayName("Null postalCode + null city → ' ' (single space, via nz per part) — never emits the literal 'null'")
         void format_null_postalCode_and_null_city_collapse_via_nz_per_part() {
-            String usuprop = UsupropFormatter.format(
+            String usuprop = ProviderUsupropFormatter.format(
                     "Acme Proveedor S.L.",
                     "CL Real 6",
                     null,

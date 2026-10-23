@@ -27,7 +27,7 @@ class ProviderAddressMapperTest {
     //   - call1 ← AddressFormatter.formatStreet(streetType, streetName, streetNumber, floor, apartment)
     //   - call2 ← MappingUtils.truncate(address.city().value(), CAL2_MAX=100)
     //   - codpos ← projection.codpos() (not address.postalCode()) — falls back to address.postalCode() only if projection is null
-    //   - usuprop ← UsupropFormatter.format(legalName, call1, postalCode, city, projection)
+    //   - usuprop ← ProviderUsupropFormatter.format(legalName, call1, postalCode, city, projection)
     // address == null es no-op (no NPE, no escritura silenciosa).
     // ====================================================================
 

@@ -2,12 +2,12 @@ package com.digalco.erp.provider.infrastructure.erp.wingest.mapper.contact;
 
 import com.digalco.erp.provider.infrastructure.erp.wingest.entity.ProviderEntity;
 import com.digalco.erp.provider.infrastructure.erp.wingest.entity.ProviderEntityContact;
-import com.digalco.erp.provider.infrastructure.erp.wingest.mapper.MappingUtils;
 import com.digalco.erp.shared.domain.valueobjects.contact.Contact;
 import com.digalco.erp.shared.domain.valueobjects.contact.Email;
 import com.digalco.erp.shared.domain.valueobjects.contact.PhoneNumber;
 import com.digalco.erp.shared.domain.valueobjects.name.ContactPersonFirstName;
 import com.digalco.erp.shared.domain.valueobjects.name.ContactPersonLastName;
+import com.digalco.erp.shared.infrastructure.erp.mapping.MappingUtils;
 
 public final class ProviderContactMapper {
 

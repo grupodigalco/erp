@@ -1,4 +1,4 @@
-package com.digalco.erp.provider.infrastructure.erp.wingest.mapper;
+package com.digalco.erp.shared.infrastructure.erp.mapping;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -8,6 +8,19 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @DisplayName("MappingUtils (truncate + nz primitives used across every mapper)")
 class MappingUtilsTest {
+
+    // ====================================================================
+    // truncate(value, max) — substring-or-verbatim helper
+    //
+    // Comportamiento:
+    //   - null          → null (sin NPE, sin coerción a "")
+    //   - |v| ≤ max     → verbatim
+    //   - |v|  > max    → substring(0, max)  (NO null-pad, NO elision)
+    //   - max == 0      → substring(0, 0) == "" para cualquier v no-null
+    // Se usa en derived fields (email/percon/nomcom/libre1) que silenciosamente
+    // colapsan al cap del DDL varchar de Wingest. Round-trip fields (cif/iban)
+    // NO pasan por aquí — esos viven en el use case y se devuelven como 422.
+    // ====================================================================
 
     @Nested
     @DisplayName("truncate(value, max)")
@@ -66,6 +79,14 @@ class MappingUtilsTest {
                     .isNull();
         }
     }
+
+    // ====================================================================
+    // nz(value) — null-to-empty collapse
+    //
+    // Comportamiento: null → "" (todo lo demás verbatim, sin trim).
+    // Se usa para campos nullable del DDL (tel1/email/percon en blanco)
+    // antes de aplicar el bypass canónico del VO.
+    // ====================================================================
 
     @Nested
     @DisplayName("nz(value)")

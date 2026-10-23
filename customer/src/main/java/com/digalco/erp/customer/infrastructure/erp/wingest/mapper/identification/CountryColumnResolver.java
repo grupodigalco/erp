@@ -2,9 +2,9 @@ package com.digalco.erp.customer.infrastructure.erp.wingest.mapper.identificatio
 
 import com.digalco.erp.customer.infrastructure.erp.wingest.entity.CustomerEntity;
 import com.digalco.erp.customer.infrastructure.erp.wingest.entity.CustomerEntityIdentification;
-import com.digalco.erp.customer.infrastructure.erp.wingest.mapper.MappingUtils;
 import com.digalco.erp.shared.domain.valueobjects.geography.Country;
 import com.digalco.erp.shared.domain.valueobjects.geography.CountryCode;
+import com.digalco.erp.shared.infrastructure.erp.mapping.MappingUtils;
 import com.digalco.erp.shared.infrastructure.erp.projection.PostalCodeProjection;
 import com.digalco.erp.shared.infrastructure.erp.wingest.identification.CountryCodeResolver;
 

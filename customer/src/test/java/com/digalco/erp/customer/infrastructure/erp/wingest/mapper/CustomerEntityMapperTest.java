@@ -91,7 +91,7 @@ class CustomerEntityMapperTest {
     }
 
     @Nested
-    @DisplayName("read path: coddiv → commercial.currency (orchestrator wires CurrencyColumnTranslator)")
+    @DisplayName("read path: coddiv → commercial.currency (orchestrator wires CurrencyColumnCodes)")
     class ReadPathCoddivRoundTrip {
 
         @Test
@@ -105,7 +105,7 @@ class CustomerEntityMapperTest {
             Customer domain = CustomerEntityMapper.toDomain(entity, postalProjection());
 
             assertThat(domain.commercial().currency())
-                    .as("coddiv '002' on paymentMethod must surface as Currency.USD on commercial.currency() — the orchestrator (CustomerEntityMapper.toDomain) is the ONLY place that crosses the embeddable boundary and calls CurrencyColumnTranslator.toDomain")
+                    .as("coddiv '002' on paymentMethod must surface as Currency.USD on commercial.currency() — the orchestrator (CustomerEntityMapper.toDomain) is the ONLY place that crosses the embeddable boundary and calls CurrencyColumnCodes.toDomain")
                     .isEqualTo(Currency.USD);
         }
 
@@ -135,7 +135,7 @@ class CustomerEntityMapperTest {
             Customer domain = CustomerEntityMapper.toDomain(entity, postalProjection());
 
             assertThat(domain.commercial().currency())
-                    .as("Three spaces are the EUR empty-sentinel — CurrencyColumnTranslator.toDomain collapses it to Currency.EUR")
+                    .as("Three spaces are the EUR empty-sentinel — CurrencyColumnCodes.toDomain collapses it to Currency.EUR")
                     .isEqualTo(Currency.EUR);
         }
     }

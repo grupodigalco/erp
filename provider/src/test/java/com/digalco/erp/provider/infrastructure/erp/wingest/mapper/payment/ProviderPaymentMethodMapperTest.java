@@ -147,7 +147,7 @@ class ProviderPaymentMethodMapperTest {
     }
 
     @Nested
-    @DisplayName("toEntity: coddiv ← Currency (delegated to ProviderCurrencyColumnTranslator)")
+    @DisplayName("toEntity: coddiv ← Currency (delegated to CurrencyColumnCodes)")
     class ToEntityCoddiv {
 
         private static final String EMPTY_SENTINEL = "   ";

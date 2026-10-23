@@ -4,10 +4,10 @@ import com.digalco.erp.shared.domain.valueobjects.money.Currency;
 import com.digalco.erp.shared.domain.valueobjects.payment.PaymentMethod;
 import com.digalco.erp.customer.infrastructure.erp.wingest.entity.CustomerEntity;
 import com.digalco.erp.customer.infrastructure.erp.wingest.entity.CustomerEntityPaymentMethod;
-import com.digalco.erp.customer.infrastructure.erp.wingest.mapper.others.CurrencyColumnTranslator;
 import com.digalco.erp.shared.domain.valueobjects.payment.NumberOfPayments;
 import com.digalco.erp.shared.domain.valueobjects.payment.PaymentIntervalDays;
 import com.digalco.erp.shared.domain.valueobjects.payment.PaymentMethodName;
+import com.digalco.erp.shared.infrastructure.erp.wingest.currency.CurrencyColumnCodes;
 
 public final class PaymentMethodMapper {
 
@@ -20,7 +20,7 @@ public final class PaymentMethodMapper {
                                 String forpagCode) {
         CustomerEntityPaymentMethod w = entity.getPaymentMethod();
         w.setForpag(forpagCode);
-        w.setCoddiv(CurrencyColumnTranslator.toColumn(currency));
+        w.setCoddiv(CurrencyColumnCodes.codeOf(currency));
         PaymentDaysColumnTranslator.toColumn(w, paymentMethod.paymentDays());
 
         PaymentIntervalDays interval = paymentMethod.intervalDays();

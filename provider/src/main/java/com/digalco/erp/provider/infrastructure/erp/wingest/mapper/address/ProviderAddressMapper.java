@@ -3,7 +3,6 @@ package com.digalco.erp.provider.infrastructure.erp.wingest.mapper.address;
 import com.digalco.erp.provider.infrastructure.erp.wingest.entity.ProviderEntity;
 import com.digalco.erp.provider.infrastructure.erp.wingest.entity.ProviderEntityAddress;
 import com.digalco.erp.provider.infrastructure.erp.wingest.mapper.AddressFormatter;
-import com.digalco.erp.provider.infrastructure.erp.wingest.mapper.MappingUtils;
 import com.digalco.erp.shared.domain.valueobjects.address.Address;
 import com.digalco.erp.shared.domain.valueobjects.address.City;
 import com.digalco.erp.shared.domain.valueobjects.address.PostalCode;
@@ -11,6 +10,7 @@ import com.digalco.erp.shared.domain.valueobjects.address.Province;
 import com.digalco.erp.shared.domain.valueobjects.address.StreetName;
 import com.digalco.erp.shared.domain.valueobjects.geography.Country;
 import com.digalco.erp.shared.domain.valueobjects.geography.CountryCode;
+import com.digalco.erp.shared.infrastructure.erp.mapping.MappingUtils;
 import com.digalco.erp.shared.infrastructure.erp.projection.PostalCodeProjection;
 import com.digalco.erp.shared.infrastructure.erp.wingest.identification.CountryCodeResolver;
 

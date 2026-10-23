@@ -121,7 +121,7 @@ class CommercialMapperTest {
     // transportType) y re-construye creditRisk + shippingService desde las
     // columnas persistidas. El currency YA NO es un placeholder: viaja
     // como parámetro desde el orquestador (CustomerEntityMapper.toDomain),
-    // que cruza el límite de embeddables y llama a CurrencyColumnTranslator
+    // que cruza el límite de embeddables y llama a CurrencyColumnCodes
     // sobre CustomerEntityPaymentMethod.coddiv. CommercialMapper NO toca
     // paymentMethod — esa es la disciplina SRP. Estos tests pinean cada
     // placeholder para detectar "mejoras silenciosas" del read path.
