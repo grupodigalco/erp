@@ -2,7 +2,7 @@
 id: refactor-phase-3-shared-mappers-cleanup
 module: transversal
 title: "Fase 3 — limpieza DRY de mappers Wingest: utilidades canónicas en shared"
-status: in-progress
+status: closed
 updated: 2026-10-23
 rf: RF-4, RF-5
 ---
@@ -112,21 +112,21 @@ intactos los DTOs y los use cases.
 - [x] `grep` de referencias a `customer|provider.infrastructure.erp.wingest.mapper.MappingUtils`, `customer|provider...wingest.converter.TrimmedStringConverter`, `CurrencyColumnTranslator` y `UsupropFormatter` plano → 0 coincidencias en código.
 - [x] Cada fichero que usa `MappingUtils` / `CurrencyColumnCodes` / `TrimmedStringConverter` tiene el import correspondiente (verificado por escaneo automático de imports).
 - [x] Los imports de `shared/` quedan agrupados en el bloque `com.digalco.erp.shared.*`.
-- [ ] `./mvnw verify` (owner) — suite completa, incluidos los `*IT` con Testcontainers (requiere Docker).
-- [ ] `./mvnw -pl shared,provider,customer test` (owner).
+- [x] `./mvnw verify` (owner) — suite completa verde, incluidos los `*IT` con Testcontainers.
+- [x] `./mvnw -pl shared,provider,customer test` (owner).
 
 ## Progress
 
-- 2026-10-23: T1–T5 implementadas sobre la rama `refactor/phase-3-shared-mappers-cleanup`. Sin commits todavía (el owner autoriza los commits).
+- 2026-10-23: T1–T5 implementadas sobre la rama `refactor/phase-3-shared-mappers-cleanup`.
+- 2026-10-23: T6 cerrada — el owner compila y valida en su terminal: **todo funcional**. Feature cerrado.
+- 2026-10-23: código commiteado por el owner (`ce3ae72` — `refactor(shared): consolidate mapping utilities, currency codes and trim converter (ADR-021)`, merge `489d08b`).
 
 ## Next step
 
-El owner compila y valida (`./mvnw verify`). Si la suite queda verde, se autorizan los work-unit commits:
+Ninguno para este feature. Deuda observada que queda para fases futuras (ADR-021 §3.3):
 
-1. `refactor(shared): canonical MappingUtils + CurrencyColumnCodes (DRY audit 15/16/22)`
-2. `refactor(customer): consume shared Wingest utilities (DRY audit 15/16/22)`
-3. `refactor(provider): consume shared Wingest utilities + drop dead UsupropFormatter (DRY audit 15/16/22/26)`
-4. `docs: ADR-021 shared Wingest mapping utilities + ODD feature doc`
+- `UsupropFormatter` (customer) y `ProviderUsupropFormatter` (provider) siguen siendo implementaciones equivalentes.
+- `AddressFormatter` diverge entre los dos módulos (políticas de trim distintas).
 
 ## Relevant files
 

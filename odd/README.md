@@ -89,7 +89,7 @@ Los cuatro valores de `status` significan:
 | Feature | Link | Module | Status | Updated | RF | Objetivo |
 |---|---|---|---|---|---|---|
 | audit-finding-9-error-hierarchy-defer | [audit-finding-9-error-hierarchy-defer](tasks/audit-finding-9-error-hierarchy-defer.md) | transversal | deferred | 2026-10-06 | none | Audit finding #9 — sealed error hierarchy duplication |
-| refactor-phase-3-shared-mappers-cleanup | [refactor-phase-3-shared-mappers-cleanup](tasks/refactor-phase-3-shared-mappers-cleanup.md) | transversal | in-progress | 2026-10-23 | RF-4, RF-5 | Fase 3 — limpieza DRY de mappers Wingest: utilidades canónicas en shared (ADR-021) |
+| refactor-phase-3-shared-mappers-cleanup | [refactor-phase-3-shared-mappers-cleanup](tasks/refactor-phase-3-shared-mappers-cleanup.md) | transversal | closed | 2026-10-23 | RF-4, RF-5 | Fase 3 — limpieza DRY de mappers Wingest: utilidades canónicas en shared (ADR-021) |
 | testcontainers-global-container | [testcontainers-global-container](tasks/testcontainers-global-container.md) | transversal | closed | 2026-10-22 | none | Un único contenedor SQL Server para todo el reactor, una BD por módulo |
 | testcontainers-integration-tests | [testcontainers-integration-tests](tasks/testcontainers-integration-tests.md) | transversal | closed | 2026-10-21 | none | Ejecutar los IT contra SQL Server real con Testcontainers (un contenedor) |
 | truncation-policy-mssql-reframe | [truncation-policy-mssql-reframe](tasks/truncation-policy-mssql-reframe.md) | transversal | draft | 2026-10-21 | none | Reencuadrar la §6 de truncation-policy según SQL Server real (ADR-019) |
