@@ -106,7 +106,7 @@ public final class Provider {
     @Override
     public String toString() {
         return "Provider{code=" + identification.code().value()
-                + ", legalName=" + identification.legalName().value()
+                + ", legalName=" + (identification.legalName() == null ? null : identification.legalName().value())
                 + ", tradeName=" + (identification.tradeName() == null ? null : identification.tradeName().value())
                 + ", vatNumber=" + identification.vatNumber().value()
                 + ", providerType=" + commercial.providerType()

@@ -144,7 +144,9 @@ class ProviderAddressMapperTest {
     //
     // El método siempre tira del bypass canónico (ADR-007) para construir
     // los sub-VOs (StreetName, City, PostalCode, Province) usando
-    // MappingUtils.nz (null/empty collapsed to ""). El country se resuelve
+    // MappingUtils.valueObjectOrNull: una columna en blanco es ausencia
+    // (null), una columna presente produce el VO de su factory validada.
+    // El country se resuelve
     // a partir de la PostalCodeProjection (si está) o de la combinación
     // tipivacl2/cif de la entity (fallback inline).
     // ====================================================================
@@ -210,9 +212,9 @@ class ProviderAddressMapperTest {
             assertThat(address.streetName().value()).isEqualTo("CL Sol 5");
             assertThat(address.city().value()).isEqualTo("Barcelona");
             assertThat(address.postalCode().value()).isEqualTo("08001");
-            assertThat(address.province().value())
-                    .as("Without projection, province stays null (no entity address.province column on provider)")
-                    .isEqualTo("");
+            assertThat(address.province())
+                    .as("Without projection, province stays absent (no entity address.province column on provider)")
+                    .isNull();
             assertThat(address.country().code().value())
                     .as("Without projection, country.code is the ES placeholder")
                     .isEqualTo("ES");
@@ -242,8 +244,8 @@ class ProviderAddressMapperTest {
         }
 
         @Test
-        @DisplayName("Blank address columns build empty sub-VOs without throwing (legacy tolerance — nz() → '' + bypass canonical)")
-        void toDomain_blank_address_columns_build_empty_subVOs() {
+        @DisplayName("Blank address columns build null sub-VOs without throwing (absence is null, never an empty value object)")
+        void toDomain_blank_address_columns_build_null_subVOs() {
             ProviderEntity entity = new ProviderEntity();
             entity.getAddress().setCall1("");
             entity.getAddress().setCall2("");
@@ -253,15 +255,18 @@ class ProviderAddressMapperTest {
             Address address = ProviderAddressMapper.toDomain(entity, null);
 
             assertThat(address).isNotNull();
-            assertThat(address.streetName().value())
-                    .as("blank call1 maps to empty streetName via nz() + bypass canonical (no crash)")
-                    .isEqualTo("");
-            assertThat(address.city().value())
-                    .as("blank call2 maps to empty city via nz() + bypass canonical (no crash)")
-                    .isEqualTo("");
-            assertThat(address.postalCode().value())
-                    .as("blank codpos maps to empty postalCode via nz() + bypass canonical (no crash)")
-                    .isEqualTo("");
+            assertThat(address.streetName())
+                    .as("blank call1 is absence — the streetName sub-VO is null, not a value object holding ''")
+                    .isNull();
+            assertThat(address.city())
+                    .as("blank call2 is absence — the city sub-VO is null, not a value object holding ''")
+                    .isNull();
+            assertThat(address.postalCode())
+                    .as("blank codpos is absence — the postalCode sub-VO is null, not a value object holding ''")
+                    .isNull();
+            assertThat(address.province())
+                    .as("Without projection, province stays absent (no entity address.province column on provider)")
+                    .isNull();
         }
     }
 

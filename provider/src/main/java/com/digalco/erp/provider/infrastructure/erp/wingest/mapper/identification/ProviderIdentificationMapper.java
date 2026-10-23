@@ -48,7 +48,7 @@ public final class ProviderIdentificationMapper {
                 ProviderVatRegimeColumnTranslator.toDomain(id.getRegiva()),
                 ProviderFinancialExpenseRateColumnTranslator.toDomain(id.getTangasfin()),
                 false,
-                new LegalName(MappingUtils.nz(id.getNom())),
+                MappingUtils.valueObjectOrNull(id.getNom(), LegalName::create),
                 // The provider read path has no ERP source for the trade name: absence is null, never an empty value object (ADR-007).
                 null);
     }

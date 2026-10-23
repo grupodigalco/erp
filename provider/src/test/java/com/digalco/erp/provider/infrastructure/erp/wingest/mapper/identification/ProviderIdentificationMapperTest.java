@@ -517,14 +517,16 @@ class ProviderIdentificationMapperTest {
         }
 
         @Test
-        @DisplayName("empty nom → empty legalName (legacy tolerance via bypass canonical)")
-        void toDomain_empty_nom_collapses_to_empty_legalName() {
+        @DisplayName("empty nom → null legalName (absence is null, never an empty value object)")
+        void toDomain_empty_nom_collapses_to_null_legalName() {
             ProviderEntity entity = baseEntity(7777807);
             entity.getIdentification().setNom("");
 
             ProviderIdentification id = ProviderIdentificationMapper.toDomain(entity, SPANISH_PROJECTION);
 
-            assertThat(id.legalName().value()).isEqualTo("");
+            assertThat(id.legalName())
+                    .as("a blank nom is absence — the legalName sub-VO is null, not a value object holding ''")
+                    .isNull();
         }
 
         @Test

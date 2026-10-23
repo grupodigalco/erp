@@ -60,13 +60,13 @@ public final class CustomerAddressMapper {
         String provinceSource = projection != null ? projection.province() : w.getEstado();
         return new Address(
                 null,
-                new StreetName(MappingUtils.nz(w.getCal1())),
+                MappingUtils.valueObjectOrNull(w.getCal1(), StreetName::create),
                 null,
                 null,
                 null,
-                new City(MappingUtils.nz(w.getCal2())),
-                new PostalCode(MappingUtils.nz(w.getCodpos())),
-                new Province(MappingUtils.nz(provinceSource)),
+                MappingUtils.valueObjectOrNull(w.getCal2(), City::create),
+                MappingUtils.valueObjectOrNull(w.getCodpos(), PostalCode::create),
+                MappingUtils.valueObjectOrNull(provinceSource, Province::create),
                 CountryColumnResolver.resolveCountry(entity, projection));
     }
 }

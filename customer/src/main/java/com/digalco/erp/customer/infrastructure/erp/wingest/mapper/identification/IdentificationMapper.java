@@ -52,8 +52,8 @@ public final class IdentificationMapper {
                 VatRegimeColumnTranslator.toDomain(id.getRegiva()),
                 WithholdingRateColumnTranslator.toDomain(id.getTanirpf()),
                 resolveTaxInvestment(commercialTipcli),
-                new LegalName(MappingUtils.nz(id.getNom())),
-                new TradeName(MappingUtils.nz(id.getNomcom())),
+                MappingUtils.valueObjectOrNull(id.getNom(), LegalName::create),
+                MappingUtils.valueObjectOrNull(id.getNomcom(), TradeName::create),
                 TipcliColumnResolver.resolveActivity(commercialTipcli),
                 GroupCodeColumnTranslator.toDomain(id.getCodter()));
     }

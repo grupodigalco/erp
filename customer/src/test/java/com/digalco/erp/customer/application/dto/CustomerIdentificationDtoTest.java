@@ -1,12 +1,18 @@
 package com.digalco.erp.customer.application.dto;
 
+import com.digalco.erp.customer.domain.valueobjects.Activity;
 import com.digalco.erp.customer.domain.valueobjects.CustomerIdentification;
 import com.digalco.erp.shared.application.dto.CountryDto;
+import com.digalco.erp.shared.domain.valueobjects.geography.Country;
+import com.digalco.erp.shared.domain.valueobjects.identity.Code;
 import com.digalco.erp.shared.domain.valueobjects.identity.IdentificationType;
+import com.digalco.erp.shared.domain.valueobjects.identity.VatNumber;
 import com.digalco.erp.shared.domain.valueobjects.name.LegalName;
 import com.digalco.erp.shared.domain.valueobjects.person.PersonType;
 import com.digalco.erp.shared.domain.valueobjects.address.ResidenceType;
 import com.digalco.erp.shared.domain.valueobjects.name.TradeName;
+import com.digalco.erp.shared.domain.valueobjects.tax.VatRegime;
+import com.digalco.erp.shared.domain.valueobjects.tax.WithholdingRate;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -53,7 +59,6 @@ class CustomerIdentificationDtoTest {
     @Nested
     @DisplayName("country composition")
     class CountryComposition {
-
         @Test
         @DisplayName("lowercase country code 'es' is upper-cased to 'ES' by the Country VO")
         void lowercaseCountryCode_upperCased() {
@@ -73,6 +78,36 @@ class CustomerIdentificationDtoTest {
                     "Acme IT S.R.L.", "Acme IT", List.of("Empresa"),
                     null);
             assertThat(d.toDomain().country().code().value()).isEqualTo("IT");
+        }
+    }
+
+    @Nested
+    @DisplayName("from(domain) null-safe projection")
+    class FromDomainNullSafe {
+
+        @Test
+        @DisplayName("Absent legalName/tradeName project to null fields instead of throwing")
+        void absentNames_project_to_nulls() {
+            Country country = Country.create("ES", "España");
+            CustomerIdentification id = new CustomerIdentification(
+                    Code.create(1),
+                    country,
+                    ResidenceType.SPAIN,
+                    VatNumber.create(country.code(), "12345678E"),
+                    IdentificationType.NIF_CIF_NIE,
+                    PersonType.LEGAL,
+                    VatRegime.of("R1"),
+                    WithholdingRate.of(new BigDecimal("15.00")),
+                    false,
+                    null,
+                    null,
+                    Activity.of(List.of("Empresa")),
+                    null);
+
+            CustomerIdentificationDto dto = CustomerIdentificationDto.from(id);
+
+            assertThat(dto.legalName()).isNull();
+            assertThat(dto.tradeName()).isNull();
         }
     }
 }

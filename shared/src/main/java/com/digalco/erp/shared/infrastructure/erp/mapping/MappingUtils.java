@@ -1,5 +1,7 @@
 package com.digalco.erp.shared.infrastructure.erp.mapping;
 
+import java.util.function.Function;
+
 public final class MappingUtils {
 
     private MappingUtils() {
@@ -24,5 +26,13 @@ public final class MappingUtils {
             return null;
         }
         return value;
+    }
+
+    // Absence is null, never a value object holding "". The factory is the VO's
+    // validated create(...): it is only invoked for a present value, because
+    // create(null) would throw for the name-shaped VOs.
+    public static <T> T valueObjectOrNull(String rawValue, Function<String, T> factory) {
+        String value = nullIfBlank(rawValue);
+        return value == null ? null : factory.apply(value);
     }
 }

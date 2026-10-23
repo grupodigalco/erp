@@ -8,10 +8,9 @@ import com.digalco.erp.customer.domain.valueobjects.CustomerTypeName;
 import com.digalco.erp.customer.infrastructure.erp.wingest.entity.CustomerEntity;
 import com.digalco.erp.customer.infrastructure.erp.wingest.entity.CustomerEntityCommercial;
 import com.digalco.erp.shared.domain.valueobjects.name.AgentName;
-import com.digalco.erp.shared.domain.valueobjects.payment.BillingType;
 import com.digalco.erp.shared.domain.valueobjects.shipping.ShippingServiceName;
-import com.digalco.erp.shared.domain.valueobjects.shipping.TransportType;
 import com.digalco.erp.shared.infrastructure.erp.mapping.MappingUtils;
+import com.digalco.erp.shared.infrastructure.erp.wingest.commercial.CommercialReadDefaults;
 
 public final class CommercialMapper {
 
@@ -32,12 +31,12 @@ public final class CommercialMapper {
 
     public static CustomerCommercial toDomain(CustomerEntityCommercial commercial, Currency currency) {
         return new CustomerCommercial(
-                BillingType.MONTHLY,
+                CommercialReadDefaults.DEFAULT_BILLING_TYPE,
                 commercial.getRiecon() != null ? new CreditRisk(commercial.getRiecon()) : null,
                 // The read path has no ERP source for the customer type or the agent: absence is null, never an empty value object (ADR-007).
                 CustomerTypeName.create(null),
                 AgentName.create(null),
-                TransportType.PAID,
+                CommercialReadDefaults.DEFAULT_TRANSPORT_TYPE,
                 ShippingServiceName.create(MappingUtils.nullIfBlank(commercial.getTippor())),
                 currency);
     }

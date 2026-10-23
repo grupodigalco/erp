@@ -6,8 +6,8 @@ import com.digalco.erp.provider.infrastructure.erp.wingest.entity.ProviderEntity
 import com.digalco.erp.shared.domain.valueobjects.money.Currency;
 import com.digalco.erp.shared.domain.valueobjects.name.AgentName;
 import com.digalco.erp.shared.domain.valueobjects.shipping.ShippingServiceName;
-import com.digalco.erp.shared.domain.valueobjects.shipping.TransportType;
 import com.digalco.erp.shared.infrastructure.erp.mapping.MappingUtils;
+import com.digalco.erp.shared.infrastructure.erp.wingest.commercial.CommercialReadDefaults;
 
 public final class ProviderCommercialMapper {
 
@@ -27,7 +27,7 @@ public final class ProviderCommercialMapper {
                 ProviderIsoStatusColumnTranslator.toDomain(commercial.getEstiso()),
                 // The read path has no ERP source for the agent: absence is null, never an empty value object (ADR-007).
                 AgentName.create(null),
-                TransportType.PAID,
+                CommercialReadDefaults.DEFAULT_TRANSPORT_TYPE,
                 ShippingServiceName.create(MappingUtils.nullIfBlank(commercial.getTippor())),
                 currency);
     }

@@ -96,4 +96,32 @@ class ProviderIdentificationDtoTest {
             assertThat(id.tradeName().value()).isEqualTo("Acme S.L.");
         }
     }
+
+    @Nested
+    @DisplayName("from(domain) null-safe projection")
+    class FromDomainNullSafe {
+
+        @Test
+        @DisplayName("Absent legalName projects to a null field instead of throwing")
+        void absentLegalName_projects_to_null() {
+            Country country = Country.create("ES", "España");
+            ProviderIdentification original = new ProviderIdentification(
+                    Code.create(1),
+                    country,
+                    ResidenceType.SPAIN,
+                    VatNumber.create(country.code(), "12345678E"),
+                    IdentificationType.NIF_CIF_NIE,
+                    PersonType.LEGAL,
+                    VatRegime.of("R1"),
+                    FinancialExpenseRate.of(new BigDecimal("15.00")),
+                    false,
+                    null,
+                    TradeName.create("Acme"));
+
+            ProviderIdentificationDto dto = ProviderIdentificationDto.from(original);
+
+            assertThat(dto.legalName()).isNull();
+            assertThat(dto.tradeName()).isEqualTo("Acme");
+        }
+    }
 }

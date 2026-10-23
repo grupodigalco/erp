@@ -2,6 +2,7 @@ package com.digalco.erp.customer.infrastructure.erp.wingest.mapper.commercial;
 
 import com.digalco.erp.shared.domain.valueobjects.shipping.ShippingServiceName;
 import com.digalco.erp.shared.domain.valueobjects.shipping.TransportType;
+import com.digalco.erp.shared.infrastructure.erp.wingest.commercial.TipporColumnLabels;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -10,10 +11,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 @DisplayName("TipporColumnResolver (shippingService override > transportType fallback)")
 class TipporColumnResolverTest {
 
-    private static final String RECOGERAN = "Recogerán";
-    private static final String RECOGEN_AGENCIA = "Recogen en Agencia";
-    private static final String PORTES_DEBIDOS = "Portes Debidos";
-    private static final String PORTES_PAGADOS = "Portes Pagados";
+    private static final String RECOGERAN = TipporColumnLabels.RECOGERAN;
+    private static final String RECOGEN_AGENCIA = TipporColumnLabels.RECOGEN_AGENCIA;
+    private static final String PORTES_DEBIDOS = TipporColumnLabels.PORTES_DEBIDOS;
+    private static final String PORTES_PAGADOS = TipporColumnLabels.PORTES_PAGADOS;
 
     @Test
     @DisplayName("'Recogerán' gana sobre transportType.DUE → 'Recogerán'")

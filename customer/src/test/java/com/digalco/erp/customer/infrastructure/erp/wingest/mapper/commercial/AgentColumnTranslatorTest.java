@@ -11,7 +11,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 @DisplayName("AgentColumnTranslator (agent → codrep)")
 class AgentColumnTranslatorTest {
 
-    private static final int DEFAULT_CODREP = 4;
+    private static final int DEFAULT_CODREP = WingestAgentCode.NONE.code();
 
     @Test
     @DisplayName("digalco → codrep 102")

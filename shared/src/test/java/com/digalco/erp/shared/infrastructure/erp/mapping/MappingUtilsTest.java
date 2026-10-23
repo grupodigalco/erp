@@ -169,4 +169,61 @@ class MappingUtilsTest {
                     .isEqualTo("value");
         }
     }
+
+    // ====================================================================
+    // valueObjectOrNull(rawValue, factory) — ausencia → null, valor → VO
+    //
+    // Comportamiento:
+    //   - null/blank → null (ausencia) y la factory NO se invoca
+    //   - presente   → la factory validada del VO aplicada al valor
+    // La factory nunca recibe null: create(null) lanza InvalidNameException
+    // en los VOs de nombre, así que la ausencia debe resolverse antes.
+    // ====================================================================
+
+    @Nested
+    @DisplayName("valueObjectOrNull(rawValue, factory)")
+    class ValueObjectOrNull {
+
+        @Test
+        @DisplayName("null → null (ausencia, sin invocar la factory)")
+        void valueObjectOrNull_null_returns_null_without_invoking_factory() {
+            boolean[] factoryInvoked = {false};
+
+            String result = MappingUtils.valueObjectOrNull(null, value -> {
+                factoryInvoked[0] = true;
+                return value;
+            });
+
+            assertThat(result).isNull();
+            assertThat(factoryInvoked[0])
+                    .as("the factory must NOT be invoked for an absent value — create(null) would throw")
+                    .isFalse();
+        }
+
+        @Test
+        @DisplayName("\"   \" (whitespace) → null (el blank es ausencia, sin invocar la factory)")
+        void valueObjectOrNull_blank_returns_null_without_invoking_factory() {
+            boolean[] factoryInvoked = {false};
+
+            String result = MappingUtils.valueObjectOrNull("   ", value -> {
+                factoryInvoked[0] = true;
+                return value;
+            });
+
+            assertThat(result).isNull();
+            assertThat(factoryInvoked[0])
+                    .as("a blank value must NOT reach the factory")
+                    .isFalse();
+        }
+
+        @Test
+        @DisplayName("\"value\" → el VO construido por la factory validada")
+        void valueObjectOrNull_present_value_delegates_to_factory() {
+            String result = MappingUtils.valueObjectOrNull("value", String::toUpperCase);
+
+            assertThat(result)
+                    .as("a present value must be delegated to the VO's validated factory")
+                    .isEqualTo("VALUE");
+        }
+    }
 }

@@ -8,6 +8,7 @@ import com.digalco.erp.shared.domain.valueobjects.money.Currency;
 import com.digalco.erp.shared.domain.valueobjects.name.AgentName;
 import com.digalco.erp.shared.domain.valueobjects.shipping.ShippingServiceName;
 import com.digalco.erp.shared.domain.valueobjects.shipping.TransportType;
+import com.digalco.erp.shared.infrastructure.erp.wingest.commercial.CommercialReadDefaults;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -172,7 +173,7 @@ class ProviderCommercialMapperTest {
 
             assertThat(commercial.transportType())
                     .as("transportType is the read-path placeholder — pinned to PAID regardless of tippor")
-                    .isEqualTo(TransportType.PAID);
+                    .isEqualTo(CommercialReadDefaults.DEFAULT_TRANSPORT_TYPE);
         }
 
         @Test

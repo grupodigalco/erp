@@ -4,6 +4,7 @@ import com.digalco.erp.shared.domain.valueobjects.address.Address;
 import com.digalco.erp.shared.application.dto.CountryDto;
 import com.digalco.erp.shared.domain.valueobjects.geography.Country;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -36,5 +37,27 @@ class CustomerAddressDtoTest {
                 "VIA", "Condotti", "1", null, null,
                 "Roma", "00100", "Roma", new CountryDto("IT", "Italia"));
         assertThat(d.toDomain().country().code().value()).isEqualTo("IT");
+    }
+
+    @Nested
+    @DisplayName("from(domain) null-safe projection")
+    class FromDomainNullSafe {
+
+        @Test
+        @DisplayName("Absent sub-VOs project to null fields instead of throwing")
+        void absentSubVOs_project_to_nulls() {
+            Address address = new Address(
+                    null, null, null, null, null,
+                    null, null, null,
+                    Country.create("ES", "España"));
+
+            CustomerAddressDto dto = CustomerAddressDto.from(address);
+
+            assertThat(dto.streetName()).isNull();
+            assertThat(dto.city()).isNull();
+            assertThat(dto.postalCode()).isNull();
+            assertThat(dto.province()).isNull();
+            assertThat(dto.country().countryCode()).isEqualTo("ES");
+        }
     }
 }

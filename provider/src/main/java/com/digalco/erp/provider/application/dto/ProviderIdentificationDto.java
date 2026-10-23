@@ -68,7 +68,7 @@ public record ProviderIdentificationDto(
                 id.vatRegime() == null ? null : id.vatRegime().code(),
                 id.financialExpenseRate() == null ? null : id.financialExpenseRate().value(),
                 id.taxInvestment(),
-                id.legalName().value(),
+                id.legalName() == null ? null : id.legalName().value(),
                 id.tradeName() == null ? null : id.tradeName().value()
         );
     }

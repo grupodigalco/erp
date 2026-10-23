@@ -201,8 +201,10 @@ class CustomerAddressMapperTest {
     // toDomain — Wingest address columns → Address
     //
     // The method always uses the canonical bypass (ADR-007) to build the
-    // sub-VOs (StreetName, City, PostalCode, Province) via MappingUtils.nz
-    // (null/empty collapsed to ""). The country is delegated to
+    // sub-VOs (StreetName, City, PostalCode, Province) via
+    // MappingUtils.valueObjectOrNull: a blank column yields absence (null),
+    // a present column yields the VO built by its validated factory. The
+    // country is delegated to
     // CountryColumnResolver.resolveCountry — the country-resolution branch is
     // covered by CountryColumnResolverTest; here we verify that
     // CustomerAddressMapper.toDomain PASSES the entity+projection and that the result
@@ -292,8 +294,8 @@ class CustomerAddressMapperTest {
         }
 
         @Test
-        @DisplayName("Blank address columns build empty sub-VOs without throwing (legacy tolerance — nz() → '' + bypass canonical)")
-        void toDomain_blank_address_columns_build_empty_subVOs() {
+        @DisplayName("Blank address columns build null sub-VOs without throwing (absence is null, never an empty value object)")
+        void toDomain_blank_address_columns_build_null_subVOs() {
             CustomerEntity entity = CustomerEntityMother.aValidCustomer()
                     .withCodcli(8200203)
                     .withCal1("")
@@ -308,18 +310,18 @@ class CustomerAddressMapperTest {
             Address address = CustomerAddressMapper.toDomain(entity, null);
 
             assertThat(address).isNotNull();
-            assertThat(address.streetName().value())
-                    .as("blank cal1 maps to empty streetName via nz() + bypass canonical (no crash)")
-                    .isEqualTo("");
-            assertThat(address.city().value())
-                    .as("blank cal2 maps to empty city via nz() + bypass canonical (no crash)")
-                    .isEqualTo("");
-            assertThat(address.postalCode().value())
-                    .as("blank codpos maps to empty postalCode via nz() + bypass canonical (no crash)")
-                    .isEqualTo("");
-            assertThat(address.province().value())
-                    .as("blank estado maps to empty province via nz() + bypass canonical — even though Province.create('') throws")
-                    .isEqualTo("");
+            assertThat(address.streetName())
+                    .as("blank cal1 is absence — the streetName sub-VO is null, not a value object holding ''")
+                    .isNull();
+            assertThat(address.city())
+                    .as("blank cal2 is absence — the city sub-VO is null, not a value object holding ''")
+                    .isNull();
+            assertThat(address.postalCode())
+                    .as("blank codpos is absence — the postalCode sub-VO is null, not a value object holding ''")
+                    .isNull();
+            assertThat(address.province())
+                    .as("blank estado is absence — the province sub-VO is null, not a value object holding ''")
+                    .isNull();
             assertThat(address.country().code().value())
                     .as("Without projection and without a persisted pais, the code is the ES placeholder")
                     .isEqualTo("ES");

@@ -49,16 +49,17 @@ public final class ProviderAddressMapper {
 
     public static Address toDomain(ProviderEntity entity, PostalCodeProjection projection) {
         ProviderEntityAddress w = entity.getAddress();
-        String provinceSource = projection != null ? projection.province() : "";
+        // The provider address has no province column: absence is null, never an empty value object.
+        String provinceSource = projection != null ? projection.province() : null;
         return new Address(
                 null,
-                new StreetName(MappingUtils.nz(w.getCall1())),
+                MappingUtils.valueObjectOrNull(w.getCall1(), StreetName::create),
                 null,
                 null,
                 null,
-                new City(MappingUtils.nz(w.getCall2())),
-                new PostalCode(MappingUtils.nz(w.getCodpos())),
-                new Province(MappingUtils.nz(provinceSource)),
+                MappingUtils.valueObjectOrNull(w.getCall2(), City::create),
+                MappingUtils.valueObjectOrNull(w.getCodpos(), PostalCode::create),
+                MappingUtils.valueObjectOrNull(provinceSource, Province::create),
                 resolveCountry(entity, projection));
     }
 

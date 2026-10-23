@@ -22,6 +22,7 @@ import com.digalco.erp.shared.domain.valueobjects.name.TradeName;
 import com.digalco.erp.shared.domain.valueobjects.shipping.TransportType;
 import com.digalco.erp.shared.domain.valueobjects.identity.VatNumber;
 import com.digalco.erp.shared.domain.valueobjects.tax.WithholdingRate;
+import com.digalco.erp.shared.infrastructure.erp.wingest.commercial.CommercialReadDefaults;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -142,7 +143,7 @@ class CommercialMapperTest {
 
             assertThat(domain.billingType())
                     .as("toDomain must NOT derive billingType from tipfac — it is the read-path placeholder, pinned to MONTHLY")
-                    .isEqualTo(BillingType.MONTHLY);
+                    .isEqualTo(CommercialReadDefaults.DEFAULT_BILLING_TYPE);
         }
 
         @Test
@@ -181,7 +182,7 @@ class CommercialMapperTest {
 
             assertThat(domain.transportType())
                     .as("toDomain must NOT derive transportType from tippor — pinned to PAID regardless of column content")
-                    .isEqualTo(TransportType.PAID);
+                    .isEqualTo(CommercialReadDefaults.DEFAULT_TRANSPORT_TYPE);
         }
 
         @Test

@@ -288,7 +288,8 @@ class CustomerEntityMappingIT extends AbstractMssqlIT {
         assertThat(found.getOthersFields().getSwift()).isEqualTo("BSCHESMMXXX");
         assertThat(found.getOthersFields().getMandatonum()).isEqualTo("MANDATO-001");
         // The constructor sentinel — proves interpretation B works without any setter call
-        assertThat(found.getOthersFields().getMandatofecfir()).isEqualTo(LocalDateTime.of(1900, 1, 1, 0, 0));
+        assertThat(found.getOthersFields().getMandatofecfir())
+                .isEqualTo(CustomerEntityOthersFields.LEGACY_NO_MANDATE_DATE);
     }
 
     @Test
@@ -418,7 +419,7 @@ class CustomerEntityMappingIT extends AbstractMssqlIT {
 
         // mandatofecfir is the only remaining 1900-01-01 sentinel after the
         // RF-4 cleanup (priven/ultven were removed from the JPA mirror).
-        LocalDateTime sentinel = LocalDateTime.of(1900, 1, 1, 0, 0);
+        LocalDateTime sentinel = CustomerEntityOthersFields.LEGACY_NO_MANDATE_DATE;
         assertThat(fresh.getOthersFields().getMandatofecfir()).isEqualTo(sentinel);
 
         // Also verify the sentinel value PERSISTS through Hibernate

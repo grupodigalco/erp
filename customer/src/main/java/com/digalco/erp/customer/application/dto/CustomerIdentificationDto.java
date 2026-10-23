@@ -79,8 +79,8 @@ public record CustomerIdentificationDto(
                 id.vatRegime() == null ? null : id.vatRegime().code(),
                 id.withholdings() == null ? null : id.withholdings().value(),
                 id.taxInvestment(),
-                id.legalName().value(),
-                id.tradeName().value(),
+                id.legalName() == null ? null : id.legalName().value(),
+                id.tradeName() == null ? null : id.tradeName().value(),
                 List.copyOf(id.activity().values()),
                 id.groupCode() == null ? null : id.groupCode().value()
         );
