@@ -11,10 +11,10 @@ import com.digalco.erp.customer.infrastructure.erp.wingest.mapper.address.Addres
 import com.digalco.erp.customer.infrastructure.erp.wingest.mapper.commercial.CommercialMapper;
 import com.digalco.erp.customer.infrastructure.erp.wingest.mapper.contact.ContactMapper;
 import com.digalco.erp.customer.infrastructure.erp.wingest.mapper.identification.IdentificationMapper;
-import com.digalco.erp.customer.infrastructure.erp.wingest.mapper.others.CurrencyColumnTranslator;
 import com.digalco.erp.customer.infrastructure.erp.wingest.mapper.others.OthersMapper;
 import com.digalco.erp.customer.infrastructure.erp.wingest.mapper.payment.PaymentMethodMapper;
 import com.digalco.erp.shared.infrastructure.erp.projection.PostalCodeProjection;
+import com.digalco.erp.shared.infrastructure.erp.wingest.currency.CurrencyColumnCodes;
 
 public final class CustomerEntityMapper {
 
@@ -38,7 +38,7 @@ public final class CustomerEntityMapper {
         if (entity == null) {
             return null;
         }
-        Currency currency = CurrencyColumnTranslator.toDomain(entity.getPaymentMethod().getCoddiv());
+        Currency currency = CurrencyColumnCodes.currencyOf(entity.getPaymentMethod().getCoddiv());
         return new Customer(
                 IdentificationMapper.toDomain(entity, postalProjection, entity.getCommercial().getTipcli()),
                 CommercialMapper.toDomain(entity.getCommercial(), currency),

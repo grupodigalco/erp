@@ -147,6 +147,7 @@ Resist `@Data`, `@Builder`, etc. Verbose = the design wants a `record` or a diff
 | [ADR-018](docs/architecture/adr/ADR-018-selector-unico-de-adaptador-erp.md) | One global ERP selector `erp.adapter` for every module and capability — replaces the four per-module selectors. |
 | [ADR-019](docs/architecture/adr/ADR-019-testcontainers-mssql-singleton.md) | Integration tests run against real SQL Server via Testcontainers, Singleton pattern in the `test-support/` module — one container per Maven module. |
 | [ADR-020](docs/architecture/adr/ADR-020-contenedor-mssql-unico-bd-por-modulo.md) | One MSSQL container for the whole reactor (reusable container enabled from the root POM) with **one database per module**, recreated at each module startup — data isolation between `shared`, `provider` and `customer`, and between runs. |
+| [ADR-021](docs/architecture/adr/ADR-021-shared-wingest-mapping-utilities.md) | Cross-module Wingest mapping utilities live canonically in `shared/infrastructure/` (`MappingUtils`, `CurrencyColumnCodes`, `TrimmedStringConverter`); module-specific contracts and business DTOs stay in their module. |
 
 **Rule:** if an architectural decision is not in an ADR and is relevant, propose a new ADR. Don't decide on the fly.
 

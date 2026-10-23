@@ -142,7 +142,7 @@ class ProviderEntityMapperTest {
                     provider, FORPAG_CODE, SPANISH_PROJECTION);
 
             assertThat(entity.getPaymentMethod().getCoddiv())
-                    .as("Currency.EUR must map to '   ' (DDL empty-sentinel) via the orchestrator → PaymentMethodMapper → CurrencyColumnTranslator")
+                    .as("Currency.EUR must map to '   ' (DDL empty-sentinel) via the orchestrator → PaymentMethodMapper → CurrencyColumnCodes")
                     .isEqualTo("   ");
         }
 

@@ -1,7 +1,7 @@
 package com.digalco.erp.provider.infrastructure.erp.wingest.entity;
 
 import com.digalco.erp.provider.domain.valueobjects.IsoStatus;
-import com.digalco.erp.provider.infrastructure.erp.wingest.converter.TrimmedStringConverter;
+import com.digalco.erp.shared.infrastructure.erp.wingest.converter.TrimmedStringConverter;
 import com.digalco.erp.provider.infrastructure.erp.wingest.mapper.commercial.ProviderIsoStatusColumnTranslator;
 import jakarta.persistence.Column;
 import jakarta.persistence.Convert;

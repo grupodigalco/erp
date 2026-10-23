@@ -1,6 +1,6 @@
 package com.digalco.erp.customer.infrastructure.erp.wingest.entity;
 
-import com.digalco.erp.customer.infrastructure.erp.wingest.converter.TrimmedStringConverter;
+import com.digalco.erp.shared.infrastructure.erp.wingest.converter.TrimmedStringConverter;
 import jakarta.persistence.Column;
 import jakarta.persistence.Convert;
 import jakarta.persistence.Embeddable;

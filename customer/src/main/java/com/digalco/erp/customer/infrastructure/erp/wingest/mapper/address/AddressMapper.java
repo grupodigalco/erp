@@ -5,12 +5,12 @@ import com.digalco.erp.customer.domain.valueobjects.CustomerIdentification;
 import com.digalco.erp.customer.infrastructure.erp.wingest.entity.CustomerEntity;
 import com.digalco.erp.customer.infrastructure.erp.wingest.entity.CustomerEntityAddress;
 import com.digalco.erp.customer.infrastructure.erp.wingest.mapper.AddressFormatter;
-import com.digalco.erp.customer.infrastructure.erp.wingest.mapper.MappingUtils;
 import com.digalco.erp.customer.infrastructure.erp.wingest.mapper.identification.CountryColumnResolver;
 import com.digalco.erp.shared.domain.valueobjects.address.City;
 import com.digalco.erp.shared.domain.valueobjects.address.PostalCode;
 import com.digalco.erp.shared.domain.valueobjects.address.Province;
 import com.digalco.erp.shared.domain.valueobjects.address.StreetName;
+import com.digalco.erp.shared.infrastructure.erp.mapping.MappingUtils;
 import com.digalco.erp.shared.infrastructure.erp.projection.PostalCodeProjection;
 
 public final class AddressMapper {

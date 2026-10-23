@@ -1,4 +1,4 @@
-package com.digalco.erp.customer.infrastructure.erp.wingest.mapper;
+package com.digalco.erp.shared.infrastructure.erp.mapping;
 
 public final class MappingUtils {
 

@@ -1,7 +1,7 @@
 package com.digalco.erp.provider.infrastructure.erp.wingest.entity;
 
 import com.digalco.erp.provider.infrastructure.erp.wingest.ProviderJpaTestConfiguration;
-import com.digalco.erp.provider.infrastructure.erp.wingest.converter.TrimmedStringConverter;
+import com.digalco.erp.shared.infrastructure.erp.wingest.converter.TrimmedStringConverter;
 import com.digalco.erp.provider.infrastructure.erp.wingest.testutil.SqlCapture;
 import com.digalco.erp.testsupport.mssql.AbstractMssqlIT;
 import org.junit.jupiter.api.DisplayName;

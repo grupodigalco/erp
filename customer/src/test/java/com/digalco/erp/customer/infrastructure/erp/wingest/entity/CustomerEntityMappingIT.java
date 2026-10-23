@@ -2,7 +2,7 @@ package com.digalco.erp.customer.infrastructure.erp.wingest.entity;
 
 import com.digalco.erp.customer.domain.entities.Customer;
 import com.digalco.erp.customer.infrastructure.erp.wingest.CustomerJpaTestConfiguration;
-import com.digalco.erp.customer.infrastructure.erp.wingest.converter.TrimmedStringConverter;
+import com.digalco.erp.shared.infrastructure.erp.wingest.converter.TrimmedStringConverter;
 import com.digalco.erp.customer.infrastructure.erp.wingest.mapper.CustomerEntityMapper;
 import com.digalco.erp.customer.infrastructure.erp.wingest.testutil.SqlCapture;
 import com.digalco.erp.testsupport.mssql.AbstractMssqlIT;
