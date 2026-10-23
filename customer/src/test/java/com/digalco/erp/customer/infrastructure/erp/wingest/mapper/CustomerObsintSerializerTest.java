@@ -49,7 +49,7 @@ class CustomerObsintSerializerTest {
     //   - contact null  → fullname/email/phone colapsan a "" (los demás se mantienen)
     //   - country       → SIEMPRE address.country().name() del dominio Datom (no projection)
     //   - phone         → SIEMPRE PhoneNumber.localNumber() (prefijo descartado)
-    //   - address       → AddressFormatter.formatStreet(...) sobre los sub-VOs
+    //   - address       → CustomerAddressFormatter.formatStreet(...) sobre los sub-VOs
     //   - city/postcode → address.city().value() / postalCode().value() verbatim
     //   - state         → address.province().value()  (province del dominio, no del projection)
     //   - iso           → address.country().code().value()

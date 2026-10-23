@@ -7,7 +7,7 @@ import com.digalco.erp.customer.domain.valueobjects.CustomerCommercial;
 import com.digalco.erp.shared.domain.valueobjects.contact.Contact;
 import com.digalco.erp.customer.domain.valueobjects.CustomerIdentification;
 import com.digalco.erp.customer.infrastructure.erp.wingest.entity.CustomerEntity;
-import com.digalco.erp.customer.infrastructure.erp.wingest.mapper.address.AddressMapper;
+import com.digalco.erp.customer.infrastructure.erp.wingest.mapper.address.CustomerAddressMapper;
 import com.digalco.erp.customer.infrastructure.erp.wingest.mapper.commercial.CommercialMapper;
 import com.digalco.erp.customer.infrastructure.erp.wingest.mapper.contact.ContactMapper;
 import com.digalco.erp.customer.infrastructure.erp.wingest.mapper.identification.IdentificationMapper;
@@ -43,7 +43,7 @@ public final class CustomerEntityMapper {
                 IdentificationMapper.toDomain(entity, postalProjection, entity.getCommercial().getTipcli()),
                 CommercialMapper.toDomain(entity.getCommercial(), currency),
                 PaymentMethodMapper.toDomain(entity.getPaymentMethod()),
-                AddressMapper.toDomain(entity, postalProjection),
+                CustomerAddressMapper.toDomain(entity, postalProjection),
                 ContactMapper.toDomain(entity.getContact()),
                 OthersMapper.resolveRegistrationDate(entity.getOthersFields()),
                 OthersMapper.resolveNotes(entity.getOthersFields()),
@@ -74,7 +74,7 @@ public final class CustomerEntityMapper {
                                 Address address,
                                 PostalCodeProjection projection,
                                 CustomerIdentification identification) {
-        AddressMapper.toEntity(entity, address, projection, identification);
+        CustomerAddressMapper.toEntity(entity, address, projection, identification);
     }
 
     static void toEntityOthersFields(CustomerEntity entity, Customer customer) {

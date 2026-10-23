@@ -23,7 +23,7 @@ public final class CustomerObsintSerializer {
                         contact.contactPersonLastName().value()));
         root.put("company", identification.legalName().value());
         root.put("nif", identification.vatNumber().value());
-        root.put("address", AddressFormatter.formatStreet(
+        root.put("address", CustomerAddressFormatter.formatStreet(
                 address.streetType()    == null ? null : address.streetType().value(),
                 address.streetName()    == null ? null : address.streetName().value(),
                 address.streetNumber()  == null ? null : address.streetNumber().value(),
