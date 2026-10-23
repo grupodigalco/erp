@@ -11,12 +11,14 @@ import com.digalco.erp.shared.infrastructure.erp.wingest.commercial.CommercialRe
 
 public final class ProviderCommercialMapper {
 
+    private static final int TIPPOR_MAX = 75;
+
     private ProviderCommercialMapper() {
     }
 
     public static void toEntity(ProviderEntity entity, ProviderCommercial commercial) {
         ProviderEntityCommercial w = entity.getCommercial();
-        w.setTippor(commercial.shippingService().value());
+        w.setTippor(MappingUtils.truncate(commercial.shippingService().value(), TIPPOR_MAX));
         w.setEstiso(ProviderIsoStatusColumnTranslator.toColumn(commercial.isoStatus()));
         w.setAcreedor(ProviderProviderTypeColumnResolver.toColumn(commercial.providerType()));
     }

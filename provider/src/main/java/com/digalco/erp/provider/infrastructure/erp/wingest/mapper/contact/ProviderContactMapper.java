@@ -13,6 +13,7 @@ public final class ProviderContactMapper {
 
     private static final int EMAIL_MAX = 100;
     private static final int PERCON_MAX = 100;
+    private static final int TEL1_MAX = 20;
 
     private ProviderContactMapper() {
     }
@@ -25,7 +26,7 @@ public final class ProviderContactMapper {
         PhoneNumber phone = contact.phone();
         Email email = contact.email();
         ContactPersonFirstName firstName = contact.contactPersonFirstName();
-        w.setTel1(phone == null ? "" : MappingUtils.nz(phone.localNumber()));
+        w.setTel1(MappingUtils.truncate(phone == null ? "" : MappingUtils.nz(phone.localNumber()), TEL1_MAX));
         w.setTel2("");
         w.setEmail(MappingUtils.truncate(email == null ? "" : email.value(), EMAIL_MAX));
         w.setPercon(MappingUtils.truncate(
