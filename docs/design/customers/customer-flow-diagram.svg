@@ -198,7 +198,7 @@
     <line x1="0" y1="84" x2="340" y2="84" class="class-sep"/>
     <text x="14" y="100" class="field-text">- gateway: ErpCustomerGateway</text>
     <text x="14" y="116" class="field-text">- cifValidator: CifValidatorPort</text>
-    <text x="14" y="132" class="field-text">- paymentDaysValidator: PaymentDaysPort</text>
+    <text x="14" y="132" class="field-text">- paymentDaysValidator: PaymentDaysValidatorPort</text>
     <text x="14" y="148" class="field-text">- locatePaymentMethodUseCase: ...</text>
     <text x="14" y="164" class="field-text">- locatePostalCodeUseCase: ...</text>
     <line x1="14" y1="176" x2="326" y2="176" stroke="#e8ecef" stroke-width="0.8"/>
@@ -206,6 +206,10 @@
     <text x="14" y="213" class="method-text">    : Result&lt;CustomerDto, ErrorSincronizacion&gt;</text>
     <text x="14" y="232" class="annotation-text">validates → resolves PM / CP → gateway.save()</text>
   </g>
+
+  <!-- G3: CustomerConfiguration — gate que registra el caso de uso -->
+  <text x="500" y="824" class="section-label">CustomerConfiguration</text>
+  <text x="500" y="840" class="annotation-text">@ConditionalOnBean(ErpCustomerGateway.class) · registra el caso de uso</text>
 
 
   <!-- =========================================================== -->
@@ -229,7 +233,7 @@
     <text x="14" y="213" class="field-text">- active: boolean</text>
     <line x1="14" y1="225" x2="326" y2="225" stroke="#e8ecef" stroke-width="0.8"/>
     <text x="14" y="245" class="method-text">+ toDomain(): Customer</text>
-    <text x="14" y="262" class="method-text">    // deleg. a CustomerDtoMapper.toDomain</text>
+    <text x="14" y="262" class="method-text">    // mapeo en el DTO (mapper = fachada)</text>
     <text x="14" y="282" class="annotation-text">@Valid · @NotNull en sub-DTOs · @JsonFormat</text>
     <text x="14" y="300" class="annotation-text">@Schema(description = ...) · RF-4 contract</text>
   </g>
@@ -248,10 +252,10 @@
     <line x1="0" y1="84" x2="340" y2="84" class="class-sep"/>
     <text x="14" y="101" class="field-text">- identification: CustomerIdentification</text>
     <text x="14" y="117" class="field-text">- commercial: CustomerCommercial</text>
-    <text x="14" y="133" class="field-text">- paymentMethod: CustomerPaymentMethod</text>
-    <text x="14" y="149" class="field-text">- billingAddress: CustomerAddress</text>
-    <text x="14" y="165" class="field-text">- contact: CustomerContact</text>
-    <text x="14" y="181" class="field-text">- registrationDate: RegistrationDate</text>
+    <text x="14" y="133" class="field-text">- paymentMethod: PaymentMethod (shared)</text>
+    <text x="14" y="149" class="field-text">- billingAddress: Address (shared)</text>
+    <text x="14" y="165" class="field-text">- contact: Contact (shared)</text>
+    <text x="14" y="181" class="field-text">- registrationDate: RegistrationDate (shared)</text>
     <text x="14" y="197" class="field-text">- notes: String</text>
     <text x="14" y="213" class="field-text">- active: boolean</text>
     <line x1="14" y1="225" x2="326" y2="225" stroke="#e8ecef" stroke-width="0.8"/>
@@ -274,7 +278,7 @@
     <text x="200" y="72" class="class-package" text-anchor="middle">com.digalco.erp.customer.infrastructure.erp.wingest.adapter</text>
     <line x1="0" y1="84" x2="400" y2="84" class="class-sep"/>
     <text x="14" y="101" class="annotation-text">@ConditionalOnProperty("erp.adapter=wingest")</text>
-    <text x="14" y="119" class="field-text">- erpPostalCodeGateway: ErpPostalCodeGateway</text>
+    <text x="14" y="119" class="field-text" style="font-size:10px">- postalCodeProjectionResolver: PostalCodeProjectionResolver</text>
     <text x="14" y="135" class="field-text">- jpaRepository: WingestCustomerJpaRepository</text>
     <line x1="14" y1="146" x2="386" y2="146" stroke="#e8ecef" stroke-width="0.8"/>
     <text x="14" y="166" class="method-text">+ findByCode(code): Optional&lt;Customer&gt;</text>
@@ -288,7 +292,7 @@
   <!-- LANE 4 :: CustomerEntityMapper                              -->
   <!-- =========================================================== -->
   <g transform="translate(1380, 410)" filter="url(#box-shadow)">
-    <rect x="0" y="0" width="400" height="150" rx="8" ry="8" class="class-box"/>
+    <rect x="0" y="0" width="400" height="168" rx="8" ry="8" class="class-box"/>
     <path d="M 0 8 Q 0 0 8 0 L 392 0 Q 400 0 400 8 L 400 56 L 0 56 Z" class="class-header-bg"/>
     <text x="200" y="20" class="class-stereotype" text-anchor="middle">«final utility class»  ·  static methods</text>
     <text x="200" y="40" class="class-name" text-anchor="middle">CustomerEntityMapper</text>
@@ -299,6 +303,7 @@
     <text x="14" y="121" class="method-text">    : CustomerEntity</text>
     <line x1="14" y1="131" x2="386" y2="131" stroke="#e8ecef" stroke-width="0.8"/>
     <text x="14" y="146" class="method-text">+ static toDomain(entity, postal): Customer</text>
+    <text x="14" y="162" class="annotation-text">(30 translators en wingest/mapper/&lt;fase&gt; &#183; ADR-010)</text>
   </g>
 
 
@@ -389,7 +394,7 @@
 
 
   <!-- A8: CustomerEntityMapper --> CustomerEntity (association / produces) -->
-  <path d="M 1570 560 L 1570 600" class="arrow-association" marker-end="url(#arrow-association)"/>
+  <path d="M 1570 578 L 1570 600" class="arrow-association" marker-end="url(#arrow-association)"/>
   <text x="1588" y="584" class="arrow-label">toEntity()</text>
 
 

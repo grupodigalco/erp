@@ -201,7 +201,7 @@
     <g id="usecase-impl">
       <rect class="class-hero-box" x="470" y="555" width="1140" height="195"/>
       <rect class="class-hero-header" x="470" y="555" width="1140" height="32"/>
-      <text x="486" y="577" font-size="11" font-weight="700" fill="#ffffff" letter-spacing="0.6px">USE CASE IMPLEMENTATION &#183; PROTAGONIST &#183; &#171;@Component&#187; (bean in SharedConfiguration)</text>
+      <text x="486" y="577" font-size="11" font-weight="700" fill="#ffffff" letter-spacing="0.6px">USE CASE IMPLEMENTATION &#183; PROTAGONIST &#183; (bean in SharedConfiguration)</text>
 
       <text class="class-name-hero" x="486" y="622">LocatePostalCodeUseCaseImpl</text>
       <text class="class-package"     x="486" y="640">com.digalco.erp.shared.application.usecase</text>
@@ -259,7 +259,7 @@
 
     <!-- 3f. AbstractPostalCodeLookupStrategy  x=570..880 -->
     <g id="strategy-abstract">
-      <rect class="class-box" x="570" y="950" width="310" height="138"/>
+      <rect class="class-box" x="570" y="950" width="310" height="160"/>
       <rect class="class-header-bg class-port-header" x="570" y="950" width="310" height="22"/>
       <text class="class-section" x="725" y="966" text-anchor="middle">TEMPLATE METHOD (abstract)</text>
       <text class="class-stereotype" x="582" y="992">&#171;abstract&#187; &#183; owns the lookup flow</text>
@@ -267,7 +267,8 @@
       <text class="class-package" x="582" y="1028">shared.application.strategy</text>
       <line class="class-sep" x1="570" y1="1038" x2="880" y2="1038"/>
       <text class="method-text" x="582" y="1054" font-size="10">&#8722; <tspan class="field-mod">ErpPostalCodeGateway</tspan> gateway</text>
-      <text class="note-text" x="582" y="1074">execute(): validate &#8594; findByCodeContaining &#8594; fallback()</text>
+      <text class="note-text" x="582" y="1072">final execute(): validate &#8594; findByCodeContaining &#8594; fallback()</text>
+      <text class="note-text" x="582" y="1090">protected abstract fallback(Country, String)</text>
     </g>
 
     <!-- 3g. PostalCodeError  x=940..1120 -->
@@ -277,7 +278,7 @@
       <text class="class-section" x="1030" y="806" text-anchor="middle">ERROR TYPE</text>
       <text class="class-stereotype" x="952" y="832">&#171;sealed&#187;</text>
       <text class="class-name"   x="952" y="852">PostalCodeError</text>
-      <text class="class-package" x="952" y="868">shared.application</text>
+      <text class="class-package" x="952" y="868">shared.application.usecase</text>
       <line class="class-sep" x1="940" y1="878" x2="1120" y2="878"/>
       <text class="method-text" x="952" y="894" font-size="10">NotFound</text>
       <text class="method-text" x="952" y="910" font-size="10">Validation</text>
@@ -365,9 +366,9 @@
       <text class="class-name"   x="212" y="1602">PostalCodesEntity</text>
       <text class="class-package" x="212" y="1618">...wingest.postalcodes.entity</text>
       <line class="class-sep" x1="200" y1="1628" x2="510" y2="1628"/>
-      <text class="method-text" x="212" y="1646" font-size="10">codpos &#183; codpais &#183; pob &#183; prov &#183; country</text>
+      <text class="method-text" x="212" y="1646" style="font-size:10px">codpos &#183; codpais &#183; pob &#183; prov &#183; pais (col PAIS)</text>
       <text class="method-text" x="212" y="1664" font-size="10">table: poblacio</text>
-      <text class="note-text" x="212" y="1684">postal codes live together with city / province / country</text>
+      <text class="note-text" x="212" y="1684">city / province / country live together &#183; getCountry()</text>
     </g>
 
     <!-- 4f. PostalCodesJpaRepository  x=570..880 -->
@@ -375,7 +376,7 @@
       <rect class="class-box" x="570" y="1540" width="310" height="160"/>
       <rect class="class-header-bg class-wingest-header" x="570" y="1540" width="310" height="22"/>
       <text class="class-section" x="725" y="1556" text-anchor="middle">SPRING DATA REPOSITORY</text>
-      <text class="class-stereotype" x="582" y="1582">&#171;@Repository&#187; &#183; derived queries</text>
+      <text class="class-stereotype" x="582" y="1582">derived queries</text>
       <text class="class-name"   x="582" y="1602">PostalCodesJpaRepository</text>
       <text class="class-package" x="582" y="1618">...wingest.postalcodes.repository</text>
       <line class="class-sep" x1="570" y1="1628" x2="880" y2="1628"/>
@@ -432,9 +433,9 @@
   <text class="arrow-label" x="1012" y="1008" text-anchor="middle">uses</text>
 
   <!-- 5g. Concrete strategies -> abstract template (inheritance, upward) -->
-  <path class="arrow-extends" d="M 360 1318 L 360 1160 L 620 1160 L 620 1090" marker-end="url(#extends)"/>
-  <path class="arrow-extends" d="M 735 1318 L 735 1090" marker-end="url(#extends)"/>
-  <path class="arrow-extends" d="M 1110 1318 L 1110 1150 L 850 1150 L 850 1090" marker-end="url(#extends)"/>
+  <path class="arrow-extends" d="M 360 1318 L 360 1160 L 620 1160 L 620 1112" marker-end="url(#extends)"/>
+  <path class="arrow-extends" d="M 735 1318 L 735 1112" marker-end="url(#extends)"/>
+  <path class="arrow-extends" d="M 1110 1318 L 1110 1150 L 850 1150 L 850 1112" marker-end="url(#extends)"/>
   <rect class="arrow-label-bg" x="600" y="1126" width="120" height="14"/>
   <text class="arrow-label" x="660" y="1137" text-anchor="middle">extends</text>
 
