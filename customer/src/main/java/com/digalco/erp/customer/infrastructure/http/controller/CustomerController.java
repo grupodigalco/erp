@@ -57,7 +57,7 @@ public class CustomerController {
         return ResultMapper.toResponse(
                 syncCustomerUseCase.execute(dto),
                 CustomerController::toHttpResponse,
-                () -> ResponseEntity.ok(dto));
+                (CustomerDto synced) -> ResponseEntity.ok(synced));
     }
 
     private static ResponseEntity<?> toHttpResponse(ErrorSincronizacion error) {

@@ -14,10 +14,17 @@ public final class ResultMapper {
     public static <T, E> ResponseEntity<?> toResponse(
             Result<T, E> result,
             Function<? super E, ? extends ResponseEntity<?>> errorMapper,
-            Supplier<ResponseEntity<?>> okBody) {
+            Function<? super T, ? extends ResponseEntity<?>> okMapper) {
         return switch (result) {
-            case Result.Ok<T, E> ok -> okBody.get();
+            case Result.Ok<T, E> ok -> okMapper.apply(ok.value());
             case Result.Error<T, E> err -> errorMapper.apply(err.cause());
         };
+    }
+
+    public static <T, E> ResponseEntity<?> toResponse(
+            Result<T, E> result,
+            Function<? super E, ? extends ResponseEntity<?>> errorMapper,
+            Supplier<ResponseEntity<?>> okBody) {
+        return toResponse(result, errorMapper, value -> okBody.get());
     }
 }
