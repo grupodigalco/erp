@@ -28,9 +28,11 @@ public final class MappingUtils {
         return value;
     }
 
-    // Absence is null, never a value object holding "". The factory is the VO's
-    // validated create(...): it is only invoked for a present value, because
-    // create(null) would throw for the name-shaped VOs.
+    // Absence is null, never a value object holding "". The construction is
+    // only invoked for a present value: create(null) would throw for the
+    // name-shaped VOs, and the bypass constructor would build a VO holding "".
+    // The caller picks the path — the validated factory (DTO side) or the
+    // canonical bypass (read path, ADR-007 §3.7).
     public static <T> T valueObjectOrNull(String rawValue, Function<String, T> factory) {
         String value = nullIfBlank(rawValue);
         return value == null ? null : factory.apply(value);

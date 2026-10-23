@@ -37,12 +37,16 @@ public record ProviderContactDto(
         if (contact == null) {
             return null;
         }
+        PhoneNumber phone = contact.phone();
+        com.digalco.erp.shared.domain.valueobjects.contact.Email email = contact.email();
+        ContactPersonFirstName firstName = contact.contactPersonFirstName();
+        ContactPersonLastName lastName = contact.contactPersonLastName();
         return new ProviderContactDto(
-                contact.phone().prefix() == null ? null : contact.phone().prefix().value(),
-                contact.phone().subscriberNumber(),
-                contact.email().value(),
-                contact.contactPersonFirstName().value(),
-                contact.contactPersonLastName() == null ? null : contact.contactPersonLastName().value()
+                phone == null || phone.prefix() == null ? null : phone.prefix().value(),
+                phone == null ? null : phone.subscriberNumber(),
+                email == null ? null : email.value(),
+                firstName == null ? null : firstName.value(),
+                lastName == null ? null : lastName.value()
         );
     }
 

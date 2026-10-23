@@ -6,6 +6,7 @@ import com.digalco.erp.shared.domain.valueobjects.name.ContactPersonLastName;
 import com.digalco.erp.shared.domain.valueobjects.contact.Email;
 import com.digalco.erp.shared.domain.valueobjects.contact.PhoneNumber;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -35,5 +36,23 @@ class CustomerContactDtoTest {
                 "u" + "@" + "example.com",
                 "Juan", "");
         assertThat(d.toDomain().contactPersonLastName().value()).isEqualTo("");
+    }
+
+    @Nested
+    @DisplayName("from(Contact) — null-safe projection")
+    class FromProjection {
+
+        @Test
+        @DisplayName("a Contact with absent VOs projects to null DTO fields (no NPE)")
+        void absentVosProjectToNullFields() {
+            CustomerContactDto dto = CustomerContactDto.from(new Contact(null, null, null, null));
+
+            assertThat(dto).isNotNull();
+            assertThat(dto.phonePrefix()).isNull();
+            assertThat(dto.phoneNumber()).isNull();
+            assertThat(dto.email()).isNull();
+            assertThat(dto.contactPersonFirstName()).isNull();
+            assertThat(dto.contactPersonLastName()).isNull();
+        }
     }
 }
