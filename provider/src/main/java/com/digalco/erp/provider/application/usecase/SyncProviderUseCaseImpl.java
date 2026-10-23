@@ -8,8 +8,6 @@ import com.digalco.erp.provider.application.ports.ErpProviderGateway;
 import com.digalco.erp.provider.application.ports.PaymentDaysValidatorPort;
 import com.digalco.erp.provider.application.ports.TechnicalError;
 import com.digalco.erp.provider.domain.entities.Provider;
-import com.digalco.erp.provider.infrastructure.erp.wingest.adapter.WingestProviderCifValidator;
-import com.digalco.erp.provider.infrastructure.erp.wingest.adapter.WingestProviderPaymentDaysValidator;
 import com.digalco.erp.shared.application.usecase.LocatePaymentMethodUseCase;
 import com.digalco.erp.shared.application.usecase.LocatePostalCodeUseCase;
 import com.digalco.erp.shared.application.usecase.PaymentMethodError;

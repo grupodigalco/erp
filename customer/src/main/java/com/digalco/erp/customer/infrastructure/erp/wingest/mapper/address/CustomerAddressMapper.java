@@ -42,6 +42,8 @@ public final class CustomerAddressMapper {
                 ? projection.codpos()
                 : address.postalCode().value();
         w.setCodpos(postalCode);
+        // CODPAIS is a residual field in Wingest: it is always 0 and the country
+        // comes from the postal code (poblacio). The mapper must not write it.
         if (projection != null) {
             w.setPob(MappingUtils.truncate(projection.city(), POB_MAX));
             w.setEstado(MappingUtils.truncate(projection.province(), ESTADO_MAX));
