@@ -13,6 +13,7 @@ import com.digalco.erp.customer.application.ports.TechnicalError;
 import com.digalco.erp.customer.domain.entities.Customer;
 import com.digalco.erp.customer.infrastructure.erp.wingest.adapter.WingestCifValidator;
 import com.digalco.erp.customer.infrastructure.erp.wingest.adapter.WingestPaymentDaysValidator;
+import com.digalco.erp.customer.infrastructure.erp.wingest.testutil.CustomerMother;
 import com.digalco.erp.shared.application.dto.CountryDto;
 import com.digalco.erp.shared.application.usecase.LocatePaymentMethodUseCase;
 import com.digalco.erp.shared.application.usecase.LocatePostalCodeUseCase;
@@ -31,6 +32,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -41,6 +43,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -173,7 +176,7 @@ class SyncCustomerUseCaseImplTest {
     }
 
     private void stubGatewayOk() {
-        when(gateway.save(any(Customer.class), anyString(), any()))
+        when(gateway.save(any(Customer.class), any(PaymentMethodProjection.class), any()))
                 .thenAnswer(inv -> new Result.Ok<>(inv.getArgument(0)));
     }
 
@@ -216,7 +219,7 @@ class SyncCustomerUseCaseImplTest {
 
             assertThat(result).isInstanceOf(Result.Ok.class);
             verify(locatePostalCodeUseCase, never()).locate(any(Country.class), anyString());
-            verify(gateway).save(any(Customer.class), anyString(),
+            verify(gateway).save(any(Customer.class), any(PaymentMethodProjection.class),
                     org.mockito.ArgumentMatchers.isNull());
         }
     }
@@ -237,7 +240,7 @@ class SyncCustomerUseCaseImplTest {
             assertThat(cause).isInstanceOf(ErrorSincronizacion.ValidationError.class);
             assertThat(((ErrorSincronizacion.ValidationError) cause).message())
                     .contains("Invalid");
-            verify(gateway, never()).save(any(Customer.class), anyString(), any());
+            verify(gateway, never()).save(any(Customer.class), any(PaymentMethodProjection.class), any());
         }
     }
 
@@ -267,7 +270,7 @@ class SyncCustomerUseCaseImplTest {
                     .contains("No se puede truncar");
             verify(locatePaymentMethodUseCase, never()).locate(anyString());
             verify(locatePostalCodeUseCase, never()).locate(any(Country.class), anyString());
-            verify(gateway, never()).save(any(Customer.class), anyString(), any());
+            verify(gateway, never()).save(any(Customer.class), any(PaymentMethodProjection.class), any());
         }
 
         @Test
@@ -319,7 +322,7 @@ class SyncCustomerUseCaseImplTest {
             assertThat(cause).isInstanceOf(ErrorSincronizacion.ValidationError.class);
             assertThat(((ErrorSincronizacion.ValidationError) cause).message())
                     .contains("tiene 21");
-            verify(gateway, never()).save(any(Customer.class), anyString(), any());
+            verify(gateway, never()).save(any(Customer.class), any(PaymentMethodProjection.class), any());
         }
 
         @Test
@@ -365,7 +368,7 @@ class SyncCustomerUseCaseImplTest {
                     .contains("cliente tiene 3");
             verify(locatePaymentMethodUseCase, never()).locate(anyString());
             verify(locatePostalCodeUseCase, never()).locate(any(Country.class), anyString());
-            verify(gateway, never()).save(any(Customer.class), anyString(), any());
+            verify(gateway, never()).save(any(Customer.class), any(PaymentMethodProjection.class), any());
         }
 
         @Test
@@ -421,7 +424,7 @@ class SyncCustomerUseCaseImplTest {
             assertThat(((ErrorSincronizacion.ValidationError) cause).message())
                     .isEqualTo("ERP Externo no tiene forma de pago 'METODO INEXISTENTE'");
             verify(locatePostalCodeUseCase, never()).locate(any(Country.class), anyString());
-            verify(gateway, never()).save(any(Customer.class), anyString(), any());
+            verify(gateway, never()).save(any(Customer.class), any(PaymentMethodProjection.class), any());
         }
 
         @Test
@@ -441,7 +444,7 @@ class SyncCustomerUseCaseImplTest {
             assertThat(((ErrorSincronizacion.ValidationError) cause).message())
                     .isEqualTo("paymentMethod mal formado");
             verify(locatePostalCodeUseCase, never()).locate(any(Country.class), anyString());
-            verify(gateway, never()).save(any(Customer.class), anyString(), any());
+            verify(gateway, never()).save(any(Customer.class), any(PaymentMethodProjection.class), any());
         }
 
         @Test
@@ -461,7 +464,7 @@ class SyncCustomerUseCaseImplTest {
             assertThat(((ErrorSincronizacion.TechnicalError) cause).message())
                     .isEqualTo("JDBC pool exhausted");
             verify(locatePostalCodeUseCase, never()).locate(any(Country.class), anyString());
-            verify(gateway, never()).save(any(Customer.class), anyString(), any());
+            verify(gateway, never()).save(any(Customer.class), any(PaymentMethodProjection.class), any());
         }
     }
 
@@ -486,7 +489,7 @@ class SyncCustomerUseCaseImplTest {
             assertThat(cause).isInstanceOf(ErrorSincronizacion.ValidationError.class);
             assertThat(((ErrorSincronizacion.ValidationError) cause).message())
                     .isEqualTo("postalCode con formato inválido");
-            verify(gateway, never()).save(any(Customer.class), anyString(), any());
+            verify(gateway, never()).save(any(Customer.class), any(PaymentMethodProjection.class), any());
         }
 
         @Test
@@ -506,7 +509,7 @@ class SyncCustomerUseCaseImplTest {
             assertThat(cause).isInstanceOf(ErrorSincronizacion.TechnicalError.class);
             assertThat(((ErrorSincronizacion.TechnicalError) cause).message())
                     .isEqualTo("JDBC connection timeout");
-            verify(gateway, never()).save(any(Customer.class), anyString(), any());
+            verify(gateway, never()).save(any(Customer.class), any(PaymentMethodProjection.class), any());
         }
 
         @Test
@@ -526,6 +529,66 @@ class SyncCustomerUseCaseImplTest {
     }
 
     @Nested
+    @DisplayName("payment-method projection: propagated verbatim to the gateway, without a second ERP query")
+    class PaymentMethodProjectionPropagation {
+
+        private static final PaymentMethodProjection PM_PROJECTION =
+                new PaymentMethodProjection("00", "Recibo 30 días", false);
+
+        @Test
+        @DisplayName("the resolved projection reaches gateway.save verbatim (forpag + des + recimp)")
+        void resolvedProjection_is_forwarded_verbatim_to_the_gateway() {
+            when(locatePaymentMethodUseCase.locate(anyString()))
+                    .thenReturn(new Result.Ok<>(PM_PROJECTION));
+            stubPostalCodeOk();
+            stubGatewayOk();
+
+            useCase.execute(validDto());
+
+            ArgumentCaptor<PaymentMethodProjection> captor =
+                    ArgumentCaptor.forClass(PaymentMethodProjection.class);
+            verify(gateway).save(any(Customer.class), captor.capture(), any());
+            assertThat(captor.getValue().forpag()).isEqualTo(PM_PROJECTION.forpag());
+            assertThat(captor.getValue().des()).isEqualTo(PM_PROJECTION.des());
+            assertThat(captor.getValue().recimp()).isEqualTo(PM_PROJECTION.recimp());
+        }
+
+        @Test
+        @DisplayName("locatePaymentMethod is invoked exactly once per sync (no second ERP query)")
+        void locatePaymentMethod_is_invoked_exactly_once_per_sync() {
+            when(locatePaymentMethodUseCase.locate(anyString()))
+                    .thenReturn(new Result.Ok<>(PM_PROJECTION));
+            stubPostalCodeOk();
+            stubGatewayOk();
+
+            useCase.execute(validDto());
+
+            verify(locatePaymentMethodUseCase, times(1)).locate(anyString());
+        }
+
+        @Test
+        @DisplayName("the ERP name carried by the gateway's Customer reaches the response DTO")
+        void erp_payment_method_name_reaches_the_response_dto() {
+            Customer erpCustomer = CustomerMother.aValidCustomer()
+                    .withPaymentMethodName("Recibo 30/60 días")
+                    .build();
+            when(locatePaymentMethodUseCase.locate(anyString()))
+                    .thenReturn(new Result.Ok<>(PM_PROJECTION));
+            stubPostalCodeOk();
+            when(gateway.save(any(Customer.class), any(PaymentMethodProjection.class), any()))
+                    .thenReturn(new Result.Ok<>(erpCustomer));
+
+            Result<CustomerDto, ErrorSincronizacion> result = useCase.execute(validDto());
+
+            assertThat(result).isInstanceOf(Result.Ok.class);
+            CustomerDto returned = ((Result.Ok<CustomerDto, ErrorSincronizacion>) result).value();
+            assertThat(returned.paymentMethod().paymentMethod())
+                    .as("the response DTO must carry the ERP payment-method name, not a null")
+                    .isEqualTo("Recibo 30/60 días");
+        }
+    }
+
+    @Nested
     @DisplayName("persistence failure → wrapped as ErrorSincronizacion.TechnicalError")
     class PersistenceFailure {
 
@@ -534,7 +597,7 @@ class SyncCustomerUseCaseImplTest {
         void persistenceFailure_wrappedAsTechnicalError() {
             stubPaymentMethodOk();
             stubPostalCodeOk();
-            when(gateway.save(any(Customer.class), anyString(), any()))
+            when(gateway.save(any(Customer.class), any(PaymentMethodProjection.class), any()))
                     .thenReturn(new Result.Error<>(
                             new TechnicalError.PersistenceFailure("constraint violation: duplicate key")));
 

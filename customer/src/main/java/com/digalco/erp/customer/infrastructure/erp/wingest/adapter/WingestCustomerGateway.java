@@ -11,6 +11,7 @@ import com.digalco.erp.customer.infrastructure.erp.wingest.repository.WingestCus
 import com.digalco.erp.shared.application.usecase.PostalCodeProjectionResolver;
 import com.digalco.erp.shared.domain.valueobjects.identity.Code;
 import com.digalco.erp.shared.infrastructure.erp.mapping.MappingUtils;
+import com.digalco.erp.shared.infrastructure.erp.projection.PaymentMethodProjection;
 import com.digalco.erp.shared.infrastructure.erp.projection.PostalCodeProjection;
 import com.digalco.erp.shared.result.Result;
 import org.slf4j.Logger;
@@ -43,23 +44,25 @@ public class WingestCustomerGateway implements ErpCustomerGateway {
     public Optional<Customer> findByCode(Code code) {
         log.debug("findByCode code={}", code.value());
         return jpaRepository.findById(code.value())
-                .map(entity -> CustomerEntityMapper.toDomain(entity, resolveProjection(entity)));
+                .map(entity -> CustomerEntityMapper.toDomain(entity, null, resolveProjection(entity)));
     }
 
     @Override
     @Transactional
     public Result<Customer, TechnicalError> save(
-            Customer customer, String forpagCode, PostalCodeProjection postalProjection) {
+            Customer customer,
+            PaymentMethodProjection paymentMethodProjection,
+            PostalCodeProjection postalProjection) {
         try {
             CustomerEntity entity = CustomerEntityMapper.toEntity(
-                    customer, forpagCode, postalProjection);
+                    customer, paymentMethodProjection.forpag(), postalProjection);
             jpaRepository.save(entity);
 
             Integer code = customer.identification().code().value();
             CustomerEntity reloaded = jpaRepository.findById(code)
                     .orElseThrow(() -> new IllegalStateException(
                             "Customer " + code + " missing after save (UPSERT should always leave a row)"));
-            return new Result.Ok<>(CustomerEntityMapper.toDomain(reloaded, postalProjection));
+            return new Result.Ok<>(CustomerEntityMapper.toDomain(reloaded, paymentMethodProjection, postalProjection));
         } catch (DataAccessException ex) {
             return new Result.Error<>(
                     new TechnicalError.PersistenceFailure(ex.getMostSpecificCause().getMessage()));
