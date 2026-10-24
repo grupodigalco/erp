@@ -10,6 +10,7 @@ import com.digalco.erp.provider.infrastructure.erp.wingest.testutil.ProviderMoth
 import com.digalco.erp.shared.application.usecase.LocatePostalCodeUseCase;
 import com.digalco.erp.shared.application.usecase.PostalCodeProjectionResolver;
 import com.digalco.erp.shared.domain.valueobjects.identity.Code;
+import com.digalco.erp.shared.infrastructure.erp.projection.PaymentMethodProjection;
 import com.digalco.erp.shared.infrastructure.erp.projection.PostalCodeProjection;
 import com.digalco.erp.shared.result.Result;
 import org.junit.jupiter.api.BeforeEach;
@@ -35,6 +36,8 @@ class WingestProviderGatewayTest {
 
     private static final PostalCodeProjection ES_PROJECTION =
             new PostalCodeProjection("15010", "A Coruña", "A Coruña", "España", "ES");
+    private static final PaymentMethodProjection PM_PROJECTION =
+            new PaymentMethodProjection("00", "Recibo 30 días", false);
 
     private WingestProviderJpaRepository repository;
     private LocatePostalCodeUseCase postalUseCase;
@@ -107,7 +110,7 @@ class WingestProviderGatewayTest {
             when(repository.save(any(ProviderEntity.class))).thenReturn(entity);
             when(repository.findById(1234567)).thenReturn(Optional.of(entity));
 
-            Result<Provider, TechnicalError> result = gateway.save(input, "00", ES_PROJECTION);
+            Result<Provider, TechnicalError> result = gateway.save(input, PM_PROJECTION, ES_PROJECTION);
 
             assertThat(result).isInstanceOf(Result.Ok.class);
             Provider out = ((Result.Ok<Provider, TechnicalError>) result).value();
@@ -128,7 +131,7 @@ class WingestProviderGatewayTest {
             when(repository.save(any(ProviderEntity.class))).thenReturn(entity);
             when(repository.findById(7654321)).thenReturn(Optional.of(entity));
 
-            Result<Provider, TechnicalError> result = gateway.save(input, "00", null);
+            Result<Provider, TechnicalError> result = gateway.save(input, PM_PROJECTION, null);
 
             assertThat(result).isInstanceOf(Result.Ok.class);
             verify(repository, times(1)).save(any(ProviderEntity.class));
@@ -146,7 +149,7 @@ class WingestProviderGatewayTest {
             when(repository.save(any(ProviderEntity.class)))
                     .thenThrow(new DataAccessResourceFailureException("db down"));
 
-            Result<Provider, TechnicalError> result = gateway.save(input, "00", ES_PROJECTION);
+            Result<Provider, TechnicalError> result = gateway.save(input, PM_PROJECTION, ES_PROJECTION);
 
             assertThat(result).isInstanceOf(Result.Error.class);
             TechnicalError cause =

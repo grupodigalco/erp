@@ -4,8 +4,10 @@ import com.digalco.erp.provider.domain.entities.Provider;
 import com.digalco.erp.provider.domain.valueobjects.IsoStatus;
 import com.digalco.erp.provider.domain.valueobjects.ProviderType;
 import com.digalco.erp.provider.infrastructure.erp.wingest.entity.ProviderEntity;
+import com.digalco.erp.provider.infrastructure.erp.wingest.entity.ProviderEntityMother;
 import com.digalco.erp.provider.infrastructure.erp.wingest.testutil.ProviderMother;
 import com.digalco.erp.shared.domain.valueobjects.money.Currency;
+import com.digalco.erp.shared.infrastructure.erp.projection.PaymentMethodProjection;
 import com.digalco.erp.shared.infrastructure.erp.projection.PostalCodeProjection;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -218,7 +220,7 @@ class ProviderEntityMapperTest {
         @DisplayName("toDomain(null) → null (early-return guard)")
         void toDomain_null_returns_null() {
             assertThat(ProviderEntityMapper.toDomain(
-                    null, SPANISH_PROJECTION)).isNull();
+                    null, null, SPANISH_PROJECTION)).isNull();
         }
 
         @Test
@@ -229,7 +231,7 @@ class ProviderEntityMapperTest {
             entity.getPaymentMethod().setCoddiv("002");
 
             Provider domain = ProviderEntityMapper.toDomain(
-                    entity, SPANISH_PROJECTION);
+                    entity, null, SPANISH_PROJECTION);
 
             assertThat(domain.commercial().currency())
                     .as("coddiv '002' on paymentMethod must surface as Currency.USD on commercial.currency() — the root ProviderEntityMapper.toDomain is the ONLY place that crosses the embeddable boundary")
@@ -244,7 +246,7 @@ class ProviderEntityMapperTest {
             entity.getPaymentMethod().setCoddiv("003");
 
             Provider domain = ProviderEntityMapper.toDomain(
-                    entity, SPANISH_PROJECTION);
+                    entity, null, SPANISH_PROJECTION);
 
             assertThat(domain.commercial().currency()).isEqualTo(Currency.GBP);
         }
@@ -257,9 +259,47 @@ class ProviderEntityMapperTest {
             entity.getPaymentMethod().setCoddiv("   ");
 
             Provider domain = ProviderEntityMapper.toDomain(
-                    entity, SPANISH_PROJECTION);
+                    entity, null, SPANISH_PROJECTION);
 
             assertThat(domain.commercial().currency()).isEqualTo(Currency.EUR);
+        }
+    }
+
+    @Nested
+    @DisplayName("toDomain: read path — the ERP payment-method name travels with the projection")
+    class ReadPathPaymentMethodName {
+
+        @Test
+        @DisplayName("projection.des() → domain.paymentMethod().paymentMethod().value() carries the ERP name")
+        void toDomain_with_projection_carries_the_erp_payment_method_name() {
+            ProviderEntity entity = ProviderEntityMother.aValidProvider()
+                    .withForpag("30")
+                    .build();
+
+            Provider domain = ProviderEntityMapper.toDomain(
+                    entity,
+                    new PaymentMethodProjection("30", "Recibo 30 días", false),
+                    SPANISH_PROJECTION);
+
+            assertThat(domain.paymentMethod().paymentMethod())
+                    .as("the ERP 'des' resolved before the save must rehydrate the domain name")
+                    .isNotNull();
+            assertThat(domain.paymentMethod().paymentMethod().value())
+                    .isEqualTo("Recibo 30 días");
+        }
+
+        @Test
+        @DisplayName("no projection → domain.paymentMethod().paymentMethod() is null (absence)")
+        void toDomain_without_projection_keeps_the_name_absent() {
+            ProviderEntity entity = ProviderEntityMother.aValidProvider()
+                    .withForpag("30")
+                    .build();
+
+            Provider domain = ProviderEntityMapper.toDomain(entity, null, SPANISH_PROJECTION);
+
+            assertThat(domain.paymentMethod().paymentMethod())
+                    .as("without a resolved reference there is no ERP source for the name — absence is null")
+                    .isNull();
         }
     }
 
@@ -283,7 +323,7 @@ class ProviderEntityMapperTest {
             ProviderEntity entity = ProviderEntityMapper.toEntity(
                     original, FORPAG_CODE, SPANISH_PROJECTION);
             Provider domain = ProviderEntityMapper.toDomain(
-                    entity, SPANISH_PROJECTION);
+                    entity, null, SPANISH_PROJECTION);
 
             assertThat(domain.commercial().providerType())
                     .as("ProviderType.PROVIDER round-trips via acreedor=false → PROVIDER")
@@ -301,7 +341,7 @@ class ProviderEntityMapperTest {
             ProviderEntity entity = ProviderEntityMapper.toEntity(
                     original, FORPAG_CODE, SPANISH_PROJECTION);
             Provider domain = ProviderEntityMapper.toDomain(
-                    entity, SPANISH_PROJECTION);
+                    entity, null, SPANISH_PROJECTION);
 
             assertThat(domain.commercial().providerType())
                     .as("ProviderType.CREDITOR round-trips via acreedor=true → CREDITOR")
@@ -319,7 +359,7 @@ class ProviderEntityMapperTest {
             ProviderEntity entity = ProviderEntityMapper.toEntity(
                     original, FORPAG_CODE, SPANISH_PROJECTION);
             Provider domain = ProviderEntityMapper.toDomain(
-                    entity, SPANISH_PROJECTION);
+                    entity, null, SPANISH_PROJECTION);
 
             assertThat(domain.commercial().providerType())
                     .as("ProviderType.CARRIER is LOSSY — acreedor is a binary column so it collapses to PROVIDER on the read path. Documented in provider/docs/provider-entity-non-mapped-columns.md §6")
@@ -337,7 +377,7 @@ class ProviderEntityMapperTest {
             ProviderEntity entity = ProviderEntityMapper.toEntity(
                     original, FORPAG_CODE, SPANISH_PROJECTION);
             Provider domain = ProviderEntityMapper.toDomain(
-                    entity, SPANISH_PROJECTION);
+                    entity, null, SPANISH_PROJECTION);
 
             assertThat(domain.commercial().isoStatus())
                     .isEqualTo(IsoStatus.CERTIFICATE_APPROVED);
@@ -353,7 +393,7 @@ class ProviderEntityMapperTest {
             ProviderEntity entity = ProviderEntityMapper.toEntity(
                     original, FORPAG_CODE, SPANISH_PROJECTION);
             Provider domain = ProviderEntityMapper.toDomain(
-                    entity, SPANISH_PROJECTION);
+                    entity, null, SPANISH_PROJECTION);
 
             assertThat(domain.identification().code().value())
                     .as("codpro (PK) must round-trip via entity.codpro ↔ provider.identification().code()")
@@ -371,7 +411,7 @@ class ProviderEntityMapperTest {
             ProviderEntity entity = ProviderEntityMapper.toEntity(
                     original, FORPAG_CODE, SPANISH_PROJECTION);
             Provider domain = ProviderEntityMapper.toDomain(
-                    entity, SPANISH_PROJECTION);
+                    entity, null, SPANISH_PROJECTION);
 
             assertThat(domain.identification().legalName().value()).isEqualTo("EMPRESA TEST S.L.");
         }
@@ -388,7 +428,7 @@ class ProviderEntityMapperTest {
             ProviderEntity entity = ProviderEntityMapper.toEntity(
                     original, FORPAG_CODE, SPANISH_PROJECTION);
             Provider domain = ProviderEntityMapper.toDomain(
-                    entity, SPANISH_PROJECTION);
+                    entity, null, SPANISH_PROJECTION);
 
             assertThat(domain.identification().vatNumber().value())
                     .isEqualTo("B12345678");
@@ -405,7 +445,7 @@ class ProviderEntityMapperTest {
             ProviderEntity entity = ProviderEntityMapper.toEntity(
                     original, FORPAG_CODE, SPANISH_PROJECTION);
             Provider domain = ProviderEntityMapper.toDomain(
-                    entity, SPANISH_PROJECTION);
+                    entity, null, SPANISH_PROJECTION);
 
             assertThat(domain.commercial().currency()).isEqualTo(Currency.USD);
         }
@@ -421,7 +461,7 @@ class ProviderEntityMapperTest {
             ProviderEntity entity = ProviderEntityMapper.toEntity(
                     original, FORPAG_CODE, SPANISH_PROJECTION);
             Provider domain = ProviderEntityMapper.toDomain(
-                    entity, SPANISH_PROJECTION);
+                    entity, null, SPANISH_PROJECTION);
 
             assertThat(domain.commercial().currency()).isEqualTo(Currency.GBP);
         }
@@ -437,7 +477,7 @@ class ProviderEntityMapperTest {
             ProviderEntity entity = ProviderEntityMapper.toEntity(
                     original, FORPAG_CODE, SPANISH_PROJECTION);
             Provider domain = ProviderEntityMapper.toDomain(
-                    entity, SPANISH_PROJECTION);
+                    entity, null, SPANISH_PROJECTION);
 
             // BLOQUEAR carries the negated active flag: toEntity writes !active,
             // toDomain reads !isBloquear() — the two negations cancel, so the

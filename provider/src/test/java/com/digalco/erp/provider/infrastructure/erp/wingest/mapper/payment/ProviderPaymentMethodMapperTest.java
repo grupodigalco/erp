@@ -1,6 +1,7 @@
 package com.digalco.erp.provider.infrastructure.erp.wingest.mapper.payment;
 
 import com.digalco.erp.provider.infrastructure.erp.wingest.entity.ProviderEntity;
+import com.digalco.erp.provider.infrastructure.erp.wingest.entity.ProviderEntityMother;
 import com.digalco.erp.shared.domain.valueobjects.money.Currency;
 import com.digalco.erp.shared.domain.valueobjects.payment.NumberOfPayments;
 import com.digalco.erp.shared.domain.valueobjects.payment.PaymentDays;
@@ -276,15 +277,15 @@ class ProviderPaymentMethodMapperTest {
     class ToDomain {
 
         @Test
-        @DisplayName("forpag on disk is ignored: domain carries a null PaymentMethodName (absence)")
-        void toDomain_forpag_not_applied_to_domain_paymentMethod() {
+        @DisplayName("no name supplied → domain carries a null PaymentMethodName (absence)")
+        void toDomain_without_supplied_name_keeps_null_paymentMethodName() {
             ProviderEntity entity = new ProviderEntity();
             entity.getPaymentMethod().setForpag("99");
 
-            PaymentMethod pm = ProviderPaymentMethodMapper.toDomain(entity.getPaymentMethod());
+            PaymentMethod pm = ProviderPaymentMethodMapper.toDomain(entity.getPaymentMethod(), null);
 
             assertThat(pm.paymentMethod())
-                    .as("forpag is the Wingest code; the domain name has no ERP source on the read path — absence is null, never an empty value object")
+                    .as("forpag is the Wingest code and no ERP name was supplied — absence is null, never an empty value object")
                     .isNull();
         }
 
@@ -294,7 +295,7 @@ class ProviderPaymentMethodMapperTest {
             ProviderEntity entity = new ProviderEntity();
             entity.getPaymentMethod().setPripag(30);
 
-            PaymentMethod pm = ProviderPaymentMethodMapper.toDomain(entity.getPaymentMethod());
+            PaymentMethod pm = ProviderPaymentMethodMapper.toDomain(entity.getPaymentMethod(), null);
 
             assertThat(pm.intervalDays()).isNotNull();
             assertThat(pm.intervalDays().value()).isEqualTo(30);
@@ -306,7 +307,7 @@ class ProviderPaymentMethodMapperTest {
             ProviderEntity entity = new ProviderEntity();
             entity.getPaymentMethod().setNumpag(2);
 
-            PaymentMethod pm = ProviderPaymentMethodMapper.toDomain(entity.getPaymentMethod());
+            PaymentMethod pm = ProviderPaymentMethodMapper.toDomain(entity.getPaymentMethod(), null);
 
             assertThat(pm.numberOfPayments()).isNotNull();
             assertThat(pm.numberOfPayments().value()).isEqualTo(2);
@@ -318,7 +319,7 @@ class ProviderPaymentMethodMapperTest {
             ProviderEntity entity = new ProviderEntity();
             entity.getPaymentMethod().setPripag(0);
 
-            PaymentMethod pm = ProviderPaymentMethodMapper.toDomain(entity.getPaymentMethod());
+            PaymentMethod pm = ProviderPaymentMethodMapper.toDomain(entity.getPaymentMethod(), null);
 
             assertThat(pm.intervalDays())
                     .as("pripag = 0 is the DDL 'ausente' sentinel — must collapse to null")
@@ -331,7 +332,7 @@ class ProviderPaymentMethodMapperTest {
             ProviderEntity entity = new ProviderEntity();
             entity.getPaymentMethod().setNumpag(0);
 
-            PaymentMethod pm = ProviderPaymentMethodMapper.toDomain(entity.getPaymentMethod());
+            PaymentMethod pm = ProviderPaymentMethodMapper.toDomain(entity.getPaymentMethod(), null);
 
             assertThat(pm.numberOfPayments())
                     .as("numpag = 0 is the DDL 'ausente' sentinel — must collapse to null")
@@ -345,7 +346,7 @@ class ProviderPaymentMethodMapperTest {
             entity.getPaymentMethod().setPripag(0);
             entity.getPaymentMethod().setNumpag(1);
 
-            PaymentMethod pm = ProviderPaymentMethodMapper.toDomain(entity.getPaymentMethod());
+            PaymentMethod pm = ProviderPaymentMethodMapper.toDomain(entity.getPaymentMethod(), null);
 
             assertThat(pm.intervalDays()).isNull();
             assertThat(pm.numberOfPayments()).isNotNull();
@@ -359,7 +360,7 @@ class ProviderPaymentMethodMapperTest {
             entity.getPaymentMethod().setDiapag1(15);
             entity.getPaymentMethod().setDiapag2(0);
 
-            PaymentMethod pm = ProviderPaymentMethodMapper.toDomain(entity.getPaymentMethod());
+            PaymentMethod pm = ProviderPaymentMethodMapper.toDomain(entity.getPaymentMethod(), null);
 
             assertThat(pm.paymentDays()).isNotNull();
             assertThat(pm.paymentDays().values())
@@ -374,7 +375,7 @@ class ProviderPaymentMethodMapperTest {
             entity.getPaymentMethod().setDiapag1(5);
             entity.getPaymentMethod().setDiapag2(25);
 
-            PaymentMethod pm = ProviderPaymentMethodMapper.toDomain(entity.getPaymentMethod());
+            PaymentMethod pm = ProviderPaymentMethodMapper.toDomain(entity.getPaymentMethod(), null);
 
             assertThat(pm.paymentDays().values())
                     .extracting(d -> d.value())
@@ -388,10 +389,60 @@ class ProviderPaymentMethodMapperTest {
             entity.getPaymentMethod().setDiapag1(0);
             entity.getPaymentMethod().setDiapag2(0);
 
-            PaymentMethod pm = ProviderPaymentMethodMapper.toDomain(entity.getPaymentMethod());
+            PaymentMethod pm = ProviderPaymentMethodMapper.toDomain(entity.getPaymentMethod(), null);
 
             assertThat(pm.paymentDays())
                     .as("diapag1=0 and diapag2=0 is the DDL 'ausente' sentinel — must collapse to null")
+                    .isNull();
+        }
+    }
+
+    @Nested
+    @DisplayName("toDomain: read path with the ERP payment-method name supplied")
+    class ToDomainWithName {
+
+        @Test
+        @DisplayName("supplied name → domain carries a PaymentMethodName with that value verbatim (not trimmed)")
+        void toDomain_with_supplied_name_materialises_the_name_verbatim() {
+            ProviderEntity entity = ProviderEntityMother.aValidProvider()
+                    .withForpag("99")
+                    .build();
+
+            PaymentMethod pm = ProviderPaymentMethodMapper.toDomain(
+                    entity.getPaymentMethod(), "  Recibo 30 días  ");
+
+            assertThat(pm.paymentMethod())
+                    .as("the ERP 'des' is a varchar stored verbatim — the mapper must not trim it")
+                    .isNotNull();
+            assertThat(pm.paymentMethod().value())
+                    .isEqualTo("  Recibo 30 días  ");
+        }
+
+        @Test
+        @DisplayName("null name → domain carries a null PaymentMethodName (absence)")
+        void toDomain_with_null_name_keeps_the_name_absent() {
+            ProviderEntity entity = ProviderEntityMother.aValidProvider()
+                    .withForpag("99")
+                    .build();
+
+            PaymentMethod pm = ProviderPaymentMethodMapper.toDomain(entity.getPaymentMethod(), null);
+
+            assertThat(pm.paymentMethod())
+                    .as("absence is null — never a value object holding an empty string")
+                    .isNull();
+        }
+
+        @Test
+        @DisplayName("blank name → domain carries a null PaymentMethodName (absence)")
+        void toDomain_with_blank_name_keeps_the_name_absent() {
+            ProviderEntity entity = ProviderEntityMother.aValidProvider()
+                    .withForpag("99")
+                    .build();
+
+            PaymentMethod pm = ProviderPaymentMethodMapper.toDomain(entity.getPaymentMethod(), "   ");
+
+            assertThat(pm.paymentMethod())
+                    .as("a blank ERP name is absence — never a value object holding blanks")
                     .isNull();
         }
     }

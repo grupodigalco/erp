@@ -11,6 +11,7 @@ import com.digalco.erp.shared.application.usecase.PostalCodeProjectionResolver;
 import com.digalco.erp.shared.domain.valueobjects.geography.CountryCode;
 import com.digalco.erp.shared.domain.valueobjects.identity.Code;
 import com.digalco.erp.shared.infrastructure.erp.mapping.MappingUtils;
+import com.digalco.erp.shared.infrastructure.erp.projection.PaymentMethodProjection;
 import com.digalco.erp.shared.infrastructure.erp.projection.PostalCodeProjection;
 import com.digalco.erp.shared.infrastructure.erp.wingest.identification.CountryCodeResolver;
 import com.digalco.erp.shared.result.Result;
@@ -49,23 +50,25 @@ public class WingestProviderGateway implements ErpProviderGateway {
         }
         ProviderEntity entity = maybeEntity.get();
         PostalCodeProjection projection = resolveProjectionForRead(entity);
-        return Optional.of(ProviderEntityMapper.toDomain(entity, projection));
+        return Optional.of(ProviderEntityMapper.toDomain(entity, null, projection));
     }
 
     @Override
     @Transactional
     public Result<Provider, TechnicalError> save(
-            Provider provider, String forpagCode, PostalCodeProjection postalProjection) {
+            Provider provider,
+            PaymentMethodProjection paymentMethodProjection,
+            PostalCodeProjection postalProjection) {
         try {
             ProviderEntity entity = ProviderEntityMapper.toEntity(
-                    provider, forpagCode, postalProjection);
+                    provider, paymentMethodProjection.forpag(), postalProjection);
             jpaRepository.save(entity);
 
             Integer codpro = provider.identification().code().value();
             ProviderEntity reloaded = jpaRepository.findById(codpro)
                     .orElseThrow(() -> new IllegalStateException(
                             "Provider " + codpro + " missing after save (UPSERT should always leave a row)"));
-            return new Result.Ok<>(ProviderEntityMapper.toDomain(reloaded, postalProjection));
+            return new Result.Ok<>(ProviderEntityMapper.toDomain(reloaded, paymentMethodProjection, postalProjection));
         } catch (DataAccessException ex) {
             return new Result.Error<>(new TechnicalError.PersistenceFailure(
                     ex.getMostSpecificCause().getMessage()));

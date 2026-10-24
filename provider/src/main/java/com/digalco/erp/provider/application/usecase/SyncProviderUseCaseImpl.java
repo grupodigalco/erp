@@ -54,10 +54,10 @@ public class SyncProviderUseCaseImpl implements SyncProviderUseCase {
                 .orElse(null);
         if (preflightFailure != null) return new Result.Error<>(preflightFailure);
 
-        String forpagCode;
+        PaymentMethodProjection paymentMethodProjection;
         switch (resolvePaymentMethod(provider)) {
-            case Result.Ok<String, ErrorSincronizacion> ok -> forpagCode = ok.value();
-            case Result.Error<String, ErrorSincronizacion> err -> {
+            case Result.Ok<PaymentMethodProjection, ErrorSincronizacion> ok -> paymentMethodProjection = ok.value();
+            case Result.Error<PaymentMethodProjection, ErrorSincronizacion> err -> {
                 return new Result.Error<>(err.cause());
             }
         }
@@ -72,19 +72,19 @@ public class SyncProviderUseCaseImpl implements SyncProviderUseCase {
             }
         }
 
-        return switch (gateway.save(provider, forpagCode, postalProjection)) {
+        return switch (gateway.save(provider, paymentMethodProjection, postalProjection)) {
             case Result.Ok<Provider, TechnicalError> ok -> new Result.Ok<>(ProviderDtoMapper.toDto(ok.value()));
             case Result.Error<Provider, TechnicalError> err ->
                     new Result.Error<>(new ErrorSincronizacion.TechnicalError(err.cause().message()));
         };
     }
 
-    private Result<String, ErrorSincronizacion> resolvePaymentMethod(Provider provider) {
+    private Result<PaymentMethodProjection, ErrorSincronizacion> resolvePaymentMethod(Provider provider) {
         Result<PaymentMethodProjection, PaymentMethodError> pmResult =
                 locatePaymentMethodUseCase.locate(provider.paymentMethod().paymentMethod().value());
         return switch (pmResult) {
             case Result.Ok<PaymentMethodProjection, PaymentMethodError> ok ->
-                    new Result.Ok<>(ok.value().forpag());
+                    new Result.Ok<>(ok.value());
             case Result.Error<PaymentMethodProjection, PaymentMethodError> err ->
                     new Result.Error<>(SyncErrorMapper.fromPaymentMethodError(err.cause()));
         };
