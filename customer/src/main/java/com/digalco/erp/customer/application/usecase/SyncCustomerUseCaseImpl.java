@@ -16,11 +16,9 @@ import com.digalco.erp.shared.domain.exception.DomainException;
 import com.digalco.erp.shared.infrastructure.erp.projection.PaymentMethodProjection;
 import com.digalco.erp.shared.infrastructure.erp.projection.PostalCodeProjection;
 import com.digalco.erp.shared.result.Result;
-import org.springframework.stereotype.Component;
 
 import java.util.Optional;
 
-@Component
 public class SyncCustomerUseCaseImpl implements SyncCustomerUseCase {
 
     private final ErpCustomerGateway gateway;
