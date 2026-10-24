@@ -154,7 +154,7 @@
   <!-- LANE 2 :: ErpCustomerGateway (interface)                    -->
   <!-- =========================================================== -->
   <g transform="translate(500, 150)" filter="url(#box-shadow)">
-    <rect x="0" y="0" width="340" height="170" rx="8" ry="8" class="class-box"/>
+    <rect x="0" y="0" width="340" height="195" rx="8" ry="8" class="class-box"/>
     <path d="M 0 8 Q 0 0 8 0 L 332 0 Q 340 0 340 8 L 340 56 L 0 56 Z" class="class-header-bg"/>
     <text x="170" y="20" class="class-stereotype" text-anchor="middle">«interface»  (output port)</text>
     <text x="170" y="40" class="class-name-italic" text-anchor="middle">ErpCustomerGateway</text>
@@ -164,8 +164,9 @@
     <text x="14" y="106" class="method-text">+ findByCode(code: Code)</text>
     <text x="14" y="123" class="method-text">    : Optional&lt;Customer&gt;</text>
     <line x1="14" y1="133" x2="326" y2="133" stroke="#e8ecef" stroke-width="0.8"/>
-    <text x="14" y="153" class="method-text">+ save(customer, forpagCode, postalProj)</text>
-    <text x="14" y="168" class="method-text">    : Result&lt;Customer, TechnicalError&gt;</text>
+    <text x="14" y="153" class="method-text">+ save(Customer, PaymentMethodProjection,</text>
+    <text x="58" y="168" class="method-text">PostalCodeProjection)</text>
+    <text x="14" y="183" class="method-text">    : Result&lt;Customer, TechnicalError&gt;</text>
   </g>
 
 
@@ -191,7 +192,7 @@
   <g transform="translate(500, 560)" filter="url(#box-shadow)">
     <rect x="0" y="0" width="340" height="240" rx="8" ry="8" class="class-box"/>
     <path d="M 0 8 Q 0 0 8 0 L 332 0 Q 340 0 340 8 L 340 56 L 0 56 Z" class="class-header-bg"/>
-    <text x="170" y="20" class="class-stereotype" text-anchor="middle">«@Component»  ·  implements SyncCustomerUseCase</text>
+    <text x="170" y="20" class="class-stereotype" text-anchor="middle">«@Bean»  ·  implements SyncCustomerUseCase</text>
     <text x="170" y="40" class="class-name" text-anchor="middle">SyncCustomerUseCaseImpl</text>
     <line x1="0" y1="56" x2="340" y2="56" class="class-sep"/>
     <text x="170" y="72" class="class-package" text-anchor="middle">com.digalco.erp.customer.application.usecase</text>
@@ -209,7 +210,7 @@
 
   <!-- G3: CustomerConfiguration — gate que registra el caso de uso -->
   <text x="500" y="824" class="section-label">CustomerConfiguration</text>
-  <text x="500" y="840" class="annotation-text">@ConditionalOnBean(ErpCustomerGateway.class) · registra el caso de uso</text>
+  <text x="500" y="840" class="annotation-text">@ConditionalOnBean(ErpCustomerGateway.class) · registra el caso de uso como @Bean</text>
 
 
   <!-- =========================================================== -->
@@ -292,7 +293,7 @@
   <!-- LANE 4 :: CustomerEntityMapper                              -->
   <!-- =========================================================== -->
   <g transform="translate(1380, 410)" filter="url(#box-shadow)">
-    <rect x="0" y="0" width="400" height="168" rx="8" ry="8" class="class-box"/>
+    <rect x="0" y="0" width="400" height="210" rx="8" ry="8" class="class-box"/>
     <path d="M 0 8 Q 0 0 8 0 L 392 0 Q 400 0 400 8 L 400 56 L 0 56 Z" class="class-header-bg"/>
     <text x="200" y="20" class="class-stereotype" text-anchor="middle">«final utility class»  ·  static methods</text>
     <text x="200" y="40" class="class-name" text-anchor="middle">CustomerEntityMapper</text>
@@ -302,15 +303,17 @@
     <text x="14" y="104" class="method-text">+ static toEntity(customer, forpagCode, postal)</text>
     <text x="14" y="121" class="method-text">    : CustomerEntity</text>
     <line x1="14" y1="131" x2="386" y2="131" stroke="#e8ecef" stroke-width="0.8"/>
-    <text x="14" y="146" class="method-text">+ static toDomain(entity, postal): Customer</text>
-    <text x="14" y="162" class="annotation-text">(30 translators en wingest/mapper/&lt;fase&gt; &#183; ADR-010)</text>
+    <text x="14" y="150" class="method-text">+ static toDomain(CustomerEntity,</text>
+    <text x="134" y="165" class="method-text">PaymentMethodProjection,</text>
+    <text x="134" y="180" class="method-text">PostalCodeProjection): Customer</text>
+    <text x="14" y="198" class="annotation-text">(13 column translators/resolvers + ColumnResolvers facade &#183; ADR-010)</text>
   </g>
 
 
   <!-- =========================================================== -->
   <!-- LANE 4 :: CustomerEntity (@Entity JPA)                      -->
   <!-- =========================================================== -->
-  <g transform="translate(1380, 600)" filter="url(#box-shadow)">
+  <g transform="translate(1380, 640)" filter="url(#box-shadow)">
     <rect x="0" y="0" width="400" height="280" rx="8" ry="8" class="class-box"/>
     <path d="M 0 8 Q 0 0 8 0 L 392 0 Q 400 0 400 8 L 400 56 L 0 56 Z" class="class-header-bg"/>
     <text x="200" y="20" class="class-stereotype" text-anchor="middle">«@Entity»  ·  @Table(name="clientes")</text>
@@ -320,12 +323,12 @@
     <line x1="0" y1="84" x2="400" y2="84" class="class-sep"/>
     <text x="14" y="103" class="field-text">- @Id @Column("CODCLI") codcli: Integer</text>
     <text x="14" y="119" class="annotation-text">    precision=7, scale=0  ·  natural PK</text>
-    <text x="14" y="138" class="field-text">- @Embedded identification: CustomerEntityIdent</text>
+    <text x="14" y="138" class="field-text">- @Embedded identification: CustomerEntityIdentification</text>
     <text x="14" y="154" class="field-text">- @Embedded commercial: CustomerEntityCommercial</text>
-    <text x="14" y="170" class="field-text">- @Embedded paymentMethod: CustomerEntityPM</text>
+    <text x="14" y="170" class="field-text">- @Embedded paymentMethod: CustomerEntityPaymentMethod</text>
     <text x="14" y="186" class="field-text">- @Embedded contact: CustomerEntityContact</text>
     <text x="14" y="202" class="field-text">- @Embedded address: CustomerEntityAddress</text>
-    <text x="14" y="218" class="field-text">- @Embedded othersFields: CustomerEntityOthers</text>
+    <text x="14" y="218" class="field-text">- @Embedded othersFields: CustomerEntityOthersFields</text>
     <line x1="14" y1="230" x2="386" y2="230" stroke="#e8ecef" stroke-width="0.8"/>
     <text x="14" y="252" class="annotation-text">JPA entity → tabla Wingest "clientes"</text>
     <text x="14" y="270" class="annotation-text">UPSERT via JpaRepository.save() (ADR-012)</text>
@@ -335,7 +338,7 @@
   <!-- =========================================================== -->
   <!-- LANE 4 :: WingestCustomerJpaRepository                      -->
   <!-- =========================================================== -->
-  <g transform="translate(1380, 920)" filter="url(#box-shadow)">
+  <g transform="translate(1380, 960)" filter="url(#box-shadow)">
     <rect x="0" y="0" width="400" height="140" rx="8" ry="8" class="class-box"/>
     <path d="M 0 8 Q 0 0 8 0 L 392 0 Q 400 0 400 8 L 400 56 L 0 56 Z" class="class-header-bg"/>
     <text x="200" y="20" class="class-stereotype" text-anchor="middle">«interface»  ·  Spring Data JPA</text>
@@ -394,8 +397,8 @@
 
 
   <!-- A8: CustomerEntityMapper --> CustomerEntity (association / produces) -->
-  <path d="M 1570 578 L 1570 600" class="arrow-association" marker-end="url(#arrow-association)"/>
-  <text x="1588" y="584" class="arrow-label">toEntity()</text>
+  <path d="M 1570 620 L 1570 640" class="arrow-association" marker-end="url(#arrow-association)"/>
+  <text x="1588" y="626" class="arrow-label">toEntity()</text>
 
 
   <!-- A9: WingestCustomerGateway ..depends on..> WingestCustomerJpaRepository (right-edge lane 4) -->
@@ -406,8 +409,8 @@
 
 
   <!-- A10: WingestCustomerJpaRepository --> CustomerEntity (manages / typed-by) -->
-  <path d="M 1570 920 L 1570 880" class="arrow-association" marker-end="url(#arrow-association)"/>
-  <text x="1588" y="904" class="arrow-label">manages</text>
+  <path d="M 1570 960 L 1570 920" class="arrow-association" marker-end="url(#arrow-association)"/>
+  <text x="1588" y="944" class="arrow-label">manages</text>
 
 
   <!-- A11: CustomerEntityMapper ..depends on..> Customer (Domain)  (consumes Customer in toEntity) -->

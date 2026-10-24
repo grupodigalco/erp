@@ -120,7 +120,7 @@
   <!-- ============== HEADER ============== -->
   <text x="30" y="42" class="title-main">ERP Bridge &#8212; Vista Arquitect&#243;nica de Alto Nivel (Zoom Out)</text>
   <text x="30" y="64" class="title-sub">Monolito modular &#183; Clean Architecture dentro de cada m&#243;dulo &#183; Puente stateless entre Datom y el ERP Externo</text>
-  <text x="30" y="84" class="title-accent">Fuente de verdad: AGENTS.md &#167;2&#8211;&#167;3 &#183; ADR-001 / 002 / 005 / 018 / 019 / 020</text>
+  <text x="30" y="84" class="title-accent">Fuente de verdad: AGENTS.md &#167;2&#8211;&#167;3 &#183; ADR-001 / 002 / 005 / 018 / 019 / 020 / 021 / 022</text>
 
   <!-- ============== LEGEND (top-right) ============== -->
   <g id="legend">
@@ -188,7 +188,7 @@
       <path d="M 342 188 Q 342 180 350 180 L 1190 180 Q 1198 180 1198 188 L 1198 206 L 342 206 Z" class="layer-infra-hd"/>
       <text x="358" y="199" class="section-label" fill="#1a3a5f">Entry point</text>
       <text x="358" y="228" class="box-mono">app/</text>
-      <text x="410" y="228" class="bullet-text">Configuraci&#243;n Spring Boot &#183; seguridad &#183; enrutamiento HTTP (&#250;nico &#64;RestController del proyecto)</text>
+      <text x="410" y="228" class="bullet-text">Configuraci&#243;n Spring Boot &#183; seguridad &#183; wiring de beans (los &#64;RestController viven en cada m&#243;dulo de negocio)</text>
       <text x="358" y="244" class="bullet-text-muted">context-path /api/v1 &#183; OpenAPI: /api/v1/v3/api-docs &#183; Swagger UI: /api/v1/swagger-ui.html</text>
     </g>
 
@@ -442,8 +442,8 @@
     Vista de alto nivel: no entra en detalle de m&#233;todos, tablas SQL ni campos DTO. &#183; El ERP Bridge no tiene l&#243;gica de negocio propia: mantiene sincronizados Datom y el ERP Externo.
   </text>
   <text x="30" y="1180" class="footer-text">
-    Diagramas por m&#243;dulo en docs/design/ &#183; ADRs en docs/architecture/adr/ &#183; Convenciones de implementaci&#243;n en skills/ (clean-architecture, tdd-strict, erp-gateway-naming, vo-construction).
+    Diagramas por m&#243;dulo en docs/design/ &#183; ADRs en docs/architecture/adr/ (ADR-021 utilidades Wingest en shared/ &#183; ADR-022 PaymentMethodProjection hasta la persistencia) &#183; Convenciones de implementaci&#243;n en skills/ (clean-architecture, tdd-strict, erp-gateway-naming, vo-construction).
   </text>
-  <text x="1570" y="1180" class="footer-text" text-anchor="end">v1 &#183; erp-bridge-parent</text>
+  <text x="1570" y="1160" class="footer-text" text-anchor="end">v1 &#183; erp-bridge-parent</text>
 
 </svg>
