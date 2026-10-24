@@ -2,6 +2,7 @@ package com.digalco.erp.customer.application.ports;
 
 import com.digalco.erp.customer.domain.entities.Customer;
 import com.digalco.erp.shared.domain.valueobjects.identity.Code;
+import com.digalco.erp.shared.infrastructure.erp.projection.PaymentMethodProjection;
 import com.digalco.erp.shared.infrastructure.erp.projection.PostalCodeProjection;
 import com.digalco.erp.shared.result.Result;
 
@@ -12,6 +13,6 @@ public interface ErpCustomerGateway {
 
     Result<Customer, TechnicalError> save(
             Customer customer,
-            String forpagCode,
+            PaymentMethodProjection paymentMethodProjection,
             PostalCodeProjection postalProjection);
 }

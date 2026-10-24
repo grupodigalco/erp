@@ -508,7 +508,7 @@ class CustomerEntityMappingIT extends AbstractMssqlIT {
         // the domain RegistrationDate from the persisted FECALT. The
         // read path uses the bypass canonical constructor so the value
         // is projected verbatim (no future-timestamp guard re-run).
-        Customer domain = CustomerEntityMapper.toDomain(found, null);
+        Customer domain = CustomerEntityMapper.toDomain(found, null, null);
 
         assertThat(domain.registrationDate())
                 .as("toDomain must project othersFields.fecalt into the domain RegistrationDate")

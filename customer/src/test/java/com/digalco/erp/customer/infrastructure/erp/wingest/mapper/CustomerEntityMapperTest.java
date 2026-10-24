@@ -17,6 +17,7 @@ import com.digalco.erp.shared.domain.valueobjects.address.ResidenceType;
 import com.digalco.erp.shared.domain.valueobjects.name.TradeName;
 import com.digalco.erp.shared.domain.valueobjects.identity.VatNumber;
 import com.digalco.erp.shared.domain.valueobjects.tax.WithholdingRate;
+import com.digalco.erp.shared.infrastructure.erp.projection.PaymentMethodProjection;
 import com.digalco.erp.shared.infrastructure.erp.projection.PostalCodeProjection;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -55,7 +56,7 @@ class CustomerEntityMapperTest {
             Customer original = CustomerMother.aValidCustomer().build();
 
             CustomerEntity entity = CustomerEntityMapper.toEntity(original, "30", postalProjection());
-            Customer domain = CustomerEntityMapper.toDomain(entity, postalProjection());
+            Customer domain = CustomerEntityMapper.toDomain(entity, null, postalProjection());
 
             assertThat(domain.identification().code().value())
                     .as("codcli (identification.code) must round-trip via entity.codcli")
@@ -102,7 +103,7 @@ class CustomerEntityMapperTest {
                     .withCoddiv("002")
                     .build();
 
-            Customer domain = CustomerEntityMapper.toDomain(entity, postalProjection());
+            Customer domain = CustomerEntityMapper.toDomain(entity, null, postalProjection());
 
             assertThat(domain.commercial().currency())
                     .as("coddiv '002' on paymentMethod must surface as Currency.USD on commercial.currency() — the orchestrator (CustomerEntityMapper.toDomain) is the ONLY place that crosses the embeddable boundary and calls CurrencyColumnCodes.toDomain")
@@ -117,7 +118,7 @@ class CustomerEntityMapperTest {
                     .withCoddiv("003")
                     .build();
 
-            Customer domain = CustomerEntityMapper.toDomain(entity, postalProjection());
+            Customer domain = CustomerEntityMapper.toDomain(entity, null, postalProjection());
 
             assertThat(domain.commercial().currency())
                     .as("coddiv '003' on paymentMethod must surface as Currency.GBP on commercial.currency()")
@@ -132,7 +133,7 @@ class CustomerEntityMapperTest {
                     .withCoddiv("   ")
                     .build();
 
-            Customer domain = CustomerEntityMapper.toDomain(entity, postalProjection());
+            Customer domain = CustomerEntityMapper.toDomain(entity, null, postalProjection());
 
             assertThat(domain.commercial().currency())
                     .as("Three spaces are the EUR empty-sentinel — CurrencyColumnCodes.toDomain collapses it to Currency.EUR")
@@ -327,7 +328,7 @@ class CustomerEntityMapperTest {
         @Test
         @DisplayName("toDomain(null) → null (early-return guard)")
         void toDomainNull_returnsNull() {
-            assertThat(CustomerEntityMapper.toDomain(null, null)).isNull();
+            assertThat(CustomerEntityMapper.toDomain(null, null, null)).isNull();
         }
     }
 
@@ -421,6 +422,44 @@ class CustomerEntityMapperTest {
                         .isNotNull()
                         .hasSize(3);
             }
+        }
+    }
+
+    @Nested
+    @DisplayName("read path: payment-method name is rehydrated from the already-resolved ERP projection")
+    class ReadPathPaymentMethodName {
+
+        @Test
+        @DisplayName("projection.des() → domain.paymentMethod().paymentMethod().value() carries the ERP name")
+        void toDomain_with_projection_carries_the_erp_payment_method_name() {
+            CustomerEntity entity = CustomerEntityMother.aValidCustomer()
+                    .withForpag("30")
+                    .build();
+
+            Customer domain = CustomerEntityMapper.toDomain(
+                    entity,
+                    new PaymentMethodProjection("30", "Recibo 30 días", false),
+                    postalProjection());
+
+            assertThat(domain.paymentMethod().paymentMethod())
+                    .as("the ERP 'des' resolved before the save must rehydrate the domain name")
+                    .isNotNull();
+            assertThat(domain.paymentMethod().paymentMethod().value())
+                    .isEqualTo("Recibo 30 días");
+        }
+
+        @Test
+        @DisplayName("no projection → domain.paymentMethod().paymentMethod() is null (absence)")
+        void toDomain_without_projection_keeps_the_name_absent() {
+            CustomerEntity entity = CustomerEntityMother.aValidCustomer()
+                    .withForpag("30")
+                    .build();
+
+            Customer domain = CustomerEntityMapper.toDomain(entity, null, postalProjection());
+
+            assertThat(domain.paymentMethod().paymentMethod())
+                    .as("without a resolved reference there is no ERP source for the name — absence is null")
+                    .isNull();
         }
     }
 

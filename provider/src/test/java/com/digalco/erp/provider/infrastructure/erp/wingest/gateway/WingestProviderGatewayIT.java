@@ -11,6 +11,7 @@ import com.digalco.erp.shared.application.usecase.PostalCodeProjectionResolver;
 import com.digalco.erp.shared.domain.valueobjects.identity.Code;
 import com.digalco.erp.shared.infrastructure.config.SharedConfiguration;
 import com.digalco.erp.shared.infrastructure.erp.wingest.postalcodes.config.WingestPostalCodeLookupConfiguration;
+import com.digalco.erp.shared.infrastructure.erp.projection.PaymentMethodProjection;
 import com.digalco.erp.shared.infrastructure.erp.projection.PostalCodeProjection;
 import com.digalco.erp.shared.infrastructure.erp.wingest.paymentmethods.entity.PaymentMethodsEntity;
 import com.digalco.erp.shared.infrastructure.erp.wingest.paymentmethods.repository.WingestPaymentMethodGateway;
@@ -62,6 +63,8 @@ class WingestProviderGatewayIT extends AbstractMssqlIT {
 
     private static final PostalCodeProjection ES_PROJECTION =
             new PostalCodeProjection("15010", "A Coruña", "A Coruña", "España", "ES");
+    private static final PaymentMethodProjection PM_PROJECTION =
+            new PaymentMethodProjection("00", "Recibo 30 días", false);
 
     @SpringBootConfiguration
     @EnableAutoConfiguration
@@ -112,7 +115,7 @@ class WingestProviderGatewayIT extends AbstractMssqlIT {
                     .withLegalName("ACME PROVEEDOR S.L.")
                     .build();
 
-            Result<Provider, TechnicalError> result = gateway.save(input, "00", ES_PROJECTION);
+            Result<Provider, TechnicalError> result = gateway.save(input, PM_PROJECTION, ES_PROJECTION);
 
             assertThat(result).isInstanceOf(Result.Ok.class);
             assertThat(countProviderRows()).isEqualTo(1L);
@@ -129,7 +132,7 @@ class WingestProviderGatewayIT extends AbstractMssqlIT {
                     .withLegalName("ORIGINAL NOM")
                     .withVatNumber("B00000000")
                     .build();
-            Result<Provider, TechnicalError> seed = gateway.save(seedInput, "00", ES_PROJECTION);
+            Result<Provider, TechnicalError> seed = gateway.save(seedInput, PM_PROJECTION, ES_PROJECTION);
             assertThat(seed).isInstanceOf(Result.Ok.class);
             assertThat(countProviderRows()).isEqualTo(1L);
 
@@ -139,13 +142,32 @@ class WingestProviderGatewayIT extends AbstractMssqlIT {
                     .withVatNumber("B00000000")
                     .build();
 
-            Result<Provider, TechnicalError> result = gateway.save(input, "00", ES_PROJECTION);
+            Result<Provider, TechnicalError> result = gateway.save(input, PM_PROJECTION, ES_PROJECTION);
 
             assertThat(result).isInstanceOf(Result.Ok.class);
             assertThat(countProviderRows()).isEqualTo(1L);
             ProviderEntity found = em.find(ProviderEntity.class, 1234567);
             assertThat(found).isNotNull();
             assertThat(found.getIdentification().getNom()).isEqualTo("UPDATED NOM");
+        }
+
+        @Test
+        @DisplayName("save → the reloaded aggregate carries the ERP payment-method name (des)")
+        void saveReturnsProviderCarryingTheErpPaymentMethodName() {
+            Provider input = ProviderMother.aValidProvider()
+                    .withCode(1234568)
+                    .withLegalName("ACME PROVEEDOR S.L.")
+                    .build();
+
+            Result<Provider, TechnicalError> result = gateway.save(input, PM_PROJECTION, ES_PROJECTION);
+
+            assertThat(result).isInstanceOf(Result.Ok.class);
+            Provider saved = ((Result.Ok<Provider, TechnicalError>) result).value();
+            assertThat(saved.paymentMethod().paymentMethod())
+                    .as("the aggregate rebuilt after the reload must carry the resolved ERP payment-method name")
+                    .isNotNull();
+            assertThat(saved.paymentMethod().paymentMethod().value())
+                    .isEqualTo(PM_PROJECTION.des());
         }
 
         @Test
@@ -159,6 +181,20 @@ class WingestProviderGatewayIT extends AbstractMssqlIT {
             assertThat(result).isPresent();
             assertThat(result.get().identification().code().value()).isEqualTo(1234567);
             assertThat(result.get().identification().legalName().value()).isEqualTo("EXISTING NOM");
+        }
+
+        @Test
+        @DisplayName("findByCode → the payment-method name is absent (no ERP reference resolved on the read path)")
+        void findByCodeKeepsThePaymentMethodNameAbsent() {
+            em.persistAndFlush(seedEntity(1234569, "EXISTING NOM", "B12345678"));
+            em.clear();
+
+            Optional<Provider> result = gateway.findByCode(Code.create(1234569));
+
+            assertThat(result).isPresent();
+            assertThat(result.get().paymentMethod().paymentMethod())
+                    .as("the read path resolves no ERP reference — the name is absent, not an empty value object")
+                    .isNull();
         }
 
         @Test

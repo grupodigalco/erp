@@ -13,6 +13,7 @@ import com.digalco.erp.customer.infrastructure.erp.wingest.mapper.contact.Contac
 import com.digalco.erp.customer.infrastructure.erp.wingest.mapper.identification.IdentificationMapper;
 import com.digalco.erp.customer.infrastructure.erp.wingest.mapper.others.OthersMapper;
 import com.digalco.erp.customer.infrastructure.erp.wingest.mapper.payment.PaymentMethodMapper;
+import com.digalco.erp.shared.infrastructure.erp.projection.PaymentMethodProjection;
 import com.digalco.erp.shared.infrastructure.erp.projection.PostalCodeProjection;
 import com.digalco.erp.shared.infrastructure.erp.wingest.currency.CurrencyColumnCodes;
 
@@ -34,7 +35,9 @@ public final class CustomerEntityMapper {
         return entity;
     }
 
-    public static Customer toDomain(CustomerEntity entity, PostalCodeProjection postalProjection) {
+    public static Customer toDomain(CustomerEntity entity,
+                                    PaymentMethodProjection paymentMethodProjection,
+                                    PostalCodeProjection postalProjection) {
         if (entity == null) {
             return null;
         }
@@ -42,12 +45,16 @@ public final class CustomerEntityMapper {
         return new Customer(
                 IdentificationMapper.toDomain(entity, postalProjection, entity.getCommercial().getTipcli()),
                 CommercialMapper.toDomain(entity.getCommercial(), currency),
-                PaymentMethodMapper.toDomain(entity.getPaymentMethod()),
+                PaymentMethodMapper.toDomain(entity.getPaymentMethod(), paymentMethodName(paymentMethodProjection)),
                 CustomerAddressMapper.toDomain(entity, postalProjection),
                 ContactMapper.toDomain(entity.getContact()),
                 OthersMapper.resolveRegistrationDate(entity.getOthersFields()),
                 OthersMapper.resolveNotes(entity.getOthersFields()),
                 !entity.getOthersFields().isBloquear());
+    }
+
+    private static String paymentMethodName(PaymentMethodProjection projection) {
+        return projection == null ? null : projection.des();
     }
 
     static void toEntityIdentification(CustomerEntity entity, CustomerIdentification id) {

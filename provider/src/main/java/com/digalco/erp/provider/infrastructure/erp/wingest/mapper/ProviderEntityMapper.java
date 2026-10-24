@@ -9,6 +9,7 @@ import com.digalco.erp.provider.infrastructure.erp.wingest.mapper.identification
 import com.digalco.erp.provider.infrastructure.erp.wingest.mapper.others.ProviderOthersMapper;
 import com.digalco.erp.provider.infrastructure.erp.wingest.mapper.payment.ProviderPaymentMethodMapper;
 import com.digalco.erp.shared.domain.valueobjects.money.Currency;
+import com.digalco.erp.shared.infrastructure.erp.projection.PaymentMethodProjection;
 import com.digalco.erp.shared.infrastructure.erp.projection.PostalCodeProjection;
 import com.digalco.erp.shared.infrastructure.erp.wingest.currency.CurrencyColumnCodes;
 
@@ -31,6 +32,7 @@ public final class ProviderEntityMapper {
     }
 
     public static Provider toDomain(ProviderEntity entity,
+                                    PaymentMethodProjection paymentMethodProjection,
                                     PostalCodeProjection postalProjection) {
         if (entity == null) {
             return null;
@@ -44,12 +46,16 @@ public final class ProviderEntityMapper {
         return new Provider(
                 ProviderIdentificationMapper.toDomain(entity, postalProjection),
                 ProviderCommercialMapper.toDomain(entity.getCommercial(), coddivCurrency),
-                ProviderPaymentMethodMapper.toDomain(entity.getPaymentMethod()),
+                ProviderPaymentMethodMapper.toDomain(entity.getPaymentMethod(), paymentMethodName(paymentMethodProjection)),
                 ProviderAddressMapper.toDomain(entity, postalProjection),
                 ProviderContactMapper.toDomain(entity.getContact()),
                 ProviderOthersMapper.resolveRegistrationDate(entity.getOthersFields()),
                 ProviderOthersMapper.resolveNotes(entity.getOthersFields()),
                 !entity.getOthersFields().isBloquear());
+    }
+
+    private static String paymentMethodName(PaymentMethodProjection projection) {
+        return projection == null ? null : projection.des();
     }
 
     static void toEntityIdentification(ProviderEntity entity,
