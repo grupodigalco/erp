@@ -10,7 +10,7 @@ El vocabulario de `status` es cerrado (`draft`, `in-progress`, `closed`, `deferr
 ```yaml
 ---
 id: <slug>                     # identificador único; stem del nombre de fichero
-module: <shared|customer|provider|transversal|docs>   # módulo al que pertenece el cambio
+module: <shared|customer|provider|catalog|transversal|docs>   # módulo al que pertenece el cambio
 title: "<título de una línea>"  # título entre comillas dobles, siempre
 status: <draft|in-progress|closed|deferred>           # vocabulario cerrado de estado
 updated: <YYYY-MM-DD>         # última actualización del documento
@@ -85,6 +85,12 @@ Los cuatro valores de `status` significan:
 | rf5-provider-entity | [rf5-provider-entity](tasks/rf5-provider-entity.md) | provider | closed | 2026-10-14 | RF-5 | Generar la capa JPA de ProviderEntity y sus seis @Embeddable |
 | rf5-provider-entity-mapper | [rf5-provider-entity-mapper](tasks/rf5-provider-entity-mapper.md) | provider | draft | 2026-10-14 | RF-5 | Puente Entity–Domain de Provider: fachada más seis sub-mappers |
 | rf5-provider-gateway | [rf5-provider-gateway](tasks/rf5-provider-gateway.md) | provider | closed | 2026-10-22 | RF-5 | Puerto y adaptador ErpProviderGateway con UPSERT y preflight 422 |
+
+### catalog
+
+| Feature | Link | Module | Status | Updated | RF | Objetivo |
+|---|---|---|---|---|---|---|
+| catalog-module-skeleton | [catalog-module-skeleton](tasks/catalog-module-skeleton.md) | catalog | closed | 2026-10-26 | RF-6 | Esqueleto de `catalog/`: paquetes, POM con dependencias base y configuración de test |
 
 ### transversal
 
