@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8" standalone="no"?>
 <svg xmlns="http://www.w3.org/2000/svg"
-     viewBox="0 0 1840 1260"
-     width="1840" height="1260"
+     viewBox="0 0 1840 1290"
+     width="1840" height="1290"
      font-family="Inter, 'Segoe UI', Roboto, system-ui, -apple-system, BlinkMacSystemFont, sans-serif">
 
   <title>Customer Sync Flow — Class Diagram (Clean Architecture)</title>
@@ -425,8 +425,8 @@
   <!-- ============== FOOTER                                        = -->
   <!-- =============================================================== -->
   <text x="30" y="1250" class="footer-text">
-    Diagrama generado para inspeccion arquitectonica del modulo customer. Ports (input/output) viven en application/ports · el dominio (com.digalco.erp.customer.domain) es pure Java sin Spring/JPA ·
-    el adaptador Wingest es swappable por SQLpyme u otro ERP via @ConditionalOnProperty("erp.adapter").
+    <tspan x="30" dy="0">Diagrama generado para inspeccion arquitectonica del modulo customer. Ports (input/output) viven en application/ports · el dominio (com.digalco.erp.customer.domain) es pure Java sin Spring/JPA · el adaptador Wingest es swappable por SQLpyme u otro ERP via @ConditionalOnProperty("erp.adapter").</tspan>
+    <tspan x="30" dy="18">Las proyecciones de datos de referencia (PaymentMethodProjection, PostalCodeProjection) viven en com.digalco.erp.shared.application.projection (ADR-023) — la capa application ya no importa infrastructure.</tspan>
   </text>
 
 </svg>

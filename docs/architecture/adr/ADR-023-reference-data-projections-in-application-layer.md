@@ -95,12 +95,22 @@ shared/src/main/java/com/digalco/erp/shared/
 │   └── strategy/                        ← PostalCodeLookupStrategy y familia
 └── infrastructure/
     └── erp/
-        ├── mapping/                      ← MappingUtils, CurrencyColumnCodes, TrimmedStringConverter, CountryProjectionResolver
+        ├── mapping/                      ← MappingUtils, CountryProjectionResolver
         └── wingest/…                     ← adaptadores (WingestPaymentMethodGateway, WingestPostalCodeGateway, mappers)
 ```
 
 **El contenido de los `record` no cambia.** Ni un campo, ni un nombre, ni un
 orden. Es un cambio de paquete.
+
+> **Nota de alcance del árbol.** El árbol de arriba se limita a lo que este ADR
+> reubica; no es un exhaustivo de `shared/infrastructure/`. Las utilidades
+> transversales de ADR-021 siguen ADR-021 §2.1, que es su autoridad canónica:
+> `MappingUtils` en `shared/infrastructure/erp/mapping/`,
+> `CurrencyColumnCodes` en `shared/infrastructure/erp/wingest/currency/` y
+> `TrimmedStringConverter` en `shared/infrastructure/erp/wingest/converter/`.
+> Una versión anterior de este árbol las atribuía a `mapping/`, que no es su
+> ubicación real; ADR-005 §"Conventions" y el skill `clean-architecture` §5 ya
+> mostraban la forma correcta.
 
 ### 2.2 `CountryProjectionResolver` se reubica en `shared/infrastructure/erp/mapping/`
 

@@ -13,7 +13,7 @@ LocatePostalCodeUseCase — Ports & Adapters ^el0001
 
 Clean Architecture · module shared · Driven Adapter wingest · per-country strategy dispatch (ES · PT · resto) ^el0004
 
-Source of truth: AGENTS.md §8 + ADR-001, ADR-002, ADR-005, ADR-016, ADR-017 ^el0007
+Source of truth: AGENTS.md §8 + ADR-001, ADR-002, ADR-005, ADR-016, ADR-017, ADR-023 ^el0007
 
 DRIVING SIDE — consumers of the shared use case ^el0013
 
@@ -285,7 +285,7 @@ Bottom: the Wingest adapter that plugs into the driven port — gateway, JPA rep
 
 Dependency arrows point downwards; inheritance arrows point upwards towards the abstract template. ^el0646
 
-v1 · module shared · ADR-001 / 002 / 005 / 016 / 017 ^el0649
+v1 · module shared · ADR-001 / 002 / 005 / 016 / 017 / 023 ^el0649
 
 %%
 ## Drawing

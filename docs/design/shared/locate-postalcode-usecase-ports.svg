@@ -118,7 +118,7 @@
   <text class="title-sub"    x="900" y="66" text-anchor="middle">
     Clean Architecture &#183; module <tspan font-weight="700">shared</tspan> &#183; Driven Adapter <tspan font-weight="700">wingest</tspan> &#183; per-country strategy dispatch (ES &#183; PT &#183; resto)
   </text>
-  <text class="title-accent" x="900" y="88" text-anchor="middle">Source of truth: AGENTS.md &#167;8 + ADR-001, ADR-002, ADR-005, ADR-016, ADR-017</text>
+  <text class="title-accent" x="900" y="88" text-anchor="middle">Source of truth: AGENTS.md &#167;8 + ADR-001, ADR-002, ADR-005, ADR-016, ADR-017, ADR-023</text>
 
   <!-- ============================================================== -->
   <!-- 2. FLOATING BOX 1 &#8211;DR: DRIVING SIDE (consumers)            -->
@@ -495,6 +495,6 @@
     <text class="footer-text" x="250" y="1904">Dependency arrows point downwards; inheritance arrows point upwards towards the abstract template.</text>
   </g>
 
-  <text class="footer-text" x="1640" y="1930" text-anchor="end">v1 &#183; module shared &#183; ADR-001 / 002 / 005 / 016 / 017</text>
+  <text class="footer-text" x="1640" y="1930" text-anchor="end">v1 &#183; module shared &#183; ADR-001 / 002 / 005 / 016 / 017 / 023</text>
 
 </svg>

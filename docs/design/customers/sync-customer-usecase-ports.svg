@@ -109,7 +109,7 @@
   <text class="title-sub"    x="900" y="66" text-anchor="middle">
     Clean Architecture &#183; module <tspan font-weight="700">customer</tspan> &#183; Driven Adapter <tspan font-weight="700">wingest</tspan> &#183; Floating-box layout, direct port &#8594; adapter relations
   </text>
-  <text class="title-accent" x="900" y="88" text-anchor="middle">Source of truth: AGENTS.md &#167;8 + ADR-001, ADR-002, ADR-005, ADR-008, ADR-022</text>
+  <text class="title-accent" x="900" y="88" text-anchor="middle">Source of truth: AGENTS.md &#167;8 + ADR-001, ADR-002, ADR-005, ADR-008, ADR-022, ADR-023</text>
 
   <!-- ============================================================== -->
   <!-- 3. FLOATING BOX 1 &#8211;DR: DRIVING ADAPTER (Controller)                       -->
@@ -352,7 +352,7 @@
     <rect class="floating-box floating-box-fill-shared layer-infra-shared"
           x="1060" y="1140" width="560" height="300" rx="8" ry="8"/>
     <text class="layer-title-text layer-title-shared" x="1090" y="1168">DRIVEN ADAPTERS &#183; package <tspan font-style="italic">shared</tspan></text>
-    <text class="layer-subtitle-text" x="1090" y="1186">com.digalco.erp.shared.application.usecase</text>
+    <text class="layer-subtitle-text" x="1090" y="1186">com.digalco.erp.shared.application.{usecase, projection} (ADR-023)</text>
 
     <!-- LocatePaymentMethodUseCaseImpl @ x=1070..1310 -->
     <g id="adapter-locate-pm">
@@ -455,6 +455,6 @@
     <text class="footer-text"   x="1000" y="1525">Bottom: packages of infrastructure that plug into the ports (one direct arrow per port).</text>
   </g>
 
-  <text class="footer-text" x="1620" y="1560" text-anchor="end">v1 &#183; module customer &#183; ADR-001 / 002 / 005 / 008 / 022</text>
+  <text class="footer-text" x="1620" y="1560" text-anchor="end">v1 &#183; module customer &#183; ADR-001 / 002 / 005 / 008 / 022 / 023</text>
 
 </svg>

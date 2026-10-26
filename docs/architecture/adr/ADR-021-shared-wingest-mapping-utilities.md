@@ -67,8 +67,10 @@ bajo `shared/infrastructure/`:
 - `shared/infrastructure/erp/mapping/MappingUtils.java`
   — helpers transversales de string (`nz`, `truncate`).
 
-`shared/infrastructure/erp/mapping/` es hermano de `shared/infrastructure/erp/projection/`:
-ambos son paquetes de soporte cross-módulo que no son vendor-específicos.
+`shared/infrastructure/erp/mapping/` es un paquete de soporte cross-módulo que no
+es vendor-específico. Su hermano `shared/infrastructure/erp/projection/` ya no
+existe: ADR-023 lo retiró al reubicar las proyecciones de datos de referencia en
+`shared/application/projection/`.
 
 ### 2.2 La tabla de códigos sigue la convención `*ColumnCodes`
 

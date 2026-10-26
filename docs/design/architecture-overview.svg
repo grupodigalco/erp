@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8" standalone="no"?>
 <svg xmlns="http://www.w3.org/2000/svg"
-     viewBox="0 0 1600 1200"
-     width="1600" height="1200"
+     viewBox="0 0 1600 1218"
+     width="1600" height="1218"
      font-family="Inter, 'Segoe UI', Roboto, system-ui, -apple-system, BlinkMacSystemFont, sans-serif">
 
   <title>ERP Bridge &#8212; Vista Arquitect&#243;nica de Alto Nivel (Zoom Out)</title>
@@ -120,7 +120,7 @@
   <!-- ============== HEADER ============== -->
   <text x="30" y="42" class="title-main">ERP Bridge &#8212; Vista Arquitect&#243;nica de Alto Nivel (Zoom Out)</text>
   <text x="30" y="64" class="title-sub">Monolito modular &#183; Clean Architecture dentro de cada m&#243;dulo &#183; Puente stateless entre Datom y el ERP Externo</text>
-  <text x="30" y="84" class="title-accent">Fuente de verdad: AGENTS.md &#167;2&#8211;&#167;3 &#183; ADR-001 / 002 / 005 / 018 / 019 / 020 / 021 / 022</text>
+  <text x="30" y="84" class="title-accent">Fuente de verdad: AGENTS.md &#167;2&#8211;&#167;3 &#183; ADR-001 / 002 / 005 / 018 / 019 / 020 / 021 / 022 / 023</text>
 
   <!-- ============== LEGEND (top-right) ============== -->
   <g id="legend">
@@ -297,8 +297,8 @@
       <text x="650" y="555" class="bullet-text-muted">c&#243;digos postales, formas de pago (ADR-005)</text>
 
       <rect x="918" y="520" width="272" height="46" rx="6" ry="6" fill="#ffffff" stroke="#c8d4dc" stroke-width="1"/>
-      <text x="930" y="539" class="bullet-text-sm" font-weight="700" fill="#1e4a5f">Proyecciones de lookup</text>
-      <text x="930" y="555" class="bullet-text-muted">CP y forma de pago resueltos antes de persistir</text>
+      <text x="930" y="539" class="bullet-text-sm" font-weight="700" fill="#1e4a5f">Proyecciones de lookup (CP y forma de pago)</text>
+      <text x="930" y="555" class="bullet-text-muted">shared/application/projection/ (ADR-023)</text>
 
       <text x="358" y="584" class="bullet-text-muted">Value Objects usados por &#8805;2 m&#243;dulos viven en shared/domain/valueobjects/ &#183; un m&#243;dulo de negocio nunca importa a otro.</text>
     </g>
@@ -404,7 +404,7 @@
       <text x="588" y="978" class="bullet-text">&#8226; Puertos (interfaces) en application/ports/</text>
       <text x="588" y="998" class="bullet-text">&#8226; Errores esperados con Result&lt;T, E&gt;</text>
       <text x="588" y="1018" class="bullet-text">&#8226; Orquestaci&#243;n dentro del m&#243;dulo (ADR-013 / ADR-014)</text>
-      <text x="588" y="1046" class="bullet-text-muted">&#8594; No conoce Spring, JPA ni el ERP externo.</text>
+      <text x="588" y="1046" class="bullet-text-muted">&#8594; No conoce Spring, JPA ni el ERP externo &#8212; ni la propia infrastructure (ADR-023).</text>
       <text x="588" y="1062" class="bullet-text-muted">&#8594; Declara qu&#233; puede hacer, no c&#243;mo.</text>
     </g>
 
@@ -442,7 +442,10 @@
     Vista de alto nivel: no entra en detalle de m&#233;todos, tablas SQL ni campos DTO. &#183; El ERP Bridge no tiene l&#243;gica de negocio propia: mantiene sincronizados Datom y el ERP Externo.
   </text>
   <text x="30" y="1180" class="footer-text">
-    Diagramas por m&#243;dulo en docs/design/ &#183; ADRs en docs/architecture/adr/ (ADR-021 utilidades Wingest en shared/ &#183; ADR-022 PaymentMethodProjection hasta la persistencia) &#183; Convenciones de implementaci&#243;n en skills/ (clean-architecture, tdd-strict, erp-gateway-naming, vo-construction).
+    Diagramas por m&#243;dulo en docs/design/ &#183; ADRs en docs/architecture/adr/ (ADR-021 utilidades Wingest en shared/ &#183; ADR-022 PaymentMethodProjection hasta la persistencia &#183; ADR-023 proyecciones en shared/application/projection/)
+  </text>
+  <text x="30" y="1200" class="footer-text">
+    Convenciones de implementaci&#243;n en skills/ (clean-architecture, tdd-strict, erp-gateway-naming, vo-construction) &#183; la capa application ya no importa infrastructure.
   </text>
   <text x="1570" y="1160" class="footer-text" text-anchor="end">v1 &#183; erp-bridge-parent</text>
 
