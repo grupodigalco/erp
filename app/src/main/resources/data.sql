@@ -178,3 +178,17 @@ VALUES(N'XI', 0, N'Transferencia Internac. UE');
 INSERT INTO forpag
 (FORPAG, RECIMP, DES)
 VALUES(N'ZF', 0, N'Factoring UE');
+
+-- familia — product family codes for the CategoryCodeResolver lookup.
+-- The same rows live in the canonical test seed
+-- (test-support/src/main/resources/seed/wingest-familia.sql); the set is
+-- small and fixed, and the duplication is deliberate: there is no common
+-- classpath between app/ (production runtime) and test-support/ (test
+-- fixtures only).
+INSERT INTO familia (CODFAM, DES, DESADI) VALUES (N'00001', N'FAMILIA PRINCIPAL', N'');
+INSERT INTO familia (CODFAM, DES, DESADI) VALUES (N'89130', N'Impresoras Láser', N'Impresora');
+INSERT INTO familia (CODFAM, DES, DESADI) VALUES (N'89141', N'Monitores TFT 15"', N'Monitor');
+INSERT INTO familia (CODFAM, DES, DESADI) VALUES (N'89150', N'Ordenadores Barebone', N'Ordenador');
+INSERT INTO familia (CODFAM, DES, DESADI) VALUES (N'89157', N'Ordenadores AIO', N'Ordenador AIO');
+INSERT INTO familia (CODFAM, DES, DESADI) VALUES (N'89170', N'Portátiles C2D', N'Portátil');
+INSERT INTO familia (CODFAM, DES, DESADI) VALUES (N'89190', N'Tablets', N'Tablet');

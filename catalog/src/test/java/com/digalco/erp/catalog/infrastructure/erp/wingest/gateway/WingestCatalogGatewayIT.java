@@ -16,6 +16,7 @@ import com.digalco.erp.shared.infrastructure.erp.wingest.postalcodes.repository.
 import com.digalco.erp.shared.infrastructure.erp.wingest.paymentmethods.repository.WingestPaymentMethodGateway;
 import com.digalco.erp.shared.result.Result;
 import com.digalco.erp.testsupport.mssql.AbstractMssqlIT;
+import com.digalco.erp.testsupport.mssql.MssqlSeedScripts;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -82,6 +83,11 @@ class WingestCatalogGatewayIT extends AbstractMssqlIT {
 
     @BeforeEach
     void seedCategories() {
+        // The real Wingest families (COPEUR02.dbo.familia) are loaded from
+        // the canonical seed script; they are the data the category
+        // resolution is verified against.
+        MssqlSeedScripts.seedWingestFamilies();
+
         // The seeded row is the Wingest `familia` table, so it is written
         // through the entity that maps it: the vendor table name is allowed
         // to survive here because this is the vendor detail itself.
@@ -189,6 +195,38 @@ class WingestCatalogGatewayIT extends AbstractMssqlIT {
             ProductEntity found = em.find(ProductEntity.class, "SKU-99");
             assertThat(found).isNotNull();
             assertThat(found.getCodfam()).isEqualTo("00001");
+        }
+
+        @Test
+        @DisplayName("syncProduct with a real family category → the row's CODFAM is the real family code")
+        void syncProductResolvesTheRealFamilyCode() {
+            Product input = ProductMother.aValidProduct()
+                    .withSku("SKU-78")
+                    .withCategory("Portátil")
+                    .build();
+
+            Result<Product, TechnicalError> result = gateway.syncProduct(input);
+
+            assertThat(result).isInstanceOf(Result.Ok.class);
+            ProductEntity found = em.find(ProductEntity.class, "SKU-78");
+            assertThat(found).isNotNull();
+            assertThat(found.getCodfam()).isEqualTo("89170");
+        }
+
+        @Test
+        @DisplayName("syncProduct with the printer family → the row's CODFAM is 89130")
+        void syncProductResolvesThePrinterFamilyCode() {
+            Product input = ProductMother.aValidProduct()
+                    .withSku("SKU-79")
+                    .withCategory("Impresora")
+                    .build();
+
+            Result<Product, TechnicalError> result = gateway.syncProduct(input);
+
+            assertThat(result).isInstanceOf(Result.Ok.class);
+            ProductEntity found = em.find(ProductEntity.class, "SKU-79");
+            assertThat(found).isNotNull();
+            assertThat(found.getCodfam()).isEqualTo("89130");
         }
 
         @Test
