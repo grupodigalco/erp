@@ -313,6 +313,27 @@ Los 17 `import` del RED se listaron uno a uno (9 en `shared`, 4 en `customer`,
   una nueva: las rutas de adapter de ADR-005 (`infrastructure/external/<erp>/`
   vs. el real `infrastructure/erp/<erp>/`).
 
+### Revisión nativa (RDD)
+
+| Paso | Resultado |
+|---|---|
+| `gentle-ai review mode status` | `on` (decided by default) — el switch es del owner, no se toca |
+| `gentle-ai review assess --cwd . --agent opencode --base-ref 45e83a1 --committed-only --json` | `risk: medium`, `review_due: true`, `review_due_reason: slice_budget_reached` (76 ficheros, 877 líneas — por encima del presupuesto de ~400) |
+| STATUS de preflight | `action: start`, lineage `review-00bdaf85b865f28e`, target `sha256:686d0270…e513fd` |
+| START (tokens exactos, sin reconstruir) | envelope `gentle-ai.review-integration.consent/v3`, `action: consent_required`, `blocking: true` |
+| **Resultado** | **`unavailable`** |
+
+**Por qué `unavailable`.** El envelope exige una respuesta del humano para
+este candidato concreto, y el contrato de `consent/v3` es *fail-closed*: la
+respuesta se captura como token de consentimiento en la UI nativa de pregunta
+(`question`). Este runtime no expone esa UI, y el texto del chat **no** vale
+como consentimiento (ni como respuesta al envelope). Con la invariante
+"consulta la decisión al owner" fulfilled, la única vía legítima es que el
+owner ejecute él mismo la invocación exacta que el envelope declara, o que
+desactive el switch de forma deliberada. No se invoca ninguna continuación
+del proveedor: el candidato queda **sin revisar**, y la entrega la decide el
+owner bajo la política del repo (el resultado de la revisión es informativo).
+
 ### Desviaciones
 
 1. **T1..T4 se funden en un único commit.** Ver la nota bajo "Task list": los
