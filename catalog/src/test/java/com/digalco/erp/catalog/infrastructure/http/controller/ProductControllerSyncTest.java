@@ -23,6 +23,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -141,6 +142,27 @@ class ProductControllerSyncTest {
     @DisplayName("validation boundary")
     class ValidationBoundary {
 
+        private static String jsonOrNull(String value) {
+            return value == null ? "null" : "\"" + value + "\"";
+        }
+
+        private static String payloadWith(String sku, String name, String category, String type) {
+            return """
+                    {
+                      "sku": %s,
+                      "name": %s,
+                      "description": "Taladro percutor de 800 W con percusión",
+                      "warrantyDays": 24,
+                      "obsolete": false,
+                      "notes": "",
+                      "category": %s,
+                      "type": %s,
+                      "serialTracked": true,
+                      "intrastatCode": "1"
+                    }
+                    """.formatted(jsonOrNull(sku), jsonOrNull(name), jsonOrNull(category), jsonOrNull(type));
+        }
+
         @Test
         @DisplayName("malformed JSON → 400")
         void malformedJson_returns400() throws Exception {
@@ -148,6 +170,125 @@ class ProductControllerSyncTest {
                             .header("Authorization", "Bearer " + TOKEN)
                             .contentType(MediaType.APPLICATION_JSON)
                             .content("{\"sku\": \"PROD-0001\","))
+                    .andExpect(status().isBadRequest());
+
+            verify(useCase, never()).execute(any(ProductDto.class));
+        }
+
+        // The stub is lenient on purpose: when the payload is rejected at the
+        // web layer the use case is never invoked, so the stub stays unused.
+        private void stubUseCaseOk() {
+            lenient().when(useCase.execute(any(ProductDto.class)))
+                    .thenAnswer(inv -> new Result.Ok<>(inv.getArgument(0)));
+        }
+
+        @Test
+        @DisplayName("sku ausente → 400 y el caso de uso no se invoca")
+        void absentSku_returns400WithoutInvokingUseCase() throws Exception {
+            stubUseCaseOk();
+
+            mvc.perform(post("/api/products/sync")
+                            .header("Authorization", "Bearer " + TOKEN)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(payloadWith(null, "Taladro percutor 800W", "HERRAMIENTAS", "CATALOGO")))
+                    .andExpect(status().isBadRequest());
+
+            verify(useCase, never()).execute(any(ProductDto.class));
+        }
+
+        @Test
+        @DisplayName("sku vacío → 400 y el caso de uso no se invoca")
+        void blankSku_returns400WithoutInvokingUseCase() throws Exception {
+            stubUseCaseOk();
+
+            mvc.perform(post("/api/products/sync")
+                            .header("Authorization", "Bearer " + TOKEN)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(payloadWith("", "Taladro percutor 800W", "HERRAMIENTAS", "CATALOGO")))
+                    .andExpect(status().isBadRequest());
+
+            verify(useCase, never()).execute(any(ProductDto.class));
+        }
+
+        @Test
+        @DisplayName("name ausente → 400 y el caso de uso no se invoca")
+        void absentName_returns400WithoutInvokingUseCase() throws Exception {
+            stubUseCaseOk();
+
+            mvc.perform(post("/api/products/sync")
+                            .header("Authorization", "Bearer " + TOKEN)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(payloadWith("PROD-0001", null, "HERRAMIENTAS", "CATALOGO")))
+                    .andExpect(status().isBadRequest());
+
+            verify(useCase, never()).execute(any(ProductDto.class));
+        }
+
+        @Test
+        @DisplayName("name vacío → 400 y el caso de uso no se invoca")
+        void blankName_returns400WithoutInvokingUseCase() throws Exception {
+            stubUseCaseOk();
+
+            mvc.perform(post("/api/products/sync")
+                            .header("Authorization", "Bearer " + TOKEN)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(payloadWith("PROD-0001", "", "HERRAMIENTAS", "CATALOGO")))
+                    .andExpect(status().isBadRequest());
+
+            verify(useCase, never()).execute(any(ProductDto.class));
+        }
+
+        @Test
+        @DisplayName("category ausente → 400 y el caso de uso no se invoca")
+        void absentCategory_returns400WithoutInvokingUseCase() throws Exception {
+            stubUseCaseOk();
+
+            mvc.perform(post("/api/products/sync")
+                            .header("Authorization", "Bearer " + TOKEN)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(payloadWith("PROD-0001", "Taladro percutor 800W", null, "CATALOGO")))
+                    .andExpect(status().isBadRequest());
+
+            verify(useCase, never()).execute(any(ProductDto.class));
+        }
+
+        @Test
+        @DisplayName("category vacío → 400 y el caso de uso no se invoca")
+        void blankCategory_returns400WithoutInvokingUseCase() throws Exception {
+            stubUseCaseOk();
+
+            mvc.perform(post("/api/products/sync")
+                            .header("Authorization", "Bearer " + TOKEN)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(payloadWith("PROD-0001", "Taladro percutor 800W", "", "CATALOGO")))
+                    .andExpect(status().isBadRequest());
+
+            verify(useCase, never()).execute(any(ProductDto.class));
+        }
+
+        @Test
+        @DisplayName("type ausente → 400 y el caso de uso no se invoca")
+        void absentType_returns400WithoutInvokingUseCase() throws Exception {
+            stubUseCaseOk();
+
+            mvc.perform(post("/api/products/sync")
+                            .header("Authorization", "Bearer " + TOKEN)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(payloadWith("PROD-0001", "Taladro percutor 800W", "HERRAMIENTAS", null)))
+                    .andExpect(status().isBadRequest());
+
+            verify(useCase, never()).execute(any(ProductDto.class));
+        }
+
+        @Test
+        @DisplayName("type vacío → 400 y el caso de uso no se invoca")
+        void blankType_returns400WithoutInvokingUseCase() throws Exception {
+            stubUseCaseOk();
+
+            mvc.perform(post("/api/products/sync")
+                            .header("Authorization", "Bearer " + TOKEN)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(payloadWith("PROD-0001", "Taladro percutor 800W", "HERRAMIENTAS", "")))
                     .andExpect(status().isBadRequest());
 
             verify(useCase, never()).execute(any(ProductDto.class));
