@@ -11,6 +11,11 @@
 > The conventions below — port in `shared/application/ports/`, adapter
 > under `shared/infrastructure/<erp>/`, reference-data projections, and
 > unwrapped `Optional` returns — remain in force.
+> The **layer the reference-data projections live in** is superseded by
+> [ADR-023](./ADR-023-reference-data-projections-in-application-layer.md):
+> they live in `shared/application/projection/`, not under `infrastructure/`.
+> The reasoning, the exception to the domain-VO pattern and the discarded
+> alternatives are documented there.
 
 ---
 
@@ -200,14 +205,15 @@ re-introduce validation that the use case does not own).
 
 The convention is therefore:
 
-- **Projection type**: `shared/infrastructure/external/projection/<Name>Projection.java`
+- **Projection type**: `shared/application/projection/<Name>Projection.java`
   — a `record` with one component per external column of interest.
-  Lives at the same level as the ERP sub-packages (`wingest/`,
-  future `sqlpyme/`) because the projection is vendor-agnostic: both
-  adapters return the SAME projection, so it cannot live inside a
-  single ERP subtree. Examples today: `PostalCodeProjection` (the
-  `poblacio` row shape) and `PaymentMethodProjection` (the `forpag`
-  row shape).
+  Lives in the `application` layer of `shared/` because the projection is the
+  **output contract of a capability**: every consuming module's application
+  layer has to name it, so it cannot live in a package that application
+  layers may not import (ADR-023 §2.1). It is vendor-agnostic: both adapters
+  return the SAME projection, so it cannot live inside a single ERP subtree.
+  Examples today: `PostalCodeProjection` (the `poblacio` row shape) and
+  `PaymentMethodProjection` (the `forpag` row shape).
 - **Port**: declares a return type of `Optional<NameProjection>` from the
   projection package. The port's inputs are domain types for stable concepts
   (e.g. `Country`) and raw `String` for transient inputs (e.g. the postal
@@ -217,7 +223,7 @@ The convention is therefore:
   never the raw adapter exception — framework failures propagate to the
   HTTP layer, which translates them.
 - **Adapter**: maps JPA / REST / JDBC entity to the projection via a local
-  mapper. The mapper lives next to the adapter (`infrastructure/external/<erp>/mapper/`).
+  mapper. The mapper lives next to the adapter (`infrastructure/erp/<erp>/mapper/`).
 
 ### Why ports do NOT wrap reference-data reads in `Result<T, E>`
 
@@ -240,13 +246,17 @@ because:
 
 The `shared/` module's first reference-data projection is
 `PostalCodeProjection`, declared at
-`shared/infrastructure/external/projection/PostalCodeProjection.java` (T-C9).
+`shared/application/projection/PostalCodeProjection.java` (T-C9; re-ubicado
+por ADR-023).
 
 ```
 shared/
 ├── application/
 │   ├── ports/
 │   │   └── ErpPostalCodeGateway.java     ← Optional<PostalCodeProjection>
+│   ├── projection/                        ← output contract de la capacidad (ADR-023)
+│   │   ├── PaymentMethodProjection.java  ← record (forpag, des, recimp)
+│   │   └── PostalCodeProjection.java     ← record (5 fields from poblacio)
 │   ├── strategy/                          ← per-country lookup behaviour (ADR-016)
 │   │   ├── PostalCodeLookupStrategy.java      (interface)
 │   │   ├── AbstractPostalCodeLookupStrategy.java (template method)
@@ -261,8 +271,7 @@ shared/
 │   ├── config/
 │   │   └── SharedConfiguration.java        ← @Bean for the strategies, factory and use case
 │   └── erp/
-│       ├── projection/
-│       │   └── PostalCodeProjection.java   ← record (5 fields from poblacio)
+│       ├── mapping/                        ← MappingUtils, CountryProjectionResolver (ADR-021, ADR-023)
 │       └── wingest/
 │           ├── converter/                  ← TrimmedStringConverter (shared)
 │           ├── paymentmethods/             ← forpag lookup (REQ-PML-*)
@@ -303,12 +312,15 @@ the factory; the port stays free of business rules.
   `Country` as a domain type, regardless of length), but readers
   looking up "what does `Country` accept?" should consult ADR-006
   for the current contract and the precedent correction.
-- **AGENTS.md §2.1 exception clause** — the policy line that
-  authorises the "reference-data projections" pattern: ports that
-  read external reference data may return projection types from
-  `infrastructure/external/projection/` instead of domain types. The
-  reference-data section above is the documented shape of that
-  exception; this ADR is its formal definition.
+- **AGENTS.md §2** (module layout) — the policy line that points to the
+  "reference-data projections" pattern: ports that read external reference
+  data may return projection types from `shared/application/projection/`
+  instead of domain types. The reference-data section above is the
+  documented shape of that exception; this ADR is its formal definition
+  and ADR-023 fixes the layer it lives in.
+- **ADR-023** — the layer the reference-data projections live in
+  (`shared/application/projection/`) and the reason a capability's output
+  contract cannot sit under `infrastructure/`.
 - **AGENTS.md §2** (module layout) and **§6.2** (MSSQL not yet in
   use) — `shared/` is no longer purely cross-cutting types and
   ships reference-data adapters; the wording update for that

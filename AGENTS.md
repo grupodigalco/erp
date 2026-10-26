@@ -44,6 +44,8 @@ erp/
 
 Per-module layers, port/adapter rules, dependency direction, and reference-data projection convention live in the **`clean-architecture` skill** (trigger: *module boundary, port, adapter, layer, @Autowired, JPA entity in use case, reference data*). Load it before any layer decision.
 
+Reference-data projections (postal codes, payment methods) live in **`shared/application/projection/`** — they are a capability's output contract, not an infrastructure artifact (ADR-023). No `application/` layer may import an `infrastructure` package, own module or cross-module.
+
 Cross-module value objects consumed by ≥ 2 business modules live in `shared/domain/valueobjects/`.
 
 ---
@@ -229,6 +231,7 @@ Historic flows — **not to be used for new work**:
 - ❌ Modify `<dependencyManagement>` in the root pom without an ADR justifying it.
 - ❌ Add Lombok.
 - ❌ Import `org.springframework.*` or `jakarta.persistence.*` from `domain/` — see `clean-architecture` skill §1, §5.
+- ❌ Import an `infrastructure` package from an `application` layer, own module or cross-module — see `clean-architecture` skill §2. **Enforced by the build**: `ApplicationLayerDependencyTest` fails the build if any application layer imports an infrastructure package (ADR-023).
 - ❌ `@Autowired` on fields — see `clean-architecture` skill.
 - ❌ Create a JPA repository without first defining the port in `application/ports/` — see `clean-architecture` skill §3.
 - ❌ Skip tests — see `tdd-strict` skill.

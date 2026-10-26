@@ -99,7 +99,8 @@ Result<Customer, TechnicalError> save(
         PostalCodeProjection postalProjection);
 ```
 
-`PaymentMethodProjection` es un tipo de `shared/infrastructure/erp/projection/`
+`PaymentMethodProjection` es un tipo de `shared/application/projection/`
+(ubicación fijada por ADR-023; antes `shared/infrastructure/erp/projection/`)
 ya usado por la capa de aplicación (`SyncCustomerUseCaseImpl` lo importa) — el
 mismo tratamiento que `PostalCodeProjection`. No es una fuga: es la
 convención de ADR-005 para datos de referencia.

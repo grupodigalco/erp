@@ -2,7 +2,7 @@
 id: reference-data-projection-application-layer
 module: shared
 title: "Reference-data projections en shared/application/projection/ — eliminar los imports application → infrastructure"
-status: draft
+status: closed
 updated: 2026-10-26
 rf: "RF-4, RF-5"
 ---
@@ -203,16 +203,22 @@ Conviene no confundir los dos problemas. **No** se toca:
 
 ## Task list (commits en orden)
 
-| ID | Commit | Contenido | Ruta |
-|---|---|---|---|
-| T0 | `docs(odd,adr)` | Este feature document + ADR-023 + fila en la tabla de ADRs de `AGENTS.md` §7 + fila en el índice `odd/README.md` | inline (parent) |
-| T1 | `test(shared)` | **RED**: test guard de dirección de dependencias (falla hoy) | — |
-| T2 | `refactor(shared)` | **GREEN**: mover los 2 records a `shared/application/projection/`, `CountryProjectionResolver` a `shared/infrastructure/erp/mapping/`, actualizar los 26 `import` de `shared/` | — |
-| T3 | `refactor(customer)` | Actualizar 23 `import` (13 `main` + 10 `test`) | — |
-| T4 | `refactor(provider)` | Actualizar 24 `import` (13 `main` + 11 `test`) | — |
-| T5 | `docs(skill,adr)` | Skill `clean-architecture` §5 + diag. nº 8 + referencia `AGENTS.md §2.1` (hoy inexistente); ADR-005 nota *amended by* + §"Reference-data projections"; ADR-017 §4.3 deuda → RESUELTA; AGENTS.md §2 | inline (parent) |
-
 Cada commit compila y su suite pasa en verde antes del siguiente.
+
+| ID | Commit | Contenido | Estado |
+|---|---|---|---|
+| T0a | `docs(odd)` | Este feature document + fila en el índice `odd/README.md` | `3d2c833` |
+| T0b | `docs(adr)` | ADR-023 + fila en la tabla de ADRs de `AGENTS.md` §7 | `45e83a1` |
+| T1+T2+T3+T4 | `refactor(shared,customer,provider)` | **Unidad atómica**: test guard (RED) + reubicación de las proyecciones en `shared/application/projection/` + `CountryProjectionResolver` a `shared/infrastructure/erp/mapping/` + 73 `import` actualizados en los tres módulos + los tres test guard (GREEN) | `204abcd` |
+| T5 | `docs(skill,adr)` | Skill `clean-architecture` §5 + diag. nº 8 + banda 8/8; ADR-005 (nota *amended by* + §"Reference-data projections"); ADR-017 §4.3 deuda → RESUELTA; ADR-022 §2.1; AGENTS.md §2 + §10 | (este commit) |
+
+**Por qué T1..T4 son un único commit.** Mover los records en `shared/` deja a
+`customer/` y `provider/` apuntando a un paquete que ya no existe: los estados
+intermedios **no compilan**, luego no pueden ser commits por sí solos sin
+romper la propiedad "cada commit compila y sus tests pasan". Es el mismo
+criterio que aplicó `postal-code-read-path-unification.md` (T2 y T3 unidos
+porque compartían ficheros). La unidad atómica de esta reubicación es, por
+definición, el reactor completo.
 
 ---
 
@@ -232,11 +238,11 @@ Cada commit compila y su suite pasa en verde antes del siguiente.
    `ErpCustomerGateway.save`, `ErpProviderGateway.save`.
 6. `SharedConfiguration`, `CustomerConfiguration` y `ProviderConfiguration`
    intactos (mismo conjunto de beans, mismas condiciones).
-7. El test guard de T1 pasa; y **falla** si se reintroduce un `import` de
+7. El test guard pasa; y **falla** si se reintroduce un `import` de
    `infrastructure` en cualquier `application/`.
-8. `./mvnw clean test` del reactor completo en verde, con un delta de tests
-   de **exactamente +1** (el test guard) y **0 fallos**. Ningún test existente
-   se modifica ni se elimina.
+8. `./mvnw clean verify` del reactor completo en verde, con un delta de tests
+   de **exactamente +3** (un test guard por módulo con capa `application`) y
+   **0 fallos**. Ningún test existente se modifica ni se elimina.
 9. Cero cambios en el contrato HTTP hacia Datom.
 10. Sin push, sin PR, sin merge.
 
@@ -244,33 +250,86 @@ Cada commit compila y su suite pasa en verde antes del siguiente.
 
 ## Verification
 
-*Pendiente de ejecución.* El baseline se captura antes de T1:
-
 ```bash
 export JAVA_HOME=/opt/homebrew/opt/openjdk/libexec/openjdk.jdk/Contents/Home
 export PATH="$JAVA_HOME/bin:$PATH"
 ./mvnw clean install -DskipTests
-./mvnw clean test
+./mvnw clean test        # suite unitaria
+./mvnw clean verify      # suite unitaria + IT contra SQL Server real (Docker)
 ```
 
-| Momento | shared | customer | provider | Resultado |
-|---|---|---|---|---|
-| Baseline (pre-T1) | _pendiente_ | _pendiente_ | _pendiente_ | _pendiente_ |
-| Tras T2 (`shared` en verde) | | | | |
-| Tras T3 (`customer` en verde) | | | | |
-| Tras T4 (`provider` en verde) | | | | |
-| Final (`clean test`) | | | | |
+| Momento | test-support | shared | customer | provider | app | Resultado |
+|---|---|---|---|---|---|---|
+| Baseline (pre-T1) | 8 | 702 | 583 | 485 | 15 | 0 fallos |
+| RED — guard test sobre el árbol sin reubicar | — | **9 violaciones** | **4 violaciones** | **4 violaciones** | — | **FAIL (esperado)** |
+| GREEN — tras la reubicación | 8 | 703 | 584 | 486 | 15 | 0 fallos |
+| Final (`clean verify`) | 8 | 703 (+15 IT) | 584 (+32 IT) | 486 (+31 IT) | 15 | **BUILD SUCCESS** |
 
-Criterio de aceptación numérico: el delta del total de tests debe ser
-**exactamente +1** (el test guard) y **0 fallos**.
+- Delta de tests: **+3** (un test guard por módulo con capa `application`:
+  `shared`, `customer`, `provider`). `app/` no tiene capa `application` → sin
+  guard.
+- ITs: 78 en total, contra SQL Server real en Docker (ADR-019/ADR-020).
+- El único test omitido es `ErpBridgeApplicationSmokeTest` (`@Disabled`
+  preexistente, ajeno a este cambio).
+- `grep -rn "^import com.digalco.erp.*\.infrastructure" --include='*.java' \
+  shared/src/main/java/com/digalco/erp/shared/application \
+  customer/src/main/java/com/digalco/erp/customer/application \
+  provider/src/main/java/com/digalco/erp/provider/application` → **sin
+  salida**.
+
+Los 17 `import` del RED se listaron uno a uno (9 en `shared`, 4 en `customer`,
+4 en `provider`): coinciden exactamente con el recuento de la tabla de
+"Problem" → P1. El guard no tenía falsos positivos ni falsos negativos.
 
 ---
 
 ## Progress / evidence
 
-- **T0** — feature document + ADR-023 + índices (fila en `AGENTS.md` §7, fila
-  en `odd/README.md`). Sin verificación todavía: no se ha tocado código.
-- **T1..T5** — pendientes.
+- **T0a** `3d2c833` — feature document + índice `odd/README.md`.
+- **T0b** `45e83a1` — ADR-023 + fila en `AGENTS.md` §7.
+- **T1..T4** `204abcd` — **64 ficheros**: 5 renombrados (`git mv`, contenido
+  idéntico salvo la línea `package`), 55 ficheros con `import` actualizados
+  (los 73 `import` de la tabla "Objective"), 4 ficheros nuevos
+  (`LayerDependencyScanner` + los tres test guard). Diff real: **80
+  inserciones / 78 borradores**, de los que 10 líneas son `package` de los
+  ficheros movidos y 2 son `import` nuevos obligatorios (el resolver usaba
+  `PostalCodeProjection` del mismo paquete sin import; tras el movimiento
+  necesita import explícito). **Cero cambios de lógica**: el filtro de líneas
+  no-import del diff devuelve sólo las 5 líneas `package` y las 2 líneas
+  `import` añadidas.
+  - **RED observado**: los tres test guard fallan antes de la reubicación,
+    listando 9 + 4 + 4 violaciones. El recuento coincide exactamente con el
+    análisis previo.
+  - **GREEN observado**: tras la reubicación, los tres pasan.
+  - El guard vive en `test-support` (`LayerDependencyScanner`, sólo `java.*`)
+    y cada módulo tiene un test de 1 método que escanea su propio
+    `src/main/java`. Se optó por **un guard por módulo** en vez de uno
+    global: cada módulo verifica su propio árbol, sin recorrer rutas de
+    otros módulos, y el caso cross-module (`customer.application` importando
+    `shared.infrastructure`) lo detecta igualmente porque la sentencia
+    `import` está en el fichero de `customer`.
+- **T5** — skill `clean-architecture` §5, ADR-005, ADR-017 §4.3, ADR-022 §2.1,
+  AGENTS.md §2 y §10. Cierra la deuda **ABIERTA** de ADR-017 §4.3 y añade
+  una nueva: las rutas de adapter de ADR-005 (`infrastructure/external/<erp>/`
+  vs. el real `infrastructure/erp/<erp>/`).
+
+### Desviaciones
+
+1. **T1..T4 se funden en un único commit.** Ver la nota bajo "Task list": los
+   estados intermedios no compilan, luego no admiten commits separados.
+2. **Un test guard por módulo en vez de uno global** (3 en vez de 1). Evita
+   recorrer rutas de otros módulos desde el working directory de un módulo y
+   hace que cada módulo sea dueño de su propio invariante. Delta de tests:
+   **+3**, no +1.
+3. **El `record` `PostalCodeProjection` conserva su nombre y su forma.** No
+   se renombró a nada tipo `Reference` ni se le añadió prefijo de vendor: el
+   ADR-005 exige que la proyección sea la misma para todos los vendors.
+4. **Dos `import` nuevos** (no sólo modificados) en `CountryProjectionResolver`
+   y su test: al dejar de compartir paquete con `PostalCodeProjection`, el
+   import deja de ser implícito. Sin comportamiento.
+5. **`grep -rlZ | xargs -0` no funciona con el BSD grep de este host** (no
+   emite separadores NUL). El reescrito masivo de imports se hizo con un
+   script Python de `rglob`; mismo efecto, sin ficheros auxiliares.
 
 ### Antecedentes (auditorías previas)
 
@@ -352,4 +411,5 @@ cambia el veredicto por dos razones verificables:
 
 ---
 
-*Fin del documento. Estado: draft — plan aprobado, implementación pendiente.*
+*Fin del documento. Estado: cerrado — 4 commits en
+`refactor/customer-payment-method-port`, sin push ni PR.*

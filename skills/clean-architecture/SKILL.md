@@ -7,7 +7,7 @@ description: >
   logic (domain VO) or external reference data (projection). Trigger phrases:
   module boundary, port, adapter, layer, dependency direction, domain imports
   spring, JPA entity in use case, @Autowired, reference data, reference-data
-  projection, external projection, infrastructure/external/projection, payment methods
+  projection, external projection, application/projection, payment methods
   lookup, postal-code lookup.
 license: Apache-2.0
 metadata:
@@ -30,18 +30,18 @@ only layer allowed to import Spring, JPA, JDBC, or HTTP frameworks.
 
 ## Scoring
 
-Score each diagnostic 0 (fail) / 1 (warn) / 2 (pass). Pass band: **7/7**.
+Score each diagnostic 0 (fail) / 1 (warn) / 2 (pass). Pass band: **8/8**.
 
 | # | Diagnostic | Pass criterion | How to verify |
 |---|------------|----------------|---------------|
 | 1 | `domain/` imports `org.springframework.*` or `jakarta.persistence.*` | None | `grep -rn 'org.springframework\|jakarta.persistence' <module>/src/main/java/**/domain/` returns empty |
-| 2 | `application/` imports any class from `infrastructure/` | None | `grep -rn 'com.digalco.erp.<m>.infrastructure' <module>/src/main/java/**/application/` returns empty |
+| 2 | `application/` imports any class from `infrastructure/` | None | `grep -rn 'com.digalco.erp.<m>.infrastructure' <module>/src/main/java/**/application/` returns empty — **enforced by the build**: `ApplicationLayerDependencyTest` (in `shared/`, `customer/`, `provider/`) fails if any application-layer file imports an infrastructure package, own module or cross-module |
 | 3 | `@Entity`, `@Repository`, or `@RestController` appears outside `infrastructure/` | None | `grep -rln '@Entity\|@Repository\|@RestController' <module>/src/main/java/**/domain/ <module>/src/main/java/**/application/` returns empty |
 | 4 | Use case (`application/usecase/`) returns a JPA entity (annotated `@Entity`) | Returns a domain entity, value object, or DTO from `application/dto/` | Read the use case — its declared return type is from `domain/` or `application/dto/`, never `infrastructure/persistence/jpa/entity/` |
 | 5 | `@Autowired` annotation on a field (constructor injection is mandatory) | Constructor injection only — annotation absent | `grep -rn '@Autowired' <module>/src/main/java/` returns empty |
 | 6 | Port interface declared in `infrastructure/` instead of `application/ports/` | Port interface in `application/ports/`, implementation in `infrastructure/` | `ls <module>/src/main/java/**/application/ports/` lists the interface; the implementing class lives under `infrastructure/` |
 | 7 | `app/` contains business rules (use cases, domain logic) | Only wiring (`@Configuration`, `@Bean`) and HTTP transport (`@RestController`) | `grep -rn '@Service\|@Component' app/src/main/java/` returns only framework wiring — no domain classes referenced from `app/` |
-| 8 | Reference-data lookup modelled as a domain value object instead of a projection in `infrastructure/external/projection/` | External reference data (postal codes, payment methods, tax tables, exchange rates) lives as a `record` in `infrastructure/external/projection/` (shared by all ERPs — vendor-agnostic); the port returns `Optional<Projection>` directly; a use case orchestrates any business-level fallback — see §5 | `grep -rln 'postal\|payment\|tax\|currency' <module>/src/main/java/**/domain/valueobjects/` returns empty for reference-data shapes; `ls shared/src/main/java/**/infrastructure/external/projection/` lists the projection record |
+| 8 | Reference-data lookup modelled as a domain value object instead of a projection in `application/projection/` | External reference data (postal codes, payment methods, tax tables, exchange rates) lives as a `record` in `application/projection/` (shared by all ERPs — vendor-agnostic); the port returns `Optional<Projection>` directly; a use case orchestrates any business-level fallback — see §5 | `grep -rln 'postal\|payment\|tax\|currency' <module>/src/main/java/**/domain/valueobjects/` returns empty for reference-data shapes; `ls shared/src/main/java/**/application/projection/` lists the projection records |
 
 **Pass band: 8/8.** Anything below is a code-review reject. Re-run after every
 module change.
@@ -184,7 +184,7 @@ layers alone.
 | call another REST service                        | `customer/infrastructure/http/client/` — port in `application/ports/`, adapter here, wrap in Resilience4j |
 | expose an HTTP endpoint                          | `customer/infrastructure/http/controller/` with `@Tag`, `@Operation`, `@ApiResponse` (see AGENTS.md §4) |
 | wire beans across modules                        | `app/` as a `@Configuration` class with `@Bean` methods                  |
-| read-only external reference data (postal codes, payment methods, tax tables, exchange rates) | `shared/infrastructure/external/projection/` as a `record`, port returns `Optional<Projection>` — see §5 (and AGENTS.md §2.1 exception clause + ADR-005) |
+| read-only external reference data (postal codes, payment methods, tax tables, exchange rates) | `shared/application/projection/` as a `record`, port returns `Optional<Projection>` — see §5 (and AGENTS.md §2 + ADR-005 + ADR-023) |
 
 **Heuristic:** if the change is a new validation, the only files you touch
 are in `application/dto/`. If it is a new business rule, the only files are
@@ -196,18 +196,29 @@ in `domain/`. Anything that crosses module boundaries touches the port
 **Core concept:** for lookups of **external reference data** that the bridge
 does not own — data that lives in the external ERP and is fetched read-only
 (e.g. postal codes, payment methods, tax tables, exchange rates) — the
-result is modelled as a **projection** in `infrastructure/external/projection/`, not
+result is modelled as a **projection** in `application/projection/`, not
 as a **domain value object** in `domain/valueobjects/`. The port returns the
 projection directly (`Optional<...Projection>`); a use case in
 `application/usecase/` orchestrates any business-level fallback (cascade,
 default-on-empty); the adapter maps JPA / REST / JDBC entities to the
 projection via a local mapper.
 
+**Why `application/` and not `infrastructure/`.** A projection is the
+**output contract of a capability**, not a persistence artifact: the
+application layer of every consuming module has to name it, so it cannot live
+in a package that application layers are forbidden to import. Placing it under
+`infrastructure/` forced 13 application files across `shared/`, `customer/`
+and `provider/` to import an infrastructure package — a violation of
+diagnostic #2 that ADR-023 closed. **The rule:** if a type is part of a
+capability's public contract, it belongs to `application/`, even when the data
+behind it comes from the external ERP.
+
 This is the **partial exception** to §3 ("ports return domain types"): a
 reference-data projection is the literal shape of an external row, not a
-business rule. AGENTS.md §2.1 exception clause and ADR-005 formalise the
-exception and the surrounding conventions; this skill section encodes the
-operational shape so agents stop rebuilding it from scratch.
+business rule. ADR-005 formalises the exception and the surrounding
+conventions; ADR-023 fixes the layer the projection lives in; this skill
+section encodes the operational shape so agents stop rebuilding it from
+scratch.
 
 **Why it works:** the external row carries no domain invariants of its own.
 Lifting it into `domain/valueobjects/` would (a) force VO factories with
@@ -231,7 +242,7 @@ domain VO; reference-data projections are the documented exception.
 **Anti-pattern to catch early.** Treating a reference-data lookup as domain
 logic and creating VOs with factories, invariants, and validation wrappers
 is over-engineering. The fix is to model it as a projection in
-`infrastructure/external/projection/`. See the "What we got wrong first time" notes
+`application/projection/`. See the "What we got wrong first time" notes
 under the `wingest_postal_codes` proposal (T-C0..T-C6, T-C8, T-C9) for the
 real history — domain VOs (`PostalCode`, `PostalCodeEntry`) were removed
 in T-C9 because they were carrying validation the use case does not own.
@@ -243,13 +254,15 @@ shared/
 ├── application/
 │   ├── ports/
 │   │   └── ErpPostalCodeGateway.java     // Optional<PostalCodeProjection>
+│   ├── projection/
+│   │   ├── PaymentMethodProjection.java  // record (forpag, des, recimp)
+│   │   └── PostalCodeProjection.java     // record (5 fields from poblacio: codpos, city, province, country, countryCode)
 │   └── usecase/
 │       ├── LocatePostalCodeUseCase.java     // Result<PostalCodeProjection, PostalCodeError>
 │       └── LocatePostalCodeUseCaseImpl.java // cascade orchestrator (findByFullCode → findByPrefix → findByCountry)
 └── infrastructure/
-    └── external/
-        ├── projection/
-        │   └── PostalCodeProjection.java    // record (5 fields from poblacio: codpos, city, province, country, countryCode)
+    └── erp/
+        ├── mapping/                     // MappingUtils, CountryProjectionResolver
         └── wingest/
             ├── converter/                   // TrimmedStringConverter (char(N) trim)
             ├── paymentmethods/              // forpag lookup (REQ-PML-*)
@@ -284,10 +297,11 @@ ports do NOT wrap reference-data reads in `Result<T, E>`").
 Canonical sources this skill defers to (do NOT duplicate their content here —
 link only):
 
-- **`AGENTS.md §2.1`** — *Layers per module* (the project's golden rule for the three-layer split, what each layer may import) and its **exception clause** for reference-data projections — the policy line that authorises §5 below.
+- **`AGENTS.md §2`** — *Module layout* (the project's golden rule for the three-layer split, what each layer may import) and the pointer to the reference-data projection convention that authorises §5 below.
 - **`AGENTS.md §3`** — *Code conventions* (no Lombok, records for DTOs, sealed types for closed hierarchies, explicit SLF4J).
 - **`docs/architecture/adr/ADR-002-stack-tecnológico.md` §5** — *Clean Architecture: capas y dependencias* (the architectural justification and the full module dependency graph).
 - **`docs/architecture/adr/ADR-005-cross-erp-lookup-adapter-convention.md`** — *Cross-ERP lookup adapter convention + reference-data projections* — formal definition of the §5 pattern; review criteria for when a cross-module subtree in `shared/` is justified.
+- **`docs/architecture/adr/ADR-023-reference-data-projections-in-application-layer.md`** — *Reference-data projections live in `application/projection/`* — why a projection is a capability's output contract and why it cannot live under `infrastructure/`.
 - **`docs/requirements/SPEC.md`** — *RF/RNF* (the inputs that drive each use case; the spec from which use cases derive).
 
 If any of the above changes, this skill's anchors update; the scoring rubric
