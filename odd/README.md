@@ -91,6 +91,7 @@ Los cuatro valores de `status` significan:
 | Feature | Link | Module | Status | Updated | RF | Objetivo |
 |---|---|---|---|---|---|---|
 | catalog-module-skeleton | [catalog-module-skeleton](tasks/catalog-module-skeleton.md) | catalog | closed | 2026-10-26 | RF-6 | Esqueleto de `catalog/`: paquetes, POM con dependencias base y configuración de test |
+| rf6-product-application | [rf6-product-application](tasks/rf6-product-application.md) | catalog | closed | 2026-10-26 | RF-6 | Capa de aplicación de RF-6: DTO, mapper, puerto y caso de uso de sincronización de productos |
 | rf6-product-domain | [rf6-product-domain](tasks/rf6-product-domain.md) | catalog | closed | 2026-10-26 | RF-6 | Modelo de dominio del agregado `Product`: value objects, invariantes y tests unitarios |
 
 ### transversal
