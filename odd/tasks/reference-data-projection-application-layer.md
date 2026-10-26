@@ -460,5 +460,5 @@ cambia el veredicto por dos razones verificables:
 
 ---
 
-*Fin del documento. Estado: cerrado — 7 commits en
+*Fin del documento. Estado: cerrado — 11 commits en
 `refactor/reference-data-projection-layer`, sin push ni PR.*
