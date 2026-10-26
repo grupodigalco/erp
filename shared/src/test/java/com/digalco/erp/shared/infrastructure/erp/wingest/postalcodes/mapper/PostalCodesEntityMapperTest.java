@@ -1,8 +1,8 @@
 package com.digalco.erp.shared.infrastructure.erp.wingest.postalcodes.mapper;
 
+import com.digalco.erp.shared.application.projection.PostalCodeProjection;
 import com.digalco.erp.shared.infrastructure.erp.wingest.postalcodes.entity.PostalCodesEntity;
 import com.digalco.erp.shared.infrastructure.erp.wingest.postalcodes.entity.PostalCodesEntityMother;
-import com.digalco.erp.shared.infrastructure.erp.projection.PostalCodeProjection;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;

@@ -15,6 +15,8 @@ import com.digalco.erp.customer.infrastructure.erp.wingest.adapter.WingestCifVal
 import com.digalco.erp.customer.infrastructure.erp.wingest.adapter.WingestPaymentDaysValidator;
 import com.digalco.erp.customer.infrastructure.erp.wingest.testutil.CustomerMother;
 import com.digalco.erp.shared.application.dto.CountryDto;
+import com.digalco.erp.shared.application.projection.PaymentMethodProjection;
+import com.digalco.erp.shared.application.projection.PostalCodeProjection;
 import com.digalco.erp.shared.application.usecase.LocatePaymentMethodUseCase;
 import com.digalco.erp.shared.application.usecase.LocatePostalCodeUseCase;
 import com.digalco.erp.shared.application.usecase.PaymentMethodError;
@@ -25,8 +27,6 @@ import com.digalco.erp.shared.domain.valueobjects.identity.IdentificationType;
 import com.digalco.erp.shared.domain.valueobjects.payment.BillingType;
 import com.digalco.erp.shared.domain.valueobjects.person.PersonType;
 import com.digalco.erp.shared.domain.valueobjects.shipping.TransportType;
-import com.digalco.erp.shared.infrastructure.erp.projection.PaymentMethodProjection;
-import com.digalco.erp.shared.infrastructure.erp.projection.PostalCodeProjection;
 import com.digalco.erp.shared.result.Result;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;

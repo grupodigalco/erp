@@ -1,8 +1,8 @@
 package com.digalco.erp.shared.infrastructure.erp.wingest.postalcodes.repository;
 
 import com.digalco.erp.shared.application.ports.ErpPostalCodeGateway;
+import com.digalco.erp.shared.application.projection.PostalCodeProjection;
 import com.digalco.erp.shared.domain.valueobjects.geography.Country;
-import com.digalco.erp.shared.infrastructure.erp.projection.PostalCodeProjection;
 import com.digalco.erp.shared.infrastructure.erp.wingest.postalcodes.mapper.PostalCodesEntityMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;

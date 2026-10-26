@@ -1,6 +1,8 @@
 package com.digalco.erp.customer.infrastructure.erp.wingest.mapper;
 
 import com.digalco.erp.customer.domain.entities.Customer;
+import com.digalco.erp.shared.application.projection.PaymentMethodProjection;
+import com.digalco.erp.shared.application.projection.PostalCodeProjection;
 import com.digalco.erp.shared.domain.valueobjects.money.Currency;
 import com.digalco.erp.shared.domain.valueobjects.address.Address;
 import com.digalco.erp.customer.domain.valueobjects.CustomerCommercial;
@@ -13,8 +15,6 @@ import com.digalco.erp.customer.infrastructure.erp.wingest.mapper.contact.Contac
 import com.digalco.erp.customer.infrastructure.erp.wingest.mapper.identification.IdentificationMapper;
 import com.digalco.erp.customer.infrastructure.erp.wingest.mapper.others.OthersMapper;
 import com.digalco.erp.customer.infrastructure.erp.wingest.mapper.payment.PaymentMethodMapper;
-import com.digalco.erp.shared.infrastructure.erp.projection.PaymentMethodProjection;
-import com.digalco.erp.shared.infrastructure.erp.projection.PostalCodeProjection;
 import com.digalco.erp.shared.infrastructure.erp.wingest.currency.CurrencyColumnCodes;
 
 public final class CustomerEntityMapper {

@@ -2,8 +2,8 @@ package com.digalco.erp.customer.infrastructure.erp.wingest.mapper.identificatio
 
 import com.digalco.erp.customer.infrastructure.erp.wingest.entity.CustomerEntity;
 import com.digalco.erp.customer.infrastructure.erp.wingest.entity.CustomerEntityMother;
+import com.digalco.erp.shared.application.projection.PostalCodeProjection;
 import com.digalco.erp.shared.domain.valueobjects.geography.InvalidCountryException;
-import com.digalco.erp.shared.infrastructure.erp.projection.PostalCodeProjection;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;

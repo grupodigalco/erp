@@ -7,11 +7,11 @@ import com.digalco.erp.provider.infrastructure.erp.wingest.entity.ProviderEntity
 import com.digalco.erp.provider.infrastructure.erp.wingest.mapper.ProviderEntityMapper;
 import com.digalco.erp.provider.infrastructure.erp.wingest.repository.WingestProviderJpaRepository;
 import com.digalco.erp.provider.infrastructure.erp.wingest.testutil.ProviderMother;
+import com.digalco.erp.shared.application.projection.PaymentMethodProjection;
+import com.digalco.erp.shared.application.projection.PostalCodeProjection;
 import com.digalco.erp.shared.application.usecase.LocatePostalCodeUseCase;
 import com.digalco.erp.shared.application.usecase.PostalCodeProjectionResolver;
 import com.digalco.erp.shared.domain.valueobjects.identity.Code;
-import com.digalco.erp.shared.infrastructure.erp.projection.PaymentMethodProjection;
-import com.digalco.erp.shared.infrastructure.erp.projection.PostalCodeProjection;
 import com.digalco.erp.shared.result.Result;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;

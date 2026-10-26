@@ -1,6 +1,6 @@
 package com.digalco.erp.customer.infrastructure.erp.wingest.mapper.address;
 
-import com.digalco.erp.shared.infrastructure.erp.projection.PostalCodeProjection;
+import com.digalco.erp.shared.application.projection.PostalCodeProjection;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;

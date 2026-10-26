@@ -1,7 +1,7 @@
 package com.digalco.erp.shared.application.usecase;
 
 import com.digalco.erp.shared.application.ports.ErpPaymentMethodGateway;
-import com.digalco.erp.shared.infrastructure.erp.projection.PaymentMethodProjection;
+import com.digalco.erp.shared.application.projection.PaymentMethodProjection;
 import com.digalco.erp.shared.result.Result;
 
 import java.util.Optional;

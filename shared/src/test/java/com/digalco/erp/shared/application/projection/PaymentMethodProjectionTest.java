@@ -1,4 +1,4 @@
-package com.digalco.erp.shared.infrastructure.erp.projection;
+package com.digalco.erp.shared.application.projection;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;

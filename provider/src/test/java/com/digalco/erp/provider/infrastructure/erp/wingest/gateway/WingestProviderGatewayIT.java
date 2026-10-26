@@ -7,12 +7,12 @@ import com.digalco.erp.provider.infrastructure.erp.wingest.entity.ProviderEntity
 import com.digalco.erp.provider.infrastructure.erp.wingest.mapper.ProviderEntityMapper;
 import com.digalco.erp.provider.infrastructure.erp.wingest.repository.WingestProviderJpaRepository;
 import com.digalco.erp.provider.infrastructure.erp.wingest.testutil.ProviderMother;
+import com.digalco.erp.shared.application.projection.PaymentMethodProjection;
+import com.digalco.erp.shared.application.projection.PostalCodeProjection;
 import com.digalco.erp.shared.application.usecase.PostalCodeProjectionResolver;
 import com.digalco.erp.shared.domain.valueobjects.identity.Code;
 import com.digalco.erp.shared.infrastructure.config.SharedConfiguration;
 import com.digalco.erp.shared.infrastructure.erp.wingest.postalcodes.config.WingestPostalCodeLookupConfiguration;
-import com.digalco.erp.shared.infrastructure.erp.projection.PaymentMethodProjection;
-import com.digalco.erp.shared.infrastructure.erp.projection.PostalCodeProjection;
 import com.digalco.erp.shared.infrastructure.erp.wingest.paymentmethods.entity.PaymentMethodsEntity;
 import com.digalco.erp.shared.infrastructure.erp.wingest.paymentmethods.repository.WingestPaymentMethodGateway;
 import com.digalco.erp.shared.infrastructure.erp.wingest.postalcodes.entity.PostalCodesEntity;

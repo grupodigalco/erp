@@ -8,9 +8,9 @@ import com.digalco.erp.provider.infrastructure.erp.wingest.mapper.contact.Provid
 import com.digalco.erp.provider.infrastructure.erp.wingest.mapper.identification.ProviderIdentificationMapper;
 import com.digalco.erp.provider.infrastructure.erp.wingest.mapper.others.ProviderOthersMapper;
 import com.digalco.erp.provider.infrastructure.erp.wingest.mapper.payment.ProviderPaymentMethodMapper;
+import com.digalco.erp.shared.application.projection.PaymentMethodProjection;
+import com.digalco.erp.shared.application.projection.PostalCodeProjection;
 import com.digalco.erp.shared.domain.valueobjects.money.Currency;
-import com.digalco.erp.shared.infrastructure.erp.projection.PaymentMethodProjection;
-import com.digalco.erp.shared.infrastructure.erp.projection.PostalCodeProjection;
 import com.digalco.erp.shared.infrastructure.erp.wingest.currency.CurrencyColumnCodes;
 
 public final class ProviderEntityMapper {

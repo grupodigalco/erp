@@ -1,6 +1,6 @@
 package com.digalco.erp.shared.application.ports;
 
-import com.digalco.erp.shared.infrastructure.erp.projection.PaymentMethodProjection;
+import com.digalco.erp.shared.application.projection.PaymentMethodProjection;
 
 import java.util.Optional;
 

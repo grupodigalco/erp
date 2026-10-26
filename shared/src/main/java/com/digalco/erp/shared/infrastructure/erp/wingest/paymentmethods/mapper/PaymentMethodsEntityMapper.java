@@ -1,7 +1,7 @@
 package com.digalco.erp.shared.infrastructure.erp.wingest.paymentmethods.mapper;
 
+import com.digalco.erp.shared.application.projection.PaymentMethodProjection;
 import com.digalco.erp.shared.infrastructure.erp.wingest.paymentmethods.entity.PaymentMethodsEntity;
-import com.digalco.erp.shared.infrastructure.erp.projection.PaymentMethodProjection;
 import java.util.Objects;
 
 public final class PaymentMethodsEntityMapper {

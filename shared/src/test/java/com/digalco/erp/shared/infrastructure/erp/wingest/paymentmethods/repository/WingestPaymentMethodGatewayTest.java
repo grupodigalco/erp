@@ -1,8 +1,8 @@
 package com.digalco.erp.shared.infrastructure.erp.wingest.paymentmethods.repository;
 
+import com.digalco.erp.shared.application.projection.PaymentMethodProjection;
 import com.digalco.erp.shared.infrastructure.erp.wingest.paymentmethods.entity.PaymentMethodsEntityMother;
 import com.digalco.erp.shared.infrastructure.erp.wingest.paymentmethods.mapper.PaymentMethodsEntityMapper;
-import com.digalco.erp.shared.infrastructure.erp.projection.PaymentMethodProjection;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

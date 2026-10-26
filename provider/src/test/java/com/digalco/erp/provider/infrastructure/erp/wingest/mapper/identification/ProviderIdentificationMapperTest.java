@@ -2,6 +2,7 @@ package com.digalco.erp.provider.infrastructure.erp.wingest.mapper.identificatio
 
 import com.digalco.erp.provider.domain.valueobjects.ProviderIdentification;
 import com.digalco.erp.provider.infrastructure.erp.wingest.entity.ProviderEntity;
+import com.digalco.erp.shared.application.projection.PostalCodeProjection;
 import com.digalco.erp.shared.domain.valueobjects.identity.Code;
 import com.digalco.erp.shared.domain.valueobjects.geography.Country;
 import com.digalco.erp.shared.domain.valueobjects.identity.IdentificationType;
@@ -12,7 +13,6 @@ import com.digalco.erp.shared.domain.valueobjects.name.TradeName;
 import com.digalco.erp.shared.domain.valueobjects.identity.VatNumber;
 import com.digalco.erp.shared.domain.valueobjects.tax.VatRegime;
 import com.digalco.erp.shared.domain.valueobjects.tax.FinancialExpenseRate;
-import com.digalco.erp.shared.infrastructure.erp.projection.PostalCodeProjection;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;

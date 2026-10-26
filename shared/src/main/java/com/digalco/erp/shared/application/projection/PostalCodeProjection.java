@@ -1,4 +1,4 @@
-package com.digalco.erp.shared.infrastructure.erp.projection;
+package com.digalco.erp.shared.application.projection;
 
 public record PostalCodeProjection(
         String codpos,

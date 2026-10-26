@@ -1,5 +1,6 @@
-package com.digalco.erp.shared.infrastructure.erp.projection;
+package com.digalco.erp.shared.infrastructure.erp.mapping;
 
+import com.digalco.erp.shared.application.projection.PostalCodeProjection;
 import com.digalco.erp.shared.domain.valueobjects.geography.Country;
 import com.digalco.erp.shared.domain.valueobjects.geography.InvalidCountryException;
 import org.junit.jupiter.api.DisplayName;

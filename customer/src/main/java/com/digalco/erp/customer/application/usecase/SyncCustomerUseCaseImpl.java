@@ -8,13 +8,13 @@ import com.digalco.erp.customer.application.ports.ErpCustomerGateway;
 import com.digalco.erp.customer.application.ports.PaymentDaysValidatorPort;
 import com.digalco.erp.customer.application.ports.TechnicalError;
 import com.digalco.erp.customer.domain.entities.Customer;
+import com.digalco.erp.shared.application.projection.PaymentMethodProjection;
+import com.digalco.erp.shared.application.projection.PostalCodeProjection;
 import com.digalco.erp.shared.application.usecase.LocatePaymentMethodUseCase;
 import com.digalco.erp.shared.application.usecase.LocatePostalCodeUseCase;
 import com.digalco.erp.shared.application.usecase.PaymentMethodError;
 import com.digalco.erp.shared.application.usecase.PostalCodeError;
 import com.digalco.erp.shared.domain.exception.DomainException;
-import com.digalco.erp.shared.infrastructure.erp.projection.PaymentMethodProjection;
-import com.digalco.erp.shared.infrastructure.erp.projection.PostalCodeProjection;
 import com.digalco.erp.shared.result.Result;
 
 import java.util.Optional;

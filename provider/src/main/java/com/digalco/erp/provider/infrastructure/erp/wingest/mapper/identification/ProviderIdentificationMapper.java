@@ -2,13 +2,13 @@ package com.digalco.erp.provider.infrastructure.erp.wingest.mapper.identificatio
 
 import com.digalco.erp.provider.domain.valueobjects.ProviderIdentification;
 import com.digalco.erp.provider.infrastructure.erp.wingest.entity.ProviderEntity;
+import com.digalco.erp.shared.application.projection.PostalCodeProjection;
 import com.digalco.erp.shared.domain.valueobjects.identity.Code;
 import com.digalco.erp.shared.domain.valueobjects.geography.Country;
 import com.digalco.erp.shared.domain.valueobjects.name.LegalName;
 import com.digalco.erp.shared.domain.valueobjects.person.PersonType;
+import com.digalco.erp.shared.infrastructure.erp.mapping.CountryProjectionResolver;
 import com.digalco.erp.shared.infrastructure.erp.mapping.MappingUtils;
-import com.digalco.erp.shared.infrastructure.erp.projection.CountryProjectionResolver;
-import com.digalco.erp.shared.infrastructure.erp.projection.PostalCodeProjection;
 import com.digalco.erp.shared.infrastructure.erp.wingest.identification.CountryCodeResolver;
 
 public final class ProviderIdentificationMapper {

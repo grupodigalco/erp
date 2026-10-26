@@ -1,10 +1,10 @@
 package com.digalco.erp.shared.application.usecase;
 
+import com.digalco.erp.shared.application.projection.PostalCodeProjection;
 import com.digalco.erp.shared.application.strategy.PostalCodeLookupStrategy;
 import com.digalco.erp.shared.application.strategy.PostalCodeLookupStrategyFactory;
 import com.digalco.erp.shared.domain.valueobjects.geography.Country;
 import com.digalco.erp.shared.domain.valueobjects.geography.CountryCode;
-import com.digalco.erp.shared.infrastructure.erp.projection.PostalCodeProjection;
 import com.digalco.erp.shared.result.Result;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
