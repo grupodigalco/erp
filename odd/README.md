@@ -40,6 +40,7 @@ Los cuatro valores de `status` significan:
 | move-shared-vo-tests | [move-shared-vo-tests](tasks/move-shared-vo-tests.md) | shared | closed | 2026-10-11 | none | Move shared-VO invariant tests into shared/ |
 | postal-code-lookup-redesign | [postal-code-lookup-redesign](tasks/postal-code-lookup-redesign.md) | shared | closed | 2026-10-20 | RF-4, RF-5 | Postal Code Lookup Redesign — fix/wingest-postal-code-redesign |
 | postal-code-read-path-unification | [postal-code-read-path-unification](tasks/postal-code-read-path-unification.md) | shared | closed | 2026-10-20 | RF-4, RF-5 | Postal Code Read-Path Unification + ERP-Scoped Lookup Policy |
+| reference-data-projection-application-layer | [reference-data-projection-application-layer](tasks/reference-data-projection-application-layer.md) | shared | draft | 2026-10-26 | RF-4, RF-5 | Reference-data projections en `shared/application/projection/` — eliminar los imports `application` → `infrastructure` |
 | registration-date-vo | [registration-date-vo](tasks/registration-date-vo.md) | shared | closed | 2026-09-20 | RF-4 | registration-date-vo (layered) |
 | shared-domain-restructure | [shared-domain-restructure](tasks/shared-domain-restructure.md) | shared | closed | 2026-10-05 | RF-4, RF-5 | Shared domain restructure — Slice 1 (excepciones mal ubicadas + VOs comunes) |
 | vat-regime-vo | [vat-regime-vo](tasks/vat-regime-vo.md) | shared | closed | 2026-09-20 | RF-4 | Extraer VatRegime como VO con la invariante de longitud en código |
