@@ -1,14 +1,19 @@
 package com.digalco.erp.catalog.application.dto;
 
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.NotBlank;
 
 @Schema(description = "Datos de un producto enviado por Datom para sincronizarlo en el ERP Externo.")
 public record ProductDto(
 
-        @Schema(description = "Código (SKU) del producto en Datom", example = "PROD-0001")
+        @NotBlank
+        @Schema(description = "Código (SKU) del producto en Datom (obligatoria: el bridge rechaza nulls y vacíos con 400)",
+                example = "PROD-0001", requiredMode = Schema.RequiredMode.REQUIRED)
         String sku,
 
-        @Schema(description = "Nombre comercial del producto", example = "Taladro percutor 800W")
+        @NotBlank
+        @Schema(description = "Nombre comercial del producto (obligatorio: el bridge rechaza nulls y vacíos con 400)",
+                example = "Taladro percutor 800W", requiredMode = Schema.RequiredMode.REQUIRED)
         String name,
 
         @Schema(description = "Descripción ampliada del producto (texto libre)")
@@ -24,10 +29,14 @@ public record ProductDto(
         @Schema(description = "Observaciones o notas libres del producto (sin límite de longitud)")
         String notes,
 
-        @Schema(description = "Categoría del producto en el catálogo", example = "HERRAMIENTAS")
+        @NotBlank
+        @Schema(description = "Categoría del producto en el catálogo (obligatoria: el bridge rechaza nulls y vacíos con 400)",
+                example = "HERRAMIENTAS", requiredMode = Schema.RequiredMode.REQUIRED)
         String category,
 
-        @Schema(description = "Tipo de producto en el catálogo", example = "CATALOGO")
+        @NotBlank
+        @Schema(description = "Tipo de producto en el catálogo (obligatorio: el bridge rechaza nulls y vacíos con 400)",
+                example = "CATALOGO", requiredMode = Schema.RequiredMode.REQUIRED)
         String type,
 
         @Schema(description = "Indica si el producto se gestiona por número de serie (true) o no (false)", example = "true")
