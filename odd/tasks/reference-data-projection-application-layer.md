@@ -459,5 +459,5 @@ cambia el veredicto por dos razones verificables:
 
 ---
 
-*Fin del documento. Estado: cerrado — 4 commits en
-`refactor/customer-payment-method-port`, sin push ni PR.*
+*Fin del documento. Estado: cerrado — 7 commits en
+`refactor/reference-data-projection-layer`, sin push ni PR.*
