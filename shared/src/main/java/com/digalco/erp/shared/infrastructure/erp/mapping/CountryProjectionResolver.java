@@ -3,7 +3,6 @@ package com.digalco.erp.shared.infrastructure.erp.mapping;
 import com.digalco.erp.shared.application.projection.PostalCodeProjection;
 import com.digalco.erp.shared.domain.valueobjects.geography.Country;
 import com.digalco.erp.shared.domain.valueobjects.geography.CountryCode;
-import com.digalco.erp.shared.infrastructure.erp.mapping.MappingUtils;
 
 public final class CountryProjectionResolver {
 

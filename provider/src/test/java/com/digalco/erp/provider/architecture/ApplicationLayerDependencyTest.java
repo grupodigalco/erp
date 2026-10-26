@@ -10,8 +10,8 @@ import org.junit.jupiter.api.Test;
 class ApplicationLayerDependencyTest {
 
     @Test
-    void application_layer_does_not_import_infrastructure_packages() {
-        List<String> violations = LayerDependencyScanner.applicationImportsOfInfrastructure(Path.of("src/main/java"));
+    void application_layer_does_not_reference_infrastructure_packages() {
+        List<String> violations = LayerDependencyScanner.applicationReferencesToInfrastructure(Path.of("src/main/java"));
         assertThat(violations).isEmpty();
     }
 }
