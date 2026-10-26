@@ -238,7 +238,7 @@
       <rect class="class-header-bg class-header-bg" x="200" y="970" width="310" height="22"/>
       <text class="class-section" x="355" y="986" text-anchor="middle">RETURN TYPE</text>
       <text class="class-name"   x="212" y="1012">PostalCodeProjection</text>
-      <text class="class-package" x="212" y="1028">shared.infrastructure.erp.projection</text>
+      <text class="class-package" x="212" y="1028">shared.application.projection</text>
       <line class="class-sep" x1="200" y1="1038" x2="510" y2="1038"/>
       <text class="method-text" x="212" y="1054" font-size="10">&#171;record&#187; codpos &#183; city &#183; province</text>
       <text class="method-text" x="212" y="1070" font-size="10">  country &#183; countryCode</text>

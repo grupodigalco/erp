@@ -231,7 +231,7 @@ Historic flows — **not to be used for new work**:
 - ❌ Modify `<dependencyManagement>` in the root pom without an ADR justifying it.
 - ❌ Add Lombok.
 - ❌ Import `org.springframework.*` or `jakarta.persistence.*` from `domain/` — see `clean-architecture` skill §1, §5.
-- ❌ Import an `infrastructure` package from an `application` layer, own module or cross-module — see `clean-architecture` skill §2. **Enforced by the build**: `ApplicationLayerDependencyTest` fails the build if any application layer imports an infrastructure package (ADR-023).
+- ❌ Import an `infrastructure` package from an `application` layer, own module or cross-module — see `clean-architecture` skill §2. **Enforced by the build** for the production `application` layer of `shared`, `customer` and `provider`: `ApplicationLayerDependencyTest` fails the build if any of them references an infrastructure package (ADR-023). A new module with an `application` layer needs its own guard test.
 - ❌ `@Autowired` on fields — see `clean-architecture` skill.
 - ❌ Create a JPA repository without first defining the port in `application/ports/` — see `clean-architecture` skill §3.
 - ❌ Skip tests — see `tdd-strict` skill.

@@ -134,9 +134,10 @@ La cobertura que dependía de clases de módulo (el wiring `coddiv` de
 
 - `customer/` y `provider/` dependen ahora de `shared/` para utilidades que
   antes eran locales. La dependencia ya existía (los módulos ya importan
-  `shared.domain.*`, `shared.infrastructure.erp.projection.*` y
-  `shared.application.usecase.*`); no se añade acoplamiento nuevo entre
-  módulos de negocio.
+  `shared.domain.*`, `shared.application.projection.*` y
+  `shared.application.usecase.*` — la ruta de la proyección, antes
+  `shared.infrastructure.erp.projection.*`, cambió por ADR-023); no se añade
+  acoplamiento nuevo entre módulos de negocio.
 - El nombre del helper cambia para quien lo usaba: `MappingUtils.nz(...)`
   pasa a ser `com.digalco.erp.shared.infrastructure.erp.mapping.MappingUtils`.
   Es un rename de import, no un cambio de comportamiento.

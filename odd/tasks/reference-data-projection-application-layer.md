@@ -210,7 +210,9 @@ Cada commit compila y su suite pasa en verde antes del siguiente.
 | T0a | `docs(odd)` | Este feature document + fila en el índice `odd/README.md` | `3d2c833` |
 | T0b | `docs(adr)` | ADR-023 + fila en la tabla de ADRs de `AGENTS.md` §7 | `45e83a1` |
 | T1+T2+T3+T4 | `refactor(shared,customer,provider)` | **Unidad atómica**: test guard (RED) + reubicación de las proyecciones en `shared/application/projection/` + `CountryProjectionResolver` a `shared/infrastructure/erp/mapping/` + 73 `import` actualizados en los tres módulos + los tres test guard (GREEN) | `204abcd` |
-| T5 | `docs(skill,adr)` | Skill `clean-architecture` §5 + diag. nº 8 + banda 8/8; ADR-005 (nota *amended by* + §"Reference-data projections"); ADR-017 §4.3 deuda → RESUELTA; ADR-022 §2.1; AGENTS.md §2 + §10 | (este commit) |
+| T5 | `docs(skill,adr)` | Skill `clean-architecture` §5 + diag. nº 8 + banda 8/8; ADR-005 (nota *amended by* + §"Reference-data projections"); ADR-017 §4.3 deuda → RESUELTA; ADR-022 §2.1; AGENTS.md §2 + §10 | `559c0ee` |
+| T6 | `fix(test-support)` | Endurecer el scanner tras la verificación independiente: una única regla (retirar comentarios → buscar la referencia en todo el texto del código) en vez de parsear sentencias `import`; + test unitario del scanner (13 casos) | (pendiente de commit) |
+| T7 | `docs(adr,design)` | Correcciones documentales detectadas por la verificación: ADR-021 §3.2, ADR-023 §2.4/§4.1/§4.2/§4.3/§5.2, ADR-017 §4.3, AGENTS.md §10, skill diag. nº 2, diagramas `docs/design/`, `import` redundante del resolver | (pendiente de commit) |
 
 **Por qué T1..T4 son un único commit.** Mover los records en `shared/` deja a
 `customer/` y `provider/` apuntando a un paquete que ya no existe: los estados
@@ -224,7 +226,7 @@ definición, el reactor completo.
 
 ## Acceptance criteria
 
-1. `grep -rn "^import com.digalco.erp.*infrastructure" --include='*.java' */src/main/java/*/application` → **0 coincidencias**.
+1. `grep -rn "^import com.digalco.erp.*infrastructure" --include='*.java' shared/src/main/java/com/digalco/erp/shared/application customer/src/main/java/com/digalco/erp/customer/application provider/src/main/java/com/digalco/erp/provider/application` → **0 coincidencias**. Y el guard (`ApplicationLayerDependencyTest` en los tres módulos) pasa.
 2. `shared/application/projection/PaymentMethodProjection.java` y
    `shared/application/projection/PostalCodeProjection.java` existen con el
    **mismo contenido** que antes (`forpag, des, recimp` / `codpos, city,
@@ -241,8 +243,8 @@ definición, el reactor completo.
 7. El test guard pasa; y **falla** si se reintroduce un `import` de
    `infrastructure` en cualquier `application/`.
 8. `./mvnw clean verify` del reactor completo en verde, con un delta de tests
-   de **exactamente +3** (un test guard por módulo con capa `application`) y
-   **0 fallos**. Ningún test existente se modifica ni se elimina.
+   de **exactamente +16** (3 test guard de módulo + 13 casos del test unitario
+   del scanner) y **0 fallos**. Ningún test existente se modifica ni se elimina.
 9. Cero cambios en el contrato HTTP hacia Datom.
 10. Sin push, sin PR, sin merge.
 
@@ -263,11 +265,11 @@ export PATH="$JAVA_HOME/bin:$PATH"
 | Baseline (pre-T1) | 8 | 702 | 583 | 485 | 15 | 0 fallos |
 | RED — guard test sobre el árbol sin reubicar | — | **9 violaciones** | **4 violaciones** | **4 violaciones** | — | **FAIL (esperado)** |
 | GREEN — tras la reubicación | 8 | 703 | 584 | 486 | 15 | 0 fallos |
-| Final (`clean verify`) | 8 | 703 (+15 IT) | 584 (+32 IT) | 486 (+31 IT) | 15 | **BUILD SUCCESS** |
+| T6 — scanner endurecido | 21 (+13) | 703 | 584 | 486 | 15 | 0 fallos |
+| Final (`clean verify`) | 21 | 703 (+15 IT) | 584 (+32 IT) | 486 (+31 IT) | 15 | **BUILD SUCCESS** |
 
-- Delta de tests: **+3** (un test guard por módulo con capa `application`:
-  `shared`, `customer`, `provider`). `app/` no tiene capa `application` → sin
-  guard.
+- Delta de tests: **+16** (3 test guard de módulo + 13 casos del test
+  unitario del scanner). `app/` no tiene capa `application` → sin guard.
 - ITs: 78 en total, contra SQL Server real en Docker (ADR-019/ADR-020).
 - El único test omitido es `ErpBridgeApplicationSmokeTest` (`@Disabled`
   preexistente, ajeno a este cambio).
@@ -308,10 +310,32 @@ Los 17 `import` del RED se listaron uno a uno (9 en `shared`, 4 en `customer`,
     otros módulos, y el caso cross-module (`customer.application` importando
     `shared.infrastructure`) lo detecta igualmente porque la sentencia
     `import` está en el fichero de `customer`.
-- **T5** — skill `clean-architecture` §5, ADR-005, ADR-017 §4.3, ADR-022 §2.1,
+- **T5** `559c0ee` — skill `clean-architecture` §5, ADR-005, ADR-017 §4.3, ADR-022 §2.1,
   AGENTS.md §2 y §10. Cierra la deuda **ABIERTA** de ADR-017 §4.3 y añade
   una nueva: las rutas de adapter de ADR-005 (`infrastructure/external/<erp>/`
   vs. el real `infrastructure/erp/<erp>/`).
+- **T6 / T7** — correcciones nacidas de la **verificación independiente**
+  (obligatoria en tier medio, ver "Verificación independiente" más abajo).
+
+### Verificación independiente
+
+El tier medio exige un verificador aparte del writer (que corrió en modelo
+mini). El verificador, read-only, confirma el claim central por vía
+**mecánica**: extrajo el blob de cada fichero Java modificado en `45e83a1` y
+en `HEAD`, retiró las líneas `package`/`import` y comparó el resto — **0
+ficheros con diferencias de cuerpo**. Los `record` conservan componentes y
+orden; el wiring (`SharedConfiguration`, `CustomerConfiguration`,
+`ProviderConfiguration`) y el contrato HTTP están intactos; ningún test
+eliminado, debilitado ni `@Disabled` nuevo; el delta de tests era +3.
+
+Sobre esa base encontró 14 puntos. **El claim "cero cambio de comportamiento"
+se sostiene**; los puntos eran de dos clases:
+
+| Clase | Puntos | Treatment |
+|---|---|---|
+| Debilidades del guard (causadas por este cambio) | el scanner no detectaba imports con comodín, con comentario de cola, ni uso completamente cualificado; y pasaba en vacío si la raíz era incorrecta | **T6**: una única regla (retirar comentarios → buscar la referencia en todo el texto del código) cubre los cinco casos; + 13 casos de test unitario del scanner, escritos primero (RED con 6 fallos reales) |
+| Afirmaciones documentales que el código no sostenía | ADR-021 cita el paquete retirado; ADR-023 daba por abierta una deuda ya cerrada; el alcance del guard estaba sobredimensionado en ADR-023 §2.4/§4.1, `AGENTS.md` §10 y el skill; el criterio de aceptación nº 1 usaba un glob que no casaba con nada; los diagramas de `docs/design/` pintaban el paquete antiguo; un `import` redundante del mismo paquete | **T7**: corregidos todos |
+| Deuda preexistente, no causada por este cambio | ADR-005 §2.2/§3/§6 con `infrastructure/external/<erp>/`; el skill §1 describiendo tres submódulos Maven; `shared/application/mapper/` vs `mapper/` | **Registrada** en ADR-023 §4.3, no se toca aquí |
 
 ### Revisión nativa (RDD)
 
@@ -321,18 +345,21 @@ Los 17 `import` del RED se listaron uno a uno (9 en `shared`, 4 en `customer`,
 | `gentle-ai review assess --cwd . --agent opencode --base-ref 45e83a1 --committed-only --json` | `risk: medium`, `review_due: true`, `review_due_reason: slice_budget_reached` (76 ficheros, 877 líneas — por encima del presupuesto de ~400) |
 | STATUS de preflight | `action: start`, lineage `review-00bdaf85b865f28e`, target `sha256:686d0270…e513fd` |
 | START (tokens exactos, sin reconstruir) | envelope `gentle-ai.review-integration.consent/v3`, `action: consent_required`, `blocking: true` |
-| **Resultado** | **`unavailable`** |
+| Primera invocación `declined` | **Rechazada** con `stale_target_identity`: el commit de documentación (`6e27ac5`) movió el árbol de candidato después de congelarlo. `mutation_outcome: not_started`; el proveedor indica re-derivar vía `review.status` |
+| STATUS de re-derivación | `action: start`, lineage `review-48e6935199456464`, target `sha256:f41a5a56…2657` |
+| START + invocación `declined` (tokens exactos) | `action: declined`, `consent: declined_this_candidate`, `lenses_required: false` — **sin registro de revisión**, revisiones futuras siguen activas |
+| Vía RDD-off (obligatoria tras un declive) | `review assess` → `medium` ⇒ verificación del writer (RED→GREEN + suite completa) **+** verificador independiente (ver "Verificación independiente") |
 
-**Por qué `unavailable`.** El envelope exige una respuesta del humano para
-este candidato concreto, y el contrato de `consent/v3` es *fail-closed*: la
-respuesta se captura como token de consentimiento en la UI nativa de pregunta
-(`question`). Este runtime no expone esa UI, y el texto del chat **no** vale
-como consentimiento (ni como respuesta al envelope). Con la invariante
-"consulta la decisión al owner" fulfilled, la única vía legítima es que el
-owner ejecute él mismo la invocación exacta que el envelope declara, o que
-desactive el switch de forma deliberada. No se invoca ninguna continuación
-del proveedor: el candidato queda **sin revisar**, y la entrega la decide el
-owner bajo la política del repo (el resultado de la revisión es informativo).
+**Decisión del owner**: la revisión nativa se deja **omitida** para este
+candidato. El declive es *candidato-scoped* y no es el kill switch: RDD sigue
+`on` y volverá a preguntar en futuros candidatos de riesgo medio o alto.
+
+Por qué el primer intento no pudo ejecutarse: el envelope exige una
+respuesta del humano capturada como token de consentimiento en la UI nativa
+de pregunta (`question`), y este runtime no la expone; el texto del chat no
+vale como respuesta al envelope. La vía legítima fue la decisión del owner
+(expresada fuera del envelope) ejecutada con la invocación exacta que el
+proveedor declara.
 
 ### Desviaciones
 

@@ -141,9 +141,28 @@ como entrada.
 
 ### 2.4 La regla se vuelve verificable
 
-Se incorpora un **test guard**: ninguna capa `application` de ningún módulo
-puede importar un paquete `infrastructure`. El test se escribe primero (falla
-sobre el árbol actual: 13 ficheros) y sólo pasa cuando la reubicación termina.
+Se incorpora un **test guard**: ninguna capa `application` **de producción**
+puede referenciar un paquete `infrastructure`. El test se escribe primero
+(falla sobre el árbol actual: 13 ficheros, 17 sentencias) y sólo pasa cuando
+la reubicación termina.
+
+El guard es `LayerDependencyScanner` (en `test-support`, sin dependencias
+fuera de `java.*`) más un test de un método por módulo con capa
+`application` (`shared`, `customer`, `provider`). Escanea el `src/main/java`
+del módulo y **falla en voz alta** si el árbol no contiene ninguna capa
+`application` (una pasada vacía es peor que un fallo). Detecta cualquier
+referencia al paquete `infrastructure` —imports simples, estáticos, con
+comentario de cola, comodín (`…infrastructure.*`), y uso completamente
+cualificado en línea—, no sólo las sentencias `import`. Los comentarios se
+retiran antes de comparar, así que una mención en prosa no produce falsos
+positivos.
+
+Alcance exacto: la capa `application` de **producción** de los tres módulos
+que la tienen. La capa `application` de los **tests** queda fuera del guard
+**por diseño**: los dobles de test de `customer` y `provider` importan
+adaptadores a propósito (mocks de `WingestCustomerGateway`), y los módulos
+`catalog`, `sales` y `purchasing` están vacíos todavía. Cuando un módulo
+nuevo tenga capa `application`, necesita su propio test guard.
 
 Con esto, la convención deja de depender de la disciplina del revisor y pasa a
 ser una puerta de calidad de la build. Es el mismo patrón que ya existe en
@@ -175,8 +194,9 @@ nueva y cierra esa entrada.
 
 ### 4.1 Positivas
 
-- **La regla de dependencias queda sin excepciones en el repo**: 0 ficheros
-  `application/` importan `infrastructure` (hoy: 13).
+- **La regla de dependencias queda sin excepciones en la producción**: 0
+  ficheros `application/` de `src/main/java` referencian `infrastructure`
+  (hoy: 13 ficheros, 17 sentencias).
 - **La superficie pública de `shared/` para los módulos de negocio queda
   cohesionada**: sólo `shared.application.*` y `shared.domain.*`. La
   dependencia `customer` → `shared` deja de ser "un módulo que usa el otro" y
@@ -200,7 +220,7 @@ nueva y cierra esa entrada.
    referencia por ruta a ese path (p. ej. en un test que lea el fuente por
    ruta) hay que actualizarla. Verificado: los dos únicos tests que leen
    fuente por ruta (`WingestPaymentMethodGatewayTest:109`,
-   `WingestPostalCodeGatewayTest:95`) apuntan a sus propios adaptadores, no a
+   `WingestPostalCodeGatewayTest:94`) apuntan a sus propios adaptadores, no a
    las proyecciones → **no se rompen**.
 3. **ADR-005 se modifica.** Es un ADR `ACCEPTED`; la modificación se registra
    de forma explícita y trazable: nota *Amended by* en su cabecera y texto
@@ -218,7 +238,7 @@ nueva y cierra esa entrada.
 
 | Deuda | Estado | Se resolverá en |
 |---|---|---|
-| El skill `clean-architecture` tiene una inconsistencia interna: la cabecera dice *"Pass band: 7/7"* y la tabla tiene 8 diagnósticos, con un pie que dice *"Pass band: 8/8"*. | **ABIERTA** | En la tarea de documentación de este cambio (T5): se corrige a 8/8. |
+| El skill `clean-architecture` tiene una inconsistencia interna: la cabecera decía *"Pass band: 7/7"* y la tabla tiene 8 diagnósticos, con un pie que decía *"Pass band: 8/8"*. | **RESUELTA** | Corregido en la tarea de documentación de este cambio (T5): cabecera y pie dicen 8/8. |
 | El skill `clean-architecture` §1 y su ejemplo describen `customer/` como tres submódulos Maven (`customer-domain`, `customer-application`, `customer-infrastructure`); la realidad es **un** módulo Maven con tres paquetes de capa. | **ABIERTA** | Fuera de alcance: es una corrección del skill, no de la dirección de dependencias. Se registra aquí. |
 | `shared/application/mapping/` no existe como paquete; `SyncErrorMessages` vive en `shared/application/mapper/` (singular), mientras el nombre del skill usa `mapper/`. | **ABIERTA** | Fuera de alcance: nomenclatura menor, sin efecto arquitectónico. |
 | `customer.infrastructure` → `shared.infrastructure` (`CountryProjectionResolver`, `MappingUtils`) sigue siendo una dependencia cross-module de capa infraestructura. | **ACEPTADA** | Consistente con ADR-021; la capa de cada módulo apunta hacia dentro y el boundary entre módulos de negocio y `shared/` es explícito. |
@@ -268,9 +288,13 @@ export PATH="$JAVA_HOME/bin:$PATH"
 
 # 1. La infracción, antes y después
 grep -rn "^import com.digalco.erp.*\.infrastructure" --include='*.java' \
-  */src/main/java/*/*/*/*/application | wc -l     # antes: 13 ficheros → después: 0
+  */src/main/java/*/*/*/*/application | wc -l     # antes: 17 sentencias → después: 0
 
-# 2. Reactor completo (el build incremental enmascara roturas entre módulos)
+# 2. El guard, que es la fuente de verdad de la regla
+./mvnw -pl shared,customer,provider -am test -Dtest=ApplicationLayerDependencyTest \
+  -Dsurefire.failIfNoSpecifiedTests=false
+
+# 3. Reactor completo (el build incremental enmascara roturas entre módulos)
 ./mvnw clean install -DskipTests
 ./mvnw clean test
 ```

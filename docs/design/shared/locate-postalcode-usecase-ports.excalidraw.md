@@ -95,7 +95,7 @@ RETURN TYPE ^el0190
 
 PostalCodeProjection ^el0193
 
-shared.infrastructure.erp.projection ^el0196
+shared.application.projection ^el0196
 
 «record» codpos · city · province ^el0202
 
