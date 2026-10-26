@@ -1,0 +1,61 @@
+package com.digalco.erp.catalog.infrastructure.erp.wingest.mapper;
+
+import com.digalco.erp.catalog.domain.entities.Product;
+import com.digalco.erp.catalog.domain.valueobjects.IntrastatCode;
+import com.digalco.erp.catalog.domain.valueobjects.ProductName;
+import com.digalco.erp.catalog.domain.valueobjects.ProductSku;
+import com.digalco.erp.catalog.domain.valueobjects.WarrantyDays;
+import com.digalco.erp.catalog.infrastructure.erp.wingest.entity.ProductEntity;
+import com.digalco.erp.shared.infrastructure.erp.mapping.MappingUtils;
+
+import java.math.BigDecimal;
+
+public final class ProductEntityMapper {
+
+    // Cap mirrors @Column(length = 100) on ProductEntity.des
+    public static final int DES_MAX = 100;
+
+    private ProductEntityMapper() {
+    }
+
+    public static ProductEntity toEntity(Product product, String codfam) {
+        ProductEntity entity = new ProductEntity();
+        // CODART is a char(N) column and the @Id cannot carry the trimming
+        // converter (Hibernate forbids it), so the padding is removed here.
+        entity.setCodart(product.sku().value().trim());
+        // DES is a derived (display) field: it is truncated silently, it never
+        // travels on a fiscal document.
+        entity.setDes(MappingUtils.truncate(product.name().value(), DES_MAX));
+        entity.setComentar(product.description() == null ? "" : product.description());
+        entity.setComentar2(product.notes() == null ? "" : product.notes());
+        entity.setDiasgar(BigDecimal.valueOf(product.warrantyDays().value()));
+        entity.setObsoleto(product.obsolete());
+        entity.setEanconten(product.intrastatCode().value());
+
+        ProductTypeFlagsTranslator.Flags flags = ProductTypeFlagsTranslator.of(product.type());
+        entity.setSer(flags.ser());
+        entity.setMatprim(flags.matprim());
+
+        entity.setCodfam(codfam);
+        return entity;
+    }
+
+    public static Product toDomain(ProductEntity entity, Product source) {
+        // articulo stores no column for category, type or serialTracked (the
+        // category is persisted derived as CODFAM and SER/MATPRIM do not
+        // discriminate the four physical types), so those three come from the
+        // source aggregate while every persisted field comes from the reloaded
+        // row.
+        return Product.create(
+                ProductSku.create(entity.getCodart().trim()),
+                ProductName.create(entity.getDes()),
+                entity.getComentar(),
+                WarrantyDays.create(entity.getDiasgar().intValue()),
+                entity.isObsoleto(),
+                entity.getComentar2(),
+                source.category(),
+                source.type(),
+                source.serialTracked(),
+                IntrastatCode.create(entity.getEanconten()));
+    }
+}

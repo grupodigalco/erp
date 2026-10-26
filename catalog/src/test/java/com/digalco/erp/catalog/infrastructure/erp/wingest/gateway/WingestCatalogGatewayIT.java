@@ -1,0 +1,213 @@
+package com.digalco.erp.catalog.infrastructure.erp.wingest.gateway;
+
+import com.digalco.erp.catalog.application.ports.TechnicalError;
+import com.digalco.erp.catalog.domain.entities.Product;
+import com.digalco.erp.catalog.domain.valueobjects.ProductType;
+import com.digalco.erp.catalog.infrastructure.erp.wingest.entity.ProductEntity;
+import com.digalco.erp.catalog.infrastructure.erp.wingest.repository.WingestProductJpaRepository;
+import com.digalco.erp.catalog.infrastructure.erp.wingest.testutil.ProductMother;
+import com.digalco.erp.shared.application.usecase.FamilyCodeResolver;
+import com.digalco.erp.shared.infrastructure.config.FamiliesConfiguration;
+import com.digalco.erp.shared.infrastructure.config.SharedConfiguration;
+import com.digalco.erp.shared.infrastructure.erp.wingest.families.entity.FamilyEntity;
+import com.digalco.erp.shared.infrastructure.erp.wingest.families.repository.WingestFamilyGateway;
+import com.digalco.erp.shared.infrastructure.erp.wingest.postalcodes.config.WingestPostalCodeLookupConfiguration;
+import com.digalco.erp.shared.infrastructure.erp.wingest.postalcodes.repository.WingestPostalCodeGateway;
+import com.digalco.erp.shared.infrastructure.erp.wingest.paymentmethods.repository.WingestPaymentMethodGateway;
+import com.digalco.erp.shared.result.Result;
+import com.digalco.erp.testsupport.mssql.AbstractMssqlIT;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.SpringBootConfiguration;
+import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
+import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
+import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
+import org.springframework.boot.jpa.test.autoconfigure.TestEntityManager;
+import org.springframework.boot.persistence.autoconfigure.EntityScan;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
+import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
+import org.springframework.test.context.ActiveProfiles;
+
+import java.math.BigDecimal;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+@DataJpaTest
+@AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
+@ActiveProfiles("test")
+@EntityScan(basePackages = {
+        "com.digalco.erp.catalog.infrastructure.erp.wingest.entity",
+        "com.digalco.erp.shared.infrastructure.erp.wingest.postalcodes.entity",
+        "com.digalco.erp.shared.infrastructure.erp.wingest.paymentmethods.entity",
+        "com.digalco.erp.shared.infrastructure.erp.wingest.families.entity"
+})
+@Import({
+        SharedConfiguration.class,
+        FamiliesConfiguration.class,
+        WingestPostalCodeLookupConfiguration.class,
+        WingestPostalCodeGateway.class,
+        WingestPaymentMethodGateway.class,
+        WingestFamilyGateway.class
+})
+@EnableJpaRepositories(basePackages = {
+        "com.digalco.erp.catalog.infrastructure.erp.wingest.repository",
+        "com.digalco.erp.shared.infrastructure.erp.wingest.postalcodes.repository",
+        "com.digalco.erp.shared.infrastructure.erp.wingest.paymentmethods.repository",
+        "com.digalco.erp.shared.infrastructure.erp.wingest.families.repository"
+})
+@DisplayName("WingestCatalogGateway (port impl — persistence only)")
+class WingestCatalogGatewayIT extends AbstractMssqlIT {
+
+    @SpringBootConfiguration
+    @EnableAutoConfiguration
+    static class TestConfig {
+
+        @Bean
+        WingestCatalogGateway wingestCatalogGateway(
+                FamilyCodeResolver familyCodeResolver,
+                WingestProductJpaRepository jpaRepository) {
+            return new WingestCatalogGateway(familyCodeResolver, jpaRepository);
+        }
+    }
+
+    @Autowired
+    private WingestCatalogGateway gateway;
+
+    @Autowired
+    private TestEntityManager em;
+
+    @BeforeEach
+    void seedFamilies() {
+        FamilyEntity herramientas = new FamilyEntity();
+        herramientas.setCodfam("00007");
+        herramientas.setDes("Herramientas");
+        herramientas.setDesadi("HERRAMIENTAS electricas");
+        em.persistAndFlush(herramientas);
+
+        em.clear();
+    }
+
+    @Nested
+    @DisplayName("persistence (insert / update / family resolution)")
+    class Persistence {
+
+        @Test
+        @DisplayName("syncProduct inserts a new product → Ok(product), exactly 1 row in articulo")
+        void syncProductInsertsNewProduct() {
+            Product input = ProductMother.aValidProduct()
+                    .withSku("SKU-42")
+                    .withName("Taladro percutor 800W")
+                    .withDescription("Taladro percutor professional")
+                    .withNotes("Entrega en 24h")
+                    .withWarrantyDays(24)
+                    .withCategory("HERRAMIENTAS")
+                    .withType(ProductType.CATALOGO)
+                    .withIntrastatCode("12345678")
+                    .build();
+
+            Result<Product, TechnicalError> result = gateway.syncProduct(input);
+
+            assertThat(result).isInstanceOf(Result.Ok.class);
+            assertThat(countProductRows()).isEqualTo(1L);
+
+            ProductEntity found = em.find(ProductEntity.class, "SKU-42");
+            assertThat(found).isNotNull();
+            assertThat(found.getCodart()).isEqualTo("SKU-42");
+            assertThat(found.getDes()).isEqualTo("Taladro percutor 800W");
+            assertThat(found.getComentar()).isEqualTo("Taladro percutor professional");
+            assertThat(found.getComentar2()).isEqualTo("Entrega en 24h");
+            assertThat(found.getDiasgar()).isEqualTo(BigDecimal.valueOf(24));
+            assertThat(found.isObsoleto()).isFalse();
+            assertThat(found.getEanconten()).isEqualTo("12345678");
+            assertThat(found.isSer()).isFalse();
+            assertThat(found.isMatprim()).isTrue();
+        }
+
+        @Test
+        @DisplayName("syncProduct updates an existing product (same CODART) → still 1 row, columns updated")
+        void syncProductUpdatesExistingProduct() {
+            Product seed = ProductMother.aValidProduct()
+                    .withSku("SKU-42")
+                    .withName("NOMBRE ORIGINAL")
+                    .build();
+            assertThat(gateway.syncProduct(seed)).isInstanceOf(Result.Ok.class);
+            assertThat(countProductRows()).isEqualTo(1L);
+
+            Product update = ProductMother.aValidProduct()
+                    .withSku("SKU-42")
+                    .withName("NOMBRE ACTUALIZADO")
+                    .withWarrantyDays(36)
+                    .withObsolete(true)
+                    .build();
+
+            Result<Product, TechnicalError> result = gateway.syncProduct(update);
+
+            assertThat(result).isInstanceOf(Result.Ok.class);
+            assertThat(countProductRows()).isEqualTo(1L);
+
+            ProductEntity found = em.find(ProductEntity.class, "SKU-42");
+            assertThat(found).isNotNull();
+            assertThat(found.getDes()).isEqualTo("NOMBRE ACTUALIZADO");
+            assertThat(found.getDiasgar()).isEqualTo(BigDecimal.valueOf(36));
+            assertThat(found.isObsoleto()).isTrue();
+        }
+
+        @Test
+        @DisplayName("syncProduct resolves the family code → the row's CODFAM is the matched family code")
+        void syncProductResolvesTheFamilyCode() {
+            Product input = ProductMother.aValidProduct()
+                    .withSku("SKU-77")
+                    .withCategory("HERRAMIENTAS")
+                    .build();
+
+            Result<Product, TechnicalError> result = gateway.syncProduct(input);
+
+            assertThat(result).isInstanceOf(Result.Ok.class);
+            ProductEntity found = em.find(ProductEntity.class, "SKU-77");
+            assertThat(found).isNotNull();
+            assertThat(found.getCodfam()).isEqualTo("00007");
+        }
+
+        @Test
+        @DisplayName("syncProduct with no matching family → the row's CODFAM falls back to '00001'")
+        void syncProductFallsBackToTheDefaultFamilyCode() {
+            Product input = ProductMother.aValidProduct()
+                    .withSku("SKU-99")
+                    .withCategory("CATEGORIA SIN FAMILIA")
+                    .build();
+
+            Result<Product, TechnicalError> result = gateway.syncProduct(input);
+
+            assertThat(result).isInstanceOf(Result.Ok.class);
+            ProductEntity found = em.find(ProductEntity.class, "SKU-99");
+            assertThat(found).isNotNull();
+            assertThat(found.getCodfam()).isEqualTo("00001");
+        }
+
+        @Test
+        @DisplayName("syncProduct returns the reloaded product → the name is the persisted one")
+        void syncProductReturnsTheReloadedProduct() {
+            Product input = ProductMother.aValidProduct()
+                    .withSku("SKU-55")
+                    .withName("NOMBRE CON TRUNCADO " + "X".repeat(120))
+                    .build();
+
+            Result<Product, TechnicalError> result = gateway.syncProduct(input);
+
+            assertThat(result).isInstanceOf(Result.Ok.class);
+            Product persisted = ((Result.Ok<Product, TechnicalError>) result).value();
+            assertThat(persisted.sku().value()).isEqualTo("SKU-55");
+            assertThat(persisted.name().value()).hasSize(100);
+        }
+    }
+
+    private long countProductRows() {
+        return em.getEntityManager()
+                .createQuery("SELECT COUNT(p) FROM ProductEntity p", Long.class)
+                .getSingleResult();
+    }
+}
