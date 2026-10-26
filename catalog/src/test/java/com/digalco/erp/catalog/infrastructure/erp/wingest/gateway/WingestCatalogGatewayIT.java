@@ -6,11 +6,11 @@ import com.digalco.erp.catalog.domain.valueobjects.ProductType;
 import com.digalco.erp.catalog.infrastructure.erp.wingest.entity.ProductEntity;
 import com.digalco.erp.catalog.infrastructure.erp.wingest.repository.WingestProductJpaRepository;
 import com.digalco.erp.catalog.infrastructure.erp.wingest.testutil.ProductMother;
-import com.digalco.erp.shared.application.usecase.FamilyCodeResolver;
-import com.digalco.erp.shared.infrastructure.config.FamiliesConfiguration;
+import com.digalco.erp.shared.application.usecase.CategoryCodeResolver;
+import com.digalco.erp.shared.infrastructure.config.CategoriesConfiguration;
 import com.digalco.erp.shared.infrastructure.config.SharedConfiguration;
-import com.digalco.erp.shared.infrastructure.erp.wingest.families.entity.FamilyEntity;
-import com.digalco.erp.shared.infrastructure.erp.wingest.families.repository.WingestFamilyGateway;
+import com.digalco.erp.shared.infrastructure.erp.wingest.categories.entity.FamilyEntity;
+import com.digalco.erp.shared.infrastructure.erp.wingest.categories.repository.WingestCategoryGateway;
 import com.digalco.erp.shared.infrastructure.erp.wingest.postalcodes.config.WingestPostalCodeLookupConfiguration;
 import com.digalco.erp.shared.infrastructure.erp.wingest.postalcodes.repository.WingestPostalCodeGateway;
 import com.digalco.erp.shared.infrastructure.erp.wingest.paymentmethods.repository.WingestPaymentMethodGateway;
@@ -43,21 +43,21 @@ import static org.assertj.core.api.Assertions.assertThat;
         "com.digalco.erp.catalog.infrastructure.erp.wingest.entity",
         "com.digalco.erp.shared.infrastructure.erp.wingest.postalcodes.entity",
         "com.digalco.erp.shared.infrastructure.erp.wingest.paymentmethods.entity",
-        "com.digalco.erp.shared.infrastructure.erp.wingest.families.entity"
+        "com.digalco.erp.shared.infrastructure.erp.wingest.categories.entity"
 })
 @Import({
         SharedConfiguration.class,
-        FamiliesConfiguration.class,
+        CategoriesConfiguration.class,
         WingestPostalCodeLookupConfiguration.class,
         WingestPostalCodeGateway.class,
         WingestPaymentMethodGateway.class,
-        WingestFamilyGateway.class
+        WingestCategoryGateway.class
 })
 @EnableJpaRepositories(basePackages = {
         "com.digalco.erp.catalog.infrastructure.erp.wingest.repository",
         "com.digalco.erp.shared.infrastructure.erp.wingest.postalcodes.repository",
         "com.digalco.erp.shared.infrastructure.erp.wingest.paymentmethods.repository",
-        "com.digalco.erp.shared.infrastructure.erp.wingest.families.repository"
+        "com.digalco.erp.shared.infrastructure.erp.wingest.categories.repository"
 })
 @DisplayName("WingestCatalogGateway (port impl — persistence only)")
 class WingestCatalogGatewayIT extends AbstractMssqlIT {
@@ -68,9 +68,9 @@ class WingestCatalogGatewayIT extends AbstractMssqlIT {
 
         @Bean
         WingestCatalogGateway wingestCatalogGateway(
-                FamilyCodeResolver familyCodeResolver,
+                CategoryCodeResolver categoryCodeResolver,
                 WingestProductJpaRepository jpaRepository) {
-            return new WingestCatalogGateway(familyCodeResolver, jpaRepository);
+            return new WingestCatalogGateway(categoryCodeResolver, jpaRepository);
         }
     }
 
@@ -81,7 +81,10 @@ class WingestCatalogGatewayIT extends AbstractMssqlIT {
     private TestEntityManager em;
 
     @BeforeEach
-    void seedFamilies() {
+    void seedCategories() {
+        // The seeded row is the Wingest `familia` table, so it is written
+        // through the entity that maps it: the vendor table name is allowed
+        // to survive here because this is the vendor detail itself.
         FamilyEntity herramientas = new FamilyEntity();
         herramientas.setCodfam("00007");
         herramientas.setDes("Herramientas");
@@ -92,7 +95,7 @@ class WingestCatalogGatewayIT extends AbstractMssqlIT {
     }
 
     @Nested
-    @DisplayName("persistence (insert / update / family resolution)")
+    @DisplayName("persistence (insert / update / category resolution)")
     class Persistence {
 
         @Test
@@ -157,8 +160,8 @@ class WingestCatalogGatewayIT extends AbstractMssqlIT {
         }
 
         @Test
-        @DisplayName("syncProduct resolves the family code → the row's CODFAM is the matched family code")
-        void syncProductResolvesTheFamilyCode() {
+        @DisplayName("syncProduct resolves the category code → the row's CODFAM is the matched category code")
+        void syncProductResolvesTheCategoryCode() {
             Product input = ProductMother.aValidProduct()
                     .withSku("SKU-77")
                     .withCategory("HERRAMIENTAS")
@@ -173,8 +176,8 @@ class WingestCatalogGatewayIT extends AbstractMssqlIT {
         }
 
         @Test
-        @DisplayName("syncProduct with no matching family → the row's CODFAM falls back to '00001'")
-        void syncProductFallsBackToTheDefaultFamilyCode() {
+        @DisplayName("syncProduct with no matching category → the row's CODFAM falls back to '00001'")
+        void syncProductFallsBackToTheDefaultCategoryCode() {
             Product input = ProductMother.aValidProduct()
                     .withSku("SKU-99")
                     .withCategory("CATEGORIA SIN FAMILIA")

@@ -1,7 +1,7 @@
 package com.digalco.erp.shared.application.usecase;
 
-import com.digalco.erp.shared.application.projection.FamilyProjection;
-import com.digalco.erp.shared.application.ports.ErpFamilyGateway;
+import com.digalco.erp.shared.application.projection.CategoryProjection;
+import com.digalco.erp.shared.application.ports.ErpCategoryGateway;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -21,62 +21,62 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
-@DisplayName("FamilyCodeResolver (family capability resolver)")
-class FamilyCodeResolverTest {
+@DisplayName("CategoryCodeResolver (category capability resolver)")
+class CategoryCodeResolverTest {
 
     @Mock
-    private ErpFamilyGateway familyGateway;
+    private ErpCategoryGateway categoryGateway;
 
     @InjectMocks
-    private FamilyCodeResolver resolver;
+    private CategoryCodeResolver resolver;
 
     @Test
-    @DisplayName("hitReturnsFamilyCode: the resolver returns the CODFAM of the matching family")
-    void hitReturnsFamilyCode() {
-        when(familyGateway.findByCategoryText(eq("HERRAMIENTAS")))
-                .thenReturn(Optional.of(new FamilyProjection("00007", "Herramientas", "HERRAMIENTAS electricas")));
+    @DisplayName("hitReturnsCategoryCode: the resolver returns the code of the matching category")
+    void hitReturnsCategoryCode() {
+        when(categoryGateway.findByCategoryText(eq("HERRAMIENTAS")))
+                .thenReturn(Optional.of(new CategoryProjection("00007", "Herramientas", "HERRAMIENTAS electricas")));
 
         String codfam = resolver.resolve("HERRAMIENTAS");
 
         assertThat(codfam).isEqualTo("00007");
-        verify(familyGateway).findByCategoryText("HERRAMIENTAS");
+        verify(categoryGateway).findByCategoryText("HERRAMIENTAS");
     }
 
     @Test
-    @DisplayName("missReturnsDefaultFamilyCode: no matching family -> the default '00001'")
-    void missReturnsDefaultFamilyCode() {
-        when(familyGateway.findByCategoryText(eq("DESCONOCIDA")))
+    @DisplayName("missReturnsDefaultCategoryCode: no matching category -> the default '00001'")
+    void missReturnsDefaultCategoryCode() {
+        when(categoryGateway.findByCategoryText(eq("DESCONOCIDA")))
                 .thenReturn(Optional.empty());
 
         String codfam = resolver.resolve("DESCONOCIDA");
 
         assertThat(codfam).isEqualTo("00001");
-        assertThat(FamilyCodeResolver.DEFAULT_FAMILY_CODE).isEqualTo("00001");
+        assertThat(CategoryCodeResolver.DEFAULT_CATEGORY_CODE).isEqualTo("00001");
     }
 
     @Test
-    @DisplayName("blankCategoryReturnsDefaultFamilyCodeWithoutQuery: blank text -> default, no lookup")
-    void blankCategoryReturnsDefaultFamilyCodeWithoutQuery() {
+    @DisplayName("blankCategoryReturnsDefaultCategoryCodeWithoutQuery: blank text -> default, no lookup")
+    void blankCategoryReturnsDefaultCategoryCodeWithoutQuery() {
         String codfam = resolver.resolve("   ");
 
         assertThat(codfam).isEqualTo("00001");
-        verify(familyGateway, never()).findByCategoryText(org.mockito.ArgumentMatchers.anyString());
+        verify(categoryGateway, never()).findByCategoryText(org.mockito.ArgumentMatchers.anyString());
     }
 
     @Test
-    @DisplayName("nullCategoryReturnsDefaultFamilyCodeWithoutQuery: null text -> default, no lookup")
-    void nullCategoryReturnsDefaultFamilyCodeWithoutQuery() {
+    @DisplayName("nullCategoryReturnsDefaultCategoryCodeWithoutQuery: null text -> default, no lookup")
+    void nullCategoryReturnsDefaultCategoryCodeWithoutQuery() {
         String codfam = resolver.resolve(null);
 
         assertThat(codfam).isEqualTo("00001");
-        verify(familyGateway, never()).findByCategoryText(org.mockito.ArgumentMatchers.anyString());
+        verify(categoryGateway, never()).findByCategoryText(org.mockito.ArgumentMatchers.anyString());
     }
 
     @Test
     @DisplayName("dataAccessExceptionPropagates: a persistence failure is not swallowed")
     void dataAccessExceptionPropagates() {
         DataAccessException boom = new DataAccessResourceFailureException("connection refused");
-        when(familyGateway.findByCategoryText(eq("HERRAMIENTAS"))).thenThrow(boom);
+        when(categoryGateway.findByCategoryText(eq("HERRAMIENTAS"))).thenThrow(boom);
 
         assertThatThrownBy(() -> resolver.resolve("HERRAMIENTAS")).isSameAs(boom);
     }

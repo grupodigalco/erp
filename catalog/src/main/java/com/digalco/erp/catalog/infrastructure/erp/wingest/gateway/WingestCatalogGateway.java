@@ -6,7 +6,7 @@ import com.digalco.erp.catalog.domain.entities.Product;
 import com.digalco.erp.catalog.infrastructure.erp.wingest.entity.ProductEntity;
 import com.digalco.erp.catalog.infrastructure.erp.wingest.mapper.ProductEntityMapper;
 import com.digalco.erp.catalog.infrastructure.erp.wingest.repository.WingestProductJpaRepository;
-import com.digalco.erp.shared.application.usecase.FamilyCodeResolver;
+import com.digalco.erp.shared.application.usecase.CategoryCodeResolver;
 import com.digalco.erp.shared.result.Result;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -21,13 +21,13 @@ public class WingestCatalogGateway implements ErpCatalogGateway {
 
     private static final Logger log = LoggerFactory.getLogger(WingestCatalogGateway.class);
 
-    private final FamilyCodeResolver familyCodeResolver;
+    private final CategoryCodeResolver categoryCodeResolver;
     private final WingestProductJpaRepository jpaRepository;
 
     public WingestCatalogGateway(
-            FamilyCodeResolver familyCodeResolver,
+            CategoryCodeResolver categoryCodeResolver,
             WingestProductJpaRepository jpaRepository) {
-        this.familyCodeResolver = familyCodeResolver;
+        this.categoryCodeResolver = categoryCodeResolver;
         this.jpaRepository = jpaRepository;
     }
 
@@ -36,7 +36,7 @@ public class WingestCatalogGateway implements ErpCatalogGateway {
     public Result<Product, TechnicalError> syncProduct(Product product) {
         log.debug("syncProduct sku={}", product.sku().value());
         try {
-            String codfam = familyCodeResolver.resolve(product.category().value());
+            String codfam = categoryCodeResolver.resolve(product.category().value());
             ProductEntity entity = ProductEntityMapper.toEntity(product, codfam);
             jpaRepository.save(entity);
 

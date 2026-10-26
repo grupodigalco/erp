@@ -1,6 +1,6 @@
-package com.digalco.erp.shared.infrastructure.erp.wingest.families.repository;
+package com.digalco.erp.shared.infrastructure.erp.wingest.categories.repository;
 
-import com.digalco.erp.shared.infrastructure.erp.wingest.families.entity.FamilyEntity;
+import com.digalco.erp.shared.infrastructure.erp.wingest.categories.entity.FamilyEntity;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.Optional;

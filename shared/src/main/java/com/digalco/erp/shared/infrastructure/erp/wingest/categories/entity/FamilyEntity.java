@@ -1,4 +1,4 @@
-package com.digalco.erp.shared.infrastructure.erp.wingest.families.entity;
+package com.digalco.erp.shared.infrastructure.erp.wingest.categories.entity;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;

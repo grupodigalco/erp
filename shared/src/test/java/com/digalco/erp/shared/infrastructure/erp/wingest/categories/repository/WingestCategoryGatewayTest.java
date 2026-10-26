@@ -1,9 +1,9 @@
-package com.digalco.erp.shared.infrastructure.erp.wingest.families.repository;
+package com.digalco.erp.shared.infrastructure.erp.wingest.categories.repository;
 
-import com.digalco.erp.shared.application.projection.FamilyProjection;
-import com.digalco.erp.shared.infrastructure.erp.wingest.families.entity.FamilyEntity;
-import com.digalco.erp.shared.infrastructure.erp.wingest.families.entity.FamilyEntityMother;
-import com.digalco.erp.shared.infrastructure.erp.wingest.families.mapper.FamilyEntityMapper;
+import com.digalco.erp.shared.application.projection.CategoryProjection;
+import com.digalco.erp.shared.infrastructure.erp.wingest.categories.entity.FamilyEntity;
+import com.digalco.erp.shared.infrastructure.erp.wingest.categories.entity.FamilyEntityMother;
+import com.digalco.erp.shared.infrastructure.erp.wingest.categories.mapper.FamilyEntityMapper;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -28,14 +28,14 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
-@DisplayName("WingestFamilyGateway (port impl)")
-class WingestFamilyGatewayTest {
+@DisplayName("WingestCategoryGateway (port impl)")
+class WingestCategoryGatewayTest {
 
     @Mock
     private FamilyJpaRepository repository;
 
     @InjectMocks
-    private WingestFamilyGateway adapter;
+    private WingestCategoryGateway adapter;
 
     @Test
     @DisplayName("hitReturnsProjection: findByCategoryText delegates to repo + maps to projection")
@@ -48,13 +48,13 @@ class WingestFamilyGatewayTest {
         when(repository.findFirstByDesadiContainingOrderByCodfamAsc(eq("HERRAMIENTAS")))
                 .thenReturn(Optional.of(entity));
 
-        Optional<FamilyProjection> result = adapter.findByCategoryText("HERRAMIENTAS");
+        Optional<CategoryProjection> result = adapter.findByCategoryText("HERRAMIENTAS");
 
         assertThat(result).isPresent();
-        FamilyProjection p = result.get();
-        assertThat(p.codfam()).isEqualTo("00007");
-        assertThat(p.des()).isEqualTo("Herramientas");
-        assertThat(p.desadi()).isEqualTo("HERRAMIENTAS electricas");
+        CategoryProjection p = result.get();
+        assertThat(p.code()).isEqualTo("00007");
+        assertThat(p.name()).isEqualTo("Herramientas");
+        assertThat(p.description()).isEqualTo("HERRAMIENTAS electricas");
 
         verify(repository, times(1)).findFirstByDesadiContainingOrderByCodfamAsc("HERRAMIENTAS");
     }
@@ -68,10 +68,10 @@ class WingestFamilyGatewayTest {
         when(repository.findFirstByDesadiContainingOrderByCodfamAsc(eq("HERRAMIENTAS")))
                 .thenReturn(Optional.of(entity));
 
-        Optional<FamilyProjection> result = adapter.findByCategoryText("HERRAMIENTAS");
+        Optional<CategoryProjection> result = adapter.findByCategoryText("HERRAMIENTAS");
 
         assertThat(result).isPresent();
-        assertThat(result.get().codfam()).isEqualTo("00007");
+        assertThat(result.get().code()).isEqualTo("00007");
         assertThat(result.get()).isEqualTo(FamilyEntityMapper.toProjection(entity));
     }
 
@@ -81,7 +81,7 @@ class WingestFamilyGatewayTest {
         when(repository.findFirstByDesadiContainingOrderByCodfamAsc(eq("DESCONOCIDA")))
                 .thenReturn(Optional.empty());
 
-        Optional<FamilyProjection> result = adapter.findByCategoryText("DESCONOCIDA");
+        Optional<CategoryProjection> result = adapter.findByCategoryText("DESCONOCIDA");
 
         assertThat(result).isEmpty();
 
@@ -106,12 +106,12 @@ class WingestFamilyGatewayTest {
     void adapterNeverComposesSqlReflectionTest() throws Exception {
         // The adapter is a pure delegation to Spring Data's derived query
         // translator, NEVER a composer of SQL fragments.
-        assertThat(WingestFamilyGateway.class.isAnnotationPresent(
+        assertThat(WingestCategoryGateway.class.isAnnotationPresent(
                 org.springframework.data.jpa.repository.Query.class))
                 .as("Adapter class must not be annotated with @Query")
                 .isFalse();
 
-        Method[] methods = WingestFamilyGateway.class.getDeclaredMethods();
+        Method[] methods = WingestCategoryGateway.class.getDeclaredMethods();
         for (Method m : methods) {
             assertThat(m.isAnnotationPresent(
                     org.springframework.data.jpa.repository.Query.class))
@@ -120,7 +120,7 @@ class WingestFamilyGatewayTest {
         }
 
         Path source = Path.of(
-                "src/main/java/com/digalco/erp/shared/infrastructure/erp/wingest/families/repository/WingestFamilyGateway.java");
+                "src/main/java/com/digalco/erp/shared/infrastructure/erp/wingest/categories/repository/WingestCategoryGateway.java");
         String body = Files.readString(source);
 
         assertThat(body)
@@ -131,7 +131,7 @@ class WingestFamilyGatewayTest {
                 .doesNotContain("createQuery")
                 .doesNotContain("createNativeQuery");
 
-        Field repositoryField = WingestFamilyGateway.class.getDeclaredField("repository");
+        Field repositoryField = WingestCategoryGateway.class.getDeclaredField("repository");
         assertThat(repositoryField.getType())
                 .as("Adapter's repository field must be the Spring Data interface")
                 .isAssignableTo(org.springframework.data.jpa.repository.JpaRepository.class);

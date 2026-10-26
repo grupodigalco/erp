@@ -7,7 +7,7 @@ import com.digalco.erp.catalog.infrastructure.erp.wingest.entity.ProductEntity;
 import com.digalco.erp.catalog.infrastructure.erp.wingest.mapper.ProductEntityMapper;
 import com.digalco.erp.catalog.infrastructure.erp.wingest.repository.WingestProductJpaRepository;
 import com.digalco.erp.catalog.infrastructure.erp.wingest.testutil.ProductMother;
-import com.digalco.erp.shared.application.usecase.FamilyCodeResolver;
+import com.digalco.erp.shared.application.usecase.CategoryCodeResolver;
 import com.digalco.erp.shared.result.Result;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -31,7 +31,7 @@ import static org.mockito.Mockito.when;
 class WingestCatalogGatewayTest {
 
     @Mock
-    private FamilyCodeResolver familyCodeResolver;
+    private CategoryCodeResolver categoryCodeResolver;
 
     @Mock
     private WingestProductJpaRepository jpaRepository;
@@ -43,7 +43,7 @@ class WingestCatalogGatewayTest {
     @DisplayName("happyPathReturnsTheReloadedProduct: the saved row is re-read and projected")
     void happyPathReturnsTheReloadedProduct() {
         Product input = ProductMother.aValidProduct().withSku("SKU-42").build();
-        when(familyCodeResolver.resolve(eq("HERRAMIENTAS"))).thenReturn("00007");
+        when(categoryCodeResolver.resolve(eq("HERRAMIENTAS"))).thenReturn("00007");
         ProductEntity saved = ProductEntityMapper.toEntity(input, "00007");
         when(jpaRepository.save(any(ProductEntity.class))).thenReturn(saved);
         when(jpaRepository.findById(eq("SKU-42"))).thenReturn(Optional.of(saved));
@@ -60,7 +60,7 @@ class WingestCatalogGatewayTest {
     @DisplayName("persistenceFailureBecomesATechnicalError: DataAccessException -> Result.Error")
     void persistenceFailureBecomesATechnicalError() {
         Product input = ProductMother.aValidProduct().build();
-        when(familyCodeResolver.resolve(eq("HERRAMIENTAS"))).thenReturn("00007");
+        when(categoryCodeResolver.resolve(eq("HERRAMIENTAS"))).thenReturn("00007");
         when(jpaRepository.save(any(ProductEntity.class)))
                 .thenThrow(new DataAccessResourceFailureException("connection refused"));
 
@@ -73,26 +73,26 @@ class WingestCatalogGatewayTest {
     }
 
     @Test
-    @DisplayName("theFamilyResolverIsConsultedWithTheCategoryText: the CODFAM comes from the resolver")
-    void theFamilyResolverIsConsultedWithTheCategoryText() {
+    @DisplayName("theCategoryResolverIsConsultedWithTheCategoryText: the CODFAM comes from the resolver")
+    void theCategoryResolverIsConsultedWithTheCategoryText() {
         Product input = ProductMother.aValidProduct().withCategory("PINTURAS").build();
-        when(familyCodeResolver.resolve(eq("PINTURAS"))).thenReturn("00012");
+        when(categoryCodeResolver.resolve(eq("PINTURAS"))).thenReturn("00012");
         ProductEntity saved = ProductEntityMapper.toEntity(input, "00012");
         when(jpaRepository.save(any(ProductEntity.class))).thenReturn(saved);
         when(jpaRepository.findById(eq("PROD-0001"))).thenReturn(Optional.of(saved));
 
         gateway.syncProduct(input);
 
-        verify(familyCodeResolver).resolve("PINTURAS");
+        verify(categoryCodeResolver).resolve("PINTURAS");
         verify(jpaRepository).save(any(ProductEntity.class));
     }
 
     @Test
-    @DisplayName("theFallbackFamilyCodeIsPersisted: no matching family -> CODFAM '00001'")
-    void theFallbackFamilyCodeIsPersisted() {
+    @DisplayName("theFallbackCategoryCodeIsPersisted: no matching category -> CODFAM '00001'")
+    void theFallbackCategoryCodeIsPersisted() {
         Product input = ProductMother.aValidProduct().withCategory("SIN FAMILIA").build();
-        when(familyCodeResolver.resolve(eq("SIN FAMILIA"))).thenReturn(FamilyCodeResolver.DEFAULT_FAMILY_CODE);
-        ProductEntity saved = ProductEntityMapper.toEntity(input, FamilyCodeResolver.DEFAULT_FAMILY_CODE);
+        when(categoryCodeResolver.resolve(eq("SIN FAMILIA"))).thenReturn(CategoryCodeResolver.DEFAULT_CATEGORY_CODE);
+        ProductEntity saved = ProductEntityMapper.toEntity(input, CategoryCodeResolver.DEFAULT_CATEGORY_CODE);
         when(jpaRepository.save(any(ProductEntity.class))).thenReturn(saved);
         when(jpaRepository.findById(eq("PROD-0001"))).thenReturn(Optional.of(saved));
 
@@ -108,7 +108,7 @@ class WingestCatalogGatewayTest {
     @DisplayName("theProductTypeDrivesThePersistedFlags: the entity carries SER / MATPRIM")
     void theProductTypeDrivesThePersistedFlags() {
         Product input = ProductMother.aValidProduct().withType(ProductType.SERVICIO).build();
-        when(familyCodeResolver.resolve(eq("HERRAMIENTAS"))).thenReturn("00007");
+        when(categoryCodeResolver.resolve(eq("HERRAMIENTAS"))).thenReturn("00007");
         ProductEntity saved = ProductEntityMapper.toEntity(input, "00007");
         when(jpaRepository.save(any(ProductEntity.class))).thenReturn(saved);
         when(jpaRepository.findById(eq("PROD-0001"))).thenReturn(Optional.of(saved));
@@ -123,10 +123,10 @@ class WingestCatalogGatewayTest {
     }
 
     @Test
-    @DisplayName("nothingIsPersistedWhenTheFamilyLookupFails: a DataAccessException aborts the write")
-    void nothingIsPersistedWhenTheFamilyLookupFails() {
+    @DisplayName("nothingIsPersistedWhenTheCategoryLookupFails: a DataAccessException aborts the write")
+    void nothingIsPersistedWhenTheCategoryLookupFails() {
         Product input = ProductMother.aValidProduct().build();
-        when(familyCodeResolver.resolve(eq("HERRAMIENTAS")))
+        when(categoryCodeResolver.resolve(eq("HERRAMIENTAS")))
                 .thenThrow(new DataAccessResourceFailureException("connection refused"));
 
         Result<Product, TechnicalError> result = gateway.syncProduct(input);
