@@ -1,0 +1,57 @@
+package com.digalco.erp.catalog.infrastructure.erp.wingest.gateway;
+
+import com.digalco.erp.catalog.application.ports.ErpCatalogGateway;
+import com.digalco.erp.catalog.application.ports.TechnicalError;
+import com.digalco.erp.catalog.domain.entities.Product;
+import com.digalco.erp.catalog.infrastructure.erp.wingest.entity.ProductEntity;
+import com.digalco.erp.catalog.infrastructure.erp.wingest.mapper.ProductEntityMapper;
+import com.digalco.erp.catalog.infrastructure.erp.wingest.repository.WingestProductJpaRepository;
+import com.digalco.erp.shared.application.usecase.FamilyCodeResolver;
+import com.digalco.erp.shared.result.Result;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.dao.DataAccessException;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
+
+@Component
+@ConditionalOnProperty(name = "erp.adapter", havingValue = "wingest")
+public class WingestCatalogGateway implements ErpCatalogGateway {
+
+    private static final Logger log = LoggerFactory.getLogger(WingestCatalogGateway.class);
+
+    private final FamilyCodeResolver familyCodeResolver;
+    private final WingestProductJpaRepository jpaRepository;
+
+    public WingestCatalogGateway(
+            FamilyCodeResolver familyCodeResolver,
+            WingestProductJpaRepository jpaRepository) {
+        this.familyCodeResolver = familyCodeResolver;
+        this.jpaRepository = jpaRepository;
+    }
+
+    @Override
+    @Transactional
+    public Result<Product, TechnicalError> syncProduct(Product product) {
+        log.debug("syncProduct sku={}", product.sku().value());
+        try {
+            String codfam = familyCodeResolver.resolve(product.category().value());
+            ProductEntity entity = ProductEntityMapper.toEntity(product, codfam);
+            jpaRepository.save(entity);
+
+            String codart = entity.getCodart();
+            // The reload uses the key the mapper actually wrote (the char(N)
+            // padding is trimmed by the mapper, the @Id cannot carry the
+            // trimming converter), never the raw domain value: the two must
+            // be the same string or the reload would miss the row.
+            ProductEntity reloaded = jpaRepository.findById(codart)
+                    .orElseThrow(() -> new IllegalStateException(
+                            "Product " + codart + " missing after save (UPSERT should always leave a row)"));
+            return new Result.Ok<>(ProductEntityMapper.toDomain(reloaded, product));
+        } catch (DataAccessException ex) {
+            return new Result.Error<>(new TechnicalError.PersistenceFailure(
+                    ex.getMostSpecificCause().getMessage()));
+        }
+    }
+}
