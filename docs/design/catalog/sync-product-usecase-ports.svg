@@ -152,7 +152,7 @@
 
       <line class="class-sep" x1="600" y1="490" x2="1200" y2="490"/>
       <text class="method-text" x="616" y="512">
-        <tspan class="method-return">Result&lt;ProductDto, ErrorSincronizacion&gt;</tspan>  <tspan class="method-name">execute</tspan>(<tspan class="field-mod">ProductDto</tspan> dto)
+        <tspan class="method-return">Result&lt;ProductDto, ProductSyncError&gt;</tspan>  <tspan class="method-name">execute</tspan>(<tspan class="field-mod">ProductDto</tspan> dto)
       </text>
     </g>
 
@@ -171,15 +171,15 @@
 
       <text class="field-text-hero" x="396" y="702">&#8722; <tspan class="field-mod">ErpCatalogGateway</tspan>                      gateway</text>
       <text class="field-text-hero" x="396" y="722">&#8722; <tspan class="field-mod">ProductApplicationMapper</tspan> <tspan fill="#6a737d">(static)</tspan></text>
-      <text class="field-text-hero" x="396" y="742">&#8722; <tspan class="field-mod">ErrorSincronizacion</tspan> <tspan fill="#6a737d">(error type)</tspan></text>
+      <text class="field-text-hero" x="396" y="742">&#8722; <tspan class="field-mod">ProductSyncError</tspan> <tspan fill="#6a737d">(error type)</tspan></text>
 
       <line class="class-sep" x1="380" y1="754" x2="1420" y2="754"/>
 
       <text class="method-text" x="396" y="780">
-        <tspan class="method-return">Result&lt;ProductDto, ErrorSincronizacion&gt;</tspan>  <tspan class="method-name">execute</tspan>(<tspan class="field-mod">ProductDto</tspan> dto)
+        <tspan class="method-return">Result&lt;ProductDto, ProductSyncError&gt;</tspan>  <tspan class="method-name">execute</tspan>(<tspan class="field-mod">ProductDto</tspan> dto)
       </text>
       <text class="note-text" x="396" y="804" fill="#5a6470" font-size="10.5" font-style="italic">&#8226; 1) dto == null &#8594; ValidationError &#183; 2) ProductApplicationMapper.toDomain(dto) en try/catch (DomainException &#8594; ValidationError)</text>
-      <text class="note-text" x="396" y="822" fill="#5a6470" font-size="10.5" font-style="italic">&#8226; 3) switch(gateway.syncProduct(product)): Ok &#8594; toDto &#183; Error &#8594; ErrorSincronizacion.TechnicalError &#183; ADR-007: cada VO valida su invariante</text>
+      <text class="note-text" x="396" y="822" fill="#5a6470" font-size="10.5" font-style="italic">&#8226; 3) switch(gateway.syncProduct(product)): Ok &#8594; toDto &#183; Error &#8594; ProductSyncError.TechnicalError &#183; ADR-007: cada VO valida su invariante</text>
       <text class="note-text" x="396" y="840" fill="#5a6470" font-size="10.5" font-style="italic">&#8226; ADR-012: el gateway devuelve el agregado rehidratado tras el UPSERT, no la entrada original</text>
     </g>
 
@@ -220,13 +220,13 @@
       <text class="method-text" x="692" y="1090" font-size="9.5">&#8226; no conoce la entidad JPA ni el repositorio</text>
     </g>
 
-    <!-- Card 3: ErrorSincronizacion @ x=1180..1620 -->
+    <!-- Card 3: ProductSyncError @ x=1180..1620 -->
     <g id="collab-error-sincronizacion">
       <rect class="class-box" x="1180" y="900" width="440" height="200"/>
       <rect class="class-header-bg class-port-header" x="1180" y="900" width="440" height="22"/>
       <text class="class-section" x="1400" y="916" text-anchor="middle">ERROR TYPE &#183; CASO DE USO</text>
       <text class="class-stereotype" x="1192" y="940" font-size="10">&#171;sealed interface&#187;</text>
-      <text class="class-name-italic" x="1192" y="960">ErrorSincronizacion</text>
+      <text class="class-name-italic" x="1192" y="960">ProductSyncError</text>
       <text class="class-package"     x="1192" y="976" font-size="9.5">com.digalco.erp.catalog.application.usecase</text>
       <line class="class-sep" x1="1180" y1="986" x2="1620" y2="986"/>
       <text class="method-text" x="1192" y="1006" font-size="10.5">+ <tspan class="method-name">record NotFound</tspan>()</text>

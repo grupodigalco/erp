@@ -1,6 +1,4 @@
-package com.digalco.erp.catalog.domain.valueobjects;
-
-import com.digalco.erp.catalog.domain.exception.InvalidWarrantyDaysException;
+package com.digalco.erp.shared.domain.valueobjects.temporal;
 
 public record WarrantyDays(int value) {
 

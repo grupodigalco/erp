@@ -1,6 +1,5 @@
-package com.digalco.erp.catalog.domain.valueobjects;
+package com.digalco.erp.shared.domain.valueobjects.temporal;
 
-import com.digalco.erp.catalog.domain.exception.InvalidWarrantyDaysException;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 

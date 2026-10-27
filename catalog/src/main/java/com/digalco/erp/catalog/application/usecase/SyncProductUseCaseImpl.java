@@ -17,9 +17,9 @@ public class SyncProductUseCaseImpl implements SyncProductUseCase {
     }
 
     @Override
-    public Result<ProductDto, ErrorSincronizacion> execute(ProductDto dto) {
+    public Result<ProductDto, ProductSyncError> execute(ProductDto dto) {
         if (dto == null) {
-            return new Result.Error<>(new ErrorSincronizacion.ValidationError(
+            return new Result.Error<>(new ProductSyncError.ValidationError(
                     "Product DTO must not be null"));
         }
 
@@ -27,14 +27,14 @@ public class SyncProductUseCaseImpl implements SyncProductUseCase {
         try {
             product = ProductApplicationMapper.toDomain(dto);
         } catch (DomainException ex) {
-            return new Result.Error<>(new ErrorSincronizacion.ValidationError(ex.getMessage()));
+            return new Result.Error<>(new ProductSyncError.ValidationError(ex.getMessage()));
         }
 
         return switch (gateway.syncProduct(product)) {
             case Result.Ok<Product, TechnicalError> ok ->
                     new Result.Ok<>(ProductApplicationMapper.toDto(ok.value()));
             case Result.Error<Product, TechnicalError> err ->
-                    new Result.Error<>(new ErrorSincronizacion.TechnicalError(err.cause().message()));
+                    new Result.Error<>(new ProductSyncError.TechnicalError(err.cause().message()));
         };
     }
 }

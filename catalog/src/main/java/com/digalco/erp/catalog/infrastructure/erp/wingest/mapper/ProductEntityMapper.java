@@ -4,9 +4,9 @@ import com.digalco.erp.catalog.domain.entities.Product;
 import com.digalco.erp.catalog.domain.valueobjects.IntrastatCode;
 import com.digalco.erp.catalog.domain.valueobjects.ProductName;
 import com.digalco.erp.catalog.domain.valueobjects.ProductSku;
-import com.digalco.erp.catalog.domain.valueobjects.WarrantyDays;
 import com.digalco.erp.catalog.infrastructure.erp.wingest.entity.ProductEntity;
 import com.digalco.erp.shared.domain.valueobjects.tax.ProductVatType;
+import com.digalco.erp.shared.domain.valueobjects.temporal.WarrantyDays;
 import com.digalco.erp.shared.infrastructure.erp.mapping.MappingUtils;
 
 import java.math.BigDecimal;

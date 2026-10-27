@@ -2,10 +2,10 @@ package com.digalco.erp.catalog.infrastructure.erp.wingest.mapper;
 
 import com.digalco.erp.catalog.domain.entities.Product;
 import com.digalco.erp.catalog.domain.valueobjects.ProductType;
-import com.digalco.erp.catalog.domain.valueobjects.WarrantyDays;
 import com.digalco.erp.catalog.infrastructure.erp.wingest.entity.ProductEntity;
 import com.digalco.erp.catalog.infrastructure.erp.wingest.testutil.ProductMother;
 import com.digalco.erp.shared.domain.valueobjects.tax.ProductVatType;
+import com.digalco.erp.shared.domain.valueobjects.temporal.WarrantyDays;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 

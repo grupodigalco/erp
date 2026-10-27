@@ -2,7 +2,7 @@ package com.digalco.erp.catalog.infrastructure.http.controller;
 
 import com.digalco.erp.catalog.application.dto.ProductDto;
 import com.digalco.erp.catalog.application.ports.ErpCatalogGateway;
-import com.digalco.erp.catalog.application.usecase.ErrorSincronizacion;
+import com.digalco.erp.catalog.application.usecase.ProductSyncError;
 import com.digalco.erp.catalog.application.usecase.SyncProductUseCase;
 import com.digalco.erp.shared.infrastructure.http.ResultMapper;
 import com.digalco.erp.shared.infrastructure.util.LogSanitizer;
@@ -60,11 +60,11 @@ public class ProductController {
                 (ProductDto synced) -> ResponseEntity.ok(synced));
     }
 
-    private static ResponseEntity<?> toHttpResponse(ErrorSincronizacion error) {
+    private static ResponseEntity<?> toHttpResponse(ProductSyncError error) {
         return switch (error) {
-            case ErrorSincronizacion.ValidationError v -> validationErrorResponse(v.message());
-            case ErrorSincronizacion.NotFound n -> ResponseEntity.notFound().build();
-            case ErrorSincronizacion.TechnicalError t -> ResponseEntity.status(503).build();
+            case ProductSyncError.ValidationError v -> validationErrorResponse(v.message());
+            case ProductSyncError.NotFound n -> ResponseEntity.notFound().build();
+            case ProductSyncError.TechnicalError t -> ResponseEntity.status(503).build();
         };
     }
 

@@ -5,5 +5,5 @@ import com.digalco.erp.shared.result.Result;
 
 public interface SyncProductUseCase {
 
-    Result<ProductDto, ErrorSincronizacion> execute(ProductDto dto);
+    Result<ProductDto, ProductSyncError> execute(ProductDto dto);
 }

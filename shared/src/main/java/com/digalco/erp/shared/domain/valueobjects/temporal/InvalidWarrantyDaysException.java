@@ -1,4 +1,4 @@
-package com.digalco.erp.catalog.domain.exception;
+package com.digalco.erp.shared.domain.valueobjects.temporal;
 
 import com.digalco.erp.shared.domain.exception.DomainException;
 

@@ -3,7 +3,7 @@ package com.digalco.erp.catalog.infrastructure.http.controller;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
 import com.digalco.erp.catalog.application.dto.ProductDto;
-import com.digalco.erp.catalog.application.usecase.ErrorSincronizacion;
+import com.digalco.erp.catalog.application.usecase.ProductSyncError;
 import com.digalco.erp.catalog.application.usecase.SyncProductUseCase;
 import com.digalco.erp.shared.result.Result;
 import org.junit.jupiter.api.AfterEach;
@@ -100,7 +100,7 @@ class ProductControllerSyncTest {
         void validation_returns422() throws Exception {
             when(useCase.execute(any(ProductDto.class)))
                     .thenReturn(new Result.Error<>(
-                            new ErrorSincronizacion.ValidationError("Invalid sku: must not be blank")));
+                            new ProductSyncError.ValidationError("Invalid sku: must not be blank")));
 
             mvc.perform(post("/api/products/sync")
                             .header("Authorization", "Bearer " + TOKEN)
@@ -116,7 +116,7 @@ class ProductControllerSyncTest {
         void notFound_returns404() throws Exception {
             when(useCase.execute(any(ProductDto.class)))
                     .thenReturn(new Result.Error<>(
-                            new ErrorSincronizacion.NotFound()));
+                            new ProductSyncError.NotFound()));
 
             mvc.perform(post("/api/products/sync")
                             .header("Authorization", "Bearer " + TOKEN)
@@ -130,7 +130,7 @@ class ProductControllerSyncTest {
         void technicalError_returns503() throws Exception {
             when(useCase.execute(any(ProductDto.class)))
                     .thenReturn(new Result.Error<>(
-                            new ErrorSincronizacion.TechnicalError("erp down")));
+                            new ProductSyncError.TechnicalError("erp down")));
 
             mvc.perform(post("/api/products/sync")
                             .header("Authorization", "Bearer " + TOKEN)

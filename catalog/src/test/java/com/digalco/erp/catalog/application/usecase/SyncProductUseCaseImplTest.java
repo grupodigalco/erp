@@ -31,8 +31,6 @@ class SyncProductUseCaseImplTest {
         useCase = new SyncProductUseCaseImpl(gateway);
     }
 
-    // --- DTO fixtures ------------------------------------------------------
-
     private static ProductDto validDto() {
         return new ProductDto(
                 "PROD-0001", "Taladro percutor 800W", "Taladro profesional",
@@ -56,8 +54,6 @@ class SyncProductUseCaseImplTest {
                 .thenAnswer(inv -> new Result.Ok<>(inv.getArgument(0)));
     }
 
-    // --- Scenarios ---------------------------------------------------------
-
     @Nested
     @DisplayName("happy path")
     class HappyPath {
@@ -67,10 +63,10 @@ class SyncProductUseCaseImplTest {
         void validProduct_returnsOkDto() {
             stubGatewayOk();
 
-            Result<ProductDto, ErrorSincronizacion> result = useCase.execute(validDto());
+            Result<ProductDto, ProductSyncError> result = useCase.execute(validDto());
 
             assertThat(result).isInstanceOf(Result.Ok.class);
-            ProductDto returned = ((Result.Ok<ProductDto, ErrorSincronizacion>) result).value();
+            ProductDto returned = ((Result.Ok<ProductDto, ProductSyncError>) result).value();
             assertThat(returned.sku()).isEqualTo("PROD-0001");
             assertThat(returned.name()).isEqualTo("Taladro percutor 800W");
             assertThat(returned.warrantyDays()).isEqualTo(24);
@@ -101,13 +97,13 @@ class SyncProductUseCaseImplTest {
         @Test
         @DisplayName("tipo de IVA desconocido → ValidationError; el gateway nunca se invoca")
         void unknownVatType_becomesValidationErrorAndSkipsGateway() {
-            Result<ProductDto, ErrorSincronizacion> result = useCase.execute(dtoWithUnknownVatType());
+            Result<ProductDto, ProductSyncError> result = useCase.execute(dtoWithUnknownVatType());
 
             assertThat(result).isInstanceOf(Result.Error.class);
-            ErrorSincronizacion cause =
-                    ((Result.Error<ProductDto, ErrorSincronizacion>) result).cause();
-            assertThat(cause).isInstanceOf(ErrorSincronizacion.ValidationError.class);
-            assertThat(((ErrorSincronizacion.ValidationError) cause).message())
+            ProductSyncError cause =
+                    ((Result.Error<ProductDto, ProductSyncError>) result).cause();
+            assertThat(cause).isInstanceOf(ProductSyncError.ValidationError.class);
+            assertThat(((ProductSyncError.ValidationError) cause).message())
                     .contains("Invalid product vat type");
             verify(gateway, never()).syncProduct(any());
         }
@@ -115,13 +111,13 @@ class SyncProductUseCaseImplTest {
         @Test
         @DisplayName("tipo de producto desconocido → ValidationError; el gateway nunca se invoca")
         void unknownType_becomesValidationErrorAndSkipsGateway() {
-            Result<ProductDto, ErrorSincronizacion> result = useCase.execute(dtoWithUnknownType());
+            Result<ProductDto, ProductSyncError> result = useCase.execute(dtoWithUnknownType());
 
             assertThat(result).isInstanceOf(Result.Error.class);
-            ErrorSincronizacion cause =
-                    ((Result.Error<ProductDto, ErrorSincronizacion>) result).cause();
-            assertThat(cause).isInstanceOf(ErrorSincronizacion.ValidationError.class);
-            assertThat(((ErrorSincronizacion.ValidationError) cause).message())
+            ProductSyncError cause =
+                    ((Result.Error<ProductDto, ProductSyncError>) result).cause();
+            assertThat(cause).isInstanceOf(ProductSyncError.ValidationError.class);
+            assertThat(((ProductSyncError.ValidationError) cause).message())
                     .contains("Invalid product type");
             verify(gateway, never()).syncProduct(any());
         }
@@ -134,19 +130,19 @@ class SyncProductUseCaseImplTest {
         @Test
         @DisplayName("DTO null → ValidationError; el gateway nunca se invoca")
         void nullDto_becomesValidationErrorAndSkipsGateway() {
-            Result<ProductDto, ErrorSincronizacion> result = useCase.execute(null);
+            Result<ProductDto, ProductSyncError> result = useCase.execute(null);
 
             assertThat(result).isInstanceOf(Result.Error.class);
-            ErrorSincronizacion cause =
-                    ((Result.Error<ProductDto, ErrorSincronizacion>) result).cause();
-            assertThat(cause).isInstanceOf(ErrorSincronizacion.ValidationError.class);
-            assertThat(((ErrorSincronizacion.ValidationError) cause).message()).isNotBlank();
+            ProductSyncError cause =
+                    ((Result.Error<ProductDto, ProductSyncError>) result).cause();
+            assertThat(cause).isInstanceOf(ProductSyncError.ValidationError.class);
+            assertThat(((ProductSyncError.ValidationError) cause).message()).isNotBlank();
             verify(gateway, never()).syncProduct(any());
         }
     }
 
     @Nested
-    @DisplayName("persistence failure → ErrorSincronizacion.TechnicalError")
+    @DisplayName("persistence failure → ProductSyncError.TechnicalError")
     class PersistenceFailure {
 
         @Test
@@ -156,13 +152,13 @@ class SyncProductUseCaseImplTest {
                     .thenReturn(new Result.Error<>(
                             new TechnicalError.PersistenceFailure("constraint violation: duplicate key")));
 
-            Result<ProductDto, ErrorSincronizacion> result = useCase.execute(validDto());
+            Result<ProductDto, ProductSyncError> result = useCase.execute(validDto());
 
             assertThat(result).isInstanceOf(Result.Error.class);
-            ErrorSincronizacion cause =
-                    ((Result.Error<ProductDto, ErrorSincronizacion>) result).cause();
-            assertThat(cause).isInstanceOf(ErrorSincronizacion.TechnicalError.class);
-            assertThat(((ErrorSincronizacion.TechnicalError) cause).message())
+            ProductSyncError cause =
+                    ((Result.Error<ProductDto, ProductSyncError>) result).cause();
+            assertThat(cause).isInstanceOf(ProductSyncError.TechnicalError.class);
+            assertThat(((ProductSyncError.TechnicalError) cause).message())
                     .isEqualTo("constraint violation: duplicate key");
         }
     }

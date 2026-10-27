@@ -182,7 +182,7 @@
     <text x="170" y="72" class="class-package" text-anchor="middle">com.digalco.erp.catalog.application.usecase</text>
     <line x1="0" y1="84" x2="340" y2="84" class="class-sep"/>
     <text x="14" y="106" class="method-text">+ execute(dto: ProductDto)</text>
-    <text x="14" y="121" class="method-text">    : Result&lt;ProductDto, ErrorSincronizacion&gt;</text>
+    <text x="14" y="121" class="method-text">    : Result&lt;ProductDto, ProductSyncError&gt;</text>
   </g>
 
 
@@ -204,7 +204,7 @@
     <text x="14" y="164" class="annotation-text">toDto(product) → ProductDto</text>
     <line x1="14" y1="176" x2="326" y2="176" stroke="#e8ecef" stroke-width="0.8"/>
     <text x="14" y="196" class="method-text">+ execute(dto: ProductDto)</text>
-    <text x="14" y="213" class="method-text">    : Result&lt;ProductDto, ErrorSincronizacion&gt;</text>
+    <text x="14" y="213" class="method-text">    : Result&lt;ProductDto, ProductSyncError&gt;</text>
     <text x="14" y="232" class="annotation-text">dto null → ValidationError · toDomain try/catch · switch del gateway</text>
   </g>
 
@@ -432,7 +432,7 @@
   <!-- =============================================================== -->
   <text x="30" y="1250" class="footer-text">
     <tspan x="30" dy="0">Diagrama generado para inspeccion arquitectonica del modulo catalog. El caso de uso orquesta (no el gateway) y solo conoce el puerto ErpCatalogGateway; el dominio (com.digalco.erp.catalog.domain) es pure Java sin Spring/JPA; el adaptador Wingest es swappable por SQLpyme u otro ERP via @ConditionalOnProperty("erp.adapter").</tspan>
-    <tspan x="30" dy="18">Cada VO posee su invariante (ADR-007) y el caso de uso la traduce a ErrorSincronizacion.ValidationError → 422 sin tocar el ERP; los campos derivados se truncan en silencio (ADR-009); el UPSERT usa PK natural y recarga tras la escritura (ADR-012); el codfam se resuelve en la tabla familia del modulo shared.</tspan>
+    <tspan x="30" dy="18">Cada VO posee su invariante (ADR-007) y el caso de uso la traduce a ProductSyncError.ValidationError → 422 sin tocar el ERP; los campos derivados se truncan en silencio (ADR-009); el UPSERT usa PK natural y recarga tras la escritura (ADR-012); el codfam se resuelve en la tabla familia del modulo shared.</tspan>
   </text>
 
 </svg>
