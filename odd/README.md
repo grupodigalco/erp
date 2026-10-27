@@ -103,6 +103,7 @@ Los cuatro valores de `status` significan:
 | Feature | Link | Module | Status | Updated | RF | Objetivo |
 |---|---|---|---|---|---|---|
 | sales-scaffold-packages | [sales-scaffold-packages](tasks/sales-scaffold-packages.md) | sales | closed | 2026-10-27 | none | Esqueleto de `sales/`: paquetes espejo de `customer/`, POM con dependencias base, guard de arquitectura y configuración de test |
+| sales-restructure-note-invoice | [sales-restructure-note-invoice](tasks/sales-restructure-note-invoice.md) | sales | closed | 2026-10-27 | RF-1, RF-3, RF-7 | Reestructurar `sales/` en subdominios `note` (albaranes) e `invoice` (facturas), cada uno con su árbol Clean Architecture y su puerto `ErpSales*Gateway` |
 
 ### transversal
 
