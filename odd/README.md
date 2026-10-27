@@ -10,7 +10,7 @@ El vocabulario de `status` es cerrado (`draft`, `in-progress`, `closed`, `deferr
 ```yaml
 ---
 id: <slug>                     # identificador único; stem del nombre de fichero
-module: <shared|customer|provider|catalog|transversal|docs>   # módulo al que pertenece el cambio
+module: <shared|customer|provider|catalog|sales|transversal|docs>   # módulo al que pertenece el cambio
 title: "<título de una línea>"  # título entre comillas dobles, siempre
 status: <draft|in-progress|closed|deferred>           # vocabulario cerrado de estado
 updated: <YYYY-MM-DD>         # última actualización del documento
@@ -97,6 +97,12 @@ Los cuatro valores de `status` significan:
 | rf6-product-dto-validation | [rf6-product-dto-validation](tasks/rf6-product-dto-validation.md) | catalog | closed | 2026-10-26 | RF-6 | Bean Validation en `ProductDto`: campos obligatorios ausentes → 400, invariantes de dominio → 422 (paridad con `customer`) |
 | rf6-product-infrastructure | [rf6-product-infrastructure](tasks/rf6-product-infrastructure.md) | catalog | closed | 2026-10-26 | RF-6 | Capa de infraestructura de RF-6: entidad JPA de `articulo`, resolución de familias en `shared/` y adaptador Wingest de productos |
 | rf6-product-web | [rf6-product-web](tasks/rf6-product-web.md) | catalog | closed | 2026-10-26 | RF-6 | Capa HTTP/Web de RF-6: `ProductController`, contrato Swagger y tests de slice para productos |
+
+### sales
+
+| Feature | Link | Module | Status | Updated | RF | Objetivo |
+|---|---|---|---|---|---|---|
+| sales-scaffold-packages | [sales-scaffold-packages](tasks/sales-scaffold-packages.md) | sales | closed | 2026-10-27 | none | Esqueleto de `sales/`: paquetes espejo de `customer/`, POM con dependencias base, guard de arquitectura y configuración de test |
 
 ### transversal
 
