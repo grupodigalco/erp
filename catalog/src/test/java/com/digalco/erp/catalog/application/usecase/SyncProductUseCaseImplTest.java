@@ -36,13 +36,19 @@ class SyncProductUseCaseImplTest {
     private static ProductDto validDto() {
         return new ProductDto(
                 "PROD-0001", "Taladro percutor 800W", "Taladro profesional",
-                24, false, "Stock en almacén", "HERRAMIENTAS", "CATALOGO", true, "1");
+                24, false, "Stock en almacén", "HERRAMIENTAS", "CATALOGO", true, "1", "N");
+    }
+
+    private static ProductDto dtoWithUnknownVatType() {
+        return new ProductDto(
+                "PROD-0001", "Taladro percutor 800W", "Taladro profesional",
+                24, false, "Stock en almacén", "HERRAMIENTAS", "CATALOGO", true, "1", "X");
     }
 
     private static ProductDto dtoWithUnknownType() {
         return new ProductDto(
                 "PROD-0001", "Taladro percutor 800W", "Taladro profesional",
-                24, false, "Stock en almacén", "HERRAMIENTAS", "NO_EXISTE", true, "1");
+                24, false, "Stock en almacén", "HERRAMIENTAS", "NO_EXISTE", true, "1", "N");
     }
 
     private void stubGatewayOk() {
@@ -69,6 +75,7 @@ class SyncProductUseCaseImplTest {
             assertThat(returned.name()).isEqualTo("Taladro percutor 800W");
             assertThat(returned.warrantyDays()).isEqualTo(24);
             assertThat(returned.type()).isEqualTo("CATALOGO");
+            assertThat(returned.vatType()).isEqualTo("N");
         }
 
         @Test
@@ -90,6 +97,20 @@ class SyncProductUseCaseImplTest {
     @Nested
     @DisplayName("DomainException handling (DTO → Domain mapping)")
     class DomainExceptionHandling {
+
+        @Test
+        @DisplayName("tipo de IVA desconocido → ValidationError; el gateway nunca se invoca")
+        void unknownVatType_becomesValidationErrorAndSkipsGateway() {
+            Result<ProductDto, ErrorSincronizacion> result = useCase.execute(dtoWithUnknownVatType());
+
+            assertThat(result).isInstanceOf(Result.Error.class);
+            ErrorSincronizacion cause =
+                    ((Result.Error<ProductDto, ErrorSincronizacion>) result).cause();
+            assertThat(cause).isInstanceOf(ErrorSincronizacion.ValidationError.class);
+            assertThat(((ErrorSincronizacion.ValidationError) cause).message())
+                    .contains("Invalid product vat type");
+            verify(gateway, never()).syncProduct(any());
+        }
 
         @Test
         @DisplayName("tipo de producto desconocido → ValidationError; el gateway nunca se invoca")

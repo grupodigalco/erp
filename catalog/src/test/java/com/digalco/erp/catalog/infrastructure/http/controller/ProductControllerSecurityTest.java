@@ -43,7 +43,8 @@ class ProductControllerSecurityTest {
                 "HERRAMIENTAS",
                 "CATALOGO",
                 true,
-                "1")));
+                "1",
+                "N")));
     }
 
     private static final String BODY = """
@@ -57,7 +58,8 @@ class ProductControllerSecurityTest {
               "category": "HERRAMIENTAS",
               "type": "CATALOGO",
               "serialTracked": true,
-              "intrastatCode": "1"
+              "intrastatCode": "1",
+              "vatType": "N"
             }
             """;
 

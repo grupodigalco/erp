@@ -49,7 +49,8 @@ class ProductSyncFlowTest {
               "category": "HERRAMIENTAS",
               "type": "CATALOGO",
               "serialTracked": true,
-              "intrastatCode": "1"
+              "intrastatCode": "1",
+              "vatType": "N"
             }
             """;
 
@@ -73,7 +74,8 @@ class ProductSyncFlowTest {
                 .andExpect(jsonPath("$.warrantyDays").value(24))
                 .andExpect(jsonPath("$.type").value("CATALOGO"))
                 .andExpect(jsonPath("$.category").value("HERRAMIENTAS"))
-                .andExpect(jsonPath("$.intrastatCode").value("1"));
+                .andExpect(jsonPath("$.intrastatCode").value("1"))
+                .andExpect(jsonPath("$.vatType").value("N"));
     }
 
     @Test
@@ -88,6 +90,22 @@ class ProductSyncFlowTest {
                 .andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.error").value("validation"))
                 .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.containsString("INVALIDO")));
+    }
+
+    @Test
+    @DisplayName("tipo de IVA inválido → 422 (invariante real del value object)")
+    void invalidProductVatType_returns422FromDomainInvariant() throws Exception {
+        String invalidVatTypePayload = VALID_PAYLOAD.replace("\"vatType\": \"N\"", "\"vatType\": \"X\"");
+
+        mvc.perform(post("/api/products/sync")
+                        .header("Authorization", "Bearer " + TOKEN)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(invalidVatTypePayload))
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.error").value("validation"))
+                .andExpect(jsonPath("$.message").value(containsString("X")));
+
+        verify(gateway, never()).syncProduct(any(Product.class));
     }
 
     @Test

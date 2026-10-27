@@ -5,6 +5,7 @@ import com.digalco.erp.catalog.domain.valueobjects.ProductType;
 import com.digalco.erp.catalog.domain.valueobjects.WarrantyDays;
 import com.digalco.erp.catalog.infrastructure.erp.wingest.entity.ProductEntity;
 import com.digalco.erp.catalog.infrastructure.erp.wingest.testutil.ProductMother;
+import com.digalco.erp.shared.domain.valueobjects.tax.ProductVatType;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -122,6 +123,41 @@ class ProductEntityMapperTest {
     }
 
     @Test
+    @DisplayName("tipivaartCarriesTheVatTypeCode: the one-char code goes into the column")
+    void tipivaartCarriesTheVatTypeCode() {
+        ProductEntity entity = ProductEntityMapper.toEntity(
+                ProductMother.aValidProduct().withVatType(ProductVatType.REDUCED).build(), "00001");
+
+        assertThat(entity.getTipivaart()).isEqualTo("R");
+    }
+
+    @Test
+    @DisplayName("toDomainRebuildsTheVatTypeFromThePersistedColumn")
+    void toDomainRebuildsTheVatTypeFromThePersistedColumn() {
+        Product source = ProductMother.aValidProduct()
+                .withVatType(ProductVatType.NORMAL).build();
+        ProductEntity reloaded = ProductEntityMapper.toEntity(source, "00007");
+        reloaded.setTipivaart("S");
+
+        Product rebuilt = ProductEntityMapper.toDomain(reloaded, source);
+
+        assertThat(rebuilt.vatType()).isEqualTo(ProductVatType.SUPER_REDUCED);
+    }
+
+    @Test
+    @DisplayName("toDomainKeepsTheIncomingVatTypeWhenTheColumnIsBlank: legacy rows have TIPIVAART = ''")
+    void toDomainKeepsTheIncomingVatTypeWhenTheColumnIsBlank() {
+        Product source = ProductMother.aValidProduct()
+                .withVatType(ProductVatType.SPECIAL).build();
+        ProductEntity reloaded = ProductEntityMapper.toEntity(source, "00007");
+        reloaded.setTipivaart("");
+
+        Product rebuilt = ProductEntityMapper.toDomain(reloaded, source);
+
+        assertThat(rebuilt.vatType()).isEqualTo(ProductVatType.SPECIAL);
+    }
+
+    @Test
     @DisplayName("toDomainRebuildsTheAggregateFromTheReloadedEntity")
     void toDomainRebuildsTheAggregateFromTheReloadedEntity() {
         Product source = ProductMother.aValidProduct().build();
@@ -142,6 +178,7 @@ class ProductEntityMapperTest {
         assertThat(rebuilt.intrastatCode().value()).isEqualTo("87654321");
         assertThat(rebuilt.description()).isEqualTo("descripcion persistida");
         assertThat(rebuilt.notes()).isEqualTo("notas persistidas");
+        assertThat(rebuilt.vatType()).isEqualTo(ProductVatType.NORMAL);
     }
 
     @Test

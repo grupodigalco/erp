@@ -6,6 +6,7 @@ import com.digalco.erp.catalog.domain.valueobjects.ProductName;
 import com.digalco.erp.catalog.domain.valueobjects.ProductSku;
 import com.digalco.erp.catalog.domain.valueobjects.WarrantyDays;
 import com.digalco.erp.catalog.infrastructure.erp.wingest.entity.ProductEntity;
+import com.digalco.erp.shared.domain.valueobjects.tax.ProductVatType;
 import com.digalco.erp.shared.infrastructure.erp.mapping.MappingUtils;
 
 import java.math.BigDecimal;
@@ -37,6 +38,8 @@ public final class ProductEntityMapper {
         entity.setMatprim(flags.matprim());
 
         entity.setCodfam(codfam);
+        // TIPIVAART is a char(1): the code goes in, not the enum name.
+        entity.setTipivaart(product.vatType().code());
         return entity;
     }
 
@@ -56,6 +59,15 @@ public final class ProductEntityMapper {
                 source.category(),
                 source.type(),
                 source.serialTracked(),
-                IntrastatCode.create(entity.getEanconten()));
+                IntrastatCode.create(entity.getEanconten()),
+                vatTypeOf(entity, source));
+    }
+
+    private static ProductVatType vatTypeOf(ProductEntity entity, Product source) {
+        // TIPIVAART has DEFAULT '' in Wingest, so rows written before the VAT
+        // type existed carry a blank value that is not a valid code: the type
+        // Datom sent is kept instead of failing the read path.
+        return ProductVatType.findByCode(entity.getTipivaart())
+                .orElse(source.vatType());
     }
 }

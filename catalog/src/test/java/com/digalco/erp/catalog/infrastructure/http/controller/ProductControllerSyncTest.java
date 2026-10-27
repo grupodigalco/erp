@@ -57,7 +57,8 @@ class ProductControllerSyncTest {
               "category": "HERRAMIENTAS",
               "type": "CATALOGO",
               "serialTracked": true,
-              "intrastatCode": "1"
+              "intrastatCode": "1",
+              "vatType": "N"
             }
             """;
 
@@ -85,7 +86,8 @@ class ProductControllerSyncTest {
                     .andExpect(jsonPath("$.category").value("HERRAMIENTAS"))
                     .andExpect(jsonPath("$.type").value("CATALOGO"))
                     .andExpect(jsonPath("$.serialTracked").value(true))
-                    .andExpect(jsonPath("$.intrastatCode").value("1"));
+                    .andExpect(jsonPath("$.intrastatCode").value("1"))
+                    .andExpect(jsonPath("$.vatType").value("N"));
         }
     }
 
@@ -158,7 +160,8 @@ class ProductControllerSyncTest {
                       "category": %s,
                       "type": %s,
                       "serialTracked": true,
-                      "intrastatCode": "1"
+                      "intrastatCode": "1",
+                      "vatType": "N"
                     }
                     """.formatted(jsonOrNull(sku), jsonOrNull(name), jsonOrNull(category), jsonOrNull(type));
         }
@@ -293,6 +296,34 @@ class ProductControllerSyncTest {
 
             verify(useCase, never()).execute(any(ProductDto.class));
         }
+
+        @Test
+        @DisplayName("vatType ausente → 400 y el caso de uso no se invoca")
+        void absentVatType_returns400WithoutInvokingUseCase() throws Exception {
+            stubUseCaseOk();
+
+            mvc.perform(post("/api/products/sync")
+                            .header("Authorization", "Bearer " + TOKEN)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(VALID_PAYLOAD.replace("\"vatType\": \"N\"", "\"vatType\": null")))
+                    .andExpect(status().isBadRequest());
+
+            verify(useCase, never()).execute(any(ProductDto.class));
+        }
+
+        @Test
+        @DisplayName("vatType vacío → 400 y el caso de uso no se invoca")
+        void blankVatType_returns400WithoutInvokingUseCase() throws Exception {
+            stubUseCaseOk();
+
+            mvc.perform(post("/api/products/sync")
+                            .header("Authorization", "Bearer " + TOKEN)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(VALID_PAYLOAD.replace("\"vatType\": \"N\"", "\"vatType\": \"\"")))
+                    .andExpect(status().isBadRequest());
+
+            verify(useCase, never()).execute(any(ProductDto.class));
+        }
     }
 
     @Nested
@@ -373,7 +404,8 @@ class ProductControllerSyncTest {
             assertThat(logged).contains("\"sku\":\"PROD-0001\"")
                     .contains("\"name\":\"Taladro percutor 800W\"")
                     .contains("\"warrantyDays\":24")
-                    .contains("\"type\":\"CATALOGO\"");
+                    .contains("\"type\":\"CATALOGO\"")
+                    .contains("\"vatType\":\"N\"");
         }
     }
 }

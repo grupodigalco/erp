@@ -8,6 +8,7 @@ import com.digalco.erp.catalog.domain.valueobjects.ProductName;
 import com.digalco.erp.catalog.domain.valueobjects.ProductSku;
 import com.digalco.erp.catalog.domain.valueobjects.ProductType;
 import com.digalco.erp.catalog.domain.valueobjects.WarrantyDays;
+import com.digalco.erp.shared.domain.valueobjects.tax.ProductVatType;
 
 public final class ProductApplicationMapper {
 
@@ -27,7 +28,8 @@ public final class ProductApplicationMapper {
                 Category.create(dto.category()),
                 ProductType.parse(dto.type()),
                 dto.serialTracked(),
-                IntrastatCode.create(dto.intrastatCode()));
+                IntrastatCode.create(dto.intrastatCode()),
+                ProductVatType.fromCode(dto.vatType()));
     }
 
     public static ProductDto toDto(Product product) {
@@ -41,6 +43,7 @@ public final class ProductApplicationMapper {
                 product.category().value(),
                 product.type().name(),
                 product.serialTracked(),
-                product.intrastatCode().value());
+                product.intrastatCode().value(),
+                product.vatType().code());
     }
 }

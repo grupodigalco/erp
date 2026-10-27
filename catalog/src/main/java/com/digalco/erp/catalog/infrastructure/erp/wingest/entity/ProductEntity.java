@@ -27,6 +27,7 @@ public class ProductEntity {
         this.ser = false;
         this.matprim = false;
         this.codfam = "";
+        this.tipivaart = "";
     }
 
     // Hibernate forbids an AttributeConverter on the @Id attribute, so the
@@ -64,6 +65,11 @@ public class ProductEntity {
     @Convert(converter = TrimmedStringConverter.class)
     @Column(name = "CODFAM", length = 5, nullable = false)
     private String codfam;
+
+    // Wingest articulo.TIPIVAART is a char(1) NOT NULL DEFAULT '' that holds
+    // the VAT type code (N, R, S, L, T).
+    @Column(name = "TIPIVAART", length = 1, nullable = false)
+    private String tipivaart;
 
     public String getCodart() {
         return codart;
@@ -143,5 +149,13 @@ public class ProductEntity {
 
     public void setCodfam(String codfam) {
         this.codfam = codfam;
+    }
+
+    public String getTipivaart() {
+        return tipivaart;
+    }
+
+    public void setTipivaart(String tipivaart) {
+        this.tipivaart = tipivaart;
     }
 }

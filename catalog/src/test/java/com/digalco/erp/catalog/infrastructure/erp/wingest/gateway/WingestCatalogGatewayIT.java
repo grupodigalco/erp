@@ -7,6 +7,7 @@ import com.digalco.erp.catalog.infrastructure.erp.wingest.entity.ProductEntity;
 import com.digalco.erp.catalog.infrastructure.erp.wingest.repository.WingestProductJpaRepository;
 import com.digalco.erp.catalog.infrastructure.erp.wingest.testutil.ProductMother;
 import com.digalco.erp.shared.application.usecase.CategoryCodeResolver;
+import com.digalco.erp.shared.domain.valueobjects.tax.ProductVatType;
 import com.digalco.erp.shared.infrastructure.config.CategoriesConfiguration;
 import com.digalco.erp.shared.infrastructure.config.SharedConfiguration;
 import com.digalco.erp.shared.infrastructure.erp.wingest.categories.entity.FamilyEntity;
@@ -134,6 +135,23 @@ class WingestCatalogGatewayIT extends AbstractMssqlIT {
             assertThat(found.getEanconten()).isEqualTo("12345678");
             assertThat(found.isSer()).isFalse();
             assertThat(found.isMatprim()).isTrue();
+            assertThat(found.getTipivaart()).isEqualTo("N");
+        }
+
+        @Test
+        @DisplayName("syncProduct writes the VAT type code → the row's TIPIVAART is the product's code")
+        void syncProductWritesTheVatTypeCode() {
+            Product input = ProductMother.aValidProduct()
+                    .withSku("SKU-43")
+                    .withVatType(ProductVatType.REDUCED)
+                    .build();
+
+            Result<Product, TechnicalError> result = gateway.syncProduct(input);
+
+            assertThat(result).isInstanceOf(Result.Ok.class);
+            ProductEntity found = em.find(ProductEntity.class, "SKU-43");
+            assertThat(found).isNotNull();
+            assertThat(found.getTipivaart()).isEqualTo("R");
         }
 
         @Test
@@ -243,6 +261,7 @@ class WingestCatalogGatewayIT extends AbstractMssqlIT {
             Product persisted = ((Result.Ok<Product, TechnicalError>) result).value();
             assertThat(persisted.sku().value()).isEqualTo("SKU-55");
             assertThat(persisted.name().value()).hasSize(100);
+            assertThat(persisted.vatType()).isEqualTo(ProductVatType.NORMAL);
         }
     }
 

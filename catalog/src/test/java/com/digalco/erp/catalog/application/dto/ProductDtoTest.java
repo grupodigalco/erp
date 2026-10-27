@@ -35,6 +35,11 @@ class ProductDtoTest {
     }
 
     private static ProductDto dtoWithRequiredFields(String sku, String name, String category, String type) {
+        return dtoWithRequiredFields(sku, name, category, type, "N");
+    }
+
+    private static ProductDto dtoWithRequiredFields(String sku, String name, String category, String type,
+                                                    String vatType) {
         return new ProductDto(
                 sku,
                 name,
@@ -45,7 +50,8 @@ class ProductDtoTest {
                 category,
                 type,
                 true,
-                "1");
+                "1",
+                vatType);
     }
 
     private static Set<String> violatedPaths(ProductDto dto) {
@@ -188,6 +194,51 @@ class ProductDtoTest {
     }
 
     @Nested
+    @DisplayName("campos obligatorios — vatType")
+    class VatType {
+
+        @Test
+        @DisplayName("vatType ausente (null) → violación en la propiedad vatType")
+        void nullVatType_isRejected() {
+            assertThat(violatedPaths(dtoWithRequiredFields("PROD-0001", "Taladro percutor 800W", "HERRAMIENTAS",
+                    "CATALOGO", null)))
+                    .contains("vatType");
+        }
+
+        @Test
+        @DisplayName("vatType vacío → violación en la propiedad vatType")
+        void blankVatType_isRejected() {
+            assertThat(violatedPaths(dtoWithRequiredFields("PROD-0001", "Taladro percutor 800W", "HERRAMIENTAS",
+                    "CATALOGO", "")))
+                    .contains("vatType");
+        }
+
+        @Test
+        @DisplayName("vatType con sólo espacios → violación en la propiedad vatType")
+        void whitespaceOnlyVatType_isRejected() {
+            assertThat(violatedPaths(dtoWithRequiredFields("PROD-0001", "Taladro percutor 800W", "HERRAMIENTAS",
+                    "CATALOGO", "   ")))
+                    .contains("vatType");
+        }
+
+        @Test
+        @DisplayName("vatType con valor válido → ninguna violación en la propiedad vatType")
+        void validVatType_hasNoViolation() {
+            assertThat(violatedPaths(dtoWithRequiredFields("PROD-0001", "Taladro percutor 800W", "HERRAMIENTAS",
+                    "CATALOGO", "N")))
+                    .doesNotContain("vatType");
+        }
+
+        @Test
+        @DisplayName("vatType con código desconocido → sin violación en el DTO (la invariante vive en el value object)")
+        void unknownVatType_producesNoDtoViolation() {
+            assertThat(violatedPaths(dtoWithRequiredFields("PROD-0001", "Taladro percutor 800W", "HERRAMIENTAS",
+                    "CATALOGO", "X")))
+                    .isEmpty();
+        }
+    }
+
+    @Nested
     @DisplayName("campos opcionales — sin constraint en el DTO")
     class OptionalFields {
 
@@ -204,7 +255,8 @@ class ProductDtoTest {
                     "HERRAMIENTAS",
                     "CATALOGO",
                     false,
-                    null);
+                    null,
+                    "N");
 
             assertThat(violatedPaths(dto)).isEmpty();
         }
@@ -222,7 +274,8 @@ class ProductDtoTest {
                     "HERRAMIENTAS",
                     "CATALOGO",
                     false,
-                    null);
+                    null,
+                    "N");
 
             assertThat(violatedPaths(dto)).isEmpty();
         }
@@ -240,7 +293,8 @@ class ProductDtoTest {
                     "HERRAMIENTAS",
                     "CATALOGO",
                     false,
-                    "ABC");
+                    "ABC",
+                    "N");
 
             assertThat(violatedPaths(dto)).isEmpty();
         }

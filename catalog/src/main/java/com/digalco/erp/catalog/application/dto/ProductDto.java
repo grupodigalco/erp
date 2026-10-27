@@ -44,6 +44,12 @@ public record ProductDto(
 
         @Schema(description = "Código Intrastat del producto; si se omite, se usa el valor por defecto '1' (sin aduana)",
                 example = "1")
-        String intrastatCode
+        String intrastatCode,
+
+        @NotBlank
+        @Schema(description = "Tipo impositivo de IVA del producto: N (Normal), R (Reducido), S (Super-Reducido),"
+                + " L (Especial), T (Super-Reducido-Especial) (obligatorio: el bridge rechaza nulls y vacíos con 400)",
+                example = "N", requiredMode = Schema.RequiredMode.REQUIRED)
+        String vatType
 ) {
 }

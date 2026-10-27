@@ -7,6 +7,7 @@ import com.digalco.erp.catalog.domain.valueobjects.ProductName;
 import com.digalco.erp.catalog.domain.valueobjects.ProductSku;
 import com.digalco.erp.catalog.domain.valueobjects.ProductType;
 import com.digalco.erp.catalog.domain.valueobjects.WarrantyDays;
+import com.digalco.erp.shared.domain.valueobjects.tax.ProductVatType;
 
 public final class ProductMother {
 
@@ -20,6 +21,7 @@ public final class ProductMother {
     private ProductType type = ProductType.CATALOGO;
     private boolean serialTracked = true;
     private String intrastatCode = IntrastatCode.NO_CUSTOMS;
+    private ProductVatType vatType = ProductVatType.NORMAL;
 
     private ProductMother() {
     }
@@ -88,6 +90,11 @@ public final class ProductMother {
         return this;
     }
 
+    public ProductMother withVatType(ProductVatType vatType) {
+        this.vatType = vatType;
+        return this;
+    }
+
     public Product build() {
         return Product.create(
                 ProductSku.create(sku),
@@ -99,6 +106,7 @@ public final class ProductMother {
                 Category.create(category),
                 type,
                 serialTracked,
-                IntrastatCode.create(intrastatCode));
+                IntrastatCode.create(intrastatCode),
+                vatType);
     }
 }

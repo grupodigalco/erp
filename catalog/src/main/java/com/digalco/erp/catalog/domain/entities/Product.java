@@ -7,6 +7,7 @@ import com.digalco.erp.catalog.domain.valueobjects.ProductName;
 import com.digalco.erp.catalog.domain.valueobjects.ProductSku;
 import com.digalco.erp.catalog.domain.valueobjects.ProductType;
 import com.digalco.erp.catalog.domain.valueobjects.WarrantyDays;
+import com.digalco.erp.shared.domain.valueobjects.tax.ProductVatType;
 
 public final class Product {
 
@@ -20,6 +21,7 @@ public final class Product {
     private final ProductType type;
     private final boolean serialTracked;
     private final IntrastatCode intrastatCode;
+    private final ProductVatType vatType;
 
     public Product(ProductSku sku,
                    ProductName name,
@@ -30,7 +32,8 @@ public final class Product {
                    Category category,
                    ProductType type,
                    boolean serialTracked,
-                   IntrastatCode intrastatCode) {
+                   IntrastatCode intrastatCode,
+                   ProductVatType vatType) {
         this.sku = sku;
         this.name = name;
         this.description = description;
@@ -41,6 +44,7 @@ public final class Product {
         this.type = type;
         this.serialTracked = serialTracked;
         this.intrastatCode = intrastatCode;
+        this.vatType = vatType;
     }
 
     public static Product create(ProductSku sku,
@@ -52,15 +56,17 @@ public final class Product {
                                  Category category,
                                  ProductType type,
                                  boolean serialTracked,
-                                 IntrastatCode intrastatCode) {
+                                 IntrastatCode intrastatCode,
+                                 ProductVatType vatType) {
         requireNonNull(sku, "sku");
         requireNonNull(name, "name");
         requireNonNull(warrantyDays, "warrantyDays");
         requireNonNull(category, "category");
         requireNonNull(type, "type");
         requireNonNull(intrastatCode, "intrastatCode");
+        requireNonNull(vatType, "vatType");
         return new Product(sku, name, description, warrantyDays, obsolete, notes,
-                category, type, serialTracked, intrastatCode);
+                category, type, serialTracked, intrastatCode, vatType);
     }
 
     private static <T> T requireNonNull(T value, String fieldName) {
@@ -108,6 +114,10 @@ public final class Product {
 
     public IntrastatCode intrastatCode() {
         return intrastatCode;
+    }
+
+    public ProductVatType vatType() {
+        return vatType;
     }
 
     @Override
