@@ -34,8 +34,8 @@ public final class ProductEntityMapper {
         entity.setEanconten(product.intrastatCode().value());
 
         ProductTypeFlagsTranslator.Flags flags = ProductTypeFlagsTranslator.of(product.type());
-        entity.setSer(flags.ser());
-        entity.setMatprim(flags.matprim());
+        entity.setSer(flags.service());
+        entity.setMatprim(flags.rawMaterial());
 
         entity.setCodfam(codfam);
         // TIPIVAART is a char(1): the code goes in, not the enum name.

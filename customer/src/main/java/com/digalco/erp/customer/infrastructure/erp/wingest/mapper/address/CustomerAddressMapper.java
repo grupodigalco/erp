@@ -39,7 +39,7 @@ public final class CustomerAddressMapper {
                 address.apartment()     == null ? null : address.apartment().value()));
         w.setCal2(MappingUtils.truncate(address.city().value(), CAL2_MAX));
         String postalCode = projection != null
-                ? projection.codpos()
+                ? projection.postalCode()
                 : address.postalCode().value();
         w.setCodpos(postalCode);
         // CODPAIS is a residual field in Wingest: it is always 0 and the country

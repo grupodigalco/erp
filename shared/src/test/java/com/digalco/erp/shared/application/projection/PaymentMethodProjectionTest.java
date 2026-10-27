@@ -22,15 +22,15 @@ class PaymentMethodProjectionTest {
         void recordHoldsExactlyTheThreeComponents() {
             PaymentMethodProjection p = new PaymentMethodProjection("00", "30-day Receipt", true);
 
-            assertThat(p.forpag()).isEqualTo("00");
-            assertThat(p.des()).isEqualTo("30-day Receipt");
-            assertThat(p.recimp()).isEqualTo(true);
+            assertThat(p.paymentMethodCode()).isEqualTo("00");
+            assertThat(p.description()).isEqualTo("30-day Receipt");
+            assertThat(p.recalculatePayments()).isEqualTo(true);
 
             // Reflection-level check: locks the shape so accidental field additions fail.
             RecordComponent[] components = PaymentMethodProjection.class.getRecordComponents();
             assertThat(components)
                     .extracting(RecordComponent::getName)
-                    .containsExactly("forpag", "des", "recimp");
+                    .containsExactly("paymentMethodCode", "description", "recalculatePayments");
 
             assertThat(components)
                     .extracting(c -> c.getType().getSimpleName())
@@ -58,26 +58,26 @@ class PaymentMethodProjectionTest {
 
             String rendered = a.toString();
             assertThat(rendered)
-                    .contains("forpag")
-                    .contains("des")
-                    .contains("recimp");
+                    .contains("paymentMethodCode")
+                    .contains("description")
+                    .contains("recalculatePayments");
         }
 
         @Test
-        @DisplayName("component order is forpag, des, recimp — documented by REQ-PML-4 row 1")
+        @DisplayName("component order is paymentMethodCode, description, recalculatePayments — documented by REQ-PML-4 row 1")
         void fieldOrderIsDocumented() {
             RecordComponent[] components = PaymentMethodProjection.class.getRecordComponents();
 
-            assertThat(components[0].getName()).isEqualTo("forpag");
-            assertThat(components[1].getName()).isEqualTo("des");
-            assertThat(components[2].getName()).isEqualTo("recimp");
+            assertThat(components[0].getName()).isEqualTo("paymentMethodCode");
+            assertThat(components[1].getName()).isEqualTo("description");
+            assertThat(components[2].getName()).isEqualTo("recalculatePayments");
         }
 
         @Test
         @DisplayName("widening the record later is non-breaking — current 3-component shape stays stable")
         void wideningIsAdditive() {
             // Pin the component names so a refactor cannot silently rename them.
-            String[] requiredComponentNames = {"forpag", "des", "recimp"};
+            String[] requiredComponentNames = {"paymentMethodCode", "description", "recalculatePayments"};
             List<String> actualNames = Arrays.stream(PaymentMethodProjection.class.getRecordComponents())
                     .map(RecordComponent::getName)
                     .toList();

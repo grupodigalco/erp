@@ -9,11 +9,11 @@ public final class PostalCodesEntityMapper {
     }
 
     public static PostalCodeProjection toProjection(PostalCodesEntity e) {
-        String codpos = safeTrim(e.getCodpos());
+        String postalCode = safeTrim(e.getCodpos());
         String codpais = safeTrim(e.getCodpais());
         String pais = safeTrim(e.getCountry());
         return new PostalCodeProjection(
-                codpos,
+                postalCode,
                 e.getPob(),
                 e.getProv(),
                 pais,

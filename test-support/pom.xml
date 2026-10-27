@@ -12,7 +12,7 @@
 
     <artifactId>erp-bridge-test-support</artifactId>
     <name>ERP Bridge Test Support</name>
-    <description>Infraestructura de test compartida: singleton de MSSQL con Testcontainers.</description>
+    <description>Shared test infrastructure: MSSQL singleton with Testcontainers.</description>
 
     <dependencies>
         <dependency>

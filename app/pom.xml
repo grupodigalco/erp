@@ -12,7 +12,7 @@
 
     <artifactId>erp-bridge-app</artifactId>
     <name>ERP Bridge App</name>
-    <description>Entry point Spring Boot. Punto único de autoconfiguración y transporte HTTP.</description>
+    <description>Spring Boot entry point. Single point of autoconfiguration and HTTP transport.</description>
 
     <dependencies>
         <dependency>

@@ -12,13 +12,13 @@ import java.util.List;
 
 public final class MssqlSeedScripts {
 
-    private static final String WINGEST_FAMILIA_SCRIPT = "seed/wingest-familia.sql";
+    private static final String WINGEST_FAMILY_SCRIPT = "seed/wingest-familia.sql";
 
     private MssqlSeedScripts() {
     }
 
     public static void seedWingestFamilies() {
-        executeScript(WINGEST_FAMILIA_SCRIPT);
+        executeScript(WINGEST_FAMILY_SCRIPT);
     }
 
     private static void executeScript(String resourcePath) {

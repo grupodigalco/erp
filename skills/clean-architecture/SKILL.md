@@ -255,8 +255,8 @@ shared/
 │   ├── ports/
 │   │   └── ErpPostalCodeGateway.java     // Optional<PostalCodeProjection>
 │   ├── projection/
-│   │   ├── PaymentMethodProjection.java  // record (forpag, des, recimp)
-│   │   └── PostalCodeProjection.java     // record (5 fields from poblacio: codpos, city, province, country, countryCode)
+│   │   ├── PaymentMethodProjection.java  // record (paymentMethodCode, description, recalculatePayments)
+│   │   └── PostalCodeProjection.java     // record (5 fields from poblacio: postalCode, city, province, country, countryCode)
 │   └── usecase/
 │       ├── LocatePostalCodeUseCase.java     // Result<PostalCodeProjection, PostalCodeError>
 │       └── LocatePostalCodeUseCaseImpl.java // cascade orchestrator (findByFullCode → findByPrefix → findByCountry)

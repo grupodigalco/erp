@@ -42,7 +42,7 @@ class ProviderPaymentMethodMapperTest {
             ProviderPaymentMethodMapper.toEntity(entity, pm, FORPAG_CODE, Currency.EUR);
 
             assertThat(entity.getPaymentMethod().getForpag())
-                    .as("forpag must mirror the WHOLE PaymentMethodProjection.forpag() string verbatim")
+                    .as("forpag must mirror the WHOLE PaymentMethodProjection.paymentMethodCode() string verbatim")
                     .isEqualTo("30");
         }
 

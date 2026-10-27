@@ -1,7 +1,7 @@
 package com.digalco.erp.shared.application.projection;
 
 public record PostalCodeProjection(
-        String codpos,
+        String postalCode,
         String city,
         String province,
         String country,

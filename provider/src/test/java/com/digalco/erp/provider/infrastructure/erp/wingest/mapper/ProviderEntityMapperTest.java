@@ -163,7 +163,7 @@ class ProviderEntityMapperTest {
         }
 
         @Test
-        @DisplayName("address.codpos comes from the PostalCodeProjection.codpos() (NOT address.postalCode)")
+        @DisplayName("address.codpos comes from the PostalCodeProjection.postalCode() (NOT address.postalCode)")
         void toEntity_codpos_from_postalProjection_when_provided() {
             Provider provider = ProviderMother.aValidProvider()
                     .withPostalCode("99999")
@@ -173,7 +173,7 @@ class ProviderEntityMapperTest {
                     provider, FORPAG_CODE, SPANISH_PROJECTION);
 
             assertThat(entity.getAddress().getCodpos())
-                    .as("codpos must mirror the projection.codpos() — NOT address.postalCode()")
+                    .as("codpos must mirror the projection.postalCode() — NOT address.postalCode()")
                     .isEqualTo("15010");
         }
 
@@ -270,7 +270,7 @@ class ProviderEntityMapperTest {
     class ReadPathPaymentMethodName {
 
         @Test
-        @DisplayName("projection.des() → domain.paymentMethod().paymentMethod().value() carries the ERP name")
+        @DisplayName("projection.description() → domain.paymentMethod().paymentMethod().value() carries the ERP name")
         void toDomain_with_projection_carries_the_erp_payment_method_name() {
             ProviderEntity entity = ProviderEntityMother.aValidProvider()
                     .withForpag("30")

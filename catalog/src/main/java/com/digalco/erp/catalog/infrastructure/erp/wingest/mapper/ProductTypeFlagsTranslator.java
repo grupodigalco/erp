@@ -7,7 +7,7 @@ public final class ProductTypeFlagsTranslator {
     private ProductTypeFlagsTranslator() {
     }
 
-    public record Flags(boolean ser, boolean matprim) {
+    public record Flags(boolean service, boolean rawMaterial) {
     }
 
     // The switch is exhaustive on purpose: a new ProductType breaks the

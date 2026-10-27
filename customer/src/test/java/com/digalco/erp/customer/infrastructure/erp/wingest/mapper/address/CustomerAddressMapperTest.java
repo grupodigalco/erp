@@ -41,7 +41,7 @@ class CustomerAddressMapperTest {
     // toEntity — address VO → Wingest address columns
     //
     // Composes: cal1 (CustomerAddressFormatter.formatStreet),
-    // cal2 (address.city().value() truncated to 100), codpos (projection.codpos()
+    // cal2 (address.city().value() truncated to 100), codpos (projection.postalCode()
     // when present, otherwise address.postalCode()),
     // and pob/estado/pais ONLY when the PostalCodeProjection is present.
     // usuprop is delegated to CustomerUsupropFormatter — its coverage lives in
@@ -53,7 +53,7 @@ class CustomerAddressMapperTest {
     class ToEntity {
 
         @Test
-        @DisplayName("With projection: codpos comes from projection.codpos() (FK to poblacio); pob/estado/pais come from the projection (verbatim, fits)")
+        @DisplayName("With projection: codpos comes from projection.postalCode() (FK to poblacio); pob/estado/pais come from the projection (verbatim, fits)")
         void toEntity_with_projection_writes_city_province_country_from_projection() {
             Address address = aValidAddress("Madrid", "28013");
             CustomerIdentification identification = aValidIdentification();
@@ -66,7 +66,7 @@ class CustomerAddressMapperTest {
                     .as("cal2 mirrors address.city().value() — not the projection's city (different sources)")
                     .isEqualTo("Madrid");
             assertThat(w.getCodpos())
-                    .as("codpos mirrors projection.codpos() — the projection IS the source of truth, NOT address.postalCode() (FK to poblacio)")
+                    .as("codpos mirrors projection.postalCode() — the projection IS the source of truth, NOT address.postalCode() (FK to poblacio)")
                     .isEqualTo("15010");
             assertThat(w.getPob())
                     .as("pob comes from projection.city() when projection is present")

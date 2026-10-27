@@ -29,7 +29,7 @@ class PostalCodesEntityMapperTest {
 
             PostalCodeProjection p = PostalCodesEntityMapper.toProjection(e);
 
-            assertThat(p.codpos()).isEqualTo("15165");
+            assertThat(p.postalCode()).isEqualTo("15165");
             assertThat(p.city()).isEqualTo("A Coruña");
             assertThat(p.province()).isEqualTo("A Coruña");
             assertThat(p.country()).isEqualTo("España");
@@ -48,7 +48,7 @@ class PostalCodesEntityMapperTest {
 
             PostalCodeProjection p = PostalCodesEntityMapper.toProjection(e);
 
-            assertThat(p.codpos()).isEqualTo("15165");
+            assertThat(p.postalCode()).isEqualTo("15165");
         }
 
         @Test

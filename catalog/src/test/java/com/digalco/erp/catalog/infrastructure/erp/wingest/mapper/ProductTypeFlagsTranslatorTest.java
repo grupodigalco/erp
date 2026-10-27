@@ -21,8 +21,8 @@ class ProductTypeFlagsTranslatorTest {
                 ProductType.WARRANTY}) {
             ProductTypeFlagsTranslator.Flags flags = ProductTypeFlagsTranslator.of(type);
 
-            assertThat(flags.ser()).as("%s must be SER", type).isTrue();
-            assertThat(flags.matprim()).as("%s must not be MATPRIM", type).isFalse();
+            assertThat(flags.service()).as("%s must be SER", type).isTrue();
+            assertThat(flags.rawMaterial()).as("%s must not be MATPRIM", type).isFalse();
         }
     }
 
@@ -36,8 +36,8 @@ class ProductTypeFlagsTranslatorTest {
                 ProductType.PROST}) {
             ProductTypeFlagsTranslator.Flags flags = ProductTypeFlagsTranslator.of(type);
 
-            assertThat(flags.ser()).as("%s must not be SER", type).isFalse();
-            assertThat(flags.matprim()).as("%s must be MATPRIM", type).isTrue();
+            assertThat(flags.service()).as("%s must not be SER", type).isFalse();
+            assertThat(flags.rawMaterial()).as("%s must be MATPRIM", type).isTrue();
         }
     }
 
@@ -47,7 +47,7 @@ class ProductTypeFlagsTranslatorTest {
         for (ProductType type : ProductType.values()) {
             ProductTypeFlagsTranslator.Flags flags = ProductTypeFlagsTranslator.of(type);
 
-            assertThat(flags.ser() ^ flags.matprim())
+            assertThat(flags.service() ^ flags.rawMaterial())
                     .as("%s must be classified either as service or as physical product", type)
                     .isTrue();
         }

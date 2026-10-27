@@ -12,7 +12,7 @@
 
     <artifactId>erp-bridge-shared</artifactId>
     <name>ERP Bridge Shared</name>
-    <description>Utilidades comunes: tipo Result, errores base, constantes.</description>
+    <description>Shared utilities: Result type, base errors, constants.</description>
 
     <properties>
         <erp.test.mssql.database>erp_bridge_it_shared</erp.test.mssql.database>

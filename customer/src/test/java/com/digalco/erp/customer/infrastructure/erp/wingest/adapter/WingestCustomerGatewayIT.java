@@ -143,7 +143,7 @@ class WingestCustomerGatewayIT extends AbstractMssqlIT {
                     .as("the aggregate rebuilt after the reload must carry the resolved ERP payment-method name")
                     .isNotNull();
             assertThat(saved.paymentMethod().paymentMethod().value())
-                    .isEqualTo(PM_PROJECTION.des());
+                    .isEqualTo(PM_PROJECTION.description());
         }
 
         @Test

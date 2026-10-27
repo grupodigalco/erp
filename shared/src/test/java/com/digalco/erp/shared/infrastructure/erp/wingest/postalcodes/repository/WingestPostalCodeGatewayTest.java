@@ -44,7 +44,7 @@ class WingestPostalCodeGatewayTest {
 
         assertThat(opt).isPresent();
         PostalCodeProjection p = opt.get();
-        assertThat(p.codpos()).isEqualTo("15165");
+        assertThat(p.postalCode()).isEqualTo("15165");
         assertThat(p.city()).isEqualTo("A Coruña");
         assertThat(p.province()).isEqualTo("A Coruña");
         assertThat(p.country()).isEqualTo("España");
@@ -83,7 +83,7 @@ class WingestPostalCodeGatewayTest {
         Optional<PostalCodeProjection> opt = adapter.findByCountry(ESP);
 
         assertThat(opt).isPresent();
-        assertThat(opt.get().codpos()).isEqualTo("10000");
+        assertThat(opt.get().postalCode()).isEqualTo("10000");
     }
 
     @Test

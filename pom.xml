@@ -10,7 +10,7 @@
     <packaging>pom</packaging>
 
     <name>ERP Bridge Parent</name>
-    <description>Bridge stateless entre Datom (ERP operativo) y ERP Externo (facturación).</description>
+    <description>Stateless bridge between Datom (operational ERP) and the External ERP (invoicing).</description>
 
     <modules>
         <module>app</module>

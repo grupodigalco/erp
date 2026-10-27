@@ -54,9 +54,9 @@ class WingestPaymentMethodGatewayTest {
         assertThat(result).contains(expected);
 
         PaymentMethodProjection p = result.get();
-        assertThat(p.forpag()).isEqualTo("01");
-        assertThat(p.des()).isEqualTo("Bank transfer");
-        assertThat(p.recimp()).isFalse();
+        assertThat(p.paymentMethodCode()).isEqualTo("01");
+        assertThat(p.description()).isEqualTo("Bank transfer");
+        assertThat(p.recalculatePayments()).isFalse();
 
         verify(repository, times(1)).findFirstByDesIgnoreCase("Bank transfer");
     }

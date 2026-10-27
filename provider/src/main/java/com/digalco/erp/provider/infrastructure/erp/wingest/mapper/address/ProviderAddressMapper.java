@@ -36,7 +36,7 @@ public final class ProviderAddressMapper {
                 address.apartment()     == null ? null : address.apartment().value()));
         w.setCall2(MappingUtils.truncate(address.city().value(), CAL2_MAX));
         String postalCode = projection != null
-                ? projection.codpos()
+                ? projection.postalCode()
                 : address.postalCode().value();
         w.setCodpos(postalCode);
         w.setUsuprop(ProviderUsupropFormatter.format(

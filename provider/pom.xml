@@ -12,7 +12,7 @@
 
     <artifactId>erp-bridge-provider</artifactId>
     <name>ERP Bridge Provider</name>
-    <description>RF-5, RF-5b, RF-5c: sincronización, validación y eliminación de proveedores.</description>
+    <description>RF-5, RF-5b, RF-5c: synchronization, validation and deletion of providers.</description>
 
     <properties>
         <erp.test.mssql.database>erp_bridge_it_provider</erp.test.mssql.database>

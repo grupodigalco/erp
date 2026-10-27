@@ -536,7 +536,7 @@ class SyncCustomerUseCaseImplTest {
                 new PaymentMethodProjection("00", "Recibo 30 días", false);
 
         @Test
-        @DisplayName("the resolved projection reaches gateway.save verbatim (forpag + des + recimp)")
+        @DisplayName("the resolved projection reaches gateway.save verbatim (paymentMethodCode + description + recalculatePayments)")
         void resolvedProjection_is_forwarded_verbatim_to_the_gateway() {
             when(locatePaymentMethodUseCase.locate(anyString()))
                     .thenReturn(new Result.Ok<>(PM_PROJECTION));
@@ -548,9 +548,9 @@ class SyncCustomerUseCaseImplTest {
             ArgumentCaptor<PaymentMethodProjection> captor =
                     ArgumentCaptor.forClass(PaymentMethodProjection.class);
             verify(gateway).save(any(Customer.class), captor.capture(), any());
-            assertThat(captor.getValue().forpag()).isEqualTo(PM_PROJECTION.forpag());
-            assertThat(captor.getValue().des()).isEqualTo(PM_PROJECTION.des());
-            assertThat(captor.getValue().recimp()).isEqualTo(PM_PROJECTION.recimp());
+            assertThat(captor.getValue().paymentMethodCode()).isEqualTo(PM_PROJECTION.paymentMethodCode());
+            assertThat(captor.getValue().description()).isEqualTo(PM_PROJECTION.description());
+            assertThat(captor.getValue().recalculatePayments()).isEqualTo(PM_PROJECTION.recalculatePayments());
         }
 
         @Test

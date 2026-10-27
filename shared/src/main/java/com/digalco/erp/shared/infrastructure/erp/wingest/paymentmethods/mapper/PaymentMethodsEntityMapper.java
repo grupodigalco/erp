@@ -12,9 +12,9 @@ public final class PaymentMethodsEntityMapper {
     public static PaymentMethodProjection toProjection(PaymentMethodsEntity e) {
         Objects.requireNonNull(e, "PaymentMethodsEntity must not be null");
 
-        String forpag = safeTrim(e.getForpag());
+        String paymentMethodCode = safeTrim(e.getForpag());
         return new PaymentMethodProjection(
-                forpag,
+                paymentMethodCode,
                 e.getDes(),
                 e.isRecimp());
     }

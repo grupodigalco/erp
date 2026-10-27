@@ -12,7 +12,7 @@
 
     <artifactId>erp-bridge-catalog</artifactId>
     <name>ERP Bridge Catalog</name>
-    <description>RF-6, RF-6b, RF-6c: sincronización, validación y eliminación de productos.</description>
+    <description>RF-6, RF-6b, RF-6c: synchronization, validation and deletion of products.</description>
 
     <properties>
         <erp.test.mssql.database>erp_bridge_it_catalog</erp.test.mssql.database>

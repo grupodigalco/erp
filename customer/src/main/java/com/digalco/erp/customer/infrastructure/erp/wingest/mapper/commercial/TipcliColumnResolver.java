@@ -18,10 +18,10 @@ public final class TipcliColumnResolver {
     private static final String ACTIVITY_COL = "COL";
     private static final String ACTIVITY_ORG = "ORG";
     private static final String ACTIVITY_EMPP = "EMPP";
-    private static final String ACTIVITY_PARTICULARES = "Particulares";
-    private static final String ACTIVITY_DISTRIBUCION = "Distribución";
+    private static final String ACTIVITY_INDIVIDUALS = "Particulares";
+    private static final String ACTIVITY_DISTRIBUTION = "Distribución";
 
-    private static final Activity FALLBACK_ACTIVITY = Activity.of(Set.of(ACTIVITY_PARTICULARES));
+    private static final Activity FALLBACK_ACTIVITY = Activity.of(Set.of(ACTIVITY_INDIVIDUALS));
 
     private TipcliColumnResolver() {
     }
@@ -62,8 +62,8 @@ public final class TipcliColumnResolver {
             case TIPCLI_COL  -> Activity.of(Set.of(ACTIVITY_COL));
             case TIPCLI_ORG  -> Activity.of(Set.of(ACTIVITY_ORG));
             case TIPCLI_EMPP -> Activity.of(Set.of(ACTIVITY_EMPP));
-            case TIPCLI_PAR  -> Activity.of(Set.of(ACTIVITY_PARTICULARES));
-            case TIPCLI_DIS, TIPCLI_DIS2 -> Activity.of(Set.of(ACTIVITY_DISTRIBUCION));
+            case TIPCLI_PAR  -> Activity.of(Set.of(ACTIVITY_INDIVIDUALS));
+            case TIPCLI_DIS, TIPCLI_DIS2 -> Activity.of(Set.of(ACTIVITY_DISTRIBUTION));
             default -> FALLBACK_ACTIVITY;
         };
     }

@@ -430,7 +430,7 @@ class CustomerEntityMapperTest {
     class ReadPathPaymentMethodName {
 
         @Test
-        @DisplayName("projection.des() → domain.paymentMethod().paymentMethod().value() carries the ERP name")
+        @DisplayName("projection.description() → domain.paymentMethod().paymentMethod().value() carries the ERP name")
         void toDomain_with_projection_carries_the_erp_payment_method_name() {
             CustomerEntity entity = CustomerEntityMother.aValidCustomer()
                     .withForpag("30")

@@ -61,7 +61,7 @@ public class WingestProviderGateway implements ErpProviderGateway {
             PostalCodeProjection postalProjection) {
         try {
             ProviderEntity entity = ProviderEntityMapper.toEntity(
-                    provider, paymentMethodProjection.forpag(), postalProjection);
+                    provider, paymentMethodProjection.paymentMethodCode(), postalProjection);
             jpaRepository.save(entity);
 
             Integer codpro = provider.identification().code().value();
@@ -77,10 +77,10 @@ public class WingestProviderGateway implements ErpProviderGateway {
 
     private PostalCodeProjection resolveProjectionForRead(ProviderEntity entity) {
         ProviderEntityAddress address = entity.getAddress();
-        String codpos = address != null ? MappingUtils.nz(address.getCodpos()) : "";
+        String postalCode = address != null ? MappingUtils.nz(address.getCodpos()) : "";
         CountryCode countryCode = CountryCodeResolver.resolve(
                 entity.getIdentification().getTipivacl2(),
                 entity.getIdentification().getCif());
-        return postalCodeProjectionResolver.resolve(codpos, countryCode).orElse(null);
+        return postalCodeProjectionResolver.resolve(postalCode, countryCode).orElse(null);
     }
 }

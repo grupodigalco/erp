@@ -26,7 +26,7 @@ class ProviderAddressMapperTest {
     // The method composes:
     //   - call1 ← ProviderAddressFormatter.formatStreet(streetType, streetName, streetNumber, floor, apartment)
     //   - call2 ← MappingUtils.truncate(address.city().value(), CAL2_MAX=100)
-    //   - codpos ← projection.codpos() (not address.postalCode()) — falls back to address.postalCode() only if projection is null
+    //   - codpos ← projection.postalCode() (not address.postalCode()) — falls back to address.postalCode() only if projection is null
     //   - usuprop ← ProviderUsupropFormatter.format(legalName, call1, postalCode, city, projection)
     // address == null is a no-op (no NPE, no silent write).
     // ====================================================================
@@ -53,7 +53,7 @@ class ProviderAddressMapperTest {
                     .as("call2 mirrors address.city().value() — truncated to CAL2_MAX=100")
                     .isEqualTo("Madrid");
             assertThat(entity.getAddress().getCodpos())
-                    .as("codpos mirrors the projection.codpos() — NOT address.postalCode() (projection is the source of truth)")
+                    .as("codpos mirrors the projection.postalCode() — NOT address.postalCode() (projection is the source of truth)")
                     .isEqualTo("15010");
             assertThat(entity.getAddress().getUsuprop())
                     .as("usuprop is the 4-line composition (legalName + call1 + postalCode city + projection province (country))")

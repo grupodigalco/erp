@@ -12,7 +12,7 @@
 
     <artifactId>erp-bridge-sales</artifactId>
     <name>ERP Bridge Sales</name>
-    <description>RF-1, RF-3, RF-7, RF-7b, RF-7c: búsqueda de facturas y albaranes de venta.</description>
+    <description>RF-1, RF-3, RF-7, RF-7b, RF-7c: search of sales invoices and delivery notes.</description>
 
     <dependencies>
         <dependency>

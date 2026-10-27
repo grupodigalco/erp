@@ -54,7 +54,7 @@ public final class CustomerEntityMapper {
     }
 
     private static String paymentMethodName(PaymentMethodProjection projection) {
-        return projection == null ? null : projection.des();
+        return projection == null ? null : projection.description();
     }
 
     static void toEntityIdentification(CustomerEntity entity, CustomerIdentification id) {

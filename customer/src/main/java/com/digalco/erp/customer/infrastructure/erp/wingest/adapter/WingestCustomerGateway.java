@@ -55,7 +55,7 @@ public class WingestCustomerGateway implements ErpCustomerGateway {
             PostalCodeProjection postalProjection) {
         try {
             CustomerEntity entity = CustomerEntityMapper.toEntity(
-                    customer, paymentMethodProjection.forpag(), postalProjection);
+                    customer, paymentMethodProjection.paymentMethodCode(), postalProjection);
             jpaRepository.save(entity);
 
             Integer code = customer.identification().code().value();
@@ -71,9 +71,9 @@ public class WingestCustomerGateway implements ErpCustomerGateway {
 
     private PostalCodeProjection resolveProjection(CustomerEntity entity) {
         CustomerEntityAddress address = entity.getAddress();
-        String codpos = address != null ? MappingUtils.nz(address.getCodpos()) : "";
+        String postalCode = address != null ? MappingUtils.nz(address.getCodpos()) : "";
         return postalCodeProjectionResolver
-                .resolve(codpos, CountryColumnResolver.resolveCountryCode(entity))
+                .resolve(postalCode, CountryColumnResolver.resolveCountryCode(entity))
                 .orElse(null);
     }
 }

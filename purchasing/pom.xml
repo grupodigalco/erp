@@ -12,7 +12,7 @@
 
     <artifactId>erp-bridge-purchasing</artifactId>
     <name>ERP Bridge Purchasing</name>
-    <description>RF-2, RF-8, RF-8b, RF-8c: búsqueda de facturas y albaranes de compra.</description>
+    <description>RF-2, RF-8, RF-8b, RF-8c: search of purchase invoices and delivery notes.</description>
 
     <dependencies>
         <dependency>

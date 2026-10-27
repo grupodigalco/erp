@@ -28,9 +28,9 @@ class PaymentMethodsEntityMapperTest {
 
             PaymentMethodProjection p = PaymentMethodsEntityMapper.toProjection(e);
 
-            assertThat(p.forpag()).isEqualTo("00");
-            assertThat(p.des()).isEqualTo("30-day Receipt");
-            assertThat(p.recimp()).isTrue();
+            assertThat(p.paymentMethodCode()).isEqualTo("00");
+            assertThat(p.description()).isEqualTo("30-day Receipt");
+            assertThat(p.recalculatePayments()).isTrue();
         }
 
         @Test
@@ -45,9 +45,9 @@ class PaymentMethodsEntityMapperTest {
 
             PaymentMethodProjection p = PaymentMethodsEntityMapper.toProjection(e);
 
-            assertThat(p.forpag()).isEqualTo("01");
-            assertThat(p.des()).isEqualTo("Bank transfer");
-            assertThat(p.recimp()).isFalse();
+            assertThat(p.paymentMethodCode()).isEqualTo("01");
+            assertThat(p.description()).isEqualTo("Bank transfer");
+            assertThat(p.recalculatePayments()).isFalse();
         }
 
         @Test
@@ -63,7 +63,7 @@ class PaymentMethodsEntityMapperTest {
 
             PaymentMethodProjection p = PaymentMethodsEntityMapper.toProjection(e);
 
-            assertThat(p.forpag()).isEqualTo("99");
+            assertThat(p.paymentMethodCode()).isEqualTo("99");
         }
 
         @Test
@@ -79,7 +79,7 @@ class PaymentMethodsEntityMapperTest {
 
             PaymentMethodProjection p = PaymentMethodsEntityMapper.toProjection(e);
 
-            assertThat(p.des()).isEqualTo(" Cash ");
+            assertThat(p.description()).isEqualTo(" Cash ");
         }
 
         @Test
@@ -96,8 +96,8 @@ class PaymentMethodsEntityMapperTest {
                     .withRecimp(false)
                     .build();
 
-            assertThat(PaymentMethodsEntityMapper.toProjection(recalculateTrue).recimp()).isTrue();
-            assertThat(PaymentMethodsEntityMapper.toProjection(recalculateFalse).recimp()).isFalse();
+            assertThat(PaymentMethodsEntityMapper.toProjection(recalculateTrue).recalculatePayments()).isTrue();
+            assertThat(PaymentMethodsEntityMapper.toProjection(recalculateFalse).recalculatePayments()).isFalse();
         }
 
         @Test
