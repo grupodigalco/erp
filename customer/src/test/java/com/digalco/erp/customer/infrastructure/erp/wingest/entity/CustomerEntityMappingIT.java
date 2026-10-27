@@ -39,8 +39,8 @@ class CustomerEntityMappingIT extends AbstractMssqlIT {
     }
 
     @Test
-    @DisplayName("round-trips the 4 Identificación / PK fields (codcli, nom, nomcom, cif)")
-    void roundTripsIdentificacionPk() {
+    @DisplayName("round-trips the 4 Identification / PK fields (codcli, nom, nomcom, cif)")
+    void roundTripsIdentificationPk() {
         CustomerEntity e = CustomerEntityMother.aValidCustomer()
                 .withCodcli(1234567)
                 .withNom("ACME S.L.")
@@ -59,8 +59,8 @@ class CustomerEntityMappingIT extends AbstractMssqlIT {
     }
 
     @Test
-    @DisplayName("round-trips the 4 surviving Identificación / Fiscal fields (tipivacli, tipivacl2, regiva, tipodni)")
-    void roundTripsIdentificacionFiscal() {
+    @DisplayName("round-trips the 4 surviving Identification / Fiscal fields (tipivacli, tipivacl2, regiva, tipodni)")
+    void roundTripsIdentificationFiscal() {
         CustomerEntity e = CustomerEntityMother.aValidCustomer()
                 .withCodcli(1234568)
                 .withCif("B99999999")
@@ -88,8 +88,8 @@ class CustomerEntityMappingIT extends AbstractMssqlIT {
     }
 
     @Test
-    @DisplayName("round-trips the 3 surviving Tipo / Clasificación fields (tipcli, tarcli, bloquear)")
-    void roundTripsTipoClasificacion() {
+    @DisplayName("round-trips the 3 surviving Type / Classification fields (tipcli, tarcli, bloquear)")
+    void roundTripsTypeClassification() {
         CustomerEntity e = CustomerEntityMother.aValidCustomer()
                 .withCodcli(1234569)
                 .withTipcli("PAR")
@@ -108,7 +108,7 @@ class CustomerEntityMappingIT extends AbstractMssqlIT {
     }
 
     @Test
-    @DisplayName("serfac (serie de facturación) defaults to 1 — constructor + Mother + DB DEFAULT all agree")
+    @DisplayName("serfac (billing series) defaults to 1 — constructor + Mother + DB DEFAULT all agree")
     void serfacDefaultsTo1() {
         // Constructor default: a freshly-built OthersFields carries serfac = 1
         // (matches the DDL DEFAULT 1 — bridge always writes 1 for new rows when
@@ -130,8 +130,8 @@ class CustomerEntityMappingIT extends AbstractMssqlIT {
     }
 
     @Test
-    @DisplayName("round-trips the 7 Dirección / Principal fields (Region 4)")
-    void roundTripsDireccionPrincipal() {
+    @DisplayName("round-trips the 7 Address / Main fields (Region 4)")
+    void roundTripsAddressMain() {
         CustomerEntity e = CustomerEntityMother.aValidCustomer()
                 .withCodcli(1234570)
                 .withCal1("CALLE REAL 1")
@@ -156,8 +156,8 @@ class CustomerEntityMappingIT extends AbstractMssqlIT {
     }
 
 @Test
-    @DisplayName("round-trips the 4 surviving Contacto fields (tel1, email, percon, codter)")
-    void roundTripsContacto() {
+    @DisplayName("round-trips the 4 surviving Contact fields (tel1, email, percon, codter)")
+    void roundTripsContact() {
         CustomerEntity e = CustomerEntityMother.aValidCustomer()
                 .withCodcli(1234572)
                 .withTel1("+34 911 222 333  ")        // padded — verifies trim
@@ -178,7 +178,7 @@ class CustomerEntityMappingIT extends AbstractMssqlIT {
     }
 
     @Test
-    @DisplayName("login field is removed from CustomerEntityOthersFields — Datom allows N web accounts per cliente")
+    @DisplayName("login field is removed from CustomerEntityOthersFields — Datom allows N web accounts per customer")
     void loginFieldRemovedFromOthersFields() {
         // The bridge does not sync LOGIN (varchar(50) NOT NULL, DB default '') because
         // Datom allows one customer to have several web accounts with different
@@ -206,8 +206,8 @@ class CustomerEntityMappingIT extends AbstractMssqlIT {
     }
 
     @Test
-    @DisplayName("round-trips the 2 surviving Comercial / Reps+Comisiones fields (codrep, tanirpf)")
-    void roundTripsComercialRepsComisiones() {
+    @DisplayName("round-trips the 2 surviving Commercial / Reps+Commissions fields (codrep, tanirpf)")
+    void roundTripsCommercialRepsCommissions() {
         CustomerEntity e = CustomerEntityMother.aValidCustomer()
                 .withCodcli(1234573)
                 .withCodrep(101)
@@ -224,8 +224,8 @@ class CustomerEntityMappingIT extends AbstractMssqlIT {
     }
 
     @Test
-    @DisplayName("round-trips the 8 surviving Pago fields (forpag, diapag1/2, pripag, numpag, entpag, nopagini1, nopagfin1 on paymentMethod)")
-    void roundTripsPago() {
+    @DisplayName("round-trips the 8 surviving Payment fields (forpag, diapag1/2, pripag, numpag, entpag, nopagini1, nopagfin1 on paymentMethod)")
+    void roundTripsPayment() {
         CustomerEntity e = CustomerEntityMother.aValidCustomer()
                 .withCodcli(1234575)
                 .withForpag("01")             // char(2) @Convert — payment method
@@ -258,8 +258,8 @@ class CustomerEntityMappingIT extends AbstractMssqlIT {
     }
 
     @Test
-    @DisplayName("round-trips the 9 Banco fields (Region 14) and mandatofecfir defaults to 1900-01-01 sentinel")
-    void roundTripsBanco() {
+    @DisplayName("round-trips the 9 Bank fields (Region 14) and mandatofecfir defaults to 1900-01-01 sentinel")
+    void roundTripsBank() {
         CustomerEntity e = CustomerEntityMother.aValidCustomer()
                 .withCodcli(1234576)
                 .withCodban("BANCO123456")
@@ -310,8 +310,8 @@ class CustomerEntityMappingIT extends AbstractMssqlIT {
     }
 
     @Test
-    @DisplayName("round-trips the 4 surviving Crédito/Riesgo fields (riecon precision=19 scale=6, numpolcre, diascob, dudoso)")
-    void roundTripsCreditoRiesgo() {
+    @DisplayName("round-trips the 4 surviving Credit/Risk fields (riecon precision=19 scale=6, numpolcre, diascob, dudoso)")
+    void roundTripsCreditRisk() {
         BigDecimal bigRisk = new BigDecimal("12345678.901234");
 
         CustomerEntity e = CustomerEntityMother.aValidCustomer()
@@ -461,8 +461,8 @@ class CustomerEntityMappingIT extends AbstractMssqlIT {
     }
 
     @Test
-    @DisplayName("round-trips the surviving Libres+Observaciones fields (libre1, obs, obsint)")
-    void roundTripsLibresObservaciones() {
+    @DisplayName("round-trips the surviving Free-form+Observations fields (libre1, obs, obsint)")
+    void roundTripsFreeFormObservations() {
         // Build a long string (1000 chars) to prove MAX storage works
         String longObs = "X".repeat(1000);
 

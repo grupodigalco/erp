@@ -12,14 +12,14 @@ class MappingUtilsTest {
     // ====================================================================
     // truncate(value, max) — substring-or-verbatim helper
     //
-    // Comportamiento:
-    //   - null          → null (sin NPE, sin coerción a "")
+    // Behaviour:
+    //   - null          → null (no NPE, no coercion to "")
     //   - |v| ≤ max     → verbatim
     //   - |v|  > max    → substring(0, max)  (NO null-pad, NO elision)
-    //   - max == 0      → substring(0, 0) == "" para cualquier v no-null
-    // Se usa en derived fields (email/percon/nomcom/libre1) que silenciosamente
-    // colapsan al cap del DDL varchar de Wingest. Round-trip fields (cif/iban)
-    // NO pasan por aquí — esos viven en el use case y se devuelven como 422.
+    //   - max == 0      → substring(0, 0) == "" for any non-null v
+    // It is used for derived fields (email/percon/nomcom/libre1) that silently
+    // collapse to the Wingest DDL varchar cap. Round-trip fields (cif/iban)
+    // do NOT go through here — those live in the use case and are returned as 422.
     // ====================================================================
 
     @Nested
@@ -27,7 +27,7 @@ class MappingUtilsTest {
     class Truncate {
 
         @Test
-        @DisplayName("null value → null (no coerción a string vacío, sin NPE)")
+        @DisplayName("null value → null (no coercion to an empty string, no NPE)")
         void truncate_null_value_returns_null() {
             assertThat(MappingUtils.truncate(null, 10))
                     .as("null input must pass through verbatim, NEVER collapse to '' (silent coercion hides bugs)")
@@ -35,7 +35,7 @@ class MappingUtilsTest {
         }
 
         @Test
-        @DisplayName("value más corto que max → verbatim (sin padding, sin recortes)")
+        @DisplayName("value shorter than max → verbatim (no padding, no truncation)")
         void truncate_value_shorter_than_max_returns_verbatim() {
             assertThat(MappingUtils.truncate("abc", 10))
                     .as("short values must pass through untouched — the helper is conservative")
@@ -43,7 +43,7 @@ class MappingUtilsTest {
         }
 
         @Test
-        @DisplayName("value de exactamente max chars → verbatim (boundary, no off-by-one)")
+        @DisplayName("value of exactly max chars → verbatim (boundary, no off-by-one)")
         void truncate_value_exactly_max_chars_returns_verbatim() {
             String ten = "abcdefghij";
             assertThat(MappingUtils.truncate(ten, 10))
@@ -53,7 +53,7 @@ class MappingUtilsTest {
         }
 
         @Test
-        @DisplayName("value más largo que max → substring(0, max) (recorte al inicio, sin elision final)")
+        @DisplayName("value longer than max → substring(0, max) (truncated at the start, no trailing elision)")
         void truncate_value_longer_than_max_returns_substring_0_max() {
             String eleven = "abcdefghijk";
             assertThat(MappingUtils.truncate(eleven, 10))
@@ -64,7 +64,7 @@ class MappingUtilsTest {
         }
 
         @Test
-        @DisplayName("max == 0 → substring(0, 0) == \"\" para cualquier value no-null")
+        @DisplayName("max == 0 → substring(0, 0) == \"\" for any non-null value")
         void truncate_zero_max_returns_empty_string() {
             assertThat(MappingUtils.truncate("abc", 0))
                     .as("max=0 collapses any non-null value to '' — but null still returns null")
@@ -72,7 +72,7 @@ class MappingUtilsTest {
         }
 
         @Test
-        @DisplayName("max == 0 con value null → null (la rama null manda sobre la del substring)")
+        @DisplayName("max == 0 with a null value → null (the null branch wins over the substring branch)")
         void truncate_zero_max_with_null_returns_null() {
             assertThat(MappingUtils.truncate(null, 0))
                     .as("null short-circuits before the length check; max=0 with null is null, not ''")
@@ -83,9 +83,9 @@ class MappingUtilsTest {
     // ====================================================================
     // nz(value) — null-to-empty collapse
     //
-    // Comportamiento: null → "" (todo lo demás verbatim, sin trim).
-    // Se usa para campos nullable del DDL (tel1/email/percon en blanco)
-    // antes de aplicar el bypass canónico del VO.
+    // Behaviour: null → "" (everything else verbatim, no trim).
+    // It is used for nullable DDL columns (tel1/email/percon left blank)
+    // before applying the canonical VO bypass.
     // ====================================================================
 
     @Nested
@@ -93,7 +93,7 @@ class MappingUtilsTest {
     class Nz {
 
         @Test
-        @DisplayName("null → \"\" (colapso a string vacío, sin NPE)")
+        @DisplayName("null → \"\" (collapse to an empty string, no NPE)")
         void nz_null_returns_empty_string() {
             assertThat(MappingUtils.nz(null))
                     .as("null must collapse to '' so the downstream VO bypass canonical stays safe")
@@ -101,7 +101,7 @@ class MappingUtilsTest {
         }
 
         @Test
-        @DisplayName("\"\" → \"\" (verbatim — el helper NO trimea, NO normaliza blanks)")
+        @DisplayName("\"\" → \"\" (verbatim — the helper does NOT trim, does NOT normalise blanks)")
         void nz_empty_string_returns_empty_string() {
             assertThat(MappingUtils.nz(""))
                     .as("empty input is already a present-but-empty string — pass through verbatim")
@@ -109,7 +109,7 @@ class MappingUtilsTest {
         }
 
         @Test
-        @DisplayName("\"x\" → \"x\" (verbatim — el helper no es un trim, no toca contenido)")
+        @DisplayName("\"x\" → \"x\" (verbatim — the helper is not a trim, it does not touch the content)")
         void nz_non_blank_returns_verbatim() {
             assertThat(MappingUtils.nz("x"))
                     .as("non-null input must pass through verbatim; nz is a null-collapse, not a trim")
@@ -117,7 +117,7 @@ class MappingUtilsTest {
         }
 
         @Test
-        @DisplayName("\"   \" (whitespace) → \"   \" verbatim — nz no colapsa blanks a \"\"")
+        @DisplayName("\"   \" (whitespace) → \"   \" verbatim — nz does not collapse blanks to \"\"")
         void nz_whitespace_only_returns_verbatim() {
             assertThat(MappingUtils.nz("   "))
                     .as("whitespace is a non-null string — nz must NOT collapse it to empty (blank-cell is the caller's responsibility)")
@@ -128,9 +128,9 @@ class MappingUtilsTest {
     // ====================================================================
     // nullIfBlank(value) — blank-to-null collapse
     //
-    // Comportamiento: null/blank → null (todo lo demás verbatim, sin trim).
-    // Es el helper de "ausencia" del read path: un valor ausente en el ERP
-    // se proyecta como null, nunca como un VO vacío.
+    // Behaviour: null/blank → null (everything else verbatim, no trim).
+    // It is the "absence" helper of the read path: a value missing in the ERP
+    // is projected as null, never as an empty VO.
     // ====================================================================
 
     @Nested
@@ -138,7 +138,7 @@ class MappingUtilsTest {
     class NullIfBlank {
 
         @Test
-        @DisplayName("null → null (ausencia, sin coerción a \"\")")
+        @DisplayName("null → null (absence, no coercion to \"\")")
         void nullIfBlank_null_returns_null() {
             assertThat(MappingUtils.nullIfBlank(null))
                     .as("null input must pass through as null — absence is null, never ''")
@@ -146,7 +146,7 @@ class MappingUtilsTest {
         }
 
         @Test
-        @DisplayName("\"\" → null (la cadena vacía es ausencia)")
+        @DisplayName("\"\" → null (the empty string is an absence)")
         void nullIfBlank_empty_string_returns_null() {
             assertThat(MappingUtils.nullIfBlank(""))
                     .as("an empty string is an absent value — it must collapse to null")
@@ -154,7 +154,7 @@ class MappingUtilsTest {
         }
 
         @Test
-        @DisplayName("\"   \" (whitespace) → null (el blank también es ausencia)")
+        @DisplayName("\"   \" (whitespace) → null (a blank is an absence too)")
         void nullIfBlank_whitespace_only_returns_null() {
             assertThat(MappingUtils.nullIfBlank("   "))
                     .as("a blank string is an absent value — it must collapse to null")
@@ -162,7 +162,7 @@ class MappingUtilsTest {
         }
 
         @Test
-        @DisplayName("\"value\" → \"value\" (verbatim — el helper no es un trim)")
+        @DisplayName("\"value\" → \"value\" (verbatim — the helper is not a trim)")
         void nullIfBlank_non_blank_returns_verbatim() {
             assertThat(MappingUtils.nullIfBlank("value"))
                     .as("a present value must pass through verbatim")
@@ -171,13 +171,13 @@ class MappingUtilsTest {
     }
 
     // ====================================================================
-    // valueObjectOrNull(rawValue, factory) — ausencia → null, valor → VO
+    // valueObjectOrNull(rawValue, factory) — absence → null, value → VO
     //
-    // Comportamiento:
-    //   - null/blank → null (ausencia) y la factory NO se invoca
-    //   - presente   → la factory validada del VO aplicada al valor
-    // La factory nunca recibe null: create(null) lanza InvalidNameException
-    // en los VOs de nombre, así que la ausencia debe resolverse antes.
+    // Behaviour:
+    //   - null/blank → null (absence) and the factory is NOT invoked
+    //   - present    → the VO's validated factory applied to the value
+    // The factory never receives null: create(null) throws InvalidNameException
+    // in the name VOs, so the absence must be resolved first.
     // ====================================================================
 
     @Nested
@@ -185,7 +185,7 @@ class MappingUtilsTest {
     class ValueObjectOrNull {
 
         @Test
-        @DisplayName("null → null (ausencia, sin invocar la factory)")
+        @DisplayName("null → null (absence, without invoking the factory)")
         void valueObjectOrNull_null_returns_null_without_invoking_factory() {
             boolean[] factoryInvoked = {false};
 
@@ -201,7 +201,7 @@ class MappingUtilsTest {
         }
 
         @Test
-        @DisplayName("\"   \" (whitespace) → null (el blank es ausencia, sin invocar la factory)")
+        @DisplayName("\"   \" (whitespace) → null (a blank is an absence, without invoking the factory)")
         void valueObjectOrNull_blank_returns_null_without_invoking_factory() {
             boolean[] factoryInvoked = {false};
 
@@ -217,7 +217,7 @@ class MappingUtilsTest {
         }
 
         @Test
-        @DisplayName("\"value\" → el VO construido por la factory validada")
+        @DisplayName("\"value\" → the VO built by the validated factory")
         void valueObjectOrNull_present_value_delegates_to_factory() {
             String result = MappingUtils.valueObjectOrNull("value", String::toUpperCase);
 

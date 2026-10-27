@@ -7,17 +7,17 @@ import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@DisplayName("CommercialReadDefaults (fallbacks de lectura sin columna origen)")
+@DisplayName("CommercialReadDefaults (read fallbacks with no source column)")
 class CommercialReadDefaultsTest {
 
     @Test
-    @DisplayName("El fallback de billingType es MONTHLY")
+    @DisplayName("The billingType fallback is MONTHLY")
     void billing_type_default_is_monthly() {
         assertThat(CommercialReadDefaults.DEFAULT_BILLING_TYPE).isEqualTo(BillingType.MONTHLY);
     }
 
     @Test
-    @DisplayName("El fallback de transportType es PAID")
+    @DisplayName("The transportType fallback is PAID")
     void transport_type_default_is_paid() {
         assertThat(CommercialReadDefaults.DEFAULT_TRANSPORT_TYPE).isEqualTo(TransportType.PAID);
     }

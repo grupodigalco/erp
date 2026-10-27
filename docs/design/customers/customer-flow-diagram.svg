@@ -182,7 +182,7 @@
     <text x="170" y="72" class="class-package" text-anchor="middle">com.digalco.erp.customer.application.usecase</text>
     <line x1="0" y1="84" x2="340" y2="84" class="class-sep"/>
     <text x="14" y="106" class="method-text">+ execute(dto: CustomerDto)</text>
-    <text x="14" y="121" class="method-text">    : Result&lt;CustomerDto, ErrorSincronizacion&gt;</text>
+    <text x="14" y="121" class="method-text">    : Result&lt;CustomerDto, CustomerSyncError&gt;</text>
   </g>
 
 
@@ -204,7 +204,7 @@
     <text x="14" y="164" class="field-text">- locatePostalCodeUseCase: ...</text>
     <line x1="14" y1="176" x2="326" y2="176" stroke="#e8ecef" stroke-width="0.8"/>
     <text x="14" y="196" class="method-text">+ execute(dto: CustomerDto)</text>
-    <text x="14" y="213" class="method-text">    : Result&lt;CustomerDto, ErrorSincronizacion&gt;</text>
+    <text x="14" y="213" class="method-text">    : Result&lt;CustomerDto, CustomerSyncError&gt;</text>
     <text x="14" y="232" class="annotation-text">validates → resolves PM / CP → gateway.save()</text>
   </g>
 

@@ -19,4 +19,15 @@ class IsoStatusTest {
                 IsoStatus.REJECTED_APPROVED,
                 IsoStatus.REJECTED);
     }
+
+    @Test
+    @DisplayName("every description is written in English")
+    void everyDescriptionIsWrittenInEnglish() {
+        assertThat(IsoStatus.NONE.description()).isEmpty();
+        assertThat(IsoStatus.CERTIFICATE_APPROVED.description()).isEqualTo("Approved by certificate/ISO");
+        assertThat(IsoStatus.HISTORY_APPROVED.description()).isEqualTo("Approved by history");
+        assertThat(IsoStatus.TRIAL_APPROVED.description()).isEqualTo("Approved by trial period");
+        assertThat(IsoStatus.REJECTED_APPROVED.description()).isEqualTo("Approved after rejection");
+        assertThat(IsoStatus.REJECTED.description()).isEqualTo("Suspended");
+    }
 }

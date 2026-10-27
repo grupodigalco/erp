@@ -194,10 +194,10 @@ class SyncCustomerUseCaseImplTest {
             stubGatewayOk();
 
             CustomerDto dto = validDto();
-            Result<CustomerDto, ErrorSincronizacion> result = useCase.execute(dto);
+            Result<CustomerDto, CustomerSyncError> result = useCase.execute(dto);
 
             assertThat(result).isInstanceOf(Result.Ok.class);
-            CustomerDto returned = ((Result.Ok<CustomerDto, ErrorSincronizacion>) result).value();
+            CustomerDto returned = ((Result.Ok<CustomerDto, CustomerSyncError>) result).value();
             // The dto must come from the gateway's domain Customer mapped back via CustomerDtoMapper.
             // We assert shape (code, legalName) rather than equality because the gateway stub
             // returns the same Customer it received.
@@ -215,7 +215,7 @@ class SyncCustomerUseCaseImplTest {
                     paymentMethodOf(List.of(15, 30)),
                     null);
 
-            Result<CustomerDto, ErrorSincronizacion> result = useCase.execute(dto);
+            Result<CustomerDto, CustomerSyncError> result = useCase.execute(dto);
 
             assertThat(result).isInstanceOf(Result.Ok.class);
             verify(locatePostalCodeUseCase, never()).locate(any(Country.class), anyString());
@@ -233,12 +233,12 @@ class SyncCustomerUseCaseImplTest {
         void invalidName_becomesValidationError() {
             CustomerDto dto = dtoWithBlankLegalName();
 
-            Result<CustomerDto, ErrorSincronizacion> result = useCase.execute(dto);
+            Result<CustomerDto, CustomerSyncError> result = useCase.execute(dto);
 
             assertThat(result).isInstanceOf(Result.Error.class);
-            var cause = ((Result.Error<CustomerDto, ErrorSincronizacion>) result).cause();
-            assertThat(cause).isInstanceOf(ErrorSincronizacion.ValidationError.class);
-            assertThat(((ErrorSincronizacion.ValidationError) cause).message())
+            var cause = ((Result.Error<CustomerDto, CustomerSyncError>) result).cause();
+            assertThat(cause).isInstanceOf(CustomerSyncError.ValidationError.class);
+            assertThat(((CustomerSyncError.ValidationError) cause).message())
                     .contains("Invalid");
             verify(gateway, never()).save(any(Customer.class), any(PaymentMethodProjection.class), any());
         }
@@ -249,7 +249,7 @@ class SyncCustomerUseCaseImplTest {
     class CifValidation {
 
         @Test
-        @DisplayName("vat ES de 21 chars → ValidationError '...excede los 20...' didáctico + 0 lookup calls")
+        @DisplayName("ES vat of 21 chars → didactic ValidationError '...excede los 20...' + 0 lookup calls")
         void vat21Chars_esCif_returnsValidationError() {
             stubPaymentMethodOk();
             stubPostalCodeOk();
@@ -258,13 +258,13 @@ class SyncCustomerUseCaseImplTest {
                     paymentMethodOf(List.of(15, 30)),
                     billingAddressOf());
 
-            Result<CustomerDto, ErrorSincronizacion> result = useCase.execute(dto);
+            Result<CustomerDto, CustomerSyncError> result = useCase.execute(dto);
 
             assertThat(result).isInstanceOf(Result.Error.class);
-            ErrorSincronizacion cause =
-                    ((Result.Error<CustomerDto, ErrorSincronizacion>) result).cause();
-            assertThat(cause).isInstanceOf(ErrorSincronizacion.ValidationError.class);
-            assertThat(((ErrorSincronizacion.ValidationError) cause).message())
+            CustomerSyncError cause =
+                    ((Result.Error<CustomerDto, CustomerSyncError>) result).cause();
+            assertThat(cause).isInstanceOf(CustomerSyncError.ValidationError.class);
+            assertThat(((CustomerSyncError.ValidationError) cause).message())
                     .contains("20 caracteres")
                     .contains("tiene 21")
                     .contains("No se puede truncar");
@@ -274,7 +274,7 @@ class SyncCustomerUseCaseImplTest {
         }
 
         @Test
-        @DisplayName("vat ES de exactamente 20 chars → en el cap, happy path (persiste)")
+        @DisplayName("ES vat of exactly 20 chars → at the cap, happy path (persisted)")
         void vat20Chars_esCif_accepts() {
             stubPaymentMethodOk();
             stubPostalCodeOk();
@@ -284,13 +284,13 @@ class SyncCustomerUseCaseImplTest {
                     paymentMethodOf(List.of(15, 30)),
                     billingAddressOf());
 
-            Result<CustomerDto, ErrorSincronizacion> result = useCase.execute(dto);
+            Result<CustomerDto, CustomerSyncError> result = useCase.execute(dto);
 
             assertThat(result).isInstanceOf(Result.Ok.class);
         }
 
         @Test
-        @DisplayName("vat ES de 20 chars con sin billingAddress → en el cap, happy path (persiste)")
+        @DisplayName("ES vat of 20 chars without billingAddress → at the cap, happy path (persisted)")
         void vat20Chars_noBillingAddress_accepts() {
             stubPaymentMethodOk();
             stubGatewayOk();
@@ -299,13 +299,13 @@ class SyncCustomerUseCaseImplTest {
                     paymentMethodOf(List.of(15, 30)),
                     null);
 
-            Result<CustomerDto, ErrorSincronizacion> result = useCase.execute(dto);
+            Result<CustomerDto, CustomerSyncError> result = useCase.execute(dto);
 
             assertThat(result).isInstanceOf(Result.Ok.class);
         }
 
         @Test
-        @DisplayName("vat PT de 19 chars → cif compuesto 21 chars → excede el cap")
+        @DisplayName("PT vat of 19 chars → composed cif of 21 chars → exceeds the cap")
         void vat19Chars_ptComposed_returnsValidationError() {
             stubPaymentMethodOk();
             stubPostalCodeOk();
@@ -314,19 +314,19 @@ class SyncCustomerUseCaseImplTest {
                     paymentMethodOf(List.of(15, 30)),
                     billingAddressOf());
 
-            Result<CustomerDto, ErrorSincronizacion> result = useCase.execute(dto);
+            Result<CustomerDto, CustomerSyncError> result = useCase.execute(dto);
 
             assertThat(result).isInstanceOf(Result.Error.class);
-            ErrorSincronizacion cause =
-                    ((Result.Error<CustomerDto, ErrorSincronizacion>) result).cause();
-            assertThat(cause).isInstanceOf(ErrorSincronizacion.ValidationError.class);
-            assertThat(((ErrorSincronizacion.ValidationError) cause).message())
+            CustomerSyncError cause =
+                    ((Result.Error<CustomerDto, CustomerSyncError>) result).cause();
+            assertThat(cause).isInstanceOf(CustomerSyncError.ValidationError.class);
+            assertThat(((CustomerSyncError.ValidationError) cause).message())
                     .contains("tiene 21");
             verify(gateway, never()).save(any(Customer.class), any(PaymentMethodProjection.class), any());
         }
 
         @Test
-        @DisplayName("PII: el mensaje NO contiene el cif crudo ni el prefijo reconocible")
+        @DisplayName("PII: the message does NOT contain the raw cif nor the recognizable prefix")
         void errorMessage_doesNotEchoRawVat() {
             String rawVat = "ABCD" + "X".repeat(17);
             CustomerDto dto = dtoOf(
@@ -334,12 +334,12 @@ class SyncCustomerUseCaseImplTest {
                     paymentMethodOf(List.of(15, 30)),
                     billingAddressOf());
 
-            Result<CustomerDto, ErrorSincronizacion> result = useCase.execute(dto);
+            Result<CustomerDto, CustomerSyncError> result = useCase.execute(dto);
 
-            ErrorSincronizacion cause =
-                    ((Result.Error<CustomerDto, ErrorSincronizacion>) result).cause();
-            assertThat(cause).isInstanceOf(ErrorSincronizacion.ValidationError.class);
-            assertThat(((ErrorSincronizacion.ValidationError) cause).message())
+            CustomerSyncError cause =
+                    ((Result.Error<CustomerDto, CustomerSyncError>) result).cause();
+            assertThat(cause).isInstanceOf(CustomerSyncError.ValidationError.class);
+            assertThat(((CustomerSyncError.ValidationError) cause).message())
                     .doesNotContain(rawVat)
                     .doesNotContain("ABCD");
         }
@@ -350,20 +350,20 @@ class SyncCustomerUseCaseImplTest {
     class PaymentDaysValidation {
 
         @Test
-        @DisplayName("paymentDays de 3 → ValidationError 'Wingest sólo soporta hasta 2...'; lookups nunca enviados")
+        @DisplayName("paymentDays of 3 → ValidationError 'Wingest sólo soporta hasta 2...'; lookups are never sent")
         void paymentDays_three_returnsValidationError() {
             CustomerDto dto = dtoOf(
                     identificationOf("12345678E"),
                     paymentMethodOf(List.of(5, 15, 30)),
                     billingAddressOf());
 
-            Result<CustomerDto, ErrorSincronizacion> result = useCase.execute(dto);
+            Result<CustomerDto, CustomerSyncError> result = useCase.execute(dto);
 
             assertThat(result).isInstanceOf(Result.Error.class);
-            ErrorSincronizacion cause =
-                    ((Result.Error<CustomerDto, ErrorSincronizacion>) result).cause();
-            assertThat(cause).isInstanceOf(ErrorSincronizacion.ValidationError.class);
-            assertThat(((ErrorSincronizacion.ValidationError) cause).message())
+            CustomerSyncError cause =
+                    ((Result.Error<CustomerDto, CustomerSyncError>) result).cause();
+            assertThat(cause).isInstanceOf(CustomerSyncError.ValidationError.class);
+            assertThat(((CustomerSyncError.ValidationError) cause).message())
                     .contains("Wingest sólo soporta hasta 2")
                     .contains("cliente tiene 3");
             verify(locatePaymentMethodUseCase, never()).locate(anyString());
@@ -372,7 +372,7 @@ class SyncCustomerUseCaseImplTest {
         }
 
         @Test
-        @DisplayName("paymentDays de 2 → happy path (persiste)")
+        @DisplayName("paymentDays of 2 → happy path (persisted)")
         void paymentDays_two_accepts() {
             stubPaymentMethodOk();
             stubPostalCodeOk();
@@ -382,13 +382,13 @@ class SyncCustomerUseCaseImplTest {
                     paymentMethodOf(List.of(15, 30)),
                     billingAddressOf());
 
-            Result<CustomerDto, ErrorSincronizacion> result = useCase.execute(dto);
+            Result<CustomerDto, CustomerSyncError> result = useCase.execute(dto);
 
             assertThat(result).isInstanceOf(Result.Ok.class);
         }
 
         @Test
-        @DisplayName("paymentDays de 0 → happy path (persiste)")
+        @DisplayName("paymentDays of 0 → happy path (persisted)")
         void paymentDays_empty_accepts() {
             stubPaymentMethodOk();
             stubPostalCodeOk();
@@ -398,7 +398,7 @@ class SyncCustomerUseCaseImplTest {
                     paymentMethodOf(List.of()),
                     billingAddressOf());
 
-            Result<CustomerDto, ErrorSincronizacion> result = useCase.execute(dto);
+            Result<CustomerDto, CustomerSyncError> result = useCase.execute(dto);
 
             assertThat(result).isInstanceOf(Result.Ok.class);
         }
@@ -415,13 +415,13 @@ class SyncCustomerUseCaseImplTest {
                     .thenReturn(new Result.Error<>(new PaymentMethodError.NotFound("METODO INEXISTENTE")));
 
             CustomerDto dto = validDto();
-            Result<CustomerDto, ErrorSincronizacion> result = useCase.execute(dto);
+            Result<CustomerDto, CustomerSyncError> result = useCase.execute(dto);
 
             assertThat(result).isInstanceOf(Result.Error.class);
-            ErrorSincronizacion cause =
-                    ((Result.Error<CustomerDto, ErrorSincronizacion>) result).cause();
-            assertThat(cause).isInstanceOf(ErrorSincronizacion.ValidationError.class);
-            assertThat(((ErrorSincronizacion.ValidationError) cause).message())
+            CustomerSyncError cause =
+                    ((Result.Error<CustomerDto, CustomerSyncError>) result).cause();
+            assertThat(cause).isInstanceOf(CustomerSyncError.ValidationError.class);
+            assertThat(((CustomerSyncError.ValidationError) cause).message())
                     .isEqualTo("ERP Externo no tiene forma de pago 'METODO INEXISTENTE'");
             verify(locatePostalCodeUseCase, never()).locate(any(Country.class), anyString());
             verify(gateway, never()).save(any(Customer.class), any(PaymentMethodProjection.class), any());
@@ -435,13 +435,13 @@ class SyncCustomerUseCaseImplTest {
                             new PaymentMethodError.Validation("paymentMethod mal formado")));
 
             CustomerDto dto = validDto();
-            Result<CustomerDto, ErrorSincronizacion> result = useCase.execute(dto);
+            Result<CustomerDto, CustomerSyncError> result = useCase.execute(dto);
 
             assertThat(result).isInstanceOf(Result.Error.class);
-            ErrorSincronizacion cause =
-                    ((Result.Error<CustomerDto, ErrorSincronizacion>) result).cause();
-            assertThat(cause).isInstanceOf(ErrorSincronizacion.ValidationError.class);
-            assertThat(((ErrorSincronizacion.ValidationError) cause).message())
+            CustomerSyncError cause =
+                    ((Result.Error<CustomerDto, CustomerSyncError>) result).cause();
+            assertThat(cause).isInstanceOf(CustomerSyncError.ValidationError.class);
+            assertThat(((CustomerSyncError.ValidationError) cause).message())
                     .isEqualTo("paymentMethod mal formado");
             verify(locatePostalCodeUseCase, never()).locate(any(Country.class), anyString());
             verify(gateway, never()).save(any(Customer.class), any(PaymentMethodProjection.class), any());
@@ -455,13 +455,13 @@ class SyncCustomerUseCaseImplTest {
                             new PaymentMethodError.Technical("JDBC pool exhausted")));
 
             CustomerDto dto = validDto();
-            Result<CustomerDto, ErrorSincronizacion> result = useCase.execute(dto);
+            Result<CustomerDto, CustomerSyncError> result = useCase.execute(dto);
 
             assertThat(result).isInstanceOf(Result.Error.class);
-            ErrorSincronizacion cause =
-                    ((Result.Error<CustomerDto, ErrorSincronizacion>) result).cause();
-            assertThat(cause).isInstanceOf(ErrorSincronizacion.TechnicalError.class);
-            assertThat(((ErrorSincronizacion.TechnicalError) cause).message())
+            CustomerSyncError cause =
+                    ((Result.Error<CustomerDto, CustomerSyncError>) result).cause();
+            assertThat(cause).isInstanceOf(CustomerSyncError.TechnicalError.class);
+            assertThat(((CustomerSyncError.TechnicalError) cause).message())
                     .isEqualTo("JDBC pool exhausted");
             verify(locatePostalCodeUseCase, never()).locate(any(Country.class), anyString());
             verify(gateway, never()).save(any(Customer.class), any(PaymentMethodProjection.class), any());
@@ -481,13 +481,13 @@ class SyncCustomerUseCaseImplTest {
                             new PostalCodeError.Validation("postalCode con formato inválido")));
 
             CustomerDto dto = validDto();
-            Result<CustomerDto, ErrorSincronizacion> result = useCase.execute(dto);
+            Result<CustomerDto, CustomerSyncError> result = useCase.execute(dto);
 
             assertThat(result).isInstanceOf(Result.Error.class);
-            ErrorSincronizacion cause =
-                    ((Result.Error<CustomerDto, ErrorSincronizacion>) result).cause();
-            assertThat(cause).isInstanceOf(ErrorSincronizacion.ValidationError.class);
-            assertThat(((ErrorSincronizacion.ValidationError) cause).message())
+            CustomerSyncError cause =
+                    ((Result.Error<CustomerDto, CustomerSyncError>) result).cause();
+            assertThat(cause).isInstanceOf(CustomerSyncError.ValidationError.class);
+            assertThat(((CustomerSyncError.ValidationError) cause).message())
                     .isEqualTo("postalCode con formato inválido");
             verify(gateway, never()).save(any(Customer.class), any(PaymentMethodProjection.class), any());
         }
@@ -501,19 +501,19 @@ class SyncCustomerUseCaseImplTest {
                             new PostalCodeError.Technical("JDBC connection timeout")));
 
             CustomerDto dto = validDto();
-            Result<CustomerDto, ErrorSincronizacion> result = useCase.execute(dto);
+            Result<CustomerDto, CustomerSyncError> result = useCase.execute(dto);
 
             assertThat(result).isInstanceOf(Result.Error.class);
-            ErrorSincronizacion cause =
-                    ((Result.Error<CustomerDto, ErrorSincronizacion>) result).cause();
-            assertThat(cause).isInstanceOf(ErrorSincronizacion.TechnicalError.class);
-            assertThat(((ErrorSincronizacion.TechnicalError) cause).message())
+            CustomerSyncError cause =
+                    ((Result.Error<CustomerDto, CustomerSyncError>) result).cause();
+            assertThat(cause).isInstanceOf(CustomerSyncError.TechnicalError.class);
+            assertThat(((CustomerSyncError.TechnicalError) cause).message())
                     .isEqualTo("JDBC connection timeout");
             verify(gateway, never()).save(any(Customer.class), any(PaymentMethodProjection.class), any());
         }
 
         @Test
-        @DisplayName("customer sin billingAddress → locatePostalCode NUNCA se invoca (Q4 siempre llama cuando hay address)")
+        @DisplayName("customer without billingAddress → locatePostalCode is NEVER invoked (Q4 always calls it when there is an address)")
         void noBillingAddress_skipsPostalLookup() {
             stubPaymentMethodOk();
             stubGatewayOk();
@@ -578,10 +578,10 @@ class SyncCustomerUseCaseImplTest {
             when(gateway.save(any(Customer.class), any(PaymentMethodProjection.class), any()))
                     .thenReturn(new Result.Ok<>(erpCustomer));
 
-            Result<CustomerDto, ErrorSincronizacion> result = useCase.execute(validDto());
+            Result<CustomerDto, CustomerSyncError> result = useCase.execute(validDto());
 
             assertThat(result).isInstanceOf(Result.Ok.class);
-            CustomerDto returned = ((Result.Ok<CustomerDto, ErrorSincronizacion>) result).value();
+            CustomerDto returned = ((Result.Ok<CustomerDto, CustomerSyncError>) result).value();
             assertThat(returned.paymentMethod().paymentMethod())
                     .as("the response DTO must carry the ERP payment-method name, not a null")
                     .isEqualTo("Recibo 30/60 días");
@@ -589,11 +589,11 @@ class SyncCustomerUseCaseImplTest {
     }
 
     @Nested
-    @DisplayName("persistence failure → wrapped as ErrorSincronizacion.TechnicalError")
+    @DisplayName("persistence failure → wrapped as CustomerSyncError.TechnicalError")
     class PersistenceFailure {
 
         @Test
-        @DisplayName("gateway returns Error(PersistenceFailure) → wrapped verbatim en ErrorSincronizacion.TechnicalError")
+        @DisplayName("gateway returns Error(PersistenceFailure) → wrapped verbatim in CustomerSyncError.TechnicalError")
         void persistenceFailure_wrappedAsTechnicalError() {
             stubPaymentMethodOk();
             stubPostalCodeOk();
@@ -602,13 +602,13 @@ class SyncCustomerUseCaseImplTest {
                             new TechnicalError.PersistenceFailure("constraint violation: duplicate key")));
 
             CustomerDto dto = validDto();
-            Result<CustomerDto, ErrorSincronizacion> result = useCase.execute(dto);
+            Result<CustomerDto, CustomerSyncError> result = useCase.execute(dto);
 
             assertThat(result).isInstanceOf(Result.Error.class);
-            ErrorSincronizacion cause =
-                    ((Result.Error<CustomerDto, ErrorSincronizacion>) result).cause();
-            assertThat(cause).isInstanceOf(ErrorSincronizacion.TechnicalError.class);
-            assertThat(((ErrorSincronizacion.TechnicalError) cause).message())
+            CustomerSyncError cause =
+                    ((Result.Error<CustomerDto, CustomerSyncError>) result).cause();
+            assertThat(cause).isInstanceOf(CustomerSyncError.TechnicalError.class);
+            assertThat(((CustomerSyncError.TechnicalError) cause).message())
                     .isEqualTo("constraint violation: duplicate key");
         }
     }

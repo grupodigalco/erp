@@ -22,11 +22,11 @@ class ContactMapperTest {
     // ====================================================================
     // toEntity — Contact VO → Wingest contact columns
     //
-    // El método compone:
-    //   - tel1   ← contact.phone().localNumber()           (prefijo descartado)
+    // The method composes:
+    //   - tel1   ← contact.phone().localNumber()           (prefix discarded)
     //   - email  ← MappingUtils.truncate(contact.email(), EMAIL_MAX=100)
     //   - percon ← MappingUtils.truncate(ContactNameFormatter.format(...), PERCON_MAX=50)
-    // contact == null es no-op (no NPE, no escritura silenciosa).
+    // contact == null is a no-op (no NPE, no silent write).
     // ====================================================================
 
     @Nested
@@ -139,15 +139,15 @@ class ContactMapperTest {
     // ====================================================================
     // toDomain — Wingest contact columns → Contact
     //
-    // Una columna nula o en blanco es AUSENCIA: MappingUtils.valueObjectOrNull
-    // devuelve null y no se construye ningún VO (nunca un VO con "").
-    // PERCON es concatenación one-way de first+last — Wingest NO es la
-    // fuente de verdad, así que el read path:
-    //   - Deja el string completo como contactPersonFirstName
-    //   - Deja contactPersonLastName a null (decomposition rejected)
-    // El prefijo del teléfono siempre cae a null (ADR-011 §3.1).
-    // La construcción usa el bypass canonical — datos legacy que fallarían la
-    // regex de Email.create todavía round-trippean verbatim (ADR-007 §3.7).
+    // A null or blank column is ABSENCE: MappingUtils.valueObjectOrNull
+    // returns null and no VO is built (never a VO with "").
+    // PERCON is a one-way concatenation of first+last — Wingest is NOT the
+    // source of truth, so the read path:
+    //   - Leaves the whole string as contactPersonFirstName
+    //   - Leaves contactPersonLastName as null (decomposition rejected)
+    // The phone prefix always collapses to null (ADR-011 §3.1).
+    // The construction uses the canonical bypass — legacy data that would fail the
+    // Email.create regex still round-trips verbatim (ADR-007 §3.7).
     // ====================================================================
 
     @Nested

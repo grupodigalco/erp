@@ -10,7 +10,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class BillingTypeColumnTranslatorTest {
 
     @Test
-    @DisplayName("DEPOSIT30 → 'D3' (NO 'D30' — el cap TIPFAC varchar(2) obliga a truncar el sufijo)")
+    @DisplayName("DEPOSIT30 → 'D3' (NOT 'D30' — the TIPFAC varchar(2) cap forces the suffix to be truncated)")
     void billingType_DEPOSIT30_projects_to_D3() {
         String tipfac = BillingTypeColumnTranslator.toColumn(BillingType.DEPOSIT30);
 

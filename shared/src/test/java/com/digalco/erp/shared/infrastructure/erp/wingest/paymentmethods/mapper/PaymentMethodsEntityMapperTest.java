@@ -19,7 +19,7 @@ class PaymentMethodsEntityMapperTest {
 
         @Test
         @DisplayName("maps forpag, des, recimp verbatim to the projection record")
-        void mapsForpagDesRecimpToProjectionVerbatim() {
+        void mapsPaymentMethodCodeDescriptionRecalculateToProjectionVerbatim() {
             PaymentMethodsEntity e = PaymentMethodsEntityMother.aValidPaymentMethodRow()
                     .withForpag("00")
                     .withDes("30-day Receipt")
@@ -52,7 +52,7 @@ class PaymentMethodsEntityMapperTest {
 
         @Test
         @DisplayName("trims leading/trailing whitespace on forpag defensively (two-layer trim, design §8.2)")
-        void trimmedForpagWhenEntityHasTrailingSpaces() {
+        void trimsForpagWhenEntityHasTrailingSpaces() {
             // Simulates the @Id-bypasses-@Convert path: a padded char(2) value
             // reaching the mapper raw. The mapper's safeTrim compensates.
             PaymentMethodsEntity e = PaymentMethodsEntityMother.aValidPaymentMethodRow()
@@ -68,7 +68,7 @@ class PaymentMethodsEntityMapperTest {
 
         @Test
         @DisplayName("does NOT trim des — varchar preserves the stored value verbatim")
-        void desIsNotTrimmed() {
+        void descriptionIsNotTrimmed() {
             // varchar(100) MUST NOT trim (design §6.1, mirror P-§6.1 postal-codes
             // precedent). Leading/trailing spaces are part of the stored value.
             PaymentMethodsEntity e = PaymentMethodsEntityMother.aValidPaymentMethodRow()
@@ -84,20 +84,20 @@ class PaymentMethodsEntityMapperTest {
 
         @Test
         @DisplayName("recimp boolean round-trips both true and false (no truthy coercion)")
-        void recimpTrueAndFalseRoundTrip() {
-            PaymentMethodsEntity recimpTrue = PaymentMethodsEntityMother.aValidPaymentMethodRow()
+        void recalculatePaymentsTrueAndFalseRoundTrip() {
+            PaymentMethodsEntity recalculateTrue = PaymentMethodsEntityMother.aValidPaymentMethodRow()
                     .withForpag("00")
                     .withDes("30-day Receipt")
                     .withRecimp(true)
                     .build();
-            PaymentMethodsEntity recimpFalse = PaymentMethodsEntityMother.aValidPaymentMethodRow()
+            PaymentMethodsEntity recalculateFalse = PaymentMethodsEntityMother.aValidPaymentMethodRow()
                     .withForpag("01")
                     .withDes("Direct debit")
                     .withRecimp(false)
                     .build();
 
-            assertThat(PaymentMethodsEntityMapper.toProjection(recimpTrue).recimp()).isTrue();
-            assertThat(PaymentMethodsEntityMapper.toProjection(recimpFalse).recimp()).isFalse();
+            assertThat(PaymentMethodsEntityMapper.toProjection(recalculateTrue).recimp()).isTrue();
+            assertThat(PaymentMethodsEntityMapper.toProjection(recalculateFalse).recimp()).isFalse();
         }
 
         @Test

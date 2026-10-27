@@ -96,7 +96,7 @@ class CustomerEntityMapperTest {
     class ReadPathCoddivRoundTrip {
 
         @Test
-        @DisplayName("coddiv '002' en paymentMethod → domain.commercial().currency() == USD (round-trip cerrado por el orquestador)")
+        @DisplayName("coddiv '002' in paymentMethod → domain.commercial().currency() == USD (round-trip closed by the orchestrator)")
         void toDomain_passes_coddiv_002_through_to_commercial_currency_as_USD() {
             CustomerEntity entity = CustomerEntityMother.aValidCustomer()
                     .withCodcli(1700201)
@@ -111,7 +111,7 @@ class CustomerEntityMapperTest {
         }
 
         @Test
-        @DisplayName("coddiv '003' en paymentMethod → domain.commercial().currency() == GBP (round-trip cerrado por el orquestador)")
+        @DisplayName("coddiv '003' in paymentMethod → domain.commercial().currency() == GBP (round-trip closed by the orchestrator)")
         void toDomain_passes_coddiv_003_through_to_commercial_currency_as_GBP() {
             CustomerEntity entity = CustomerEntityMother.aValidCustomer()
                     .withCodcli(1700202)
@@ -126,7 +126,7 @@ class CustomerEntityMapperTest {
         }
 
         @Test
-        @DisplayName("coddiv '   ' (3 spaces — empty-sentinel) → domain.commercial().currency() == EUR (DDL default colapsa)")
+        @DisplayName("coddiv '   ' (3 spaces — empty-sentinel) → domain.commercial().currency() == EUR (the DDL default collapses)")
         void toDomain_passes_coddiv_three_spaces_through_to_commercial_currency_as_EUR() {
             CustomerEntity entity = CustomerEntityMother.aValidCustomer()
                     .withCodcli(1700203)
@@ -333,17 +333,17 @@ class CustomerEntityMapperTest {
     }
 
     @Nested
-    @DisplayName("resolveCif y CIF_MAX (vatNumber → cif, cap del DDL) — public API consumed by WingestCustomerGateway")
+    @DisplayName("resolveCif and CIF_MAX (vatNumber → cif, DDL cap) — public API consumed by WingestCustomerGateway")
     class CifComposition {
 
         @Test
-        @DisplayName("CIF_MAX = 20 — pin del cap del DDL en CustomerEntityIdentification.cif")
+        @DisplayName("CIF_MAX = 20 — pins the DDL cap on CustomerEntityIdentification.cif")
         void cifMaxIs20() {
             assertThat(ColumnResolvers.CIF_MAX).isEqualTo(20);
         }
 
         @Test
-        @DisplayName("ES → cif = vatNumber.value() sin prefijo de país")
+        @DisplayName("ES → cif = vatNumber.value() without a country prefix")
         void es_storesVatVerbatim() {
             String cif = ColumnResolvers.resolveCif(
                     identificationWithCountry(Country.create("ES", "España"), ResidenceType.SPAIN, "B12345678"));
@@ -351,7 +351,7 @@ class CustomerEntityMapperTest {
         }
 
         @Test
-        @DisplayName("PT → cif = 'PT' + vatNumber.value() (prefijo alfa-2)")
+        @DisplayName("PT → cif = 'PT' + vatNumber.value() (alpha-2 prefix)")
         void pt_prefixesCountryCode() {
             String cif = ColumnResolvers.resolveCif(
                     identificationWithCountry(Country.create("PT", "Portugal"), ResidenceType.EU, "123456789"));
@@ -359,7 +359,7 @@ class CustomerEntityMapperTest {
         }
 
         @Test
-        @DisplayName("IT → cif = 'IT' + vatNumber.value() (prefijo alfa-2)")
+        @DisplayName("IT → cif = 'IT' + vatNumber.value() (alpha-2 prefix)")
         void it_prefixesCountryCode() {
             String cif = ColumnResolvers.resolveCif(
                     identificationWithCountry(Country.create("IT", "Italia"), ResidenceType.EU, "12345678901"));
@@ -367,7 +367,7 @@ class CustomerEntityMapperTest {
         }
 
         @Test
-        @DisplayName("vat ES de exactamente 20 chars → cif de 20 chars = CIF_MAX (no excede)")
+        @DisplayName("ES vat of exactly 20 chars → cif of 20 chars = CIF_MAX (does not exceed)")
         void esVatAtLimitFitsExactly() {
             String vat = "X".repeat(ColumnResolvers.CIF_MAX);
             String cif = ColumnResolvers.resolveCif(
@@ -377,7 +377,7 @@ class CustomerEntityMapperTest {
         }
 
         @Test
-        @DisplayName("vat ES de 21 chars → cif de 21 chars excede CIF_MAX (caso reportado)")
+        @DisplayName("ES vat of 21 chars → cif of 21 chars exceeds CIF_MAX (reported case)")
         void esVatOverLimitExceedsCap() {
             String vat = "X".repeat(ColumnResolvers.CIF_MAX + 1);
             String cif = ColumnResolvers.resolveCif(
@@ -387,7 +387,7 @@ class CustomerEntityMapperTest {
         }
 
         @Test
-        @DisplayName("vat PT de 19 chars → cif compuesto de 21 chars excede CIF_MAX (prefijo suma 2)")
+        @DisplayName("PT vat of 19 chars → composed cif of 21 chars exceeds CIF_MAX (the prefix adds 2)")
         void ptComposedVatExceedsCapEvenWhenVatFits() {
             String vat = "Y".repeat(19);
             String cif = ColumnResolvers.resolveCif(
@@ -397,7 +397,7 @@ class CustomerEntityMapperTest {
         }
 
         @Test
-        @DisplayName("vat PT de 18 chars → cif compuesto de 20 chars = CIF_MAX (no excede)")
+        @DisplayName("PT vat of 18 chars → composed cif of 20 chars = CIF_MAX (does not exceed)")
         void ptComposedVatAtLimitFits() {
             String vat = "Y".repeat(18);
             String cif = ColumnResolvers.resolveCif(

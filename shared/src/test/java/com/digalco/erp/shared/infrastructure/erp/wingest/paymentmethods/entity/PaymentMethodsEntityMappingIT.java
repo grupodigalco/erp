@@ -75,7 +75,7 @@ class PaymentMethodsEntityMappingIT extends AbstractMssqlIT {
 
     @Test
     @DisplayName("RECIMP bit round-trips true AND false (REQ-PML-7 + design §11)")
-    void recimpTrueAndFalseRoundTrip() {
+    void recalculatePaymentsTrueAndFalseRoundTrip() {
         PaymentMethodsEntity trueRow = PaymentMethodsEntityMother.aValidPaymentMethodRow()
                 .withForpag("00")
                 .withDes("30-day Receipt")

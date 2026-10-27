@@ -6,17 +6,17 @@ import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@DisplayName("WingestAgentCode (catálogo de agentes + default del CODREP)")
+@DisplayName("WingestAgentCode (agent catalogue + the CODREP default)")
 class WingestAgentCodeTest {
 
     @Test
-    @DisplayName("NONE es el código por defecto (4)")
+    @DisplayName("NONE is the default code (4)")
     void none_is_the_default_code() {
         assertThat(WingestAgentCode.NONE.code()).isEqualTo(4);
     }
 
     @Test
-    @DisplayName("Cada agente conocido mapea a su código de columna")
+    @DisplayName("Every known agent maps to its column code")
     void known_agents_map_to_their_code() {
         assertThat(WingestAgentCode.DIGALCO.code()).isEqualTo(102);
         assertThat(WingestAgentCode.ZOCA.code()).isEqualTo(111);
@@ -25,7 +25,7 @@ class WingestAgentCodeTest {
     }
 
     @Test
-    @DisplayName("of(null) → NONE (ausencia de agente, sin NPE)")
+    @DisplayName("of(null) → NONE (agent absence, no NPE)")
     void of_null_agent_returns_none() {
         assertThat(WingestAgentCode.of(null))
                 .as("a null agent must collapse to NONE — no NPE, no special branch")
@@ -33,7 +33,7 @@ class WingestAgentCodeTest {
     }
 
     @Test
-    @DisplayName("of(agente conocido) → su código, sin importar mayúsculas/minúsculas")
+    @DisplayName("of(known agent) → its code, regardless of letter case")
     void of_known_agent_returns_its_code_case_insensitively() {
         assertThat(WingestAgentCode.of(AgentName.create("digalco"))).isEqualTo(WingestAgentCode.DIGALCO);
         assertThat(WingestAgentCode.of(AgentName.create("DIGALCO"))).isEqualTo(WingestAgentCode.DIGALCO);
@@ -43,7 +43,7 @@ class WingestAgentCodeTest {
     }
 
     @Test
-    @DisplayName("of(agente desconocido) → NONE")
+    @DisplayName("of(unknown agent) → NONE")
     void of_unknown_agent_returns_none() {
         assertThat(WingestAgentCode.of(AgentName.create("acme")))
                 .as("any name outside the catalogue must collapse to NONE")
@@ -51,7 +51,7 @@ class WingestAgentCodeTest {
     }
 
     @Test
-    @DisplayName("of(agente con valor null) → NONE (sin NPE al buscar en el catálogo)")
+    @DisplayName("of(agent with a null value) → NONE (no NPE when looking it up in the catalogue)")
     void of_agent_with_null_value_returns_none() {
         assertThat(WingestAgentCode.of(new AgentName(null)))
                 .as("a null agent value must NOT reach the catalogue lookup — it would throw NPE")

@@ -58,7 +58,10 @@ Cross-module value objects consumed by ≥ 2 business modules live in `shared/do
 - **Constructor injection**, no `@Autowired` on fields.
 - **Explicit SLF4J** (`private static final Logger log = ...`), no Lombok.
 - **Packages**: `com.digalco.erp.<module>.<layer>`.
-- **Naming**: domain methods in Spanish when from the SPEC; public HTTP API in English.
+- **Naming**: all code is in English — identifiers, comments, test names. Spanish is allowed **only**
+  for user-facing messages (API error payloads, Swagger/OpenAPI descriptions aimed at the consumer)
+  and for the physical table/column names of the legacy Wingest ERP (e.g. `@Column(name = "CODPOS")`).
+  See [ADR-024](docs/architecture/adr/ADR-024-english-only-codebase-language-convention.md).
 - **DTOs**: immutable `record`, no setters.
 - **Errors**: `Result<T,E>` model for expected cases; exceptions only for unexpected/framework errors.
 - **No Javadoc.** Class header, fields, methods, public surface — none of it. Code must be self-documenting through naming and tests. Inline `//` comments only when they explain a non-obvious *why* (workaround, external constraint, business invariant the code does not express). Rationale, examples, and "future work" rosters live in `docs/architecture/adr/ADR-XXX-*.md` and `odd/tasks/*.md`. Reference: `odd/tasks/javadoc-package-info-cleanup.md`. **Exception:** OpenAPI annotations on controllers/DTOs are the public HTTP API contract (§4) and stay as documented there.
@@ -152,6 +155,7 @@ Resist `@Data`, `@Builder`, etc. Verbose = the design wants a `record` or a diff
 | [ADR-021](docs/architecture/adr/ADR-021-shared-wingest-mapping-utilities.md) | Cross-module Wingest mapping utilities live canonically in `shared/infrastructure/` (`MappingUtils`, `CurrencyColumnCodes`, `TrimmedStringConverter`); module-specific contracts and business DTOs stay in their module. |
 | [ADR-022](docs/architecture/adr/ADR-022-payment-method-reference-projection-to-persistence.md) | The payment-method reference travels to the persistence layer as a `PaymentMethodProjection` (amends ADR-013 §2.1): the gateway writes `forpag` and rehydrates the domain name from `des` — no second ERP query. |
 | [ADR-023](docs/architecture/adr/ADR-023-reference-data-projections-in-application-layer.md) | Reference-data projections live in `shared/application/projection/` (amends ADR-005 §"Reference-data projections"): a projection is a capability's output contract, not an infrastructure artifact — no `application/` layer imports `infrastructure/` anymore. |
+| [ADR-024](docs/architecture/adr/ADR-024-english-only-codebase-language-convention.md) | The codebase is written in English (identifiers, comments, tests). Spanish survives only in user-facing messages and in Wingest physical table/column names. Renames `ErrorSincronizacion` → `CustomerSyncError` / `ProviderSyncError` and separates the `ProductType` wire code from the constant name. |
 
 **Rule:** if an architectural decision is not in an ADR and is relevant, propose a new ADR. Don't decide on the fly.
 

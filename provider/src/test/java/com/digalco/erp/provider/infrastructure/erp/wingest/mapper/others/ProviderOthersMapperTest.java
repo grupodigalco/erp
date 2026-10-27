@@ -19,12 +19,12 @@ class ProviderOthersMapperTest {
     // ====================================================================
     // toEntity — Provider aggregate → ProviderEntityOthersFields embeddable
     //
-    // El método SIEMPRE escribe:
+    // The method ALWAYS writes:
     //   ts       ← LocalDateTime.now()                       (audit stamp, refreshed per call)
     //   comts    ← LocalDateTime.now()                       (same as ts; @UpdateTimestamp refreshes on UPDATE)
     //   bloquear ← !provider.active()                         (active means NOT blocked; toDomain applies ! again)
     //   obs      ← provider.notes() != null ? notes : ""      (null notes collapse to "")
-    // Y NO TOCA las otras 18 columnas (aviso, pagweb, codidi, cuecon,
+    // And it does NOT touch the other 18 columns (aviso, pagweb, codidi, cuecon,
     // cueconser, acc, codean, condentr, horarioent, desope, 7 booleans,
     // 2 BigDecimals — DDL defaults).
     // ====================================================================
@@ -234,10 +234,10 @@ class ProviderOthersMapperTest {
     // ====================================================================
     // resolveNotes — obs → notes (blank/null/whitespace collapse to null)
     //
-    // El read path deriva notes desde el valor persistido en OBS. Un OBS
-    // blank (DDL default, nunca escrito) colapsa a null — distinto del
-    // apply path que escribe "" para notes null. La rama usa isBlank() —
-    // whitespace-only también colapsa.
+    // The read path derives notes from the value persisted in OBS. A blank
+    // OBS (DDL default, never written) collapses to null — different from the
+    // apply path, which writes "" for null notes. The branch uses isBlank() —
+    // whitespace-only also collapses.
     // ====================================================================
 
     @Nested

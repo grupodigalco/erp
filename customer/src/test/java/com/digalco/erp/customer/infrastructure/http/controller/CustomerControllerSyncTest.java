@@ -1,7 +1,7 @@
 package com.digalco.erp.customer.infrastructure.http.controller;
 
 import com.digalco.erp.customer.application.dto.CustomerDto;
-import com.digalco.erp.customer.application.usecase.ErrorSincronizacion;
+import com.digalco.erp.customer.application.usecase.CustomerSyncError;
 import com.digalco.erp.customer.application.usecase.SyncCustomerUseCase;
 import com.digalco.erp.shared.application.usecase.LocatePostalCodeUseCase;
 import com.digalco.erp.shared.infrastructure.util.LogSanitizer;
@@ -157,7 +157,7 @@ class CustomerControllerSyncTest {
         void validation_returns422() throws Exception {
             when(useCase.execute(any(CustomerDto.class)))
                     .thenReturn(new Result.Error<>(
-                            new ErrorSincronizacion.ValidationError("vatNumber invalido")));
+                            new CustomerSyncError.ValidationError("vatNumber invalido")));
 
             mvc.perform(post("/api/customers/sync")
                             .header("Authorization", "Bearer " + TOKEN)
@@ -173,7 +173,7 @@ class CustomerControllerSyncTest {
         void notFound_returns404() throws Exception {
             when(useCase.execute(any(CustomerDto.class)))
                     .thenReturn(new Result.Error<>(
-                            new ErrorSincronizacion.NotFound()));
+                            new CustomerSyncError.NotFound()));
 
             mvc.perform(post("/api/customers/sync")
                             .header("Authorization", "Bearer " + TOKEN)
@@ -187,7 +187,7 @@ class CustomerControllerSyncTest {
         void technicalError_returns503() throws Exception {
             when(useCase.execute(any(CustomerDto.class)))
                     .thenReturn(new Result.Error<>(
-                            new ErrorSincronizacion.TechnicalError("ERP down")));
+                            new CustomerSyncError.TechnicalError("ERP down")));
 
             mvc.perform(post("/api/customers/sync")
                             .header("Authorization", "Bearer " + TOKEN)
@@ -265,7 +265,7 @@ class CustomerControllerSyncTest {
         void itCustomer_postcodeMissing_returns422() throws Exception {
             when(useCase.execute(any(CustomerDto.class)))
                     .thenReturn(new Result.Error<>(
-                            new ErrorSincronizacion.ValidationError(
+                            new CustomerSyncError.ValidationError(
                                     "ERP Externo no tiene códigos postales para el país 'IT'")));
 
             mvc.perform(post("/api/customers/sync")
@@ -301,11 +301,11 @@ class CustomerControllerSyncTest {
     }
 
     @Nested
-    @DisplayName("idempotencia end-to-end")
+    @DisplayName("idempotency end-to-end")
     class Idempotency {
 
         @Test
-        @DisplayName("dos POST con el mismo codigo DEVUELVEN el mismo DTO sin crear duplicados")
+        @DisplayName("two POSTs with the same code RETURN the same DTO without creating duplicates")
         void sameCode_returnsIdenticalDto_bothCalls() throws Exception {
             when(useCase.execute(any(CustomerDto.class)))
                     .thenAnswer(inv -> new Result.Ok<>(inv.getArgument(0)));
@@ -376,12 +376,12 @@ class CustomerControllerSyncTest {
                 """.formatted("X".repeat(21));
 
         @Test
-        @DisplayName("vat > 20 chars → 422 con mensaje didáctico, SIN el cif crudo en la respuesta")
+        @DisplayName("vat > 20 chars → 422 with a didactic message, WITHOUT the raw cif in the response")
         void cifOver20Chars_returns422WithPiiFreeMessage() throws Exception {
             String rawVat = "X".repeat(21);
             when(useCase.execute(any(CustomerDto.class)))
                     .thenReturn(new Result.Error<>(
-                            new ErrorSincronizacion.ValidationError(
+                            new CustomerSyncError.ValidationError(
                                     "El cif del cliente excede los 20 caracteres del ERP Externo "
                                   + "(tiene 21). No se puede truncar el identificador fiscal.")));
 
@@ -397,16 +397,16 @@ class CustomerControllerSyncTest {
                             containsString("tiene 21")))
                     .andExpect(jsonPath("$.message").value(
                             containsString("No se puede truncar")))
-                    // PII guard: el cif crudo NUNCA debe aparecer en la respuesta.
+                    // PII guard: the raw cif must NEVER appear in the response.
                     .andExpect(content().string(not(containsString(rawVat))));
         }
 
         @Test
-        @DisplayName("vat > 20 chars (compuesto PT + 19) → 422 con el conteo del cif compuesto")
+        @DisplayName("vat > 20 chars (composed PT + 19) → 422 with the composed cif count")
         void composedCifOver20Chars_returns422WithComposedLength() throws Exception {
             when(useCase.execute(any(CustomerDto.class)))
                     .thenReturn(new Result.Error<>(
-                            new ErrorSincronizacion.ValidationError(
+                            new CustomerSyncError.ValidationError(
                                     "El cif del cliente excede los 20 caracteres del ERP Externo "
                                   + "(tiene 21). No se puede truncar el identificador fiscal.")));
 
@@ -473,7 +473,7 @@ class CustomerControllerSyncTest {
             String mapperMessage = "Invalid pais [ITA]: must be exactly 2 letters matching [A-Z]{2}";
             when(useCase.execute(any(CustomerDto.class)))
                     .thenReturn(new Result.Error<>(
-                            new ErrorSincronizacion.ValidationError(mapperMessage)));
+                            new CustomerSyncError.ValidationError(mapperMessage)));
 
             mvc.perform(post("/api/customers/sync")
                             .header("Authorization", "Bearer " + TOKEN)
@@ -495,7 +495,7 @@ class CustomerControllerSyncTest {
             String mapperMessage = "Invalid phone number (subscriberNumber=''): must not be blank";
             when(useCase.execute(any(CustomerDto.class)))
                     .thenReturn(new Result.Error<>(
-                            new ErrorSincronizacion.ValidationError(mapperMessage)));
+                            new CustomerSyncError.ValidationError(mapperMessage)));
 
             // VALID_PAYLOAD's phoneNumber is structurally valid at the
             // @Valid boundary (@Pattern \d+ + @Size 15); the domain
@@ -521,7 +521,7 @@ class CustomerControllerSyncTest {
             String mapperMessage = "Invalid email 'not-an-email': format";
             when(useCase.execute(any(CustomerDto.class)))
                     .thenReturn(new Result.Error<>(
-                            new ErrorSincronizacion.ValidationError(mapperMessage)));
+                            new CustomerSyncError.ValidationError(mapperMessage)));
 
             // We deliberately keep VALID_PAYLOAD's email here: the
             // Jakarta @Email annotation would reject a malformed email
@@ -551,7 +551,7 @@ class CustomerControllerSyncTest {
             String mapperMessage = "Invalid legalName: must be non-blank";
             when(useCase.execute(any(CustomerDto.class)))
                     .thenReturn(new Result.Error<>(
-                            new ErrorSincronizacion.ValidationError(mapperMessage)));
+                            new CustomerSyncError.ValidationError(mapperMessage)));
 
             mvc.perform(post("/api/customers/sync")
                             .header("Authorization", "Bearer " + TOKEN)
@@ -574,7 +574,7 @@ class CustomerControllerSyncTest {
             String mapperMessage = "Invalid vatRegime: 'r1' must be null or exactly two uppercase alphanumeric characters";
             when(useCase.execute(any(CustomerDto.class)))
                     .thenReturn(new Result.Error<>(
-                            new ErrorSincronizacion.ValidationError(mapperMessage)));
+                            new CustomerSyncError.ValidationError(mapperMessage)));
 
             mvc.perform(post("/api/customers/sync")
                             .header("Authorization", "Bearer " + TOKEN)
@@ -600,7 +600,7 @@ class CustomerControllerSyncTest {
             String mapperMessage = "Invalid withholding rate '150.00': above 100";
             when(useCase.execute(any(CustomerDto.class)))
                     .thenReturn(new Result.Error<>(
-                            new ErrorSincronizacion.ValidationError(mapperMessage)));
+                            new CustomerSyncError.ValidationError(mapperMessage)));
 
             mvc.perform(post("/api/customers/sync")
                             .header("Authorization", "Bearer " + TOKEN)
@@ -623,7 +623,7 @@ class CustomerControllerSyncTest {
             String mapperMessage = "Invalid group code value: 0 (must be > 0)";
             when(useCase.execute(any(CustomerDto.class)))
                     .thenReturn(new Result.Error<>(
-                            new ErrorSincronizacion.ValidationError(mapperMessage)));
+                            new CustomerSyncError.ValidationError(mapperMessage)));
 
             mvc.perform(post("/api/customers/sync")
                             .header("Authorization", "Bearer " + TOKEN)
@@ -648,7 +648,7 @@ class CustomerControllerSyncTest {
             String mapperMessage = "Invalid credit risk '-100.00': negative";
             when(useCase.execute(any(CustomerDto.class)))
                     .thenReturn(new Result.Error<>(
-                            new ErrorSincronizacion.ValidationError(mapperMessage)));
+                            new CustomerSyncError.ValidationError(mapperMessage)));
 
             mvc.perform(post("/api/customers/sync")
                             .header("Authorization", "Bearer " + TOKEN)

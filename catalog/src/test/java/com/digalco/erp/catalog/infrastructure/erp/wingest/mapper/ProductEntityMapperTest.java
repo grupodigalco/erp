@@ -44,12 +44,12 @@ class ProductEntityMapperTest {
     @DisplayName("serAndMatprimFollowTheProductType: the flags come from the type translator")
     void serAndMatprimFollowTheProductType() {
         ProductEntity service = ProductEntityMapper.toEntity(
-                ProductMother.aValidProduct().withType(ProductType.SERVICIO).build(), "00001");
+                ProductMother.aValidProduct().withType(ProductType.SERVICE).build(), "00001");
         assertThat(service.isSer()).isTrue();
         assertThat(service.isMatprim()).isFalse();
 
         ProductEntity physical = ProductEntityMapper.toEntity(
-                ProductMother.aValidProduct().withType(ProductType.CATALOGO).build(), "00001");
+                ProductMother.aValidProduct().withType(ProductType.CATALOG).build(), "00001");
         assertThat(physical.isSer()).isFalse();
         assertThat(physical.isMatprim()).isTrue();
     }
@@ -186,7 +186,7 @@ class ProductEntityMapperTest {
     void toDomainKeepsTheNonPersistedFieldsFromTheSource() {
         Product source = ProductMother.aValidProduct()
                 .withCategory("HERRAMIENTAS")
-                .withType(ProductType.AMPLIACION)
+                .withType(ProductType.EXTENSION)
                 .withSerialTracked(true)
                 .build();
         ProductEntity reloaded = ProductEntityMapper.toEntity(source, "00007");
@@ -194,7 +194,7 @@ class ProductEntityMapperTest {
         Product rebuilt = ProductEntityMapper.toDomain(reloaded, source);
 
         assertThat(rebuilt.category().value()).isEqualTo("HERRAMIENTAS");
-        assertThat(rebuilt.type()).isEqualTo(ProductType.AMPLIACION);
+        assertThat(rebuilt.type()).isEqualTo(ProductType.EXTENSION);
         assertThat(rebuilt.serialTracked()).isTrue();
     }
 }

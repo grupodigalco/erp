@@ -17,16 +17,16 @@ Antes de este ADR, `WingestProviderGateway.sync(...)` mezclaba las mismas **cuat
 
 1. **Validación round-trip** — cap del CIF (varchar(20) en Wingest `proveedo.cif`) + cap de días de pago (DIAPAG ≤ 2).
 2. **Lookup cross-module** — `LocatePaymentMethodUseCase` para resolver el `forpag`, `LocatePostalCodeUseCase` para resolver la proyección de la dirección.
-3. **Mapeo de errores** — `PaymentMethodError` / `PostalCodeError` (sealed types de `shared/`) traducidos a `ErrorSincronizacion` (sealed type de `provider/application/usecase/`) vía `SyncErrorMapper`.
+3. **Mapeo de errores** — `PaymentMethodError` / `PostalCodeError` (sealed types de `shared/`) traducidos a `ProviderSyncError` (sealed type de `provider/application/usecase/`) vía `SyncErrorMapper`.
 4. **Persistencia** — map a `ProviderEntity`, `jpaRepository.save`, reload por `@Id` (UPSERT, ADR-012), map de vuelta a domain, proyección a DTO.
 
-El `sync` del gateway arrastraba además cuatro dependencias de constructor (`LocatePaymentMethodUseCase`, `LocatePostalCodeUseCase`, `WingestProviderJpaRepository`, mappers inline) y la mitad de los imports de `provider/application/`. Esto violaba SRP a nivel de clase y forzaba al adapter a conocer el vocabulario del use case (`ErrorSincronizacion`, `ProviderDto`).
+El `sync` del gateway arrastraba además cuatro dependencias de constructor (`LocatePaymentMethodUseCase`, `LocatePostalCodeUseCase`, `WingestProviderJpaRepository`, mappers inline) y la mitad de los imports de `provider/application/`. Esto violaba SRP a nivel de clase y forzaba al adapter a conocer el vocabulario del use case (`ProviderSyncError`, `ProviderDto`).
 
 ### 1.1 Síntomas pre-ADR
 
 - **Tests del gateway cubrían orquestación**, no persistencia. Los 17 escenarios del IT se dividían 4 persistencia / 13 orquestación (validación + lookup + traducción). La cobertura del *puente* quedaba diluida.
 - **Cambiar Wingest por Sqlpyme** significaba re-implementar la misma orquestación en `SqlpymeProviderGateway.sync`, con un cap de CIF probablemente distinto y un lookup quizás distinto.
-- **El dominio de errores del use case vivía en el adapter**. `ErrorSincronizacion.ValidationError` se construía dentro del adapter `WingestProviderGateway`, fuera del paquete `application/usecase/`. Un cambio en la jerarquía `ErrorSincronizacion` obligaba a tocar el adapter.
+- **El dominio de errores del use case vivía en el adapter**. `ProviderSyncError.ValidationError` se construía dentro del adapter `WingestProviderGateway`, fuera del paquete `application/usecase/`. Un cambio en la jerarquía `ProviderSyncError` obligaba a tocar el adapter.
 - **El dominio del proveedor se duplicaba en `provider/infrastructure/erp/wingest/mapper/identification/` y en `provider/application/dto/`**, pero la orquestación seguía en el adapter — no había un único punto de "este es el flujo del sync".
 
 ### 1.2 Línea de base (commit `898f016`, último commit pre-ADR)
@@ -46,7 +46,7 @@ Se adopta la **misma regla que ADR-013 aplicada al módulo provider**: "el gatew
 1. **El gateway sólo persiste**. Su `save` recibe las proyecciones que el use case ya resolvió (`forpagCode`, `PostalCodeProjection`), mapea a `ProviderEntity`, llama a `jpaRepository.save`, recarga por `@Id` (UPSERT, ADR-012), y devuelve el `Provider` (dominio) resultante. Nada más.
 2. **El use case es el orquestador**. El `SyncProviderUseCaseImpl.execute(dto)` hace, en orden: DTO → dominio, validaciones vendor-specific (CIF + payment-days), lookup de `forpagCode`, lookup condicional de `PostalCodeProjection`, persist vía gateway, dominio → DTO.
 3. **Vendor-specific preflight via ports**. Las validaciones que conocen la columna (`varchar(20)`, `DIAPAG ≤ 2`) viven detrás de los ports `CifValidatorPort` y `PaymentDaysValidatorPort`. Cada vendor implementa su variante (`WingestProviderCifValidator`, futura `SqlpymeProviderCifValidator`).
-4. **El gateway no conoce `ErrorSincronizacion`**. Su contrato devuelve `Result<Provider, TechnicalError>`. La traducción a `ErrorSincronizacion.TechnicalError` la hace el use case. Esto elimina el acoplamiento gateway ↔ use case error type.
+4. **El gateway no conoce `ProviderSyncError`**. Su contrato devuelve `Result<Provider, TechnicalError>`. La traducción a `ProviderSyncError.TechnicalError` la hace el use case. Esto elimina el acoplamiento gateway ↔ use case error type.
 5. **`@Transactional` se queda en el gateway.save**. Los lookups son read-only y auto-transaccionales en sus propios use cases (ADR-005 §"Why ports do NOT wrap reference-data reads in `Result<T, E>`"). Sólo la escritura necesita el JPA flush point.
 6. **La postal-code lookup se llama siempre que `billingAddress != null`** (decisión Q4, heredada de ADR-013).
 
@@ -67,9 +67,9 @@ Se adopta la **misma regla que ADR-013 aplicada al módulo provider**: "el gatew
 | Validación paymentDays > 2 | `paymentDaysValidator.validate(provider)` |
 | `LocatePaymentMethodUseCase.locate(...)` | `resolvePaymentMethod(provider)` (helper privado del use case) |
 | `LocatePostalCodeUseCase.locate(...)` | `resolvePostalCode(provider)` (helper privado del use case, condicional) |
-| Mapeo `PaymentMethodError → ErrorSincronizacion` | `SyncErrorMapper.fromPaymentMethodError(...)` |
-| Mapeo `PostalCodeError → ErrorSincronizacion` | `SyncErrorMapper.fromPostalCodeError(...)` |
-| Wrap JPA exceptions a `Result.Error` | El gateway devuelve `Result.Error(PersistenceFailure)`; el use case lo envuelve en `ErrorSincronizacion.TechnicalError` |
+| Mapeo `PaymentMethodError → ProviderSyncError` | `SyncErrorMapper.fromPaymentMethodError(...)` |
+| Mapeo `PostalCodeError → ProviderSyncError` | `SyncErrorMapper.fromPostalCodeError(...)` |
+| Wrap JPA exceptions a `Result.Error` | El gateway devuelve `Result.Error(PersistenceFailure)`; el use case lo envuelve en `ProviderSyncError.TechnicalError` |
 
 ### 2.3 Forma del nuevo write path (literalmente la misma secuencia que ADR-013 §2.3)
 
@@ -153,7 +153,7 @@ Los tres campos restantes del commercial (`agent`, `transportType`, `shippingSer
 
 El argumento es la **dirección de la dependencia**:
 
-- **Si el orquestador vive en el gateway**, la dirección es: `infrastructure/gateway → application/usecase → domain`. El gateway necesita conocer `ErrorSincronizacion` (use-case error type) y `ProviderDto` (DTO). Cambio de vendor (Sqlpyme): se re-implementa la misma orquestación.
+- **Si el orquestador vive en el gateway**, la dirección es: `infrastructure/gateway → application/usecase → domain`. El gateway necesita conocer `ProviderSyncError` (use-case error type) y `ProviderDto` (DTO). Cambio de vendor (Sqlpyme): se re-implementa la misma orquestación.
 - **Si el orquestador vive en el use case**, la dirección es: `application/usecase → infrastructure/gateway/`. El gateway sólo necesita conocer `Provider` (domain) y `forpagCode`/`PostalCodeProjection` (claves externas y proyecciones). Cambio de vendor: nueva implementación del gateway, use case intacto.
 
 La dirección importa porque el **punto de cambio** ya está identificado por la naturaleza del adapter. `WingestProviderGateway` cambia cuando Wingest cambia (nueva columna, nuevo cap, nuevo `tipopr`); nunca cambia cuando Datom añade un campo. Esa es la razón por la que la orquestación debe vivir lo más cerca posible del dominio del problema (use case), no del adaptador (gateway).
@@ -171,7 +171,7 @@ Además, los ports son **vendor-agnostic** en el contrato: `Optional<ValidationE
 
 ### 4.3 ¿Por qué sellada `TechnicalError` mono-caso (igual que ADR-013)?
 
-`TechnicalError.PersistenceFailure(message)` es la única variante. Sellada con un solo permit es igual al patrón de ADR-013 §2.4. La razón: la persistencia sólo puede fallar técnicamente; no hay rama `Validation` ni `NotFound`. Su propósito es desacoplar el gateway del vocabulario del caso de uso (`ErrorSincronizacion`), no modelar todas las formas de fallo.
+`TechnicalError.PersistenceFailure(message)` es la única variante. Sellada con un solo permit es igual al patrón de ADR-013 §2.4. La razón: la persistencia sólo puede fallar técnicamente; no hay rama `Validation` ni `NotFound`. Su propósito es desacoplar el gateway del vocabulario del caso de uso (`ProviderSyncError`), no modelar todas las formas de fallo.
 
 ### 4.4 ¿Por qué el controller fuera del aggregate, en `infrastructure/http/controller/`?
 
@@ -189,26 +189,26 @@ El segundo trigger previsto es que aparezca un consumidor cross-cutting (HealthI
 
 - **SRP restaurado a nivel de clase** en `provider/`. `WingestProviderGateway` ahora tiene una sola razón de cambio: el esquema JPA de `proveedo` + 11 tablas relacionadas. Cambiar la regla "el CIF no puede pasar de 20 chars" toca el `WingestProviderCifValidator`, no el adapter.
 - **Cobertura del IT específica**. El IT pasa de 17 escenarios (13 orquestación + 4 persistencia) a 4 (sólo persistencia). La orquestación se cubre en `SyncProviderUseCaseImplTest` (18 escenarios: happy path, 2 no-billingAddress, 1 DomainException, 4 cif, 3 payment-days, 3 payment-method-lookup, 3 postal-code-lookup, 1 persistence-failure). Cada escenario es un mock setup + 2-4 assertions; corre en milisegundos sin Spring.
-- **Hexagonal correcto**. `ErpProviderGateway.save` recibe `String forpagCode` (clave externa) y `PostalCodeProjection postalProjection` (proyección), no `ErrorSincronizacion` ni `ProviderDto`. Su contrato es vendor-agnostic en el retorno y específico del dominio del proveedor en los inputs.
+- **Hexagonal correcto**. `ErpProviderGateway.save` recibe `String forpagCode` (clave externa) y `PostalCodeProjection postalProjection` (proyección), no `ProviderSyncError` ni `ProviderDto`. Su contrato es vendor-agnostic en el retorno y específico del dominio del proveedor en los inputs.
 - **Cambiar de vendor es una sustitución**. Un futuro `SqlpymeProviderGateway` implementa `ErpProviderGateway.save` con su propia traducción a SQL. Si Sqlpyme's CIF es `varchar(30)`, el `SqlpymeProviderCifValidator` valida 30 — el use case sigue llamando `cifValidator.validate(provider)` sin enterarse.
 - **El IT se vuelve atómico**. Los 4 escenarios de persistencia son INSERT/UPDATE/FIND_BY_CODE — verifican el contrato JPA, no la lógica. Si falla uno, sabemos exactamente qué vía del esquema JPA está rota.
 
 ### 5.2 Negativas (aceptadas)
 
 1. **El constructor del use case pasa de 1 (gateway) a 5 args** (gateway + 2 validadores + 2 lookups). Wiring más verboso en `ProviderConfiguration`. Misma mitigación que ADR-013 §5.2 #1: la firma `SyncProviderUseCaseImpl(gateway, cifValidator, paymentDaysValidator, locatePaymentMethodUseCase, locatePostalCodeUseCase)` se lee como una checklist de lo que necesita el sync — explícita > implícita.
-2. **El `gateway.save` ahora atrapa `DataAccessException` para devolver `TechnicalError.PersistenceFailure`**. Antes, una excepción de DB propagaba hasta el controller como 500. Ahora devuelve 503 vía `ErrorSincronizacion.TechnicalError`. Mismo trade-off que ADR-013 §5.2 #2.
+2. **El `gateway.save` ahora atrapa `DataAccessException` para devolver `TechnicalError.PersistenceFailure`**. Antes, una excepción de DB propagaba hasta el controller como 500. Ahora devuelve 503 vía `ProviderSyncError.TechnicalError`. Mismo trade-off que ADR-013 §5.2 #2.
 3. **`TechnicalError` queda como sealed interface scoped a `provider/application/ports/`**. Sin tercer consumidor que justifique promoverla a `shared/`. Consistente con el diferimiento de ADR-013 §5.4 — el trigger #1 (provider materializa su jerarquía) ya se cumplió; el trigger #2 (tercer consumidor) sigue abierto.
 
 ### 5.3 Neutrales
 
-- **`ErrorSincronizacion` es específico de provider**, scoped a `provider/application/usecase/`. El uso case del customer tiene el suyo propio. No hay acoplamiento.
+- **`ProviderSyncError` es específico de provider**, scoped a `provider/application/usecase/`. El uso case del customer tiene el suyo propio. No hay acoplamiento.
 - **`SyncErrorMapper` es vendor-agnostic** (mensajes dicen "ERP Externo", no "Wingest"). Idéntico al patrón del customer.
 
 ## 6. Alternativas consideradas
 
 ### 6.1 Dejar el gateway como orquestador
 
-**Rechazada**: el SRP violation persiste. Vendor coupling del gateway al use case error type (`ErrorSincronizacion`) y al DTO (`ProviderDto`) obliga a re-implementar la misma orquestación por vendor. La deuda se paga en cada nuevo adapter. (Idéntica a ADR-013 §6.1.)
+**Rechazada**: el SRP violation persiste. Vendor coupling del gateway al use case error type (`ProviderSyncError`) y al DTO (`ProviderDto`) obliga a re-implementar la misma orquestación por vendor. La deuda se paga en cada nuevo adapter. (Idéntica a ADR-013 §6.1.)
 
 ### 6.2 Mover la validación al mapper (no al port)
 

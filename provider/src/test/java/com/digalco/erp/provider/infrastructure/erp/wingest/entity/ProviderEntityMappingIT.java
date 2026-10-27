@@ -38,7 +38,7 @@ class ProviderEntityMappingIT extends AbstractMssqlIT {
 
     @Test
     @DisplayName("round-trips the 3 PK / Region 1 fields (codpro, identification.nom, identification.cif)")
-    void roundTripsIdentificacionPk() {
+    void roundTripsIdentificationPk() {
         ProviderEntity e = ProviderEntityMother.aValidProvider()
                 .withCodpro(1234567)
                 .withNom("PROVEEDOR ACME S.L.")
@@ -55,8 +55,8 @@ class ProviderEntityMappingIT extends AbstractMssqlIT {
     }
 
     @Test
-    @DisplayName("round-trips the 5 surviving Identificación / Fiscal fields (tipiva, tipivacl2, regiva, tipodni, codter)")
-    void roundTripsIdentificacionFiscal() {
+    @DisplayName("round-trips the 5 surviving Identification / Fiscal fields (tipiva, tipivacl2, regiva, tipodni, codter)")
+    void roundTripsIdentificationFiscal() {
         // tipodni 2 = NIF (1 is DDL DEFAULT but bridge writes via mapper always)
         // tipivacl2 2 = residence code other than 1 (1 is DDL DEFAULT)
         // regiva = ISO-style 2-char code, padded to 3 chars
@@ -84,8 +84,8 @@ class ProviderEntityMappingIT extends AbstractMssqlIT {
     }
 
     @Test
-    @DisplayName("round-trips the 4 Retención fields (tanirpf, tangasfin numeric(5,2), irpfbastot=1, gfinbastot=1 project-rule defaults)")
-    void roundTripsIdentificacionWithholdings() {
+    @DisplayName("round-trips the 4 Withholding fields (tanirpf, tangasfin numeric(5,2), irpfbastot=1, gfinbastot=1 project-rule defaults)")
+    void roundTripsIdentificationWithholdings() {
         BigDecimal rate = new BigDecimal("15.00");
         BigDecimal fin = new BigDecimal("2.50");
 
@@ -109,8 +109,8 @@ class ProviderEntityMappingIT extends AbstractMssqlIT {
     }
 
     @Test
-    @DisplayName("round-trips the 4 Comercial / Proveedor fields (Region 2 — tippor, codpun, tandespro, tandescom)")
-    void roundTripsComercialProveedor() {
+    @DisplayName("round-trips the 4 Commercial / Provider fields (Region 2 — tippor, codpun, tandespro, tandescom)")
+    void roundTripsCommercialProvider() {
         ProviderEntity e = ProviderEntityMother.aValidProvider()
                 .withCodpro(1234570)
                 .withTippor("PROVEEDOR CON HORARIO ESPECIAL")
@@ -159,8 +159,8 @@ class ProviderEntityMappingIT extends AbstractMssqlIT {
     }
 
     @Test
-    @DisplayName("round-trips the 5 Comercial boolean flags (envped, trans, actcom, punver, acreedor)")
-    void roundTripsComercialFlags() {
+    @DisplayName("round-trips the 5 Commercial boolean flags (envped, trans, actcom, punver, acreedor)")
+    void roundTripsCommercialFlags() {
         ProviderEntity e = ProviderEntityMother.aValidProvider()
                 .withCodpro(1234573)
                 .withEnvped(true)
@@ -183,8 +183,8 @@ class ProviderEntityMappingIT extends AbstractMssqlIT {
     }
 
     @Test
-    @DisplayName("round-trips the 6 surviving Pago fields (forpag, diapag1/2, pripag, entpag, numpag on paymentMethod)")
-    void roundTripsPago() {
+    @DisplayName("round-trips the 6 surviving Payment fields (forpag, diapag1/2, pripag, entpag, numpag on paymentMethod)")
+    void roundTripsPayment() {
         ProviderEntity e = ProviderEntityMother.aValidProvider()
                 .withCodpro(1234575)
                 .withForpag("01")
@@ -249,8 +249,8 @@ class ProviderEntityMappingIT extends AbstractMssqlIT {
     }
 
     @Test
-    @DisplayName("round-trips the 4 Contacto fields (tel1, tel2, email, percon) with trim on the two char(20) phone fields")
-    void roundTripsContacto() {
+    @DisplayName("round-trips the 4 Contact fields (tel1, tel2, email, percon) with trim on the two char(20) phone fields")
+    void roundTripsContact() {
         ProviderEntity e = ProviderEntityMother.aValidProvider()
                 .withCodpro(1234580)
                 .withTel1("+34 911 222 333  ")
@@ -271,8 +271,8 @@ class ProviderEntityMappingIT extends AbstractMssqlIT {
     }
 
     @Test
-    @DisplayName("round-trips the 4 surviving Dirección fields (call1, call2, codpos, usuprop)")
-    void roundTripsDireccion() {
+    @DisplayName("round-trips the 4 surviving Address fields (call1, call2, codpos, usuprop)")
+    void roundTripsAddress() {
         // codpos padded to char(10) — verifies TrimmedStringConverter trims.
         ProviderEntity e = ProviderEntityMother.aValidProvider()
                 .withCodpro(1234581)
@@ -294,7 +294,7 @@ class ProviderEntityMappingIT extends AbstractMssqlIT {
     }
 
     @Test
-    @DisplayName("round-trips the 3 Observaciones/Web fields (obs, aviso varchar(MAX), pagweb varchar(100))")
+    @DisplayName("round-trips the 3 Observations/Web fields (obs, aviso varchar(MAX), pagweb varchar(100))")
     void roundTripsObsMax() {
         String longObs = "X".repeat(1500);
 

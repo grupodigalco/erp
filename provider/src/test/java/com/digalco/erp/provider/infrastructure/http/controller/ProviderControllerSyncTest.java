@@ -1,7 +1,7 @@
 package com.digalco.erp.provider.infrastructure.http.controller;
 
 import com.digalco.erp.provider.application.dto.ProviderDto;
-import com.digalco.erp.provider.application.usecase.ErrorSincronizacion;
+import com.digalco.erp.provider.application.usecase.ProviderSyncError;
 import com.digalco.erp.provider.application.usecase.SyncProviderUseCase;
 import com.digalco.erp.shared.application.usecase.LocatePostalCodeUseCase;
 import com.digalco.erp.shared.infrastructure.util.LogSanitizer;
@@ -154,7 +154,7 @@ class ProviderControllerSyncTest {
         void validation_returns422() throws Exception {
             when(useCase.execute(any(ProviderDto.class)))
                     .thenReturn(new Result.Error<>(
-                            new ErrorSincronizacion.ValidationError("vatNumber invalido")));
+                            new ProviderSyncError.ValidationError("vatNumber invalido")));
 
             mvc.perform(post("/api/providers/sync")
                             .header("Authorization", "Bearer " + TOKEN)
@@ -170,7 +170,7 @@ class ProviderControllerSyncTest {
         void notFound_returns404() throws Exception {
             when(useCase.execute(any(ProviderDto.class)))
                     .thenReturn(new Result.Error<>(
-                            new ErrorSincronizacion.NotFound()));
+                            new ProviderSyncError.NotFound()));
 
             mvc.perform(post("/api/providers/sync")
                             .header("Authorization", "Bearer " + TOKEN)
@@ -184,7 +184,7 @@ class ProviderControllerSyncTest {
         void technicalError_returns503() throws Exception {
             when(useCase.execute(any(ProviderDto.class)))
                     .thenReturn(new Result.Error<>(
-                            new ErrorSincronizacion.TechnicalError("ERP down")));
+                            new ProviderSyncError.TechnicalError("ERP down")));
 
             mvc.perform(post("/api/providers/sync")
                             .header("Authorization", "Bearer " + TOKEN)
@@ -216,11 +216,11 @@ class ProviderControllerSyncTest {
     }
 
     @Nested
-    @DisplayName("idempotencia end-to-end")
+    @DisplayName("idempotency end-to-end")
     class Idempotency {
 
         @Test
-        @DisplayName("dos POST con el mismo codigo DEVUELVEN el mismo DTO sin crear duplicados")
+        @DisplayName("two POSTs with the same code RETURN the same DTO without creating duplicates")
         void sameCode_returnsIdenticalDto_bothCalls() throws Exception {
             when(useCase.execute(any(ProviderDto.class)))
                     .thenAnswer(inv -> new Result.Ok<>(inv.getArgument(0)));
@@ -289,12 +289,12 @@ class ProviderControllerSyncTest {
                 """.formatted("X".repeat(21));
 
         @Test
-        @DisplayName("vat > 20 chars → 422 con mensaje didáctico, SIN el cif crudo en la respuesta")
+        @DisplayName("vat > 20 chars → 422 with a didactic message, WITHOUT the raw cif in the response")
         void cifOver20Chars_returns422WithPiiFreeMessage() throws Exception {
             String rawVat = "X".repeat(21);
             when(useCase.execute(any(ProviderDto.class)))
                     .thenReturn(new Result.Error<>(
-                            new ErrorSincronizacion.ValidationError(
+                            new ProviderSyncError.ValidationError(
                                     "El cif del proveedor excede los 20 caracteres del ERP Externo "
                                   + "(tiene 21). No se puede truncar el identificador fiscal.")));
 
@@ -310,16 +310,16 @@ class ProviderControllerSyncTest {
                             containsString("tiene 21")))
                     .andExpect(jsonPath("$.message").value(
                             containsString("No se puede truncar")))
-                    // PII guard: el cif crudo NUNCA debe aparecer en la respuesta.
+                    // PII guard: the raw cif must NEVER appear in the response.
                     .andExpect(content().string(not(containsString(rawVat))));
         }
 
         @Test
-        @DisplayName("vat > 20 chars (compuesto PT + 19) → 422 con el conteo del cif compuesto")
+        @DisplayName("vat > 20 chars (PT-composed + 19) → 422 with the composed cif count")
         void composedCifOver20Chars_returns422WithComposedLength() throws Exception {
             when(useCase.execute(any(ProviderDto.class)))
                     .thenReturn(new Result.Error<>(
-                            new ErrorSincronizacion.ValidationError(
+                            new ProviderSyncError.ValidationError(
                                     "El cif del proveedor excede los 20 caracteres del ERP Externo "
                                   + "(tiene 21). No se puede truncar el identificador fiscal.")));
 
@@ -382,7 +382,7 @@ class ProviderControllerSyncTest {
             String mapperMessage = "Invalid pais [ITA]: must be exactly 2 letters matching [A-Z]{2}";
             when(useCase.execute(any(ProviderDto.class)))
                     .thenReturn(new Result.Error<>(
-                            new ErrorSincronizacion.ValidationError(mapperMessage)));
+                            new ProviderSyncError.ValidationError(mapperMessage)));
 
             mvc.perform(post("/api/providers/sync")
                             .header("Authorization", "Bearer " + TOKEN)
@@ -405,7 +405,7 @@ class ProviderControllerSyncTest {
             String mapperMessage = "Invalid phone number (subscriberNumber=''): must not be blank";
             when(useCase.execute(any(ProviderDto.class)))
                     .thenReturn(new Result.Error<>(
-                            new ErrorSincronizacion.ValidationError(mapperMessage)));
+                            new ProviderSyncError.ValidationError(mapperMessage)));
 
             // VALID_PAYLOAD's phoneNumber is structurally valid at the
             // @Valid boundary (@Pattern \d+); the domain rule rejects
@@ -430,7 +430,7 @@ class ProviderControllerSyncTest {
             String mapperMessage = "Invalid email 'not-an-email': format";
             when(useCase.execute(any(ProviderDto.class)))
                     .thenReturn(new Result.Error<>(
-                            new ErrorSincronizacion.ValidationError(mapperMessage)));
+                            new ProviderSyncError.ValidationError(mapperMessage)));
 
             // We deliberately keep VALID_PAYLOAD's email here: the Jakarta
             // @Email annotation would reject a malformed email with 400
@@ -460,7 +460,7 @@ class ProviderControllerSyncTest {
             String mapperMessage = "Invalid legalName: must be non-blank";
             when(useCase.execute(any(ProviderDto.class)))
                     .thenReturn(new Result.Error<>(
-                            new ErrorSincronizacion.ValidationError(mapperMessage)));
+                            new ProviderSyncError.ValidationError(mapperMessage)));
 
             mvc.perform(post("/api/providers/sync")
                             .header("Authorization", "Bearer " + TOKEN)
@@ -483,7 +483,7 @@ class ProviderControllerSyncTest {
             String mapperMessage = "Invalid vatRegime: 'r1' must be null or exactly two uppercase alphanumeric characters";
             when(useCase.execute(any(ProviderDto.class)))
                     .thenReturn(new Result.Error<>(
-                            new ErrorSincronizacion.ValidationError(mapperMessage)));
+                            new ProviderSyncError.ValidationError(mapperMessage)));
 
             mvc.perform(post("/api/providers/sync")
                             .header("Authorization", "Bearer " + TOKEN)
@@ -509,7 +509,7 @@ class ProviderControllerSyncTest {
             String mapperMessage = "Invalid financial expense rate: above 100 (150.00)";
             when(useCase.execute(any(ProviderDto.class)))
                     .thenReturn(new Result.Error<>(
-                            new ErrorSincronizacion.ValidationError(mapperMessage)));
+                            new ProviderSyncError.ValidationError(mapperMessage)));
 
             mvc.perform(post("/api/providers/sync")
                             .header("Authorization", "Bearer " + TOKEN)
@@ -534,7 +534,7 @@ class ProviderControllerSyncTest {
             String mapperMessage = "Invalid isoStatus 'FOO': not one of [NONE, CERTIFICATE_APPROVED, HISTORY_APPROVED, TRIAL_APPROVED, REJECTED_APPROVED, REJECTED]";
             when(useCase.execute(any(ProviderDto.class)))
                     .thenReturn(new Result.Error<>(
-                            new ErrorSincronizacion.ValidationError(mapperMessage)));
+                            new ProviderSyncError.ValidationError(mapperMessage)));
 
             // Payload intentionally omits the isoStatus mutation: the
             // controller test does not exercise Jackson deserialization,
@@ -561,7 +561,7 @@ class ProviderControllerSyncTest {
             String mapperMessage = "Invalid providerType 'XYZ': not one of [PROVIDER, CREDITOR, CARRIER]";
             when(useCase.execute(any(ProviderDto.class)))
                     .thenReturn(new Result.Error<>(
-                            new ErrorSincronizacion.ValidationError(mapperMessage)));
+                            new ProviderSyncError.ValidationError(mapperMessage)));
 
             mvc.perform(post("/api/providers/sync")
                             .header("Authorization", "Bearer " + TOKEN)

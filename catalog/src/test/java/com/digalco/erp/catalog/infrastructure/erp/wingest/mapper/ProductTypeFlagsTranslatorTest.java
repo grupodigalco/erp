@@ -15,10 +15,10 @@ class ProductTypeFlagsTranslatorTest {
         for (ProductType type : new ProductType[]{
                 ProductType.KIT,
                 ProductType.PACK,
-                ProductType.RESIDUO,
-                ProductType.SERVICIO,
-                ProductType.AMPLIACION,
-                ProductType.GARANTIA}) {
+                ProductType.RESIDUE,
+                ProductType.SERVICE,
+                ProductType.EXTENSION,
+                ProductType.WARRANTY}) {
             ProductTypeFlagsTranslator.Flags flags = ProductTypeFlagsTranslator.of(type);
 
             assertThat(flags.ser()).as("%s must be SER", type).isTrue();
@@ -30,8 +30,8 @@ class ProductTypeFlagsTranslatorTest {
     @DisplayName("physicalTypesAreFlaggedAsPrimaryMaterialAndNotSerial")
     void physicalTypesAreFlaggedAsPrimaryMaterialAndNotSerial() {
         for (ProductType type : new ProductType[]{
-                ProductType.CATALOGO,
-                ProductType.ESCAPARATE,
+                ProductType.CATALOG,
+                ProductType.SHOWCASE,
                 ProductType.PAVA,
                 ProductType.PROST}) {
             ProductTypeFlagsTranslator.Flags flags = ProductTypeFlagsTranslator.of(type);

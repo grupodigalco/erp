@@ -18,11 +18,11 @@ class WingestPaymentDaysValidatorTest {
     private final WingestPaymentDaysValidator validator = new WingestPaymentDaysValidator();
 
     @Nested
-    @DisplayName("paymentDays within cap (Wingest soporta hasta 2)")
+    @DisplayName("paymentDays within cap (Wingest supports up to 2)")
     class HappyPath {
 
         @Test
-        @DisplayName("paymentDays null → empty (happy path, 0 días)")
+        @DisplayName("paymentDays null → empty (happy path, 0 days)")
         void paymentDays_null_returnsEmpty() {
             Customer customer = CustomerMother.aValidCustomer()
                     .withPaymentDays(null)
@@ -34,7 +34,7 @@ class WingestPaymentDaysValidatorTest {
         }
 
         @Test
-        @DisplayName("paymentDays de exactamente 2 → empty (happy path, en el límite)")
+        @DisplayName("paymentDays of exactly 2 → empty (happy path, at the limit)")
         void paymentDays_two_returnsEmpty() {
             Customer customer = CustomerMother.aValidCustomer()
                     .withPaymentDays(List.of(15, 30))
@@ -47,11 +47,11 @@ class WingestPaymentDaysValidatorTest {
     }
 
     @Nested
-    @DisplayName("paymentDays exceeding cap → ValidationError didáctico")
+    @DisplayName("paymentDays exceeding cap → didactic ValidationError")
     class OverCap {
 
         @Test
-        @DisplayName("paymentDays de 3 → ValidationError 'Wingest sólo soporta hasta 2...'")
+        @DisplayName("paymentDays of 3 → ValidationError 'Wingest sólo soporta hasta 2...'")
         void paymentDays_three_returnsValidationError() {
             Customer customer = CustomerMother.aValidCustomer()
                     .withPaymentDays(List.of(5, 15, 30))

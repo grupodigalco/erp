@@ -23,12 +23,12 @@ class ProviderAddressMapperTest {
     // ====================================================================
     // toEntity — Address VO + PostalCodeProjection → ProviderEntityAddress
     //
-    // El método compone:
+    // The method composes:
     //   - call1 ← ProviderAddressFormatter.formatStreet(streetType, streetName, streetNumber, floor, apartment)
     //   - call2 ← MappingUtils.truncate(address.city().value(), CAL2_MAX=100)
     //   - codpos ← projection.codpos() (not address.postalCode()) — falls back to address.postalCode() only if projection is null
     //   - usuprop ← ProviderUsupropFormatter.format(legalName, call1, postalCode, city, projection)
-    // address == null es no-op (no NPE, no escritura silenciosa).
+    // address == null is a no-op (no NPE, no silent write).
     // ====================================================================
 
     @Nested
@@ -142,13 +142,13 @@ class ProviderAddressMapperTest {
     // ====================================================================
     // toDomain — read path: ProviderEntityAddress + PostalCodeProjection → Address
     //
-    // El método siempre tira del bypass canónico (ADR-007) para construir
-    // los sub-VOs (StreetName, City, PostalCode, Province) usando
-    // MappingUtils.valueObjectOrNull: una columna en blanco es ausencia
-    // (null), una columna presente produce el VO de su factory validada.
-    // El country se resuelve
-    // a partir de la PostalCodeProjection (si está) o de la combinación
-    // tipivacl2/cif de la entity (fallback inline).
+    // The method always uses the canonical bypass (ADR-007) to build the
+    // sub-VOs (StreetName, City, PostalCode, Province) via
+    // MappingUtils.valueObjectOrNull: a blank column is absence (null), a
+    // present column yields the VO from its validated factory.
+    // The country is resolved
+    // from the PostalCodeProjection (when present) or from the entity's
+    // tipivacl2/cif combination (inline fallback).
     // ====================================================================
 
     @Nested

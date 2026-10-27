@@ -44,7 +44,7 @@ Score each diagnostic 0 (fail) / 1 (warn) / 2 (pass). Pass band: **6/6**.
 
 **Core concept:** every port in `*/application/ports/` that talks to an external ERP is named `Erp<Capability>Gateway`. The `Erp` prefix is short for "External ERP" and replaces the older `External` prefix; the `Gateway` suffix is the hexagonal standard for "door to an external system" (Alistair Cockburn, Vaughn Vernon).
 
-**Why it works:** the port name is the **contract** the use case sees. `ErpCustomerGateway.findByNif(Nif)` tells the reader exactly what the bridge does — it queries the external ERP for a customer identified by NIF. The vendor is invisible from the port name; the use case never imports `Wingest` or `Sqlpyme`. Swapping vendors is a single adapter change; no use case changes.
+**Why it works:** the port name is the **contract** the use case sees. `ErpCustomerGateway.findByCode(Code)` tells the reader exactly what the bridge does — it queries the external ERP for a customer identified by its code. The vendor is invisible from the port name; the use case never imports `Wingest` or `Sqlpyme`. Swapping vendors is a single adapter change; no use case changes.
 
 > **Example (erp) — `customer/application/ports/ErpCustomerGateway.java`:**
 >
@@ -52,11 +52,11 @@ Score each diagnostic 0 (fail) / 1 (warn) / 2 (pass). Pass band: **6/6**.
 > package com.digalco.erp.customer.application.ports;
 >
 > import com.digalco.erp.customer.domain.entities.Customer;
-> import com.digalco.erp.customer.domain.valueobjects.Nif;
+> import com.digalco.erp.shared.domain.valueobjects.identity.Code;
 > import java.util.Optional;
 >
 > public interface ErpCustomerGateway {
->     Optional<Customer> findByNif(Nif nif);
+>     Optional<Customer> findByCode(Code code);
 >     Customer save(Customer customer);
 > }
 > ```
@@ -86,8 +86,8 @@ Score each diagnostic 0 (fail) / 1 (warn) / 2 (pass). Pass band: **6/6**.
 >     }
 >
 >     @Override
->     public Optional<Customer> findByNif(Nif nif) {
->         return jpa.findByNif(nif.value()).map(CustomerEntityDomainMapper::toDomain);
+>     public Optional<Customer> findByCode(Code code) {
+>         return jpa.findByCode(code.value()).map(CustomerEntityDomainMapper::toDomain);
 >     }
 >     // ...
 > }

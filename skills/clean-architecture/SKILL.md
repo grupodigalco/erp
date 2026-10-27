@@ -94,10 +94,10 @@ next to the business rules.
 
 - ❌ `import org.springframework.stereotype.Service;` in
   `customer/domain/src/main/java/...`.
-- ❌ A use case (`SincronizarClienteUseCase`) returning `ClienteJpaEntity`
-  instead of the domain `Cliente` record. The use case must speak domain
+- ❌ A use case (`SyncCustomerUseCase`) returning `CustomerJpaEntity`
+  instead of the domain `Customer` record. The use case must speak domain
   language, not persistence language.
-- ❌ `@Autowired private ClienteRepository repo;` field injection. Constructor
+- ❌ `@Autowired private CustomerRepository repo;` field injection. Constructor
   injection only — fields stay `private final` and the bean is received via
   the constructor parameter list.
 - ❌ A JPA `interface JpaRepository` declared in
@@ -114,7 +114,7 @@ domain language and a framework (JPA, HTTP client, JDBC, Resilience4j).
 Adapters are swappable; ports are not.
 
 **Why it works:** when the port is declared first, the use case describes
-what it needs in pure domain terms (`Optional<Cliente> buscarPorNif(Nif nif)`).
+what it needs in pure domain terms (`Optional<Customer> findByCode(Code code)`).
 The JPA implementation becomes a *translation* between domain language and
 SQL — never a leak. Swapping JPA for an in-memory test double is a single
 adapter change; substituting the External ERP JDBC call for a fake is the same
@@ -126,13 +126,13 @@ a hashmap.
 > ```java
 > package com.digalco.erp.customer.application.ports;
 >
-> import com.digalco.erp.customer.domain.entities.Cliente;
-> import com.digalco.erp.customer.domain.valueobjects.Nif;
+> import com.digalco.erp.customer.domain.entities.Customer;
+> import com.digalco.erp.shared.domain.valueobjects.identity.Code;
 > import java.util.Optional;
 >
-> public interface ClienteRepository {
->     Optional<Cliente> buscarPorNif(Nif nif);
->     Cliente guardar(Cliente cliente);
+> public interface CustomerRepository {
+>     Optional<Customer> findByCode(Code code);
+>     Customer save(Customer customer);
 > }
 > ```
 >
@@ -141,32 +141,32 @@ a hashmap.
 > ```java
 > package com.digalco.erp.customer.infrastructure.persistence.jpa.repository;
 >
-> import com.digalco.erp.customer.application.ports.ClienteRepository;
-> import com.digalco.erp.customer.domain.entities.Cliente;
-> import com.digalco.erp.customer.domain.valueobjects.Nif;
+> import com.digalco.erp.customer.application.ports.CustomerRepository;
+> import com.digalco.erp.customer.domain.entities.Customer;
+> import com.digalco.erp.shared.domain.valueobjects.identity.Code;
 > import org.springframework.stereotype.Component;
 >
 > @Component
-> class ClienteJpaRepositoryAdapter implements ClienteRepository {
->     private final SpringDataClienteRepository springData;
+> class CustomerJpaRepositoryAdapter implements CustomerRepository {
+>     private final SpringDataCustomerRepository springData;
 >
->     ClienteJpaRepositoryAdapter(SpringDataClienteRepository springData) {
+>     CustomerJpaRepositoryAdapter(SpringDataCustomerRepository springData) {
 >         this.springData = springData;
 >     }
 >
->     @Override public Optional<Cliente> buscarPorNif(Nif nif) {
->         return springData.findByNif(nif.valor())
->                          .map(ClienteJpaMapper::toDomain);
+>     @Override public Optional<Customer> findByCode(Code code) {
+>         return springData.findByCode(code.value())
+>                          .map(CustomerJpaMapper::toDomain);
 >     }
 >
->     @Override public Cliente guardar(Cliente cliente) {
->         var saved = springData.save(ClienteJpaMapper.toJpa(cliente));
->         return ClienteJpaMapper.toDomain(saved);
+>     @Override public Customer save(Customer customer) {
+>         var saved = springData.save(CustomerJpaMapper.toJpa(customer));
+>         return CustomerJpaMapper.toDomain(saved);
 >     }
 > }
 > ```
 >
-> The use case `SincronizarClienteUseCase` only ever sees `ClienteRepository`
+> The use case `SyncCustomerUseCase` only ever sees `CustomerRepository`
 > — the JPA adapter is injected at wiring time by `app/`.
 
 ### 4. Where new code belongs

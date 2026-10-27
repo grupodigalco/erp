@@ -3,7 +3,7 @@ id: audit-finding-9-error-hierarchy-defer
 module: transversal
 title: "Audit finding #9 — sealed error hierarchy duplication"
 status: deferred
-updated: 2026-10-06
+updated: 2026-10-27
 rf: none
 ---
 
@@ -143,10 +143,20 @@ of the following becomes true:
   separately when the decision is made. The current branch is harmless
   (defensive controller switch) and removing it is a destructive change to
   the use case public API.
-- Renaming `ErrorSincronizacion` to a module-neutral name. The name is
+- ~~Renaming `ErrorSincronizacion` to a module-neutral name. The name is
   intentional (Spanish for "sync error"); renaming to e.g.
   `ModuleSyncError` is a wash in expressivity and breaks tests + ADR
-  cross-refs.
+  cross-refs.~~ **RESUELTO 2026-10-27 por
+  [ADR-024](../../docs/architecture/adr/ADR-024-english-only-codebase-language-convention.md)
+  y `odd/tasks/codebase-language-consistency.md`**: el owner rechazó el
+  argumento ("el nombre es intencional") al fijar la convención de idioma del
+  codebase. El tipo se renombró a `CustomerSyncError` (`customer/`) y
+  `ProviderSyncError` (`provider/`), siguiendo el precedente ya establecido por
+  `catalog/` → `ProductSyncError`. El nombre es *module-scoped*, no
+  *module-neutral*: cada módulo conserva su copia y su vocabulario local, tal
+  y como argues §"Por qué diferir la unificación ahora". Lo que este ADR
+  difiere — la **promoción** de las jerarquías a `shared/` — sigue exactamente
+  igual de diferido.
 - Promoting `TechnicalError` (customer port) to `shared/`. Per ADR-013 §5.3
   the trigger is the second persistence-adapter caller (e.g. the next
   `<Vendor>CustomerGateway` or `SqlpymeCustomerGateway` with its own

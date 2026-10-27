@@ -21,7 +21,7 @@ class WingestCifValidatorTest {
     class HappyPath {
 
         @Test
-        @DisplayName("vat ES de 20 chars exactos → no excede el cap (happy path)")
+        @DisplayName("ES vat of exactly 20 chars → does not exceed the cap (happy path)")
         void vat20Chars_atCap_returnsEmpty() {
             Customer customer = CustomerMother.aValidCustomer()
                     .withVatNumber("Z".repeat(20))
@@ -34,11 +34,11 @@ class WingestCifValidatorTest {
     }
 
     @Nested
-    @DisplayName("vat exceeding cap → ValidationError didáctico (no se trunca)")
+    @DisplayName("vat exceeding cap → didactic ValidationError (not truncated)")
     class OverCap {
 
         @Test
-        @DisplayName("vat ES de 21 chars → ValidationError '...excede los 20 caracteres...'")
+        @DisplayName("ES vat of 21 chars → ValidationError '...excede los 20 caracteres...'")
         void vat21Chars_overCap_returnsValidationError() {
             Customer customer = CustomerMother.aValidCustomer()
                     .withVatNumber("X".repeat(21))
@@ -55,7 +55,7 @@ class WingestCifValidatorTest {
         }
 
         @Test
-        @DisplayName("vat PT de 19 chars → cif compuesto de 21 chars → excede el cap")
+        @DisplayName("PT vat of 19 chars → composed cif of 21 chars → exceeds the cap")
         void vatPt19CharComposed_overCap_returnsValidationError() {
             Customer customer = CustomerMother.aValidCustomer()
                     .withFiscalCountryCode("PT")
@@ -71,7 +71,7 @@ class WingestCifValidatorTest {
         }
 
         @Test
-        @DisplayName("error message NO contiene el vat crudo (PII / verifactu)")
+        @DisplayName("the error message does NOT contain the raw vat (PII / verifactu)")
         void errorMessage_doesNotEchoRawVat() {
             String vat = "ABCD" + "X".repeat(17);
             Customer customer = CustomerMother.aValidCustomer()

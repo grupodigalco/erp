@@ -107,7 +107,7 @@ class WingestCatalogGatewayTest {
     @Test
     @DisplayName("theProductTypeDrivesThePersistedFlags: the entity carries SER / MATPRIM")
     void theProductTypeDrivesThePersistedFlags() {
-        Product input = ProductMother.aValidProduct().withType(ProductType.SERVICIO).build();
+        Product input = ProductMother.aValidProduct().withType(ProductType.SERVICE).build();
         when(categoryCodeResolver.resolve(eq("HERRAMIENTAS"))).thenReturn("00007");
         ProductEntity saved = ProductEntityMapper.toEntity(input, "00007");
         when(jpaRepository.save(any(ProductEntity.class))).thenReturn(saved);

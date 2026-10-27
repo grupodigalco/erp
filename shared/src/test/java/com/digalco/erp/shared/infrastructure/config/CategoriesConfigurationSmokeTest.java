@@ -62,11 +62,11 @@ class CategoriesConfigurationSmokeTest {
     @Test
     @DisplayName("the resolver returns the matched category code and falls back to '00001'")
     void resolverResolvesAndFallsBack() {
-        FamilyEntity herramientas = new FamilyEntity();
-        herramientas.setCodfam("00007");
-        herramientas.setDes("Herramientas");
-        herramientas.setDesadi("HERRAMIENTAS electricas");
-        em.persistAndFlush(herramientas);
+        FamilyEntity toolsFamily = new FamilyEntity();
+        toolsFamily.setCodfam("00007");
+        toolsFamily.setDes("Herramientas");
+        toolsFamily.setDesadi("HERRAMIENTAS electricas");
+        em.persistAndFlush(toolsFamily);
         em.clear();
 
         assertThat(categoryCodeResolver.resolve("HERRAMIENTAS")).isEqualTo("00007");

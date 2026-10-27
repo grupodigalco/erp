@@ -123,7 +123,7 @@ public static Customer full(Code code, CommercialProfile commercial,
 ### 4.3. Neutras
 
 - La factory es estática. Esto es **patrón DDD canónico** (Eric Evans, Vaughn Vernon) para aggregate roots; no es abuso de `static`.
-- Si la lógica de creación crece mucho (validaciones complejas, enriquecimiento con datos externos), la factory migra a un **use case** que devuelve `Result<Customer, ErrorSincronizacion>`. Ese salto queda fuera de este ADR.
+- Si la lógica de creación crece mucho (validaciones complejas, enriquecimiento con datos externos), la factory migra a un **use case** que devuelve `Result<Customer, CustomerSyncError>`. Ese salto queda fuera de este ADR.
 
 ---
 
@@ -174,4 +174,4 @@ Dividir `Customer` en `Identity`, `CommercialProfile`, `Contact`, `Relationship`
 
 - **Trigger del refactor**: cuando el agregado llegue a 8 atributos, abrir issue de refactor a VOs compuestos.
 - **Naming de VOs compuestos**: a decidir cuando llegue el momento, basándose en los datos reales (no en suposiciones).
-- **Migración a use case**: si la creación pasa a necesitar datos externos (ej: enriquecer con info del ERP Externo), la factory se mueve a un use case que devuelve `Result<Customer, ErrorSincronizacion>`. Eso será objeto de un ADR separado.
+- **Migración a use case**: si la creación pasa a necesitar datos externos (ej: enriquecer con info del ERP Externo), la factory se mueve a un use case que devuelve `Result<Customer, CustomerSyncError>`. Eso será objeto de un ADR separado.

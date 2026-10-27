@@ -2,7 +2,7 @@ package com.digalco.erp.provider.infrastructure.http.controller;
 
 import com.digalco.erp.provider.application.dto.ProviderDto;
 import com.digalco.erp.provider.application.ports.ErpProviderGateway;
-import com.digalco.erp.provider.application.usecase.ErrorSincronizacion;
+import com.digalco.erp.provider.application.usecase.ProviderSyncError;
 import com.digalco.erp.provider.application.usecase.SyncProviderUseCase;
 import com.digalco.erp.shared.infrastructure.http.ResultMapper;
 import com.digalco.erp.shared.infrastructure.util.LogSanitizer;
@@ -60,11 +60,11 @@ public class ProviderController {
                 (ProviderDto synced) -> ResponseEntity.ok(synced));
     }
 
-    private static ResponseEntity<?> toHttpResponse(ErrorSincronizacion error) {
+    private static ResponseEntity<?> toHttpResponse(ProviderSyncError error) {
         return switch (error) {
-            case ErrorSincronizacion.ValidationError v -> validationErrorResponse(v.message());
-            case ErrorSincronizacion.NotFound n -> ResponseEntity.notFound().build();
-            case ErrorSincronizacion.TechnicalError t -> ResponseEntity.status(503).build();
+            case ProviderSyncError.ValidationError v -> validationErrorResponse(v.message());
+            case ProviderSyncError.NotFound n -> ResponseEntity.notFound().build();
+            case ProviderSyncError.TechnicalError t -> ResponseEntity.status(503).build();
         };
     }
 

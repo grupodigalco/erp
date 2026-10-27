@@ -186,7 +186,7 @@ class ProductControllerSyncTest {
         }
 
         @Test
-        @DisplayName("sku ausente → 400 y el caso de uso no se invoca")
+        @DisplayName("sku absent → 400 and the use case is not invoked")
         void absentSku_returns400WithoutInvokingUseCase() throws Exception {
             stubUseCaseOk();
 
@@ -200,7 +200,7 @@ class ProductControllerSyncTest {
         }
 
         @Test
-        @DisplayName("sku vacío → 400 y el caso de uso no se invoca")
+        @DisplayName("blank sku → 400 and the use case is not invoked")
         void blankSku_returns400WithoutInvokingUseCase() throws Exception {
             stubUseCaseOk();
 
@@ -214,7 +214,7 @@ class ProductControllerSyncTest {
         }
 
         @Test
-        @DisplayName("name ausente → 400 y el caso de uso no se invoca")
+        @DisplayName("name absent → 400 and the use case is not invoked")
         void absentName_returns400WithoutInvokingUseCase() throws Exception {
             stubUseCaseOk();
 
@@ -228,7 +228,7 @@ class ProductControllerSyncTest {
         }
 
         @Test
-        @DisplayName("name vacío → 400 y el caso de uso no se invoca")
+        @DisplayName("blank name → 400 and the use case is not invoked")
         void blankName_returns400WithoutInvokingUseCase() throws Exception {
             stubUseCaseOk();
 
@@ -242,7 +242,7 @@ class ProductControllerSyncTest {
         }
 
         @Test
-        @DisplayName("category ausente → 400 y el caso de uso no se invoca")
+        @DisplayName("category absent → 400 and the use case is not invoked")
         void absentCategory_returns400WithoutInvokingUseCase() throws Exception {
             stubUseCaseOk();
 
@@ -256,7 +256,7 @@ class ProductControllerSyncTest {
         }
 
         @Test
-        @DisplayName("category vacío → 400 y el caso de uso no se invoca")
+        @DisplayName("blank category → 400 and the use case is not invoked")
         void blankCategory_returns400WithoutInvokingUseCase() throws Exception {
             stubUseCaseOk();
 
@@ -270,7 +270,7 @@ class ProductControllerSyncTest {
         }
 
         @Test
-        @DisplayName("type ausente → 400 y el caso de uso no se invoca")
+        @DisplayName("type absent → 400 and the use case is not invoked")
         void absentType_returns400WithoutInvokingUseCase() throws Exception {
             stubUseCaseOk();
 
@@ -284,7 +284,7 @@ class ProductControllerSyncTest {
         }
 
         @Test
-        @DisplayName("type vacío → 400 y el caso de uso no se invoca")
+        @DisplayName("blank type → 400 and the use case is not invoked")
         void blankType_returns400WithoutInvokingUseCase() throws Exception {
             stubUseCaseOk();
 
@@ -298,7 +298,7 @@ class ProductControllerSyncTest {
         }
 
         @Test
-        @DisplayName("vatType ausente → 400 y el caso de uso no se invoca")
+        @DisplayName("vatType absent → 400 and the use case is not invoked")
         void absentVatType_returns400WithoutInvokingUseCase() throws Exception {
             stubUseCaseOk();
 
@@ -312,7 +312,7 @@ class ProductControllerSyncTest {
         }
 
         @Test
-        @DisplayName("vatType vacío → 400 y el caso de uso no se invoca")
+        @DisplayName("blank vatType → 400 and the use case is not invoked")
         void blankVatType_returns400WithoutInvokingUseCase() throws Exception {
             stubUseCaseOk();
 
@@ -327,11 +327,11 @@ class ProductControllerSyncTest {
     }
 
     @Nested
-    @DisplayName("idempotencia end-to-end")
+    @DisplayName("end-to-end idempotency")
     class Idempotency {
 
         @Test
-        @DisplayName("dos POST con el mismo payload invocan el caso de uso dos veces y devuelven el mismo DTO")
+        @DisplayName("two POSTs with the same payload invoke the use case twice and return the same DTO")
         void samePayload_callsUseCaseTwiceWithSameResult() throws Exception {
             when(useCase.execute(any(ProductDto.class)))
                     .thenAnswer(inv -> new Result.Ok<>(inv.getArgument(0)));
@@ -384,7 +384,7 @@ class ProductControllerSyncTest {
         }
 
         @Test
-        @DisplayName("la línea de log contiene el payload serializado del producto")
+        @DisplayName("the log line contains the serialized product payload")
         void logLine_containsSerializedPayload() throws Exception {
             when(useCase.execute(any(ProductDto.class)))
                     .thenAnswer(inv -> new Result.Ok<>(inv.getArgument(0)));

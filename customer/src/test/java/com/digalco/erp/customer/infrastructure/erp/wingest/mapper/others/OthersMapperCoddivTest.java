@@ -10,21 +10,21 @@ import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@DisplayName("OthersMapper.resolveCoddiv (coddiv ← Currency, vía CurrencyColumnCodes)")
+@DisplayName("OthersMapper.resolveCoddiv (coddiv ← Currency, via CurrencyColumnCodes)")
 class OthersMapperCoddivTest {
 
     private static final String EMPTY_SENTINEL = "   ";
 
     // ====================================================================
-    // resolveCoddiv (package-private en OthersMapper) — exhaustividad
+    // resolveCoddiv (package-private in OthersMapper) — exhaustiveness
     //
-    // El wrapper sobre CurrencyColumnCodes garantiza que ningún valor
-    // declarado del enum quede sin asignar a un código Wingest. Esta red
-    // protege contra futuras adiciones a Currency sin tocar el mapper.
+    // The wrapper over CurrencyColumnCodes guarantees that no value
+    // declared by the enum is left without a Wingest code. This safety net
+    // guards against future additions to Currency without touching the mapper.
     // ====================================================================
 
     @Nested
-    @DisplayName("resolveCoddiv: cubre todos los valores declarados de Currency")
+    @DisplayName("resolveCoddiv: covers every value declared by Currency")
     class ResolveCoddivCoverage {
 
         @Test
@@ -42,11 +42,11 @@ class OthersMapperCoddivTest {
     }
 
     // ====================================================================
-    // Wiring con la columna CODDIV — coddiv de paymentMethod sigue al currency
+    // Wiring with the CODDIV column — the paymentMethod coddiv follows the currency
     //
-    // El mapper guarda la decisión del traductor en la columna CODDIV
-    // del embeddable CustomerEntityPaymentMethod. Estos tests cierran el
-    // ciclo apply: Customer.commercial().currency() → coddiv, vía
+    // The mapper stores the translator decision in the CODDIV column
+    // of the CustomerEntityPaymentMethod embeddable. These tests close the
+    // apply cycle: Customer.commercial().currency() → coddiv, via
     // OthersMapper.resolveCoddiv → CurrencyColumnCodes.codeOf.
     // ====================================================================
 

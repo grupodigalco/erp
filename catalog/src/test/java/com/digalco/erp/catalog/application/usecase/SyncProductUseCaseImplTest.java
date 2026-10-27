@@ -19,7 +19,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-@DisplayName("SyncProductUseCaseImpl (orquestación)")
+@DisplayName("SyncProductUseCaseImpl (orchestration)")
 class SyncProductUseCaseImplTest {
 
     private ErpCatalogGateway gateway;
@@ -59,7 +59,7 @@ class SyncProductUseCaseImplTest {
     class HappyPath {
 
         @Test
-        @DisplayName("producto válido + gateway Ok → Ok(dto) rehidratado")
+        @DisplayName("valid product + gateway Ok → Ok(dto) rehydrated")
         void validProduct_returnsOkDto() {
             stubGatewayOk();
 
@@ -75,7 +75,7 @@ class SyncProductUseCaseImplTest {
         }
 
         @Test
-        @DisplayName("el gateway se invoca exactamente una vez con el producto mapeado")
+        @DisplayName("the gateway is invoked exactly once with the mapped product")
         void gateway_isInvokedOnceWithMappedProduct() {
             stubGatewayOk();
 
@@ -95,7 +95,7 @@ class SyncProductUseCaseImplTest {
     class DomainExceptionHandling {
 
         @Test
-        @DisplayName("tipo de IVA desconocido → ValidationError; el gateway nunca se invoca")
+        @DisplayName("unknown VAT type → ValidationError; the gateway is never invoked")
         void unknownVatType_becomesValidationErrorAndSkipsGateway() {
             Result<ProductDto, ProductSyncError> result = useCase.execute(dtoWithUnknownVatType());
 
@@ -109,7 +109,7 @@ class SyncProductUseCaseImplTest {
         }
 
         @Test
-        @DisplayName("tipo de producto desconocido → ValidationError; el gateway nunca se invoca")
+        @DisplayName("unknown product type → ValidationError; the gateway is never invoked")
         void unknownType_becomesValidationErrorAndSkipsGateway() {
             Result<ProductDto, ProductSyncError> result = useCase.execute(dtoWithUnknownType());
 
@@ -128,7 +128,7 @@ class SyncProductUseCaseImplTest {
     class NullDto {
 
         @Test
-        @DisplayName("DTO null → ValidationError; el gateway nunca se invoca")
+        @DisplayName("null DTO → ValidationError; the gateway is never invoked")
         void nullDto_becomesValidationErrorAndSkipsGateway() {
             Result<ProductDto, ProductSyncError> result = useCase.execute(null);
 
@@ -146,7 +146,7 @@ class SyncProductUseCaseImplTest {
     class PersistenceFailure {
 
         @Test
-        @DisplayName("gateway devuelve Error(PersistenceFailure) → TechnicalError con el mensaje verbatim")
+        @DisplayName("gateway returns Error(PersistenceFailure) → TechnicalError with the message verbatim")
         void persistenceFailure_wrappedAsTechnicalError() {
             when(gateway.syncProduct(any(Product.class)))
                     .thenReturn(new Result.Error<>(

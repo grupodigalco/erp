@@ -92,10 +92,10 @@ Score each diagnostic 0 (fail) / 1 (warn) / 2 (pass). Pass band: **6/6**.
 > **Example (erp) — `customer/infrastructure/external/wingest/customer/gateway/WingestCustomerGateway.save(...)`:**
 >
 > ```java
-> public Result<Customer, ErrorSincronizacion> save(Customer customer) {
+> public Result<Customer, CustomerSyncError> save(Customer customer) {
 >     var cif = CustomerEntityMapper.resolveCif(...);
 >     if (cif.length() > CustomerEntityMapper.CIF_MAX) {
->         return new Result.Error<>(new ErrorSincronizacion.ValidationError(
+>         return new Result.Error<>(new CustomerSyncError.ValidationError(
 >             "El cif del cliente excede los " + CustomerEntityMapper.CIF_MAX
 >             + " caracteres del ERP Externo (tiene " + cif.length() + "). "
 >             + "No se puede truncar el identificador fiscal."));
@@ -146,7 +146,7 @@ Score each diagnostic 0 (fail) / 1 (warn) / 2 (pass). Pass band: **6/6**.
 >
 >     assertThat(result).isInstanceOf(Result.Error.class);
 >     assertThat(((Result.Error<?, ?>) result).cause())
->         .isInstanceOf(ErrorSincronizacion.ValidationError.class);
+>         .isInstanceOf(CustomerSyncError.ValidationError.class);
 >     assertThat(countCustomerRows()).isZero();
 > }
 > ```
@@ -192,7 +192,7 @@ Score each diagnostic 0 (fail) / 1 (warn) / 2 (pass). Pass band: **6/6**.
 >     assertThat(result)
 >         .isInstanceOf(Result.Error.class);
 >     assertThat(((Result.Error<?, ?>) result).cause())
->         .isInstanceOf(ErrorSincronizacion.ValidationError.class);
+>         .isInstanceOf(CustomerSyncError.ValidationError.class);
 >     assertThat(countCustomerRows()).isZero(); // behaviour assertion, NOT DDL assertion
 > }
 > ```

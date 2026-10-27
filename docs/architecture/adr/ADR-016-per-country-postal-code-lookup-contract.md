@@ -157,7 +157,7 @@ Las tres estrategias comparten el 90% del flujo. Con interfaz pura, ese 90% se t
 
 ### 3.5 Por qué el error se traduce a `ValidationError` (422)
 
-`SyncErrorMapper` (idéntico en customer y provider) traduce `PostalCodeError.NotFound` a `ErrorSincronizacion.ValidationError`, que el controller mapea a **422**. Semánticamente es un dato de entrada que contradice un invariante del ERP Externo, no un recurso ausente del bridge: el `codpos` es un recurso de `poblacio`, pero quien lo envía es el caller. La variante `ErrorSincronizacion.NotFound()` existe y no se usa aquí.
+`SyncErrorMapper` (idéntico en customer y provider) traduce `PostalCodeError.NotFound` a `<Módulo>SyncError.ValidationError`, que el controller mapea a **422**. Semánticamente es un dato de entrada que contradice un invariante del ERP Externo, no un recurso ausente del bridge: el `codpos` es un recurso de `poblacio`, pero quien lo envía es el caller. La variante `<Módulo>SyncError.NotFound()` existe y no se usa aquí.
 
 ## 4. Consecuencias
 

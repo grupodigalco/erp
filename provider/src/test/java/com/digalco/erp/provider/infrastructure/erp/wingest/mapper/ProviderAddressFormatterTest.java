@@ -16,7 +16,7 @@ class ProviderAddressFormatterTest {
     class Composition {
 
         @Test
-        @DisplayName("Los cinco campos juntos producen 'type name, number, floor apartment' sin separador colgante")
+        @DisplayName("The five fields together produce 'type name, number, floor apartment' with no dangling separator")
         void formatStreet_all_five_fields_join_with_proper_separators() {
             String result = ProviderAddressFormatter.formatStreet("CL", "Real", "6", "1º", "A");
 
@@ -29,7 +29,7 @@ class ProviderAddressFormatterTest {
         }
 
         @Test
-        @DisplayName("Sólo type + name → 'type name' (un solo espacio, sin coma)")
+        @DisplayName("Only type + name → 'type name' (a single space, no comma)")
         void formatStreet_only_type_and_name_joins_with_space() {
             String result = ProviderAddressFormatter.formatStreet("CL", "Real", null, null, null);
 
@@ -40,7 +40,7 @@ class ProviderAddressFormatterTest {
         }
 
         @Test
-        @DisplayName("type + name + number → 'type name, number' (el número se une con ', ')")
+        @DisplayName("type + name + number → 'type name, number' (the number is joined with ', ')")
         void formatStreet_only_number_joins_with_comma_space() {
             String result = ProviderAddressFormatter.formatStreet("CL", "Real", "6", null, null);
 
@@ -51,7 +51,7 @@ class ProviderAddressFormatterTest {
         }
 
         @Test
-        @DisplayName("type + name + floor → 'type name, floor' (sin apartment, floor se une con ', ')")
+        @DisplayName("type + name + floor → 'type name, floor' (no apartment, floor is joined with ', ')")
         void formatStreet_only_floor_joins_with_comma_space() {
             String result = ProviderAddressFormatter.formatStreet("CL", "Real", null, "1º", null);
 
@@ -62,7 +62,7 @@ class ProviderAddressFormatterTest {
         }
 
         @Test
-        @DisplayName("type + name + apartment (sin floor) → 'type name, apartment' (rama else-if del bloque floor)")
+        @DisplayName("type + name + apartment (no floor) → 'type name, apartment' (the else-if branch of the floor block)")
         void formatStreet_only_apartment_without_floor_joins_with_comma_space() {
             String result = ProviderAddressFormatter.formatStreet("CL", "Real", null, null, "A");
 
@@ -73,7 +73,7 @@ class ProviderAddressFormatterTest {
         }
 
         @Test
-        @DisplayName("Sólo floor + apartment (sin contenido previo) → 'floor apartment' (espacio, sin coma inicial)")
+        @DisplayName("Only floor + apartment (no preceding content) → 'floor apartment' (space, no leading comma)")
         void formatStreet_floor_and_apartment_joined_with_space_no_comma() {
             String result = ProviderAddressFormatter.formatStreet(null, null, null, "1º", "A");
 
@@ -91,7 +91,7 @@ class ProviderAddressFormatterTest {
     class SkippedFields {
 
         @Test
-        @DisplayName("type y number en blanco (whitespace) se omiten — sólo emite 'Real, A'")
+        @DisplayName("blank (whitespace) type and number are omitted — only 'Real, A' is emitted")
         void formatStreet_null_or_blank_fields_are_skipped() {
             String result = ProviderAddressFormatter.formatStreet("   ", "Real", "", " ", "A");
 
@@ -103,7 +103,7 @@ class ProviderAddressFormatterTest {
         }
 
         @Test
-        @DisplayName("Todos los campos null/blank → string vacío (sin separadores huérfanos)")
+        @DisplayName("All fields null/blank → empty string (no orphan separators)")
         void formatStreet_all_blank_returns_empty_string() {
             String result = ProviderAddressFormatter.formatStreet(null, null, null, null, null);
 
@@ -113,7 +113,7 @@ class ProviderAddressFormatterTest {
         }
 
         @Test
-        @DisplayName("Todos los campos blank (whitespace) → string vacío (isPresent rechaza blank)")
+        @DisplayName("All fields blank (whitespace) → empty string (isPresent rejects blank)")
         void formatStreet_all_whitespace_returns_empty_string() {
             String result = ProviderAddressFormatter.formatStreet("", "  ", "\t", "\n", "  ");
 
@@ -128,7 +128,7 @@ class ProviderAddressFormatterTest {
     class Truncation {
 
         @Test
-        @DisplayName("Resultado de exactamente 100 chars → verbatim (no se trunca)")
+        @DisplayName("A result of exactly 100 chars → verbatim (not truncated)")
         void formatStreet_result_at_100_chars_is_not_truncated() {
             // 1 'a' + " " + 98 'b' = 100 chars.
             String type = "a";
@@ -143,7 +143,7 @@ class ProviderAddressFormatterTest {
         }
 
         @Test
-        @DisplayName("Resultado de 101 chars → truncado a substring(0, 100)")
+        @DisplayName("A result of 101 chars → truncated to substring(0, 100)")
         void formatStreet_result_exceeding_100_chars_is_truncated() {
             // 101 chars total: type + " " + name.
             String type = "a";
@@ -158,7 +158,7 @@ class ProviderAddressFormatterTest {
         }
 
         @Test
-        @DisplayName("Cinco campos cuyo concatenado excede 100 → resultado final truncado a 100")
+        @DisplayName("Five fields whose concatenation exceeds 100 → final result truncated to 100")
         void formatStreet_five_long_fields_truncated_at_cap() {
             String field30 = "X".repeat(30);
 

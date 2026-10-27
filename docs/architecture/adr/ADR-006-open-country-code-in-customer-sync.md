@@ -42,7 +42,7 @@ Datom → POST /api/v1/customers (body: countryCode = "IT")
 
 The use-case's existing `catch (DomainException)` translates
 `InvalidCustomerException`, `InvalidVatNumberException`,
-`InvalidCountryException` etc. into `ErrorSincronizacion.ValidationError(...)`
+`InvalidCountryException` etc. into `CustomerSyncError.ValidationError(...)`
 → HTTP 422. But `IllegalArgumentException` is **not** a `DomainException`,
 so the catch never fires and the exception escapes to the container, where
 it surfaces as a generic 500 to Datom. Datom cannot distinguish "the bridge
@@ -143,7 +143,7 @@ itself (which will reject a malformed VAT at insert time).
 4. **`InvalidVatNumberException` becomes a null-args marker.** The
    `country` and `value` payload fields are removed; the exception still
    extends `DomainException` so the use-case's existing `catch` continues
-   to translate it into `ErrorSincronizacion.ValidationError(...)` →
+   to translate it into `CustomerSyncError.ValidationError(...)` →
    HTTP 422.
 5. **`SyncCustomerUseCaseImpl` gains a mandatory postal-code-lookup step
    between Map and Persist.** The flow becomes
@@ -151,7 +151,7 @@ itself (which will reject a malformed VAT at insert time).
    billing-address country and the raw postal-code string from the DTO.
    On `Result.Error(NotFound)` or `Result.Error(Validation)` from
    `LocatePostalCodeUseCase`, the use case returns
-   `ErrorSincronizacion.ValidationError("Postal code '<X>' no encontrado
+   `CustomerSyncError.ValidationError("Postal code '<X>' no encontrado
    en el ERP Externo para el país '<Y>'")` → HTTP 422. On `Result.Ok`,
    the projection is discarded (the city is already supplied by Datom —
    per decision (b) above, the bridge does not re-validate). Framework
@@ -391,7 +391,7 @@ adds a country, and would still need version-coordination with Datom.
 
 - **ADR-001 §2.2** (bridge is stateless) — the architectural frame
   this ADR extends. The bridge does not own business validity.
-- **ADR-001 §2.4** (`Result<T, ErrorSincronizacion>`) — the error model
+- **ADR-001 §2.4** (`Result<T, CustomerSyncError>`) — the error model
   the use case continues to follow. `ValidationError` → 422 is the
   semantic for "destination rejected inputs".
 - **ADR-002 §5** (Clean Architecture three-layer split) — confirms that

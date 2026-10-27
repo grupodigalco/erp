@@ -47,7 +47,7 @@ class AgentColumnTranslatorTest {
             "Zoca,    111",
             "DigAlCo, 102"
     })
-    @DisplayName("Cada agente conocido es case-insensitive (toLowerCase(ROOT) antes del switch)")
+    @DisplayName("Every known agent is case-insensitive (toLowerCase(ROOT) before the switch)")
     void agent_known_case_insensitive_projects_to_expected_codrep(String agentName, int expectedCodrep) {
         assertThat(AgentColumnTranslator.toColumn(AgentName.create(agentName)))
                 .as("AgentName '%s' must map to codrep %d regardless of case", agentName, expectedCodrep)
@@ -55,7 +55,7 @@ class AgentColumnTranslatorTest {
     }
 
     @Test
-    @DisplayName("Agente desconocido ('acme') → codrep 4 (DEFAULT_CODREP fallback)")
+    @DisplayName("Unknown agent ('acme') → codrep 4 (DEFAULT_CODREP fallback)")
     void agent_unknown_name_falls_back_to_codrep_4() {
         assertThat(AgentColumnTranslator.toColumn(AgentName.create("acme")))
                 .as("Any name not in {digalco, zoca, digamac, prost} must collapse to the default codrep 4")
@@ -63,7 +63,7 @@ class AgentColumnTranslatorTest {
     }
 
     @Test
-    @DisplayName("Agente null → codrep 4 (DEFAULT_CODREP fallback, defensivo sin NPE)")
+    @DisplayName("Null agent → codrep 4 (DEFAULT_CODREP fallback, defensive without NPE)")
     void agent_null_falls_back_to_codrep_4() {
         assertThat(AgentColumnTranslator.toColumn(null))
                 .as("A null agent must collapse to the default codrep 4 — no NPE, no special branch")

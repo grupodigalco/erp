@@ -210,7 +210,7 @@ class IdentificationMapperTest {
         }
 
         @Test
-        @DisplayName("VatRegime 'R2' (intracomunitario) → tipivacli = 'D' on identification, NOT othersFields")
+        @DisplayName("VatRegime 'R2' (intra-community) → tipivacli = 'D' on identification, NOT othersFields")
         void toEntity_vatRegime_R2_writes_tipivacli_D_on_identification() {
             CustomerIdentification id = identificationBuilder()
                     .withVatRegime(VatRegime.of("R2"))
@@ -226,7 +226,7 @@ class IdentificationMapperTest {
         }
 
         @Test
-        @DisplayName("VatRegime 'R3' (exento) → tipivacli = 'E' on identification")
+        @DisplayName("VatRegime 'R3' (exempt) → tipivacli = 'E' on identification")
         void toEntity_vatRegime_R3_writes_tipivacli_E_on_identification() {
             CustomerIdentification id = identificationBuilder()
                     .withVatRegime(VatRegime.of("R3"))
@@ -535,7 +535,7 @@ class IdentificationMapperTest {
         }
 
         @Test
-        @DisplayName("Activity se deriva de commercial.tipcli a través de TipcliColumnResolver (no más hardcode)")
+        @DisplayName("Activity is derived from commercial.tipcli through TipcliColumnResolver (no longer hardcoded)")
         void toDomain_activity_is_resolved_by_TipcliColumnResolver_not_hardcoded() {
             CustomerEntity entity = CustomerEntityMother.aValidCustomer()
                     .withTipcli("COL")
@@ -550,7 +550,7 @@ class IdentificationMapperTest {
 
         @Test
         @DisplayName("commercial.tipcli 'PAR' → activity = 'Particulares' (end-to-end via the resolver)")
-        void toDomain_tipcli_PAR_projects_to_activity_Particulares() {
+        void toDomain_tipcli_PAR_projects_to_activity_Individuals() {
             CustomerEntity entity = CustomerEntityMother.aValidCustomer()
                     .withTipcli("PAR")
                     .build();
@@ -563,8 +563,8 @@ class IdentificationMapperTest {
         }
 
         @Test
-        @DisplayName("commercial.tipcli 'DIS' → activity = 'Distribución' (origen dela firma)")
-        void toDomain_tipcli_DIS_projects_to_activity_Distribucion() {
+        @DisplayName("commercial.tipcli 'DIS' → activity = 'Distribución' (origin of the signature)")
+        void toDomain_tipcli_DIS_projects_to_activity_Distribution() {
             CustomerEntity entity = CustomerEntityMother.aValidCustomer()
                     .withTipcli("DIS")
                     .build();
@@ -577,8 +577,8 @@ class IdentificationMapperTest {
         }
 
         @Test
-        @DisplayName("commercial.tipcli 'DIS2' → activity = 'Distribución' (DIS2 = DIS + inversión)")
-        void toDomain_tipcli_DIS2_projects_to_activity_Distribucion() {
+        @DisplayName("commercial.tipcli 'DIS2' → activity = 'Distribución' (DIS2 = DIS + investment)")
+        void toDomain_tipcli_DIS2_projects_to_activity_Distribution() {
             CustomerEntity entity = CustomerEntityMother.aValidCustomer()
                     .withTipcli("DIS2")
                     .build();
@@ -586,13 +586,13 @@ class IdentificationMapperTest {
             CustomerIdentification id = IdentificationMapper.toDomain(entity, SPANISH_PROJECTION, entity.getCommercial().getTipcli());
 
             assertThat(id.activity().values())
-                    .as("'DIS2' is a 'DIS' with taxInvestment flag — still Distribución at the domain layer")
+                    .as("'DIS2' is a 'DIS' with the taxInvestment flag — still 'Distribución' at the domain layer")
                     .containsExactly("Distribución");
         }
 
         @Test
-        @DisplayName("commercial.tipcli vacío (DDL NOT NULL default) → activity fallback 'Particulares'")
-        void toDomain_tipcli_empty_falls_back_to_activity_Particulares() {
+        @DisplayName("empty commercial.tipcli (DDL NOT NULL default) → activity fallback 'Particulares'")
+        void toDomain_tipcli_empty_falls_back_to_activity_Individuals() {
             CustomerEntity entity = CustomerEntityMother.aValidCustomer()
                     .withTipcli("")
                     .build();
@@ -657,7 +657,7 @@ class IdentificationMapperTest {
         }
 
         @Test
-        @DisplayName("empty codter → null groupCode (DDL default = standalone cliente)")
+        @DisplayName("empty codter → null groupCode (DDL default = standalone customer)")
         void toDomain_empty_codter_collapses_to_null_groupCode() {
             CustomerEntity entity = CustomerEntityMother.aValidCustomer()
                     .withCodter("")
@@ -682,7 +682,7 @@ class IdentificationMapperTest {
         }
 
         @Test
-        @DisplayName("tipcli = 'DIS' (Distribución sin inversión) → taxInvestment = false")
+        @DisplayName("tipcli = 'DIS' (Distribution without investment) → taxInvestment = false")
         void tipcli_DIS_returns_false() {
             assertThat(IdentificationMapper.resolveTaxInvestment("DIS"))
                     .as("'DIS' is distribution WITHOUT investment — must collapse to false")
@@ -690,7 +690,7 @@ class IdentificationMapperTest {
         }
 
         @Test
-        @DisplayName("tipcli = 'PAR' (Particulares default) → taxInvestment = false")
+        @DisplayName("tipcli = 'PAR' (Individuals default) → taxInvestment = false")
         void tipcli_PAR_returns_false() {
             assertThat(IdentificationMapper.resolveTaxInvestment("PAR")).isFalse();
         }

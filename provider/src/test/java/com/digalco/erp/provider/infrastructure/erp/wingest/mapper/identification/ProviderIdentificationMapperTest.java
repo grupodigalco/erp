@@ -34,9 +34,9 @@ class ProviderIdentificationMapperTest {
     // ====================================================================
     // toEntity — ProviderIdentification VO → ProviderEntityIdentification
     //
-    // El mapper escribe 7 columnas (nom, cif, tipodni, tipivacl2, tipiva,
-    // regiva, tangasfin) y deja 4 al constructor de la entity (tanirpf,
-    // irpfbastot, gfinbastot, codter — todos a DDL defaults project-rule).
+    // The mapper writes 7 columns (nom, cif, tipodni, tipivacl2, tipiva,
+    // regiva, tangasfin) and leaves 4 to the entity constructor (tanirpf,
+    // irpfbastot, gfinbastot, codter — all at project-rule DDL defaults).
     // ====================================================================
 
     @Nested
@@ -160,7 +160,7 @@ class ProviderIdentificationMapperTest {
         }
 
         @Test
-        @DisplayName("VatRegime 'R2' (intracomunitario) → tipiva 'D' (delegates to VatRegimeColumnTranslator)")
+        @DisplayName("VatRegime 'R2' (intra-community) → tipiva 'D' (delegates to VatRegimeColumnTranslator)")
         void toEntity_vatRegime_R2_writes_tipiva_D() {
             ProviderIdentification id = identificationBuilder()
                     .withVatRegime(VatRegime.of("R2"))
@@ -173,7 +173,7 @@ class ProviderIdentificationMapperTest {
         }
 
         @Test
-        @DisplayName("VatRegime 'R3' (exento) → tipiva 'E'")
+        @DisplayName("VatRegime 'R3' (exempt) → tipiva 'E'")
         void toEntity_vatRegime_R3_writes_tipiva_E() {
             ProviderIdentification id = identificationBuilder()
                     .withVatRegime(VatRegime.of("R3"))

@@ -40,10 +40,10 @@ class CustomerUsupropFormatterTest {
             assertThat(usuprop)
                     .as("usuprop is 4 lines joined with '\\n'; line4 uses the projection's province + country")
                     .isEqualTo("Acme S.L.\nCL Real 6\n15010 A Coruña\nA Coruña (España)");
-            // Trailing newline separator antes de la línea 4 — la composición
-            // SIEMPRE termina con un '\n' entre cada par de líneas, incluyendo
-            // la última (vacía o no). Aquí la línea 4 no es vacía, así que el
-            // string termina con ')' (no con '\n').
+            // Trailing newline separator before line 4 — the composition
+            // ALWAYS ends with a '\n' between each pair of lines, including
+            // the last one (empty or not). Here line 4 is not empty, so the
+            // string ends with ')' (not with '\n').
             assertThat(usuprop)
                     .as("with a populated line 4, the usuprop string does NOT end with a newline")
                     .doesNotEndWith("\n");
@@ -52,10 +52,10 @@ class CustomerUsupropFormatterTest {
         @Test
         @DisplayName("Without projection: line4 collapses to '' (the only branch that flips on projection presence)")
         void format_without_projection_collapses_line4_to_empty() {
-            // Spec note: la rama `projection == null` SOLO vacía line4.
-            // line3 sigue siendo `address.postalCode() + " " + address.city()`
-            // porque la fuente de la línea 3 es SIEMPRE la dirección
-            // (per Q4: "el city que escribió Datom"), no la proyección.
+            // Spec note: the `projection == null` branch ONLY empties line4.
+            // line3 is still `address.postalCode() + " " + address.city()`
+            // because the source of line 3 is ALWAYS the address
+            // (per Q4: "the city Datom wrote"), not the projection.
             String usuprop = CustomerUsupropFormatter.format(
                     "Acme S.L.",
                     "CL Real 6",
@@ -66,7 +66,7 @@ class CustomerUsupropFormatterTest {
             assertThat(usuprop)
                     .as("without projection: line3 keeps postalCode + city from the address; line4 collapses to ''")
                     .isEqualTo("Acme S.L.\nCL Real 6\n15010 A Coruña\n");
-            // El '\n' final antes del vacío es la firma del "colapsa line4".
+            // The final '\n' before the empty is the signature of the "collapses line4".
             assertThat(usuprop)
                     .as("a collapsed line 4 leaves a trailing '\\n' as the separator of an empty 4th line")
                     .endsWith("\n");
@@ -82,8 +82,8 @@ class CustomerUsupropFormatterTest {
                     "A Coruña",
                     SPANISH_PROJECTION);
 
-            // La línea 1 es "" (no la cadena "null"), demostrando que MappingUtils.nz
-            // colapsó null → "". El resto sigue intacto.
+            // Line 1 is "" (not the string "null"), proving that MappingUtils.nz
+            // collapsed null → "". The rest stays intact.
             assertThat(usuprop)
                     .as("null legalName → line 1 is '' (via nz); the remaining 3 lines stay populated")
                     .isEqualTo("\nCL Real 6\n15010 A Coruña\nA Coruña (España)");

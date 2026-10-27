@@ -40,7 +40,7 @@ class ProductApplicationMapperTest {
     class ToDomain {
 
         @Test
-        @DisplayName("DTO válido → Product con los once valores del contrato")
+        @DisplayName("valid DTO → Product with the eleven contract values")
         void validDto_mapsEveryValue() {
             Product product = ProductApplicationMapper.toDomain(validDto());
 
@@ -51,14 +51,14 @@ class ProductApplicationMapperTest {
             assertThat(product.obsolete()).isFalse();
             assertThat(product.notes()).isEqualTo("Stock en almacén");
             assertThat(product.category().value()).isEqualTo("HERRAMIENTAS");
-            assertThat(product.type()).isEqualTo(ProductType.CATALOGO);
+            assertThat(product.type()).isEqualTo(ProductType.CATALOG);
             assertThat(product.serialTracked()).isTrue();
             assertThat(product.intrastatCode().value()).isEqualTo("1");
             assertThat(product.vatType()).isEqualTo(ProductVatType.NORMAL);
         }
 
         @Test
-        @DisplayName("warrantyDays ausente → centinela de dominio -1 (sin garantía)")
+        @DisplayName("absent warrantyDays → domain sentinel -1 (no warranty)")
         void nullWarrantyDays_mapsToNoWarrantySentinel() {
             ProductDto dto = dtoOf("PROD-0002", "Cinta métrica", null, null,
                     false, null, "HERRAMIENTAS", "CATALOGO", false, "1", "N");
@@ -70,7 +70,7 @@ class ProductApplicationMapperTest {
         }
 
         @Test
-        @DisplayName("type en minúsculas se resuelve al enum del dominio")
+        @DisplayName("lower case type resolves to the domain enum")
         void lowercaseType_isParsedCaseInsensitively() {
             ProductDto dto = dtoOf("PROD-0003", "Kit de tornillos", null, 12,
                     false, null, "HERRAMIENTAS", "kit", false, "1", "N");
@@ -81,7 +81,7 @@ class ProductApplicationMapperTest {
         }
 
         @Test
-        @DisplayName("intrastatCode ausente → valor por defecto '1' (sin aduana)")
+        @DisplayName("absent intrastatCode → default value '1' (no customs)")
         void nullIntrastatCode_mapsToDefault() {
             ProductDto dto = dtoOf("PROD-0004", "Bolsa de tornillos", null, 0,
                     false, null, "HERRAMIENTAS", "PACK", false, null, "N");
@@ -92,7 +92,7 @@ class ProductApplicationMapperTest {
         }
 
         @Test
-        @DisplayName("vatType en minúsculas se resuelve al enum del dominio")
+        @DisplayName("lower case vatType resolves to the domain enum")
         void lowercaseVatType_isParsedCaseInsensitively() {
             ProductDto dto = dtoOf("PROD-0006", "Cable USB-C", null, 0,
                     false, null, "HERRAMIENTAS", "CATALOGO", false, "1", "r");
@@ -103,7 +103,7 @@ class ProductApplicationMapperTest {
         }
 
         @Test
-        @DisplayName("vatType desconocido → la invariante la rechaza el VO de dominio")
+        @DisplayName("unknown VAT type → the domain value object rejects it")
         void unknownVatType_isRejectedByDomain() {
             ProductDto dto = dtoOf("PROD-0007", "Producto inválido", null, 0,
                     false, null, "HERRAMIENTAS", "CATALOGO", false, "1", "X");
@@ -113,7 +113,7 @@ class ProductApplicationMapperTest {
         }
 
         @Test
-        @DisplayName("vatType ausente → la invariante la rechaza el VO de dominio")
+        @DisplayName("absent vatType → the domain value object rejects it")
         void absentVatType_isRejectedByDomain() {
             ProductDto dto = dtoOf("PROD-0008", "Producto sin tipo de IVA", null, 0,
                     false, null, "HERRAMIENTAS", "CATALOGO", false, "1", null);
@@ -123,7 +123,7 @@ class ProductApplicationMapperTest {
         }
 
         @Test
-        @DisplayName("type desconocido → la invariante la rechaza el VO de dominio")
+        @DisplayName("unknown type → the domain value object rejects it")
         void unknownType_isRejectedByDomain() {
             ProductDto dto = dtoOf("PROD-0005", "Producto inválido", null, 0,
                     false, null, "HERRAMIENTAS", "NO_EXISTE", false, "1", "N");
@@ -138,7 +138,7 @@ class ProductApplicationMapperTest {
     class ToDto {
 
         @Test
-        @DisplayName("Product → DTO rehidrata los once valores del contrato")
+        @DisplayName("Product → DTO rehydrates the eleven contract values")
         void product_mapsBackToDto() {
             Product product = ProductApplicationMapper.toDomain(validDto());
 
@@ -158,7 +158,7 @@ class ProductApplicationMapperTest {
         }
 
         @Test
-        @DisplayName("ida y vuelta DTO → dominio → DTO preserva los valores")
+        @DisplayName("DTO → domain → DTO round trip preserves the values")
         void roundTrip_preservesEveryValue() {
             ProductDto original = validDto();
 

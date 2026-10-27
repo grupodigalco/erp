@@ -5,11 +5,11 @@ import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@DisplayName("TipporColumnLabels (textos literales de la columna TIPPOR de Wingest)")
+@DisplayName("TipporColumnLabels (literal texts of the Wingest TIPPOR column)")
 class TipporColumnLabelsTest {
 
     @Test
-    @DisplayName("Los cuatro textos son los literales exactos que Wingest almacena en TIPPOR")
+    @DisplayName("The four texts are the exact literals Wingest stores in TIPPOR")
     void labels_are_the_exact_wingest_literals() {
         assertThat(TipporColumnLabels.RECOGERAN).isEqualTo("Recogerán");
         assertThat(TipporColumnLabels.RECOGEN_AGENCIA).isEqualTo("Recogen en Agencia");

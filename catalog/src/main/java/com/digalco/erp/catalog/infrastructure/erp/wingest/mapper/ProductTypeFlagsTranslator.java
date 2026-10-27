@@ -15,8 +15,8 @@ public final class ProductTypeFlagsTranslator {
     // physical product (MATPRIM) in the Wingest columns.
     public static Flags of(ProductType type) {
         return switch (type) {
-            case KIT, PACK, RESIDUO, SERVICIO, AMPLIACION, GARANTIA -> new Flags(true, false);
-            case CATALOGO, ESCAPARATE, PAVA, PROST -> new Flags(false, true);
+            case KIT, PACK, RESIDUE, SERVICE, EXTENSION, WARRANTY -> new Flags(true, false);
+            case CATALOG, SHOWCASE, PAVA, PROST -> new Flags(false, true);
         };
     }
 }

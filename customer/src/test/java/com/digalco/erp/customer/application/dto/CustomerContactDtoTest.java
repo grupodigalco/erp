@@ -29,7 +29,7 @@ class CustomerContactDtoTest {
     }
 
     @Test
-    @DisplayName("empty string for contactPersonLastName is accepted ('sin apellido' wire format)")
+    @DisplayName("empty string for contactPersonLastName is accepted ('no surname' wire format)")
     void emptyContactPersonLastNameAccepted() {
         CustomerContactDto d = new CustomerContactDto(
                 "+34", "981123456",

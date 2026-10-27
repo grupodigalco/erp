@@ -32,26 +32,26 @@ import tools.jackson.databind.json.JsonMapper;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@DisplayName("CustomerObsintSerializer (obsint JSON payload: 11 claves en orden legacy)")
+@DisplayName("CustomerObsintSerializer (obsint JSON payload: 11 keys in legacy order)")
 class CustomerObsintSerializerTest {
 
     // ====================================================================
     // serialize(address, contact, identification)
     //
-    // El payload es el blob JSON que va a la columna Wingest `obsint`
-    // (varchar(MAX)). El orden de claves es legacy y NO se puede cambiar
-    // sin romper el contrato de integradores aguas abajo:
+    // The payload is the JSON blob that goes into the Wingest `obsint`
+    // (varchar(MAX)) column. The key order is legacy and CANNOT change
+    // without breaking the downstream integrator contract:
     //
     //   fullname, company, nif, address, city, postcode, state,
     //   country, iso, email, phone
     //
-    // Para cada clave:
-    //   - contact null  → fullname/email/phone colapsan a "" (los demás se mantienen)
-    //   - country       → SIEMPRE address.country().name() del dominio Datom (no projection)
-    //   - phone         → SIEMPRE PhoneNumber.localNumber() (prefijo descartado)
-    //   - address       → CustomerAddressFormatter.formatStreet(...) sobre los sub-VOs
+    // For each key:
+    //   - contact null  → fullname/email/phone collapse to "" (the rest are kept)
+    //   - country       → ALWAYS address.country().name() from the Datom domain (not the projection)
+    //   - phone         → ALWAYS PhoneNumber.localNumber() (prefix discarded)
+    //   - address       → CustomerAddressFormatter.formatStreet(...) over the sub-VOs
     //   - city/postcode → address.city().value() / postalCode().value() verbatim
-    //   - state         → address.province().value()  (province del dominio, no del projection)
+    //   - state         → address.province().value()  (domain province, not the projection)
     //   - iso           → address.country().code().value()
     //   - company/nif   → identification.legalName().value() / vatNumber().value()
     //   - fullname      → ContactNameFormatter.format(first, last) — last null/blank → first
@@ -66,7 +66,7 @@ class CustomerObsintSerializerTest {
     class KeyOrder {
 
         @Test
-        @DisplayName("Payload completo → 11 claves en orden legacy con valores del dominio")
+        @DisplayName("Full payload → 11 keys in legacy order with domain values")
         void serialize_full_payload_produces_json_with_legacy_key_order() throws Exception {
             Address address = aFullAddress();
             Contact contact = aFullContact();
@@ -74,9 +74,9 @@ class CustomerObsintSerializerTest {
 
             String json = serializer.serialize(address, contact, identification);
 
-            // Parseamos con el mismo JsonMapper que usa el serializer: ObjectNode
-            // preserva el orden de inserción, así que iterar .properties() da las
-            // claves en el orden legacy del contrato.
+            // We parse with the same JsonMapper the serializer uses: ObjectNode
+            // preserves the insertion order, so iterating .properties() yields the
+            // keys in the legacy order of the contract.
             JsonNode root = MAPPER.readTree(json);
             List<String> keys = new ArrayList<>();
             for (Map.Entry<String, JsonNode> entry : root.properties()) {
@@ -84,7 +84,7 @@ class CustomerObsintSerializerTest {
             }
 
             assertThat(keys)
-                    .as("obsint JSON key order is legacy and contractually frozen — integradores downstream parsean por posición")
+                    .as("obsint JSON key order is legacy and contractually frozen — downstream integrators parse by position")
                     .containsExactly(
                             "fullname", "company", "nif", "address", "city", "postcode",
                             "state", "country", "iso", "email", "phone");
@@ -92,11 +92,11 @@ class CustomerObsintSerializerTest {
     }
 
     @Nested
-    @DisplayName("null contact — ramas defensivas del serializer")
+    @DisplayName("null contact — defensive branches of the serializer")
     class NullContact {
 
         @Test
-        @DisplayName("contact == null → fullname / email / phone colapsan a '' (sin NPE); resto del payload se mantiene")
+        @DisplayName("contact == null → fullname / email / phone collapse to '' (no NPE); the rest of the payload is kept")
         void serialize_null_contact_renders_personal_fields_as_empty_strings() throws Exception {
             Address address = aFullAddress();
             CustomerIdentification identification = aFullIdentification();
@@ -114,7 +114,7 @@ class CustomerObsintSerializerTest {
                     .as("contact null branch: phone must collapse to '' (never null)")
                     .isEmpty();
 
-            // Sanity: el resto del payload sigue reflejando el dominio.
+            // Sanity: the rest of the payload still reflects the domain.
             assertThat(root.get("company").asString()).isEqualTo("EMPRESA TEST S.L.");
             assertThat(root.get("city").asString()).isEqualTo("Madrid");
             assertThat(root.get("country").asString()).isEqualTo("España");
@@ -123,15 +123,15 @@ class CustomerObsintSerializerTest {
     }
 
     @Nested
-    @DisplayName("phone / country sources (ADR-011 §5 + decisión transportistas)")
+    @DisplayName("phone / country sources (ADR-011 §5 + carrier decision)")
     class DomainSources {
 
         @Test
-        @DisplayName("phone usa PhoneNumber.localNumber() — prefijo internacional '+34' descartado")
+        @DisplayName("phone uses PhoneNumber.localNumber() — the international prefix '+34' is dropped")
         void serialize_phone_field_uses_localNumber_without_international_prefix() throws Exception {
             Address address = aFullAddress();
-            // Contact con prefijo internacional explícito — el serializer debe
-            // emitir SOLO el subscriberNumber (981123456), NO "+34981123456" ni
+            // Contact with an explicit international prefix — the serializer must
+            // emit ONLY the subscriberNumber (981123456), NOT "+34981123456" nor
             // "+34 981123456".
             Contact contact = Contact.create(
                     PhoneNumber.create("+34", "981123456"),
@@ -152,11 +152,11 @@ class CustomerObsintSerializerTest {
         }
 
         @Test
-        @DisplayName("country usa address.country().name() del dominio Datom — NUNCA del projection")
+        @DisplayName("country uses address.country().name() from the Datom domain — NEVER from the projection")
         void serialize_country_field_uses_address_country_name_not_projection() throws Exception {
-            // Country del dominio: "ES" / "España". La rama del serializer usa
-            // address.country().name() — NO acepta projection como parámetro
-            // (asimetría documentada en ADR-011 §5: el obsint vive en Datom, no en Wingest).
+            // Domain country: "ES" / "España". The serializer branch uses
+            // address.country().name() — it does NOT accept a projection as a parameter
+            // (asymmetry documented in ADR-011 §5: the obsint lives in Datom, not in Wingest).
             Address address = Address.create(
                     "CL", "Mayor", "12", null, null,
                     "Madrid", "28013", "Madrid", "ES", "España");
@@ -176,9 +176,9 @@ class CustomerObsintSerializerTest {
     }
 
     // --------------------------------------------------------------------
-    // Builders — VOs reales, no mocks. La única "construcción artificial"
-    // es que NO usamos el CustomerMother del módulo (éste construye el
-    // aggregate Customer, no las primitivas que necesita este serializer).
+    // Builders — real VOs, no mocks. The only "artificial construction"
+    // is that we do NOT use the module CustomerMother (it builds the
+    // Customer aggregate, not the primitives this serializer needs).
     // --------------------------------------------------------------------
 
     private static Address aFullAddress() {

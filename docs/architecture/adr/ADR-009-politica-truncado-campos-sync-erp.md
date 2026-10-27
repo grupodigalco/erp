@@ -52,7 +52,7 @@ Para cada campo que el mapper proyecta del dominio a la entidad JPA:
 3. **Para campos round-trip**: el mapper **NO trunca**. Expone `resolveXxx(domain)` o `xxxLength(domain)` como `public static` para que el adapter consulte. El adapter (`<Vendor><Module>Gateway.save()`) es el único sitio donde se enforce el cap como validación:
    ```java
    if (xxx.length() > <Module>EntityMapper.XXX_MAX) {
-       return new Result.Error<>(new ErrorSincronizacion.ValidationError(
+       return new Result.Error<>(new <Módulo>SyncError.ValidationError(
            "El xxx excede los N caracteres del ERP Externo (tiene M). No se puede truncar."));
    }
    ```
@@ -166,7 +166,7 @@ La clasificación distingue "el campo es el contrato legal" de "el campo es disp
 
 El mapper es un **proyector puro**: traduce dominio → columnas JPA. Si el mapper lanza excepciones de validación, deja de ser puro (mezcla proyección con lógica de negocio). Además, otros consumidores futuros del mapper (un eventual export CSV, un debug endpoint) no quieren que el mapper rechace inputs — solo el flujo de sync al ERP Externo quiere esa garantía.
 
-El adapter es el que tiene la responsabilidad de "el sync al ERP Externo succeeded". Su contrato ya devuelve `Result<Ok, ErrorSincronizacion>`. Añadir un branch `ValidationError("cif too long")` es la forma idiomática.
+El adapter es el que tiene la responsabilidad de "el sync al ERP Externo succeeded". Su contrato ya devuelve `Result<Ok, <Módulo>SyncError>`. Añadir un branch `ValidationError("cif too long")` es la forma idiomática.
 
 ### 3.4 Por qué el check va antes de los lookups cross-module
 

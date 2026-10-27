@@ -72,7 +72,7 @@ el concepto externo, no la tecnología:
 // customer/application/ports/ErpCustomerGateway.java
 public interface ErpCustomerGateway {
     Optional<Customer> findByCode(Code code);
-    Result<CustomerDto, ErrorSincronizacion> save(Customer customer);
+    Result<CustomerDto, CustomerSyncError> save(Customer customer);
 }
 ```
 
@@ -119,7 +119,7 @@ Reglas:
 - **`config/`** contiene las clases `@Configuration` y las
   `@ConfigurationProperties` del ERP concreto.
 - **`exception/`** contiene tipos de error específicos del ERP (traducción
-  de excepciones técnicas a `ErrorSincronizacion`).
+  de excepciones técnicas a `CustomerSyncError`).
 - **`mapper/`** sólo existe donde haga falta (e.g. SQLpyme con REST casi
   siempre; Wingest con JDBC puede no necesitarlo si el dominio y las
   columnas MS SQL se parecen 1:1).
@@ -264,7 +264,7 @@ implementa.
   propio `@CircuitBreaker` y `@Retry`. Las políticas pueden divergir sin
   contaminar al otro ERP.
 - **Errores localizados**: `WingestDataAccessException` y
-  `SqlpymeApiException` se traducen a `ErrorSincronizacion.TechnicalError`
+  `SqlpymeApiException` se traducen a `CustomerSyncError.TechnicalError`
   dentro del adaptador. El use case nunca ve `SQLException` ni
   `RestClientException`.
 

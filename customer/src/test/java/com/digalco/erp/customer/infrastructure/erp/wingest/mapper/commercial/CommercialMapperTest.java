@@ -36,17 +36,17 @@ import static org.assertj.core.api.Assertions.assertThat;
 class CommercialMapperTest {
 
     // ====================================================================
-    // toEntity — ruteo a los 4 sub-helpers (tipfac, tippor, codrep, tipcli)
-    // más los dos campos derivados de creditRisk (riecon + conrie).
-    // Cada test fija un solo ruteo para mantener la aserción legible.
+    // toEntity — routing to the 4 sub-helpers (tipfac, tippor, codrep, tipcli)
+    // plus the two fields derived from creditRisk (riecon + conrie).
+    // Each test pins a single routing to keep the assertion legible.
     // ====================================================================
 
     @Nested
-    @DisplayName("toEntity: ruteo por sub-helper")
+    @DisplayName("toEntity: routing by sub-helper")
     class ToEntityRouting {
 
         @Test
-        @DisplayName("billingType DEPOSIT30 → tipfac 'D3' (ruteo a BillingTypeColumnTranslator)")
+        @DisplayName("billingType DEPOSIT30 → tipfac 'D3' (routing to BillingTypeColumnTranslator)")
         void toEntity_routes_tipfac_through_BillingTypeColumnTranslator() {
             CustomerEntity entity = applyToEntity(
                     commercial(BillingType.DEPOSIT30, "Recogerán"),
@@ -79,7 +79,7 @@ class CommercialMapperTest {
         }
 
         @Test
-        @DisplayName("shippingService 'Recogerán' → tippor 'Recogerán' (override sobre transportType)")
+        @DisplayName("shippingService 'Recogerán' → tippor 'Recogerán' (override over transportType)")
         void toEntity_routes_tippor_through_TipporColumnResolver() {
             CustomerEntity entity = applyToEntity(
                     commercial(BillingType.MONTHLY, "Recogerán"),
@@ -91,7 +91,7 @@ class CommercialMapperTest {
         }
 
         @Test
-        @DisplayName("agent 'DIGALCO' → codrep 102 (ruteo a AgentColumnTranslator, case-insensitive)")
+        @DisplayName("agent 'DIGALCO' → codrep 102 (routing to AgentColumnTranslator, case-insensitive)")
         void toEntity_routes_codrep_through_AgentColumnTranslator() {
             CustomerEntity entity = applyToEntity(
                     commercialWithAgent("DIGALCO", BillingType.MONTHLY, "Servicio Normal"),
@@ -103,39 +103,39 @@ class CommercialMapperTest {
         }
 
         @Test
-        @DisplayName("Distribución + R1 + taxInvestment → tipcli 'DIS2' (ruteo a TipcliColumnResolver)")
+        @DisplayName("Distribution + R1 + taxInvestment → tipcli 'DIS2' (routing to TipcliColumnResolver)")
         void toEntity_routes_tipcli_through_TipcliColumnResolver() {
             CustomerEntity entity = applyToEntity(
                     commercialWithCustomerType("Distribución", BillingType.MONTHLY, "Servicio Normal"),
                     identification(VatRegime.of("R1"), true));
 
             assertThat(entity.getCommercial().getTipcli())
-                    .as("Distribución + R1 + taxInvestment must route to 'DIS2' through TipcliColumnResolver")
+                    .as("Distribution + R1 + taxInvestment must route to 'DIS2' through TipcliColumnResolver")
                     .isEqualTo("DIS2");
         }
     }
 
     // ====================================================================
-    // toDomain — cobertura del read path desde CustomerEntityCommercial.
+    // toDomain — coverage of the read path from CustomerEntityCommercial.
     //
-    // El método hardcodea 3 placeholders (billingType/transportType y la
-    // ausencia de customerType/agent) y re-construye creditRisk +
-    // shippingService desde las columnas persistidas. La ausencia en el
-    // read path se representa como null, nunca como un VO vacío (ADR-007).
-    // El currency YA NO es un placeholder: viaja
-    // como parámetro desde el orquestador (CustomerEntityMapper.toDomain),
-    // que cruza el límite de embeddables y llama a CurrencyColumnCodes
-    // sobre CustomerEntityPaymentMethod.coddiv. CommercialMapper NO toca
-    // paymentMethod — esa es la disciplina SRP. Estos tests pinean cada
-    // placeholder para detectar "mejoras silenciosas" del read path.
+    // The method hardcodes 3 placeholders (billingType/transportType and the
+    // absence of customerType/agent) and re-builds creditRisk +
+    // shippingService from the persisted columns. Absence in the
+    // read path is represented as null, never as an empty VO (ADR-007).
+    // The currency is NO LONGER a placeholder: it travels
+    // as a parameter from the orchestrator (CustomerEntityMapper.toDomain),
+    // which crosses the embeddables boundary and calls CurrencyColumnCodes
+    // on CustomerEntityPaymentMethod.coddiv. CommercialMapper does NOT touch
+    // paymentMethod — that is the SRP discipline. These tests pin each
+    // placeholder to detect "silent improvements" in the read path.
     // ====================================================================
 
     @Nested
-    @DisplayName("toDomain: placeholders hardcoded (red de seguridad)")
+    @DisplayName("toDomain: hardcoded placeholders (safety net)")
     class ToDomainHardcodedDefaults {
 
         @Test
-        @DisplayName("billingType siempre es MONTHLY (placeholder — no se lee de la entidad)")
+        @DisplayName("billingType is always MONTHLY (placeholder — not read from the entity)")
         void toDomain_billingType_is_hardcoded_to_MONTHLY() {
             CustomerEntity entity = entityWithCommercial(tipfac -> {}, BigDecimal.ZERO, "Portes Pagados");
 
@@ -147,7 +147,7 @@ class CommercialMapperTest {
         }
 
         @Test
-        @DisplayName("customerType es null (placeholder — el read path no tiene columna origen)")
+        @DisplayName("customerType is null (placeholder — the read path has no source column)")
         void toDomain_customerType_is_null() {
             CustomerEntity entity = new CustomerEntity();
 
@@ -159,7 +159,7 @@ class CommercialMapperTest {
         }
 
         @Test
-        @DisplayName("agent es null (placeholder — el read path no tiene columna origen)")
+        @DisplayName("agent is null (placeholder — the read path has no source column)")
         void toDomain_agent_is_null() {
             CustomerEntity entity = new CustomerEntity();
 
@@ -171,7 +171,7 @@ class CommercialMapperTest {
         }
 
         @Test
-        @DisplayName("transportType es siempre PAID (placeholder — no se deriva de tippor)")
+        @DisplayName("transportType is always PAID (placeholder — not derived from tippor)")
         void toDomain_transportType_is_hardcoded_to_PAID() {
             CustomerEntity entity = entityWithCommercial(
                     tipfac -> tipfac.setTippor("Recogerán"),
@@ -186,7 +186,7 @@ class CommercialMapperTest {
         }
 
         @Test
-        @DisplayName("currency viaja como parámetro desde el orquestador (CustomerEntityMapper) — EUR pasa tal cual")
+        @DisplayName("currency travels as a parameter from the orchestrator (CustomerEntityMapper) — EUR passes through unchanged")
         void toDomain_currency_passes_through_from_caller_EUR() {
             CustomerEntity entity = new CustomerEntity();
 
@@ -198,7 +198,7 @@ class CommercialMapperTest {
         }
 
         @Test
-        @DisplayName("currency viaja como parámetro desde el orquestador (CustomerEntityMapper) — USD pasa tal cual (prueba que no es hardcode)")
+        @DisplayName("currency travels as a parameter from the orchestrator (CustomerEntityMapper) — USD passes through unchanged (proves it is not hardcoded)")
         void toDomain_currency_passes_through_from_caller_USD() {
             CustomerEntity entity = new CustomerEntity();
 
@@ -210,7 +210,7 @@ class CommercialMapperTest {
         }
 
         @Test
-        @DisplayName("riecon persistido → creditRisk(amount) usando bypass canonical")
+        @DisplayName("persisted riecon → creditRisk(amount) using the canonical bypass")
         void toDomain_creditRisk_wraps_riecon_with_new_CreditRisk() {
             CustomerEntity entity = entityWithCommercial(
                     c -> {},
@@ -227,7 +227,7 @@ class CommercialMapperTest {
         }
 
         @Test
-        @DisplayName("riecon null → creditRisk null (defensivo, sin NPE)")
+        @DisplayName("null riecon → null creditRisk (defensive, no NPE)")
         void toDomain_creditRisk_is_null_when_riecon_is_null() {
             CustomerEntity entity = new CustomerEntity();
             entity.getCommercial().setRiecon(null);
@@ -240,7 +240,7 @@ class CommercialMapperTest {
         }
 
         @Test
-        @DisplayName("shippingService envuelve tippor a través de MappingUtils.nullIfBlank (null → null, valor → verbatim)")
+        @DisplayName("shippingService wraps tippor through MappingUtils.nullIfBlank (null → null, value → verbatim)")
         void toDomain_shippingService_maps_tippor_through_MappingUtils_nullIfBlank() {
             CustomerEntity entityWithValue = new CustomerEntity();
             entityWithValue.getCommercial().setTippor("Recogerán");

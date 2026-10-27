@@ -2,7 +2,7 @@ package com.digalco.erp.customer.infrastructure.http.controller;
 
 import com.digalco.erp.customer.application.dto.CustomerDto;
 import com.digalco.erp.customer.application.ports.ErpCustomerGateway;
-import com.digalco.erp.customer.application.usecase.ErrorSincronizacion;
+import com.digalco.erp.customer.application.usecase.CustomerSyncError;
 import com.digalco.erp.customer.application.usecase.SyncCustomerUseCase;
 import com.digalco.erp.shared.infrastructure.http.ResultMapper;
 import com.digalco.erp.shared.infrastructure.util.LogSanitizer;
@@ -60,11 +60,11 @@ public class CustomerController {
                 (CustomerDto synced) -> ResponseEntity.ok(synced));
     }
 
-    private static ResponseEntity<?> toHttpResponse(ErrorSincronizacion error) {
+    private static ResponseEntity<?> toHttpResponse(CustomerSyncError error) {
         return switch (error) {
-            case ErrorSincronizacion.ValidationError v -> validationErrorResponse(v.message());
-            case ErrorSincronizacion.NotFound n -> ResponseEntity.notFound().build();
-            case ErrorSincronizacion.TechnicalError t -> ResponseEntity.status(503).build();
+            case CustomerSyncError.ValidationError v -> validationErrorResponse(v.message());
+            case CustomerSyncError.NotFound n -> ResponseEntity.notFound().build();
+            case CustomerSyncError.TechnicalError t -> ResponseEntity.status(503).build();
         };
     }
 

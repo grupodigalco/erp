@@ -6,7 +6,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@DisplayName("CustomerAddressFormatter.formatStreet (5-field Spanish-style street composition with 100-char cap)")
+@DisplayName("CustomerAddressFormatter.formatStreet (5-field street composition with 100-char cap)")
 class CustomerAddressFormatterTest {
 
     private static final int MAX_LEN = 100;
@@ -14,14 +14,14 @@ class CustomerAddressFormatterTest {
     // ====================================================================
     // formatStreet(type, name, number, floor, apartment)
     //
-    // Reglas de composición (cal1 es varchar(100) en Wingest):
-    //   type + name        → " "  (un solo espacio, sin coma)
-    //   + number           → ", " (coma + espacio — el número es siempre "trailing")
-    //   + floor            → ", " (separador estándar)
-    //   + apartment        → " "  (cuando floor = sin PISO, ", " antes)
-    //                        " "  (cuando floor + apartment, espacio — NO HECHO)
-    // Cada campo ausente (null O blank) se salta — no se imprimen separadores
-    // huérfanos. El resultado se trunca silenciosamente a 100 chars.
+    // Composition rules (cal1 is varchar(100) in Wingest):
+    //   type + name        → " "  (a single space, no comma)
+    //   + number           → ", " (comma + space — the number is always trailing)
+    //   + floor            → ", " (standard separator)
+    //   + apartment        → " "  (when floor is absent, ", " comes first)
+    //                        " "  (when floor + apartment, space — NOT DONE)
+    // Each absent field (null OR blank) is skipped — no orphan separators
+    // are printed. The result is silently truncated to 100 chars.
     // ====================================================================
 
     @Nested
@@ -29,7 +29,7 @@ class CustomerAddressFormatterTest {
     class Composition {
 
         @Test
-        @DisplayName("Los cinco campos juntos producen 'type name, number, floor apartment' sin separador colgante")
+        @DisplayName("The five fields together produce 'type name, number, floor apartment' with no dangling separator")
         void formatStreet_all_five_fields_join_with_proper_separators() {
             String result = CustomerAddressFormatter.formatStreet("CL", "Real", "6", "1º", "A");
 
@@ -42,7 +42,7 @@ class CustomerAddressFormatterTest {
         }
 
         @Test
-        @DisplayName("Sólo type + name → 'type name' (un solo espacio, sin coma)")
+        @DisplayName("Only type + name → 'type name' (a single space, no comma)")
         void formatStreet_only_type_and_name_joins_with_space() {
             String result = CustomerAddressFormatter.formatStreet("CL", "Real", null, null, null);
 
@@ -53,7 +53,7 @@ class CustomerAddressFormatterTest {
         }
 
         @Test
-        @DisplayName("type + name + number → 'type name, number' (el número se une con ', ')")
+        @DisplayName("type + name + number → 'type name, number' (the number joins with ', ')")
         void formatStreet_only_number_joins_with_comma_space() {
             String result = CustomerAddressFormatter.formatStreet("CL", "Real", "6", null, null);
 
@@ -64,7 +64,7 @@ class CustomerAddressFormatterTest {
         }
 
         @Test
-        @DisplayName("type + name + floor → 'type name, floor' (sin apartment, floor se une con ', ')")
+        @DisplayName("type + name + floor → 'type name, floor' (no apartment, the floor joins with ', ')")
         void formatStreet_only_floor_joins_with_comma_space() {
             String result = CustomerAddressFormatter.formatStreet("CL", "Real", null, "1º", null);
 
@@ -75,7 +75,7 @@ class CustomerAddressFormatterTest {
         }
 
         @Test
-        @DisplayName("type + name + apartment (sin floor) → 'type name, apartment' (rama else-if del bloque floor)")
+        @DisplayName("type + name + apartment (no floor) → 'type name, apartment' (the else-if branch of the floor block)")
         void formatStreet_only_apartment_without_floor_joins_with_comma_space() {
             String result = CustomerAddressFormatter.formatStreet("CL", "Real", null, null, "A");
 
@@ -86,7 +86,7 @@ class CustomerAddressFormatterTest {
         }
 
         @Test
-        @DisplayName("Sólo floor + apartment (sin contenido previo) → 'floor apartment' (espacio, sin coma inicial)")
+        @DisplayName("Only floor + apartment (no preceding content) → 'floor apartment' (space, no leading comma)")
         void formatStreet_floor_and_apartment_joined_with_space_no_comma() {
             String result = CustomerAddressFormatter.formatStreet(null, null, null, "1º", "A");
 
@@ -100,7 +100,7 @@ class CustomerAddressFormatterTest {
     }
 
     // ====================================================================
-    // isPresent guard — null y blank son equivalentes (ambos se saltan)
+    // isPresent guard — null and blank are equivalent (both are skipped)
     // ====================================================================
 
     @Nested
@@ -108,7 +108,7 @@ class CustomerAddressFormatterTest {
     class SkippedFields {
 
         @Test
-        @DisplayName("type y number en blanco (whitespace) se omiten — sólo emite 'Real, A'")
+        @DisplayName("blank type and number (whitespace) are omitted — only 'Real, A' is emitted")
         void formatStreet_null_or_blank_fields_are_skipped() {
             String result = CustomerAddressFormatter.formatStreet("   ", "Real", "", " ", "A");
 
@@ -120,7 +120,7 @@ class CustomerAddressFormatterTest {
         }
 
         @Test
-        @DisplayName("Todos los campos null/blank → string vacío (sin separadores huérfanos)")
+        @DisplayName("All fields null/blank → empty string (no orphan separators)")
         void formatStreet_all_blank_returns_empty_string() {
             String result = CustomerAddressFormatter.formatStreet(null, null, null, null, null);
 
@@ -130,7 +130,7 @@ class CustomerAddressFormatterTest {
         }
 
         @Test
-        @DisplayName("Todos los campos blank (whitespace) → string vacío (isPresent rechaza blank)")
+        @DisplayName("All fields blank (whitespace) → empty string (isPresent rejects blank)")
         void formatStreet_all_whitespace_returns_empty_string() {
             String result = CustomerAddressFormatter.formatStreet("", "  ", "\t", "\n", "  ");
 
@@ -141,7 +141,7 @@ class CustomerAddressFormatterTest {
     }
 
     // ====================================================================
-    // Cap de 100 chars — varchar(100) en DDL cal1
+    // 100-char cap — varchar(100) in the cal1 DDL
     // ====================================================================
 
     @Nested
@@ -149,9 +149,9 @@ class CustomerAddressFormatterTest {
     class Truncation {
 
         @Test
-        @DisplayName("Resultado de exactamente 100 chars → verbatim (no se trunca)")
+        @DisplayName("A result of exactly 100 chars → verbatim (not truncated)")
         void formatStreet_result_at_100_chars_is_not_truncated() {
-            // 3 'a' + " " + 6 'b' = 10 chars — rellenamos con un único más para llegar a 100.
+            // 3 'a' + " " + 6 'b' = 10 chars — we pad with one more to reach 100.
             String type = "a";                  // 1
             String name = "b".repeat(98);       // 98
             String composed = type + " " + name; // 100 chars
@@ -164,7 +164,7 @@ class CustomerAddressFormatterTest {
         }
 
         @Test
-        @DisplayName("Resultado de 101 chars → truncado a substring(0, 100)")
+        @DisplayName("A result of 101 chars → truncated to substring(0, 100)")
         void formatStreet_result_exceeding_100_chars_is_truncated() {
             // 101 chars total: type + " " + name.
             String type = "a";                  // 1
@@ -179,10 +179,10 @@ class CustomerAddressFormatterTest {
         }
 
         @Test
-        @DisplayName("Cinco campos cuyo concatenado excede 100 → resultado final truncado a 100")
+        @DisplayName("Five fields whose concatenation exceeds 100 → final result truncated to 100")
         void formatStreet_five_long_fields_truncated_at_cap() {
-            // 30 chars cada uno (incluye separadores: 1 + 1 + 2 + 2 + 1 = 7 separadores, 25 chars de payload).
-            // 30 + 30 + 30 + 30 + 30 = 150 chars, claramente sobre el cap.
+            // 30 chars each (including separators: 1 + 1 + 2 + 2 + 1 = 7 separators, 25 chars of payload).
+            // 30 + 30 + 30 + 30 + 30 = 150 chars, clearly over the cap.
             String field30 = "X".repeat(30);
 
             assertThat(CustomerAddressFormatter.formatStreet(field30, field30, field30, field30, field30))

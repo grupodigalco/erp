@@ -2,11 +2,11 @@ package com.digalco.erp.provider.domain.valueobjects;
 
 public enum IsoStatus {
     NONE(""),
-    CERTIFICATE_APPROVED("Aprovado por certificado/ISO"),
-    HISTORY_APPROVED("Aprobado por Histórico"),
-    TRIAL_APPROVED("Aprovado por período de prueba"),
-    REJECTED_APPROVED("Aprobado por suspenso"),
-    REJECTED("Suspenso");
+    CERTIFICATE_APPROVED("Approved by certificate/ISO"),
+    HISTORY_APPROVED("Approved by history"),
+    TRIAL_APPROVED("Approved by trial period"),
+    REJECTED_APPROVED("Approved after rejection"),
+    REJECTED("Suspended");
 
     private final String description;
 

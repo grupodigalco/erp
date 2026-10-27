@@ -92,11 +92,11 @@ class WingestCatalogGatewayIT extends AbstractMssqlIT {
         // The seeded row is the Wingest `familia` table, so it is written
         // through the entity that maps it: the vendor table name is allowed
         // to survive here because this is the vendor detail itself.
-        FamilyEntity herramientas = new FamilyEntity();
-        herramientas.setCodfam("00007");
-        herramientas.setDes("Herramientas");
-        herramientas.setDesadi("HERRAMIENTAS electricas");
-        em.persistAndFlush(herramientas);
+        FamilyEntity toolsFamily = new FamilyEntity();
+        toolsFamily.setCodfam("00007");
+        toolsFamily.setDes("Herramientas");
+        toolsFamily.setDesadi("HERRAMIENTAS electricas");
+        em.persistAndFlush(toolsFamily);
 
         em.clear();
     }
@@ -115,7 +115,7 @@ class WingestCatalogGatewayIT extends AbstractMssqlIT {
                     .withNotes("Entrega en 24h")
                     .withWarrantyDays(24)
                     .withCategory("HERRAMIENTAS")
-                    .withType(ProductType.CATALOGO)
+                    .withType(ProductType.CATALOG)
                     .withIntrastatCode("12345678")
                     .build();
 

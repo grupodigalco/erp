@@ -99,7 +99,7 @@ class CustomerIdentificationTest {
         }
 
         @Test
-        @DisplayName("groupCode may be null (cliente does NOT belong to a group)")
+        @DisplayName("groupCode may be null (the customer does NOT belong to a group)")
         void groupCode_nullable() {
             CustomerIdentification id = CustomerIdentification.create(
                     code(), country(), ResidenceType.SPAIN,

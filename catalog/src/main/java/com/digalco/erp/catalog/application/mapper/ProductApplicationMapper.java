@@ -41,7 +41,7 @@ public final class ProductApplicationMapper {
                 product.obsolete(),
                 product.notes(),
                 product.category().value(),
-                product.type().name(),
+                product.type().code(),
                 product.serialTracked(),
                 product.intrastatCode().value(),
                 product.vatType().code());

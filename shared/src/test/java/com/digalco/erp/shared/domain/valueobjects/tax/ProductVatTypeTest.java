@@ -12,7 +12,7 @@ import java.util.Optional;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@DisplayName("ProductVatType (tipo impositivo de IVA de producto)")
+@DisplayName("ProductVatType (product VAT tax type)")
 class ProductVatTypeTest {
 
     @Nested
@@ -27,7 +27,7 @@ class ProductVatTypeTest {
                 "SPECIAL, L",
                 "SUPER_REDUCED_SPECIAL, T"
         })
-        @DisplayName("cada constante expone el código de un carácter de Wingest")
+        @DisplayName("each constant exposes its single-character Wingest code")
         void eachConstant_exposesItsWingestCode(String constantName, String expectedCode) {
             ProductVatType type = ProductVatType.valueOf(constantName);
 
@@ -36,7 +36,7 @@ class ProductVatTypeTest {
         }
 
         @Test
-        @DisplayName("description() expone la etiqueta funcional del tipo")
+        @DisplayName("description() exposes the functional label of the type")
         void description_exposesTheFunctionalLabel() {
             assertThat(ProductVatType.NORMAL.description()).isEqualTo("Normal");
             assertThat(ProductVatType.REDUCED.description()).isEqualTo("Reducido");
@@ -59,7 +59,7 @@ class ProductVatTypeTest {
                 "L, SPECIAL",
                 "T, SUPER_REDUCED_SPECIAL"
         })
-        @DisplayName("cada código de Wingest resuelve su constante")
+        @DisplayName("each Wingest code resolves to its constant")
         void eachWingestCode_resolvesItsConstant(String code, String expectedConstant) {
             assertThat(ProductVatType.fromCode(code)).isEqualTo(ProductVatType.valueOf(expectedConstant));
         }
@@ -72,20 +72,20 @@ class ProductVatTypeTest {
                 "l, SPECIAL",
                 "t, SUPER_REDUCED_SPECIAL"
         })
-        @DisplayName("el código se resuelve ignorando mayúsculas y minúsculas")
+        @DisplayName("the code resolves ignoring letter case")
         void lowercaseCode_isResolvedCaseInsensitively(String code, String expectedConstant) {
             assertThat(ProductVatType.fromCode(code)).isEqualTo(ProductVatType.valueOf(expectedConstant));
         }
 
         @ParameterizedTest
         @ValueSource(strings = {" N ", "R", "  s  ", "\tL", " T "})
-        @DisplayName("el código se resuelve ignorando espacios en blanco")
+        @DisplayName("the code resolves ignoring surrounding whitespace")
         void codeSurroundedByWhitespace_isResolved(String code) {
             assertThat(ProductVatType.fromCode(code)).isNotNull();
         }
 
         @Test
-        @DisplayName("código nulo → InvalidProductVatTypeException")
+        @DisplayName("null code → InvalidProductVatTypeException")
         void nullCode_isRejected() {
             assertThatThrownBy(() -> ProductVatType.fromCode(null))
                     .isInstanceOf(InvalidProductVatTypeException.class)
@@ -94,7 +94,7 @@ class ProductVatTypeTest {
 
         @ParameterizedTest
         @ValueSource(strings = {"", " ", "   ", "\t"})
-        @DisplayName("código vacío o en blanco → InvalidProductVatTypeException")
+        @DisplayName("empty or blank code → InvalidProductVatTypeException")
         void blankCode_isRejected(String code) {
             assertThatThrownBy(() -> ProductVatType.fromCode(code))
                     .isInstanceOf(InvalidProductVatTypeException.class);
@@ -102,14 +102,14 @@ class ProductVatTypeTest {
 
         @ParameterizedTest
         @ValueSource(strings = {"X", "NN", "1", "NR", "normal", "especial"})
-        @DisplayName("código desconocido → InvalidProductVatTypeException")
+        @DisplayName("unknown code → InvalidProductVatTypeException")
         void unknownCode_isRejected(String code) {
             assertThatThrownBy(() -> ProductVatType.fromCode(code))
                     .isInstanceOf(InvalidProductVatTypeException.class);
         }
 
         @Test
-        @DisplayName("la excepción expone el código rechazado")
+        @DisplayName("the exception exposes the rejected code")
         void exception_exposesTheRejectedCode() {
             assertThatThrownBy(() -> ProductVatType.fromCode("X"))
                     .isInstanceOf(InvalidProductVatTypeException.class)
@@ -123,26 +123,26 @@ class ProductVatTypeTest {
     class FindByCode {
 
         @Test
-        @DisplayName("código válido → presente")
+        @DisplayName("valid code → present")
         void validCode_isFound() {
             assertThat(ProductVatType.findByCode("R")).contains(ProductVatType.REDUCED);
         }
 
         @Test
-        @DisplayName("código válido con espacios y minúsculas → presente")
+        @DisplayName("valid code with spaces and lowercase → present")
         void paddedLowercaseCode_isFound() {
             assertThat(ProductVatType.findByCode(" s ")).contains(ProductVatType.SUPER_REDUCED);
         }
 
         @ParameterizedTest
         @ValueSource(strings = {"", "   ", "X", "NN"})
-        @DisplayName("código vacío o desconocido → vacío (sin excepción)")
+        @DisplayName("empty or unknown code → empty (no exception)")
         void unusableCode_isNotFound(String code) {
             assertThat(ProductVatType.findByCode(code)).isEmpty();
         }
 
         @Test
-        @DisplayName("código nulo → vacío (sin excepción)")
+        @DisplayName("null code → empty (no exception)")
         void nullCode_isNotFound() {
             Optional<ProductVatType> found = ProductVatType.findByCode(null);
 

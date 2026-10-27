@@ -28,7 +28,7 @@ gateway. This plan finishes the architectural cleanup.
 | # | Question | Decision |
 |---|----------|----------|
 | Q1 | Where does `@Transactional` live? | **(A)** Stays in `gateway.save`. Lookups are idempotent read-only and self-transactional; the write is the only call that needs the JPA flush point. |
-| Q2 | What does `gateway.save` return? | **`Result<Customer, TechnicalError>`** — the gateway is a persistence adapter, not aware of `ErrorSincronizacion`. The use case wraps the technical error in `ErrorSincronizacion.TechnicalError` for the response. |
+| Q2 | What does `gateway.save` return? | **`Result<Customer, TechnicalError>`** — the gateway is a persistence adapter, not aware of `CustomerSyncError`. The use case wraps the technical error in `CustomerSyncError.TechnicalError` for the response. |
 | Q3 | Where does DTO mapping happen? | **Use case** — gateway returns `Customer` (domain), use case applies `CustomerDtoMapper.toDto(domain)`. The DTO is the HTTP-cable shape, not the storage shape. |
 | Q4 | Future ERP that does not need postal-code lookup | **Leave as is** — case `billingAddress != null` always calls the lookup. If a future ERP opts out, it returns `Optional.empty()` from the gateway impl and the cascade collapses naturally. YAGNI for now. |
 
@@ -39,12 +39,12 @@ gateway. This plan finishes the architectural cleanup.
 ```java
 // CifValidatorPort.java
 public interface CifValidatorPort {
-    Optional<ErrorSincronizacion> validate(Customer customer);
+    Optional<CustomerSyncError> validate(Customer customer);
 }
 
 // PaymentDaysValidatorPort.java
 public interface PaymentDaysValidatorPort {
-    Optional<ErrorSincronizacion> validate(Customer customer);
+    Optional<CustomerSyncError> validate(Customer customer);
 }
 ```
 
@@ -58,10 +58,10 @@ implementations are ERP-specific.
 @ConditionalOnProperty(name = "erp.customer.adapter", havingValue = "wingest")
 public class WingestCifValidator implements CifValidatorPort {
     @Override
-    public Optional<ErrorSincronizacion> validate(Customer customer) {
+    public Optional<CustomerSyncError> validate(Customer customer) {
         String cif = ColumnResolvers.resolveCif(customer.identification());
         if (cif.length() > ColumnResolvers.CIF_MAX) {
-            return Optional.of(new ErrorSincronizacion.ValidationError(
+            return Optional.of(new CustomerSyncError.ValidationError(
                     String.format(CIF_TOO_LONG_MESSAGE,
                             ColumnResolvers.CIF_MAX, cif.length())));
         }
@@ -97,7 +97,7 @@ public interface ErpCustomerGateway {
 ```
 
 `save` now receives the resolved dependencies. The gateway no longer
-knows about: `ErrorSincronizacion`, `LocatePaymentMethodUseCase`,
+knows about: `CustomerSyncError`, `LocatePaymentMethodUseCase`,
 `LocatePostalCodeUseCase`, `WingestSyncErrorMapper` /
 `SyncErrorMapper`, the `PaymentMethodError`/`PostalCodeError` sealed
 types, or the CIF/payment-days validation rules. It only knows about:
@@ -165,38 +165,38 @@ public class SyncCustomerUseCaseImpl implements SyncCustomerUseCase {
     }
 
     @Override
-    public Result<CustomerDto, ErrorSincronizacion> execute(CustomerDto dto) {
+    public Result<CustomerDto, CustomerSyncError> execute(CustomerDto dto) {
         // 1. DTO → Domain
         final Customer customer;
         try {
             customer = CustomerDtoMapper.toDomain(dto);
         } catch (DomainException ex) {
-            return new Result.Error<>(new ErrorSincronizacion.ValidationError(ex.getMessage()));
+            return new Result.Error<>(new CustomerSyncError.ValidationError(ex.getMessage()));
         }
 
         // 2. ERP-specific preflight (CIF cap, payment-days cap)
-        Optional<ErrorSincronizacion> failureOpt = cifValidator.validate(customer);
+        Optional<CustomerSyncError> failureOpt = cifValidator.validate(customer);
         if (failureOpt.isPresent()) return new Result.Error<>(failureOpt.get());
 
         failureOpt = paymentDaysValidator.validate(customer);
         if (failureOpt.isPresent()) return new Result.Error<>(failureOpt.get());
 
         // 3. FORPAG is mandatory — every customer carries a payment method
-        Result<String, ErrorSincronizacion> pmResult = resolvePaymentMethod(customer);
-        if (pmResult instanceof Result.Error<String, ErrorSincronizacion> e) {
+        Result<String, CustomerSyncError> pmResult = resolvePaymentMethod(customer);
+        if (pmResult instanceof Result.Error<String, CustomerSyncError> e) {
             return new Result.Error<>(e.cause());
         }
-        String forpagCode = ((Result.Ok<String, ErrorSincronizacion>) pmResult).value();
+        String forpagCode = ((Result.Ok<String, CustomerSyncError>) pmResult).value();
 
         // 4. Postal code lookup is conditional on billingAddress
         PostalCodeProjection postalProjection = null;
         if (customer.billingAddress() != null) {
-            Result<PostalCodeProjection, ErrorSincronizacion> pcResult =
+            Result<PostalCodeProjection, CustomerSyncError> pcResult =
                     resolvePostalCode(customer);
-            if (pcResult instanceof Result.Error<PostalCodeProjection, ErrorSincronizacion> e) {
+            if (pcResult instanceof Result.Error<PostalCodeProjection, CustomerSyncError> e) {
                 return new Result.Error<>(e.cause());
             }
-            postalProjection = ((Result.Ok<PostalCodeProjection, ErrorSincronizacion>) pcResult).value();
+            postalProjection = ((Result.Ok<PostalCodeProjection, CustomerSyncError>) pcResult).value();
         }
 
         // 5. Persist via the (now-thin) gateway — wrap any technical failure
@@ -204,7 +204,7 @@ public class SyncCustomerUseCaseImpl implements SyncCustomerUseCase {
                 gateway.save(customer, forpagCode, postalProjection);
         if (persistResult instanceof Result.Error<Customer, TechnicalError> e) {
             return new Result.Error<>(
-                    new ErrorSincronizacion.TechnicalError(e.cause().message()));
+                    new CustomerSyncError.TechnicalError(e.cause().message()));
         }
         Customer saved = ((Result.Ok<Customer, TechnicalError>) persistResult).value();
 
@@ -212,7 +212,7 @@ public class SyncCustomerUseCaseImpl implements SyncCustomerUseCase {
         return new Result.Ok<>(CustomerDtoMapper.toDto(saved));
     }
 
-    private Result<String, ErrorSincronizacion> resolvePaymentMethod(Customer customer) {
+    private Result<String, CustomerSyncError> resolvePaymentMethod(Customer customer) {
         Result<PaymentMethodProjection, PaymentMethodError> pmResult =
                 locatePaymentMethodUseCase.locate(
                         customer.paymentMethod().paymentMethod().value());
@@ -223,7 +223,7 @@ public class SyncCustomerUseCaseImpl implements SyncCustomerUseCase {
                 ((Result.Ok<PaymentMethodProjection, PaymentMethodError>) pmResult).value().forpag());
     }
 
-    private Result<PostalCodeProjection, ErrorSincronizacion> resolvePostalCode(Customer customer) {
+    private Result<PostalCodeProjection, CustomerSyncError> resolvePostalCode(Customer customer) {
         Result<PostalCodeProjection, PostalCodeError> pcResult = locatePostalCodeUseCase.locate(
                 customer.billingAddress().country(),
                 customer.billingAddress().postalCode().value());
@@ -249,7 +249,7 @@ is a new sealed type that lives in `customer/application/ports/` (or in
 domain context, no validation context). One record: `record
 TechnicalError(String message) implements TechnicalError`.
 
-This decouples the gateway from `ErrorSincronizacion` (which is the use
+This decouples the gateway from `CustomerSyncError` (which is the use
 case's error model, not the gateway's).
 
 ## Scope
@@ -317,7 +317,7 @@ export PATH="$JAVA_HOME/bin:$PATH"
 ./mvnw -pl customer -am test                                          # green, 644 + N use-case tests
 ./mvnw -pl customer -am failsafe:integration-test -DskipTests=true    # green, 5 persistence-only IT scenarios
 grep -rn 'WingestSyncErrorMapper' customer/src/main/java              # empty (relocated)
-grep -rn 'ErrorSincronizacion' customer/src/main/java/com/digalco/erp/customer/infrastructure/  # empty (no infra code knows about it)
+grep -rn 'CustomerSyncError' customer/src/main/java/com/digalco/erp/customer/infrastructure/  # empty (no infra code knows about it)
 grep -rn 'LocatePaymentMethodUseCase\|LocatePostalCodeUseCase' customer/src/main/java/com/digalco/erp/customer/infrastructure/  # empty (no infra code knows about them)
 ```
 
@@ -336,7 +336,7 @@ refactor(customer): move sync orchestration from gateway to use case (ADR-013)
 |---|------|-----------|
 | R1 | Validator port never has a caller if Task 4 is skipped | Mitigation: Task 4 wires the use case to the validators; commit order ensures no orphan beans. The Spring context boot tests catch dangling wiring. |
 | R2 | `@Transactional` placement breaks the UPSERT semantics | Mitigation: keeps `@Transactional` on `gateway.save` (decision Q1). Each lookup use case keeps its own read-only transaction; the write is the only one that needs the flush. |
-| R3 | `TechnicalError` sealed type pollutes `ErrorSincronizacion` model | Mitigation: `TechnicalError` is a NEW type, scoped to `application/ports/` (or `shared/result/`). It does not extend or share permits with `ErrorSincronizacion`. The use case wraps it. |
+| R3 | `TechnicalError` sealed type pollutes `CustomerSyncError` model | Mitigation: `TechnicalError` is a NEW type, scoped to `application/ports/` (or `shared/result/`). It does not extend or share permits with `CustomerSyncError`. The use case wraps it. |
 | R4 | Behaviour drift in any of the 17 IT scenarios | Mitigation: same-line preservation checklist above + the same `WingestSyncErrorMapper` body (just relocated). |
 | R5 | The IT loses coverage of orchestration when slimmed | Mitigation: explicit migration table above. Each orchestration scenario becomes a unit test of the use case. |
 | R6 | `d7e2691` (yesterday's commit) becomes a half-step that needs amending | Mitigation: the mapper body does not change between `d7e2691` and the Task 3 relocation. Only the package and class name change. git history is clean (no force-rewrite). |

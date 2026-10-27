@@ -78,10 +78,10 @@ class PersonTypeColumnResolverTest {
         }
 
         @Test
-        @DisplayName("PersonType.LEGAL → 'EMPP' (canonical empresa code)")
+        @DisplayName("PersonType.LEGAL → 'EMPP' (canonical company code)")
         void legal_projects_to_EMPP() {
             assertThat(PersonTypeColumnResolver.toTipcli(PersonType.LEGAL))
-                    .as("LEGAL collapses to 'EMPP' (canonical empresa code in Wingest)")
+                    .as("LEGAL collapses to 'EMPP' (canonical company code in Wingest)")
                     .isEqualTo(TIPCLI_EMPP);
         }
     }

@@ -103,7 +103,7 @@ Score each diagnostic 0 (fail) / 1 (warn) / 2 (pass). Pass band: **6/6**.
 > **Example (erp) — `WingestCustomerGateway.persistAndProject(...)`:**
 >
 > ```java
-> private Result<CustomerDto, ErrorSincronizacion> persistAndProject(
+> private Result<CustomerDto, CustomerSyncError> persistAndProject(
 >         Customer customer, CustomerEntity entity,
 >         PostalCodeProjection postalProjection,
 >         String forpagCode, int paymentDaysSize) {

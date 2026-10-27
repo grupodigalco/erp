@@ -96,7 +96,7 @@ class PostalCodesEntityMappingIT extends AbstractMssqlIT {
 
     @Test
     @DisplayName("PAIS varchar preserves leading/trailing spaces — @Convert is NOT applied to varchar")
-    void paisVarcharNotTrimmed() {
+    void countryVarcharNotTrimmed() {
         PostalCodesEntity e = PostalCodesEntityMother.aValidPostalCodeRow()
                 .withCodpos("15165")
                 .withCodpais("ES")

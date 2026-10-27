@@ -58,7 +58,7 @@ El proyecto ERP es un servicio **bridge** que actúa como puente unidireccional 
 
 ### 2.4. Modelo de respuesta: `Result<T, E>`
 
-Toda operación devuelve un tipo `Result<T, ErrorSincronizacion>` con tres variantes:
+Toda operación devuelve un tipo `Result<T, <Módulo>SyncError>` con tres variantes:
 
 | Variante | Significado | Acción esperada en Datom |
 |---|---|---|
@@ -148,7 +148,7 @@ El proyecto se aborda en **fases incrementales** para aprender el proceso con co
   - Port (`ClienteExternoRepository`).
   - Adapter JDBC contra ERP Externo.
   - Controller REST.
-  - `Result<T, ErrorSincronizacion>`.
+  - `Result<T, <Módulo>SyncError>`.
   - Configuración Resilience4j.
 - Tests de integración con Testcontainers (SQL Server) o H2 en modo compatible.
 - **Objetivo pedagógico**: dominar el flujo completo antes de replicar.

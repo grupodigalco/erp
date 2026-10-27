@@ -50,9 +50,9 @@ the still-fat gateway.
 1. **`feat(provider):`** add `ProviderDto` + 5 sub-DTOs (Identification,
    Commercial, Address, Contact, PaymentMethod) + `ProviderSchemaDescriptions`
    + their unit tests. Pure additive — no callers yet.
-2. **`feat(provider):`** add `ErrorSincronizacion` sealed interface +
+2. **`feat(provider):`** add `ProviderSyncError` sealed interface +
    `ProviderDtoMapper` (DTO ↔ Domain) + `SyncErrorMapper` (PostalCode /
-   PaymentMethod errors → `ErrorSincronizacion`) + their tests. Pure
+   PaymentMethod errors → `ProviderSyncError`) + their tests. Pure
    additive — no callers yet.
 3. **`feat(provider):`** add `CifValidatorPort` + `PaymentDaysValidatorPort`
    + `ValidationError` + `TechnicalError` interfaces; lift the existing
@@ -89,7 +89,7 @@ the still-fat gateway.
 | # | Question | Decision |
 |---|----------|----------|
 | Q1 | Where does `@Transactional` live? | **(A)** Stays in `gateway.save`. Lookups are idempotent read-only and self-transactional; the write is the only call that needs the JPA flush point. |
-| Q2 | What does `gateway.save` return? | **`Result<Provider, TechnicalError>`** — the gateway is a persistence adapter, not aware of `ErrorSincronizacion`. The use case wraps in `ErrorSincronizacion.TechnicalError` for the response. |
+| Q2 | What does `gateway.save` return? | **`Result<Provider, TechnicalError>`** — the gateway is a persistence adapter, not aware of `ProviderSyncError`. The use case wraps in `ProviderSyncError.TechnicalError` for the response. |
 | Q3 | Where does DTO mapping happen? | **Use case** — gateway returns `Provider` (domain), use case applies `ProviderDtoMapper.toDto`. The DTO is the HTTP-cable shape, not the storage shape. |
 | Q4 | `billingAddress == null` → postal lookup skipped? | Always call the lookup when `provider.billingAddress() != null`; pass `null` projection to gateway otherwise. (Same as ADR-013 Q4.) |
 
@@ -117,7 +117,7 @@ and gain `@Component` + `@ConditionalOnProperty(name = "erp.provider.adapter", h
 `TechnicalError` sealed interface lives in `application/ports/`, carrier
 for the persistence failure. One record:
 `record PersistenceFailure(String message) implements TechnicalError`.
-Decouples the gateway from `ErrorSincronizacion`.
+Decouples the gateway from `ProviderSyncError`.
 
 ### Slimmed gateway signature
 
@@ -132,7 +132,7 @@ public interface ErpProviderGateway {
 ```
 
 `save` now receives the resolved dependencies. The gateway no longer
-knows about: `ErrorSincronizacion`, `LocatePaymentMethodUseCase`,
+knows about: `ProviderSyncError`, `LocatePaymentMethodUseCase`,
 `LocatePostalCodeUseCase`, `SyncErrorMapper`, the sealed error
 hierarchies, or the CIF / payment-days validation rules.
 
@@ -149,12 +149,12 @@ public class SyncProviderUseCaseImpl implements SyncProviderUseCase {
     private final LocatePostalCodeUseCase locatePostalCodeUseCase;
 
     @Override
-    public Result<ProviderDto, ErrorSincronizacion> execute(ProviderDto dto) {
+    public Result<ProviderDto, ProviderSyncError> execute(ProviderDto dto) {
         // 1. DTO → Domain (catch DomainException → ValidationError)
         // 2. ERP-specific preflight: cifValidator then paymentDaysValidator
-        // 3. FORPAG lookup → forpagCode (PaymentMethodError → ErrorSincronizacion via SyncErrorMapper)
-        // 4. Postal lookup if billingAddress != null (PostalCodeError → ErrorSincronizacion)
-        // 5. gateway.save(provider, forpagCode, postalProjection) (TechnicalError → ErrorSincronizacion.TechnicalError)
+        // 3. FORPAG lookup → forpagCode (PaymentMethodError → ProviderSyncError via SyncErrorMapper)
+        // 4. Postal lookup if billingAddress != null (PostalCodeError → ProviderSyncError)
+        // 5. gateway.save(provider, forpagCode, postalProjection) (TechnicalError → ProviderSyncError.TechnicalError)
         // 6. Domain → DTO
     }
 }
@@ -190,7 +190,7 @@ public class SyncProviderUseCaseImpl implements SyncProviderUseCase {
 
 ```
 feat(provider): add ProviderDto + 5 sub-DTOs + SchemaDescriptions + tests
-feat(provider): add ErrorSincronizacion + ProviderDtoMapper + SyncErrorMapper + tests
+feat(provider): add ProviderSyncError + ProviderDtoMapper + SyncErrorMapper + tests
 feat(provider): add CifValidatorPort + PaymentDaysValidatorPort + ValidationError + TechnicalError
 refactor(provider): move sync orchestration from gateway to use case (ADR-014)
 feat(provider): add SyncProviderUseCase + Impl + comprehensive tests
@@ -232,7 +232,7 @@ grep -rn 'org.springframework\|jakarta.persistence' \
     provider/src/main/java/com/digalco/erp/provider/application/                      # empty
 grep -rn 'LocatePaymentMethodUseCase\|LocatePostalCodeUseCase' \
     provider/src/main/java/com/digalco/erp/provider/infrastructure/erp/wingest/gateway/   # empty
-grep -rn 'ErrorSincronizacion' \
+grep -rn 'ProviderSyncError' \
     provider/src/main/java/com/digalco/erp/provider/infrastructure/erp/wingest/        # empty
 ```
 
@@ -295,7 +295,7 @@ them); no compile risk beyond the dto package itself.
 - (No test for `ProviderSchemaDescriptions` — constants holder.)
 
 **Commit 2 — Error type + Mapper:**
-- `provider/src/main/java/com/digalco/erp/provider/application/usecase/ErrorSincronizacion.java`
+- `provider/src/main/java/com/digalco/erp/provider/application/usecase/ProviderSyncError.java`
 - `provider/src/main/java/com/digalco/erp/provider/application/ports/ValidationError.java`
 - `provider/src/main/java/com/digalco/erp/provider/application/mapper/ProviderDtoMapper.java`
 - `provider/src/main/java/com/digalco/erp/provider/application/mapper/SyncErrorMapper.java`

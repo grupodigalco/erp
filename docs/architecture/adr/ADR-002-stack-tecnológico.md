@@ -267,7 +267,7 @@ public record Ok<T, E>(T value) implements Result<T, E> {}
 public record Error<T, E>(E cause) implements Result<T, E> {}
 ```
 
-- Cada módulo define su propio tipo de error (e.g., `ErrorSincronizacion` en `customer`, etc.).
+- Cada módulo define su propio tipo de error (e.g., `CustomerSyncError` en `customer`, etc.).
 - Los use cases devuelven `Result<T, ErrorXxx>`.
 - Los controllers mapean `Result` → HTTP status con un `ResultMapper` global en `app`.
 

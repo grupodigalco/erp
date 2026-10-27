@@ -27,7 +27,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest(classes = ProductTestApplication.class)
 @AutoConfigureMockMvc
 @TestPropertySource(properties = "erp.security.token=local-dev-token-change-me")
-@DisplayName("ProductController.sync (flujo real: use case + mapper + value objects)")
+@DisplayName("ProductController.sync (real flow: use case + mapper + value objects)")
 class ProductSyncFlowTest {
 
     private static final String TOKEN = "local-dev-token-change-me";
@@ -55,7 +55,7 @@ class ProductSyncFlowTest {
             """;
 
     @Test
-    @DisplayName("gateway Ok → 200 con el DTO rehidratado desde el dominio")
+    @DisplayName("gateway Ok → 200 with the DTO rehydrated from the domain")
     void gatewayOk_returns200WithRehydratedDto() throws Exception {
         Product product = ProductMother.aValidProduct()
                 .withDescription("Taladro percutor de 800 W con percusión")
@@ -79,7 +79,7 @@ class ProductSyncFlowTest {
     }
 
     @Test
-    @DisplayName("tipo de producto inválido → 422 (invariante real del value object)")
+    @DisplayName("invalid product type → 422 (real value object invariant)")
     void invalidProductType_returns422FromDomainInvariant() throws Exception {
         String invalidTypePayload = VALID_PAYLOAD.replace("\"CATALOGO\"", "\"INVALIDO\"");
 
@@ -93,7 +93,7 @@ class ProductSyncFlowTest {
     }
 
     @Test
-    @DisplayName("tipo de IVA inválido → 422 (invariante real del value object)")
+    @DisplayName("invalid VAT type → 422 (real value object invariant)")
     void invalidProductVatType_returns422FromDomainInvariant() throws Exception {
         String invalidVatTypePayload = VALID_PAYLOAD.replace("\"vatType\": \"N\"", "\"vatType\": \"X\"");
 
@@ -109,7 +109,7 @@ class ProductSyncFlowTest {
     }
 
     @Test
-    @DisplayName("gateway con fallo de persistencia → 503")
+    @DisplayName("gateway with a persistence failure → 503")
     void gatewayPersistenceFailure_returns503() throws Exception {
         when(gateway.syncProduct(any(Product.class)))
                 .thenReturn(new Result.Error<>(new TechnicalError.PersistenceFailure("db down")));
@@ -122,7 +122,7 @@ class ProductSyncFlowTest {
     }
 
     @Test
-    @DisplayName("sku por encima de los 20 caracteres → 422 (invariante real del value object)")
+    @DisplayName("sku above 20 characters → 422 (real value object invariant)")
     void tooLongSku_returns422FromDomainInvariant() throws Exception {
         String tooLongSkuPayload = VALID_PAYLOAD.replace("\"PROD-0001\"", "\"" + "P".repeat(21) + "\"");
 
@@ -138,7 +138,7 @@ class ProductSyncFlowTest {
     }
 
     @Test
-    @DisplayName("warrantyDays fuera de rango → 422 (invariante real del value object)")
+    @DisplayName("warrantyDays out of range → 422 (real value object invariant)")
     void outOfRangeWarrantyDays_returns422FromDomainInvariant() throws Exception {
         String outOfRangePayload = VALID_PAYLOAD.replace("\"warrantyDays\": 24", "\"warrantyDays\": 5000");
 
@@ -154,7 +154,7 @@ class ProductSyncFlowTest {
     }
 
     @Test
-    @DisplayName("intrastatCode con formato inválido → 422 (invariante real del value object)")
+    @DisplayName("intrastatCode with an invalid format → 422 (real value object invariant)")
     void invalidIntrastatCode_returns422FromDomainInvariant() throws Exception {
         String invalidIntrastatPayload = VALID_PAYLOAD.replace("\"intrastatCode\": \"1\"", "\"intrastatCode\": \"ABC\"");
 
@@ -170,7 +170,7 @@ class ProductSyncFlowTest {
     }
 
     @Test
-    @DisplayName("campo obligatorio ausente → 400 antes de llegar al dominio")
+    @DisplayName("required field absent → 400 before reaching the domain")
     void absentRequiredField_returns400BeforeDomain() throws Exception {
         String absentSkuPayload = VALID_PAYLOAD.replace("\"sku\": \"PROD-0001\",", "\"sku\": null,");
 

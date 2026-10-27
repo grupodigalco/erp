@@ -21,7 +21,7 @@ class ProductTest {
     private static final ProductName NAME = ProductName.create("Router WiFi");
     private static final WarrantyDays WARRANTY = WarrantyDays.create(365);
     private static final Category CATEGORY = Category.create("Electrónica");
-    private static final ProductType TYPE = ProductType.CATALOGO;
+    private static final ProductType TYPE = ProductType.CATALOG;
     private static final ProductVatType VAT_TYPE = ProductVatType.NORMAL;
 
     @Test

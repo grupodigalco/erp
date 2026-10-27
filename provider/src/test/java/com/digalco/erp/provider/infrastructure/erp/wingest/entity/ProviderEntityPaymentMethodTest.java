@@ -18,8 +18,8 @@ class ProviderEntityPaymentMethodTest {
         assertThat(pm.getPripag()).isZero();
         assertThat(pm.getEntpag()).isZero();
         assertThat(pm.getNumpag()).isZero();
-        // CODDIV sentinel para EUR (moneda base). '   ' = 3 espacios;
-        // el TrimmedStringConverter lo trimea al leer/escribir; el mapper usa
+        // CODDIV sentinel for EUR (base currency). '   ' = 3 spaces;
+        // the TrimmedStringConverter trims it on read/write; the mapper uses
         // ColumnResolvers.resolveCoddiv (EUR → '   ', USD → '002', GBP → '003').
         assertThat(pm.getCoddiv()).isEqualTo("   ");
     }

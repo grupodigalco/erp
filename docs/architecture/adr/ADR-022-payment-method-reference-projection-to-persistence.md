@@ -35,7 +35,7 @@ persistir, vía `LocatePaymentMethodUseCase.locate(name)`, que devuelve
 El flujo de sincronización perdía `des` **dos veces**:
 
 - **Punto A — aplicación.** `SyncCustomerUseCaseImpl.resolvePaymentMethod`
-  devolvía `Result<String, ErrorSincronizacion>`: conservaba sólo
+  devolvía `Result<String, CustomerSyncError>`: conservaba sólo
   `ok.value().forpag()`. A partir de esa línea el nombre dejaba de existir en
   memoria.
 - **Punto B — infraestructura.** `PaymentMethodMapper.toDomain(CustomerEntityPaymentMethod)`
@@ -69,7 +69,7 @@ persistencia"**, exactamente igual que ya hacía `PostalCodeProjection`.
    viajando, ahora dentro de la proyección que lo contiene.
 
 2. **El caso de uso conserva la proyección resuelta.** `resolvePaymentMethod`
-   pasa a devolver `Result<PaymentMethodProjection, ErrorSincronizacion>` y
+   pasa a devolver `Result<PaymentMethodProjection, CustomerSyncError>` y
    entrega el valor verbatim al gateway. `LocatePaymentMethodUseCase.locate`
    se sigue invocando **una sola vez** por sincronización, antes de persistir.
 

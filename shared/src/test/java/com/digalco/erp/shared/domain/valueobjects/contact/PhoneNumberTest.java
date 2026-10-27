@@ -133,49 +133,49 @@ class PhoneNumberTest {
     }
 
     @Nested
-    @DisplayName("value() y localNumber() — derivan el número internacional/local")
+    @DisplayName("value() and localNumber() — derive the international/local number")
     class ValueAndLocalNumber {
 
         @Test
-        @DisplayName("value() con prefix +34 y subscriber 981123456 → \"+34981123456\" (sin espacio)")
-        void value_concatenaPrefijoYNumero() {
+        @DisplayName("value() with prefix +34 and subscriber 981123456 → \"+34981123456\" (no space)")
+        void value_concatenatesPrefixAndNumber() {
             PhoneNumber p = PhoneNumber.create("+34", "981123456");
             assertThat(p.value()).isEqualTo("+34981123456");
         }
 
         @Test
-        @DisplayName("value() con prefix null (modo doméstico) → sólo el subscriberNumber")
-        void value_sinPrefijoDevuelveSubscriber() {
+        @DisplayName("value() with a null prefix (domestic mode) → only the subscriberNumber")
+        void value_withoutPrefixReturnsSubscriber() {
             PhoneNumber p = PhoneNumber.create((String) null, "981123456");
             assertThat(p.value()).isEqualTo("981123456");
         }
 
         @Test
-        @DisplayName("value() con prefix no-nulo y subscriberNumber null → \"\"")
-        void value_sinSubscriberDevuelveVacio() {
+        @DisplayName("value() with a non-null prefix and a null subscriberNumber → \"\"")
+        void value_withoutSubscriberReturnsEmpty() {
             PhoneNumber p = new PhoneNumber(PhonePrefix.create("+34"), null);
             assertThat(p.value()).isEqualTo("");
         }
 
         @Test
-        @DisplayName("value() con ambos null → \"\"")
-        void value_ambosNullDevuelveVacio() {
+        @DisplayName("value() with both null → \"\"")
+        void value_bothNullReturnsEmpty() {
             PhoneNumber p = new PhoneNumber(null, null);
             assertThat(p.value()).isEqualTo("");
         }
 
         @Test
-        @DisplayName("localNumber() ignora el prefix y devuelve siempre subscriberNumber tal cual")
-        void localNumber_devuelveSubscriberVerbatim() {
-            PhoneNumber conPrefijo = PhoneNumber.create("+34", "981123456");
-            PhoneNumber sinPrefijo = PhoneNumber.create((String) null, "981123456");
-            assertThat(conPrefijo.localNumber()).isEqualTo("981123456");
-            assertThat(sinPrefijo.localNumber()).isEqualTo("981123456");
+        @DisplayName("localNumber() ignores the prefix and always returns the subscriberNumber verbatim")
+        void localNumber_returnsSubscriberVerbatim() {
+            PhoneNumber withPrefix = PhoneNumber.create("+34", "981123456");
+            PhoneNumber withoutPrefix = PhoneNumber.create((String) null, "981123456");
+            assertThat(withPrefix.localNumber()).isEqualTo("981123456");
+            assertThat(withoutPrefix.localNumber()).isEqualTo("981123456");
         }
 
         @Test
-        @DisplayName("localNumber() devuelve null si subscriberNumber es null (no transforma)")
-        void localNumber_nullSubscriberDevuelveNull() {
+        @DisplayName("localNumber() returns null when subscriberNumber is null (no transformation)")
+        void localNumber_nullSubscriberReturnsNull() {
             PhoneNumber p = new PhoneNumber(PhonePrefix.create("+34"), null);
             assertThat(p.localNumber()).isNull();
         }

@@ -11,7 +11,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@DisplayName("ProviderIsoStatusColumnTranslator (IsoStatus ↔ estiso code — inverso estricto)")
+@DisplayName("ProviderIsoStatusColumnTranslator (IsoStatus ↔ estiso code — strict inverse)")
 class ProviderIsoStatusColumnTranslatorTest {
 
     @Nested

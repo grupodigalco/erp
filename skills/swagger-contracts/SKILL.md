@@ -7,7 +7,7 @@ description: >
   DTO, or when the orchestrator asks to annotate or document an API for Datom.
   Trigger phrases: swagger, openapi, @Tag, @Operation, @ApiResponse, @Schema,
   endpoint documentation, controller annotation, Datom contract, REST contract,
-  new endpoint, controller, REST controller, Sincronizar cliente.
+  new endpoint, controller, REST controller, sync customer.
 license: Apache-2.0
 metadata:
   author: gentle-ai
@@ -62,8 +62,8 @@ public class CustomerController {
         @ApiResponse(responseCode = "503", description = "ERP Externo no disponible")
     })
     @PostMapping
-    public Result<ClienteDto, ErrorSincronizacion> sincronizar(
-            @Valid @RequestBody SincronizarClienteRequest request) { ... }
+    public Result<CustomerDto, CustomerSyncError> sync(
+            @Valid @RequestBody CustomerDto request) { ... }
 }
 ```
 
@@ -76,7 +76,7 @@ public class CustomerController {
 
 ### 2. Module-tag naming
 
-**Core concept:** the `@Tag(name = "<module>")` value is the **module name in lowercase, no spaces, no hyphens**. It must match the module that owns the capability (sincronizarCliente → `customer`).
+**Core concept:** the `@Tag(name = "<module>")` value is the **module name in lowercase, no spaces, no hyphens**. It must match the module that owns the capability (syncCustomer → `customer`).
 
 **Why it works:** Datom groups all endpoints by tag in its API explorer. A misnamed tag puts a customer endpoint under "provider" or "catalog" and breaks Datom's documentation browsing. The module boundary in the bridge's Clean Architecture (§2.1) matches the tag — one tag per capability, owned by one module.
 
@@ -104,15 +104,15 @@ public class CustomerController {
 **Example (erp):**
 
 ```java
-// Use case returns Result<CustomerDto, ErrorSincronizacion> where ErrorSincronizacion is:
-//   sealed interface ErrorSincronizacion permits
-//       ClienteNoEncontrado, CifInvalido, ErpExternoNoDisponible {}
+// Use case returns Result<CustomerDto, CustomerSyncError> where CustomerSyncError is:
+//   sealed interface CustomerSyncError permits
+//       CustomerNotFound, InvalidCif, ErpExternalUnavailable {}
 //
 // Controller must list all three in @ApiResponses:
 @ApiResponses({
     @ApiResponse(responseCode = "200", description = "Cliente sincronizado"),
     @ApiResponse(responseCode = "404", description = "Cliente no encontrado",
-                 content = @Content(schema = @Schema(implementation = ClienteNoEncontrado.class))),
+                 content = @Content(schema = @Schema(implementation = CustomerNotFound.class))),
     @ApiResponse(responseCode = "422", description = "CIF excede el límite del ERP Externo"),
     @ApiResponse(responseCode = "503", description = "ERP Externo no disponible")
 })
@@ -131,7 +131,7 @@ public class CustomerController {
 **Example (erp):**
 
 ```java
-public record SincronizarClienteRequest(
+public record CustomerDto(
     @Schema(description = "NIF del cliente, sin prefijo de país", example = "B12345678")
     String vatNumber,
 
@@ -190,9 +190,9 @@ class ResultMapper {
         return switch (result) {
             case Result.Ok<?> ok -> ResponseEntity.ok(ok.value());
             case Result.Error<?, ? extends Exception> err -> switch (err.cause()) {
-                case ClienteNoEncontrado e -> ResponseEntity.status(404).body(e);
-                case CifInvalido e        -> ResponseEntity.status(422).body(e);
-                case ErpExternoNoDisponible e -> ResponseEntity.status(503).body(e);
+                case CustomerNotFound e -> ResponseEntity.status(404).body(e);
+                case InvalidCif e        -> ResponseEntity.status(422).body(e);
+                case ErpExternalUnavailable e -> ResponseEntity.status(503).body(e);
                 // ...
             };
         };

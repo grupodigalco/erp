@@ -16,7 +16,7 @@ orchestrator plus a handful of single-responsibility private helpers. Fix the
 SRP violations (validation, lookup orchestration, error mapping, JPA
 persistence, logging all crammed into one method) and the DRY violation (the
 two `switch (e.cause())` blocks that map `PaymentMethodError` and
-`PostalCodeError` to `ErrorSincronizacion` are structurally identical).
+`PostalCodeError` to `CustomerSyncError` are structurally identical).
 
 Behavior MUST be byte-identical: every error message, error-type mapping,
 HTTP semantics (422 vs 500 via `ValidationError`/`TechnicalError`), short-circuit
@@ -44,7 +44,7 @@ share the same shape (NotFound → `ValidationError` with a context message;
 Validation → `ValidationError(message)` verbatim; Technical →
 `TechnicalError(message)` verbatim) but are duplicated structurally. Both
 sealed error types share the same three-branch structure (`NotFound` /
-`Validation` / `Technical`), and the resulting `ErrorSincronizacion`
+`Validation` / `Technical`), and the resulting `CustomerSyncError`
 hierarchy is the same three-branch shape (`ValidationError` /
 `TechnicalError`).
 
@@ -85,10 +85,10 @@ preflight → lookups → persist → project.
 #### Validation helpers (static, fail-fast)
 
 ```java
-private static Optional<ErrorSincronizacion> validateCifLength(Customer customer) {
+private static Optional<CustomerSyncError> validateCifLength(Customer customer) {
     String cif = CustomerEntityMapper.resolveCif(customer.identification());
     if (cif.length() > CustomerEntityMapper.CIF_MAX) {
-        return Optional.of(new ErrorSincronizacion.ValidationError(
+        return Optional.of(new CustomerSyncError.ValidationError(
                 String.format(CIF_TOO_LONG_MESSAGE,
                         CustomerEntityMapper.CIF_MAX, cif.length())));
     }
@@ -101,9 +101,9 @@ private static int paymentDaysSize(Customer customer) {
             : customer.paymentMethod().paymentDays().values().size();
 }
 
-private static Optional<ErrorSincronizacion> validatePaymentDaysSize(int size) {
+private static Optional<CustomerSyncError> validatePaymentDaysSize(int size) {
     if (size > MAX_DIAPAG_WINGEST) {
-        return Optional.of(new ErrorSincronizacion.ValidationError(
+        return Optional.of(new CustomerSyncError.ValidationError(
                 "Wingest sólo soporta hasta " + MAX_DIAPAG_WINGEST
                         + " días de pago (cliente tiene " + size + ")"));
     }
@@ -127,43 +127,43 @@ is repeated identically in both methods and is the natural unit of DRY
 elimination at this granularity.
 
 ```java
-private static Result.Error<CustomerDto, ErrorSincronizacion> mapPaymentMethodError(
+private static Result.Error<CustomerDto, CustomerSyncError> mapPaymentMethodError(
         PaymentMethodError error) {
     return switch (error) {
         case PaymentMethodError.NotFound n -> new Result.Error<>(
-                new ErrorSincronizacion.ValidationError(
+                new CustomerSyncError.ValidationError(
                         "ERP Externo no tiene forma de pago '" + n.name() + "'"));
         case PaymentMethodError.Validation v -> new Result.Error<>(
-                new ErrorSincronizacion.ValidationError(v.message()));
+                new CustomerSyncError.ValidationError(v.message()));
         case PaymentMethodError.Technical t -> new Result.Error<>(
-                new ErrorSincronizacion.TechnicalError(t.message()));
+                new CustomerSyncError.TechnicalError(t.message()));
     };
 }
 
-private static Result.Error<CustomerDto, ErrorSincronizacion> mapPostalCodeError(
+private static Result.Error<CustomerDto, CustomerSyncError> mapPostalCodeError(
         PostalCodeError error, Country country) {
     return switch (error) {
         case PostalCodeError.NotFound n -> new Result.Error<>(
-                new ErrorSincronizacion.ValidationError(
+                new CustomerSyncError.ValidationError(
                         "ERP Externo no tiene códigos postales para el país '"
                                 + country.code().value() + "'"));
         case PostalCodeError.Validation v -> new Result.Error<>(
-                new ErrorSincronizacion.ValidationError(v.message()));
+                new CustomerSyncError.ValidationError(v.message()));
         case PostalCodeError.Technical t -> new Result.Error<>(
-                new ErrorSincronizacion.TechnicalError(t.message()));
+                new CustomerSyncError.TechnicalError(t.message()));
     };
 }
 ```
 
 #### Lookup resolution helpers (instance, encapsulate the lookup + mapping)
 
-Each returns `Result<X, ErrorSincronizacion>` so the orchestrator can use the
+Each returns `Result<X, CustomerSyncError>` so the orchestrator can use the
 unified shape — `Ok(value)` for the success branch (with the value already
 narrowed: `String forpagCode` for payment method, `PostalCodeProjection` for
 postal code) and `Error(mapped)` for the failure branch.
 
 ```java
-private Result<String, ErrorSincronizacion> resolvePaymentMethod(Customer customer) {
+private Result<String, CustomerSyncError> resolvePaymentMethod(Customer customer) {
     Result<PaymentMethodProjection, PaymentMethodError> pmResult =
             locatePaymentMethodUseCase.locate(customer.paymentMethod().paymentMethod().value());
     if (pmResult instanceof Result.Error<PaymentMethodProjection, PaymentMethodError> e) {
@@ -173,7 +173,7 @@ private Result<String, ErrorSincronizacion> resolvePaymentMethod(Customer custom
             .value().forpag());
 }
 
-private Result<PostalCodeProjection, ErrorSincronizacion> resolvePostalCode(
+private Result<PostalCodeProjection, CustomerSyncError> resolvePostalCode(
         Customer customer) {
     if (customer.billingAddress() == null) {
         return new Result.Ok<>(null);
@@ -196,7 +196,7 @@ method. It receives the already-resolved `forpagCode` and `paymentDaysSize`
 so the logger stays honest (no recomputation of size).
 
 ```java
-private Result<CustomerDto, ErrorSincronizacion> persistAndProject(
+private Result<CustomerDto, CustomerSyncError> persistAndProject(
         Customer customer, CustomerEntity entity,
         PostalCodeProjection postalProjection,
         String forpagCode, int paymentDaysSize) {
@@ -229,8 +229,8 @@ private Result<CustomerDto, ErrorSincronizacion> persistAndProject(
 ```java
 @Override
 @Transactional
-public Result<CustomerDto, ErrorSincronizacion> save(Customer customer) {
-    Optional<ErrorSincronizacion> failure;
+public Result<CustomerDto, CustomerSyncError> save(Customer customer) {
+    Optional<CustomerSyncError> failure;
 
     // CIF cap fires BEFORE the lookup pipeline and the JPA flush so
     // an over-long cif short-circuits with a clean 422 — never a flush
@@ -248,21 +248,21 @@ public Result<CustomerDto, ErrorSincronizacion> save(Customer customer) {
     // Payment-method lookup is ALWAYS required: every customer carries
     // a payment method, and without a Wingest-resolved code we cannot
     // populate FORPAG.
-    Result<String, ErrorSincronizacion> pmResult = resolvePaymentMethod(customer);
-    if (pmResult instanceof Result.Error<String, ErrorSincronizacion> e) {
+    Result<String, CustomerSyncError> pmResult = resolvePaymentMethod(customer);
+    if (pmResult instanceof Result.Error<String, CustomerSyncError> e) {
         return new Result.Error<>(e.cause());
     }
-    String forpagCode = ((Result.Ok<String, ErrorSincronizacion>) pmResult).value();
+    String forpagCode = ((Result.Ok<String, CustomerSyncError>) pmResult).value();
 
     // Postal-code lookup is CONDITIONAL on billingAddress. A customer
     // without billingAddress skips the lookup entirely.
     PostalCodeProjection postalProjection = null;
     if (customer.billingAddress() != null) {
-        Result<PostalCodeProjection, ErrorSincronizacion> pcResult = resolvePostalCode(customer);
-        if (pcResult instanceof Result.Error<PostalCodeProjection, ErrorSincronizacion> e) {
+        Result<PostalCodeProjection, CustomerSyncError> pcResult = resolvePostalCode(customer);
+        if (pcResult instanceof Result.Error<PostalCodeProjection, CustomerSyncError> e) {
             return new Result.Error<>(e.cause());
         }
-        postalProjection = ((Result.Ok<PostalCodeProjection, ErrorSincronizacion>) pcResult).value();
+        postalProjection = ((Result.Ok<PostalCodeProjection, CustomerSyncError>) pcResult).value();
     }
 
     CustomerEntity entity = CustomerEntityMapper.toEntity(
@@ -275,7 +275,7 @@ public Result<CustomerDto, ErrorSincronizacion> save(Customer customer) {
 ### Imports
 
 The package imports do not change — every type used (`CustomerDtoMapper`,
-`CustomerEntityMapper`, `CustomerEntity`, `Country`, `ErrorSincronizacion`,
+`CustomerEntityMapper`, `CustomerEntity`, `Country`, `CustomerSyncError`,
 `PaymentMethodError`, `PaymentMethodProjection`, `PostalCodeError`,
 `PostalCodeProjection`, `Result`) is already imported. No new imports.
 

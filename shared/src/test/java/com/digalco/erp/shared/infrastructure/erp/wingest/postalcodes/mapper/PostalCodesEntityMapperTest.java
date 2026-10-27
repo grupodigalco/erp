@@ -68,7 +68,7 @@ class PostalCodesEntityMapperTest {
 
         @Test
         @DisplayName("defensive trim on PAIS varchar preserves no-op semantics")
-        void toProjection_trimsPaisVarchar() {
+        void toProjection_trimsCountryVarchar() {
             // PAIS is varchar and not trimmed by JPA. The mapper's defensive
             // trim on the country name is a no-op for varchar but does not
             // alter the value when there is no surrounding whitespace.

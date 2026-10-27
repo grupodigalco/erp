@@ -28,8 +28,8 @@ class StreetNumberTest {
         }
 
         @Test
-        @DisplayName("'s/n' (sin número) is preserved verbatim")
-        void sinNumero_preserved() {
+        @DisplayName("'s/n' (without number) is preserved verbatim")
+        void withoutNumber_preserved() {
             assertThat(StreetNumber.create("s/n").value()).isEqualTo("s/n");
         }
 

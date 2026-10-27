@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@DisplayName("CurrencyColumnCodes (Currency ↔ coddiv Wingest code — inverso estricto bidireccional)")
+@DisplayName("CurrencyColumnCodes (Currency ↔ coddiv Wingest code — strict bidirectional inverse)")
 class CurrencyColumnCodesTest {
 
     private static final String EMPTY_SENTINEL = "   ";
@@ -17,11 +17,11 @@ class CurrencyColumnCodesTest {
     // ====================================================================
     // codeOf — Currency enum → 3-char Wingest code
     //
-    // El bridge sólo conoce tres monedas:
+    // The bridge only knows three currencies:
     //   EUR → '   ' (three spaces, base currency empty-sentinel — matches DDL DEFAULT '')
     //   USD → '002'
     //   GBP → '003'
-    // Una moneda null cae al mismo sentinel que EUR (compat defensivo).
+    // A null currency falls back to the same sentinel as EUR (defensive compat).
     // ====================================================================
 
     @Nested
@@ -53,7 +53,7 @@ class CurrencyColumnCodesTest {
         }
 
         @Test
-        @DisplayName("null currency projects to three spaces (defensivo — no NPE, mismo sentinel que EUR)")
+        @DisplayName("null currency projects to three spaces (defensive — no NPE, same sentinel as EUR)")
         void currency_null_projects_to_three_spaces() {
             assertThat(CurrencyColumnCodes.codeOf(null))
                     .as("A null Currency must not throw — it falls back to the same empty-sentinel as EUR")
@@ -73,24 +73,24 @@ class CurrencyColumnCodesTest {
     }
 
     // ====================================================================
-    // currencyOf — inverso estricto de codeOf
+    // currencyOf — strict inverse of codeOf
     //
-    // El read path necesita mapear el código persistido en CODDIV
-    // (varchar(3) sobre el embeddable de payment method) de vuelta al enum
-    // Currency. Es el inverso estricto de codeOf:
+    // The read path needs to map the code persisted in CODDIV
+    // (varchar(3) on the payment method embeddable) back to the Currency enum.
+    // It is the strict inverse of codeOf:
     //
     //   '002' → Currency.USD
     //   '003' → Currency.GBP
-    //   '   ' (post-trim vacío) → Currency.EUR   (DDL empty-sentinel — EUR no se escribe)
-    //   null → Currency.EUR                       (defensivo, mismo sintoma que codeOf(null))
-    //   desconocido → InvalidCurrencyException
+    //   '   ' (post-trim empty) → Currency.EUR   (DDL empty-sentinel — EUR is never written)
+    //   null → Currency.EUR                       (defensive, same symptom as codeOf(null))
+    //   unknown → InvalidCurrencyException
     //
-    // No usamos Currency.fromCode porque los códigos Wingest ('002', '003')
-    // NO son los nombres del enum (EUR/USD/GBP).
+    // We do not use Currency.fromCode because the Wingest codes ('002', '003')
+    // are NOT the enum names (EUR/USD/GBP).
     // ====================================================================
 
     @Nested
-    @DisplayName("currencyOf: Wingest 3-char code → Currency enum (inverso estricto de codeOf)")
+    @DisplayName("currencyOf: Wingest 3-char code → Currency enum (strict inverse of codeOf)")
     class CurrencyOf {
 
         @Test
@@ -126,7 +126,7 @@ class CurrencyColumnCodesTest {
         }
 
         @Test
-        @DisplayName("null coddiv → Currency.EUR (defensivo, mismo sintoma que codeOf(null))")
+        @DisplayName("null coddiv → Currency.EUR (defensive, same symptom as codeOf(null))")
         void currencyOf_null_returns_EUR() {
             assertThat(CurrencyColumnCodes.currencyOf(null))
                     .as("A null coddiv must NOT throw — it falls back to Currency.EUR, mirroring codeOf(null) → '   '")
@@ -134,7 +134,7 @@ class CurrencyColumnCodesTest {
         }
 
         @Test
-        @DisplayName("código Wingest desconocido '999' → InvalidCurrencyException (no es un Currency.fromCode)")
+        @DisplayName("unknown Wingest code '999' → InvalidCurrencyException (not a Currency.fromCode)")
         void currencyOf_unknown_code_throws_InvalidCurrencyException() {
             assertThatThrownBy(() -> CurrencyColumnCodes.currencyOf("999"))
                     .as("An unknown Wingest code must NOT silently default — it raises InvalidCurrencyException (same exception as Currency.fromCode, but the mapping is Wingest-specific)")
@@ -142,7 +142,7 @@ class CurrencyColumnCodesTest {
         }
 
         @Test
-        @DisplayName("round-trip codeOf(currencyOf(x)) is idempotent para los inputs canónicos ('002', '003', '   ')")
+        @DisplayName("round-trip codeOf(currencyOf(x)) is idempotent for the canonical inputs ('002', '003', '   ')")
         void currencyOf_codeOf_roundTrip_is_identity_for_canonical_codes() {
             for (String code : new String[]{"002", "003", "   "}) {
                 Currency currency = CurrencyColumnCodes.currencyOf(code);
@@ -153,7 +153,7 @@ class CurrencyColumnCodesTest {
         }
 
         @Test
-        @DisplayName("canonical: codeOf(currencyOf(\"\")) y codeOf(currencyOf(\" \")) colapsan al sentinela '   '")
+        @DisplayName("canonical: codeOf(currencyOf(\"\")) and codeOf(currencyOf(\" \")) collapse to the '   ' sentinel")
         void currencyOf_empty_or_blank_collapses_to_EUR_canonical_three_spaces() {
             assertThat(CurrencyColumnCodes.codeOf(CurrencyColumnCodes.currencyOf("")))
                     .as("Empty coddiv is a degenerate EUR input — codeOf normalises to the canonical '   ' sentinel")
@@ -165,11 +165,11 @@ class CurrencyColumnCodesTest {
     }
 
     // ====================================================================
-    // Exhaustive coverage — ningún valor declarado de Currency queda sin código
+    // Exhaustive coverage — no declared Currency value is left without a code
     // ====================================================================
 
     @Nested
-    @DisplayName("codeOf: cubre todos los valores declarados de Currency")
+    @DisplayName("codeOf: covers every declared Currency value")
     class CodeOfCoverage {
 
         @Test

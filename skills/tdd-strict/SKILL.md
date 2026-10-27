@@ -56,16 +56,16 @@ Score each diagnostic 0 (fail) / 1 (warn) / 2 (pass). Pass band: **7/7**.
 @Test
 void cif_exceeding_wingest_limit_fails_with_422() {
     var dto = baseCustomerDto().withCif("A".repeat(200)); // >20
-    var result = useCase.sincronizar(dto);
+    var result = useCase.sync(dto);
     assertThat(result).isInstanceOf(Error.class);
-    assertThat(((Error<?, ?>) result).cause()).isInstanceOf(CifExcedeLimite.class);
+    assertThat(((Error<?, ?>) result).cause()).isInstanceOf(CifExceedsLimit.class);
 }
 // Run: test fails with NoSuchMethodError / "expected Error, got Ok"
 
 // Phase 2 — GREEN: add the check in the use case (or adapter, per truncation-policy skill)
-class SincronizarClienteUseCaseImpl {
-    public Result<ClienteDto, ErrorSincronizacion> sincronizar(SincronizarClienteRequest req) {
-        if (req.cif().length() > CIF_MAX) return new Error<>(new CifExcedeLimite(CIF_MAX, req.cif().length()));
+class SyncCustomerUseCaseImpl {
+    public Result<CustomerDto, CustomerSyncError> sync(CustomerDto req) {
+        if (req.cif().length() > CIF_MAX) return new Error<>(new CifExceedsLimit(CIF_MAX, req.cif().length()));
         // ...
     }
 }
@@ -73,8 +73,8 @@ class SincronizarClienteUseCaseImpl {
 
 // Phase 3 — REFACTOR: extract the check, give it a name, dedupe
 class CifLengthGuard {
-    static Optional<ErrorSincronizacion> check(String cif) {
-        return cif.length() > CIF_MAX ? Optional.of(new CifExcedeLimite(CIF_MAX, cif.length())) : Optional.empty();
+    static Optional<CustomerSyncError> check(String cif) {
+        return cif.length() > CIF_MAX ? Optional.of(new CifExceedsLimit(CIF_MAX, cif.length())) : Optional.empty();
     }
 }
 // Run: test still green. Production code cleaner.
@@ -137,17 +137,17 @@ Skipping the cascade tests makes the use case pass without proving it actually c
 
 ```java
 // ✅ Ports mocked (external), VOs real (internal)
-class SincronizarClienteUseCaseImplTest {
+class SyncCustomerUseCaseImplTest {
     private final ErpCustomerGateway erp = mock(ErpCustomerGateway.class); // external
-    private final SincronizarClienteUseCaseImpl useCase = new SincronizarClienteUseCaseImpl(erp);
+    private final SyncCustomerUseCaseImpl useCase = new SyncCustomerUseCaseImpl(erp);
 
     @Test
     void cif_exceeding_limit_fails() {
-        var dto = new SincronizarClienteRequest(
+        var dto = new CustomerDto(
             new CustomerIdentification(new Country("ES"), new VatNumber("A".repeat(200)), ...),
             ... // real VO with real validation
         );
-        assertThat(useCase.sincronizar(dto)).isInstanceOf(Error.class);
+        assertThat(useCase.sync(dto)).isInstanceOf(Error.class);
     }
 }
 
@@ -155,7 +155,7 @@ class SincronizarClienteUseCaseImplTest {
 class BadTest {
     @Test
     void void_does_something() {
-        var dto = mock(SincronizarClienteRequest.class); // SUT input mocked
+        var dto = mock(CustomerDto.class); // SUT input mocked
         when(dto.cif()).thenReturn("A".repeat(200));
         // Now the test is decoupled from real validation; a real Cif VO would have rejected this earlier.
     }
@@ -198,7 +198,7 @@ does not.
 | File | Type | Runner |
 |---|---|---|
 | `domain/valueobjects/CifTest.java` | Unit | `mvnw test` |
-| `application/usecase/SincronizarClienteUseCaseImplTest.java` | Unit | `mvnw test` |
+| `application/usecase/SyncCustomerUseCaseImplTest.java` | Unit | `mvnw test` |
 | `infrastructure/persistence/jpa/WingestCustomerGatewayIT.java` | Full IT | `mvnw verify` |
 
 **Anti-pattern:**

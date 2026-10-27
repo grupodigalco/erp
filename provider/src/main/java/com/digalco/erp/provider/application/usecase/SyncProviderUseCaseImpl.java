@@ -38,15 +38,15 @@ public class SyncProviderUseCaseImpl implements SyncProviderUseCase {
     }
 
     @Override
-    public Result<ProviderDto, ErrorSincronizacion> execute(ProviderDto dto) {
+    public Result<ProviderDto, ProviderSyncError> execute(ProviderDto dto) {
         final Provider provider;
         try {
             provider = ProviderDtoMapper.toDomain(dto);
         } catch (DomainException ex) {
-            return new Result.Error<>(new ErrorSincronizacion.ValidationError(ex.getMessage()));
+            return new Result.Error<>(new ProviderSyncError.ValidationError(ex.getMessage()));
         }
 
-        ErrorSincronizacion preflightFailure = cifValidator.validate(provider)
+        ProviderSyncError preflightFailure = cifValidator.validate(provider)
                 .or(() -> paymentDaysValidator.validate(provider))
                 .map(SyncErrorMapper::fromValidationError)
                 .orElse(null);
@@ -54,8 +54,8 @@ public class SyncProviderUseCaseImpl implements SyncProviderUseCase {
 
         PaymentMethodProjection paymentMethodProjection;
         switch (resolvePaymentMethod(provider)) {
-            case Result.Ok<PaymentMethodProjection, ErrorSincronizacion> ok -> paymentMethodProjection = ok.value();
-            case Result.Error<PaymentMethodProjection, ErrorSincronizacion> err -> {
+            case Result.Ok<PaymentMethodProjection, ProviderSyncError> ok -> paymentMethodProjection = ok.value();
+            case Result.Error<PaymentMethodProjection, ProviderSyncError> err -> {
                 return new Result.Error<>(err.cause());
             }
         }
@@ -63,8 +63,8 @@ public class SyncProviderUseCaseImpl implements SyncProviderUseCase {
         PostalCodeProjection postalProjection = null;
         if (provider.billingAddress() != null) {
             switch (resolvePostalCode(provider)) {
-                case Result.Ok<PostalCodeProjection, ErrorSincronizacion> ok -> postalProjection = ok.value();
-                case Result.Error<PostalCodeProjection, ErrorSincronizacion> err -> {
+                case Result.Ok<PostalCodeProjection, ProviderSyncError> ok -> postalProjection = ok.value();
+                case Result.Error<PostalCodeProjection, ProviderSyncError> err -> {
                     return new Result.Error<>(err.cause());
                 }
             }
@@ -73,11 +73,11 @@ public class SyncProviderUseCaseImpl implements SyncProviderUseCase {
         return switch (gateway.save(provider, paymentMethodProjection, postalProjection)) {
             case Result.Ok<Provider, TechnicalError> ok -> new Result.Ok<>(ProviderDtoMapper.toDto(ok.value()));
             case Result.Error<Provider, TechnicalError> err ->
-                    new Result.Error<>(new ErrorSincronizacion.TechnicalError(err.cause().message()));
+                    new Result.Error<>(new ProviderSyncError.TechnicalError(err.cause().message()));
         };
     }
 
-    private Result<PaymentMethodProjection, ErrorSincronizacion> resolvePaymentMethod(Provider provider) {
+    private Result<PaymentMethodProjection, ProviderSyncError> resolvePaymentMethod(Provider provider) {
         Result<PaymentMethodProjection, PaymentMethodError> pmResult =
                 locatePaymentMethodUseCase.locate(provider.paymentMethod().paymentMethod().value());
         return switch (pmResult) {
@@ -88,7 +88,7 @@ public class SyncProviderUseCaseImpl implements SyncProviderUseCase {
         };
     }
 
-    private Result<PostalCodeProjection, ErrorSincronizacion> resolvePostalCode(Provider provider) {
+    private Result<PostalCodeProjection, ProviderSyncError> resolvePostalCode(Provider provider) {
         Result<PostalCodeProjection, PostalCodeError> pcResult = locatePostalCodeUseCase.locate(
                 provider.billingAddress().country(),
                 provider.billingAddress().postalCode().value());

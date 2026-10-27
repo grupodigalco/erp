@@ -28,7 +28,7 @@ class GroupCodeColumnTranslatorTest {
     }
 
     @Test
-    @DisplayName("GroupCode null projects to codter = '' (standalone-cliente sentinel)")
+    @DisplayName("GroupCode null projects to codter = '' (standalone customer sentinel)")
     void null_groupCode_projects_to_empty_codter() {
         assertThat(GroupCodeColumnTranslator.toColumn(null)).isEqualTo("");
     }

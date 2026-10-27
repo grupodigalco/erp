@@ -6,7 +6,7 @@
 | **Fecha** | 2026-10-20 |
 | **Promoción** | Aceptado el 2026-10-20 tras la unificación DRY del read path de códigos postales y del mapeo de errores de sync (rama `refactor/unify-postal-code-read-path`, base `fix/wingest-postal-code-redesign` @ `a0369bc`). Originado en una observación del usuario: el bridge es un puente entre Datom y un ERP Externo que puede cambiar, de modo que localizar un código postal debe ser una capacidad agnóstica del ERP, con una implementación distinta por ERP. Referencia operativa: [`odd/tasks/postal-code-read-path-unification.md`](../../odd/tasks/postal-code-read-path-unification.md). |
 | **Alcance** | `shared/` (capacidad genérica de lookup + políticas por país re-escopadas al adaptador Wingest + textos de mensaje de sync) + `customer/` y `provider/` (consumo de la regla de país, read path y mappers de error). |
-| **Decisiones relacionadas** | [ADR-004](./ADR-004-coexistencia-multiples-adaptadores-erp-externo.md) (coexistencia de ERPs — un ERP activo por despliegue); [ADR-005](./ADR-005-cross-erp-lookup-adapter-convention.md) (convención de lookup cross-ERP y subárbol de `shared/`); [ADR-008](./ADR-008-erp-gateway-naming-convention.md) (naming `Erp*Gateway` / `<Vendor>*Gateway`; su §2.3 fijó la forma del selector, sustituida por ADR-018); [ADR-018](./ADR-018-selector-unico-de-adaptador-erp.md) (**selector global `erp.adapter`** — resuelve la deuda de §4.3 y actualiza el ejemplo de código de §1.2 y §2.4); [ADR-013](./ADR-013-customer-sync-use-case-orchestration.md) y [ADR-014](./ADR-014-provider-sync-use-case-orchestration.md) (orquestación del sync en el use case; §5.4 difiere la promoción de las jerarquías `ErrorSincronizacion` a `shared/`); [ADR-016](./ADR-016-per-country-postal-code-lookup-contract.md) (**este ADR actualiza su §2.4**: el árbol de las strategies por país cambia de `shared/application/strategy/` al subárbol Wingest). |
+| **Decisiones relacionadas** | [ADR-004](./ADR-004-coexistencia-multiples-adaptadores-erp-externo.md) (coexistencia de ERPs — un ERP activo por despliegue); [ADR-005](./ADR-005-cross-erp-lookup-adapter-convention.md) (convención de lookup cross-ERP y subárbol de `shared/`); [ADR-008](./ADR-008-erp-gateway-naming-convention.md) (naming `Erp*Gateway` / `<Vendor>*Gateway`; su §2.3 fijó la forma del selector, sustituida por ADR-018); [ADR-018](./ADR-018-selector-unico-de-adaptador-erp.md) (**selector global `erp.adapter`** — resuelve la deuda de §4.3 y actualiza el ejemplo de código de §1.2 y §2.4); [ADR-013](./ADR-013-customer-sync-use-case-orchestration.md) y [ADR-014](./ADR-014-provider-sync-use-case-orchestration.md) (orquestación del sync en el use case; §5.4 difiere la promoción de las jerarquías `<Módulo>SyncError` a `shared/`); [ADR-016](./ADR-016-per-country-postal-code-lookup-contract.md) (**este ADR actualiza su §2.4**: el árbol de las strategies por país cambia de `shared/application/strategy/` al subárbol Wingest). |
 | **Actualizado** | Inicial. No hay versión anterior. |
 
 ---
@@ -134,9 +134,9 @@ Cuando no hay ninguna strategy registrada (adaptador desconocido), la factory fa
 
 ### 2.5 Los textos de mensaje, en un sitio; las jerarquías, en su sitio
 
-`shared/application/mapper/SyncErrorMessages` es la copia única de los dos textos que Datom ve. Cada módulo conserva su `SyncErrorMapper` — idéntico byte a byte salvo `package` e imports — porque traduce al **vocabulario local** (`ErrorSincronizacion` de cada módulo).
+`shared/application/mapper/SyncErrorMessages` es la copia única de los dos textos que Datom ve. Cada módulo conserva su `SyncErrorMapper` — idéntico byte a byte salvo `package` e imports — porque traduce al **vocabulario local** (`<Módulo>SyncError` de cada módulo).
 
-Las jerarquías selladas `ErrorSincronizacion` de `customer/` y `provider/` **no se tocan**: ADR-013 §5.4 difiere su promoción a `shared/` hasta que aparezca un tercer consumidor cross-cutting. Ese trigger sigue abierto.
+Las jerarquías selladas `<Módulo>SyncError` de `customer/` y `provider/` **no se tocan**: ADR-013 §5.4 difiere su promoción a `shared/` hasta que aparezca un tercer consumidor cross-cutting. Ese trigger sigue abierto.
 
 ---
 
@@ -204,7 +204,7 @@ resueltas **no se borran** (son el rastro de lo que se decidió).
 
 **Rechazada**: mezcla dos responsabilidades en un puerto. El puerto `ErpPostalCodeGateway` lee datos de referencia (2 métodos, `Optional`, sin `Result` — ADR-005); la política de lookup es otro nivel. Mantenerlos separados deja que el puerto cambie (p. ej. a una API REST) sin tocar la política.
 
-### 5.4 Promover las jerarquías `ErrorSincronizacion` a `shared/` para eliminar la duplicación de golpe
+### 5.4 Promover las jerarquías `<Módulo>SyncError` a `shared/` para eliminar la duplicación de golpe
 
 **Rechazada**: ADR-013 §5.4 difiere explícitamente esa promoción hasta que exista un tercer consumidor cross-cutting. El trigger sigue abierto; este ADR no lo cierra.
 
@@ -225,7 +225,7 @@ resueltas **no se borran** (son el rastro de lo que se decidió).
 | `codpos` persistido = `projection.codpos()` | preservado |
 | El read path nunca falla por datos de referencia obsoletos | preservado |
 | Los dos textos de mensaje que ve Datom | preservados (mismo string; ahora con una sola copia) |
-| Jerarquías `ErrorSincronizacion` de cada módulo | intactas (ADR-013 §5.4) |
+| Jerarquías `<Módulo>SyncError` de cada módulo | intactas (ADR-013 §5.4) |
 | `SharedConfiguration` como punto de wiring de `shared/` | preservado (más una `@Configuration` de vendor) |
 | Clave de selección del ERP | **cambiada**: de `erp.shared.postalCodes.adapter` a `erp.adapter` (ADR-018) — es el único cambio observable de este ADR |
 

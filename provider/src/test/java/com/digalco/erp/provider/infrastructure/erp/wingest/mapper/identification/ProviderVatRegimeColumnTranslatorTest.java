@@ -12,27 +12,27 @@ import static org.assertj.core.api.Assertions.assertThat;
 @DisplayName("ProviderVatRegimeColumnTranslator (apply path + read path)")
 class ProviderVatRegimeColumnTranslatorTest {
 
-    @ParameterizedTest(name = "vatRegime \"{0}\" projects to tipiva \"D\" (intracomunitario / recargo / ISP)")
+    @ParameterizedTest(name = "vatRegime \"{0}\" projects to tipiva \"D\" (intra-community / surcharge / ISP)")
     @CsvSource({
             "C6",
             "R2",
             "S6",
             "V5"
     })
-    @DisplayName("Intracomunitario / recargo equivalencia / ISP codes → tipiva 'D'")
-    void vatRegime_intracomunitario_codes_project_to_tipiva_D(String code) {
+    @DisplayName("Intra-community / equivalence surcharge / ISP codes → tipiva 'D'")
+    void vatRegime_intra_community_codes_project_to_tipiva_D(String code) {
         assertThat(ProviderVatRegimeColumnTranslator.toColumn(VatRegime.of(code))).isEqualTo("D");
     }
 
-    @ParameterizedTest(name = "vatRegime \"{0}\" projects to tipiva \"E\" (exento / exportación / asimilados)")
+    @ParameterizedTest(name = "vatRegime \"{0}\" projects to tipiva \"E\" (exempt / export / assimilated)")
     @CsvSource({
             "R3", "R4", "R5", "R6", "R8", "R9",
             "S2", "S7", "S8", "S9",
             "SB", "SC", "SD",
             "V2"
     })
-    @DisplayName("Exento / exportación / asimilados codes → tipiva 'E'")
-    void vatRegime_exento_codes_project_to_tipiva_E(String code) {
+    @DisplayName("Exempt / export / assimilated codes → tipiva 'E'")
+    void vatRegime_exempt_codes_project_to_tipiva_E(String code) {
         assertThat(ProviderVatRegimeColumnTranslator.toColumn(VatRegime.of(code))).isEqualTo("E");
     }
 

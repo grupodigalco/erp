@@ -18,7 +18,7 @@ public final class ProductMother {
     private boolean obsolete = false;
     private String notes = "Entrega en 24h";
     private String category = "HERRAMIENTAS";
-    private ProductType type = ProductType.CATALOGO;
+    private ProductType type = ProductType.CATALOG;
     private boolean serialTracked = true;
     private String intrastatCode = IntrastatCode.NO_CUSTOMS;
     private ProductVatType vatType = ProductVatType.NORMAL;

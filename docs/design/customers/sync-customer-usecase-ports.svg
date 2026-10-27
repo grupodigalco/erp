@@ -160,7 +160,7 @@
 
       <line class="class-sep" x1="620" y1="490" x2="1180" y2="490"/>
       <text class="method-text" x="636" y="512">
-        <tspan class="method-return">Result&lt;CustomerDto, ErrorSincronizacion&gt;</tspan>  <tspan class="method-name">execute</tspan>(<tspan class="field-mod">CustomerDto</tspan> dto)
+        <tspan class="method-return">Result&lt;CustomerDto, CustomerSyncError&gt;</tspan>  <tspan class="method-name">execute</tspan>(<tspan class="field-mod">CustomerDto</tspan> dto)
       </text>
     </g>
 
@@ -186,7 +186,7 @@
       <line class="class-sep" x1="400" y1="794" x2="1400" y2="794"/>
 
       <text class="method-text" x="416" y="818">
-        <tspan class="method-return">Result&lt;CustomerDto, ErrorSincronizacion&gt;</tspan>  <tspan class="method-name">execute</tspan>(<tspan class="field-mod">CustomerDto</tspan> dto)
+        <tspan class="method-return">Result&lt;CustomerDto, CustomerSyncError&gt;</tspan>  <tspan class="method-name">execute</tspan>(<tspan class="field-mod">CustomerDto</tspan> dto)
       </text>
       <text class="note-text" x="416" y="838" fill="#5a6470" font-size="10.5" font-style="italic">&#8226; DTO &#8594; domain &#8226; preflight validate &#8226; resolve payment method &#8594; PaymentMethodProjection &#8226; resolve postal code &#8226; gateway.save()</text>
       <text class="note-text" x="416" y="856" fill="#5a6470" font-size="10.5" font-style="italic">&#8226; ADR-022: el gateway deriva forpag de la proyección y rehidrata el nombre desde des &#8212; sin segunda consulta al ERP</text>

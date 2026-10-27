@@ -17,8 +17,8 @@ class TipporColumnResolverTest {
     private static final String PORTES_PAGADOS = TipporColumnLabels.PORTES_PAGADOS;
 
     @Test
-    @DisplayName("'Recogerán' gana sobre transportType.DUE → 'Recogerán'")
-    void shippingService_Recogeran_overrides_transportType_with_Recogeran() {
+    @DisplayName("'Recogerán' wins over transportType.DUE → 'Recogerán'")
+    void shippingService_Pickup_overrides_transportType() {
         String tippor = TipporColumnResolver.resolve(
                 TransportType.DUE, ShippingServiceName.create("Recogerán"));
 
@@ -28,8 +28,8 @@ class TipporColumnResolverTest {
     }
 
     @Test
-    @DisplayName("'Recogerán' gana sobre transportType.PAID → 'Recogerán' (override es absoluto)")
-    void shippingService_Recogeran_overrides_transportType_PAID_with_Recogeran() {
+    @DisplayName("'Recogerán' wins over transportType.PAID → 'Recogerán' (the override is absolute)")
+    void shippingService_Pickup_overrides_transportType_PAID() {
         String tippor = TipporColumnResolver.resolve(
                 TransportType.PAID, ShippingServiceName.create("Recogerán"));
 
@@ -37,8 +37,8 @@ class TipporColumnResolverTest {
     }
 
     @Test
-    @DisplayName("'Recogen en Agencia' gana sobre transportType.PAID → 'Recogen en Agencia'")
-    void shippingService_RecogenEnAgencia_overrides_transportType_with_RecogenEnAgencia() {
+    @DisplayName("'Recogen en Agencia' wins over transportType.PAID → 'Recogen en Agencia'")
+    void shippingService_PickupAtAgency_overrides_transportType() {
         String tippor = TipporColumnResolver.resolve(
                 TransportType.PAID, ShippingServiceName.create("Recogen en Agencia"));
 
@@ -48,8 +48,8 @@ class TipporColumnResolverTest {
     }
 
     @Test
-    @DisplayName("Servicio normal + transportType.PAID → 'Portes Pagados'")
-    void shippingService_normal_with_transportType_PAID_projects_to_PortesPagados() {
+    @DisplayName("Normal service + transportType.PAID → 'Portes Pagados'")
+    void shippingService_normal_with_transportType_PAID_projects_to_PostagePaid() {
         String tippor = TipporColumnResolver.resolve(
                 TransportType.PAID, ShippingServiceName.create("Servicio Normal"));
 
@@ -57,8 +57,8 @@ class TipporColumnResolverTest {
     }
 
     @Test
-    @DisplayName("Servicio normal + transportType.DUE → 'Portes Debidos'")
-    void shippingService_normal_with_transportType_DUE_projects_to_PortesDebidos() {
+    @DisplayName("Normal service + transportType.DUE → 'Portes Debidos'")
+    void shippingService_normal_with_transportType_DUE_projects_to_PostageDue() {
         String tippor = TipporColumnResolver.resolve(
                 TransportType.DUE, ShippingServiceName.create("Servicio Normal"));
 
@@ -66,8 +66,8 @@ class TipporColumnResolverTest {
     }
 
     @Test
-    @DisplayName("Shipping service null + transportType.PAID → 'Portes Pagados' (fallback defensivo)")
-    void shippingService_null_with_transportType_PAID_falls_back_to_PortesPagados() {
+    @DisplayName("Shipping service null + transportType.PAID → 'Portes Pagados' (defensive fallback)")
+    void shippingService_null_with_transportType_PAID_falls_back_to_PostagePaid() {
         String tippor = TipporColumnResolver.resolve(TransportType.PAID, null);
 
         assertThat(tippor)
@@ -76,8 +76,8 @@ class TipporColumnResolverTest {
     }
 
     @Test
-    @DisplayName("Shipping service null + transportType.DUE → 'Portes Debidos' (fallback defensivo)")
-    void shippingService_null_with_transportType_DUE_falls_back_to_PortesDebidos() {
+    @DisplayName("Shipping service null + transportType.DUE → 'Portes Debidos' (defensive fallback)")
+    void shippingService_null_with_transportType_DUE_falls_back_to_PostageDue() {
         String tippor = TipporColumnResolver.resolve(TransportType.DUE, null);
 
         assertThat(tippor).isEqualTo(PORTES_DEBIDOS);
