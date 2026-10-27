@@ -86,6 +86,8 @@ Los diagramas se organizan **por módulo Maven**, en un subdirectorio con el nom
 | `customer` | [`customers/sync-customer-usecase-ports.svg`](customers/sync-customer-usecase-ports.svg) | `SyncCustomerUseCase` — Ports & Adapters: driving adapter, puertos y adaptadores Wingest. |
 | `shared` | [`shared/locate-postalcode-usecase-ports.svg`](shared/locate-postalcode-usecase-ports.svg) | `LocatePostalCodeUseCase` — Ports & Adapters con despacho por país (patrón estrategia: ES · PT · resto) e implementación Wingest. |
 | `shared` | [`shared/locate-postalcode-usecase-ports.excalidraw.md`](shared/locate-postalcode-usecase-ports.excalidraw.md) | El mismo diagrama en **formato Excalidraw** (plugin Excalidraw de Obsidian; se abre con "Switch to EXCALIDRAW VIEW"). |
+| `catalog` | [`catalog/product-sync-flow-diagram.svg`](catalog/product-sync-flow-diagram.svg) | Flujo de sincronización de producto (RF-6) — diagrama de clases con swimlanes: presentación → aplicación → dominio → persistencia. |
+| `catalog` | [`catalog/sync-product-usecase-ports.svg`](catalog/sync-product-usecase-ports.svg) | `SyncProductUseCase` — Ports & Adapters: driving adapter, driving port, `ProductApplicationMapper`, puerto de salida `ErpCatalogGateway` y sus adaptadores Wingest (gateway, entity mapper, repositorio JPA). |
 
 ### Qué formato usar
 
