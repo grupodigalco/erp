@@ -1,0 +1,161 @@
+package com.digalco.erp.sales.note.domain.entities;
+
+import com.digalco.erp.sales.note.domain.exception.InvalidSalesNoteException;
+import com.digalco.erp.sales.note.domain.valueobjects.BillingSeries;
+import com.digalco.erp.sales.note.domain.valueobjects.DocumentDates;
+import com.digalco.erp.sales.note.domain.valueobjects.DocumentNotes;
+import com.digalco.erp.sales.note.domain.valueobjects.Exercise;
+import com.digalco.erp.sales.note.domain.valueobjects.NoteNumber;
+import com.digalco.erp.sales.note.domain.valueobjects.References;
+import com.digalco.erp.sales.note.domain.valueobjects.SalesCustomer;
+import com.digalco.erp.sales.note.domain.valueobjects.ShippingDetails;
+import com.digalco.erp.sales.note.domain.valueobjects.TaxConfiguration;
+import com.digalco.erp.shared.domain.valueobjects.money.Currency;
+import com.digalco.erp.shared.domain.valueobjects.payment.BillingType;
+import com.digalco.erp.shared.domain.valueobjects.payment.PaymentMethod;
+
+import java.util.Objects;
+
+public final class SalesNote {
+
+    private final Exercise exercise;
+    private final BillingSeries series;
+    private final NoteNumber number;
+    private final DocumentDates dates;
+    private final References references;
+    private final SalesCustomer customer;
+    private final PaymentMethod paymentMethod;
+    private final BillingType billingType;
+    private final TaxConfiguration taxConfiguration;
+    private final ShippingDetails shippingDetails;
+    private final DocumentNotes notes;
+    private final Currency currency;
+
+    public SalesNote(Exercise exercise,
+                     BillingSeries series,
+                     NoteNumber number,
+                     DocumentDates dates,
+                     References references,
+                     SalesCustomer customer,
+                     PaymentMethod paymentMethod,
+                     BillingType billingType,
+                     TaxConfiguration taxConfiguration,
+                     ShippingDetails shippingDetails,
+                     DocumentNotes notes,
+                     Currency currency) {
+        this.exercise = exercise;
+        this.series = series;
+        this.number = number;
+        this.dates = dates;
+        this.references = references;
+        this.customer = customer;
+        this.paymentMethod = paymentMethod;
+        this.billingType = billingType;
+        this.taxConfiguration = taxConfiguration;
+        this.shippingDetails = shippingDetails;
+        this.notes = notes;
+        this.currency = currency;
+    }
+
+    public static SalesNote create(Exercise exercise,
+                                   BillingSeries series,
+                                   NoteNumber number,
+                                   DocumentDates dates,
+                                   References references,
+                                   SalesCustomer customer,
+                                   PaymentMethod paymentMethod,
+                                   BillingType billingType,
+                                   TaxConfiguration taxConfiguration,
+                                   ShippingDetails shippingDetails,
+                                   DocumentNotes notes,
+                                   Currency currency) {
+        requireNonNull(exercise, "exercise");
+        requireNonNull(series, "series");
+        requireNonNull(number, "number");
+        requireNonNull(dates, "dates");
+        requireNonNull(references, "references");
+        requireNonNull(notes, "notes");
+        requireNonNull(customer, "customer");
+        requireNonNull(taxConfiguration, "taxConfiguration");
+        return new SalesNote(exercise, series, number, dates, references, customer, paymentMethod,
+                billingType, taxConfiguration, shippingDetails, notes, currency);
+    }
+
+    private static <T> T requireNonNull(T value, String fieldName) {
+        if (value == null) {
+            throw new InvalidSalesNoteException(fieldName);
+        }
+        return value;
+    }
+
+    public Exercise exercise() {
+        return exercise;
+    }
+
+    public BillingSeries series() {
+        return series;
+    }
+
+    public NoteNumber number() {
+        return number;
+    }
+
+    public DocumentDates dates() {
+        return dates;
+    }
+
+    public References references() {
+        return references;
+    }
+
+    public SalesCustomer customer() {
+        return customer;
+    }
+
+    public PaymentMethod paymentMethod() {
+        return paymentMethod;
+    }
+
+    public BillingType billingType() {
+        return billingType;
+    }
+
+    public TaxConfiguration taxConfiguration() {
+        return taxConfiguration;
+    }
+
+    public ShippingDetails shippingDetails() {
+        return shippingDetails;
+    }
+
+    public DocumentNotes notes() {
+        return notes;
+    }
+
+    public Currency currency() {
+        return currency;
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        return o instanceof SalesNote other
+                && Objects.equals(exercise, other.exercise)
+                && Objects.equals(series, other.series)
+                && Objects.equals(number, other.number);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(exercise, series, number);
+    }
+
+    @Override
+    public String toString() {
+        return "SalesNote{exercise=" + (exercise == null ? null : exercise.value())
+                + ", series=" + (series == null ? null : series.code())
+                + ", number=" + (number == null ? null : number.value())
+                + ", customerCode=" + (customer == null || customer.code() == null ? null : customer.code().value())
+                + ", orderDate=" + (dates == null || dates.orderDate() == null ? null : dates.orderDate().formatted())
+                + "}";
+    }
+}

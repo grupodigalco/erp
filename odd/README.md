@@ -104,6 +104,8 @@ Los cuatro valores de `status` significan:
 |---|---|---|---|---|---|---|
 | sales-scaffold-packages | [sales-scaffold-packages](tasks/sales-scaffold-packages.md) | sales | closed | 2026-10-27 | none | Esqueleto de `sales/`: paquetes espejo de `customer/`, POM con dependencias base, guard de arquitectura y configuración de test |
 | sales-restructure-note-invoice | [sales-restructure-note-invoice](tasks/sales-restructure-note-invoice.md) | sales | closed | 2026-10-27 | RF-1, RF-3, RF-7 | Reestructurar `sales/` en subdominios `note` (albaranes) e `invoice` (facturas), cada uno con su árbol Clean Architecture y su puerto `ErpSales*Gateway` |
+| sales-note-header-draft | [sales-note-header-draft](tasks/sales-note-header-draft.md) | sales | closed | 2026-10-27 | RF-7 | Boceto iterativo del dominio de `note`: cabecera `SalesNote` y sus value objects (identidad, cliente, configuración fiscal, transporte) + VO monetario `Amount` en `shared/` |
+| sales-note-group-header-vos | [sales-note-group-header-vos](tasks/sales-note-group-header-vos.md) | sales | closed | 2026-10-27 | RF-7 | Agrupar la cabecera de `SalesNote` en VOs cohesivos (`DocumentDates`, `References`, `DocumentNotes`): 16 → 12 campos |
 
 ### transversal
 
