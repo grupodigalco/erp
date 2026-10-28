@@ -106,6 +106,7 @@ Los cuatro valores de `status` significan:
 | sales-restructure-note-invoice | [sales-restructure-note-invoice](tasks/sales-restructure-note-invoice.md) | sales | closed | 2026-10-27 | RF-1, RF-3, RF-7 | Reestructurar `sales/` en subdominios `note` (albaranes) e `invoice` (facturas), cada uno con su árbol Clean Architecture y su puerto `ErpSales*Gateway` |
 | sales-note-header-draft | [sales-note-header-draft](tasks/sales-note-header-draft.md) | sales | closed | 2026-10-27 | RF-7 | Boceto iterativo del dominio de `note`: cabecera `SalesNote` y sus value objects (identidad, cliente, configuración fiscal, transporte) + VO monetario `Amount` en `shared/` |
 | sales-note-group-header-vos | [sales-note-group-header-vos](tasks/sales-note-group-header-vos.md) | sales | closed | 2026-10-27 | RF-7 | Agrupar la cabecera de `SalesNote` en VOs cohesivos (`DocumentDates`, `References`, `DocumentNotes`): 16 → 12 campos |
+| sales-note-currency-support | [sales-note-currency-support](tasks/sales-note-currency-support.md) | sales | closed | 2026-10-28 | RF-7 | Soporte multimoneda en la cabecera: `ExchangeRate` (tipo de cambio oficial frente al EUR) y `DocumentCurrency`, con invariante de que todos los importes de la cabecera compartan la divisa del documento |
 
 ### transversal
 

@@ -1,7 +1,9 @@
 package com.digalco.erp.sales.note.domain.entities;
 
 import com.digalco.erp.sales.note.domain.exception.InvalidSalesNoteException;
+import com.digalco.erp.sales.note.domain.exception.InvalidSalesNoteValueException;
 import com.digalco.erp.sales.note.domain.valueobjects.BillingSeries;
+import com.digalco.erp.sales.note.domain.valueobjects.DocumentCurrency;
 import com.digalco.erp.sales.note.domain.valueobjects.DocumentDates;
 import com.digalco.erp.sales.note.domain.valueobjects.DocumentNotes;
 import com.digalco.erp.sales.note.domain.valueobjects.Exercise;
@@ -10,7 +12,8 @@ import com.digalco.erp.sales.note.domain.valueobjects.References;
 import com.digalco.erp.sales.note.domain.valueobjects.SalesCustomer;
 import com.digalco.erp.sales.note.domain.valueobjects.ShippingDetails;
 import com.digalco.erp.sales.note.domain.valueobjects.TaxConfiguration;
-import com.digalco.erp.shared.domain.valueobjects.money.Currency;
+import com.digalco.erp.sales.note.domain.valueobjects.Withholding;
+import com.digalco.erp.shared.domain.valueobjects.money.Amount;
 import com.digalco.erp.shared.domain.valueobjects.payment.BillingType;
 import com.digalco.erp.shared.domain.valueobjects.payment.PaymentMethod;
 
@@ -29,7 +32,7 @@ public final class SalesNote {
     private final TaxConfiguration taxConfiguration;
     private final ShippingDetails shippingDetails;
     private final DocumentNotes notes;
-    private final Currency currency;
+    private final DocumentCurrency currency;
 
     public SalesNote(Exercise exercise,
                      BillingSeries series,
@@ -42,7 +45,7 @@ public final class SalesNote {
                      TaxConfiguration taxConfiguration,
                      ShippingDetails shippingDetails,
                      DocumentNotes notes,
-                     Currency currency) {
+                     DocumentCurrency currency) {
         this.exercise = exercise;
         this.series = series;
         this.number = number;
@@ -68,7 +71,7 @@ public final class SalesNote {
                                    TaxConfiguration taxConfiguration,
                                    ShippingDetails shippingDetails,
                                    DocumentNotes notes,
-                                   Currency currency) {
+                                   DocumentCurrency currency) {
         requireNonNull(exercise, "exercise");
         requireNonNull(series, "series");
         requireNonNull(number, "number");
@@ -77,8 +80,30 @@ public final class SalesNote {
         requireNonNull(notes, "notes");
         requireNonNull(customer, "customer");
         requireNonNull(taxConfiguration, "taxConfiguration");
+        requireNonNull(currency, "currency");
+        // ShippingDetails and Withholding do not know the document currency, so only the aggregate
+        // can enforce that every amount of the header shares the document currency.
+        if (shippingDetails != null) {
+            requireDocumentCurrency(shippingDetails.freightCost(), currency, "shippingDetails.freightCost");
+        }
+        Withholding withholding = taxConfiguration.withholding();
+        if (withholding != null) {
+            requireDocumentCurrency(withholding.base(), currency, "taxConfiguration.withholding.base");
+            requireDocumentCurrency(withholding.amount(), currency, "taxConfiguration.withholding.amount");
+        }
         return new SalesNote(exercise, series, number, dates, references, customer, paymentMethod,
                 billingType, taxConfiguration, shippingDetails, notes, currency);
+    }
+
+    private static void requireDocumentCurrency(Amount amount, DocumentCurrency documentCurrency,
+                                                String fieldName) {
+        if (amount == null) {
+            return;
+        }
+        if (!documentCurrency.matches(amount)) {
+            throw new InvalidSalesNoteValueException(fieldName, String.valueOf(amount.currency()),
+                    "must use the document currency '" + documentCurrency.currency() + "'");
+        }
     }
 
     private static <T> T requireNonNull(T value, String fieldName) {
@@ -132,7 +157,7 @@ public final class SalesNote {
         return notes;
     }
 
-    public Currency currency() {
+    public DocumentCurrency currency() {
         return currency;
     }
 
@@ -156,6 +181,7 @@ public final class SalesNote {
                 + ", number=" + (number == null ? null : number.value())
                 + ", customerCode=" + (customer == null || customer.code() == null ? null : customer.code().value())
                 + ", orderDate=" + (dates == null || dates.orderDate() == null ? null : dates.orderDate().formatted())
+                + ", currency=" + (currency == null ? null : currency.currency())
                 + "}";
     }
 }

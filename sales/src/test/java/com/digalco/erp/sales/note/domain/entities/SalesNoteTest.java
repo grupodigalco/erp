@@ -4,23 +4,34 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.digalco.erp.sales.note.domain.exception.InvalidSalesNoteException;
+import com.digalco.erp.sales.note.domain.exception.InvalidSalesNoteValueException;
 import com.digalco.erp.sales.note.domain.valueobjects.BillingSeries;
+import com.digalco.erp.sales.note.domain.valueobjects.DocumentCurrency;
 import com.digalco.erp.sales.note.domain.valueobjects.DocumentDates;
 import com.digalco.erp.sales.note.domain.valueobjects.DocumentNotes;
 import com.digalco.erp.sales.note.domain.valueobjects.DocumentVatRates;
+import com.digalco.erp.sales.note.domain.valueobjects.ExchangeRate;
 import com.digalco.erp.sales.note.domain.valueobjects.Exercise;
 import com.digalco.erp.sales.note.domain.valueobjects.NoteNumber;
 import com.digalco.erp.sales.note.domain.valueobjects.NoteReference;
 import com.digalco.erp.sales.note.domain.valueobjects.NoteText;
 import com.digalco.erp.sales.note.domain.valueobjects.References;
 import com.digalco.erp.sales.note.domain.valueobjects.SalesCustomer;
+import com.digalco.erp.sales.note.domain.valueobjects.ShippingDetails;
 import com.digalco.erp.sales.note.domain.valueobjects.TaxConfiguration;
 import com.digalco.erp.sales.note.domain.valueobjects.VatExemption;
+import com.digalco.erp.sales.note.domain.valueobjects.Withholding;
+import com.digalco.erp.shared.domain.valueobjects.address.Address;
 import com.digalco.erp.shared.domain.valueobjects.identity.Code;
+import com.digalco.erp.shared.domain.valueobjects.money.Amount;
+import com.digalco.erp.shared.domain.valueobjects.money.Currency;
 import com.digalco.erp.shared.domain.valueobjects.name.TradeName;
 import com.digalco.erp.shared.domain.valueobjects.payment.BillingType;
+import com.digalco.erp.shared.domain.valueobjects.shipping.TransportType;
 import com.digalco.erp.shared.domain.valueobjects.tax.VatRegime;
+import com.digalco.erp.shared.domain.valueobjects.tax.WithholdingRate;
 import com.digalco.erp.shared.domain.valueobjects.temporal.Date;
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.LinkedHashMap;
 import org.junit.jupiter.api.DisplayName;
@@ -41,8 +52,12 @@ class SalesNoteTest {
     }
 
     private static TaxConfiguration taxConfiguration() {
+        return taxConfiguration(null);
+    }
+
+    private static TaxConfiguration taxConfiguration(Withholding withholding) {
         return TaxConfiguration.create(VatRegime.of("ES"), VatExemption.NONE,
-                DocumentVatRates.create(new LinkedHashMap<>()), null);
+                DocumentVatRates.create(new LinkedHashMap<>()), withholding);
     }
 
     private static DocumentDates dates(LocalDate orderDate) {
@@ -58,6 +73,15 @@ class SalesNoteTest {
         return DocumentNotes.create(NoteText.create("public"), NoteText.create("internal"));
     }
 
+    private static Address address() {
+        return Address.create("CALLE", "Main Street", "1", "2", "A", "Madrid", "28001", "Madrid",
+                "ES", "Spain");
+    }
+
+    private static ShippingDetails shippingDetails(Amount freightCost) {
+        return ShippingDetails.create(TransportType.PAID, address(), null, null, null, null, freightCost);
+    }
+
     private static SalesNote create(Exercise exercise,
                                     BillingSeries series,
                                     NoteNumber number,
@@ -66,8 +90,22 @@ class SalesNoteTest {
                                     DocumentNotes notes,
                                     SalesCustomer customer,
                                     TaxConfiguration taxConfiguration) {
+        return create(exercise, series, number, dates, references, notes, customer, taxConfiguration,
+                null, DocumentCurrency.euro());
+    }
+
+    private static SalesNote create(Exercise exercise,
+                                    BillingSeries series,
+                                    NoteNumber number,
+                                    DocumentDates dates,
+                                    References references,
+                                    DocumentNotes notes,
+                                    SalesCustomer customer,
+                                    TaxConfiguration taxConfiguration,
+                                    ShippingDetails shippingDetails,
+                                    DocumentCurrency currency) {
         return SalesNote.create(exercise, series, number, dates, references, customer, null,
-                BillingType.MONTHLY, taxConfiguration, null, notes, null);
+                BillingType.MONTHLY, taxConfiguration, shippingDetails, notes, currency);
     }
 
     private static SalesNote validNote(LocalDate orderDate) {
@@ -91,6 +129,7 @@ class SalesNoteTest {
         assertThat(note.billingType()).isEqualTo(BillingType.MONTHLY);
         assertThat(note.taxConfiguration()).isEqualTo(taxConfiguration());
         assertThat(note.shippingDetails()).isNull();
+        assertThat(note.currency()).isEqualTo(DocumentCurrency.euro());
     }
 
     @Test
@@ -166,20 +205,112 @@ class SalesNoteTest {
     }
 
     @Test
+    @DisplayName("create with a null document currency is rejected")
+    void create_with_null_document_currency_is_rejected() {
+        assertThatThrownBy(() -> SalesNote.create(exercise(), BillingSeries.MAIN, number(),
+                dates(LocalDate.of(2024, 1, 15)), references(), customer(), null, BillingType.MONTHLY,
+                taxConfiguration(), null, notes(), null))
+                .isInstanceOf(InvalidSalesNoteException.class)
+                .hasMessageContaining("currency");
+    }
+
+    @Test
     @DisplayName("create accepts null optional fields")
     void create_accepts_null_optional_fields() {
         DocumentDates dates = DocumentDates.create(null, null, Date.of(LocalDate.of(2024, 1, 15)));
 
         SalesNote note = SalesNote.create(exercise(), BillingSeries.MAIN, number(), dates,
                 References.empty(), customer(), null, null, taxConfiguration(), null,
-                DocumentNotes.empty(), null);
+                DocumentNotes.empty(), DocumentCurrency.euro());
 
         assertThat(note.dates().issueDate()).isNull();
         assertThat(note.dates().deliveryDate()).isNull();
         assertThat(note.paymentMethod()).isNull();
         assertThat(note.billingType()).isNull();
         assertThat(note.shippingDetails()).isNull();
-        assertThat(note.currency()).isNull();
+    }
+
+    @Test
+    @DisplayName("create with the euro document currency exposes the euro and the unit exchange rate")
+    void create_with_the_euro_document_currency_exposes_the_euro_and_the_unit_exchange_rate() {
+        SalesNote note = validNote(LocalDate.of(2024, 1, 15));
+
+        assertThat(note.currency().currency()).isEqualTo(Currency.EUR);
+        assertThat(note.currency().exchangeRate()).isEqualTo(ExchangeRate.ONE);
+    }
+
+    @Test
+    @DisplayName("create with a foreign document currency exposes the currency and the informed exchange rate")
+    void create_with_a_foreign_document_currency_exposes_the_currency_and_the_informed_exchange_rate() {
+        SalesNote note = create(exercise(), BillingSeries.MAIN, number(), dates(LocalDate.of(2024, 1, 15)),
+                references(), notes(), customer(), taxConfiguration(), null,
+                DocumentCurrency.create(Currency.USD, new BigDecimal("1.1")));
+
+        assertThat(note.currency().currency()).isEqualTo(Currency.USD);
+        assertThat(note.currency().exchangeRate().rate()).isEqualByComparingTo("1.1");
+    }
+
+    @Test
+    @DisplayName("create rejects a freight cost in a currency other than the document currency")
+    void create_rejects_a_freight_cost_in_a_currency_other_than_the_document_currency() {
+        ShippingDetails shippingDetails = shippingDetails(Amount.create(new BigDecimal("12.50"), Currency.USD));
+
+        assertThatThrownBy(() -> create(exercise(), BillingSeries.MAIN, number(),
+                dates(LocalDate.of(2024, 1, 15)), references(), notes(), customer(), taxConfiguration(),
+                shippingDetails, DocumentCurrency.euro()))
+                .isInstanceOf(InvalidSalesNoteValueException.class)
+                .hasMessageContaining("shippingDetails.freightCost");
+    }
+
+    @Test
+    @DisplayName("create rejects a withholding base in a currency other than the document currency")
+    void create_rejects_a_withholding_base_in_a_currency_other_than_the_document_currency() {
+        Withholding withholding = Withholding.create(WithholdingRate.of(new BigDecimal("15.00")),
+                Amount.create(new BigDecimal("100.00"), Currency.USD), null);
+
+        assertThatThrownBy(() -> create(exercise(), BillingSeries.MAIN, number(),
+                dates(LocalDate.of(2024, 1, 15)), references(), notes(), customer(),
+                taxConfiguration(withholding), null, DocumentCurrency.euro()))
+                .isInstanceOf(InvalidSalesNoteValueException.class)
+                .hasMessageContaining("taxConfiguration.withholding.base");
+    }
+
+    @Test
+    @DisplayName("create rejects a withholding amount in a currency other than the document currency")
+    void create_rejects_a_withholding_amount_in_a_currency_other_than_the_document_currency() {
+        Withholding withholding = Withholding.create(WithholdingRate.of(new BigDecimal("15.00")), null,
+                Amount.create(new BigDecimal("15.00"), Currency.USD));
+
+        assertThatThrownBy(() -> create(exercise(), BillingSeries.MAIN, number(),
+                dates(LocalDate.of(2024, 1, 15)), references(), notes(), customer(),
+                taxConfiguration(withholding), null, DocumentCurrency.euro()))
+                .isInstanceOf(InvalidSalesNoteValueException.class)
+                .hasMessageContaining("taxConfiguration.withholding.amount");
+    }
+
+    @Test
+    @DisplayName("create accepts a freight cost and a withholding in the document currency")
+    void create_accepts_a_freight_cost_and_a_withholding_in_the_document_currency() {
+        ShippingDetails shippingDetails = shippingDetails(Amount.create(new BigDecimal("12.50"), Currency.EUR));
+        Withholding withholding = Withholding.create(WithholdingRate.of(new BigDecimal("15.00")),
+                Amount.create(new BigDecimal("100.00"), Currency.EUR),
+                Amount.create(new BigDecimal("15.00"), Currency.EUR));
+
+        SalesNote note = create(exercise(), BillingSeries.MAIN, number(), dates(LocalDate.of(2024, 1, 15)),
+                references(), notes(), customer(), taxConfiguration(withholding), shippingDetails,
+                DocumentCurrency.euro());
+
+        assertThat(note.shippingDetails()).isEqualTo(shippingDetails);
+        assertThat(note.taxConfiguration().withholding()).isEqualTo(withholding);
+    }
+
+    @Test
+    @DisplayName("create accepts a note without shipping details and without withholding")
+    void create_accepts_a_note_without_shipping_details_and_without_withholding() {
+        SalesNote note = validNote(LocalDate.of(2024, 1, 15));
+
+        assertThat(note.shippingDetails()).isNull();
+        assertThat(note.taxConfiguration().withholding()).isNull();
     }
 
     @Test
