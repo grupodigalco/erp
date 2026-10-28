@@ -3,9 +3,10 @@ package com.digalco.erp.sales.note.domain.valueobjects;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.digalco.erp.sales.note.domain.exception.InvalidSalesNoteValueException;
 import com.digalco.erp.shared.domain.valueobjects.money.Amount;
 import com.digalco.erp.shared.domain.valueobjects.money.Currency;
+import com.digalco.erp.shared.domain.valueobjects.money.ExchangeRate;
+import com.digalco.erp.shared.domain.valueobjects.money.InvalidExchangeRateException;
 import java.math.BigDecimal;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -70,14 +71,14 @@ class DocumentCurrencyTest {
     @DisplayName("create with the dollar and a null rate is rejected")
     void create_with_the_dollar_and_a_null_rate_is_rejected() {
         assertThatThrownBy(() -> DocumentCurrency.create(Currency.USD, null))
-                .isInstanceOf(InvalidSalesNoteValueException.class);
+                .isInstanceOf(InvalidExchangeRateException.class);
     }
 
     @Test
     @DisplayName("create with the dollar and a zero rate is rejected")
     void create_with_the_dollar_and_a_zero_rate_is_rejected() {
         assertThatThrownBy(() -> DocumentCurrency.create(Currency.USD, BigDecimal.ZERO))
-                .isInstanceOf(InvalidSalesNoteValueException.class);
+                .isInstanceOf(InvalidExchangeRateException.class);
     }
 
     @Test

@@ -1,6 +1,4 @@
-package com.digalco.erp.sales.note.domain.valueobjects;
-
-import com.digalco.erp.sales.note.domain.exception.InvalidSalesNoteValueException;
+package com.digalco.erp.shared.domain.valueobjects.text;
 
 public record ObservationText(String value) {
 
@@ -10,8 +8,7 @@ public record ObservationText(String value) {
 
     public static ObservationText create(String value) {
         if (value == null || value.isBlank()) {
-            throw new InvalidSalesNoteValueException("observation", String.valueOf(value),
-                    "must not be blank");
+            throw new InvalidObservationTextException(String.valueOf(value), "must not be blank");
         }
         return new ObservationText(value);
     }

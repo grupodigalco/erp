@@ -1,9 +1,8 @@
-package com.digalco.erp.sales.note.domain.valueobjects;
+package com.digalco.erp.shared.domain.valueobjects.fiscal;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.digalco.erp.sales.note.domain.exception.InvalidSalesNoteValueException;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -19,7 +18,7 @@ class ExerciseTest {
     @DisplayName("create with a year below the accepted range is rejected")
     void create_with_year_below_range_is_rejected() {
         assertThatThrownBy(() -> Exercise.create(1899))
-                .isInstanceOf(InvalidSalesNoteValueException.class)
+                .isInstanceOf(InvalidExerciseException.class)
                 .hasMessageContaining("must be between 1900 and 2100");
     }
 
@@ -27,7 +26,7 @@ class ExerciseTest {
     @DisplayName("create with a year above the accepted range is rejected")
     void create_with_year_above_range_is_rejected() {
         assertThatThrownBy(() -> Exercise.create(2101))
-                .isInstanceOf(InvalidSalesNoteValueException.class)
+                .isInstanceOf(InvalidExerciseException.class)
                 .hasMessageContaining("must be between 1900 and 2100");
     }
 }

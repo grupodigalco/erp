@@ -1,10 +1,8 @@
-package com.digalco.erp.sales.note.domain.valueobjects;
+package com.digalco.erp.shared.domain.valueobjects.money;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.digalco.erp.sales.note.domain.exception.InvalidSalesNoteValueException;
-import com.digalco.erp.shared.domain.valueobjects.money.Currency;
 import java.math.BigDecimal;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -46,7 +44,7 @@ class ExchangeRateTest {
     @DisplayName("create with a null rate is rejected")
     void create_with_null_rate_is_rejected() {
         assertThatThrownBy(() -> ExchangeRate.create(null))
-                .isInstanceOf(InvalidSalesNoteValueException.class)
+                .isInstanceOf(InvalidExchangeRateException.class)
                 .hasMessageContaining("exchangeRate");
     }
 
@@ -54,7 +52,7 @@ class ExchangeRateTest {
     @DisplayName("create with a zero rate is rejected")
     void create_with_zero_rate_is_rejected() {
         assertThatThrownBy(() -> ExchangeRate.create(BigDecimal.ZERO))
-                .isInstanceOf(InvalidSalesNoteValueException.class)
+                .isInstanceOf(InvalidExchangeRateException.class)
                 .hasMessageContaining("exchangeRate");
     }
 
@@ -62,7 +60,7 @@ class ExchangeRateTest {
     @DisplayName("create with a negative rate is rejected")
     void create_with_negative_rate_is_rejected() {
         assertThatThrownBy(() -> ExchangeRate.create(new BigDecimal("-1.5")))
-                .isInstanceOf(InvalidSalesNoteValueException.class)
+                .isInstanceOf(InvalidExchangeRateException.class)
                 .hasMessageContaining("exchangeRate");
     }
 
@@ -102,21 +100,21 @@ class ExchangeRateTest {
     @DisplayName("forCurrency with a non euro currency and a null rate is rejected")
     void for_currency_with_a_non_euro_currency_and_a_null_rate_is_rejected() {
         assertThatThrownBy(() -> ExchangeRate.forCurrency(Currency.USD, null))
-                .isInstanceOf(InvalidSalesNoteValueException.class);
+                .isInstanceOf(InvalidExchangeRateException.class);
     }
 
     @Test
     @DisplayName("forCurrency with a non euro currency and a zero rate is rejected")
     void for_currency_with_a_non_euro_currency_and_a_zero_rate_is_rejected() {
         assertThatThrownBy(() -> ExchangeRate.forCurrency(Currency.GBP, BigDecimal.ZERO))
-                .isInstanceOf(InvalidSalesNoteValueException.class);
+                .isInstanceOf(InvalidExchangeRateException.class);
     }
 
     @Test
     @DisplayName("forCurrency with a null currency is rejected")
     void for_currency_with_a_null_currency_is_rejected() {
         assertThatThrownBy(() -> ExchangeRate.forCurrency(null, new BigDecimal("1.1")))
-                .isInstanceOf(InvalidSalesNoteValueException.class)
+                .isInstanceOf(InvalidExchangeRateException.class)
                 .hasMessageContaining("currency");
     }
 

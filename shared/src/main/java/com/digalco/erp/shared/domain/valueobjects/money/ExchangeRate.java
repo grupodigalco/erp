@@ -1,7 +1,5 @@
-package com.digalco.erp.sales.note.domain.valueobjects;
+package com.digalco.erp.shared.domain.valueobjects.money;
 
-import com.digalco.erp.sales.note.domain.exception.InvalidSalesNoteValueException;
-import com.digalco.erp.shared.domain.valueobjects.money.Currency;
 import java.math.BigDecimal;
 
 public record ExchangeRate(BigDecimal rate) {
@@ -14,10 +12,10 @@ public record ExchangeRate(BigDecimal rate) {
 
     public static ExchangeRate create(BigDecimal rate) {
         if (rate == null) {
-            throw new InvalidSalesNoteValueException("exchangeRate", null, "must not be null");
+            throw new InvalidExchangeRateException("exchangeRate", null, "must not be null");
         }
         if (rate.signum() <= 0) {
-            throw new InvalidSalesNoteValueException("exchangeRate", rate.toPlainString(),
+            throw new InvalidExchangeRateException("exchangeRate", rate.toPlainString(),
                     "must be greater than 0");
         }
         // Stripping the trailing zeros makes the representation canonical, so 1.00 and 1.0 are the
@@ -31,7 +29,7 @@ public record ExchangeRate(BigDecimal rate) {
 
     public static ExchangeRate forCurrency(Currency currency, BigDecimal rate) {
         if (currency == null) {
-            throw new InvalidSalesNoteValueException("currency", null, "must not be null");
+            throw new InvalidExchangeRateException("currency", null, "must not be null");
         }
         // The euro is the reference currency, so its official rate is always 1.
         if (currency == Currency.EUR) {

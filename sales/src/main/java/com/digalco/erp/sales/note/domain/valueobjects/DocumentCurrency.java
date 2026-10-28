@@ -2,6 +2,7 @@ package com.digalco.erp.sales.note.domain.valueobjects;
 
 import com.digalco.erp.shared.domain.valueobjects.money.Amount;
 import com.digalco.erp.shared.domain.valueobjects.money.Currency;
+import com.digalco.erp.shared.domain.valueobjects.money.ExchangeRate;
 import java.math.BigDecimal;
 
 public record DocumentCurrency(Currency currency, ExchangeRate exchangeRate) {

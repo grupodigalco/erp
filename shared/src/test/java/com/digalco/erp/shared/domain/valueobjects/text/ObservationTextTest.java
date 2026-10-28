@@ -1,9 +1,8 @@
-package com.digalco.erp.sales.note.domain.valueobjects;
+package com.digalco.erp.shared.domain.valueobjects.text;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.digalco.erp.sales.note.domain.exception.InvalidSalesNoteValueException;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -19,7 +18,7 @@ class ObservationTextTest {
     @DisplayName("create with a blank text is rejected")
     void create_with_blank_text_is_rejected() {
         assertThatThrownBy(() -> ObservationText.create("   "))
-                .isInstanceOf(InvalidSalesNoteValueException.class)
+                .isInstanceOf(InvalidObservationTextException.class)
                 .hasMessageContaining("must not be blank");
     }
 
@@ -27,7 +26,7 @@ class ObservationTextTest {
     @DisplayName("create with a null text is rejected")
     void create_with_null_text_is_rejected() {
         assertThatThrownBy(() -> ObservationText.create(null))
-                .isInstanceOf(InvalidSalesNoteValueException.class)
+                .isInstanceOf(InvalidObservationTextException.class)
                 .hasMessageContaining("must not be blank");
     }
 }

@@ -1,6 +1,4 @@
-package com.digalco.erp.sales.note.domain.valueobjects;
-
-import com.digalco.erp.sales.note.domain.exception.InvalidSalesNoteValueException;
+package com.digalco.erp.shared.domain.valueobjects.fiscal;
 
 public record Exercise(int value) {
 
@@ -14,8 +12,7 @@ public record Exercise(int value) {
 
     public static Exercise create(int value) {
         if (value < MIN || value > MAX) {
-            throw new InvalidSalesNoteValueException("exercise", String.valueOf(value),
-                    "must be between " + MIN + " and " + MAX);
+            throw new InvalidExerciseException(value, "must be between " + MIN + " and " + MAX);
         }
         return new Exercise(value);
     }
