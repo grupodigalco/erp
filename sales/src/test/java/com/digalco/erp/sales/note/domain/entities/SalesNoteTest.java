@@ -8,13 +8,13 @@ import com.digalco.erp.sales.note.domain.exception.InvalidSalesNoteValueExceptio
 import com.digalco.erp.sales.note.domain.valueobjects.BillingSeries;
 import com.digalco.erp.sales.note.domain.valueobjects.DocumentCurrency;
 import com.digalco.erp.sales.note.domain.valueobjects.DocumentDates;
-import com.digalco.erp.sales.note.domain.valueobjects.DocumentNotes;
+import com.digalco.erp.sales.note.domain.valueobjects.DocumentObservations;
 import com.digalco.erp.sales.note.domain.valueobjects.DocumentVatRates;
 import com.digalco.erp.sales.note.domain.valueobjects.ExchangeRate;
 import com.digalco.erp.sales.note.domain.valueobjects.Exercise;
 import com.digalco.erp.sales.note.domain.valueobjects.NoteNumber;
 import com.digalco.erp.sales.note.domain.valueobjects.NoteReference;
-import com.digalco.erp.sales.note.domain.valueobjects.NoteText;
+import com.digalco.erp.sales.note.domain.valueobjects.ObservationText;
 import com.digalco.erp.sales.note.domain.valueobjects.References;
 import com.digalco.erp.sales.note.domain.valueobjects.SalesCustomer;
 import com.digalco.erp.sales.note.domain.valueobjects.ShippingDetails;
@@ -69,8 +69,9 @@ class SalesNoteTest {
                 NoteReference.create("WEB-1"));
     }
 
-    private static DocumentNotes notes() {
-        return DocumentNotes.create(NoteText.create("public"), NoteText.create("internal"));
+    private static DocumentObservations observations() {
+        return DocumentObservations.create(ObservationText.create("public"),
+                ObservationText.create("internal"));
     }
 
     private static Address address() {
@@ -87,10 +88,10 @@ class SalesNoteTest {
                                     NoteNumber number,
                                     DocumentDates dates,
                                     References references,
-                                    DocumentNotes notes,
+                                    DocumentObservations observations,
                                     SalesCustomer customer,
                                     TaxConfiguration taxConfiguration) {
-        return create(exercise, series, number, dates, references, notes, customer, taxConfiguration,
+        return create(exercise, series, number, dates, references, observations, customer, taxConfiguration,
                 null, DocumentCurrency.euro());
     }
 
@@ -99,17 +100,17 @@ class SalesNoteTest {
                                     NoteNumber number,
                                     DocumentDates dates,
                                     References references,
-                                    DocumentNotes notes,
+                                    DocumentObservations observations,
                                     SalesCustomer customer,
                                     TaxConfiguration taxConfiguration,
                                     ShippingDetails shippingDetails,
                                     DocumentCurrency currency) {
         return SalesNote.create(exercise, series, number, dates, references, customer, null,
-                BillingType.MONTHLY, taxConfiguration, shippingDetails, notes, currency);
+                BillingType.MONTHLY, taxConfiguration, shippingDetails, observations, currency);
     }
 
     private static SalesNote validNote(LocalDate orderDate) {
-        return create(exercise(), BillingSeries.MAIN, number(), dates(orderDate), references(), notes(),
+        return create(exercise(), BillingSeries.MAIN, number(), dates(orderDate), references(), observations(),
                 customer(), taxConfiguration());
     }
 
@@ -123,7 +124,7 @@ class SalesNoteTest {
         assertThat(note.number()).isEqualTo(number());
         assertThat(note.dates()).isEqualTo(dates(LocalDate.of(2024, 1, 15)));
         assertThat(note.references()).isEqualTo(references());
-        assertThat(note.notes()).isEqualTo(notes());
+        assertThat(note.observations()).isEqualTo(observations());
         assertThat(note.customer()).isEqualTo(customer());
         assertThat(note.paymentMethod()).isNull();
         assertThat(note.billingType()).isEqualTo(BillingType.MONTHLY);
@@ -136,7 +137,7 @@ class SalesNoteTest {
     @DisplayName("create with a null exercise is rejected")
     void create_with_null_exercise_is_rejected() {
         assertThatThrownBy(() -> create(null, BillingSeries.MAIN, number(), dates(LocalDate.of(2024, 1, 15)),
-                references(), notes(), customer(), taxConfiguration()))
+                references(), observations(), customer(), taxConfiguration()))
                 .isInstanceOf(InvalidSalesNoteException.class)
                 .hasMessageContaining("exercise");
     }
@@ -145,7 +146,7 @@ class SalesNoteTest {
     @DisplayName("create with a null series is rejected")
     void create_with_null_series_is_rejected() {
         assertThatThrownBy(() -> create(exercise(), null, number(), dates(LocalDate.of(2024, 1, 15)),
-                references(), notes(), customer(), taxConfiguration()))
+                references(), observations(), customer(), taxConfiguration()))
                 .isInstanceOf(InvalidSalesNoteException.class)
                 .hasMessageContaining("series");
     }
@@ -154,7 +155,7 @@ class SalesNoteTest {
     @DisplayName("create with a null number is rejected")
     void create_with_null_number_is_rejected() {
         assertThatThrownBy(() -> create(exercise(), BillingSeries.MAIN, null, dates(LocalDate.of(2024, 1, 15)),
-                references(), notes(), customer(), taxConfiguration()))
+                references(), observations(), customer(), taxConfiguration()))
                 .isInstanceOf(InvalidSalesNoteException.class)
                 .hasMessageContaining("number");
     }
@@ -163,7 +164,7 @@ class SalesNoteTest {
     @DisplayName("create with a null dates is rejected")
     void create_with_null_dates_is_rejected() {
         assertThatThrownBy(() -> create(exercise(), BillingSeries.MAIN, number(), null,
-                references(), notes(), customer(), taxConfiguration()))
+                references(), observations(), customer(), taxConfiguration()))
                 .isInstanceOf(InvalidSalesNoteException.class)
                 .hasMessageContaining("dates");
     }
@@ -172,25 +173,25 @@ class SalesNoteTest {
     @DisplayName("create with a null references is rejected")
     void create_with_null_references_is_rejected() {
         assertThatThrownBy(() -> create(exercise(), BillingSeries.MAIN, number(), dates(LocalDate.of(2024, 1, 15)),
-                null, notes(), customer(), taxConfiguration()))
+                null, observations(), customer(), taxConfiguration()))
                 .isInstanceOf(InvalidSalesNoteException.class)
                 .hasMessageContaining("references");
     }
 
     @Test
-    @DisplayName("create with a null notes is rejected")
-    void create_with_null_notes_is_rejected() {
+    @DisplayName("create with null observations is rejected")
+    void create_with_null_observations_is_rejected() {
         assertThatThrownBy(() -> create(exercise(), BillingSeries.MAIN, number(), dates(LocalDate.of(2024, 1, 15)),
                 references(), null, customer(), taxConfiguration()))
                 .isInstanceOf(InvalidSalesNoteException.class)
-                .hasMessageContaining("notes");
+                .hasMessageContaining("observations");
     }
 
     @Test
     @DisplayName("create with a null customer is rejected")
     void create_with_null_customer_is_rejected() {
         assertThatThrownBy(() -> create(exercise(), BillingSeries.MAIN, number(), dates(LocalDate.of(2024, 1, 15)),
-                references(), notes(), null, taxConfiguration()))
+                references(), observations(), null, taxConfiguration()))
                 .isInstanceOf(InvalidSalesNoteException.class)
                 .hasMessageContaining("customer");
     }
@@ -199,7 +200,7 @@ class SalesNoteTest {
     @DisplayName("create with a null tax configuration is rejected")
     void create_with_null_tax_configuration_is_rejected() {
         assertThatThrownBy(() -> create(exercise(), BillingSeries.MAIN, number(), dates(LocalDate.of(2024, 1, 15)),
-                references(), notes(), customer(), null))
+                references(), observations(), customer(), null))
                 .isInstanceOf(InvalidSalesNoteException.class)
                 .hasMessageContaining("taxConfiguration");
     }
@@ -209,7 +210,7 @@ class SalesNoteTest {
     void create_with_null_document_currency_is_rejected() {
         assertThatThrownBy(() -> SalesNote.create(exercise(), BillingSeries.MAIN, number(),
                 dates(LocalDate.of(2024, 1, 15)), references(), customer(), null, BillingType.MONTHLY,
-                taxConfiguration(), null, notes(), null))
+                taxConfiguration(), null, observations(), null))
                 .isInstanceOf(InvalidSalesNoteException.class)
                 .hasMessageContaining("currency");
     }
@@ -221,7 +222,7 @@ class SalesNoteTest {
 
         SalesNote note = SalesNote.create(exercise(), BillingSeries.MAIN, number(), dates,
                 References.empty(), customer(), null, null, taxConfiguration(), null,
-                DocumentNotes.empty(), DocumentCurrency.euro());
+                DocumentObservations.empty(), DocumentCurrency.euro());
 
         assertThat(note.dates().issueDate()).isNull();
         assertThat(note.dates().deliveryDate()).isNull();
@@ -243,7 +244,7 @@ class SalesNoteTest {
     @DisplayName("create with a foreign document currency exposes the currency and the informed exchange rate")
     void create_with_a_foreign_document_currency_exposes_the_currency_and_the_informed_exchange_rate() {
         SalesNote note = create(exercise(), BillingSeries.MAIN, number(), dates(LocalDate.of(2024, 1, 15)),
-                references(), notes(), customer(), taxConfiguration(), null,
+                references(), observations(), customer(), taxConfiguration(), null,
                 DocumentCurrency.create(Currency.USD, new BigDecimal("1.1")));
 
         assertThat(note.currency().currency()).isEqualTo(Currency.USD);
@@ -256,7 +257,7 @@ class SalesNoteTest {
         ShippingDetails shippingDetails = shippingDetails(Amount.create(new BigDecimal("12.50"), Currency.USD));
 
         assertThatThrownBy(() -> create(exercise(), BillingSeries.MAIN, number(),
-                dates(LocalDate.of(2024, 1, 15)), references(), notes(), customer(), taxConfiguration(),
+                dates(LocalDate.of(2024, 1, 15)), references(), observations(), customer(), taxConfiguration(),
                 shippingDetails, DocumentCurrency.euro()))
                 .isInstanceOf(InvalidSalesNoteValueException.class)
                 .hasMessageContaining("shippingDetails.freightCost");
@@ -269,7 +270,7 @@ class SalesNoteTest {
                 Amount.create(new BigDecimal("100.00"), Currency.USD), null);
 
         assertThatThrownBy(() -> create(exercise(), BillingSeries.MAIN, number(),
-                dates(LocalDate.of(2024, 1, 15)), references(), notes(), customer(),
+                dates(LocalDate.of(2024, 1, 15)), references(), observations(), customer(),
                 taxConfiguration(withholding), null, DocumentCurrency.euro()))
                 .isInstanceOf(InvalidSalesNoteValueException.class)
                 .hasMessageContaining("taxConfiguration.withholding.base");
@@ -282,7 +283,7 @@ class SalesNoteTest {
                 Amount.create(new BigDecimal("15.00"), Currency.USD));
 
         assertThatThrownBy(() -> create(exercise(), BillingSeries.MAIN, number(),
-                dates(LocalDate.of(2024, 1, 15)), references(), notes(), customer(),
+                dates(LocalDate.of(2024, 1, 15)), references(), observations(), customer(),
                 taxConfiguration(withholding), null, DocumentCurrency.euro()))
                 .isInstanceOf(InvalidSalesNoteValueException.class)
                 .hasMessageContaining("taxConfiguration.withholding.amount");
@@ -297,7 +298,7 @@ class SalesNoteTest {
                 Amount.create(new BigDecimal("15.00"), Currency.EUR));
 
         SalesNote note = create(exercise(), BillingSeries.MAIN, number(), dates(LocalDate.of(2024, 1, 15)),
-                references(), notes(), customer(), taxConfiguration(withholding), shippingDetails,
+                references(), observations(), customer(), taxConfiguration(withholding), shippingDetails,
                 DocumentCurrency.euro());
 
         assertThat(note.shippingDetails()).isEqualTo(shippingDetails);
@@ -328,7 +329,7 @@ class SalesNoteTest {
     void note_with_different_number_is_not_equal() {
         SalesNote first = validNote(LocalDate.of(2024, 1, 15));
         SalesNote second = create(exercise(), BillingSeries.MAIN, NoteNumber.create(16),
-                dates(LocalDate.of(2024, 1, 15)), references(), notes(), customer(), taxConfiguration());
+                dates(LocalDate.of(2024, 1, 15)), references(), observations(), customer(), taxConfiguration());
 
         assertThat(first).isNotEqualTo(second);
     }

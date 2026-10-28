@@ -5,7 +5,7 @@ import com.digalco.erp.sales.note.domain.exception.InvalidSalesNoteValueExceptio
 import com.digalco.erp.sales.note.domain.valueobjects.BillingSeries;
 import com.digalco.erp.sales.note.domain.valueobjects.DocumentCurrency;
 import com.digalco.erp.sales.note.domain.valueobjects.DocumentDates;
-import com.digalco.erp.sales.note.domain.valueobjects.DocumentNotes;
+import com.digalco.erp.sales.note.domain.valueobjects.DocumentObservations;
 import com.digalco.erp.sales.note.domain.valueobjects.Exercise;
 import com.digalco.erp.sales.note.domain.valueobjects.NoteNumber;
 import com.digalco.erp.sales.note.domain.valueobjects.References;
@@ -31,7 +31,7 @@ public final class SalesNote {
     private final BillingType billingType;
     private final TaxConfiguration taxConfiguration;
     private final ShippingDetails shippingDetails;
-    private final DocumentNotes notes;
+    private final DocumentObservations observations;
     private final DocumentCurrency currency;
 
     public SalesNote(Exercise exercise,
@@ -44,7 +44,7 @@ public final class SalesNote {
                      BillingType billingType,
                      TaxConfiguration taxConfiguration,
                      ShippingDetails shippingDetails,
-                     DocumentNotes notes,
+                     DocumentObservations observations,
                      DocumentCurrency currency) {
         this.exercise = exercise;
         this.series = series;
@@ -56,7 +56,7 @@ public final class SalesNote {
         this.billingType = billingType;
         this.taxConfiguration = taxConfiguration;
         this.shippingDetails = shippingDetails;
-        this.notes = notes;
+        this.observations = observations;
         this.currency = currency;
     }
 
@@ -70,14 +70,14 @@ public final class SalesNote {
                                    BillingType billingType,
                                    TaxConfiguration taxConfiguration,
                                    ShippingDetails shippingDetails,
-                                   DocumentNotes notes,
+                                   DocumentObservations observations,
                                    DocumentCurrency currency) {
         requireNonNull(exercise, "exercise");
         requireNonNull(series, "series");
         requireNonNull(number, "number");
         requireNonNull(dates, "dates");
         requireNonNull(references, "references");
-        requireNonNull(notes, "notes");
+        requireNonNull(observations, "observations");
         requireNonNull(customer, "customer");
         requireNonNull(taxConfiguration, "taxConfiguration");
         requireNonNull(currency, "currency");
@@ -92,7 +92,7 @@ public final class SalesNote {
             requireDocumentCurrency(withholding.amount(), currency, "taxConfiguration.withholding.amount");
         }
         return new SalesNote(exercise, series, number, dates, references, customer, paymentMethod,
-                billingType, taxConfiguration, shippingDetails, notes, currency);
+                billingType, taxConfiguration, shippingDetails, observations, currency);
     }
 
     private static void requireDocumentCurrency(Amount amount, DocumentCurrency documentCurrency,
@@ -153,8 +153,8 @@ public final class SalesNote {
         return shippingDetails;
     }
 
-    public DocumentNotes notes() {
-        return notes;
+    public DocumentObservations observations() {
+        return observations;
     }
 
     public DocumentCurrency currency() {

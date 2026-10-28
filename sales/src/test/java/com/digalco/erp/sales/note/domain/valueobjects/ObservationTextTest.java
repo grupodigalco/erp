@@ -7,18 +7,18 @@ import com.digalco.erp.sales.note.domain.exception.InvalidSalesNoteValueExceptio
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-class NoteTextTest {
+class ObservationTextTest {
 
     @Test
-    @DisplayName("create with a non-blank text returns the note text")
-    void create_with_non_blank_text_returns_note_text() {
-        assertThat(NoteText.create("hello").value()).isEqualTo("hello");
+    @DisplayName("create with a non-blank text returns the observation text")
+    void create_with_non_blank_text_returns_observation_text() {
+        assertThat(ObservationText.create("hello").value()).isEqualTo("hello");
     }
 
     @Test
     @DisplayName("create with a blank text is rejected")
     void create_with_blank_text_is_rejected() {
-        assertThatThrownBy(() -> NoteText.create("   "))
+        assertThatThrownBy(() -> ObservationText.create("   "))
                 .isInstanceOf(InvalidSalesNoteValueException.class)
                 .hasMessageContaining("must not be blank");
     }
@@ -26,7 +26,7 @@ class NoteTextTest {
     @Test
     @DisplayName("create with a null text is rejected")
     void create_with_null_text_is_rejected() {
-        assertThatThrownBy(() -> NoteText.create(null))
+        assertThatThrownBy(() -> ObservationText.create(null))
                 .isInstanceOf(InvalidSalesNoteValueException.class)
                 .hasMessageContaining("must not be blank");
     }

@@ -107,6 +107,7 @@ Los cuatro valores de `status` significan:
 | sales-note-header-draft | [sales-note-header-draft](tasks/sales-note-header-draft.md) | sales | closed | 2026-10-27 | RF-7 | Boceto iterativo del dominio de `note`: cabecera `SalesNote` y sus value objects (identidad, cliente, configuración fiscal, transporte) + VO monetario `Amount` en `shared/` |
 | sales-note-group-header-vos | [sales-note-group-header-vos](tasks/sales-note-group-header-vos.md) | sales | closed | 2026-10-27 | RF-7 | Agrupar la cabecera de `SalesNote` en VOs cohesivos (`DocumentDates`, `References`, `DocumentNotes`): 16 → 12 campos |
 | sales-note-currency-support | [sales-note-currency-support](tasks/sales-note-currency-support.md) | sales | closed | 2026-10-28 | RF-7 | Soporte multimoneda en la cabecera: `ExchangeRate` (tipo de cambio oficial frente al EUR) y `DocumentCurrency`, con invariante de que todos los importes de la cabecera compartan la divisa del documento |
+| sales-note-rename-observations | [sales-note-rename-observations](tasks/sales-note-rename-observations.md) | sales | closed | 2026-10-28 | RF-7 | Renombrar el concepto de textos de `SalesNote` a Observaciones: `NoteText` → `ObservationText`, `DocumentNotes` → `DocumentObservations` (`publicObservations` / `internalObservations`) |
 
 ### transversal
 
