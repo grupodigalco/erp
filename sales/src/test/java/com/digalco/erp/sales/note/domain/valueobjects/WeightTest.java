@@ -13,7 +13,7 @@ class WeightTest {
     @Test
     @DisplayName("create with a valid weight returns the weight scaled to three decimals")
     void create_with_valid_weight_returns_scaled_weight() {
-        assertThat(Weight.create(new BigDecimal("12.5")).value()).isEqualByComparingTo("12.500");
+        assertThat(Weight.create(new BigDecimal("12.5")).kilograms()).isEqualByComparingTo("12.500");
     }
 
     @Test
@@ -25,11 +25,9 @@ class WeightTest {
     }
 
     @Test
-    @DisplayName("create with a zero weight is rejected")
-    void create_with_zero_weight_is_rejected() {
-        assertThatThrownBy(() -> Weight.create(BigDecimal.ZERO))
-                .isInstanceOf(InvalidSalesNoteValueException.class)
-                .hasMessageContaining("must be greater than 0");
+    @DisplayName("create with a zero weight is accepted")
+    void create_with_zero_weight_is_accepted() {
+        assertThat(Weight.create(BigDecimal.ZERO).kilograms()).isEqualByComparingTo("0.000");
     }
 
     @Test
@@ -37,6 +35,20 @@ class WeightTest {
     void create_with_negative_weight_is_rejected() {
         assertThatThrownBy(() -> Weight.create(new BigDecimal("-1.0")))
                 .isInstanceOf(InvalidSalesNoteValueException.class)
-                .hasMessageContaining("must be greater than 0");
+                .hasMessageContaining("must not be negative");
+    }
+
+    @Test
+    @DisplayName("create with more than three decimals is rejected")
+    void create_with_more_than_three_decimals_is_rejected() {
+        assertThatThrownBy(() -> Weight.create(new BigDecimal("1.0001")))
+                .isInstanceOf(InvalidSalesNoteValueException.class)
+                .hasMessageContaining("more than 3 decimals");
+    }
+
+    @Test
+    @DisplayName("the zero constant holds zero kilograms")
+    void the_zero_constant_holds_zero_kilograms() {
+        assertThat(Weight.ZERO.kilograms()).isEqualByComparingTo("0.000");
     }
 }

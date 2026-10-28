@@ -4,8 +4,8 @@ import com.digalco.erp.catalog.domain.entities.Product;
 import com.digalco.erp.catalog.domain.valueobjects.Category;
 import com.digalco.erp.catalog.domain.valueobjects.IntrastatCode;
 import com.digalco.erp.catalog.domain.valueobjects.ProductName;
-import com.digalco.erp.catalog.domain.valueobjects.ProductSku;
 import com.digalco.erp.catalog.domain.valueobjects.ProductType;
+import com.digalco.erp.shared.domain.valueobjects.identity.ProductSku;
 import com.digalco.erp.shared.domain.valueobjects.tax.ProductVatType;
 import com.digalco.erp.shared.domain.valueobjects.temporal.WarrantyDays;
 

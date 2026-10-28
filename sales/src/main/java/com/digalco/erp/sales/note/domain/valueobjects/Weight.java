@@ -5,26 +5,28 @@ import com.digalco.erp.sales.note.domain.exception.InvalidSalesNoteValueExceptio
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 
-public record Weight(BigDecimal value) {
+public record Weight(BigDecimal kilograms) {
 
     private static final int SCALE = 3;
+
+    public static final Weight ZERO = new Weight(new BigDecimal("0.000"));
 
     public Weight {
         // Compact constructor intentionally empty. See ADR-007.
     }
 
-    public static Weight create(BigDecimal value) {
-        if (value == null) {
+    public static Weight create(BigDecimal kilograms) {
+        if (kilograms == null) {
             throw new InvalidSalesNoteValueException("weight", null, "must not be null");
         }
-        if (value.signum() <= 0) {
-            throw new InvalidSalesNoteValueException("weight", value.toPlainString(),
-                    "must be greater than 0");
+        if (kilograms.signum() < 0) {
+            throw new InvalidSalesNoteValueException("weight", kilograms.toPlainString(),
+                    "must not be negative");
         }
-        if (value.scale() > SCALE) {
-            throw new InvalidSalesNoteValueException("weight", value.toPlainString(),
+        if (kilograms.scale() > SCALE) {
+            throw new InvalidSalesNoteValueException("weight", kilograms.toPlainString(),
                     "more than 3 decimals");
         }
-        return new Weight(value.setScale(SCALE, RoundingMode.HALF_UP));
+        return new Weight(kilograms.setScale(SCALE, RoundingMode.HALF_UP));
     }
 }

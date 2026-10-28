@@ -7,20 +7,32 @@ import com.digalco.erp.sales.note.domain.valueobjects.DocumentCurrency;
 import com.digalco.erp.sales.note.domain.valueobjects.DocumentDates;
 import com.digalco.erp.sales.note.domain.valueobjects.DocumentObservations;
 import com.digalco.erp.sales.note.domain.valueobjects.DocumentTotals;
+import com.digalco.erp.sales.note.domain.valueobjects.LineNumber;
+import com.digalco.erp.sales.note.domain.valueobjects.LineRole;
 import com.digalco.erp.sales.note.domain.valueobjects.NoteNumber;
 import com.digalco.erp.sales.note.domain.valueobjects.References;
 import com.digalco.erp.sales.note.domain.valueobjects.SalesCustomer;
 import com.digalco.erp.sales.note.domain.valueobjects.ShippingDetails;
 import com.digalco.erp.sales.note.domain.valueobjects.TaxConfiguration;
+import com.digalco.erp.sales.note.domain.valueobjects.VatBreakdownLine;
 import com.digalco.erp.sales.note.domain.valueobjects.Withholding;
 import com.digalco.erp.shared.domain.valueobjects.fiscal.Exercise;
 import com.digalco.erp.shared.domain.valueobjects.money.Amount;
 import com.digalco.erp.shared.domain.valueobjects.payment.BillingType;
 import com.digalco.erp.shared.domain.valueobjects.payment.PaymentMethod;
+import com.digalco.erp.shared.domain.valueobjects.tax.ProductVatType;
 
+import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 
 public final class SalesNote {
+
+    private static final BigDecimal ZERO = new BigDecimal("0.00");
 
     private final Exercise exercise;
     private final BillingSeries series;
@@ -35,6 +47,7 @@ public final class SalesNote {
     private final ShippingDetails shippingDetails;
     private final DocumentObservations observations;
     private final DocumentCurrency currency;
+    private final List<SalesNoteLine> lines;
 
     public SalesNote(Exercise exercise,
                      BillingSeries series,
@@ -48,7 +61,8 @@ public final class SalesNote {
                      DocumentTotals totals,
                      ShippingDetails shippingDetails,
                      DocumentObservations observations,
-                     DocumentCurrency currency) {
+                     DocumentCurrency currency,
+                     List<SalesNoteLine> lines) {
         this.exercise = exercise;
         this.series = series;
         this.number = number;
@@ -62,6 +76,7 @@ public final class SalesNote {
         this.shippingDetails = shippingDetails;
         this.observations = observations;
         this.currency = currency;
+        this.lines = lines == null ? List.of() : List.copyOf(lines);
     }
 
     public static SalesNote create(Exercise exercise,
@@ -76,7 +91,8 @@ public final class SalesNote {
                                    DocumentTotals totals,
                                    ShippingDetails shippingDetails,
                                    DocumentObservations observations,
-                                   DocumentCurrency currency) {
+                                   DocumentCurrency currency,
+                                   List<SalesNoteLine> lines) {
         requireNonNull(exercise, "exercise");
         requireNonNull(series, "series");
         requireNonNull(number, "number");
@@ -99,8 +115,13 @@ public final class SalesNote {
         }
         requireTotalsCurrency(totals, currency);
         requireWithholdingCoherence(totals, withholding);
+        List<SalesNoteLine> noteLines = lines == null ? List.of() : List.copyOf(lines);
+        requireLineHierarchy(noteLines);
+        requireLineCurrencies(noteLines, currency);
+        requirePackHeaderTotals(noteLines);
+        requireTotalsCoherence(noteLines, totals, shippingDetails, currency);
         return new SalesNote(exercise, series, number, dates, references, customer, paymentMethod,
-                billingType, taxConfiguration, totals, shippingDetails, observations, currency);
+                billingType, taxConfiguration, totals, shippingDetails, observations, currency, noteLines);
     }
 
     private static void requireTotalsCurrency(DocumentTotals totals, DocumentCurrency documentCurrency) {
@@ -140,6 +161,167 @@ public final class SalesNote {
             throw new InvalidSalesNoteValueException(fieldName, String.valueOf(amount.currency()),
                     "must use the document currency '" + documentCurrency.currency() + "'");
         }
+    }
+
+    // The hierarchy invariants A1 to A9 are cross line rules, so they belong to the aggregate and
+    // not to a single line.
+    private static void requireLineHierarchy(List<SalesNoteLine> lines) {
+        Map<LineNumber, SalesNoteLine> byLineNumber = new HashMap<>();
+        for (SalesNoteLine line : lines) {
+            LineNumber lineNumber = line.lineNumber();
+            if (lineNumber == null) {
+                throw new InvalidSalesNoteValueException("lines", null, "must expose a line number");
+            }
+            if (byLineNumber.put(lineNumber, line) != null) {
+                throw new InvalidSalesNoteValueException("lines", String.valueOf(lineNumber.value()),
+                        "duplicated line number");
+            }
+        }
+        for (SalesNoteLine line : lines) {
+            requireLineParents(line, byLineNumber);
+        }
+        requirePacks(lines);
+    }
+
+    private static void requireLineParents(SalesNoteLine line, Map<LineNumber, SalesNoteLine> byLineNumber) {
+        LineNumber parentLineNumber = line.parentLineNumber().orElse(null);
+        LineRole role = line.role();
+        if (role == LineRole.PACK_HEADER) {
+            if (parentLineNumber != null) {
+                throw new InvalidSalesNoteValueException("lines", String.valueOf(line.lineNumber().value()),
+                        "a pack header must not have a parent line number");
+            }
+            return;
+        }
+        if (parentLineNumber == null) {
+            return;
+        }
+        SalesNoteLine parent = byLineNumber.get(parentLineNumber);
+        if (parent == null) {
+            throw new InvalidSalesNoteValueException("lines", String.valueOf(parentLineNumber.value()),
+                    "orphan line: the parent line does not exist");
+        }
+        if (parentLineNumber.value() >= line.lineNumber().value()) {
+            throw new InvalidSalesNoteValueException("lines", String.valueOf(parentLineNumber.value()),
+                    "the parent line number must be lower than the line number");
+        }
+        if (role == LineRole.PACK_COMPONENT && parent.role() != LineRole.PACK_HEADER) {
+            throw new InvalidSalesNoteValueException("lines", String.valueOf(parentLineNumber.value()),
+                    "the parent of a pack component must be a pack header");
+        }
+        if ((role == LineRole.WORKSHOP_EXTENSION || role == LineRole.WARRANTY_EXTENSION)
+                && parent.role() != LineRole.STANDALONE && parent.role() != LineRole.PACK_COMPONENT) {
+            throw new InvalidSalesNoteValueException("lines", String.valueOf(parentLineNumber.value()),
+                    "the parent of an extension must be a standalone line or a pack component");
+        }
+    }
+
+    private static void requirePacks(List<SalesNoteLine> lines) {
+        for (SalesNoteLine header : lines) {
+            if (header.role() != LineRole.PACK_HEADER) {
+                continue;
+            }
+            List<SalesNoteLine> components = new ArrayList<>();
+            for (SalesNoteLine line : lines) {
+                if (line.role() == LineRole.PACK_COMPONENT
+                        && line.parentLineNumber().map(header.lineNumber()::equals).orElse(false)) {
+                    components.add(line);
+                }
+            }
+            if (components.isEmpty()) {
+                throw new InvalidSalesNoteValueException("lines", String.valueOf(header.lineNumber().value()),
+                        "a pack header requires at least one pack component");
+            }
+            List<SalesNoteLine> mainComponents = components.stream().filter(SalesNoteLine::isMainComponent)
+                    .toList();
+            if (mainComponents.size() != 1) {
+                throw new InvalidSalesNoteValueException("lines", String.valueOf(header.lineNumber().value()),
+                        "a pack header requires exactly one main component");
+            }
+            LineNumber firstComponent = components.stream().map(SalesNoteLine::lineNumber)
+                    .min(LineNumber::compareTo).orElseThrow();
+            if (!mainComponents.get(0).lineNumber().equals(firstComponent)) {
+                throw new InvalidSalesNoteValueException("lines", String.valueOf(firstComponent.value()),
+                        "the main component of a pack must be the first line of the pack");
+            }
+        }
+    }
+
+    private static void requireLineCurrencies(List<SalesNoteLine> lines, DocumentCurrency documentCurrency) {
+        for (SalesNoteLine line : lines) {
+            Amount lineTotal = line.lineTotal();
+            if (lineTotal == null) {
+                continue;
+            }
+            if (!documentCurrency.matches(lineTotal)) {
+                throw new InvalidSalesNoteValueException("lines", String.valueOf(lineTotal.currency()),
+                        "must use the document currency '" + documentCurrency.currency() + "'");
+            }
+        }
+    }
+
+    // A pack header is a container, so it never carries an amount of its own.
+    private static void requirePackHeaderTotals(List<SalesNoteLine> lines) {
+        for (SalesNoteLine line : lines) {
+            if (line.role() != LineRole.PACK_HEADER) {
+                continue;
+            }
+            Amount lineTotal = line.lineTotal();
+            if (lineTotal != null && lineTotal.value().signum() != 0) {
+                throw new InvalidSalesNoteValueException("lines", lineTotal.value().toPlainString(),
+                        "a pack header must have a zero line total");
+            }
+        }
+    }
+
+    // The taxable base of the breakdown must be explained by the sum of the lines, plus or minus
+    // the freight cost when the document configured one (D9).
+    private static void requireTotalsCoherence(List<SalesNoteLine> lines, DocumentTotals totals,
+                                               ShippingDetails shippingDetails, DocumentCurrency currency) {
+        Map<ProductVatType, BigDecimal> lineSums = new LinkedHashMap<>();
+        for (SalesNoteLine line : lines) {
+            Amount lineTotal = line.lineTotal();
+            if (lineTotal == null) {
+                continue;
+            }
+            lineSums.merge(line.vatType(), lineTotal.value(), BigDecimal::add);
+        }
+        Map<ProductVatType, BigDecimal> baseSums = new LinkedHashMap<>();
+        List<VatBreakdownLine> breakdown = totals.breakdown() == null ? List.of() : totals.breakdown();
+        for (VatBreakdownLine line : breakdown) {
+            baseSums.merge(line.vatType(), line.taxableBase().value(), BigDecimal::add);
+        }
+        for (ProductVatType vatType : lineSums.keySet()) {
+            if (!baseSums.containsKey(vatType)) {
+                baseSums.put(vatType, ZERO);
+            }
+        }
+        for (Map.Entry<ProductVatType, BigDecimal> entry : baseSums.entrySet()) {
+            BigDecimal lineSum = lineSums.getOrDefault(entry.getKey(), ZERO);
+            BigDecimal base = entry.getValue();
+            if (base.compareTo(lineSum) == 0) {
+                continue;
+            }
+            if (!isFreightDifference(base.subtract(lineSum), shippingDetails, entry.getKey())) {
+                throw new InvalidSalesNoteValueException("lines", base.toPlainString(),
+                        "does not match the sum of the line totals '" + lineSum.toPlainString() + "'");
+            }
+        }
+    }
+
+    private static boolean isFreightDifference(BigDecimal difference, ShippingDetails shippingDetails,
+                                                ProductVatType vatType) {
+        if (shippingDetails == null) {
+            return false;
+        }
+        Amount freightCost = shippingDetails.freightCost();
+        if (freightCost == null) {
+            return false;
+        }
+        if (!shippingDetails.freightVatType().equals(vatType)) {
+            return false;
+        }
+        return difference.abs().compareTo(freightCost.value()) == 0;
     }
 
     private static <T> T requireNonNull(T value, String fieldName) {
@@ -201,6 +383,10 @@ public final class SalesNote {
         return currency;
     }
 
+    public List<SalesNoteLine> lines() {
+        return lines;
+    }
+
     @Override
     public boolean equals(Object o) {
         return o instanceof SalesNote other
@@ -222,6 +408,7 @@ public final class SalesNote {
                 + ", customerCode=" + (customer == null || customer.code() == null ? null : customer.code().value())
                 + ", orderDate=" + (dates == null || dates.orderDate() == null ? null : dates.orderDate().formatted())
                 + ", currency=" + (currency == null ? null : currency.currency())
+                + ", lines=" + (lines == null ? null : lines.size())
                 + "}";
     }
 }

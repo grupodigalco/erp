@@ -1,6 +1,4 @@
-package com.digalco.erp.catalog.domain.exception;
-
-import com.digalco.erp.shared.domain.exception.DomainException;
+package com.digalco.erp.shared.domain.exception;
 
 public final class InvalidProductSkuException extends DomainException {
 

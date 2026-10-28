@@ -1,6 +1,6 @@
-package com.digalco.erp.catalog.domain.valueobjects;
+package com.digalco.erp.shared.domain.valueobjects.identity;
 
-import com.digalco.erp.catalog.domain.exception.InvalidProductSkuException;
+import com.digalco.erp.shared.domain.exception.InvalidProductSkuException;
 
 public record ProductSku(String value) {
 

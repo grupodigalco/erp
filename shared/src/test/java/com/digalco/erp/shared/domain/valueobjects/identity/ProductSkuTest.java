@@ -1,6 +1,6 @@
-package com.digalco.erp.catalog.domain.valueobjects;
+package com.digalco.erp.shared.domain.valueobjects.identity;
 
-import com.digalco.erp.catalog.domain.exception.InvalidProductSkuException;
+import com.digalco.erp.shared.domain.exception.InvalidProductSkuException;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
