@@ -6,6 +6,13 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.digalco.erp.sales.note.domain.exception.InvalidSalesNoteException;
 import com.digalco.erp.sales.note.domain.exception.InvalidSalesNoteValueException;
 import com.digalco.erp.sales.note.domain.valueobjects.BillingSeries;
+import com.digalco.erp.sales.note.domain.valueobjects.LineCommercialPricing;
+import com.digalco.erp.sales.note.domain.valueobjects.LineDescription;
+import com.digalco.erp.sales.note.domain.valueobjects.LineDiscount;
+import com.digalco.erp.sales.note.domain.valueobjects.LineHierarchy;
+import com.digalco.erp.sales.note.domain.valueobjects.LineNumber;
+import com.digalco.erp.sales.note.domain.valueobjects.LineTaxInfo;
+import com.digalco.erp.sales.note.domain.valueobjects.Quantity;
 import com.digalco.erp.sales.note.domain.valueobjects.DocumentCurrency;
 import com.digalco.erp.sales.note.domain.valueobjects.DocumentDates;
 import com.digalco.erp.sales.note.domain.valueobjects.DocumentObservations;
@@ -20,10 +27,13 @@ import com.digalco.erp.sales.note.domain.valueobjects.TaxConfiguration;
 import com.digalco.erp.sales.note.domain.valueobjects.VatBreakdownLine;
 import com.digalco.erp.sales.note.domain.valueobjects.VatExemption;
 import com.digalco.erp.sales.note.domain.valueobjects.VatRate;
+import com.digalco.erp.sales.note.domain.valueobjects.WarrantyCoverage;
+import com.digalco.erp.sales.note.domain.valueobjects.Weight;
 import com.digalco.erp.sales.note.domain.valueobjects.Withholding;
 import com.digalco.erp.shared.domain.valueobjects.address.Address;
 import com.digalco.erp.shared.domain.valueobjects.fiscal.Exercise;
 import com.digalco.erp.shared.domain.valueobjects.identity.Code;
+import com.digalco.erp.shared.domain.valueobjects.identity.ProductSku;
 import com.digalco.erp.shared.domain.valueobjects.money.ExchangeRate;
 import com.digalco.erp.shared.domain.valueobjects.text.ObservationText;
 import com.digalco.erp.shared.domain.valueobjects.money.Amount;
@@ -110,34 +120,69 @@ class SalesNoteTest {
                                     TaxConfiguration taxConfiguration,
                                     ShippingDetails shippingDetails,
                                     DocumentCurrency currency) {
+        Currency documentCurrency = currency.currency();
+        BigDecimal base = new BigDecimal("100.00");
+        Amount freightCost = shippingDetails == null ? null : shippingDetails.freightCost();
+        if (freightCost != null && freightCost.currency().equals(documentCurrency)) {
+            base = base.add(freightCost.value());
+        }
+        DocumentTotals totals = totalsFor(taxConfiguration, documentCurrency, base);
         return SalesNote.create(exercise, series, number, dates, references, customer, null,
-                BillingType.MONTHLY, taxConfiguration, totalsFor(taxConfiguration, currency.currency()),
-                shippingDetails, observations, currency);
+                BillingType.MONTHLY, taxConfiguration, totals,
+                shippingDetails, observations, currency, lines(documentCurrency, "100.00"));
+    }
+
+    // The lines of a fixture always explain the taxable base of the document, so the aggregate
+    // coherence rules hold for every fixture of this test.
+    private static List<SalesNoteLine> lines(Currency currency, String total) {
+        Quantity quantity = Quantity.create(new BigDecimal("1"));
+        SalesNoteLine line = SalesNoteLine.create(
+                LineHierarchy.standalone(LineNumber.create(1)),
+                ProductSku.create("SKU-001"),
+                LineDescription.create("Router WiFi 6"),
+                Weight.ZERO,
+                null,
+                quantity,
+                WarrantyCoverage.none(),
+                LineCommercialPricing.create(Amount.create(new BigDecimal("0.00"), currency),
+                        Amount.create(new BigDecimal(total), currency), LineDiscount.none(), quantity),
+                LineTaxInfo.create(ProductVatType.NORMAL, VatRate.create(new BigDecimal("21.00"))));
+        return List.of(line);
     }
 
     private static DocumentTotals validTotals() {
-        return totalsFor(Currency.EUR, new BigDecimal("0.00"));
+        return totalsFor(Currency.EUR, new BigDecimal("0.00"), new BigDecimal("100.00"));
     }
 
     private static DocumentTotals totalsFor(TaxConfiguration taxConfiguration, Currency currency) {
+        return totalsFor(taxConfiguration, currency, new BigDecimal("100.00"));
+    }
+
+    private static DocumentTotals totalsFor(TaxConfiguration taxConfiguration, Currency currency,
+                                            BigDecimal base) {
         BigDecimal withholding = new BigDecimal("0.00");
         Withholding configured = taxConfiguration == null ? null : taxConfiguration.withholding();
         if (configured != null && configured.amount() != null
                 && configured.amount().currency().equals(currency)) {
             withholding = configured.amount().value();
         }
-        return totalsFor(currency, withholding);
+        return totalsFor(currency, withholding, base);
     }
 
     private static DocumentTotals totalsFor(Currency currency, BigDecimal withholding) {
+        return totalsFor(currency, withholding, new BigDecimal("100.00"));
+    }
+
+    private static DocumentTotals totalsFor(Currency currency, BigDecimal withholding, BigDecimal base) {
+        BigDecimal tax = base.multiply(new BigDecimal("0.21")).setScale(2, java.math.RoundingMode.HALF_UP);
         VatBreakdownLine line = VatBreakdownLine.create(ProductVatType.NORMAL,
                 VatRate.create(new BigDecimal("21.00")),
-                Amount.create(new BigDecimal("100.00"), currency),
-                Amount.create(new BigDecimal("21.00"), currency),
-                Amount.create(new BigDecimal("121.00"), currency));
-        BigDecimal total = new BigDecimal("100.00").add(new BigDecimal("21.00")).subtract(withholding);
-        return DocumentTotals.create(Amount.create(new BigDecimal("100.00"), currency),
-                Amount.create(new BigDecimal("21.00"), currency), Amount.create(withholding, currency),
+                Amount.create(base, currency),
+                Amount.create(tax, currency),
+                Amount.create(base.add(tax), currency));
+        BigDecimal total = base.add(tax).subtract(withholding);
+        return DocumentTotals.create(Amount.create(base, currency),
+                Amount.create(tax, currency), Amount.create(withholding, currency),
                 Amount.create(total, currency), List.of(line));
     }
 
@@ -242,7 +287,8 @@ class SalesNoteTest {
     void create_with_null_document_currency_is_rejected() {
         assertThatThrownBy(() -> SalesNote.create(exercise(), BillingSeries.MAIN, number(),
                 dates(LocalDate.of(2024, 1, 15)), references(), customer(), null, BillingType.MONTHLY,
-                taxConfiguration(), validTotals(), null, observations(), null))
+                taxConfiguration(), validTotals(), null, observations(), null,
+                lines(Currency.EUR, "100.00")))
                 .isInstanceOf(InvalidSalesNoteException.class)
                 .hasMessageContaining("currency");
     }
@@ -254,7 +300,7 @@ class SalesNoteTest {
 
         SalesNote note = SalesNote.create(exercise(), BillingSeries.MAIN, number(), dates,
                 References.empty(), customer(), null, null, taxConfiguration(), validTotals(), null,
-                DocumentObservations.empty(), DocumentCurrency.euro());
+                DocumentObservations.empty(), DocumentCurrency.euro(), lines(Currency.EUR, "100.00"));
 
         assertThat(note.dates().issueDate()).isNull();
         assertThat(note.dates().deliveryDate()).isNull();
@@ -370,7 +416,7 @@ class SalesNoteTest {
     @DisplayName("the toString of a bypass built note does not fail on null fields")
     void toString_of_bypass_built_note_does_not_fail_on_null_fields() {
         SalesNote note = new SalesNote(null, null, null, null, null, null, null, null, null, null, null,
-                null, null);
+                null, null, null);
 
         assertThat(note.toString()).contains("SalesNote{");
     }
@@ -437,6 +483,8 @@ class SalesNoteTest {
                                               DocumentCurrency currency) {
         return SalesNote.create(exercise(), BillingSeries.MAIN, number(), dates(LocalDate.of(2024, 1, 15)),
                 references(), customer(), null, BillingType.MONTHLY, taxConfiguration, totals, null,
-                observations(), currency);
+                observations(), currency,
+                totals == null ? List.of()
+                        : lines(currency.currency(), totals.taxableBase().value().toPlainString()));
     }
 }
