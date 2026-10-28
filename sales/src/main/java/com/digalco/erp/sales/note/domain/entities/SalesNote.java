@@ -6,6 +6,7 @@ import com.digalco.erp.sales.note.domain.valueobjects.BillingSeries;
 import com.digalco.erp.sales.note.domain.valueobjects.DocumentCurrency;
 import com.digalco.erp.sales.note.domain.valueobjects.DocumentDates;
 import com.digalco.erp.sales.note.domain.valueobjects.DocumentObservations;
+import com.digalco.erp.sales.note.domain.valueobjects.DocumentTotals;
 import com.digalco.erp.sales.note.domain.valueobjects.NoteNumber;
 import com.digalco.erp.sales.note.domain.valueobjects.References;
 import com.digalco.erp.sales.note.domain.valueobjects.SalesCustomer;
@@ -30,6 +31,7 @@ public final class SalesNote {
     private final PaymentMethod paymentMethod;
     private final BillingType billingType;
     private final TaxConfiguration taxConfiguration;
+    private final DocumentTotals totals;
     private final ShippingDetails shippingDetails;
     private final DocumentObservations observations;
     private final DocumentCurrency currency;
@@ -43,6 +45,7 @@ public final class SalesNote {
                      PaymentMethod paymentMethod,
                      BillingType billingType,
                      TaxConfiguration taxConfiguration,
+                     DocumentTotals totals,
                      ShippingDetails shippingDetails,
                      DocumentObservations observations,
                      DocumentCurrency currency) {
@@ -55,6 +58,7 @@ public final class SalesNote {
         this.paymentMethod = paymentMethod;
         this.billingType = billingType;
         this.taxConfiguration = taxConfiguration;
+        this.totals = totals;
         this.shippingDetails = shippingDetails;
         this.observations = observations;
         this.currency = currency;
@@ -69,6 +73,7 @@ public final class SalesNote {
                                    PaymentMethod paymentMethod,
                                    BillingType billingType,
                                    TaxConfiguration taxConfiguration,
+                                   DocumentTotals totals,
                                    ShippingDetails shippingDetails,
                                    DocumentObservations observations,
                                    DocumentCurrency currency) {
@@ -81,6 +86,7 @@ public final class SalesNote {
         requireNonNull(customer, "customer");
         requireNonNull(taxConfiguration, "taxConfiguration");
         requireNonNull(currency, "currency");
+        requireNonNull(totals, "totals");
         // ShippingDetails and Withholding do not know the document currency, so only the aggregate
         // can enforce that every amount of the header shares the document currency.
         if (shippingDetails != null) {
@@ -91,8 +97,38 @@ public final class SalesNote {
             requireDocumentCurrency(withholding.base(), currency, "taxConfiguration.withholding.base");
             requireDocumentCurrency(withholding.amount(), currency, "taxConfiguration.withholding.amount");
         }
+        requireTotalsCurrency(totals, currency);
+        requireWithholdingCoherence(totals, withholding);
         return new SalesNote(exercise, series, number, dates, references, customer, paymentMethod,
-                billingType, taxConfiguration, shippingDetails, observations, currency);
+                billingType, taxConfiguration, totals, shippingDetails, observations, currency);
+    }
+
+    private static void requireTotalsCurrency(DocumentTotals totals, DocumentCurrency documentCurrency) {
+        if (!totals.usesCurrency(documentCurrency.currency())) {
+            throw new InvalidSalesNoteValueException("totals", documentCurrency.currency().name(),
+                    "must use the document currency '" + documentCurrency.currency() + "'");
+        }
+    }
+
+    private static void requireWithholdingCoherence(DocumentTotals totals, Withholding withholding) {
+        Amount totalsWithholding = totals.withholdingAmount();
+        if (totalsWithholding == null) {
+            throw new InvalidSalesNoteValueException("totals.withholdingAmount", null, "must not be null");
+        }
+        if (withholding == null || withholding.amount() == null) {
+            if (totalsWithholding.value().signum() != 0) {
+                throw new InvalidSalesNoteValueException("totals.withholdingAmount",
+                        totalsWithholding.value().toPlainString(),
+                        "must be zero because the tax configuration applies no withholding");
+            }
+            return;
+        }
+        if (totalsWithholding.value().compareTo(withholding.amount().value()) != 0) {
+            throw new InvalidSalesNoteValueException("totals.withholdingAmount",
+                    totalsWithholding.value().toPlainString(),
+                    "must match the tax configuration withholding amount '"
+                            + withholding.amount().value().toPlainString() + "'");
+        }
     }
 
     private static void requireDocumentCurrency(Amount amount, DocumentCurrency documentCurrency,
@@ -147,6 +183,10 @@ public final class SalesNote {
 
     public TaxConfiguration taxConfiguration() {
         return taxConfiguration;
+    }
+
+    public DocumentTotals totals() {
+        return totals;
     }
 
     public ShippingDetails shippingDetails() {
