@@ -9,6 +9,7 @@ import com.digalco.erp.sales.note.domain.valueobjects.BillingSeries;
 import com.digalco.erp.sales.note.domain.valueobjects.DocumentCurrency;
 import com.digalco.erp.sales.note.domain.valueobjects.DocumentDates;
 import com.digalco.erp.sales.note.domain.valueobjects.DocumentObservations;
+import com.digalco.erp.sales.note.domain.valueobjects.DocumentTotals;
 import com.digalco.erp.sales.note.domain.valueobjects.DocumentVatRates;
 import com.digalco.erp.sales.note.domain.valueobjects.NoteNumber;
 import com.digalco.erp.sales.note.domain.valueobjects.NoteReference;
@@ -16,7 +17,9 @@ import com.digalco.erp.sales.note.domain.valueobjects.References;
 import com.digalco.erp.sales.note.domain.valueobjects.SalesCustomer;
 import com.digalco.erp.sales.note.domain.valueobjects.ShippingDetails;
 import com.digalco.erp.sales.note.domain.valueobjects.TaxConfiguration;
+import com.digalco.erp.sales.note.domain.valueobjects.VatBreakdownLine;
 import com.digalco.erp.sales.note.domain.valueobjects.VatExemption;
+import com.digalco.erp.sales.note.domain.valueobjects.VatRate;
 import com.digalco.erp.sales.note.domain.valueobjects.Withholding;
 import com.digalco.erp.shared.domain.valueobjects.address.Address;
 import com.digalco.erp.shared.domain.valueobjects.fiscal.Exercise;
@@ -28,12 +31,14 @@ import com.digalco.erp.shared.domain.valueobjects.money.Currency;
 import com.digalco.erp.shared.domain.valueobjects.name.TradeName;
 import com.digalco.erp.shared.domain.valueobjects.payment.BillingType;
 import com.digalco.erp.shared.domain.valueobjects.shipping.TransportType;
+import com.digalco.erp.shared.domain.valueobjects.tax.ProductVatType;
 import com.digalco.erp.shared.domain.valueobjects.tax.VatRegime;
 import com.digalco.erp.shared.domain.valueobjects.tax.WithholdingRate;
 import com.digalco.erp.shared.domain.valueobjects.temporal.Date;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.LinkedHashMap;
+import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -106,7 +111,34 @@ class SalesNoteTest {
                                     ShippingDetails shippingDetails,
                                     DocumentCurrency currency) {
         return SalesNote.create(exercise, series, number, dates, references, customer, null,
-                BillingType.MONTHLY, taxConfiguration, shippingDetails, observations, currency);
+                BillingType.MONTHLY, taxConfiguration, totalsFor(taxConfiguration, currency.currency()),
+                shippingDetails, observations, currency);
+    }
+
+    private static DocumentTotals validTotals() {
+        return totalsFor(Currency.EUR, new BigDecimal("0.00"));
+    }
+
+    private static DocumentTotals totalsFor(TaxConfiguration taxConfiguration, Currency currency) {
+        BigDecimal withholding = new BigDecimal("0.00");
+        Withholding configured = taxConfiguration == null ? null : taxConfiguration.withholding();
+        if (configured != null && configured.amount() != null
+                && configured.amount().currency().equals(currency)) {
+            withholding = configured.amount().value();
+        }
+        return totalsFor(currency, withholding);
+    }
+
+    private static DocumentTotals totalsFor(Currency currency, BigDecimal withholding) {
+        VatBreakdownLine line = VatBreakdownLine.create(ProductVatType.NORMAL,
+                VatRate.create(new BigDecimal("21.00")),
+                Amount.create(new BigDecimal("100.00"), currency),
+                Amount.create(new BigDecimal("21.00"), currency),
+                Amount.create(new BigDecimal("121.00"), currency));
+        BigDecimal total = new BigDecimal("100.00").add(new BigDecimal("21.00")).subtract(withholding);
+        return DocumentTotals.create(Amount.create(new BigDecimal("100.00"), currency),
+                Amount.create(new BigDecimal("21.00"), currency), Amount.create(withholding, currency),
+                Amount.create(total, currency), List.of(line));
     }
 
     private static SalesNote validNote(LocalDate orderDate) {
@@ -210,7 +242,7 @@ class SalesNoteTest {
     void create_with_null_document_currency_is_rejected() {
         assertThatThrownBy(() -> SalesNote.create(exercise(), BillingSeries.MAIN, number(),
                 dates(LocalDate.of(2024, 1, 15)), references(), customer(), null, BillingType.MONTHLY,
-                taxConfiguration(), null, observations(), null))
+                taxConfiguration(), validTotals(), null, observations(), null))
                 .isInstanceOf(InvalidSalesNoteException.class)
                 .hasMessageContaining("currency");
     }
@@ -221,7 +253,7 @@ class SalesNoteTest {
         DocumentDates dates = DocumentDates.create(null, null, Date.of(LocalDate.of(2024, 1, 15)));
 
         SalesNote note = SalesNote.create(exercise(), BillingSeries.MAIN, number(), dates,
-                References.empty(), customer(), null, null, taxConfiguration(), null,
+                References.empty(), customer(), null, null, taxConfiguration(), validTotals(), null,
                 DocumentObservations.empty(), DocumentCurrency.euro());
 
         assertThat(note.dates().issueDate()).isNull();
@@ -338,8 +370,73 @@ class SalesNoteTest {
     @DisplayName("the toString of a bypass built note does not fail on null fields")
     void toString_of_bypass_built_note_does_not_fail_on_null_fields() {
         SalesNote note = new SalesNote(null, null, null, null, null, null, null, null, null, null, null,
-                null);
+                null, null);
 
         assertThat(note.toString()).contains("SalesNote{");
+    }
+
+    @Test
+    @DisplayName("create with null totals is rejected")
+    void create_with_null_totals_is_rejected() {
+        assertThatThrownBy(() -> createWithTotals(null, taxConfiguration(), DocumentCurrency.euro()))
+                .isInstanceOf(InvalidSalesNoteException.class)
+                .hasMessageContaining("totals");
+    }
+
+    @Test
+    @DisplayName("create rejects totals in a currency other than the document currency")
+    void create_rejects_totals_in_a_currency_other_than_the_document_currency() {
+        assertThatThrownBy(() -> createWithTotals(totalsFor(Currency.USD, new BigDecimal("0.00")),
+                taxConfiguration(), DocumentCurrency.euro()))
+                .isInstanceOf(InvalidSalesNoteValueException.class)
+                .hasMessageContaining("totals");
+    }
+
+    @Test
+    @DisplayName("create rejects a withholding amount that does not match the tax configuration")
+    void create_rejects_a_withholding_amount_that_does_not_match_the_tax_configuration() {
+        Withholding withholding = Withholding.create(WithholdingRate.of(new BigDecimal("15.00")), null,
+                Amount.create(new BigDecimal("15.00"), Currency.EUR));
+
+        assertThatThrownBy(() -> createWithTotals(totalsFor(Currency.EUR, new BigDecimal("10.00")),
+                taxConfiguration(withholding), DocumentCurrency.euro()))
+                .isInstanceOf(InvalidSalesNoteValueException.class)
+                .hasMessageContaining("totals.withholdingAmount");
+    }
+
+    @Test
+    @DisplayName("create rejects a withholding amount when the tax configuration applies no withholding")
+    void create_rejects_a_withholding_amount_when_the_tax_configuration_applies_no_withholding() {
+        assertThatThrownBy(() -> createWithTotals(totalsFor(Currency.EUR, new BigDecimal("15.00")),
+                taxConfiguration(), DocumentCurrency.euro()))
+                .isInstanceOf(InvalidSalesNoteValueException.class)
+                .hasMessageContaining("totals.withholdingAmount");
+    }
+
+    @Test
+    @DisplayName("create accepts a withholding amount matching the tax configuration")
+    void create_accepts_a_withholding_amount_matching_the_tax_configuration() {
+        Withholding withholding = Withholding.create(WithholdingRate.of(new BigDecimal("15.00")), null,
+                Amount.create(new BigDecimal("15.00"), Currency.EUR));
+        DocumentTotals totals = totalsFor(Currency.EUR, new BigDecimal("15.00"));
+
+        SalesNote note = createWithTotals(totals, taxConfiguration(withholding), DocumentCurrency.euro());
+
+        assertThat(note.totals()).isEqualTo(totals);
+    }
+
+    @Test
+    @DisplayName("create exposes the document totals through the accessor")
+    void create_exposes_the_document_totals_through_the_accessor() {
+        SalesNote note = validNote(LocalDate.of(2024, 1, 15));
+
+        assertThat(note.totals()).isEqualTo(validTotals());
+    }
+
+    private static SalesNote createWithTotals(DocumentTotals totals, TaxConfiguration taxConfiguration,
+                                              DocumentCurrency currency) {
+        return SalesNote.create(exercise(), BillingSeries.MAIN, number(), dates(LocalDate.of(2024, 1, 15)),
+                references(), customer(), null, BillingType.MONTHLY, taxConfiguration, totals, null,
+                observations(), currency);
     }
 }
