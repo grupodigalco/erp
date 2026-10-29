@@ -115,6 +115,7 @@ Los cuatro valores de `status` significan:
 | sales-note-application-ports | [sales-note-application-ports](tasks/sales-note-application-ports.md) | sales | closed | 2026-10-29 | RF-7 | Contrato del puerto de salida `ErpSalesNoteGateway`: estado en el ERP externo, alta y actualización del albarán (RF-7) |
 | sales-note-dto-mapper | [sales-note-dto-mapper](tasks/sales-note-dto-mapper.md) | sales | closed | 2026-10-29 | RF-7 | Mapper de aplicación `SalesNoteDtoMapper`: traducción del payload HTTP de Datom al agregado `SalesNote` por factorías de dominio, con sus tests unitarios |
 | sales-note-sync-use-case | [sales-note-sync-use-case](tasks/sales-note-sync-use-case.md) | sales | closed | 2026-10-29 | RF-7 | Caso de uso `SyncSalesNoteUseCase`: orquesta la sincronización del albarán (facturado / existe / no existe), devuelve `SalesNoteSyncResult` y se registra por bean de infraestructura |
+| sales-note-sync-controller | [sales-note-sync-controller](tasks/sales-note-sync-controller.md) | sales | closed | 2026-10-29 | RF-7 | Adaptador primario HTTP de RF-7: `SalesNoteSyncController` con contrato Swagger, mapeo de excepciones a status HTTP y slice de tests `@WebMvcTest` |
 
 ### transversal
 

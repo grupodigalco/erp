@@ -64,6 +64,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/customers/**").authenticated()
                         .requestMatchers("/api/providers/**").authenticated()
                         .requestMatchers("/api/products/**").authenticated()
+                        .requestMatchers("/api/sales-notes/**").authenticated()
                         .anyRequest().denyAll()
                 )
                 .headers(h -> h.frameOptions(f -> f.sameOrigin()))
