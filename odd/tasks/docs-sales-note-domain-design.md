@@ -106,8 +106,14 @@ ficheros en disco y verifica con Maven.
 - [x] **T17** — Indexación: fila `uml-diagrams` en `AGENTS.md §8.1` y registro regenerado con `gentle-ai skill-registry refresh --force` (17 skills).
 - [x] **T18** — Skill ajustada con los puntos técnicos que faltaban (sin alterar las normas del owner): §4 "hard rules" (texto SVG nativo con `x`/`y` explícitos, **prohibido `<foreignObject>`**, sin webfonts y con fallback universal `Helvetica, Arial, sans-serif`, enums compactos), §5 amended (proponer la distribución en texto plano y esperar una confirmación rápida antes de escribir el SVG) y nuevo diagnóstico 7 con banda 7/7. La plantilla `references/uml-svg-template.md` incorpora las mismas reglas y un ejemplo de propuesta en texto plano.
 
-## Criterios de aceptación
+- [x] **T19** — `sales-note-header.svg` **reescrito por completo** con la disposicion de tres columnas elegida por el owner: cabecera del documento a la izquierda en cuatro agrupadores visuales (I. Identificacion · II. Datos · III. Comercial · IV. Logistica), `SalesNote` (raiz) en el centro y liquidacion fiscal a la derecha (`TaxConfiguration`, `DocumentVatRates`, `Withholding`, `DocumentTotals`, `VatBreakdownLine`).
+- [x] **T20** — Tenedor de relaciones: una **unica flecha** sale de `SalesNote` hacia cada lado y se divide en ramas (nodo de bifurcacion + tallo vertical) — 12 ramas a la izquierda, una por value object de cabecera, y 2 ramas a la derecha que dan paso a los sub-tenedores de `TaxConfiguration` y `DocumentTotals`. La entidad interna `SalesNoteLine` se dibuja en la columna central, **debajo** de la raiz, con rombo de composicion y multiplicidad `1..*` (sin detalle: vive en `sales-note-lines.svg`).
+- [x] **T21** — Fidelidad al codigo corregida respecto al SVG anterior: `TaxConfiguration.withholding` nulable, `Withholding` solo con `rate` obligatorio, `DocumentDates` solo con `orderDate` obligatorio, los tres `References` opcionales, `DocumentTotals.breakdown` `null -> lista vacia`, `DocumentVatRates` con copia inmutable, `AgentName.create(null)` devuelve `null`, `Weight` como VO de `sales` y `DocumentCurrency` con `null -> EUR`. Estereotipo `«Value Object · shared»` y borde discontinuo para los VOs de `shared/`.
 
+- [x] **T22** — `sales-note-lines.svg` **reescrito por completo** con la misma gramatica visual del diagrama de cabecera (paleta de `skills/uml-diagrams`, tenedores con nodo de bifurcacion, VO compartido con borde discontinuo): `SalesNoteLine` en el centro con sus 11 atributos en dos columnas, diezedor izquierdo con 7 ramas (jerarquia, producto, cantidad y garantia) y tenedor derecho con 4 ramas (valoracion, fiscalidad y trazabilidad), con mini-tenedores a los satelitas de segundo nivel.
+- [x] **T23** — Correcciones de fidelidad en el diagrama de lineas: `LineDiscountKind` pasa a enum **anidado** de `LineDiscount` (no existe como clase de primer nivel), se elimina la relacion inexistente `LineCommercialPricing -> Quantity` (solo es parametro de la factoria), se anaden las cajas de `Amount` y `Currency` (shared) que faltaban, `serialNumbers` y `batches` quedan como composicion (`List.copyOf`) y `Weight`, `TariffCode` y `VatRate` se identifican como VOs de `sales` y no de `shared`.
+
+## Criterios de aceptación
 - Existen `docs/design/sales/sales-note-domain-design.md`,
   `docs/design/sales/sales-note-overview.svg`, `docs/design/sales/sales-note-header.svg`
   y `docs/design/sales/sales-note-lines.svg`.
@@ -142,17 +148,13 @@ Comprobaciones estructurales:
 ```
 docs/design/sales/sales-note-domain-design.md   → 1425 líneas
 docs/design/sales/sales-note-overview.svg       → viewBox "0 0 1400 950",   7 cajas,  6 aristas,  1 rombo
-docs/design/sales/sales-note-header.svg         → viewBox "0 0 2600 2430", 29 cajas, 26 aristas, 25 rombos
-docs/design/sales/sales-note-lines.svg          → viewBox "0 0 2400 1900", 20 cajas, 20 aristas, 19 rombos
+docs/design/sales/sales-note-header.svg         → viewBox "0 0 2240 2140", 19 cajas, 24 aristas,  2 rombos
+docs/design/sales/sales-note-lines.svg          → viewBox "0 0 2240 1740", 21 cajas, 30 aristas,  2 rombos
 docs/design/catalog/                             → sin ficheros de este feature
 ```
 
-- Los tres SVG se validan con `xml.dom.minidom.parse` (sin errores) y se renderizan con
-  `rsvg-convert` para inspección visual.
-- **Comprobación geométrica automática** dentro del generador: **0 avisos** en los tres
-  diagramas. Verifica (a) que ninguna caja se solapa con otra, (b) que **ninguna arista
-  cruza el interior de una caja**, (c) que **ningún texto invade otra caja** y (d) que
-  ningún texto se sale del lienzo.
+- Los tres SVG son XML válidos. **Su validación visual es del owner**: no se renderizan
+  ni se auto-verifican antes de la entrega (ver AGENTS.md §10 y `skills/uml-diagrams` §5).
 - Los miembros largos se **envuelven automáticamente** para que ningún texto desborde su
   caja; las aristas se rutean por el **corredor** entre columnas (el codo se calcula
   entre el borde del origen y el borde del destino, no como punto medio) y los lados de

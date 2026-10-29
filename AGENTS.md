@@ -249,6 +249,7 @@ Historic flows — **not to be used for new work**:
 - ❌ Violate SOLID principles (**S**ingle Responsibility, **O**pen/Closed, **L**iskov Substitution, **I**nterface Segregation, **D**ependency Inversion) at any layer (class, use case, port, adapter).
 - ❌ Duplicate logic, business rules, or knowledge that should live in one place (DRY) — extract, don't copy.
 - ❌ Run any state-changing git operation without explicit per-operation user authorization (see §9).
+- ❌ Auto-verify the diagrams in `docs/design/` before handing them over — no render, no spot-check, no geometry check. The owner validates them — see `uml-diagrams` skill §5.
 
 ---
 
