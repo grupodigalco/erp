@@ -111,6 +111,7 @@ Los cuatro valores de `status` significan:
 | sales-note-currency-support | [sales-note-currency-support](tasks/sales-note-currency-support.md) | sales | closed | 2026-10-28 | RF-7 | Soporte multimoneda en la cabecera: `ExchangeRate` (tipo de cambio oficial frente al EUR) y `DocumentCurrency`, con invariante de que todos los importes de la cabecera compartan la divisa del documento |
 | sales-note-rename-observations | [sales-note-rename-observations](tasks/sales-note-rename-observations.md) | sales | closed | 2026-10-28 | RF-7 | Renombrar el concepto de textos de `SalesNote` a Observaciones: `NoteText` → `ObservationText`, `DocumentNotes` → `DocumentObservations` (`publicObservations` / `internalObservations`) |
 | sales-note-lines-hierarchy | [sales-note-lines-hierarchy](tasks/sales-note-lines-hierarchy.md) | sales | closed | 2026-10-28 | RF-7 | Modelo de las líneas del albarán (`SalesNoteLine`): jerarquía plana de packs, ampliaciones de taller y garantías, descuentos en cascada y cuadre de las bases con `DocumentTotals` |
+| sales-note-application-dto | [sales-note-application-dto](tasks/sales-note-application-dto.md) | sales | closed | 2026-10-29 | RF-7 | Capa de entrada del albarán: `SalesNoteDto` (15 campos de cabecera) y sus sub-records, `ExternalSalesNoteStatus` y `SalesNoteAlreadyInvoicedException` |
 
 ### transversal
 
