@@ -1,0 +1,514 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2600 2430" width="2600" height="2430" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+  <title>SalesNote — cabecera del albaran y liquidacion fiscal</title>
+  <desc>Detalle de la cabecera del documento y sus value objects satelite. El detalle de las lineas vive en sales-note-lines.svg.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#8b949e"/>
+    </marker>
+    <marker id="arrow-open" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="10" markerHeight="10" orient="auto-start-reverse">
+      <path d="M 1 1 L 11 6 L 1 11" fill="none" stroke="#8b949e" stroke-width="1.6"/>
+    </marker>
+    <filter id="soft-shadow" x="-12%" y="-12%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="1.5" stdDeviation="2" flood-color="#8b949e" flood-opacity="0.22"/>
+    </filter>
+  </defs>
+  <style type="text/css"><![CDATA[
+    .canvas { fill: #f7f9fc; }
+    .frame { fill: none; stroke: #d6dce4; stroke-width: 1.2; stroke-dasharray: 6 5; }
+    .frame-title { font-size: 14px; font-weight: 700; fill: #4a5560; letter-spacing: 0.3px; }
+    .frame-sub { font-size: 11px; fill: #8a939c; font-style: italic; }
+    .box { stroke-width: 1.3; filter: url(#soft-shadow); }
+    .box-entity { fill: #ffffff; stroke: #2e6a9a; }
+    .box-vo { fill: #ffffff; stroke: #4f8a5b; }
+    .box-enum { fill: #ffffff; stroke: #a4623a; }
+    .box-shared { fill: #fbfcfd; stroke: #5a6470; }
+    .head-entity { fill: #dce9f5; }
+    .head-vo { fill: #e2f0e4; }
+    .head-enum { fill: #f7e6d8; }
+    .head-shared { fill: #e9edf1; }
+    .name { font-size: 13.5px; font-weight: 700; fill: #1a2330; }
+    .stereo { font-size: 10px; font-style: italic; fill: #6a737d; }
+    .member { font-size: 11px; fill: #33404f; font-family: 'JetBrains Mono', 'Menlo', 'Consolas', 'Courier New', monospace; }
+    .sep { stroke: #dde3ea; stroke-width: 1; }
+    .edge { fill: none; stroke: #8b949e; stroke-width: 1.35; }
+    .edge-assoc { fill: none; stroke: #8b949e; stroke-width: 1.25; stroke-dasharray: 4 3; }
+    .card { font-size: 10.5px; fill: #5b6672; font-family: 'JetBrains Mono', 'Menlo', 'Consolas', 'Courier New', monospace; }
+    .edgelabel { font-size: 10.5px; fill: #4a5560; font-style: italic; }
+    .badge { fill: #fdf3e7; stroke: #d9a05b; stroke-width: 1; }
+    .badge-text { font-size: 11px; font-weight: 700; fill: #9a5b18; }
+    .note-title { font-size: 12px; font-weight: 700; fill: #3c4753; }
+    .note-text { font-size: 11px; fill: #55606b; }
+    .note-panel { fill: #fbfdff; stroke: #c9d4e0; stroke-width: 1; stroke-dasharray: 4 3; }
+    .h1 { font-size: 19px; font-weight: 700; fill: #2b3742; }
+    .h2 { font-size: 12.5px; fill: #6a737d; }
+  ]]></style>
+  <rect class="canvas" x="0" y="0" width="2600" height="2430"/>
+  <g id="title">
+    <text class="h1" x="30" y="42">SalesNote — cabecera del albaran y liquidacion fiscal</text>
+    <text class="h2" x="30" y="64">Detalle de la cabecera del documento y sus value objects satelite. El detalle de las lineas vive en sales-note-lines.svg.</text>
+  </g>
+  <g id="groups">
+    <rect class="frame" x="960" y="96" width="1420" height="300" rx="12"/>
+    <text class="frame-title" x="976" y="120">Identificacion del documento — DocumentIdentifier (identidad natural)</text>
+    <text class="frame-sub" x="976" y="138">No existe un VO &#x27;DocumentIdentifier&#x27;: la identidad la componen tres value objects del encabezado</text>
+  </g>
+  <g id="notes">
+    <rect class="note-panel" x="60" y="2205" width="700" height="135" rx="8"/>
+    <text class="note-title" x="74" y="2229">Coherencia de cabecera (validada por el agregado)</text>
+    <text class="note-text" x="74" y="2249">Todos los importes de la cabecera comparten la divisa del documento (A10).</text>
+    <text class="note-text" x="74" y="2268">totals.withholdingAmount = 0 si no hay retencion; si la hay, debe coincidir</text>
+    <text class="note-text" x="74" y="2287">con taxConfiguration.withholding.amount.</text>
+    <text class="note-text" x="74" y="2306">DocumentTotals exige: base = SUM(desglose), cuota = SUM(desglose) y</text>
+    <text class="note-text" x="74" y="2325">total = base + cuota - retencion, todo a escala 2.</text>
+  </g>
+  <g id="classes">
+    <g id="box-note">
+      <rect class="box box-entity" x="1000" y="520" width="460" height="532" rx="8"/>
+      <path class="head-entity" d="M 1000.0 528.0 a 8 8 0 0 1 8 -8 h 444.0 a 8 8 0 0 1 8 8 v 38 h -460.0 z"/>
+      <text class="stereo" x="1012" y="540">«aggregate root»</text>
+      <text class="name" x="1012" y="560">SalesNote</text>
+      <line class="sep" x1="1000" y1="566" x2="1460" y2="566"/>
+      <text class="member" x="1012" y="582">- exercise : Exercise</text>
+      <text class="member" x="1012" y="601">- series : BillingSeries</text>
+      <text class="member" x="1012" y="620">- number : NoteNumber</text>
+      <text class="member" x="1012" y="639">- dates : DocumentDates</text>
+      <text class="member" x="1012" y="658">- references : References</text>
+      <text class="member" x="1012" y="677">- customer : SalesCustomer</text>
+      <text class="member" x="1012" y="696">- commercialAgent : Optional&lt;AgentName&gt;</text>
+      <text class="member" x="1012" y="715">- paymentMethod : PaymentMethod</text>
+      <text class="member" x="1012" y="734">- billingType : BillingType</text>
+      <text class="member" x="1012" y="753">- taxConfiguration : TaxConfiguration</text>
+      <text class="member" x="1012" y="772">- totals : DocumentTotals</text>
+      <text class="member" x="1012" y="791">- shippingDetails : ShippingDetails</text>
+      <text class="member" x="1012" y="810">- observations : DocumentObservations</text>
+      <text class="member" x="1012" y="829">- currency : DocumentCurrency</text>
+      <text class="member" x="1012" y="848">- lines : List&lt;SalesNoteLine&gt;   «ver sales-note-lines.svg»</text>
+      <line class="sep" x1="1008" y1="855" x2="1452" y2="855"/>
+      <text class="member" x="1012" y="873">+ create(...): SalesNote</text>
+      <text class="member" x="1012" y="892">+ exercise() / series() / number()</text>
+      <text class="member" x="1012" y="911">+ dates() / references() / customer()</text>
+      <text class="member" x="1012" y="930">+ commercialAgent() : Optional&lt;AgentName&gt;</text>
+      <text class="member" x="1012" y="949">+ paymentMethod() / billingType()</text>
+      <text class="member" x="1012" y="968">+ taxConfiguration() / totals()</text>
+      <text class="member" x="1012" y="987">+ shippingDetails() / observations()</text>
+      <text class="member" x="1012" y="1006">+ currency() / lines()</text>
+      <text class="member" x="1012" y="1025">+ equals(o) / hashCode() / toString()</text>
+    </g>
+    <g id="box-exercise">
+      <rect class="box box-shared" x="1000" y="150" width="380" height="133" rx="8"/>
+      <path class="head-shared" d="M 1000.0 158.0 a 8 8 0 0 1 8 -8 h 364.0 a 8 8 0 0 1 8 8 v 38 h -380.0 z"/>
+      <text class="name" x="1012" y="176">Exercise</text>
+      <line class="sep" x1="1000" y1="196" x2="1380" y2="196"/>
+      <text class="member" x="1012" y="212">- value : int</text>
+      <line class="sep" x1="1008" y1="219" x2="1372" y2="219"/>
+      <text class="member" x="1012" y="237">+ create(value)</text>
+      <text class="member" x="1012" y="256">+ value()</text>
+    </g>
+    <g id="box-series">
+      <rect class="box box-enum" x="1420" y="150" width="380" height="209" rx="8"/>
+      <path class="head-enum" d="M 1420.0 158.0 a 8 8 0 0 1 8 -8 h 364.0 a 8 8 0 0 1 8 8 v 38 h -380.0 z"/>
+      <text class="name" x="1432" y="176">BillingSeries</text>
+      <line class="sep" x1="1420" y1="196" x2="1800" y2="196"/>
+      <text class="member" x="1432" y="212">MAIN(1, &quot;Main&quot;)</text>
+      <text class="member" x="1432" y="231">RECTIFYING(2, &quot;Rectifying&quot;)</text>
+      <text class="member" x="1432" y="250">REVERSE_CHARGE(3, &quot;Reverse charge&quot;)</text>
+      <line class="sep" x1="1428" y1="257" x2="1792" y2="257"/>
+      <text class="member" x="1432" y="275">+ code() : int</text>
+      <text class="member" x="1432" y="294">+ description() : String</text>
+      <text class="member" x="1432" y="313">+ findByCode(code) : Optional</text>
+      <text class="member" x="1432" y="332">+ fromCode(code)</text>
+    </g>
+    <g id="box-notenumber">
+      <rect class="box box-vo" x="1840" y="150" width="380" height="133" rx="8"/>
+      <path class="head-vo" d="M 1840.0 158.0 a 8 8 0 0 1 8 -8 h 364.0 a 8 8 0 0 1 8 8 v 38 h -380.0 z"/>
+      <text class="name" x="1852" y="176">NoteNumber</text>
+      <line class="sep" x1="1840" y1="196" x2="2220" y2="196"/>
+      <text class="member" x="1852" y="212">- value : int   «&gt; 0»</text>
+      <line class="sep" x1="1848" y1="219" x2="2212" y2="219"/>
+      <text class="member" x="1852" y="237">+ create(value)</text>
+      <text class="member" x="1852" y="256">+ value()</text>
+    </g>
+    <g id="box-taxconf">
+      <rect class="box box-vo" x="580" y="470" width="380" height="228" rx="8"/>
+      <path class="head-vo" d="M 580.0 478.0 a 8 8 0 0 1 8 -8 h 364.0 a 8 8 0 0 1 8 8 v 38 h -380.0 z"/>
+      <text class="name" x="592" y="496">TaxConfiguration</text>
+      <line class="sep" x1="580" y1="516" x2="960" y2="516"/>
+      <text class="member" x="592" y="532">- vatRegime : VatRegime</text>
+      <text class="member" x="592" y="551">- vatExemption : VatExemption</text>
+      <text class="member" x="592" y="570">- documentVatRates : DocumentVatRates</text>
+      <text class="member" x="592" y="589">- withholding : Withholding   «opcional»</text>
+      <line class="sep" x1="588" y1="596" x2="952" y2="596"/>
+      <text class="member" x="592" y="614">+ create(regime, exemption, rates, withholding)</text>
+      <text class="member" x="592" y="633">+ rateFor(vatType) : VatRate</text>
+      <text class="member" x="592" y="652">+ vatRegime() / vatExemption()</text>
+      <text class="member" x="592" y="671">+ documentVatRates() / withholding()</text>
+    </g>
+    <g id="box-shipping">
+      <rect class="box box-vo" x="580" y="728" width="380" height="323" rx="8"/>
+      <path class="head-vo" d="M 580.0 736.0 a 8 8 0 0 1 8 -8 h 364.0 a 8 8 0 0 1 8 8 v 38 h -380.0 z"/>
+      <text class="name" x="592" y="754">ShippingDetails</text>
+      <line class="sep" x1="580" y1="774" x2="960" y2="774"/>
+      <text class="member" x="592" y="790">- transportType : TransportType</text>
+      <text class="member" x="592" y="809">- deliveryAddress : Address</text>
+      <text class="member" x="592" y="828">- carrier : Carrier</text>
+      <text class="member" x="592" y="847">- packageCount : PackageCount</text>
+      <text class="member" x="592" y="866">- weight : Weight</text>
+      <text class="member" x="592" y="885">- tracking : Tracking</text>
+      <text class="member" x="592" y="904">- freightCost : Amount   «opcional»</text>
+      <line class="sep" x1="588" y1="911" x2="952" y2="911"/>
+      <text class="member" x="592" y="929">+ create(type, address, carrier, count, weight,</text>
+      <text class="member" x="592" y="948">    tracking, freight)</text>
+      <text class="member" x="592" y="967">+ freightVatType() : ProductVatType</text>
+      <text class="member" x="592" y="986">+ transportType() / deliveryAddress()</text>
+      <text class="member" x="592" y="1005">+ carrier() / packageCount() / weight()</text>
+      <text class="member" x="592" y="1024">+ tracking() / freightCost()</text>
+    </g>
+    <g id="box-refs">
+      <rect class="box box-vo" x="580" y="1081" width="380" height="209" rx="8"/>
+      <path class="head-vo" d="M 580.0 1089.0 a 8 8 0 0 1 8 -8 h 364.0 a 8 8 0 0 1 8 8 v 38 h -380.0 z"/>
+      <text class="name" x="592" y="1107">References</text>
+      <line class="sep" x1="580" y1="1127" x2="960" y2="1127"/>
+      <text class="member" x="592" y="1143">- orderReference : NoteReference</text>
+      <text class="member" x="592" y="1162">- customerOrderReference : NoteReference</text>
+      <text class="member" x="592" y="1181">- webOrderReference : NoteReference</text>
+      <line class="sep" x1="588" y1="1188" x2="952" y2="1188"/>
+      <text class="member" x="592" y="1206">+ create(order, customerOrder, web)</text>
+      <text class="member" x="592" y="1225">+ empty()</text>
+      <text class="member" x="592" y="1244">+ orderReference() / customerOrderReference()</text>
+      <text class="member" x="592" y="1263">+ webOrderReference()   «los 3 opcionales»</text>
+    </g>
+    <g id="box-payment">
+      <rect class="box box-shared" x="580" y="1320" width="380" height="190" rx="8"/>
+      <path class="head-shared" d="M 580.0 1328.0 a 8 8 0 0 1 8 -8 h 364.0 a 8 8 0 0 1 8 8 v 38 h -380.0 z"/>
+      <text class="name" x="592" y="1346">PaymentMethod</text>
+      <line class="sep" x1="580" y1="1366" x2="960" y2="1366"/>
+      <text class="member" x="592" y="1382">- paymentMethod : PaymentMethodName</text>
+      <text class="member" x="592" y="1401">- paymentDays : PaymentDays</text>
+      <text class="member" x="592" y="1420">- intervalDays : PaymentIntervalDays</text>
+      <text class="member" x="592" y="1439">- numberOfPayments : NumberOfPayments</text>
+      <line class="sep" x1="588" y1="1446" x2="952" y2="1446"/>
+      <text class="member" x="592" y="1464">+ create(name, days, interval, number)</text>
+      <text class="member" x="592" y="1483">(VO compartido)</text>
+    </g>
+    <g id="box-observations">
+      <rect class="box box-vo" x="580" y="1540" width="380" height="171" rx="8"/>
+      <path class="head-vo" d="M 580.0 1548.0 a 8 8 0 0 1 8 -8 h 364.0 a 8 8 0 0 1 8 8 v 38 h -380.0 z"/>
+      <text class="name" x="592" y="1566">DocumentObservations</text>
+      <line class="sep" x1="580" y1="1586" x2="960" y2="1586"/>
+      <text class="member" x="592" y="1602">- publicObservations : ObservationText</text>
+      <text class="member" x="592" y="1621">- internalObservations : ObservationText</text>
+      <line class="sep" x1="588" y1="1628" x2="952" y2="1628"/>
+      <text class="member" x="592" y="1646">+ create(public, internal)</text>
+      <text class="member" x="592" y="1665">+ empty()</text>
+      <text class="member" x="592" y="1684">+ publicObservations() / internalObservations()</text>
+    </g>
+    <g id="box-vatregime">
+      <rect class="box box-shared" x="60" y="470" width="380" height="114" rx="8"/>
+      <path class="head-shared" d="M 60.0 478.0 a 8 8 0 0 1 8 -8 h 364.0 a 8 8 0 0 1 8 8 v 38 h -380.0 z"/>
+      <text class="name" x="72" y="496">VatRegime</text>
+      <line class="sep" x1="60" y1="516" x2="440" y2="516"/>
+      <text class="member" x="72" y="532">- code : String   «[A-Z0-9]{2}»</text>
+      <line class="sep" x1="68" y1="539" x2="432" y2="539"/>
+      <text class="member" x="72" y="557">+ of(code)</text>
+    </g>
+    <g id="box-vatexemption">
+      <rect class="box box-enum" x="60" y="614" width="380" height="133" rx="8"/>
+      <path class="head-enum" d="M 60.0 622.0 a 8 8 0 0 1 8 -8 h 364.0 a 8 8 0 0 1 8 8 v 38 h -380.0 z"/>
+      <text class="name" x="72" y="640">VatExemption</text>
+      <line class="sep" x1="60" y1="660" x2="440" y2="660"/>
+      <text class="member" x="72" y="676">NONE</text>
+      <text class="member" x="72" y="695">EXEMPT</text>
+      <line class="sep" x1="68" y1="702" x2="432" y2="702"/>
+      <text class="member" x="72" y="720">(sin miembros)</text>
+    </g>
+    <g id="box-vatrates">
+      <rect class="box box-vo" x="60" y="777" width="380" height="133" rx="8"/>
+      <path class="head-vo" d="M 60.0 785.0 a 8 8 0 0 1 8 -8 h 364.0 a 8 8 0 0 1 8 8 v 38 h -380.0 z"/>
+      <text class="name" x="72" y="803">DocumentVatRates</text>
+      <line class="sep" x1="60" y1="823" x2="440" y2="823"/>
+      <text class="member" x="72" y="839">- rates : Map&lt;ProductVatType, VatRate&gt;</text>
+      <line class="sep" x1="68" y1="846" x2="432" y2="846"/>
+      <text class="member" x="72" y="864">+ create(rates)   «inmutable»</text>
+      <text class="member" x="72" y="883">+ findRate(vatType) : Optional&lt;VatRate&gt;</text>
+    </g>
+    <g id="box-withholding">
+      <rect class="box box-vo" x="60" y="940" width="380" height="171" rx="8"/>
+      <path class="head-vo" d="M 60.0 948.0 a 8 8 0 0 1 8 -8 h 364.0 a 8 8 0 0 1 8 8 v 38 h -380.0 z"/>
+      <text class="name" x="72" y="966">Withholding</text>
+      <line class="sep" x1="60" y1="986" x2="440" y2="986"/>
+      <text class="member" x="72" y="1002">- rate : WithholdingRate</text>
+      <text class="member" x="72" y="1021">- base : Amount   «opcional»</text>
+      <text class="member" x="72" y="1040">- amount : Amount   «opcional»</text>
+      <line class="sep" x1="68" y1="1047" x2="432" y2="1047"/>
+      <text class="member" x="72" y="1065">+ create(rate, base, amount)</text>
+      <text class="member" x="72" y="1084">+ rate() / base() / amount()</text>
+    </g>
+    <g id="box-carrier">
+      <rect class="box box-vo" x="60" y="1141" width="380" height="152" rx="8"/>
+      <path class="head-vo" d="M 60.0 1149.0 a 8 8 0 0 1 8 -8 h 364.0 a 8 8 0 0 1 8 8 v 38 h -380.0 z"/>
+      <text class="name" x="72" y="1167">Carrier</text>
+      <line class="sep" x1="60" y1="1187" x2="440" y2="1187"/>
+      <text class="member" x="72" y="1203">- code : Code</text>
+      <text class="member" x="72" y="1222">- name : ShippingServiceName</text>
+      <line class="sep" x1="68" y1="1229" x2="432" y2="1229"/>
+      <text class="member" x="72" y="1247">+ create(code, name)</text>
+      <text class="member" x="72" y="1266">+ code() / name()</text>
+    </g>
+    <g id="box-packages">
+      <rect class="box box-vo" x="60" y="1323" width="380" height="133" rx="8"/>
+      <path class="head-vo" d="M 60.0 1331.0 a 8 8 0 0 1 8 -8 h 364.0 a 8 8 0 0 1 8 8 v 38 h -380.0 z"/>
+      <text class="name" x="72" y="1349">PackageCount</text>
+      <line class="sep" x1="60" y1="1369" x2="440" y2="1369"/>
+      <text class="member" x="72" y="1385">- value : int   «&gt; 0»</text>
+      <line class="sep" x1="68" y1="1392" x2="432" y2="1392"/>
+      <text class="member" x="72" y="1410">+ create(value)</text>
+      <text class="member" x="72" y="1429">+ value()</text>
+    </g>
+    <g id="box-tracking">
+      <rect class="box box-vo" x="60" y="1486" width="380" height="152" rx="8"/>
+      <path class="head-vo" d="M 60.0 1494.0 a 8 8 0 0 1 8 -8 h 364.0 a 8 8 0 0 1 8 8 v 38 h -380.0 z"/>
+      <text class="name" x="72" y="1512">Tracking</text>
+      <line class="sep" x1="60" y1="1532" x2="440" y2="1532"/>
+      <text class="member" x="72" y="1548">- code : String</text>
+      <text class="member" x="72" y="1567">- url : String   «opcional»</text>
+      <line class="sep" x1="68" y1="1574" x2="432" y2="1574"/>
+      <text class="member" x="72" y="1592">+ create(code, url)</text>
+      <text class="member" x="72" y="1611">+ code() / url()</text>
+    </g>
+    <g id="box-transport">
+      <rect class="box box-enum" x="60" y="1668" width="380" height="133" rx="8"/>
+      <path class="head-enum" d="M 60.0 1676.0 a 8 8 0 0 1 8 -8 h 364.0 a 8 8 0 0 1 8 8 v 38 h -380.0 z"/>
+      <text class="name" x="72" y="1694">TransportType</text>
+      <line class="sep" x1="60" y1="1714" x2="440" y2="1714"/>
+      <text class="member" x="72" y="1730">PAID</text>
+      <text class="member" x="72" y="1749">DUE</text>
+      <line class="sep" x1="68" y1="1756" x2="432" y2="1756"/>
+      <text class="member" x="72" y="1774">(sin miembros)</text>
+    </g>
+    <g id="box-noteref">
+      <rect class="box box-vo" x="60" y="1831" width="380" height="133" rx="8"/>
+      <path class="head-vo" d="M 60.0 1839.0 a 8 8 0 0 1 8 -8 h 364.0 a 8 8 0 0 1 8 8 v 38 h -380.0 z"/>
+      <text class="name" x="72" y="1857">NoteReference</text>
+      <line class="sep" x1="60" y1="1877" x2="440" y2="1877"/>
+      <text class="member" x="72" y="1893">- value : String</text>
+      <line class="sep" x1="68" y1="1900" x2="432" y2="1900"/>
+      <text class="member" x="72" y="1918">+ create(value)   «no en blanco»</text>
+      <text class="member" x="72" y="1937">+ value()</text>
+    </g>
+    <g id="box-billing">
+      <rect class="box box-enum" x="60" y="1994" width="380" height="171" rx="8"/>
+      <path class="head-enum" d="M 60.0 2002.0 a 8 8 0 0 1 8 -8 h 364.0 a 8 8 0 0 1 8 8 v 38 h -380.0 z"/>
+      <text class="name" x="72" y="2020">BillingType</text>
+      <line class="sep" x1="60" y1="2040" x2="440" y2="2040"/>
+      <text class="member" x="72" y="2056">DAILY</text>
+      <text class="member" x="72" y="2075">WEEKLY</text>
+      <text class="member" x="72" y="2094">MONTHLY</text>
+      <text class="member" x="72" y="2113">DEPOSIT30</text>
+      <line class="sep" x1="68" y1="2120" x2="432" y2="2120"/>
+      <text class="member" x="72" y="2138">(enum)</text>
+    </g>
+    <g id="box-dates">
+      <rect class="box box-vo" x="1500" y="470" width="380" height="190" rx="8"/>
+      <path class="head-vo" d="M 1500.0 478.0 a 8 8 0 0 1 8 -8 h 364.0 a 8 8 0 0 1 8 8 v 38 h -380.0 z"/>
+      <text class="name" x="1512" y="496">DocumentDates</text>
+      <line class="sep" x1="1500" y1="516" x2="1880" y2="516"/>
+      <text class="member" x="1512" y="532">- issueDate : Date</text>
+      <text class="member" x="1512" y="551">- deliveryDate : Date</text>
+      <text class="member" x="1512" y="570">- orderDate : Date</text>
+      <line class="sep" x1="1508" y1="577" x2="1872" y2="577"/>
+      <text class="member" x="1512" y="595">+ create(issue, delivery, order)</text>
+      <text class="member" x="1512" y="614">+ issueDate() / deliveryDate()</text>
+      <text class="member" x="1512" y="633">+ orderDate()   «obligatorio»</text>
+    </g>
+    <g id="box-currency">
+      <rect class="box box-vo" x="1500" y="690" width="380" height="190" rx="8"/>
+      <path class="head-vo" d="M 1500.0 698.0 a 8 8 0 0 1 8 -8 h 364.0 a 8 8 0 0 1 8 8 v 38 h -380.0 z"/>
+      <text class="name" x="1512" y="716">DocumentCurrency</text>
+      <line class="sep" x1="1500" y1="736" x2="1880" y2="736"/>
+      <text class="member" x="1512" y="752">- currency : Currency</text>
+      <text class="member" x="1512" y="771">- exchangeRate : ExchangeRate</text>
+      <line class="sep" x1="1508" y1="778" x2="1872" y2="778"/>
+      <text class="member" x="1512" y="796">+ euro()</text>
+      <text class="member" x="1512" y="815">+ create(currency, rate)   «null -&gt; EUR»</text>
+      <text class="member" x="1512" y="834">+ currency() / exchangeRate()</text>
+      <text class="member" x="1512" y="853">+ matches(amount) : boolean</text>
+    </g>
+    <g id="box-customer">
+      <rect class="box box-vo" x="1500" y="910" width="380" height="152" rx="8"/>
+      <path class="head-vo" d="M 1500.0 918.0 a 8 8 0 0 1 8 -8 h 364.0 a 8 8 0 0 1 8 8 v 38 h -380.0 z"/>
+      <text class="name" x="1512" y="936">SalesCustomer</text>
+      <line class="sep" x1="1500" y1="956" x2="1880" y2="956"/>
+      <text class="member" x="1512" y="972">- code : Code</text>
+      <text class="member" x="1512" y="991">- tradeName : TradeName</text>
+      <line class="sep" x1="1508" y1="998" x2="1872" y2="998"/>
+      <text class="member" x="1512" y="1016">+ create(code, tradeName)</text>
+      <text class="member" x="1512" y="1035">+ code() / tradeName()</text>
+    </g>
+    <g id="box-totals">
+      <rect class="box box-vo" x="1500" y="1092" width="380" height="285" rx="8"/>
+      <path class="head-vo" d="M 1500.0 1100.0 a 8 8 0 0 1 8 -8 h 364.0 a 8 8 0 0 1 8 8 v 38 h -380.0 z"/>
+      <text class="name" x="1512" y="1118">DocumentTotals</text>
+      <line class="sep" x1="1500" y1="1138" x2="1880" y2="1138"/>
+      <text class="member" x="1512" y="1154">- taxableBase : Amount</text>
+      <text class="member" x="1512" y="1173">- taxAmount : Amount</text>
+      <text class="member" x="1512" y="1192">- withholdingAmount : Amount</text>
+      <text class="member" x="1512" y="1211">- total : Amount</text>
+      <text class="member" x="1512" y="1230">- breakdown : List&lt;VatBreakdownLine&gt;</text>
+      <line class="sep" x1="1508" y1="1237" x2="1872" y2="1237"/>
+      <text class="member" x="1512" y="1255">+ create(base, tax, withholding, total, breakdown)</text>
+      <text class="member" x="1512" y="1274">+ usesCurrency(currency) : boolean</text>
+      <text class="member" x="1512" y="1293">+ matches(other) : boolean</text>
+      <text class="member" x="1512" y="1312">+ taxableBase() / taxAmount()</text>
+      <text class="member" x="1512" y="1331">+ withholdingAmount() / total()</text>
+      <text class="member" x="1512" y="1350">+ breakdown()</text>
+    </g>
+    <g id="box-currencyenum">
+      <rect class="box box-enum" x="1940" y="630" width="380" height="152" rx="8"/>
+      <path class="head-enum" d="M 1940.0 638.0 a 8 8 0 0 1 8 -8 h 364.0 a 8 8 0 0 1 8 8 v 38 h -380.0 z"/>
+      <text class="name" x="1952" y="656">Currency</text>
+      <line class="sep" x1="1940" y1="676" x2="2320" y2="676"/>
+      <text class="member" x="1952" y="692">EUR</text>
+      <text class="member" x="1952" y="711">GBP</text>
+      <text class="member" x="1952" y="730">USD</text>
+      <line class="sep" x1="1948" y1="737" x2="2312" y2="737"/>
+      <text class="member" x="1952" y="755">+ fromCode(code)</text>
+    </g>
+    <g id="box-exchangerate">
+      <rect class="box box-shared" x="1940" y="812" width="380" height="133" rx="8"/>
+      <path class="head-shared" d="M 1940.0 820.0 a 8 8 0 0 1 8 -8 h 364.0 a 8 8 0 0 1 8 8 v 38 h -380.0 z"/>
+      <text class="name" x="1952" y="838">ExchangeRate</text>
+      <line class="sep" x1="1940" y1="858" x2="2320" y2="858"/>
+      <text class="member" x="1952" y="874">- rate : BigDecimal</text>
+      <line class="sep" x1="1948" y1="881" x2="2312" y2="881"/>
+      <text class="member" x="1952" y="899">+ forCurrency(currency, rate)</text>
+      <text class="member" x="1952" y="918">+ ONE</text>
+    </g>
+    <g id="box-code">
+      <rect class="box box-shared" x="1940" y="975" width="380" height="133" rx="8"/>
+      <path class="head-shared" d="M 1940.0 983.0 a 8 8 0 0 1 8 -8 h 364.0 a 8 8 0 0 1 8 8 v 38 h -380.0 z"/>
+      <text class="name" x="1952" y="1001">Code</text>
+      <line class="sep" x1="1940" y1="1021" x2="2320" y2="1021"/>
+      <text class="member" x="1952" y="1037">- value : int</text>
+      <line class="sep" x1="1948" y1="1044" x2="2312" y2="1044"/>
+      <text class="member" x="1952" y="1062">+ create(value)</text>
+      <text class="member" x="1952" y="1081">+ value()</text>
+    </g>
+    <g id="box-tradename">
+      <rect class="box box-shared" x="1940" y="1138" width="380" height="133" rx="8"/>
+      <path class="head-shared" d="M 1940.0 1146.0 a 8 8 0 0 1 8 -8 h 364.0 a 8 8 0 0 1 8 8 v 38 h -380.0 z"/>
+      <text class="name" x="1952" y="1164">TradeName</text>
+      <line class="sep" x1="1940" y1="1184" x2="2320" y2="1184"/>
+      <text class="member" x="1952" y="1200">- value : String</text>
+      <line class="sep" x1="1948" y1="1207" x2="2312" y2="1207"/>
+      <text class="member" x="1952" y="1225">+ create(value)</text>
+      <text class="member" x="1952" y="1244">+ value()</text>
+    </g>
+    <g id="box-breakdown">
+      <rect class="box box-vo" x="1940" y="1301" width="380" height="247" rx="8"/>
+      <path class="head-vo" d="M 1940.0 1309.0 a 8 8 0 0 1 8 -8 h 364.0 a 8 8 0 0 1 8 8 v 38 h -380.0 z"/>
+      <text class="name" x="1952" y="1327">VatBreakdownLine</text>
+      <line class="sep" x1="1940" y1="1347" x2="2320" y2="1347"/>
+      <text class="member" x="1952" y="1363">- vatType : ProductVatType</text>
+      <text class="member" x="1952" y="1382">- percentage : VatRate</text>
+      <text class="member" x="1952" y="1401">- taxableBase : Amount</text>
+      <text class="member" x="1952" y="1420">- taxAmount : Amount</text>
+      <text class="member" x="1952" y="1439">- totalAmount : Amount</text>
+      <line class="sep" x1="1948" y1="1446" x2="2312" y2="1446"/>
+      <text class="member" x="1952" y="1464">+ create(vatType, pct, base, tax, total)</text>
+      <text class="member" x="1952" y="1483">+ usesCurrency(currency) : boolean</text>
+      <text class="member" x="1952" y="1502">+ vatType() / percentage()</text>
+      <text class="member" x="1952" y="1521">+ taxableBase() / taxAmount() / totalAmount()</text>
+    </g>
+    <g id="box-agent">
+      <rect class="box box-shared" x="1500" y="1407" width="380" height="133" rx="8"/>
+      <path class="head-shared" d="M 1500.0 1415.0 a 8 8 0 0 1 8 -8 h 364.0 a 8 8 0 0 1 8 8 v 38 h -380.0 z"/>
+      <text class="name" x="1512" y="1433">AgentName</text>
+      <line class="sep" x1="1500" y1="1453" x2="1880" y2="1453"/>
+      <text class="member" x="1512" y="1469">- value : String</text>
+      <line class="sep" x1="1508" y1="1476" x2="1872" y2="1476"/>
+      <text class="member" x="1512" y="1494">+ create(value)</text>
+      <text class="member" x="1512" y="1513">(opcional: Optional&lt;AgentName&gt;)</text>
+    </g>
+  </g>
+  <g id="relations">
+    <path class="edge" d="M 1230.0 520.0 L 1230.0 458.0 L 1670.0 458.0 L 1670.0 396.0" marker-end="url(#arrow)"/>
+    <polygon points="1230.0,513.0 1238.5,520.0 1230.0,527.0 1221.5,520.0" fill="#8b949e" stroke="#8b949e" stroke-width="1"/>
+    <text class="card" x="1688.0" y="399.3" text-anchor="middle">1</text>
+    <text class="edgelabel" x="1290.0" y="423.0" text-anchor="middle">identidad natural</text>
+    <path class="edge" d="M 1000.0 608.7 L 962.0 608.7 L 962.0 584.0 L 960.0 584.0" marker-end="url(#arrow)"/>
+    <polygon points="993.0,608.7 1000.0,600.2 1007.0,608.7 1000.0,617.2" fill="#8b949e" stroke="#8b949e" stroke-width="1"/>
+    <text class="card" x="942.0" y="590.3" text-anchor="middle">1</text>
+    <path class="edge" d="M 1000.0 697.3 L 971.0 697.3 L 971.0 889.5 L 960.0 889.5" marker-end="url(#arrow)"/>
+    <polygon points="993.0,697.3 1000.0,688.8 1007.0,697.3 1000.0,705.8" fill="#8b949e" stroke="#8b949e" stroke-width="1"/>
+    <text class="card" x="942.0" y="877.8" text-anchor="middle">1</text>
+    <path class="edge" d="M 1000.0 786.0 L 980.0 786.0 L 980.0 1185.5 L 960.0 1185.5" marker-end="url(#arrow)"/>
+    <polygon points="993.0,786.0 1000.0,777.5 1007.0,786.0 1000.0,794.5" fill="#8b949e" stroke="#8b949e" stroke-width="1"/>
+    <text class="card" x="942.0" y="1173.6" text-anchor="middle">1</text>
+    <path class="edge" d="M 1000.0 874.7 L 989.0 874.7 L 989.0 1415.0 L 960.0 1415.0" marker-end="url(#arrow)"/>
+    <polygon points="993.0,874.7 1000.0,866.2 1007.0,874.7 1000.0,883.2" fill="#8b949e" stroke="#8b949e" stroke-width="1"/>
+    <text class="card" x="942.0" y="1403.0" text-anchor="middle">1</text>
+    <path class="edge" d="M 1000.0 963.3 L 998.0 963.3 L 998.0 1625.5 L 960.0 1625.5" marker-end="url(#arrow)"/>
+    <polygon points="993.0,963.3 1000.0,954.8 1007.0,963.3 1000.0,971.8" fill="#8b949e" stroke="#8b949e" stroke-width="1"/>
+    <text class="card" x="942.0" y="1613.5" text-anchor="middle">1</text>
+    <path class="edge" d="M 1460.0 608.7 L 1462.0 608.7 L 1462.0 565.0 L 1500.0 565.0" marker-end="url(#arrow)"/>
+    <polygon points="1467.0,608.7 1460.0,617.2 1453.0,608.7 1460.0,600.2" fill="#8b949e" stroke="#8b949e" stroke-width="1"/>
+    <text class="card" x="1518.0" y="573.8" text-anchor="middle">1</text>
+    <path class="edge" d="M 1460.0 697.3 L 1471.0 697.3 L 1471.0 785.0 L 1500.0 785.0" marker-end="url(#arrow)"/>
+    <polygon points="1467.0,697.3 1460.0,705.8 1453.0,697.3 1460.0,688.8" fill="#8b949e" stroke="#8b949e" stroke-width="1"/>
+    <text class="card" x="1518.0" y="774.1" text-anchor="middle">1</text>
+    <path class="edge" d="M 1460.0 786.0 L 1480.0 786.0 L 1480.0 986.0 L 1500.0 986.0" marker-end="url(#arrow)"/>
+    <polygon points="1467.0,786.0 1460.0,794.5 1453.0,786.0 1460.0,777.5" fill="#8b949e" stroke="#8b949e" stroke-width="1"/>
+    <text class="card" x="1518.0" y="974.2" text-anchor="middle">1</text>
+    <path class="edge" d="M 1460.0 874.7 L 1489.0 874.7 L 1489.0 1234.5 L 1500.0 1234.5" marker-end="url(#arrow)"/>
+    <polygon points="1467.0,874.7 1460.0,883.2 1453.0,874.7 1460.0,866.2" fill="#8b949e" stroke="#8b949e" stroke-width="1"/>
+    <text class="card" x="1518.0" y="1222.6" text-anchor="middle">1</text>
+    <path class="edge" d="M 580.0 515.6 L 496.5 515.6 L 496.5 527.0 L 440.0 527.0" marker-end="url(#arrow)"/>
+    <polygon points="573.0,515.6 580.0,507.1 587.0,515.6 580.0,524.1" fill="#8b949e" stroke="#8b949e" stroke-width="1"/>
+    <text class="card" x="422.0" y="526.0" text-anchor="middle">1</text>
+    <path class="edge" d="M 580.0 561.2 L 505.5 561.2 L 505.5 680.5 L 440.0 680.5" marker-end="url(#arrow)"/>
+    <polygon points="573.0,561.2 580.0,552.7 587.0,561.2 580.0,569.7" fill="#8b949e" stroke="#8b949e" stroke-width="1"/>
+    <text class="card" x="422.0" y="672.7" text-anchor="middle">1</text>
+    <path class="edge" d="M 580.0 606.8 L 514.5 606.8 L 514.5 843.5 L 440.0 843.5" marker-end="url(#arrow)"/>
+    <polygon points="573.0,606.8 580.0,598.3 587.0,606.8 580.0,615.3" fill="#8b949e" stroke="#8b949e" stroke-width="1"/>
+    <text class="card" x="422.0" y="833.2" text-anchor="middle">1</text>
+    <path class="edge" d="M 580.0 652.4 L 523.5 652.4 L 523.5 1025.5 L 440.0 1025.5" marker-end="url(#arrow)"/>
+    <polygon points="573.0,652.4 580.0,643.9 587.0,652.4 580.0,660.9" fill="#8b949e" stroke="#8b949e" stroke-width="1"/>
+    <text class="card" x="422.0" y="1014.3" text-anchor="middle">1</text>
+    <path class="edge" d="M 580.0 792.6 L 496.5 792.6 L 496.5 1217.0 L 440.0 1217.0" marker-end="url(#arrow)"/>
+    <polygon points="573.0,792.6 580.0,784.1 587.0,792.6 580.0,801.1" fill="#8b949e" stroke="#8b949e" stroke-width="1"/>
+    <text class="card" x="422.0" y="1205.6" text-anchor="middle">0..1</text>
+    <path class="edge" d="M 580.0 857.2 L 505.5 857.2 L 505.5 1389.5 L 440.0 1389.5" marker-end="url(#arrow)"/>
+    <polygon points="573.0,857.2 580.0,848.7 587.0,857.2 580.0,865.7" fill="#8b949e" stroke="#8b949e" stroke-width="1"/>
+    <text class="card" x="422.0" y="1377.9" text-anchor="middle">0..1</text>
+    <path class="edge" d="M 580.0 921.8 L 514.5 921.8 L 514.5 1562.0 L 440.0 1562.0" marker-end="url(#arrow)"/>
+    <polygon points="573.0,921.8 580.0,913.3 587.0,921.8 580.0,930.3" fill="#8b949e" stroke="#8b949e" stroke-width="1"/>
+    <text class="card" x="422.0" y="1550.3" text-anchor="middle">0..1</text>
+    <path class="edge" d="M 580.0 986.4 L 523.5 986.4 L 523.5 1734.5 L 440.0 1734.5" marker-end="url(#arrow)"/>
+    <polygon points="573.0,986.4 580.0,977.9 587.0,986.4 580.0,994.9" fill="#8b949e" stroke="#8b949e" stroke-width="1"/>
+    <text class="card" x="422.0" y="1722.7" text-anchor="middle">1</text>
+    <path class="edge" d="M 580.0 1185.5 L 510.0 1185.5 L 510.0 1897.5 L 440.0 1897.5" marker-end="url(#arrow)"/>
+    <polygon points="573.0,1185.5 580.0,1177.0 587.0,1185.5 580.0,1194.0" fill="#8b949e" stroke="#8b949e" stroke-width="1"/>
+    <text class="card" x="422.0" y="1885.7" text-anchor="middle">0..*</text>
+    <path class="edge" d="M 580.0 1415.0 L 510.0 1415.0 L 510.0 2079.5 L 440.0 2079.5" marker-end="url(#arrow)"/>
+    <polygon points="573.0,1415.0 580.0,1406.5 587.0,1415.0 580.0,1423.5" fill="#8b949e" stroke="#8b949e" stroke-width="1"/>
+    <text class="card" x="422.0" y="2067.8" text-anchor="middle">1</text>
+    <path class="edge" d="M 1880.0 753.3 L 1905.5 753.3 L 1905.5 706.0 L 1940.0 706.0" marker-end="url(#arrow)"/>
+    <polygon points="1887.0,753.3 1880.0,761.8 1873.0,753.3 1880.0,744.8" fill="#8b949e" stroke="#8b949e" stroke-width="1"/>
+    <text class="card" x="1958.0" y="713.4" text-anchor="middle">1</text>
+    <path class="edge" d="M 1880.0 816.7 L 1914.5 816.7 L 1914.5 878.5 L 1940.0 878.5" marker-end="url(#arrow)"/>
+    <polygon points="1887.0,816.7 1880.0,825.2 1873.0,816.7 1880.0,808.2" fill="#8b949e" stroke="#8b949e" stroke-width="1"/>
+    <text class="card" x="1958.0" y="869.9" text-anchor="middle">1</text>
+    <path class="edge" d="M 1880.0 960.7 L 1905.5 960.7 L 1905.5 1041.5 L 1940.0 1041.5" marker-end="url(#arrow)"/>
+    <polygon points="1887.0,960.7 1880.0,969.2 1873.0,960.7 1880.0,952.2" fill="#8b949e" stroke="#8b949e" stroke-width="1"/>
+    <text class="card" x="1958.0" y="1031.9" text-anchor="middle">1</text>
+    <path class="edge" d="M 1880.0 1011.3 L 1914.5 1011.3 L 1914.5 1204.5 L 1940.0 1204.5" marker-end="url(#arrow)"/>
+    <polygon points="1887.0,1011.3 1880.0,1019.8 1873.0,1011.3 1880.0,1002.8" fill="#8b949e" stroke="#8b949e" stroke-width="1"/>
+    <text class="card" x="1958.0" y="1193.0" text-anchor="middle">1</text>
+    <path class="edge" d="M 1880.0 1234.5 L 1910.0 1234.5 L 1910.0 1424.5 L 1940.0 1424.5" marker-end="url(#arrow)"/>
+    <polygon points="1887.0,1234.5 1880.0,1243.0 1873.0,1234.5 1880.0,1226.0" fill="#8b949e" stroke="#8b949e" stroke-width="1"/>
+    <text class="card" x="1958.0" y="1413.1" text-anchor="middle">0..*</text>
+    <path class="edge-assoc" d="M 1460.0 963.3 L 1498.0 963.3 L 1498.0 1473.5 L 1500.0 1473.5" marker-end="url(#arrow-open)"/>
+    <text class="card" x="1518.0" y="1461.5" text-anchor="middle">0..1</text>
+  </g>
+</svg>

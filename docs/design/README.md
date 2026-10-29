@@ -88,6 +88,10 @@ Los diagramas se organizan **por módulo Maven**, en un subdirectorio con el nom
 | `shared` | [`shared/locate-postalcode-usecase-ports.excalidraw.md`](shared/locate-postalcode-usecase-ports.excalidraw.md) | El mismo diagrama en **formato Excalidraw** (plugin Excalidraw de Obsidian; se abre con "Switch to EXCALIDRAW VIEW"). |
 | `catalog` | [`catalog/product-sync-flow-diagram.svg`](catalog/product-sync-flow-diagram.svg) | Flujo de sincronización de producto (RF-6) — diagrama de clases con swimlanes: presentación → aplicación → dominio → persistencia. |
 | `catalog` | [`catalog/sync-product-usecase-ports.svg`](catalog/sync-product-usecase-ports.svg) | `SyncProductUseCase` — Ports & Adapters: driving adapter, driving port, `ProductApplicationMapper`, puerto de salida `ErpCatalogGateway` y sus adaptadores Wingest (gateway, entity mapper, repositorio JPA). |
+| `sales` | [`sales/sales-note-domain-design.md`](sales/sales-note-domain-design.md) | Diseño del dominio del albarán de venta (`SalesNote`): aggregate root, `SalesNoteLine`, value objects de cabecera y de línea, liquidación fiscal, invariantes A1..A12 y propuesta de mapeo plano a Wingest. |
+| `sales` | [`sales/sales-note-overview.svg`](sales/sales-note-overview.svg) | Visión estructural del agregado `SalesNote`: raíz, entidad interna y value objects estructurantes, con composición y multiplicidades. Sin atributos ni métodos. |
+| `sales` | [`sales/sales-note-header.svg`](sales/sales-note-header.svg) | Detalle de la cabecera del albarán y sus value objects satélite, incluida la liquidación fiscal (`DocumentTotals` + `VatBreakdownLine`). |
+| `sales` | [`sales/sales-note-lines.svg`](sales/sales-note-lines.svg) | Detalle de `SalesNoteLine`: jerarquía de packs, valoración comercial, calificación fiscal y trazabilidad (series / lotes). |
 
 ### Qué formato usar
 

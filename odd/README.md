@@ -136,6 +136,7 @@ Los cuatro valores de `status` significan:
 | Feature | Link | Module | Status | Updated | RF | Objetivo |
 |---|---|---|---|---|---|---|
 | agents-md-skill-extraction | [agents-md-skill-extraction](tasks/agents-md-skill-extraction.md) | docs | closed | 2026-10-03 | none | Extraer el contenido operativo duplicado de AGENTS.md a skills |
+| docs-sales-note-domain-design | [docs-sales-note-domain-design](tasks/docs-sales-note-domain-design.md) | docs | closed | 2026-10-29 | RF-7 | Documentación exhaustiva del dominio de `SalesNote` (albarán de venta) + tres diagramas UML en SVG (estructural, cabecera, líneas) |
 | javadoc-package-info-cleanup | [javadoc-package-info-cleanup](tasks/javadoc-package-info-cleanup.md) | docs | draft | 2026-10-04 | none | Eliminar todo el Javadoc y los package-info.java del proyecto |
 | project-state-documentation | [project-state-documentation](tasks/project-state-documentation.md) | docs | closed | 2026-10-22 | none | Reescribir el Estado del README, AGENTS §9 y el índice de ODD |
 | standardize-odd-frontmatter | [standardize-odd-frontmatter](tasks/standardize-odd-frontmatter.md) | docs | closed | 2026-10-22 | none | Normalizar el frontmatter YAML de los feature documents de ODD |

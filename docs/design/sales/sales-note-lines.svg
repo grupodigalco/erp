@@ -1,0 +1,408 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2400 1900" width="2400" height="1900" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+  <title>SalesNoteLine — jerarquia, valoracion y trazabilidad</title>
+  <desc>Detalle de la entidad interna del albaran: jerarquia de packs, clasificacion del producto, valoracion comercial, calificacion fiscal y trazabilidad (series / lotes).</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#8b949e"/>
+    </marker>
+    <marker id="arrow-open" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="10" markerHeight="10" orient="auto-start-reverse">
+      <path d="M 1 1 L 11 6 L 1 11" fill="none" stroke="#8b949e" stroke-width="1.6"/>
+    </marker>
+    <filter id="soft-shadow" x="-12%" y="-12%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="1.5" stdDeviation="2" flood-color="#8b949e" flood-opacity="0.22"/>
+    </filter>
+  </defs>
+  <style type="text/css"><![CDATA[
+    .canvas { fill: #f7f9fc; }
+    .frame { fill: none; stroke: #d6dce4; stroke-width: 1.2; stroke-dasharray: 6 5; }
+    .frame-title { font-size: 14px; font-weight: 700; fill: #4a5560; letter-spacing: 0.3px; }
+    .frame-sub { font-size: 11px; fill: #8a939c; font-style: italic; }
+    .box { stroke-width: 1.3; filter: url(#soft-shadow); }
+    .box-entity { fill: #ffffff; stroke: #2e6a9a; }
+    .box-vo { fill: #ffffff; stroke: #4f8a5b; }
+    .box-enum { fill: #ffffff; stroke: #a4623a; }
+    .box-shared { fill: #fbfcfd; stroke: #5a6470; }
+    .head-entity { fill: #dce9f5; }
+    .head-vo { fill: #e2f0e4; }
+    .head-enum { fill: #f7e6d8; }
+    .head-shared { fill: #e9edf1; }
+    .name { font-size: 13.5px; font-weight: 700; fill: #1a2330; }
+    .stereo { font-size: 10px; font-style: italic; fill: #6a737d; }
+    .member { font-size: 11px; fill: #33404f; font-family: 'JetBrains Mono', 'Menlo', 'Consolas', 'Courier New', monospace; }
+    .sep { stroke: #dde3ea; stroke-width: 1; }
+    .edge { fill: none; stroke: #8b949e; stroke-width: 1.35; }
+    .edge-assoc { fill: none; stroke: #8b949e; stroke-width: 1.25; stroke-dasharray: 4 3; }
+    .card { font-size: 10.5px; fill: #5b6672; font-family: 'JetBrains Mono', 'Menlo', 'Consolas', 'Courier New', monospace; }
+    .edgelabel { font-size: 10.5px; fill: #4a5560; font-style: italic; }
+    .badge { fill: #fdf3e7; stroke: #d9a05b; stroke-width: 1; }
+    .badge-text { font-size: 11px; font-weight: 700; fill: #9a5b18; }
+    .note-title { font-size: 12px; font-weight: 700; fill: #3c4753; }
+    .note-text { font-size: 11px; fill: #55606b; }
+    .note-panel { fill: #fbfdff; stroke: #c9d4e0; stroke-width: 1; stroke-dasharray: 4 3; }
+    .h1 { font-size: 19px; font-weight: 700; fill: #2b3742; }
+    .h2 { font-size: 12.5px; fill: #6a737d; }
+  ]]></style>
+  <rect class="canvas" x="0" y="0" width="2400" height="1900"/>
+  <g id="title">
+    <text class="h1" x="30" y="42">SalesNoteLine — jerarquia, valoracion y trazabilidad</text>
+    <text class="h2" x="30" y="64">Detalle de la entidad interna del albaran: jerarquia de packs, clasificacion del producto, valoracion comercial, calificacion fiscal y trazabilidad (series / lotes).</text>
+  </g>
+  <g id="groups">
+    <rect class="frame" x="500" y="400" width="420" height="720" rx="12"/>
+    <text class="frame-title" x="516" y="424">ProductDetails</text>
+    <text class="frame-sub" x="516" y="442">no es un VO: cuatro value objects</text>
+  </g>
+  <g id="notes">
+    <rect class="note-panel" x="60" y="1580" width="760" height="192" rx="8"/>
+    <text class="note-title" x="74" y="1604">Trazabilidad — reglas de integridad (SalesNoteLine.create)</text>
+    <text class="note-text" x="74" y="1624">Exclusion mutua estricta: una linea no lleva series y lotes a la vez.</text>
+    <text class="note-text" x="74" y="1643">Restriccion por rol: solo STANDALONE y PACK_COMPONENT son trazables;</text>
+    <text class="note-text" x="74" y="1662">PACK_HEADER, WORKSHOP_EXTENSION y WARRANTY_EXTENSION no llevan unidades.</text>
+    <text class="note-text" x="74" y="1681">Series: sin duplicados y exactamente un serial por unidad; el conteo usa</text>
+    <text class="note-text" x="74" y="1700">|quantity|, de modo que un abono exige los mismos seriales; una cantidad</text>
+    <text class="note-text" x="74" y="1719">fraccionaria no es serializable.</text>
+    <text class="note-text" x="74" y="1738">Lotes: sin duplicados y la suma algebraica CON SIGNO de las asignaciones debe</text>
+    <text class="note-text" x="74" y="1757">igualar exactamente la cantidad de la linea.</text>
+    <rect class="note-panel" x="860" y="1580" width="760" height="230" rx="8"/>
+    <text class="note-title" x="874" y="1604">Jerarquia — reglas de integridad (validadas en SalesNote.create)</text>
+    <text class="note-text" x="874" y="1624">A1  no hay dos lineas con el mismo lineNumber</text>
+    <text class="note-text" x="874" y="1643">A2  el padre de una linea existe en el documento (no hay huerfanas)</text>
+    <text class="note-text" x="874" y="1662">A3  el lineNumber del padre es estrictamente menor que el de la hija</text>
+    <text class="note-text" x="874" y="1681">     (los ciclos son estructuralmente imposibles)</text>
+    <text class="note-text" x="874" y="1700">A4  el padre de un PACK_COMPONENT es un PACK_HEADER</text>
+    <text class="note-text" x="874" y="1719">A5  el padre de una ampliacion es STANDALONE o PACK_COMPONENT</text>
+    <text class="note-text" x="874" y="1738">A6  un PACK_HEADER no tiene padre (no hay packs anidados)</text>
+    <text class="note-text" x="874" y="1757">A7  cada PACK_HEADER tiene al menos un PACK_COMPONENT</text>
+    <text class="note-text" x="874" y="1776">A8  cada PACK_HEADER tiene exactamente un componente principal</text>
+    <text class="note-text" x="874" y="1795">A9  ese componente principal es el primero del pack por lineNumber</text>
+    <rect class="note-panel" x="1660" y="1580" width="720" height="211" rx="8"/>
+    <text class="note-title" x="1674" y="1604">Valoracion comercial y calificacion fiscal</text>
+    <text class="note-text" x="1674" y="1624">LineCommercialPricing.create: bruto = unitPrice x quantity (escala 2, HALF_UP);</text>
+    <text class="note-text" x="1674" y="1643">el descuento se resta y nunca puede superar el bruto; el bruto no puede</text>
+    <text class="note-text" x="1674" y="1662">ser negativo (Amount es no negativo).</text>
+    <text class="note-text" x="1674" y="1681">LineDiscount en cascada: cada paso descuenta sobre el restante</text>
+    <text class="note-text" x="1674" y="1700">(bruto 100,00 con 10%+5% -&gt; descuenta 14,50 y deja 85,50).</text>
+    <text class="note-text" x="1674" y="1719">LineTaxInfo: la linea clasifica con su ProductVatType y su VatRate; la base</text>
+    <text class="note-text" x="1674" y="1738">imponible es su lineTotal y la cuota se liquida en el desglose de cabecera.</text>
+    <text class="note-text" x="1674" y="1757">A12: la suma de lineTotal por tipo de IVA cuadra con la base del desglose,</text>
+    <text class="note-text" x="1674" y="1776">tolerando exactamente el coste de portes.</text>
+  </g>
+  <g id="classes">
+    <g id="box-line">
+      <rect class="box box-entity" x="940" y="330" width="460" height="475" rx="8"/>
+      <path class="head-entity" d="M 940.0 338.0 a 8 8 0 0 1 8 -8 h 444.0 a 8 8 0 0 1 8 8 v 38 h -460.0 z"/>
+      <text class="stereo" x="952" y="350">«entity»</text>
+      <text class="name" x="952" y="370">SalesNoteLine</text>
+      <line class="sep" x1="940" y1="376" x2="1400" y2="376"/>
+      <text class="member" x="952" y="392">- hierarchy : LineHierarchy</text>
+      <text class="member" x="952" y="411">- sku : ProductSku</text>
+      <text class="member" x="952" y="430">- description : LineDescription</text>
+      <text class="member" x="952" y="449">- weight : Weight</text>
+      <text class="member" x="952" y="468">- tariffCode : Optional&lt;TariffCode&gt;</text>
+      <text class="member" x="952" y="487">- quantity : Quantity</text>
+      <text class="member" x="952" y="506">- warranty : WarrantyCoverage</text>
+      <text class="member" x="952" y="525">- pricing : LineCommercialPricing</text>
+      <text class="member" x="952" y="544">- taxInfo : LineTaxInfo</text>
+      <text class="member" x="952" y="563">- serialNumbers : List&lt;SerialNumber&gt;</text>
+      <text class="member" x="952" y="582">- batches : List&lt;LineBatchAllocation&gt;</text>
+      <line class="sep" x1="948" y1="589" x2="1392" y2="589"/>
+      <text class="member" x="952" y="607">+ create(...): SalesNoteLine</text>
+      <text class="member" x="952" y="626">+ hierarchy() / sku() / description()</text>
+      <text class="member" x="952" y="645">+ weight() / tariffCode() : Optional</text>
+      <text class="member" x="952" y="664">+ quantity() / warranty() / pricing()</text>
+      <text class="member" x="952" y="683">+ taxInfo() / serialNumbers() / batches()</text>
+      <text class="member" x="952" y="702">+ hasSerialNumbers() / hasBatches()</text>
+      <text class="member" x="952" y="721">+ isTracked()</text>
+      <text class="member" x="952" y="740">+ lineNumber() / role() / parentLineNumber()</text>
+      <text class="member" x="952" y="759">+ isMainComponent() / lineTotal()</text>
+      <text class="member" x="952" y="778">+ vatType()</text>
+    </g>
+    <g id="box-hierarchy">
+      <rect class="box box-vo" x="520" y="120" width="380" height="285" rx="8"/>
+      <path class="head-vo" d="M 520.0 128.0 a 8 8 0 0 1 8 -8 h 364.0 a 8 8 0 0 1 8 8 v 38 h -380.0 z"/>
+      <text class="name" x="532" y="146">LineHierarchy</text>
+      <line class="sep" x1="520" y1="166" x2="900" y2="166"/>
+      <text class="member" x="532" y="182">- lineNumber : LineNumber</text>
+      <text class="member" x="532" y="201">- role : LineRole</text>
+      <text class="member" x="532" y="220">- parentLineNumber : Optional&lt;LineNumber&gt;</text>
+      <text class="member" x="532" y="239">- isMainComponent : boolean</text>
+      <line class="sep" x1="528" y1="246" x2="892" y2="246"/>
+      <text class="member" x="532" y="264">+ standalone(n) / packHeader(n)</text>
+      <text class="member" x="532" y="283">+ packComponent(n, parent, isMain)</text>
+      <text class="member" x="532" y="302">+ workshopExtension(n, parent)</text>
+      <text class="member" x="532" y="321">+ warrantyExtension(n, parent)</text>
+      <text class="member" x="532" y="340">+ create(n, role, parent, isMain)</text>
+      <text class="member" x="532" y="359">+ lineNumber() / role() / parentLineNumber()</text>
+      <text class="member" x="532" y="378">+ isMainComponent()</text>
+    </g>
+    <g id="box-sku">
+      <rect class="box box-shared" x="520" y="470" width="380" height="133" rx="8"/>
+      <path class="head-shared" d="M 520.0 478.0 a 8 8 0 0 1 8 -8 h 364.0 a 8 8 0 0 1 8 8 v 38 h -380.0 z"/>
+      <text class="name" x="532" y="496">ProductSku</text>
+      <line class="sep" x1="520" y1="516" x2="900" y2="516"/>
+      <text class="member" x="532" y="532">- value : String   «max 20»</text>
+      <line class="sep" x1="528" y1="539" x2="892" y2="539"/>
+      <text class="member" x="532" y="557">+ create(value)</text>
+      <text class="member" x="532" y="576">+ value()</text>
+    </g>
+    <g id="box-description">
+      <rect class="box box-vo" x="520" y="633" width="380" height="133" rx="8"/>
+      <path class="head-vo" d="M 520.0 641.0 a 8 8 0 0 1 8 -8 h 364.0 a 8 8 0 0 1 8 8 v 38 h -380.0 z"/>
+      <text class="name" x="532" y="659">LineDescription</text>
+      <line class="sep" x1="520" y1="679" x2="900" y2="679"/>
+      <text class="member" x="532" y="695">- value : String   «max 250»</text>
+      <line class="sep" x1="528" y1="702" x2="892" y2="702"/>
+      <text class="member" x="532" y="720">+ create(value)</text>
+      <text class="member" x="532" y="739">+ value()</text>
+    </g>
+    <g id="box-weight">
+      <rect class="box box-vo" x="520" y="777" width="380" height="152" rx="8"/>
+      <path class="head-vo" d="M 520.0 785.0 a 8 8 0 0 1 8 -8 h 364.0 a 8 8 0 0 1 8 8 v 38 h -380.0 z"/>
+      <text class="name" x="532" y="803">Weight</text>
+      <line class="sep" x1="520" y1="823" x2="900" y2="823"/>
+      <text class="member" x="532" y="839">- kilograms : BigDecimal   «&gt;= 0, 3 dec»</text>
+      <line class="sep" x1="528" y1="846" x2="892" y2="846"/>
+      <text class="member" x="532" y="864">+ create(kilograms)</text>
+      <text class="member" x="532" y="883">+ kilograms()</text>
+      <text class="member" x="532" y="902">+ ZERO : Weight</text>
+    </g>
+    <g id="box-tariff">
+      <rect class="box box-vo" x="520" y="959" width="380" height="152" rx="8"/>
+      <path class="head-vo" d="M 520.0 967.0 a 8 8 0 0 1 8 -8 h 364.0 a 8 8 0 0 1 8 8 v 38 h -380.0 z"/>
+      <text class="name" x="532" y="985">TariffCode</text>
+      <line class="sep" x1="520" y1="1005" x2="900" y2="1005"/>
+      <text class="member" x="532" y="1021">- code : String   «max 12, alfanumerico»</text>
+      <line class="sep" x1="528" y1="1028" x2="892" y2="1028"/>
+      <text class="member" x="532" y="1046">+ create(raw)   «estricto, sanea»</text>
+      <text class="member" x="532" y="1065">+ find(raw) : Optional   «tolerante»</text>
+      <text class="member" x="532" y="1084">+ code()</text>
+    </g>
+    <g id="box-quantity">
+      <rect class="box box-vo" x="520" y="1139" width="380" height="133" rx="8"/>
+      <path class="head-vo" d="M 520.0 1147.0 a 8 8 0 0 1 8 -8 h 364.0 a 8 8 0 0 1 8 8 v 38 h -380.0 z"/>
+      <text class="name" x="532" y="1165">Quantity</text>
+      <line class="sep" x1="520" y1="1185" x2="900" y2="1185"/>
+      <text class="member" x="532" y="1201">- value : BigDecimal   «!= 0, 3 dec»</text>
+      <line class="sep" x1="528" y1="1208" x2="892" y2="1208"/>
+      <text class="member" x="532" y="1226">+ create(value)   «admite negativos (abonos)»</text>
+      <text class="member" x="532" y="1245">+ value()</text>
+    </g>
+    <g id="box-warranty">
+      <rect class="box box-vo" x="520" y="1321" width="380" height="209" rx="8"/>
+      <path class="head-vo" d="M 520.0 1329.0 a 8 8 0 0 1 8 -8 h 364.0 a 8 8 0 0 1 8 8 v 38 h -380.0 z"/>
+      <text class="name" x="532" y="1347">WarrantyCoverage</text>
+      <line class="sep" x1="520" y1="1367" x2="900" y2="1367"/>
+      <text class="member" x="532" y="1383">- type : WarrantyType</text>
+      <text class="member" x="532" y="1402">- days : int   «&gt;= 0»</text>
+      <line class="sep" x1="528" y1="1409" x2="892" y2="1409"/>
+      <text class="member" x="532" y="1427">+ none() / standard(days)</text>
+      <text class="member" x="532" y="1446">+ returnPeriod(days) / extended(days)</text>
+      <text class="member" x="532" y="1465">+ inSitu(days)</text>
+      <text class="member" x="532" y="1484">+ create(type, days)</text>
+      <text class="member" x="532" y="1503">+ type() / days()</text>
+    </g>
+    <g id="box-linenumber">
+      <rect class="box box-vo" x="80" y="120" width="380" height="152" rx="8"/>
+      <path class="head-vo" d="M 80.0 128.0 a 8 8 0 0 1 8 -8 h 364.0 a 8 8 0 0 1 8 8 v 38 h -380.0 z"/>
+      <text class="name" x="92" y="146">LineNumber</text>
+      <line class="sep" x1="80" y1="166" x2="460" y2="166"/>
+      <text class="member" x="92" y="182">- value : int   «&gt; 0»</text>
+      <line class="sep" x1="88" y1="189" x2="452" y2="189"/>
+      <text class="member" x="92" y="207">+ create(value)</text>
+      <text class="member" x="92" y="226">+ value()</text>
+      <text class="member" x="92" y="245">+ compareTo(other)</text>
+    </g>
+    <g id="box-linerole">
+      <rect class="box box-enum" x="80" y="302" width="380" height="190" rx="8"/>
+      <path class="head-enum" d="M 80.0 310.0 a 8 8 0 0 1 8 -8 h 364.0 a 8 8 0 0 1 8 8 v 38 h -380.0 z"/>
+      <text class="name" x="92" y="328">LineRole</text>
+      <line class="sep" x1="80" y1="348" x2="460" y2="348"/>
+      <text class="member" x="92" y="364">STANDALONE</text>
+      <text class="member" x="92" y="383">PACK_HEADER</text>
+      <text class="member" x="92" y="402">PACK_COMPONENT</text>
+      <text class="member" x="92" y="421">WORKSHOP_EXTENSION</text>
+      <text class="member" x="92" y="440">WARRANTY_EXTENSION</text>
+      <line class="sep" x1="88" y1="447" x2="452" y2="447"/>
+      <text class="member" x="92" y="465">(sin miembros)</text>
+    </g>
+    <g id="box-warrantytype">
+      <rect class="box box-enum" x="80" y="522" width="380" height="190" rx="8"/>
+      <path class="head-enum" d="M 80.0 530.0 a 8 8 0 0 1 8 -8 h 364.0 a 8 8 0 0 1 8 8 v 38 h -380.0 z"/>
+      <text class="name" x="92" y="548">WarrantyType</text>
+      <line class="sep" x1="80" y1="568" x2="460" y2="568"/>
+      <text class="member" x="92" y="584">NONE</text>
+      <text class="member" x="92" y="603">STANDARD</text>
+      <text class="member" x="92" y="622">RETURN_PERIOD</text>
+      <text class="member" x="92" y="641">EXTENDED</text>
+      <text class="member" x="92" y="660">IN_SITU</text>
+      <line class="sep" x1="88" y1="667" x2="452" y2="667"/>
+      <text class="member" x="92" y="685">+ prints() : boolean   «!= NONE»</text>
+    </g>
+    <g id="box-pricing">
+      <rect class="box box-vo" x="1500" y="120" width="380" height="209" rx="8"/>
+      <path class="head-vo" d="M 1500.0 128.0 a 8 8 0 0 1 8 -8 h 364.0 a 8 8 0 0 1 8 8 v 38 h -380.0 z"/>
+      <text class="name" x="1512" y="146">LineCommercialPricing</text>
+      <line class="sep" x1="1500" y1="166" x2="1880" y2="166"/>
+      <text class="member" x="1512" y="182">- unitCost : Amount</text>
+      <text class="member" x="1512" y="201">- unitPrice : Amount</text>
+      <text class="member" x="1512" y="220">- discount : LineDiscount</text>
+      <text class="member" x="1512" y="239">- lineTotal : Amount   «calculado»</text>
+      <line class="sep" x1="1508" y1="246" x2="1872" y2="246"/>
+      <text class="member" x="1512" y="264">+ create(unitCost, unitPrice, discount, qty)</text>
+      <text class="member" x="1512" y="283">+ unitCost() / unitPrice() / discount()</text>
+      <text class="member" x="1512" y="302">+ lineTotal()   «bruto - descuento»</text>
+    </g>
+    <g id="box-taxinfo">
+      <rect class="box box-vo" x="1500" y="359" width="380" height="152" rx="8"/>
+      <path class="head-vo" d="M 1500.0 367.0 a 8 8 0 0 1 8 -8 h 364.0 a 8 8 0 0 1 8 8 v 38 h -380.0 z"/>
+      <text class="name" x="1512" y="385">LineTaxInfo</text>
+      <line class="sep" x1="1500" y1="405" x2="1880" y2="405"/>
+      <text class="member" x="1512" y="421">- vatType : ProductVatType</text>
+      <text class="member" x="1512" y="440">- vatRate : VatRate</text>
+      <line class="sep" x1="1508" y1="447" x2="1872" y2="447"/>
+      <text class="member" x="1512" y="465">+ create(vatType, vatRate)</text>
+      <text class="member" x="1512" y="484">+ vatType() / vatRate()</text>
+    </g>
+    <g id="box-serial">
+      <rect class="box box-vo" x="1500" y="560" width="380" height="133" rx="8"/>
+      <path class="head-vo" d="M 1500.0 568.0 a 8 8 0 0 1 8 -8 h 364.0 a 8 8 0 0 1 8 8 v 38 h -380.0 z"/>
+      <text class="name" x="1512" y="586">SerialNumber</text>
+      <line class="sep" x1="1500" y1="606" x2="1880" y2="606"/>
+      <text class="member" x="1512" y="622">- value : String   «no vacio, sin espacios»</text>
+      <line class="sep" x1="1508" y1="629" x2="1872" y2="629"/>
+      <text class="member" x="1512" y="647">+ create(value)</text>
+      <text class="member" x="1512" y="666">+ value()</text>
+    </g>
+    <g id="box-batchnum">
+      <rect class="box box-vo" x="1500" y="723" width="380" height="133" rx="8"/>
+      <path class="head-vo" d="M 1500.0 731.0 a 8 8 0 0 1 8 -8 h 364.0 a 8 8 0 0 1 8 8 v 38 h -380.0 z"/>
+      <text class="name" x="1512" y="749">BatchNumber</text>
+      <line class="sep" x1="1500" y1="769" x2="1880" y2="769"/>
+      <text class="member" x="1512" y="785">- value : String   «no vacio, sin espacios»</text>
+      <line class="sep" x1="1508" y1="792" x2="1872" y2="792"/>
+      <text class="member" x="1512" y="810">+ create(value)</text>
+      <text class="member" x="1512" y="829">+ value()</text>
+    </g>
+    <g id="box-allocation">
+      <rect class="box box-vo" x="1500" y="886" width="380" height="152" rx="8"/>
+      <path class="head-vo" d="M 1500.0 894.0 a 8 8 0 0 1 8 -8 h 364.0 a 8 8 0 0 1 8 8 v 38 h -380.0 z"/>
+      <text class="name" x="1512" y="912">LineBatchAllocation</text>
+      <line class="sep" x1="1500" y1="932" x2="1880" y2="932"/>
+      <text class="member" x="1512" y="948">- batchNumber : BatchNumber</text>
+      <text class="member" x="1512" y="967">- quantity : Quantity   «!= 0»</text>
+      <line class="sep" x1="1508" y1="974" x2="1872" y2="974"/>
+      <text class="member" x="1512" y="992">+ create(batchNumber, quantity)</text>
+      <text class="member" x="1512" y="1011">+ batchNumber() / quantity()</text>
+    </g>
+    <g id="box-discount">
+      <rect class="box box-vo" x="1960" y="120" width="380" height="228" rx="8"/>
+      <path class="head-vo" d="M 1960.0 128.0 a 8 8 0 0 1 8 -8 h 364.0 a 8 8 0 0 1 8 8 v 38 h -380.0 z"/>
+      <text class="name" x="1972" y="146">LineDiscount</text>
+      <line class="sep" x1="1960" y1="166" x2="2340" y2="166"/>
+      <text class="member" x="1972" y="182">- kind : LineDiscountKind</text>
+      <text class="member" x="1972" y="201">- percentageSteps : List&lt;BigDecimal&gt;</text>
+      <text class="member" x="1972" y="220">- fixedAmount : Amount   «opcional»</text>
+      <line class="sep" x1="1968" y1="227" x2="2332" y2="227"/>
+      <text class="member" x="1972" y="245">+ none()</text>
+      <text class="member" x="1972" y="264">+ percentageCascade(percentages)</text>
+      <text class="member" x="1972" y="283">+ fixedAmount(amount)</text>
+      <text class="member" x="1972" y="302">+ calculateDiscountAmount(gross) : Amount</text>
+      <text class="member" x="1972" y="321">+ expression() : String   «&quot;10%+5%&quot;»</text>
+    </g>
+    <g id="box-discountkind">
+      <rect class="box box-enum" x="1960" y="378" width="380" height="152" rx="8"/>
+      <path class="head-enum" d="M 1960.0 386.0 a 8 8 0 0 1 8 -8 h 364.0 a 8 8 0 0 1 8 8 v 38 h -380.0 z"/>
+      <text class="name" x="1972" y="404">LineDiscountKind</text>
+      <line class="sep" x1="1960" y1="424" x2="2340" y2="424"/>
+      <text class="member" x="1972" y="440">NONE</text>
+      <text class="member" x="1972" y="459">PERCENTAGE_CASCADE</text>
+      <text class="member" x="1972" y="478">FIXED_AMOUNT</text>
+      <line class="sep" x1="1968" y1="485" x2="2332" y2="485"/>
+      <text class="member" x="1972" y="503">(sin miembros)</text>
+    </g>
+    <g id="box-vattype">
+      <rect class="box box-shared" x="1960" y="598" width="380" height="133" rx="8"/>
+      <path class="head-shared" d="M 1960.0 606.0 a 8 8 0 0 1 8 -8 h 364.0 a 8 8 0 0 1 8 8 v 38 h -380.0 z"/>
+      <text class="name" x="1972" y="624">ProductVatType</text>
+      <line class="sep" x1="1960" y1="644" x2="2340" y2="644"/>
+      <text class="member" x="1972" y="660">NORMAL / REDUCED / SUPER_REDUCED</text>
+      <text class="member" x="1972" y="679">SPECIAL / SUPER_REDUCED_SPECIAL</text>
+      <line class="sep" x1="1968" y1="686" x2="2332" y2="686"/>
+      <text class="member" x="1972" y="704">+ code() / description()   «enum»</text>
+    </g>
+    <g id="box-vatrate">
+      <rect class="box box-vo" x="1960" y="799" width="380" height="152" rx="8"/>
+      <path class="head-vo" d="M 1960.0 807.0 a 8 8 0 0 1 8 -8 h 364.0 a 8 8 0 0 1 8 8 v 38 h -380.0 z"/>
+      <text class="name" x="1972" y="825">VatRate</text>
+      <line class="sep" x1="1960" y1="845" x2="2340" y2="845"/>
+      <text class="member" x="1972" y="861">- value : BigDecimal   «0..100, 2 dec»</text>
+      <line class="sep" x1="1968" y1="868" x2="2332" y2="868"/>
+      <text class="member" x="1972" y="886">+ zero()</text>
+      <text class="member" x="1972" y="905">+ create(value)</text>
+      <text class="member" x="1972" y="924">+ value()</text>
+    </g>
+  </g>
+  <g id="relations">
+    <path class="edge" d="M 940.0 389.4 L 893.0 389.4 L 893.0 262.5 L 900.0 262.5" marker-end="url(#arrow)"/>
+    <polygon points="933.0,389.4 940.0,380.9 947.0,389.4 940.0,397.9" fill="#8b949e" stroke="#8b949e" stroke-width="1"/>
+    <text class="card" x="882.0" y="273.9" text-anchor="middle">1</text>
+    <path class="edge" d="M 940.0 448.8 L 902.0 448.8 L 902.0 536.5 L 900.0 536.5" marker-end="url(#arrow)"/>
+    <polygon points="933.0,448.8 940.0,440.2 947.0,448.8 940.0,457.2" fill="#8b949e" stroke="#8b949e" stroke-width="1"/>
+    <text class="card" x="882.0" y="525.6" text-anchor="middle">1</text>
+    <path class="edge" d="M 940.0 508.1 L 911.0 508.1 L 911.0 699.5 L 900.0 699.5" marker-end="url(#arrow)"/>
+    <polygon points="933.0,508.1 940.0,499.6 947.0,508.1 940.0,516.6" fill="#8b949e" stroke="#8b949e" stroke-width="1"/>
+    <text class="card" x="882.0" y="687.8" text-anchor="middle">1</text>
+    <path class="edge" d="M 940.0 567.5 L 920.0 567.5 L 920.0 853.0 L 900.0 853.0" marker-end="url(#arrow)"/>
+    <polygon points="933.0,567.5 940.0,559.0 947.0,567.5 940.0,576.0" fill="#8b949e" stroke="#8b949e" stroke-width="1"/>
+    <text class="card" x="882.0" y="841.1" text-anchor="middle">1</text>
+    <path class="edge" d="M 940.0 626.9 L 929.0 626.9 L 929.0 1035.0 L 900.0 1035.0" marker-end="url(#arrow)"/>
+    <polygon points="933.0,626.9 940.0,618.4 947.0,626.9 940.0,635.4" fill="#8b949e" stroke="#8b949e" stroke-width="1"/>
+    <text class="card" x="882.0" y="1023.1" text-anchor="middle">0..1</text>
+    <path class="edge" d="M 940.0 686.2 L 938.0 686.2 L 938.0 1205.5 L 900.0 1205.5" marker-end="url(#arrow)"/>
+    <polygon points="933.0,686.2 940.0,677.8 947.0,686.2 940.0,694.8" fill="#8b949e" stroke="#8b949e" stroke-width="1"/>
+    <text class="card" x="882.0" y="1193.5" text-anchor="middle">1</text>
+    <path class="edge" d="M 940.0 745.6 L 947.0 745.6 L 947.0 1425.5 L 900.0 1425.5" marker-end="url(#arrow)"/>
+    <polygon points="947.0,745.6 940.0,754.1 933.0,745.6 940.0,737.1" fill="#8b949e" stroke="#8b949e" stroke-width="1"/>
+    <text class="card" x="882.0" y="1413.5" text-anchor="middle">1</text>
+    <path class="edge" d="M 1400.0 425.0 L 1436.5 425.0 L 1436.5 224.5 L 1500.0 224.5" marker-end="url(#arrow)"/>
+    <polygon points="1407.0,425.0 1400.0,433.5 1393.0,425.0 1400.0,416.5" fill="#8b949e" stroke="#8b949e" stroke-width="1"/>
+    <text class="card" x="1518.0" y="235.2" text-anchor="middle">1</text>
+    <path class="edge" d="M 1400.0 520.0 L 1445.5 520.0 L 1445.5 435.0 L 1500.0 435.0" marker-end="url(#arrow)"/>
+    <polygon points="1407.0,520.0 1400.0,528.5 1393.0,520.0 1400.0,511.5" fill="#8b949e" stroke="#8b949e" stroke-width="1"/>
+    <text class="card" x="1518.0" y="442.8" text-anchor="middle">1</text>
+    <path class="edge" d="M 1400.0 615.0 L 1454.5 615.0 L 1454.5 626.5 L 1500.0 626.5" marker-end="url(#arrow)"/>
+    <polygon points="1407.0,615.0 1400.0,623.5 1393.0,615.0 1400.0,606.5" fill="#8b949e" stroke="#8b949e" stroke-width="1"/>
+    <text class="card" x="1518.0" y="625.1" text-anchor="middle">0..*</text>
+    <path class="edge" d="M 1400.0 710.0 L 1463.5 710.0 L 1463.5 962.0 L 1500.0 962.0" marker-end="url(#arrow)"/>
+    <polygon points="1407.0,710.0 1400.0,718.5 1393.0,710.0 1400.0,701.5" fill="#8b949e" stroke="#8b949e" stroke-width="1"/>
+    <text class="card" x="1518.0" y="950.8" text-anchor="middle">0..*</text>
+    <path class="edge" d="M 520.0 191.2 L 481.0 191.2 L 481.0 170.7 L 460.0 170.7" marker-end="url(#arrow)"/>
+    <polygon points="513.0,191.2 520.0,182.8 527.0,191.2 520.0,199.8" fill="#8b949e" stroke="#8b949e" stroke-width="1"/>
+    <text class="card" x="442.0" y="174.6" text-anchor="middle">1</text>
+    <path class="edge" d="M 520.0 262.5 L 490.0 262.5 L 490.0 397.0 L 460.0 397.0" marker-end="url(#arrow)"/>
+    <polygon points="513.0,262.5 520.0,254.0 527.0,262.5 520.0,271.0" fill="#8b949e" stroke="#8b949e" stroke-width="1"/>
+    <text class="card" x="442.0" y="386.0" text-anchor="middle">1</text>
+    <path class="edge-assoc" d="M 520.0 333.8 L 499.0 333.8 L 499.0 221.3 L 460.0 221.3" marker-end="url(#arrow-open)"/>
+    <text class="card" x="442.0" y="231.9" text-anchor="middle">0..1</text>
+    <text class="edgelabel" x="455.0" y="763.0" text-anchor="middle">parentLineNumber</text>
+    <path class="edge" d="M 520.0 1425.5 L 490.0 1425.5 L 490.0 617.0 L 460.0 617.0" marker-end="url(#arrow)"/>
+    <polygon points="513.0,1425.5 520.0,1417.0 527.0,1425.5 520.0,1434.0" fill="#8b949e" stroke="#8b949e" stroke-width="1"/>
+    <text class="card" x="442.0" y="629.0" text-anchor="middle">1</text>
+    <path class="edge" d="M 1880.0 224.5 L 1920.0 224.5 L 1920.0 234.0 L 1960.0 234.0" marker-end="url(#arrow)"/>
+    <polygon points="1887.0,224.5 1880.0,233.0 1873.0,224.5 1880.0,216.0" fill="#8b949e" stroke="#8b949e" stroke-width="1"/>
+    <text class="card" x="1978.0" y="232.6" text-anchor="middle">1</text>
+    <path class="edge" d="M 2150.0 348.0 L 2150.0 363.0 L 2150.0 363.0 L 2150.0 378.0" marker-end="url(#arrow)"/>
+    <polygon points="2150.0,355.0 2141.5,348.0 2150.0,341.0 2158.5,348.0" fill="#8b949e" stroke="#8b949e" stroke-width="1"/>
+    <text class="card" x="2132.0" y="366.0" text-anchor="middle">1</text>
+    <path class="edge" d="M 1880.0 409.7 L 1915.5 409.7 L 1915.5 664.5 L 1960.0 664.5" marker-end="url(#arrow)"/>
+    <polygon points="1887.0,409.7 1880.0,418.2 1873.0,409.7 1880.0,401.2" fill="#8b949e" stroke="#8b949e" stroke-width="1"/>
+    <text class="card" x="1978.0" y="653.1" text-anchor="middle">1</text>
+    <path class="edge" d="M 1880.0 460.3 L 1924.5 460.3 L 1924.5 875.0 L 1960.0 875.0" marker-end="url(#arrow)"/>
+    <polygon points="1887.0,460.3 1880.0,468.8 1873.0,460.3 1880.0,451.8" fill="#8b949e" stroke="#8b949e" stroke-width="1"/>
+    <text class="card" x="1978.0" y="863.2" text-anchor="middle">1</text>
+    <path class="edge" d="M 1690.0 886.0 L 1690.0 871.0 L 1690.0 871.0 L 1690.0 856.0" marker-end="url(#arrow)"/>
+    <polygon points="1690.0,879.0 1698.5,886.0 1690.0,893.0 1681.5,886.0" fill="#8b949e" stroke="#8b949e" stroke-width="1"/>
+    <text class="card" x="1672.0" y="868.0" text-anchor="middle">1</text>
+  </g>
+</svg>

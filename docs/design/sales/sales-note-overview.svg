@@ -1,0 +1,157 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 950" width="1500" height="950"
+     font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif">
+
+  <title>SalesNote — vision general del agregado</title>
+  <desc>Diagrama UML de alto nivel del agregado SalesNote (albaran de venta, modulo sales),
+        con los nombres reales del dominio. Disposicion top-down jerarquica en tres niveles.</desc>
+
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#475569"/>
+    </marker>
+  </defs>
+
+  <style type="text/css"><![CDATA[
+    .canvas      { fill: #F8FAFC; }
+    .box         { stroke-width: 2; }
+    .box-root    { fill: #E0F2FE; stroke: #0284C7; }
+    .box-vo      { fill: #F0FDF4; stroke: #16A34A; }
+    .box-entity  { fill: #FEF9C3; stroke: #CA8A04; }
+    .stereotype  { font-size: 11.5px; font-style: italic; fill: #64748B; }
+    .title       { font-size: 16px; font-weight: 700; fill: #0F172A; }
+    .title-vo    { font-size: 15.5px; font-weight: 700; fill: #14532D; }
+    .title-ent   { font-size: 15.5px; font-weight: 700; fill: #713F12; }
+    .attr        { font-size: 12px; fill: #334155; }
+    .attr-sm     { font-size: 11.5px; fill: #334155; }
+    .type-sm     { font-size: 10px; fill: #475569; }
+    .sep         { stroke: #CBD5E1; stroke-width: 1; }
+    .link        { fill: none; stroke: #475569; stroke-width: 1.8; }
+    .card        { font-size: 12.5px; fill: #475569; }
+  ]]></style>
+
+  <rect class="canvas" x="0" y="0" width="1500" height="950"/>
+
+  <!-- ===================================================== NIVEL 1: AGGREGATE ROOT -->
+  <g id="salesnote">
+    <rect class="box box-root" x="60" y="40" width="1371" height="160" rx="10"/>
+    <text class="stereotype" x="80" y="64">«Aggregate Root»</text>
+    <text class="title" x="80" y="88">SalesNote</text>
+    <line class="sep" x1="72" y1="96" x2="1419" y2="96"/>
+
+    <text class="attr" x="80"   y="120">exercise: Exercise</text>
+    <text class="attr" x="80"   y="141">series: BillingSeries</text>
+    <text class="attr" x="80"   y="162">number: NoteNumber</text>
+
+    <text class="attr" x="345"  y="120">dates: DocumentDates</text>
+    <text class="attr" x="345"  y="141">references: References</text>
+    <text class="attr" x="345"  y="162">customer: SalesCustomer</text>
+
+    <text class="attr" x="610"  y="120">currency: DocumentCurrency</text>
+    <text class="attr" x="610"  y="141">commercialAgent: Optional&lt;AgentName&gt;</text>
+    <text class="attr" x="610"  y="162">paymentMethod: PaymentMethod</text>
+
+    <text class="attr" x="875"  y="120">billingType: BillingType</text>
+    <text class="attr" x="875"  y="141">taxConfiguration: TaxConfiguration</text>
+    <text class="attr" x="875"  y="162">observations: DocumentObservations</text>
+
+    <text class="attr" x="1130" y="120">shippingDetails: ShippingDetails</text>
+    <text class="attr" x="1130" y="141">totals: DocumentTotals</text>
+    <text class="attr" x="1130" y="162">lines: List&lt;SalesNoteLine&gt;</text>
+  </g>
+
+  <!-- ===================================================== NIVEL 2 -->
+  <g id="documentdates">
+    <rect class="box box-vo" x="60" y="320" width="296" height="200" rx="10"/>
+    <text class="stereotype" x="76" y="344">«Value Object»</text>
+    <text class="title-vo" x="76" y="368">DocumentDates</text>
+    <line class="sep" x1="72" y1="378" x2="344" y2="378"/>
+    <text class="attr" x="76" y="400">- issueDate : Date</text>
+    <text class="attr" x="76" y="421">- deliveryDate : Date</text>
+    <text class="attr" x="76" y="442">- orderDate : Date</text>
+  </g>
+
+  <g id="salescustomer">
+    <rect class="box box-vo" x="388" y="320" width="296" height="200" rx="10"/>
+    <text class="stereotype" x="404" y="344">«Value Object»</text>
+    <text class="title-vo" x="404" y="368">SalesCustomer</text>
+    <line class="sep" x1="400" y1="378" x2="672" y2="378"/>
+    <text class="attr" x="404" y="400">- code : Code</text>
+    <text class="attr" x="404" y="421">- tradeName : TradeName</text>
+  </g>
+
+  <g id="salesnoteline">
+    <rect class="box box-entity" x="716" y="320" width="395" height="200" rx="10"/>
+    <text class="stereotype" x="732" y="344">«Entity»</text>
+    <text class="title-ent" x="732" y="368">SalesNoteLine</text>
+    <line class="sep" x1="728" y1="378" x2="1099" y2="378"/>
+    <text class="attr-sm" x="722" y="400">- hierarchy : LineHierarchy</text>
+    <text class="attr-sm" x="722" y="421">- sku : ProductSku</text>
+    <text class="attr-sm" x="722" y="442">- description : LineDescription</text>
+    <text class="attr-sm" x="722" y="463">- weight : Weight</text>
+    <text class="attr-sm" x="722" y="484">- tariffCode : <tspan class="type-sm">Optional&lt;TariffCode&gt;</tspan></text>
+    <text class="attr-sm" x="722" y="505">- quantity : Quantity</text>
+    <text class="attr-sm" x="918" y="400">- warranty : WarrantyCoverage</text>
+    <text class="attr-sm" x="918" y="421">- pricing : LineCommercialPricing</text>
+    <text class="attr-sm" x="918" y="442">- taxInfo : LineTaxInfo</text>
+    <text class="attr-sm" x="918" y="463">- serialNumbers : <tspan class="type-sm">List&lt;SerialNumber&gt;</tspan></text>
+    <text class="attr-sm" x="918" y="484">- batches : <tspan class="type-sm">List&lt;LineBatchAllocation&gt;</tspan></text>
+  </g>
+
+  <g id="documenttotals">
+    <rect class="box box-vo" x="1135" y="320" width="296" height="200" rx="10"/>
+    <text class="stereotype" x="1151" y="344">«Value Object»</text>
+    <text class="title-vo" x="1151" y="368">DocumentTotals</text>
+    <line class="sep" x1="1147" y1="378" x2="1419" y2="378"/>
+    <text class="attr" x="1151" y="400">- taxableBase : Amount</text>
+    <text class="attr" x="1151" y="421">- taxAmount : Amount</text>
+    <text class="attr" x="1151" y="442">- withholdingAmount : Amount</text>
+    <text class="attr" x="1151" y="463">- total : Amount</text>
+    <text class="attr" x="1151" y="484">- breakdown : List&lt;VatBreakdownLine&gt;</text>
+  </g>
+
+  <!-- ===================================================== NIVEL 3 -->
+  <g id="linehierarchy">
+    <rect class="box box-vo" x="620" y="650" width="310" height="200" rx="10"/>
+    <text class="stereotype" x="636" y="674">«Value Object»</text>
+    <text class="title-vo" x="636" y="698">LineHierarchy</text>
+    <line class="sep" x1="632" y1="708" x2="918" y2="708"/>
+    <text class="attr" x="636" y="730">- lineNumber : LineNumber</text>
+    <text class="attr" x="636" y="751">- role : LineRole</text>
+    <text class="attr" x="636" y="772">- parentLineNumber : <tspan class="type-sm">Optional&lt;LineNumber&gt;</tspan></text>
+    <text class="attr" x="636" y="793">- isMainComponent : boolean</text>
+  </g>
+
+  <g id="linecommercialpricing">
+    <rect class="box box-vo" x="960" y="650" width="310" height="200" rx="10"/>
+    <text class="stereotype" x="976" y="674">«Value Object»</text>
+    <text class="title-vo" x="976" y="698">LineCommercialPricing</text>
+    <line class="sep" x1="972" y1="708" x2="1258" y2="708"/>
+    <text class="attr" x="976" y="730">- unitCost : Amount</text>
+    <text class="attr" x="976" y="751">- unitPrice : Amount</text>
+    <text class="attr" x="976" y="772">- discount : LineDiscount</text>
+    <text class="attr" x="976" y="793">- lineTotal : Amount</text>
+  </g>
+
+  <!-- ===================================================== CONECTORES -->
+  <g id="links">
+    <path class="link" d="M 208 200 L 208 318" marker-end="url(#arrow)"/>
+    <text class="card" x="198" y="298" text-anchor="end">1</text>
+
+    <path class="link" d="M 536 200 L 536 318" marker-end="url(#arrow)"/>
+    <text class="card" x="526" y="298" text-anchor="end">1</text>
+
+    <polygon points="914,200 924,209 914,218 904,209" fill="#0284C7" stroke="#0284C7"/>
+    <path class="link" d="M 914 218 L 914 318" marker-end="url(#arrow)"/>
+    <text class="card" x="904" y="298" text-anchor="end">1..*</text>
+
+    <path class="link" d="M 1283 200 L 1283 318" marker-end="url(#arrow)"/>
+    <text class="card" x="1273" y="298" text-anchor="end">1</text>
+
+    <path class="link" d="M 740 520 L 740 648" marker-end="url(#arrow)"/>
+    <text class="card" x="730" y="628" text-anchor="end">1</text>
+
+    <path class="link" d="M 1000 520 L 1000 648" marker-end="url(#arrow)"/>
+    <text class="card" x="990" y="628" text-anchor="end">1</text>
+  </g>
+</svg>
