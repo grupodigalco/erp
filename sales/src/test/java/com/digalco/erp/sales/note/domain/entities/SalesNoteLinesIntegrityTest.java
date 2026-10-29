@@ -128,7 +128,7 @@ class SalesNoteLinesIntegrityTest {
                 References.create(NoteReference.create("ORD-1"), NoteReference.create("CUST-1"),
                         NoteReference.create("WEB-1")),
                 SalesCustomer.create(Code.create(7), TradeName.create("Acme")),
-                null, BillingType.MONTHLY, taxConfiguration, totals, shippingDetails,
+                null, null, BillingType.MONTHLY, taxConfiguration, totals, shippingDetails,
                 DocumentObservations.create(ObservationText.create("public"), ObservationText.create("internal")),
                 DocumentCurrency.create(currency, null), lines);
     }

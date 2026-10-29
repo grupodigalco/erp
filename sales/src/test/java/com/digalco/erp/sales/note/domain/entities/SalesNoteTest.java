@@ -38,6 +38,7 @@ import com.digalco.erp.shared.domain.valueobjects.money.ExchangeRate;
 import com.digalco.erp.shared.domain.valueobjects.text.ObservationText;
 import com.digalco.erp.shared.domain.valueobjects.money.Amount;
 import com.digalco.erp.shared.domain.valueobjects.money.Currency;
+import com.digalco.erp.shared.domain.valueobjects.name.AgentName;
 import com.digalco.erp.shared.domain.valueobjects.name.TradeName;
 import com.digalco.erp.shared.domain.valueobjects.payment.BillingType;
 import com.digalco.erp.shared.domain.valueobjects.shipping.TransportType;
@@ -127,7 +128,7 @@ class SalesNoteTest {
             base = base.add(freightCost.value());
         }
         DocumentTotals totals = totalsFor(taxConfiguration, documentCurrency, base);
-        return SalesNote.create(exercise, series, number, dates, references, customer, null,
+        return SalesNote.create(exercise, series, number, dates, references, customer, null, null,
                 BillingType.MONTHLY, taxConfiguration, totals,
                 shippingDetails, observations, currency, lines(documentCurrency, "100.00"));
     }
@@ -286,7 +287,7 @@ class SalesNoteTest {
     @DisplayName("create with a null document currency is rejected")
     void create_with_null_document_currency_is_rejected() {
         assertThatThrownBy(() -> SalesNote.create(exercise(), BillingSeries.MAIN, number(),
-                dates(LocalDate.of(2024, 1, 15)), references(), customer(), null, BillingType.MONTHLY,
+                dates(LocalDate.of(2024, 1, 15)), references(), customer(), null, null, BillingType.MONTHLY,
                 taxConfiguration(), validTotals(), null, observations(), null,
                 lines(Currency.EUR, "100.00")))
                 .isInstanceOf(InvalidSalesNoteException.class)
@@ -299,7 +300,7 @@ class SalesNoteTest {
         DocumentDates dates = DocumentDates.create(null, null, Date.of(LocalDate.of(2024, 1, 15)));
 
         SalesNote note = SalesNote.create(exercise(), BillingSeries.MAIN, number(), dates,
-                References.empty(), customer(), null, null, taxConfiguration(), validTotals(), null,
+                References.empty(), customer(), null, null, null, taxConfiguration(), validTotals(), null,
                 DocumentObservations.empty(), DocumentCurrency.euro(), lines(Currency.EUR, "100.00"));
 
         assertThat(note.dates().issueDate()).isNull();
@@ -416,9 +417,44 @@ class SalesNoteTest {
     @DisplayName("the toString of a bypass built note does not fail on null fields")
     void toString_of_bypass_built_note_does_not_fail_on_null_fields() {
         SalesNote note = new SalesNote(null, null, null, null, null, null, null, null, null, null, null,
-                null, null, null);
+                null, null, null, null);
 
         assertThat(note.toString()).contains("SalesNote{");
+    }
+
+    @Test
+    @DisplayName("create with a commercial agent exposes it through the accessor")
+    void create_with_a_commercial_agent_exposes_it_through_the_accessor() {
+        AgentName agent = AgentName.create("DIGALCO");
+
+        SalesNote note = SalesNote.create(exercise(), BillingSeries.MAIN, number(),
+                dates(LocalDate.of(2024, 1, 15)), references(), customer(), agent, null, BillingType.MONTHLY,
+                taxConfiguration(), validTotals(), null, observations(), DocumentCurrency.euro(),
+                lines(Currency.EUR, "100.00"));
+
+        assertThat(note.commercialAgent()).contains(AgentName.create("DIGALCO"));
+    }
+
+    @Test
+    @DisplayName("create without a commercial agent exposes an empty commercial agent")
+    void create_without_a_commercial_agent_exposes_an_empty_commercial_agent() {
+        SalesNote note = create(exercise(), BillingSeries.MAIN, number(), dates(LocalDate.of(2024, 1, 15)),
+                references(), observations(), customer(), taxConfiguration());
+
+        assertThat(note.commercialAgent()).isEmpty();
+    }
+
+    @Test
+    @DisplayName("create with a commercial agent without a value exposes an empty commercial agent")
+    void create_with_a_commercial_agent_without_a_value_exposes_an_empty_commercial_agent() {
+        AgentName legacyAgent = new AgentName(null);
+
+        SalesNote note = SalesNote.create(exercise(), BillingSeries.MAIN, number(),
+                dates(LocalDate.of(2024, 1, 15)), references(), customer(), legacyAgent, null,
+                BillingType.MONTHLY, taxConfiguration(), validTotals(), null, observations(),
+                DocumentCurrency.euro(), lines(Currency.EUR, "100.00"));
+
+        assertThat(note.commercialAgent()).isEmpty();
     }
 
     @Test
@@ -482,7 +518,7 @@ class SalesNoteTest {
     private static SalesNote createWithTotals(DocumentTotals totals, TaxConfiguration taxConfiguration,
                                               DocumentCurrency currency) {
         return SalesNote.create(exercise(), BillingSeries.MAIN, number(), dates(LocalDate.of(2024, 1, 15)),
-                references(), customer(), null, BillingType.MONTHLY, taxConfiguration, totals, null,
+                references(), customer(), null, null, BillingType.MONTHLY, taxConfiguration, totals, null,
                 observations(), currency,
                 totals == null ? List.of()
                         : lines(currency.currency(), totals.taxableBase().value().toPlainString()));
