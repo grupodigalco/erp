@@ -147,7 +147,8 @@ class SalesNoteTest {
                 WarrantyCoverage.none(),
                 LineCommercialPricing.create(Amount.create(new BigDecimal("0.00"), currency),
                         Amount.create(new BigDecimal(total), currency), LineDiscount.none(), quantity),
-                LineTaxInfo.create(ProductVatType.NORMAL, VatRate.create(new BigDecimal("21.00"))));
+                LineTaxInfo.create(ProductVatType.NORMAL, VatRate.create(new BigDecimal("21.00"))),
+                List.of(), List.of());
         return List.of(line);
     }
 

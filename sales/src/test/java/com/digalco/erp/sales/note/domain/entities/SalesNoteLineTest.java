@@ -21,6 +21,7 @@ import com.digalco.erp.shared.domain.valueobjects.money.Amount;
 import com.digalco.erp.shared.domain.valueobjects.money.Currency;
 import com.digalco.erp.shared.domain.valueobjects.tax.ProductVatType;
 import java.math.BigDecimal;
+import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -53,7 +54,7 @@ class SalesNoteLineTest {
                                         WarrantyCoverage warranty, LineCommercialPricing pricing,
                                         LineTaxInfo taxInfo) {
         return SalesNoteLine.create(hierarchy, sku, description, weight, tariffCode, quantity, warranty,
-                pricing, taxInfo);
+                pricing, taxInfo, List.of(), List.of());
     }
 
     private static SalesNoteLine validLine() {
@@ -173,7 +174,7 @@ class SalesNoteLineTest {
     @Test
     @DisplayName("the canonical constructor accepts nulls without validating")
     void the_canonical_constructor_accepts_nulls_without_validating() {
-        SalesNoteLine line = new SalesNoteLine(null, null, null, null, null, null, null, null, null);
+        SalesNoteLine line = new SalesNoteLine(null, null, null, null, null, null, null, null, null, null, null);
 
         assertThat(line.hierarchy()).isNull();
         assertThat(line.tariffCode()).isEmpty();
@@ -184,7 +185,7 @@ class SalesNoteLineTest {
     @DisplayName("the canonical constructor keeps a null tariff code as an empty optional")
     void the_canonical_constructor_keeps_a_null_tariff_code_as_an_empty_optional() {
         SalesNoteLine line = new SalesNoteLine(HIERARCHY, SKU, DESCRIPTION, WEIGHT, null, QUANTITY, WARRANTY,
-                PRICING, TAX_INFO);
+                PRICING, TAX_INFO, List.of(), List.of());
 
         assertThat(line.tariffCode()).isEqualTo(Optional.empty());
     }
