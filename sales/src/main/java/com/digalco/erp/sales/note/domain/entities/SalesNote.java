@@ -18,6 +18,7 @@ import com.digalco.erp.sales.note.domain.valueobjects.VatBreakdownLine;
 import com.digalco.erp.sales.note.domain.valueobjects.Withholding;
 import com.digalco.erp.shared.domain.valueobjects.fiscal.Exercise;
 import com.digalco.erp.shared.domain.valueobjects.money.Amount;
+import com.digalco.erp.shared.domain.valueobjects.name.AgentName;
 import com.digalco.erp.shared.domain.valueobjects.payment.BillingType;
 import com.digalco.erp.shared.domain.valueobjects.payment.PaymentMethod;
 import com.digalco.erp.shared.domain.valueobjects.tax.ProductVatType;
@@ -29,6 +30,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 
 public final class SalesNote {
 
@@ -40,6 +42,7 @@ public final class SalesNote {
     private final DocumentDates dates;
     private final References references;
     private final SalesCustomer customer;
+    private final Optional<AgentName> commercialAgent;
     private final PaymentMethod paymentMethod;
     private final BillingType billingType;
     private final TaxConfiguration taxConfiguration;
@@ -55,6 +58,7 @@ public final class SalesNote {
                      DocumentDates dates,
                      References references,
                      SalesCustomer customer,
+                     Optional<AgentName> commercialAgent,
                      PaymentMethod paymentMethod,
                      BillingType billingType,
                      TaxConfiguration taxConfiguration,
@@ -69,6 +73,7 @@ public final class SalesNote {
         this.dates = dates;
         this.references = references;
         this.customer = customer;
+        this.commercialAgent = commercialAgent == null ? Optional.empty() : commercialAgent;
         this.paymentMethod = paymentMethod;
         this.billingType = billingType;
         this.taxConfiguration = taxConfiguration;
@@ -85,6 +90,7 @@ public final class SalesNote {
                                    DocumentDates dates,
                                    References references,
                                    SalesCustomer customer,
+                                   AgentName commercialAgent,
                                    PaymentMethod paymentMethod,
                                    BillingType billingType,
                                    TaxConfiguration taxConfiguration,
@@ -120,8 +126,18 @@ public final class SalesNote {
         requireLineCurrencies(noteLines, currency);
         requirePackHeaderTotals(noteLines);
         requireTotalsCoherence(noteLines, totals, shippingDetails, currency);
-        return new SalesNote(exercise, series, number, dates, references, customer, paymentMethod,
+        return new SalesNote(exercise, series, number, dates, references, customer,
+                resolveCommercialAgent(commercialAgent), paymentMethod,
                 billingType, taxConfiguration, totals, shippingDetails, observations, currency, noteLines);
+    }
+
+    // A bypass built legacy agent can carry a null or blank value, so the aggregate never trusts the
+    // instance and normalizes it to an absent agent instead of rejecting the note.
+    private static Optional<AgentName> resolveCommercialAgent(AgentName agent) {
+        if (agent == null || agent.value() == null || agent.value().isBlank()) {
+            return Optional.empty();
+        }
+        return Optional.of(agent);
     }
 
     private static void requireTotalsCurrency(DocumentTotals totals, DocumentCurrency documentCurrency) {
@@ -353,6 +369,10 @@ public final class SalesNote {
 
     public SalesCustomer customer() {
         return customer;
+    }
+
+    public Optional<AgentName> commercialAgent() {
+        return commercialAgent;
     }
 
     public PaymentMethod paymentMethod() {
