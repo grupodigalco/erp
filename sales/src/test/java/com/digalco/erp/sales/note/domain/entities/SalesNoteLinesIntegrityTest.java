@@ -64,7 +64,8 @@ class SalesNoteLinesIntegrityTest {
                         Amount.create(new BigDecimal(total), currency),
                         LineDiscount.none(),
                         Quantity.create(new BigDecimal("1"))),
-                LineTaxInfo.create(ProductVatType.NORMAL, VatRate.create(new BigDecimal("21.00"))));
+                LineTaxInfo.create(ProductVatType.NORMAL, VatRate.create(new BigDecimal("21.00"))),
+                List.of(), List.of());
     }
 
     private static SalesNoteLine standalone(int lineNumber, String total, Currency currency) {
@@ -236,7 +237,8 @@ class SalesNoteLinesIntegrityTest {
                 LineCommercialPricing.create(Amount.create(new BigDecimal("0.00"), Currency.EUR),
                         Amount.create(new BigDecimal("0.00"), Currency.EUR), LineDiscount.none(),
                         Quantity.create(new BigDecimal("1"))),
-                LineTaxInfo.create(ProductVatType.NORMAL, VatRate.create(new BigDecimal("21.00"))));
+                LineTaxInfo.create(ProductVatType.NORMAL, VatRate.create(new BigDecimal("21.00"))),
+                List.of(), List.of());
 
         assertThatThrownBy(() -> create(List.of(standalone(1, "100.00", Currency.EUR), nested),
                 totals("100.00", Currency.EUR), Currency.EUR))
