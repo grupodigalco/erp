@@ -178,6 +178,7 @@ This project ships Agent Skills (per the agentskills.io spec) under `skills/`. E
 | `truncation-policy` | truncate, round-trip, derived field, CIF too long, IBAN length, 422 validation, mapper MAX, varchar overflow | ADR-009 |
 | `vo-construction` | new value object, new aggregate, factory, invariant, country, phone, ISO 3166-1 alpha-2, two-path | ADR-007 + ADR-011 |
 | `jpa-repository-conventions` | JPA repository, JpaRepository, save(), UPSERT, EntityManager.merge, natural PK, @Version, @Lock, PESSIMISTIC_WRITE, reload after save, reload-after-UPSERT, findById after save, orElseThrow missing row | ADR-012 + ADR-007 §3.8 |
+| `uml-diagrams` | UML, class diagram, diagrama de clases, diagrama UML, aggregate diagram, domain model diagram, entity diagram, value object diagram, SVG diagram, cardinality, composition diamond | docs/design/README.md + ADR-024 + this §8 |
 
 All paths under `skills/<name>/SKILL.md`. Each skill has `assets/`, `references/`, `scripts/` subfolders per the `clean-architecture` precedent.
 
@@ -248,6 +249,7 @@ Historic flows — **not to be used for new work**:
 - ❌ Violate SOLID principles (**S**ingle Responsibility, **O**pen/Closed, **L**iskov Substitution, **I**nterface Segregation, **D**ependency Inversion) at any layer (class, use case, port, adapter).
 - ❌ Duplicate logic, business rules, or knowledge that should live in one place (DRY) — extract, don't copy.
 - ❌ Run any state-changing git operation without explicit per-operation user authorization (see §9).
+- ❌ Auto-verify the diagrams in `docs/design/` before handing them over — no render, no spot-check, no geometry check. The owner validates them — see `uml-diagrams` skill §5.
 
 ---
 
