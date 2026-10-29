@@ -89,10 +89,7 @@ import java.util.Map;
 
 public final class SalesNoteDtoMapper {
 
-    private SalesNoteDtoMapper() {
-    }
-
-    public static SalesNote toDomain(SalesNoteDto dto) {
+    public SalesNote toDomain(SalesNoteDto dto) {
         // The document currency is resolved once and pushed down to every amount, because the
         // aggregate requires that every money of the note shares the currency of the document.
         SalesNoteCurrencyDto currencyDto = dto.currency();

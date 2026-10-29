@@ -48,6 +48,8 @@ import org.junit.jupiter.api.Test;
 @DisplayName("SalesNoteDtoMapper (DTO to domain translation)")
 class SalesNoteDtoMapperTest {
 
+    private final SalesNoteDtoMapper mapper = new SalesNoteDtoMapper();
+
     @Nested
     @DisplayName("Header")
     class Header {
@@ -55,7 +57,7 @@ class SalesNoteDtoMapperTest {
         @Test
         @DisplayName("maps every header field of a complete note")
         void toDomain_maps_every_header_field() {
-            SalesNote note = SalesNoteDtoMapper.toDomain(happyPathDto());
+            SalesNote note = mapper.toDomain(happyPathDto());
 
             assertThat(note.exercise().value()).isEqualTo(2026);
             assertThat(note.series()).isEqualTo(BillingSeries.MAIN);
@@ -105,7 +107,7 @@ class SalesNoteDtoMapperTest {
         @Test
         @DisplayName("maps a note without the optional blocks")
         void toDomain_maps_a_note_without_optional_blocks() {
-            SalesNote note = SalesNoteDtoMapper.toDomain(emptyNoteDto());
+            SalesNote note = mapper.toDomain(emptyNoteDto());
 
             assertThat(note.paymentMethod()).isNull();
             assertThat(note.billingType()).isNull();
@@ -127,7 +129,7 @@ class SalesNoteDtoMapperTest {
         @Test
         @DisplayName("maps a standalone line with its pricing and fiscal information")
         void toDomain_maps_a_standalone_line() {
-            SalesNote note = SalesNoteDtoMapper.toDomain(happyPathDto());
+            SalesNote note = mapper.toDomain(happyPathDto());
 
             SalesNoteLine line = note.lines().get(0);
             assertThat(line.role()).isEqualTo(LineRole.STANDALONE);
@@ -159,7 +161,7 @@ class SalesNoteDtoMapperTest {
         @Test
         @DisplayName("maps a pack header and its components")
         void toDomain_maps_a_pack_header_and_its_components() {
-            SalesNote note = SalesNoteDtoMapper.toDomain(packDto());
+            SalesNote note = mapper.toDomain(packDto());
 
             SalesNoteLine header = note.lines().get(0);
             SalesNoteLine mainComponent = note.lines().get(1);
@@ -185,7 +187,7 @@ class SalesNoteDtoMapperTest {
         @Test
         @DisplayName("maps the serial numbers of a tracked line")
         void toDomain_maps_serial_numbers() {
-            SalesNote note = SalesNoteDtoMapper.toDomain(serialNumbersDto());
+            SalesNote note = mapper.toDomain(serialNumbersDto());
 
             SalesNoteLine line = note.lines().get(0);
             assertThat(line.serialNumbers()).hasSize(2);
@@ -196,7 +198,7 @@ class SalesNoteDtoMapperTest {
         @Test
         @DisplayName("maps the batch allocations of a tracked line")
         void toDomain_maps_batch_allocations() {
-            SalesNote note = SalesNoteDtoMapper.toDomain(batchesDto());
+            SalesNote note = mapper.toDomain(batchesDto());
 
             SalesNoteLine line = note.lines().get(0);
             assertThat(line.batches()).hasSize(2);
@@ -217,7 +219,7 @@ class SalesNoteDtoMapperTest {
             SalesNoteDto dto = noteDto(9, List.of(standaloneLine("10.00", "20.00", "2.000")),
                     totals("40.00", "8.40", "48.40"));
 
-            assertThatThrownBy(() -> SalesNoteDtoMapper.toDomain(dto))
+            assertThatThrownBy(() -> mapper.toDomain(dto))
                     .isInstanceOf(InvalidSalesNoteValueException.class);
         }
 
@@ -226,7 +228,7 @@ class SalesNoteDtoMapperTest {
         void toDomain_rejects_an_unknown_vat_type() {
             SalesNoteDto dto = noteDto(List.of(lineWithVatType("X")), totals("40.00", "8.40", "48.40"));
 
-            assertThatThrownBy(() -> SalesNoteDtoMapper.toDomain(dto))
+            assertThatThrownBy(() -> mapper.toDomain(dto))
                     .isInstanceOf(InvalidProductVatTypeException.class);
         }
 
@@ -235,7 +237,7 @@ class SalesNoteDtoMapperTest {
         void toDomain_rejects_an_unknown_billing_type() {
             SalesNoteDto dto = noteDtoWithBillingType("FORTNIGHTLY");
 
-            assertThatThrownBy(() -> SalesNoteDtoMapper.toDomain(dto))
+            assertThatThrownBy(() -> mapper.toDomain(dto))
                     .isInstanceOf(InvalidSalesNoteValueException.class)
                     .hasMessageContaining("billingType");
         }
@@ -246,7 +248,7 @@ class SalesNoteDtoMapperTest {
             SalesNoteDto dto = noteDto(List.of(lineWithRole("BUNDLE")),
                     totals("40.00", "8.40", "48.40"));
 
-            assertThatThrownBy(() -> SalesNoteDtoMapper.toDomain(dto))
+            assertThatThrownBy(() -> mapper.toDomain(dto))
                     .isInstanceOf(InvalidSalesNoteValueException.class)
                     .hasMessageContaining("lines.hierarchy.role");
         }
@@ -257,7 +259,7 @@ class SalesNoteDtoMapperTest {
             SalesNoteDto dto = noteDto(List.of(standaloneLine("10.00", "25.00", "2.000")),
                     totals("40.00", "8.40", "48.40"));
 
-            assertThatThrownBy(() -> SalesNoteDtoMapper.toDomain(dto))
+            assertThatThrownBy(() -> mapper.toDomain(dto))
                     .isInstanceOf(InvalidSalesNoteValueException.class);
         }
 
@@ -268,7 +270,7 @@ class SalesNoteDtoMapperTest {
                             List.of("SN-1", "SN-2", "SN-3"), null)),
                     totals("40.00", "8.40", "48.40"));
 
-            assertThatThrownBy(() -> SalesNoteDtoMapper.toDomain(dto))
+            assertThatThrownBy(() -> mapper.toDomain(dto))
                     .isInstanceOf(InvalidSalesNoteValueException.class);
         }
 
@@ -281,7 +283,7 @@ class SalesNoteDtoMapperTest {
                                     new SalesNoteBatchAllocationDto("BATCH-2", new BigDecimal("1.000"))))),
                     totals("40.00", "8.40", "48.40"));
 
-            assertThatThrownBy(() -> SalesNoteDtoMapper.toDomain(dto))
+            assertThatThrownBy(() -> mapper.toDomain(dto))
                     .isInstanceOf(InvalidSalesNoteValueException.class);
         }
 
@@ -290,7 +292,7 @@ class SalesNoteDtoMapperTest {
         void toDomain_rejects_a_pack_header_without_components() {
             SalesNoteDto dto = noteDto(List.of(packHeaderLine()), totalsWithoutBreakdown("0.00", "0.00", "0.00"));
 
-            assertThatThrownBy(() -> SalesNoteDtoMapper.toDomain(dto))
+            assertThatThrownBy(() -> mapper.toDomain(dto))
                     .isInstanceOf(InvalidSalesNoteValueException.class);
         }
 
@@ -300,7 +302,7 @@ class SalesNoteDtoMapperTest {
             SalesNoteDto dto = noteDto(List.of(packComponentWithoutParentLine()),
                     totals("40.00", "8.40", "48.40"));
 
-            assertThatThrownBy(() -> SalesNoteDtoMapper.toDomain(dto))
+            assertThatThrownBy(() -> mapper.toDomain(dto))
                     .isInstanceOf(InvalidSalesNoteException.class)
                     .hasMessageContaining("parentLineNumber");
         }
@@ -311,7 +313,7 @@ class SalesNoteDtoMapperTest {
             SalesNoteDto dto = noteDto(List.of(standaloneLine("10.00", "20.00", "-2.000")),
                     totals("40.00", "8.40", "48.40"));
 
-            assertThatThrownBy(() -> SalesNoteDtoMapper.toDomain(dto))
+            assertThatThrownBy(() -> mapper.toDomain(dto))
                     .isInstanceOf(InvalidSalesNoteValueException.class);
         }
     }
