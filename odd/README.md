@@ -118,6 +118,7 @@ Los cuatro valores de `status` significan:
 | sales-note-sync-controller | [sales-note-sync-controller](tasks/sales-note-sync-controller.md) | sales | closed | 2026-10-29 | RF-7 | Adaptador primario HTTP de RF-7: `SalesNoteSyncController` con contrato Swagger, mapeo de excepciones a status HTTP y slice de tests `@WebMvcTest` |
 | sales-note-albfacca-entity | [sales-note-albfacca-entity](tasks/sales-note-albfacca-entity.md) | sales | closed | 2026-10-29 | RF-7 | Entidad de persistencia de la cabecera del albarán en Wingest (`albfacca`): 11 clases JPA, 101 columnas mapeadas y clave natural `(can, ejealb, numalb)` |
 | sales-note-albfacli-entity | [sales-note-albfacli-entity](tasks/sales-note-albfacli-entity.md) | sales | closed | 2026-10-29 | RF-7 | Entidad de persistencia de las líneas del albarán en Wingest (`albfacli`): 7 clases JPA, 35 columnas mapeadas, PK `IDRECNO` identity y FK compuesta `(can, ejealb, numalb)` hacia la cabecera |
+| sales-note-wingest-jpa-repositories | [sales-note-wingest-jpa-repositories](tasks/sales-note-wingest-jpa-repositories.md) | sales | closed | 2026-10-30 | RF-7 | Repositorios Spring Data JPA del albarán en Wingest: `WingestSalesNoteJpaRepository` (lectura por clave natural + estado de facturación) y `WingestSalesNoteLineJpaRepository` (líneas ordenadas por `numlin` + borrado masivo), con tests de slice |
 
 ### transversal
 
