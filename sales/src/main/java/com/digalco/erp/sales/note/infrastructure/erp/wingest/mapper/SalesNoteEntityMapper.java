@@ -1,0 +1,81 @@
+package com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper;
+
+import com.digalco.erp.sales.note.domain.entities.SalesNote;
+import com.digalco.erp.sales.note.domain.valueobjects.DocumentCurrency;
+import com.digalco.erp.sales.note.domain.valueobjects.Withholding;
+import com.digalco.erp.sales.note.infrastructure.erp.wingest.entity.SalesNoteEntity;
+import com.digalco.erp.sales.note.infrastructure.erp.wingest.entity.SalesNoteEntityForeignCurrency;
+import com.digalco.erp.sales.note.infrastructure.erp.wingest.entity.SalesNoteEntityTaxConfiguration;
+import com.digalco.erp.sales.note.infrastructure.erp.wingest.entity.SalesNoteEntityTotals;
+import com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.audit.SalesNoteAuditMapper;
+import com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.billing.SalesNoteBillingMapper;
+import com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.commercial.SalesNoteCommercialConditionsMapper;
+import com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.currency.SalesNoteForeignCurrencyMapper;
+import com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.dates.SalesNoteDatesMapper;
+import com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.identification.SalesNoteIdentificationMapper;
+import com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.references.SalesNoteReferencesMapper;
+import com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.shipping.SalesNoteShippingMapper;
+import com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.tax.SalesNoteTaxConfigurationMapper;
+import com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.totals.SalesNoteTotalsMapper;
+
+import java.util.List;
+import java.util.Optional;
+
+public final class SalesNoteEntityMapper {
+
+    private SalesNoteEntityMapper() {
+    }
+
+    public static SalesNoteEntity toEntity(SalesNote note) {
+        return toEntity(note, "");
+    }
+
+    public static SalesNoteEntity toEntity(SalesNote note, String forpagCode) {
+        SalesNoteEntity entity = new SalesNoteEntity();
+        SalesNoteIdentificationMapper.toEntity(entity, note);
+        SalesNoteBillingMapper.toEntity(entity);
+        SalesNoteAuditMapper.toEntity(entity, note);
+        SalesNoteDatesMapper.toEntity(entity, note);
+        SalesNoteCommercialConditionsMapper.toEntity(entity, note, forpagCode);
+        SalesNoteShippingMapper.toEntity(entity, note);
+        SalesNoteReferencesMapper.toEntity(entity, note);
+        SalesNoteTaxConfigurationMapper.toEntity(entity, note);
+        SalesNoteTotalsMapper.toEntity(entity, note);
+        SalesNoteForeignCurrencyMapper.toEntity(entity, note);
+        return entity;
+    }
+
+    public static SalesNote toDomain(SalesNoteEntity entity) {
+        if (entity == null) {
+            return null;
+        }
+        // SRP discipline: the root is the only place that crosses the embeddable boundary. The
+        // currency is resolved once here and handed down to the sub-mappers that need to know
+        // whether the amounts of the header are base currency amounts or document amounts.
+        DocumentCurrency currency = SalesNoteTaxConfigurationMapper.toDomainCurrency(entity);
+        SalesNoteEntityTaxConfiguration taxConfiguration = entity.getTaxConfiguration();
+        SalesNoteEntityTotals totals = entity.getTotals();
+        SalesNoteEntityForeignCurrency foreignCurrency = entity.getForeignCurrency();
+        Withholding withholding = SalesNoteTotalsMapper.toDomainWithholding(totals, foreignCurrency,
+                currency.currency());
+        return new SalesNote(
+                SalesNoteIdentificationMapper.toDomainExercise(entity),
+                SalesNoteIdentificationMapper.toDomainSeries(entity),
+                SalesNoteIdentificationMapper.toDomainNumber(entity),
+                SalesNoteDatesMapper.toDomain(entity),
+                SalesNoteReferencesMapper.toDomain(entity),
+                SalesNoteIdentificationMapper.toDomainCustomer(entity),
+                // The header does not store the commercial agent: absence is the documented default.
+                Optional.empty(),
+                SalesNoteCommercialConditionsMapper.toDomain(entity),
+                SalesNoteCommercialConditionsMapper.toDomainBillingType(entity),
+                SalesNoteTaxConfigurationMapper.toDomain(taxConfiguration, withholding),
+                SalesNoteTotalsMapper.toDomain(totals, foreignCurrency, taxConfiguration, currency.currency(),
+                        withholding),
+                SalesNoteShippingMapper.toDomain(entity.getShipping(), foreignCurrency, currency.currency()),
+                SalesNoteReferencesMapper.toDomainObservations(entity),
+                currency,
+                // The lines are rehydrated one by one and composed by the gateway, not here.
+                List.of());
+    }
+}

@@ -1,0 +1,141 @@
+package com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.line;
+
+import com.digalco.erp.sales.note.domain.entities.SalesNote;
+import com.digalco.erp.sales.note.domain.entities.SalesNoteLine;
+import com.digalco.erp.sales.note.domain.valueobjects.LineCommercialPricing;
+import com.digalco.erp.sales.note.domain.valueobjects.LineDiscount;
+import com.digalco.erp.sales.note.domain.valueobjects.LineTaxInfo;
+import com.digalco.erp.sales.note.domain.valueobjects.VatRate;
+import com.digalco.erp.sales.note.infrastructure.erp.wingest.entity.SalesNoteLineEntity;
+import com.digalco.erp.sales.note.infrastructure.erp.wingest.entity.SalesNoteLineEntityPricing;
+import com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.SalesNoteCurrencyConversion;
+import com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.SalesNoteDefaults;
+import com.digalco.erp.shared.domain.valueobjects.money.Amount;
+import com.digalco.erp.shared.domain.valueobjects.money.Currency;
+import com.digalco.erp.shared.domain.valueobjects.tax.ProductVatType;
+
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.util.List;
+
+public final class SalesNoteLinePricingMapper {
+
+    private static final int DISCOUNT_SCALE = 2;
+    private static final BigDecimal HUNDRED = new BigDecimal("100");
+
+    private SalesNoteLinePricingMapper() {
+    }
+
+    public static void toEntity(SalesNoteLineEntity entity, SalesNoteLine line, SalesNote note) {
+        SalesNoteLineEntityPricing target = entity.getPricing();
+        LineCommercialPricing pricing = line == null ? null : line.pricing();
+        // The columns without the "div" suffix hold the amounts of the base currency, exactly like
+        // the columns of the header (D8): the document amount divided by the exchange rate.
+        BigDecimal exchangeRate = note == null || note.currency() == null
+                ? null
+                : note.currency().exchangeRate().rate();
+        target.setPreven(baseAmount(pricing == null ? null : pricing.unitPrice(), exchangeRate));
+        target.setPrecos(baseAmount(pricing == null ? null : pricing.unitCost(), exchangeRate));
+        target.setTandto(discountPercentage(pricing));
+        target.setSubtot(baseAmount(pricing == null ? null : pricing.lineTotal(), exchangeRate));
+        target.setNeto(baseAmount(pricing == null ? null : pricing.lineTotal(), exchangeRate));
+        target.setTipivaart(vatCode(line));
+    }
+
+    public static LineCommercialPricing toDomainPricing(SalesNoteLineEntity entity, Currency currency,
+                                                        BigDecimal exchangeRate) {
+        SalesNoteLineEntityPricing pricing = entity.getPricing();
+        // The amounts of the document currency live in the traceability group: when they are
+        // present they are the authoritative amounts of the line, because the base columns carry
+        // the amounts of the base currency.
+        BigDecimal unitPrice = firstPresent(entity.getTraceability().getPrediv(),
+                documentAmount(pricing.getPreven(), exchangeRate));
+        BigDecimal unitCost = documentAmount(pricing.getPrecos(), exchangeRate);
+        BigDecimal lineTotal = firstPresent(entity.getTraceability().getSubtotdiv(),
+                documentAmount(pricing.getSubtot(), exchangeRate),
+                documentAmount(pricing.getNeto(), exchangeRate));
+        BigDecimal total = lineTotal == null ? BigDecimal.ZERO : lineTotal;
+        BigDecimal cost = unitCost == null ? BigDecimal.ZERO : unitCost;
+        BigDecimal price = unitPrice == null ? BigDecimal.ZERO : unitPrice;
+        // The read path uses the bypass constructors: a legacy row must never fail the
+        // rehydration because of an amount or a discount (ADR-007).
+        return new LineCommercialPricing(
+                new Amount(cost.setScale(DISCOUNT_SCALE, RoundingMode.HALF_UP), currency),
+                new Amount(price.setScale(DISCOUNT_SCALE, RoundingMode.HALF_UP), currency),
+                toDomainDiscount(pricing.getTandto()),
+                new Amount(total.setScale(DISCOUNT_SCALE, RoundingMode.HALF_UP), currency));
+    }
+
+    private static BigDecimal firstPresent(BigDecimal... candidates) {
+        for (BigDecimal candidate : candidates) {
+            if (candidate != null) {
+                return candidate;
+            }
+        }
+        return null;
+    }
+
+    // The line table stores the VAT category but not the rate of the line: the rate lives in the
+    // header, so the rehydrated line carries the empty rate of the domain.
+    public static LineTaxInfo toDomainTaxInfo(SalesNoteLineEntity entity) {
+        ProductVatType vatType = ProductVatType.findByCode(entity.getPricing().getTipivaart()).orElse(null);
+        return new LineTaxInfo(vatType, VatRate.zero());
+    }
+
+    private static BigDecimal amount(Amount value) {
+        if (value == null || value.value() == null) {
+            return SalesNoteDefaults.zero(SalesNoteDefaults.AMOUNT_SCALE);
+        }
+        return SalesNoteDefaults.scale(value.value(), SalesNoteDefaults.AMOUNT_SCALE);
+    }
+
+    // The base currency amount of the line: the document amount divided by the exchange rate.
+    private static BigDecimal baseAmount(Amount documentAmount, BigDecimal exchangeRate) {
+        BigDecimal value = amount(documentAmount);
+        return SalesNoteCurrencyConversion.toBaseCurrency(value, exchangeRate,
+                SalesNoteDefaults.AMOUNT_SCALE);
+    }
+
+    // The document currency amount of a column that stores the base currency. Without an exchange
+    // rate no conversion is possible, so the stored amount is kept as it is.
+    private static BigDecimal documentAmount(BigDecimal baseAmount, BigDecimal exchangeRate) {
+        if (baseAmount == null) {
+            return null;
+        }
+        return SalesNoteCurrencyConversion.toDocumentCurrency(baseAmount, exchangeRate,
+                SalesNoteDefaults.AMOUNT_SCALE);
+    }
+
+    // TANDTO is a percentage, so only a percentage discount can be written in it: a fixed amount
+    // discount has no percentage and is written as zero instead of an invented figure.
+    private static BigDecimal discountPercentage(LineCommercialPricing pricing) {
+        if (pricing == null || pricing.discount() == null) {
+            return SalesNoteDefaults.zero(DISCOUNT_SCALE);
+        }
+        LineDiscount discount = pricing.discount();
+        if (discount.kind() != LineDiscount.LineDiscountKind.PERCENTAGE_CASCADE) {
+            return SalesNoteDefaults.zero(DISCOUNT_SCALE);
+        }
+        BigDecimal remaining = BigDecimal.ONE;
+        for (BigDecimal step : discount.percentageSteps()) {
+            remaining = remaining.multiply(BigDecimal.ONE.subtract(step.divide(HUNDRED, 10, RoundingMode.HALF_UP)));
+        }
+        return SalesNoteDefaults.scale(BigDecimal.ONE.subtract(remaining).multiply(HUNDRED), DISCOUNT_SCALE);
+    }
+
+    private static LineDiscount toDomainDiscount(BigDecimal percentage) {
+        if (percentage == null || percentage.signum() <= 0) {
+            return LineDiscount.none();
+        }
+        return new LineDiscount(LineDiscount.LineDiscountKind.PERCENTAGE_CASCADE,
+                List.of(percentage), null);
+    }
+
+    private static String vatCode(SalesNoteLine line) {
+        if (line == null || line.taxInfo() == null || line.taxInfo().vatType() == null) {
+            return "";
+        }
+        String code = line.taxInfo().vatType().code();
+        return code == null ? "" : code;
+    }
+}

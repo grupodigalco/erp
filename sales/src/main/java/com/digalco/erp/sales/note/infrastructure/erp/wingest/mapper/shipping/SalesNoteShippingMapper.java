@@ -1,0 +1,149 @@
+package com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.shipping;
+
+import com.digalco.erp.sales.note.domain.entities.SalesNote;
+import com.digalco.erp.sales.note.domain.valueobjects.Carrier;
+import com.digalco.erp.sales.note.domain.valueobjects.ShippingDetails;
+import com.digalco.erp.sales.note.domain.valueobjects.Tracking;
+import com.digalco.erp.sales.note.domain.valueobjects.Weight;
+import com.digalco.erp.sales.note.infrastructure.erp.wingest.entity.SalesNoteEntity;
+import com.digalco.erp.sales.note.infrastructure.erp.wingest.entity.SalesNoteEntityForeignCurrency;
+import com.digalco.erp.sales.note.infrastructure.erp.wingest.entity.SalesNoteEntityShipping;
+import com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.SalesNoteCurrencyConversion;
+import com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.SalesNoteDefaults;
+import com.digalco.erp.shared.domain.valueobjects.address.Address;
+import com.digalco.erp.shared.domain.valueobjects.address.PostalCode;
+import com.digalco.erp.shared.domain.valueobjects.identity.Code;
+import com.digalco.erp.shared.domain.valueobjects.money.Amount;
+import com.digalco.erp.shared.domain.valueobjects.money.Currency;
+import com.digalco.erp.shared.domain.valueobjects.shipping.ShippingServiceName;
+import com.digalco.erp.shared.domain.valueobjects.shipping.TransportType;
+import com.digalco.erp.shared.infrastructure.erp.mapping.MappingUtils;
+import com.digalco.erp.shared.infrastructure.erp.wingest.commercial.CommercialReadDefaults;
+
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.util.Locale;
+
+public final class SalesNoteShippingMapper {
+
+    private SalesNoteShippingMapper() {
+    }
+
+    public static void toEntity(SalesNoteEntity entity, SalesNote note) {
+        SalesNoteEntityShipping target = entity.getShipping();
+        ShippingDetails shippingDetails = note.shippingDetails();
+        if (shippingDetails == null) {
+            return;
+        }
+        target.setCodposenv(MappingUtils.truncate(postalCode(shippingDetails), SalesNoteDefaults.CODPOSENV_MAX));
+        // The domain transports neither the shipping zone nor the owner data of the shipment.
+        target.setCodzonenv("");
+        target.setUsuprop("");
+        target.setFircli4("");
+        target.setCodtra(shippingDetails.carrier() == null ? 0 : shippingDetails.carrier().code().value());
+        target.setTippor(MappingUtils.truncate(shippingDetails.transportType().name(),
+                SalesNoteDefaults.TIPPOR_MAX));
+        target.setImppor(freightCost(shippingDetails, note));
+        target.setTracking(MappingUtils.truncate(trackingCode(shippingDetails), SalesNoteDefaults.TRACKING_MAX));
+        target.setWebtracking(MappingUtils.truncate(trackingUrl(shippingDetails),
+                SalesNoteDefaults.WEBTRACKING_MAX));
+        target.setPeso(shippingDetails.weight() == null
+                ? SalesNoteDefaults.zero(SalesNoteDefaults.AMOUNT_SCALE)
+                : SalesNoteDefaults.scale(shippingDetails.weight().kilograms(), SalesNoteDefaults.AMOUNT_SCALE));
+    }
+
+    public static ShippingDetails toDomain(SalesNoteEntityShipping shipping,
+                                           SalesNoteEntityForeignCurrency foreignCurrency,
+                                           Currency currency) {
+        boolean foreignDocument = currency != Currency.EUR;
+        BigDecimal freightValue = foreignDocument ? foreignCurrency.getGasfindiv() : shipping.getImppor();
+        return new ShippingDetails(
+                toDomainTransportType(shipping.getTippor()),
+                // The header stores the delivery postal code only: the full address is not part
+                // of the note header.
+                null,
+                toDomainCarrier(shipping.getCodtra()),
+                // The package count is not part of the note header.
+                null,
+                toDomainWeight(shipping.getPeso()),
+                toDomainTracking(shipping.getTracking(), shipping.getWebtracking()),
+                toDomainAmount(freightValue, currency));
+    }
+
+    // The freight is stored in the base currency column, so the write path converts it exactly
+    // like the other totals (D8).
+    private static BigDecimal freightCost(ShippingDetails shippingDetails, SalesNote note) {
+        Amount freightCost = shippingDetails.freightCost();
+        if (freightCost == null) {
+            return SalesNoteDefaults.zero(SalesNoteDefaults.AMOUNT_SCALE);
+        }
+        BigDecimal exchangeRate = note.currency() == null ? null : note.currency().exchangeRate().rate();
+        return SalesNoteCurrencyConversion.toBaseCurrency(freightCost.value(), exchangeRate,
+                SalesNoteDefaults.AMOUNT_SCALE);
+    }
+
+    private static String postalCode(ShippingDetails shippingDetails) {
+        Address address = shippingDetails.deliveryAddress();
+        if (address == null || address.postalCode() == null) {
+            return "";
+        }
+        PostalCode postalCode = address.postalCode();
+        return postalCode.value() == null ? "" : postalCode.value();
+    }
+
+    private static String trackingCode(ShippingDetails shippingDetails) {
+        Tracking tracking = shippingDetails.tracking();
+        if (tracking == null || tracking.code() == null) {
+            return "";
+        }
+        return tracking.code();
+    }
+
+    private static String trackingUrl(ShippingDetails shippingDetails) {
+        Tracking tracking = shippingDetails.tracking();
+        if (tracking == null || tracking.url() == null) {
+            return "";
+        }
+        return tracking.url();
+    }
+
+    private static TransportType toDomainTransportType(String tippor) {
+        if (tippor == null) {
+            return CommercialReadDefaults.DEFAULT_TRANSPORT_TYPE;
+        }
+        return switch (tippor.trim().toUpperCase(Locale.ROOT)) {
+            case "DUE" -> TransportType.DUE;
+            case "PAID" -> TransportType.PAID;
+            default -> CommercialReadDefaults.DEFAULT_TRANSPORT_TYPE;
+        };
+    }
+
+    private static Carrier toDomainCarrier(Integer codtra) {
+        if (codtra == null || codtra == 0) {
+            return null;
+        }
+        return new Carrier(new Code(codtra), ShippingServiceName.create(null));
+    }
+
+    private static Weight toDomainWeight(BigDecimal peso) {
+        if (peso == null) {
+            return Weight.ZERO;
+        }
+        return Weight.create(peso.setScale(3, RoundingMode.HALF_UP));
+    }
+
+    private static Tracking toDomainTracking(String trackingCode, String trackingUrl) {
+        String code = MappingUtils.nullIfBlank(trackingCode);
+        if (code == null && MappingUtils.nullIfBlank(trackingUrl) == null) {
+            return null;
+        }
+        return new Tracking(code, MappingUtils.nullIfBlank(trackingUrl));
+    }
+
+    private static Amount toDomainAmount(BigDecimal value, Currency currency) {
+        if (value == null) {
+            return null;
+        }
+        return Amount.create(value.setScale(2, RoundingMode.HALF_UP), currency);
+    }
+}
