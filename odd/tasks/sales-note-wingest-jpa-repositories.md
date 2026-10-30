@@ -41,7 +41,8 @@ albarán ya está facturado. Sin repositorio, ese contrato no tiene backing.
 - `WingestSalesNoteLineJpaRepository` — `JpaRepository<SalesNoteLineEntity, Integer>`:
   - listado de líneas por clave de cabecera ordenadas por `numlin`;
   - borrado masivo de líneas por clave de cabecera.
-- `SalesNoteBillingStatus` — record de proyección (id de factura + total facturado).
+- `SalesNoteBillingStatus` — record de proyección (número de factura + ejercicio de
+  factura + total facturado), con `invoiced()` derivado de `NUMFAC > 0`.
 - Tests de slice `@DataJpaTest` sobre H2 para las consultas de lectura, la
   proyección y el borrado.
 
@@ -50,7 +51,9 @@ albarán ya está facturado. Sin repositorio, ese contrato no tiene backing.
 - `SalesNoteEntityMapper` / `SalesNoteLineEntityMapper` (dominio → entidad).
 - El adaptador `WingestSalesNoteGateway` y su camino de escritura.
 - Rehidratación entidad → dominio y `DocumentTotals.matches(...)`.
-- Cualquier cambio en las entidades `SalesNoteEntity` / `SalesNoteLineEntity`.
+- Cualquier cambio en las entidades `SalesNoteEntity` / `SalesNoteLineEntity` — salvo
+  el grupo de facturación `SalesNoteEntityBilling` (`EJEFAC` / `NUMFAC`), añadido el
+  2026-10-30 al corregir D4 contra el DDL real de `albfacca`.
 - Cableado de datasource de producción para `sales` (AGENTS.md §6.2).
 
 ## Constraints
@@ -76,7 +79,7 @@ albarán ya está facturado. Sin repositorio, ese contrato no tiene backing.
 | D1 | `WingestSalesNoteJpaRepository` / `WingestSalesNoteLineJpaRepository` (prefijo `Wingest`) | El enunciado pedía `SalesNoteJpaRepository` / `SalesNoteLineJpaRepository`, pero los tres módulos que ya tienen repositorio (`customer`, `provider`, `catalog`) llevan el prefijo del vendor: `WingestCustomerJpaRepository`, `WingestProviderJpaRepository`, `WingestProductJpaRepository`. La convención del repo gana sobre el nombre literal del enunciado. |
 | D2 | Paquete `com.digalco.erp.sales.note.infrastructure.erp.wingest.repository` | Réplica exacta de `customer/`, `provider/` y `catalog/`: el subpaquete `repository` cuelga de `infrastructure/erp/<vendor>/`. |
 | D3 | Lecturas por **consulta derivada** (sin `@Query`) | El repositorio es la única pieza que habla con Wingest y su SQL sale del traductor de Spring Data, no de SQL escrito a mano. Coherente con la regla de "cero SQL en los adaptadores" (REQ-PML-9) y con el hecho de que hoy no hay un solo `@Query` en el código de producción del proyecto. |
-| D4 | El estado de facturación se lee de `IDVENTA` y `TOTFAC`, no de `NUMFAC` / `FACTURAT` | `NUMFAC` y `FACTURAT` **no existen** en el mapa de columnas de `albfacca` (`sales-note-albfacca-entity`): inventar columnas no mapeadas rompería el test de slice (el esquema lo genera Hibernate desde las entidades) y el DDL real de Wingest no está en este repositorio para verificarlo. Las columnas mapeadas que sí expresan el estado son `IDVENTA` (identificador de la factura vinculada, `0` = sin factura) y `TOTFAC` (total facturado). La proyección se hace con una consulta JPQL —una excepción justificada a D3, porque una proyección de columnas embebidas no se puede expresar como consulta derivada— y el contrato del método no cambia si el DDL real difiere: sólo hay que cambiar la expresión JPQL. Ver riesgo R1. |
+| D4 | El estado de facturación se lee de `NUMFAC` (y `EJEFAC`), **nunca** de `IDVENTA` | **Corregido el 2026-10-30** contra el DDL real de `albfacca`, que expone `EJEFAC numeric(2,0) DEFAULT 0 NOT NULL` y `NUMFAC numeric(7,0) DEFAULT 0 NOT NULL`. La regla queda fijada en [ADR-025](../../docs/architecture/adr/ADR-025-estado-facturacion-albaranes-wingest.md). La regla inmutable de Wingest y Datom es: `NUMFAC == 0` → el albarán **no** está facturado; `NUMFAC > 0` → **sí** lo está (Wingest ya asignó número de factura). `IDVENTA` es un identificador de venta vinculada, **no** una señal de facturación, y no puede usarse para derivar `invoiced()`. La versión anterior de esta decisión (leer `IDVENTA`/`TOTFAC`) se apoyaba en que el DDL real no estaba en el repositorio; ese supuesto ya no se sostiene. La proyección sigue siendo una consulta JPQL —una excepción justificada a D3, porque una proyección de columnas embebidas no se puede expresar como consulta derivada—. Ver riesgo R1. |
 | D5 | `SalesNoteBillingStatus` es un `record` de infraestructura con `invoiced()` derivado | El "facturado" no es dominio de `SalesNote` (D-R15: el estado remoto es de Wingest), así que la proyección vive en infraestructura y no en el agregado. `Optional.empty()` significa "el albarán no existe en Wingest"; `Optional` presente significa "existe" y `invoiced()` dice si ya está facturado. |
 | D6 | Las líneas se listan con `OrderByIdentificationNumlinAsc` y se borran con un `@Modifying` JPQL sobre la clave de cabecera | La cabecera **no** tiene colección `@OneToMany` (D7 de `sales-note-albfacli-entity`): no hay cascada ni `orphan removal`. El borrado de líneas es, por tanto, explícito y manual — exactamente el riesgo R5 de aquella feature — y devuelve el número de filas afectadas para que el gateway sepa si tenía que borrarlas. |
 | D7 | El `@Modifying` de borrado **no** lleva `@Transactional` | Las transacciones las abre el gateway (así lo hacen `WingestCustomerGateway`, `WingestProviderGateway` y `WingestCatalogGateway`), no el repositorio. El método documenta que necesita una transacción activa. |
@@ -88,17 +91,17 @@ albarán ya está facturado. Sin repositorio, ese contrato no tiene backing.
 | Capacidad | Método | Origen de datos |
 |---|---|---|
 | Lectura de la cabecera | `findByIdCanAndIdEjealbAndIdNumalb` | `albfacca` por clave natural `(CAN, EJEALB, NUMALB)` |
-| Estado de facturación | `findBillingStatusByIdCanAndIdEjealbAndIdNumalb` | `albfacca.IDVENTA` + `albfacca.TOTFAC` |
+| Estado de facturación | `findBillingStatusByIdCanAndIdEjealbAndIdNumalb` | `albfacca.NUMFAC` + `albfacca.EJEFAC` + `albfacca.TOTFAC` |
 | Listado de líneas | `findByIdentificationCanAndIdentificationEjealbAndIdentificationNumalbOrderByIdentificationNumlinAsc` | `albfacli` por clave natural, orden `NUMLIN` ascendente |
 | Borrado de líneas | `deleteByCanAndEjealbAndNumalb` | `albfacli` por clave natural (JPQL bulk delete) |
 
 ## Open risks
 
-- **R1 — columnas del estado de facturación.** `NUMFAC` / `FACTURAT` no están
-  mapeados; la proyección usa `IDVENTA` / `TOTFAC`. Si el DDL real expone otras
-  columnas, hay que cambiar la expresión JPQL (el contrato del método no
-  cambia). Conviene cerrar el DDL real de `albfacca` antes de la primera
-  escritura en Wingest.
+- **R1 — columnas del estado de facturación.** **Cerrado el 2026-10-30**: el DDL real de
+  `albfacca` expone `EJEFAC numeric(2,0) DEFAULT 0 NOT NULL` y
+  `NUMFAC numeric(7,0) DEFAULT 0 NOT NULL`. La proyección usa `NUMFAC` / `EJEFAC`, y
+  `invoiced()` se deriva de `NUMFAC > 0`. `IDVENTA` queda mapeado como columna de
+  auditoría y es explícitamente **no** una señal de facturación.
 - **R2 — nombres de columnas heredados.** Toda `precision` / `scale` / `length`
   procede del mapa de columnas acordado, no de un DDL verificado en este repo.
 - **R3 — estrategia de escritura de las líneas.** El repositorio no decide el
@@ -176,6 +179,27 @@ albarán ya está facturado. Sin repositorio, ese contrato no tiene backing.
   de revisión ni se consumió autoridad, y las revisiones futuras siguen activas.
   Este candidato queda cubierto por la relectura estructural, la evidencia de
   compilación y los tests de slice.
+- 2026-10-30 — Corrección de la lectura de facturación (D4/R1). RED observado:
+  `./mvnw -pl sales -am test-compile` falló con `cannot find symbol` para
+  `getBilling()`, `invoiceNumber()` e `invoiceYear()`. GREEN: `./mvnw -pl sales -am
+  compile` → exit 0; `./mvnw -pl sales test` → `Tests run: 328, Failures: 0, Errors: 0,
+  Skipped: 0` (325 antes de la corrección). `WingestSalesNoteJpaRepositoryTest` (7 tests)
+  cubre los tres estados: `NUMFAC = 0` → `invoiced()` falso, `IDVENTA = 987` con
+  `NUMFAC = 0` → `invoiced()` falso (prueba de que `IDVENTA` no es la señal),
+  `NUMFAC = 987` / `EJEFAC = 2026` → `invoiced()` verdadero con el total de `TOTFAC`.
+  `SalesNoteEntityBillingMappingTest` (2 tests) verifica los defaults `0` en el
+  constructor y el round-trip de `EJEFAC` / `NUMFAC`.
+- 2026-10-30 — Revisión nativa (RDD) de este candidato: `gentle-ai review mode status` →
+  on (por defecto). El preflight devolvió un paso de collect para la selección de
+  untracked; se resolvió con `--untracked-scope=select --intended-untracked=<ruta>… --
+  expected-untracked-inventory=<digest>` (2 rutas nuevas). El START devolvió el envelope
+  `gentle-ai.review-integration.consent/v3` con riesgo `medium` (9 ficheros / 248 líneas).
+  El owner **declinó** la revisión para este candidato: la invocación de decline del
+  proveedor se ejecutó exactamente una vez y se validó (`action: declined`, `consent:
+  declined_this_candidate`, `target_identity` idéntica a
+  `sha256:bae0c780d7c95b3327a4eeb5b223590fb0ba966b8259b5627d0e75d0d5baec20`). El STATUS
+  posterior confirma `candidates: []`: no se creó registro de revisión ni se consumió
+  autoridad, y las revisiones futuras siguen activas.
 
 ## Progress
 
@@ -195,6 +219,11 @@ albarán ya está facturado. Sin repositorio, ese contrato no tiene backing.
   (`medium`, 8 ficheros / 486 líneas). Invocación de decline del proveedor
   ejecutada una sola vez y validada; sin registro de revisión, sin autoridad
   consumida y con las revisiones futuras activas.
+- 2026-10-30 — Corrección de D4 contra el DDL real de `albfacca` (`EJEFAC`,
+  `NUMFAC`). Se añade `SalesNoteEntityBilling`, `SalesNoteBillingStatus` proyecta
+  `numfac` / `ejefac` / `totfac` y `invoiced()` deriva de `numfac > 0`; `IDVENTA`
+  deja de intervenir. R1 cerrado. La decisión queda fijada en
+  [ADR-025](../../docs/architecture/adr/ADR-025-estado-facturacion-albaranes-wingest.md).
 
 ## Decisiones
 
@@ -204,14 +233,15 @@ albarán ya está facturado. Sin repositorio, ese contrato no tiene backing.
 - El enunciado ofrecía `findByCanAndEjealbAndNumalb` o el `SalesNoteEntityId`:
   se usan consultas derivadas sobre la clave embebida (`findByIdCanAnd…`), que
   además cubren la proyección, sin `@Query` (D3).
-- El enunciado pedía comprobar `numfac > 0` o `facturat == true`: esas columnas
-  no están mapeadas, así que la comprobación se hace sobre `IDVENTA > 0` con el
-  total de `TOTFAC` (D4, R1).
+- El enunciado pedía comprobar `numfac > 0` o `facturat == true`: la primera es la
+  regla real de Wingest (`NUMFAC numeric(7,0)`, default 0) y se implementa tal cual;
+  `FACTURAT` no existe en el DDL y no se mapea. `IDVENTA` queda fuera del cálculo de
+  `invoiced()` (D4, R1).
 
 ## Next step
 
 - Implementar el mapper entidad ↔ dominio y el adaptador
   `WingestSalesNoteGateway`, con la estrategia de escritura y borrado de líneas
   (R3).
-- Verificar el DDL real de `albfacca` / `albfacli` y cerrar R1 y R2 antes de la
-  primera escritura en Wingest.
+- Verificar el DDL real de `albfacli` y cerrar R2 antes de la primera escritura en
+  Wingest (R1 cerrado el 2026-10-30 con el DDL real de `EJEFAC` / `NUMFAC`).

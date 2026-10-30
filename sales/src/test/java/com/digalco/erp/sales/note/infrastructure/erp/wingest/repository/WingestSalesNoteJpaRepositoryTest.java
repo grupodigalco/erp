@@ -55,8 +55,8 @@ class WingestSalesNoteJpaRepositoryTest {
     }
 
     @Test
-    @DisplayName("A note without a linked invoice exists but is not invoiced")
-    void aNoteWithoutALinkedInvoiceIsNotInvoiced() {
+    @DisplayName("A note without an invoice number exists but is not invoiced")
+    void aNoteWithoutAnInvoiceNumberIsNotInvoiced() {
         persistNote(2026, 42);
 
         Optional<SalesNoteBillingStatus> status =
@@ -64,14 +64,31 @@ class WingestSalesNoteJpaRepositoryTest {
 
         assertThat(status).isPresent();
         assertThat(status.get().invoiced()).isFalse();
+        assertThat(status.get().invoiceNumber()).isZero();
         assertThat(status.get().total()).isEqualByComparingTo(BigDecimal.ZERO);
     }
 
     @Test
-    @DisplayName("A note linked to an invoice is invoiced and exposes the invoiced total")
-    void aNoteLinkedToAnInvoiceIsInvoiced() {
+    @DisplayName("A linked sale id does not make the note invoiced: only the invoice number counts")
+    void aLinkedSaleIdAloneDoesNotMakeTheNoteInvoiced() {
         SalesNoteEntity note = persistNote(2026, 42);
         note.getAudit().setIdventa(987L);
+        entityManager.flush();
+        entityManager.clear();
+
+        Optional<SalesNoteBillingStatus> status =
+                repository.findBillingStatusByIdCanAndIdEjealbAndIdNumalb("B", 2026, 42);
+
+        assertThat(status).isPresent();
+        assertThat(status.get().invoiced()).isFalse();
+    }
+
+    @Test
+    @DisplayName("A note with an invoice number is invoiced and exposes the invoiced total")
+    void aNoteWithAnInvoiceNumberIsInvoiced() {
+        SalesNoteEntity note = persistNote(2026, 42);
+        note.getBilling().setEjefac(2026);
+        note.getBilling().setNumfac(987);
         note.getTotals().setTotfac(new BigDecimal("123.45"));
         entityManager.flush();
         entityManager.clear();
@@ -81,7 +98,8 @@ class WingestSalesNoteJpaRepositoryTest {
 
         assertThat(status).isPresent();
         assertThat(status.get().invoiced()).isTrue();
-        assertThat(status.get().invoiceId()).isEqualTo(987L);
+        assertThat(status.get().invoiceNumber()).isEqualTo(987);
+        assertThat(status.get().invoiceYear()).isEqualTo(2026);
         assertThat(status.get().total()).isEqualByComparingTo(new BigDecimal("123.45"));
     }
 

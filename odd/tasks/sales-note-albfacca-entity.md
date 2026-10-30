@@ -3,7 +3,7 @@ id: sales-note-albfacca-entity
 module: sales
 title: "Entidad de persistencia de la cabecera del albarán de venta en Wingest (tabla albfacca)"
 status: closed
-updated: 2026-10-29
+updated: 2026-10-30
 rf: RF-7
 ---
 
@@ -78,26 +78,36 @@ Agrupación → clase:
 1. Clave natural → `SalesNoteEntityId` (`can` char(2) = "B", `ejealb` numeric(2,0),
    `numalb` numeric(7,0)).
 2. Identificación → `SalesNoteEntityIdentification` (`codcli`, `serfac`).
-3. Auditoría / operador / flags de sistema → `SalesNoteEntityAudit` (`codusu`, `usuario`,
+3. Facturación → `SalesNoteEntityBilling` (`ejefac`, `numfac`) — el estado de
+   facturación de Wingest: `NUMFAC = 0` → albarán **no** facturado;
+   `NUMFAC > 0` → albarán **sí** facturado (`EJEFAC` es el ejercicio de la
+   factura). Columnas verificadas contra el DDL real de `albfacca`:
+   `EJEFAC numeric(2,0) DEFAULT 0 NOT NULL`,
+   `NUMFAC numeric(7,0) DEFAULT 0 NOT NULL`. Regla fijada en
+   [ADR-025](../../docs/architecture/adr/ADR-025-estado-facturacion-albaranes-wingest.md).
+4. Auditoría / operador / flags de sistema → `SalesNoteEntityAudit` (`codusu`, `usuario`,
    `codope`, `semana`, `comunica`, `idventa`, `impporman`, `webnum`).
-4. Fechas del documento → `SalesNoteEntityDates` (`fiscalb`, `fecent`, `fecped`).
-5. Condiciones comerciales / pago / tienda → `SalesNoteEntityCommercialConditions`
+5. Fechas del documento → `SalesNoteEntityDates` (`fiscalb`, `fecent`, `fecped`).
+6. Condiciones comerciales / pago / tienda → `SalesNoteEntityCommercialConditions`
    (`forpag`, `tipfac`, `numpag`, `pripag`, `entpag`, `diapag1`, `diapag2`,
    `tarcli`, `codrep`).
-6. Envíos / logística / dirección → `SalesNoteEntityShipping` (`codposenv`,
+7. Envíos / logística / dirección → `SalesNoteEntityShipping` (`codposenv`,
    `codzonenv`, `usuprop`, `fircli4`, `codtra`, `tippor`, `imppor`, `tracking`,
    `webtracking`, `peso`).
-7. Referencias / observaciones → `SalesNoteEntityReferences` (`suped`, `observa`,
+8. Referencias / observaciones → `SalesNoteEntityReferences` (`suped`, `observa`,
    `obsint`, `ultlin`).
-8. Configuración fiscal / divisa → `SalesNoteEntityTaxConfiguration` (`regiva`,
+9. Configuración fiscal / divisa → `SalesNoteEntityTaxConfiguration` (`regiva`,
    `ivaobs`, `tpciva1..5`, `tpcrec1..5`, `esimpbas1..4`, `coddiv`, `ultval`).
-9. Totales → `SalesNoteEntityTotals` (`neto`, `totcos`, `impdespro`, `impbas1..5`,
-   `impiva1..5`, `imprec1..5`, `tanirpf`, `impbasirpf`, `impirpf`, `totfac`).
-10. Importes en divisa → `SalesNoteEntityForeignCurrency` (`totdiv`, `desprodiv`,
+10. Totales → `SalesNoteEntityTotals` (`neto`, `totcos`, `impdespro`, `impbas1..5`,
+    `impiva1..5`, `imprec1..5`, `tanirpf`, `impbasirpf`, `impirpf`, `totfac`).
+11. Importes en divisa → `SalesNoteEntityForeignCurrency` (`totdiv`, `desprodiv`,
     `gasfindiv`, `imppordiv`, `punverdiv`, `impirpfdiv`, `ibirpfdiv`,
     `impbas1..5div`, `impiva1..5div`, `imprec1..5div`) — todas nullable.
 
-Total: **101 columnas mapeadas** en 11 ficheros.
+Total: **103 columnas mapeadas** en 12 ficheros.
+
+`IDVENTA` sigue mapeado como columna de auditoría (`SalesNoteEntityAudit`), pero
+**no** es una señal de facturación: sólo `NUMFAC` lo es.
 
 ## Open risks
 
@@ -105,7 +115,9 @@ Total: **101 columnas mapeadas** en 11 ficheros.
   asume la clave `(can, ejealb, numalb)` según el mapa de columnas acordado. Si la clave
   real incluye la serie (`serfac`), el `@EmbeddedId` debe ampliarse antes de la primera
   escritura, porque un albarán rectificativo que comparta número con uno normal
-  colisionaría. Verificar contra el DDL real.
+  colisionaría. Verificar contra el DDL real. Verificado a fecha 2026-10-30 sólo el
+  subconjunto de columnas de facturación (`EJEFAC`, `NUMFAC`) y la clave sigue sin
+  verificar contra el DDL completo.
 - **R2 — defaults de auditoría.** `codusu`/`usuario` = `"TML"`, `comunica` = `"0"`,
   `impporman` = `true`, `codope` = `21` y `codrep` = `4` proceden del enunciado, no de un
   documento de este repo. Se siembran en el constructor y son el único sitio donde están
@@ -117,7 +129,9 @@ Total: **101 columnas mapeadas** en 11 ficheros.
   operador; el dominio del albarán todavía no transporta ese concepto, así que el mapper
   tendrá que obtenerlo fuera del agregado.
 - **R5 — tipos de columna sin verificar.** Toda `precision`/`scale`/`length` procede del
-  mapa de columnas acordado, no de un DDL verificado en este repo.
+  mapa de columnas acordado, no de un DDL verificado en este repo. Excepción a fecha
+  2026-10-30: `EJEFAC numeric(2,0)` y `NUMFAC numeric(7,0)` están verificados contra el
+  DDL real de `albfacca`.
 
 ## Task checklist
 
@@ -130,7 +144,7 @@ Total: **101 columnas mapeadas** en 11 ficheros.
 
 ## Acceptance criteria
 
-- Las 101 columnas del mapa acordado están mapeadas con su tipo, `precision`, `scale` o
+- Las 103 columnas del mapa acordado están mapeadas con su tipo, `precision`, `scale` o
   `length` exactos, verificados por relectura del diff.
 - La entidad es homogénea con `CustomerEntity*` / `ProviderEntity*`: mismo estilo de
   clase, mismos defaults en constructor, mismo reparto de converters.
@@ -181,6 +195,12 @@ Total: **101 columnas mapeadas** en 11 ficheros.
   proveedor (validada). Sin registro de revisión y con las revisiones futuras activas.
 - 2026-10-29 — Eliminado el placeholder `entity/.gitkeep`, obsoleto ahora que el paquete
   tiene fuentes reales (igual que `customer`/`provider`).
+- 2026-10-30 — Corrección del DDL de facturación: el DDL real de `albfacca` expone
+  `EJEFAC numeric(2,0) DEFAULT 0 NOT NULL` y `NUMFAC numeric(7,0) DEFAULT 0 NOT NULL`.
+  Se añade el grupo `SalesNoteEntityBilling` (`ejefac`, `numfac`) como fuente única de la
+  verdad de facturación: `NUMFAC = 0` → no facturado, `NUMFAC > 0` → facturado. `IDVENTA`
+  permanece mapeado como columna de auditoría y deja de ser una señal de facturación
+  (D4 de `sales-note-wingest-jpa-repositories`, cerrada).
 
 ## Decisiones
 

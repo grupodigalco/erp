@@ -16,7 +16,7 @@ public interface WingestSalesNoteJpaRepository extends JpaRepository<SalesNoteEn
     // cannot be expressed as a derived query.
     @Query("""
             select new com.digalco.erp.sales.note.infrastructure.erp.wingest.repository.SalesNoteBillingStatus(
-                e.audit.idventa, e.totals.totfac)
+                e.billing.numfac, e.billing.ejefac, e.totals.totfac)
             from SalesNoteEntity e
             where e.id.can = :can and e.id.ejealb = :ejealb and e.id.numalb = :numalb
             """)

@@ -19,6 +19,9 @@ public class SalesNoteEntity {
     private SalesNoteEntityIdentification identification = new SalesNoteEntityIdentification();
 
     @Embedded
+    private SalesNoteEntityBilling billing = new SalesNoteEntityBilling();
+
+    @Embedded
     private SalesNoteEntityAudit audit = new SalesNoteEntityAudit();
 
     @Embedded
@@ -47,6 +50,9 @@ public class SalesNoteEntity {
 
     public SalesNoteEntityIdentification getIdentification() { return identification; }
     public void setIdentification(SalesNoteEntityIdentification identification) { this.identification = identification; }
+
+    public SalesNoteEntityBilling getBilling() { return billing; }
+    public void setBilling(SalesNoteEntityBilling billing) { this.billing = billing; }
 
     public SalesNoteEntityAudit getAudit() { return audit; }
     public void setAudit(SalesNoteEntityAudit audit) { this.audit = audit; }
