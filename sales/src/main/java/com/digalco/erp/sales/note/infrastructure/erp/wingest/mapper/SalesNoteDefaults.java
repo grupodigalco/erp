@@ -10,7 +10,7 @@ public final class SalesNoteDefaults {
     public static final String CHANNEL = "B";
 
     // Columns without a source in the domain keep the values fixed by the statement (D6).
-    public static final int OPERATOR_CODE = 21;
+    public static final int OPERATOR_CODE = 0;
     public static final int REPRESENTATIVE_CODE = 4;
     public static final String USER_CODE = "TML";
     public static final String COMMUNICATION_FLAG = "0";
