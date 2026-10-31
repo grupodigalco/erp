@@ -100,4 +100,56 @@ class WingestNewContadorJpaRepositoryIT extends AbstractMssqlIT {
         assertThat(updated).isEqualTo(1);
         assertThat(repository.findById(id).orElseThrow().getNumero()).isEqualTo(100L);
     }
+
+    @Test
+    @DisplayName("increment() moves the counter forward by one and stamps the modifier")
+    void incrementMovesTheCounterForwardByOne() {
+        NewContadorEntityId id = NewContadorEntityId.forSalesId();
+        repository.save(new NewContadorEntity(id, 41L, "datom"));
+
+        int updated = repository.increment(id, "bridge");
+
+        assertThat(updated).isEqualTo(1);
+        assertThat(repository.findById(id).orElseThrow().getNumero()).isEqualTo(42L);
+        assertThat(repository.findById(id).orElseThrow().getModificadoPor()).isEqualTo("bridge");
+    }
+
+    @Test
+    @DisplayName("increment() flushes a pending insert before the bulk update, so a fresh row is incremented")
+    void incrementFlushesAPendingInsertBeforeTheBulkUpdate() {
+        NewContadorEntityId id = NewContadorEntityId.forShippingLineId();
+        entityManager.setFlushMode(FlushModeType.COMMIT);
+        repository.save(new NewContadorEntity(id, 0L, "datom"));
+
+        int updated = repository.increment(id, "datom");
+
+        assertThat(updated).isEqualTo(1);
+        entityManager.flush();
+        assertThat(repository.findById(id).orElseThrow().getNumero()).isEqualTo(1L);
+    }
+
+    @Test
+    @DisplayName("increment() updates no row when the key does not exist")
+    void incrementUpdatesNoRowWhenTheKeyDoesNotExist() {
+        NewContadorEntityId id = NewContadorEntityId.forPurchaseId();
+
+        int updated = repository.increment(id, "datom");
+
+        assertThat(updated).isZero();
+    }
+
+    @Test
+    @DisplayName("findNumeroById() returns the stored number")
+    void findNumeroByIdReturnsTheStoredNumber() {
+        NewContadorEntityId id = NewContadorEntityId.forRelatedAccount();
+        repository.save(new NewContadorEntity(id, 7L, "datom"));
+
+        assertThat(repository.findNumeroById(id)).contains(7L);
+    }
+
+    @Test
+    @DisplayName("findNumeroById() returns empty when the key does not exist")
+    void findNumeroByIdReturnsEmptyWhenTheKeyDoesNotExist() {
+        assertThat(repository.findNumeroById(NewContadorEntityId.forSalesId())).isEmpty();
+    }
 }

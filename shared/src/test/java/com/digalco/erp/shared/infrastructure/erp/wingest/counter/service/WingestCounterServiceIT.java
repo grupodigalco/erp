@@ -65,4 +65,66 @@ class WingestCounterServiceIT extends AbstractMssqlIT {
 
         assertThat(repository.findById(id).orElseThrow().getNumero()).isEqualTo(7L);
     }
+
+    @Test
+    @DisplayName("nextSalesId() creates the missing 'IDVENTA' key and returns 1")
+    void nextSalesIdCreatesTheMissingKeyAndReturnsOne() {
+        NewContadorEntityId id = NewContadorEntityId.forSalesId();
+        assertThat(repository.findById(id))
+                .as("the technical sequence key must not exist before the first allocation")
+                .isEmpty();
+
+        long allocated = service.nextSalesId("datom");
+
+        assertThat(allocated).isEqualTo(1L);
+        assertThat(repository.findById(id).orElseThrow().getNumero()).isEqualTo(1L);
+    }
+
+    @Test
+    @DisplayName("nextSalesId() returns consecutive numbers on repeated calls")
+    void nextSalesIdReturnsConsecutiveNumbersOnRepeatedCalls() {
+        assertThat(service.nextSalesId("datom")).isEqualTo(1L);
+        assertThat(service.nextSalesId("datom")).isEqualTo(2L);
+        assertThat(service.nextSalesId("datom")).isEqualTo(3L);
+    }
+
+    @Test
+    @DisplayName("nextPurchaseId(), nextShippingLineId() and nextRelatedAccount() allocate on their own keys")
+    void theOtherTechnicalSequencesAllocateOnTheirOwnKeys() {
+        assertThat(service.nextPurchaseId("datom")).isEqualTo(1L);
+        assertThat(service.nextShippingLineId("datom")).isEqualTo(1L);
+        assertThat(service.nextRelatedAccount("datom")).isEqualTo(1L);
+
+        assertThat(service.nextPurchaseId("datom")).isEqualTo(2L);
+        assertThat(repository.findById(NewContadorEntityId.forShippingLineId())
+                .orElseThrow().getNumero()).isEqualTo(1L);
+        assertThat(repository.findById(NewContadorEntityId.forRelatedAccount())
+                .orElseThrow().getNumero()).isEqualTo(1L);
+    }
+
+    @Test
+    @DisplayName("nextValue() continues from a number previously advanced by Datom on the same key")
+    void nextValueContinuesFromANumberPreviouslyAdvancedByDatom() {
+        NewContadorEntityId id = NewContadorEntityId.forSalesId();
+
+        service.ensureAndAdvance(id, 500L, "datom");
+
+        assertThat(service.nextValue(id, "datom")).isEqualTo(501L);
+    }
+
+    @Test
+    @DisplayName("nextSalesId() coexists with the Datom-owned customer counter without interfering")
+    void nextSalesIdCoexistsWithTheDatomOwnedCustomerCounter() {
+        service.advanceCustomer(100L, "datom");
+
+        assertThat(service.nextSalesId("datom")).isEqualTo(1L);
+        assertThat(service.nextSalesId("datom")).isEqualTo(2L);
+
+        service.advanceCustomer(50L, "datom");
+
+        assertThat(repository.findById(NewContadorEntityId.forCustomer()).orElseThrow().getNumero())
+                .as("an out-of-order Datom number must not move the customer counter")
+                .isEqualTo(100L);
+        assertThat(service.nextSalesId("datom")).isEqualTo(3L);
+    }
 }

@@ -8,6 +8,8 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Optional;
+
 public interface WingestNewContadorJpaRepository extends JpaRepository<NewContadorEntity, NewContadorEntityId> {
 
     // Atomic conditional advance: the row is updated only when the stored
@@ -26,4 +28,24 @@ public interface WingestNewContadorJpaRepository extends JpaRepository<NewContad
             @Param("candidateNumber") long candidateNumber,
             @Param("modifiedBy") String modifiedBy
     );
+
+    // Atomic increment for the sequences Wingest assigns internally
+    // (IDVENTA, IDCOMPRA, IDENVLIN, ACUENREL): the stored number is bumped by
+    // one in a single UPDATE, so concurrent allocators never share a value.
+    @Transactional
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("""
+            UPDATE NewContadorEntity c
+            SET c.numero = c.numero + 1, c.modificadoPor = :modifiedBy
+            WHERE c.id = :id
+            """)
+    int increment(
+            @Param("id") NewContadorEntityId id,
+            @Param("modifiedBy") String modifiedBy
+    );
+
+    // Reads the stored number straight from the column, without materialising
+    // the entity.
+    @Query("SELECT c.numero FROM NewContadorEntity c WHERE c.id = :id")
+    Optional<Long> findNumeroById(@Param("id") NewContadorEntityId id);
 }

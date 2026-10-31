@@ -8,6 +8,15 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+// Two counter families live in the same Wingest table:
+//
+//   - Datom-owned counters (NUMALBCLI, NUMALBPRO, CODCLI, CODPRO): Datom owns
+//     the number, so the bridge never generates it — Wingest only advances the
+//     counter when the incoming number is strictly greater than the one it
+//     already holds.
+//   - Wingest-internal technical sequences (IDVENTA, IDCOMPRA, IDENVLIN,
+//     ACUENREL): nobody sends the number, so the bridge allocates it by
+//     incrementing the stored value atomically.
 @Component
 @Transactional
 public class WingestCounterService {
@@ -20,9 +29,9 @@ public class WingestCounterService {
         this.repository = repository;
     }
 
-    // The Bridge never generates sequences and never does numero + 1:
-    // Datom owns the number and Wingest only advances when the incoming
-    // number is strictly greater than the one it already holds.
+    // Datom owns the number of a Datom-owned counter: the bridge never
+    // generates it and never does numero + 1 — Wingest only advances when the
+    // incoming number is strictly greater than the one it already holds.
     //
     // The class is transactional so creating a missing row and advancing it
     // are one atomic unit: a reader never observes the intermediate 0.
@@ -34,6 +43,25 @@ public class WingestCounterService {
         int updated = repository.advanceIfGreater(id, candidateNumber, modifiedBy);
         log.debug("Wingest counter {} advance attempt for candidate {} ({} rows updated)",
                 id, candidateNumber, updated);
+    }
+
+    // Allocates the next value of a Wingest-internal technical sequence.
+    // The row is created at 0 when it does not exist yet, then incremented by
+    // one in a single atomic UPDATE — the caller receives the stored value.
+    public long nextValue(NewContadorEntityId id, String modifiedBy) {
+        if (repository.findById(id).isEmpty()) {
+            repository.save(new NewContadorEntity(id, 0L, modifiedBy));
+            log.debug("Wingest counter row created for {}", id);
+        }
+        int updated = repository.increment(id, modifiedBy);
+        if (updated == 0) {
+            throw new IllegalStateException(
+                    "Wingest counter row for " + id + " vanished before the increment");
+        }
+        long numero = repository.findNumeroById(id).orElseThrow(() -> new IllegalStateException(
+                "Wingest counter number for " + id + " is missing after the increment"));
+        log.debug("Wingest counter {} allocated {}", id, numero);
+        return numero;
     }
 
     public void advanceSalesNote(int eje, long candidateNumber, String user) {
@@ -50,5 +78,21 @@ public class WingestCounterService {
 
     public void advanceProvider(long candidateNumber, String user) {
         ensureAndAdvance(NewContadorEntityId.forProvider(), candidateNumber, user);
+    }
+
+    public long nextSalesId(String user) {
+        return nextValue(NewContadorEntityId.forSalesId(), user);
+    }
+
+    public long nextPurchaseId(String user) {
+        return nextValue(NewContadorEntityId.forPurchaseId(), user);
+    }
+
+    public long nextShippingLineId(String user) {
+        return nextValue(NewContadorEntityId.forShippingLineId(), user);
+    }
+
+    public long nextRelatedAccount(String user) {
+        return nextValue(NewContadorEntityId.forRelatedAccount(), user);
     }
 }
