@@ -1,5 +1,6 @@
 package com.digalco.erp.sales.note.infrastructure.erp.wingest.entity;
 
+import com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.SalesNoteDefaults;
 import com.digalco.erp.shared.infrastructure.erp.wingest.converter.TrimmedStringConverter;
 import jakarta.persistence.Column;
 import jakarta.persistence.Convert;
@@ -12,7 +13,7 @@ public class SalesNoteEntityAudit {
         this.codusu = "TML";
         this.usuario = "TML";
         // Fixed operator fallback: the source carries no operator code.
-        this.codope = 21;
+        this.codope = SalesNoteDefaults.OPERATOR_CODE;
         // ISO week of issue.
         this.semana = 0;
         this.comunica = "0";

@@ -400,12 +400,13 @@ recién insertada y devolvería 0 filas.
 - [x] `WingestCounterServiceIT` — 8 tests (3 previos + 5 nuevos).
 - [x] `WingestNewContadorJpaRepositoryIT` — 10 tests (5 previos + 5 nuevos).
 - [x] `WingestCounterServiceTest` — 4 tests nuevos (unit, Mockito).
-- [x] `./mvnw verify` (reactor completo) — `shared`, `customer`, `provider`,
-      `catalog` y `test-support` en SUCCESS. `sales` falla con **un test
-      roto preexistente y ajeno a este ADR**
-      (`SalesNoteEntityMapperTest.toEntity_writes_the_operator_code`: espera
-      `21`, obtiene `0`), reproducido también sobre el árbol base sin estos
-      cambios. Deuda ajena a este ADR, documentada en el feature document.
+- [x] `./mvnw verify` (reactor completo) — **BUILD SUCCESS**: los nueve módulos
+      del reactor en verde (`shared`, `customer`, `provider`, `catalog`,
+      `sales`, `purchasing`, `app`, `test-support`, `parent`).
+- [x] Deuda ajena cerrada: el test roto de `sales/`
+      (`SalesNoteEntityMapperTest.toEntity_writes_the_operator_code`, que
+      seguía esperando `21` tras el cambio del default `OPERATOR_CODE` a `0`
+      en `01fdd45`) está corregido y el reactor completo pasa en verde.
 - [x] Revisión nativa (RDD): no procede — el cambio **no está commiteado**
       todavía y, por tanto, no hay candidato que revisar.
 

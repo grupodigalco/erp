@@ -113,15 +113,17 @@ podía colisionar.
     fallos, 0 errores, 0 omitidos.
     - `WingestCounterServiceIT`: 8 tests (3 previos + 5 nuevos).
     - `WingestNewContadorJpaRepositoryIT`: 10 tests (5 previos + 5 nuevos).
-- `./mvnw verify` (reactor completo) → `shared`, `customer`, `provider`,
-  `catalog` y `test-support` en SUCCESS; **`sales` falla con 1 test roto
-  preexistente y ajeno a este cambio**:
-  `SalesNoteEntityMapperTest.toEntity_writes_the_operator_code` (espera `21`,
-  obtiene `0`). Reproducido sobre el árbol base **sin** estos cambios
-  (`git stash push -u` + `./mvnw -pl sales test`): el mismo fallo. La causa es
+- `./mvnw verify` (reactor completo) → **BUILD SUCCESS** en los nueve módulos
+  del reactor. Durante la primera pasada fallaba `sales/` con un test roto
+  **preexistente y ajeno a este cambio**:
+  `SalesNoteEntityMapperTest.toEntity_writes_the_operator_code` (esperaba `21`,
+  obtenía `0`), reproducido sobre el árbol base **sin** estos cambios
+  (`git stash push -u` + `./mvnw -pl sales test`): el mismo fallo. La causa era
   el commit `01fdd45 fix(sales): update OPERATOR_CODE default to 0 in
-  SalesNoteDefaults`, que dejó el test desalineado con el default. No lo
-  arregla este feature: es trabajo de `sales/`.
+  SalesNoteDefaults`, que dejó el test desalineado con el default.
+  Corregido en el mismo lote: la aserción ahora se apoya en
+  `SalesNoteDefaults.OPERATOR_CODE` y además fija el valor con `isZero()`, de
+  modo que ni el mapper ni el default pueden volver a divergir en silencio.
 - Revisión nativa (RDD): no procede — el cambio no está commiteado, luego no
   hay candidato que revisar.
 

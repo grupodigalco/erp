@@ -141,11 +141,16 @@ class SalesNoteEntityMapperTest {
         }
 
         @Test
-        @DisplayName("CODOPE writes the fixed operator code 21")
+        @DisplayName("CODOPE writes the fixed operator code 0")
         void toEntity_writes_the_operator_code() {
             SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(aEuroNote());
 
-            assertThat(entity.getAudit().getCodope()).isEqualTo(21);
+            // The expected value is read from the declared default and pinned at the same time:
+            // the first assertion proves the mapper writes the default, the second fails if the
+            // default itself drifts away from the value Wingest expects.
+            assertThat(entity.getAudit().getCodope())
+                    .isEqualTo(SalesNoteDefaults.OPERATOR_CODE)
+                    .isZero();
         }
 
         @Test
