@@ -47,6 +47,7 @@ Los cuatro valores de `status` significan:
 | shared-domain-restructure | [shared-domain-restructure](tasks/shared-domain-restructure.md) | shared | closed | 2026-10-05 | RF-4, RF-5 | Shared domain restructure — Slice 1 (excepciones mal ubicadas + VOs comunes) |
 | vat-regime-vo | [vat-regime-vo](tasks/vat-regime-vo.md) | shared | closed | 2026-09-20 | RF-4 | Extraer VatRegime como VO con la invariante de longitud en código |
 | withholding-rate-vo | [withholding-rate-vo](tasks/withholding-rate-vo.md) | shared | closed | 2026-09-20 | RF-4 | Extraer WithholdingRate como VO con invariantes 0–100 y 2 decimales |
+| wingest-counter-technical-sequences | [wingest-counter-technical-sequences](tasks/wingest-counter-technical-sequences.md) | shared | closed | 2026-10-31 | none | Asignación atómica de los identificadores técnicos legados de Wingest (`IDVENTA`, `IDCOMPRA`, `IDENVLIN`, `ACUENREL`) — dualidad de contadores (ADR-026) |
 
 ### customer
 
