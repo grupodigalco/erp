@@ -29,4 +29,15 @@ public final class WingestPaymentMethodGateway implements ErpPaymentMethodGatewa
         Optional<PaymentMethodsEntity> hit = repository.findFirstByDesIgnoreCase(name);
         return hit.map(PaymentMethodsEntityMapper::toProjection);
     }
+
+    // The catalogue code is the primary key of the row, so the lookup is a plain findById and
+    // never a composed query.
+    @Override
+    public Optional<PaymentMethodProjection> findByCode(String code) {
+        if (code == null || code.isBlank()) {
+            return Optional.empty();
+        }
+        log.debug("Wingest JDBC lookup by code (forpag={})", code);
+        return repository.findById(code.trim()).map(PaymentMethodsEntityMapper::toProjection);
+    }
 }

@@ -32,6 +32,7 @@ import com.digalco.erp.sales.note.domain.valueobjects.Weight;
 import com.digalco.erp.sales.note.domain.valueobjects.Withholding;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.entity.SalesNoteEntity;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.commercial.SalesNoteCommercialConditionsMapper;
+import com.digalco.erp.shared.application.projection.PaymentMethodProjection;
 import com.digalco.erp.shared.domain.valueobjects.address.Address;
 import com.digalco.erp.shared.domain.valueobjects.fiscal.Exercise;
 import com.digalco.erp.shared.domain.valueobjects.identity.Code;
@@ -839,6 +840,55 @@ class SalesNoteEntityMapperTest {
             assertThat(note.shippingDetails().carrier().code().value()).isEqualTo(CARRIER_CODE);
             assertThat(note.shippingDetails().tracking().code()).isEqualTo("TRK-123");
             assertThat(note.shippingDetails().weight().kilograms()).isEqualByComparingTo("2.500");
+        }
+    }
+
+    @Nested
+    @DisplayName("toDomain: the payment method rehydrated with and without the catalogue projection")
+    class ToDomainPaymentMethod {
+
+        private static final PaymentMethodProjection PAYMENT_METHOD_PROJECTION =
+                new PaymentMethodProjection("00", "Recibo 30 días", true);
+
+        @Test
+        @DisplayName("the payment method name is the catalogue description when a projection is supplied")
+        void to_domain_takes_the_payment_method_name_from_the_projection() {
+            SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(aEuroNote(), FORPAG_CODE);
+
+            SalesNote note = SalesNoteEntityMapper.toDomain(entity, PAYMENT_METHOD_PROJECTION);
+
+            assertThat(note.paymentMethod().paymentMethod()).isNotNull();
+            assertThat(note.paymentMethod().paymentMethod().value())
+                    .as("the domain name is the catalogue description — never the forpag code")
+                    .isEqualTo("Recibo 30 días");
+        }
+
+        @Test
+        @DisplayName("without a projection the payment method name stays absent, never the forpag code")
+        void to_domain_leaves_the_payment_method_name_absent_without_a_projection() {
+            SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(aEuroNote(), FORPAG_CODE);
+
+            SalesNote note = SalesNoteEntityMapper.toDomain(entity);
+
+            assertThat(note.paymentMethod().paymentMethod())
+                    .as("absence is null — the forpag code must never become the domain name")
+                    .isNull();
+        }
+
+        @Test
+        @DisplayName("toEntity with a projection writes the payment method code of the projection")
+        void to_entity_writes_the_payment_method_code_of_the_projection() {
+            SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(aEuroNote(), PAYMENT_METHOD_PROJECTION);
+
+            assertThat(entity.getCommercialConditions().getForpag()).isEqualTo("00");
+        }
+
+        @Test
+        @DisplayName("toEntity without a projection writes an empty payment method code")
+        void to_entity_writes_an_empty_payment_method_code_without_a_projection() {
+            SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(aEuroNote(), (PaymentMethodProjection) null);
+
+            assertThat(entity.getCommercialConditions().getForpag()).isEmpty();
         }
     }
 

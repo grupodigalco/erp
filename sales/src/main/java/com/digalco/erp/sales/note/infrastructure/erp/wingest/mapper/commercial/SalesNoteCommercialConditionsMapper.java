@@ -3,20 +3,18 @@ package com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.commercial;
 import com.digalco.erp.sales.note.domain.entities.SalesNote;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.entity.SalesNoteEntity;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.entity.SalesNoteEntityCommercialConditions;
+import com.digalco.erp.shared.application.projection.PaymentMethodProjection;
 import com.digalco.erp.shared.domain.valueobjects.name.AgentName;
 import com.digalco.erp.shared.domain.valueobjects.payment.BillingType;
 import com.digalco.erp.shared.domain.valueobjects.payment.NumberOfPayments;
-import com.digalco.erp.shared.domain.valueobjects.payment.PaymentDay;
-import com.digalco.erp.shared.domain.valueobjects.payment.PaymentDays;
 import com.digalco.erp.shared.domain.valueobjects.payment.PaymentIntervalDays;
 import com.digalco.erp.shared.domain.valueobjects.payment.PaymentMethod;
 import com.digalco.erp.shared.domain.valueobjects.payment.PaymentMethodName;
 import com.digalco.erp.shared.infrastructure.erp.mapping.MappingUtils;
 import com.digalco.erp.shared.infrastructure.erp.wingest.commercial.AgentColumnTranslator;
 import com.digalco.erp.shared.infrastructure.erp.wingest.commercial.BillingTypeColumnTranslator;
+import com.digalco.erp.shared.infrastructure.erp.wingest.paymentmethods.mapper.PaymentConditionsColumnTranslator;
 
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Optional;
 
 public final class SalesNoteCommercialConditionsMapper {
@@ -31,25 +29,27 @@ public final class SalesNoteCommercialConditionsMapper {
         target.setTipfac(billingType == null ? "" : BillingTypeColumnTranslator.toColumn(billingType));
 
         PaymentMethod paymentMethod = note.paymentMethod();
-        int numberOfPayments = numberOfPayments(paymentMethod);
-        int intervalDays = intervalDays(paymentMethod);
+        int numberOfPayments = PaymentConditionsColumnTranslator.numberOfPaymentsColumn(paymentMethod);
+        int intervalDays = PaymentConditionsColumnTranslator.intervalColumn(paymentMethod);
         target.setNumpag(numberOfPayments);
         target.setPripag(intervalDays);
-        // The interval only paces a payment plan: a single payment has no interval.
-        target.setEntpag(numberOfPayments > 1 ? intervalDays : 0);
-        target.setDiapag1(paymentDay(paymentMethod, 0));
-        target.setDiapag2(paymentDay(paymentMethod, 1));
+        target.setEntpag(PaymentConditionsColumnTranslator.entryIntervalColumn(numberOfPayments, intervalDays));
+        target.setDiapag1(PaymentConditionsColumnTranslator.firstPaymentDayColumn(paymentMethod));
+        target.setDiapag2(PaymentConditionsColumnTranslator.secondPaymentDayColumn(paymentMethod));
 
         // The domain does not transport a customer tariff.
         target.setTarcli(0);
         target.setCodrep(AgentColumnTranslator.toColumn(note.commercialAgent().orElse(null)));
     }
 
-    public static PaymentMethod toDomain(SalesNoteEntity entity) {
+    // The domain name of the payment method is the catalogue description, never the technical
+    // forpag code: the code is an identity, the description is the business text.
+    public static PaymentMethod toDomain(SalesNoteEntity entity, PaymentMethodProjection paymentMethodProjection) {
         SalesNoteEntityCommercialConditions conditions = entity.getCommercialConditions();
+        String description = paymentMethodProjection == null ? null : paymentMethodProjection.description();
         return new PaymentMethod(
-                PaymentMethodName.create(MappingUtils.nullIfBlank(conditions.getForpag())),
-                toDomainPaymentDays(conditions),
+                MappingUtils.valueObjectOrNull(description, PaymentMethodName::create),
+                PaymentConditionsColumnTranslator.paymentDays(conditions.getDiapag1(), conditions.getDiapag2()),
                 conditions.getPripag() != null && conditions.getPripag() != 0
                         ? PaymentIntervalDays.create(conditions.getPripag()) : null,
                 conditions.getNumpag() != null && conditions.getNumpag() != 0
@@ -62,47 +62,5 @@ public final class SalesNoteCommercialConditionsMapper {
 
     public static Optional<AgentName> toDomainCommercialAgent(SalesNoteEntity entity) {
         return AgentColumnTranslator.toDomain(entity.getCommercialConditions().getCodrep());
-    }
-
-    private static int numberOfPayments(PaymentMethod paymentMethod) {
-        if (paymentMethod == null || paymentMethod.numberOfPayments() == null) {
-            return 0;
-        }
-        return paymentMethod.numberOfPayments().value();
-    }
-
-    private static int intervalDays(PaymentMethod paymentMethod) {
-        if (paymentMethod == null || paymentMethod.intervalDays() == null) {
-            return 0;
-        }
-        return paymentMethod.intervalDays().value();
-    }
-
-    // The column pair holds at most two payment days: the guard against more than two days is
-    // the responsibility of the adapter.
-    private static int paymentDay(PaymentMethod paymentMethod, int index) {
-        if (paymentMethod == null || paymentMethod.paymentDays() == null) {
-            return 0;
-        }
-        List<PaymentDay> days = paymentMethod.paymentDays().values();
-        if (index >= days.size()) {
-            return 0;
-        }
-        PaymentDay day = days.get(index);
-        return day == null ? 0 : day.value();
-    }
-
-    private static PaymentDays toDomainPaymentDays(SalesNoteEntityCommercialConditions conditions) {
-        List<Integer> days = new ArrayList<>(2);
-        if (conditions.getDiapag1() != null && conditions.getDiapag1() != 0) {
-            days.add(conditions.getDiapag1());
-        }
-        if (conditions.getDiapag2() != null && conditions.getDiapag2() != 0) {
-            days.add(conditions.getDiapag2());
-        }
-        if (days.isEmpty()) {
-            return null;
-        }
-        return PaymentDays.of(days);
     }
 }

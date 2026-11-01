@@ -9,6 +9,7 @@ import com.digalco.erp.shared.domain.valueobjects.payment.PaymentMethod;
 import com.digalco.erp.shared.domain.valueobjects.payment.PaymentMethodName;
 import com.digalco.erp.shared.infrastructure.erp.mapping.MappingUtils;
 import com.digalco.erp.shared.infrastructure.erp.wingest.currency.CurrencyColumnCodes;
+import com.digalco.erp.shared.infrastructure.erp.wingest.paymentmethods.mapper.PaymentConditionsColumnTranslator;
 
 public final class ProviderPaymentMethodMapper {
 
@@ -22,24 +23,20 @@ public final class ProviderPaymentMethodMapper {
         ProviderEntityPaymentMethod w = entity.getPaymentMethod();
         w.setForpag(forpagCode);
         w.setCoddiv(CurrencyColumnCodes.codeOf(currency));
-        ProviderPaymentDaysColumnTranslator.toColumn(w, paymentMethod.paymentDays());
 
-        PaymentIntervalDays interval = paymentMethod.intervalDays();
-        w.setPripag(interval == null ? 0 : interval.value());
-
-        NumberOfPayments numberOfPayments = paymentMethod.numberOfPayments();
-        w.setNumpag(numberOfPayments == null ? 0 : numberOfPayments.value());
-
-        int entpag = (numberOfPayments != null && numberOfPayments.value() > 1)
-                ? (interval != null ? interval.value() : 0)
-                : 0;
-        w.setEntpag(entpag);
+        int numberOfPayments = PaymentConditionsColumnTranslator.numberOfPaymentsColumn(paymentMethod);
+        int interval = PaymentConditionsColumnTranslator.intervalColumn(paymentMethod);
+        w.setNumpag(numberOfPayments);
+        w.setPripag(interval);
+        w.setEntpag(PaymentConditionsColumnTranslator.entryIntervalColumn(numberOfPayments, interval));
+        w.setDiapag1(PaymentConditionsColumnTranslator.firstPaymentDayColumn(paymentMethod));
+        w.setDiapag2(PaymentConditionsColumnTranslator.secondPaymentDayColumn(paymentMethod));
     }
 
     public static PaymentMethod toDomain(ProviderEntityPaymentMethod pm, String paymentMethodName) {
         return new PaymentMethod(
                 MappingUtils.valueObjectOrNull(paymentMethodName, PaymentMethodName::create),
-                ProviderPaymentDaysColumnTranslator.toDomain(pm),
+                PaymentConditionsColumnTranslator.paymentDays(pm.getDiapag1(), pm.getDiapag2()),
                 (pm.getPripag() != null && pm.getPripag() != 0) ? PaymentIntervalDays.create(pm.getPripag()) : null,
                 (pm.getNumpag() != null && pm.getNumpag() != 0) ? NumberOfPayments.create(pm.getNumpag()) : null);
     }

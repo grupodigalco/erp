@@ -17,6 +17,7 @@ import com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.references.S
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.shipping.SalesNoteShippingMapper;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.tax.SalesNoteTaxConfigurationMapper;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.totals.SalesNoteTotalsMapper;
+import com.digalco.erp.shared.application.projection.PaymentMethodProjection;
 
 import java.util.List;
 
@@ -44,7 +45,18 @@ public final class SalesNoteEntityMapper {
         return entity;
     }
 
+    // The payment method travels to the persistence layer as its catalogue projection: the code
+    // of the projection is the forpag column, and the description rehydrates the domain name.
+    public static SalesNoteEntity toEntity(SalesNote note, PaymentMethodProjection paymentMethodProjection) {
+        String forpagCode = paymentMethodProjection == null ? "" : paymentMethodProjection.paymentMethodCode();
+        return toEntity(note, forpagCode == null ? "" : forpagCode);
+    }
+
     public static SalesNote toDomain(SalesNoteEntity entity) {
+        return toDomain(entity, null);
+    }
+
+    public static SalesNote toDomain(SalesNoteEntity entity, PaymentMethodProjection paymentMethodProjection) {
         if (entity == null) {
             return null;
         }
@@ -67,7 +79,7 @@ public final class SalesNoteEntityMapper {
                 // The header stores the commercial agent in CODREP: absent, NONE or unknown codes
                 // rehydrate as the absence of an agent.
                 SalesNoteCommercialConditionsMapper.toDomainCommercialAgent(entity),
-                SalesNoteCommercialConditionsMapper.toDomain(entity),
+                SalesNoteCommercialConditionsMapper.toDomain(entity, paymentMethodProjection),
                 SalesNoteCommercialConditionsMapper.toDomainBillingType(entity),
                 SalesNoteTaxConfigurationMapper.toDomain(taxConfiguration, withholding),
                 SalesNoteTotalsMapper.toDomain(totals, foreignCurrency, taxConfiguration, currency.currency(),

@@ -27,4 +27,18 @@ public final class LocatePaymentMethodUseCaseImpl implements LocatePaymentMethod
                   .orElseGet(() -> new Result.Error<>(
                           new PaymentMethodError.NotFound(name)));
     }
+
+    @Override
+    public Result<PaymentMethodProjection, PaymentMethodError> locateByCode(String code) {
+        if (code == null || code.isBlank()) {
+            return new Result.Error<>(
+                    new PaymentMethodError.Validation("paymentMethod code is required"));
+        }
+
+        Optional<PaymentMethodProjection> hit = gateway.findByCode(code);
+
+        return hit.<Result<PaymentMethodProjection, PaymentMethodError>>map(Result.Ok::new)
+                  .orElseGet(() -> new Result.Error<>(
+                          new PaymentMethodError.NotFound(code)));
+    }
 }

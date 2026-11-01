@@ -75,6 +75,83 @@ class WingestPaymentMethodGatewayTest {
     }
 
     @Test
+    @DisplayName("findByCode hit returns the projection of the row with that primary key")
+    void findByCode_hit_returnsProjection() {
+        var entity = PaymentMethodsEntityMother.aValidPaymentMethodRow()
+                .withForpag("00")
+                .withDes("Recibo 30 días")
+                .withRecimp(true)
+                .build();
+        when(repository.findById(eq("00"))).thenReturn(Optional.of(entity));
+
+        Optional<PaymentMethodProjection> result = adapter.findByCode("00");
+
+        assertThat(result).isPresent();
+        PaymentMethodProjection p = result.get();
+        assertThat(p.paymentMethodCode()).isEqualTo("00");
+        assertThat(p.description()).isEqualTo("Recibo 30 días");
+        assertThat(p.recalculatePayments()).isTrue();
+
+        verify(repository, times(1)).findById("00");
+    }
+
+    @Test
+    @DisplayName("findByCode trims the requested code before the primary-key lookup")
+    void findByCode_trims_the_requested_code() {
+        when(repository.findById(eq("00"))).thenReturn(Optional.empty());
+
+        Optional<PaymentMethodProjection> result = adapter.findByCode("  00  ");
+
+        assertThat(result).isEmpty();
+
+        verify(repository, times(1)).findById("00");
+    }
+
+    @Test
+    @DisplayName("findByCode miss returns empty when no row carries that code")
+    void findByCode_miss_returnsEmpty() {
+        when(repository.findById(eq("99"))).thenReturn(Optional.empty());
+
+        Optional<PaymentMethodProjection> result = adapter.findByCode("99");
+
+        assertThat(result).isEmpty();
+
+        verify(repository, times(1)).findById("99");
+    }
+
+    @Test
+    @DisplayName("findByCode with a null code returns empty without touching the repository")
+    void findByCode_nullCode_returnsEmpty_withoutRepositoryCall() {
+        Optional<PaymentMethodProjection> result = adapter.findByCode(null);
+
+        assertThat(result).isEmpty();
+
+        verifyNoInteractions(repository);
+    }
+
+    @Test
+    @DisplayName("findByCode with a blank code returns empty without touching the repository")
+    void findByCode_blankCode_returnsEmpty_withoutRepositoryCall() {
+        Optional<PaymentMethodProjection> result = adapter.findByCode("   ");
+
+        assertThat(result).isEmpty();
+
+        verifyNoInteractions(repository);
+    }
+
+    @Test
+    @DisplayName("findByCode propagates the DataAccessException of the repository unchecked")
+    void findByCode_runtimeExceptionFromRepositoryPropagates() {
+        DataAccessException boom = new DataAccessResourceFailureException("connection refused");
+        when(repository.findById(eq("00"))).thenThrow(boom);
+
+        assertThatThrownBy(() -> adapter.findByCode("00"))
+                .isSameAs(boom);
+
+        verify(repository, times(1)).findById("00");
+    }
+
+    @Test
     @DisplayName("runtimeExceptionFromRepositoryPropagates: DataAccessException propagates unchecked")
     void runtimeExceptionFromRepositoryPropagates() {
         DataAccessException boom = new DataAccessResourceFailureException("connection refused");

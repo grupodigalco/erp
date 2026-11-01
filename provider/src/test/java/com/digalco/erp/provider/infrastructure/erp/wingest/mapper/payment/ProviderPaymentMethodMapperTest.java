@@ -118,8 +118,8 @@ class ProviderPaymentMethodMapperTest {
         }
 
         @Test
-        @DisplayName("diapag1 / diapag2 are written via ProviderPaymentDaysColumnTranslator")
-        void toEntity_diapag1_diapag2_persisted_via_PaymentDaysColumnTranslator() {
+        @DisplayName("diapag1 / diapag2 are written via the shared PaymentConditionsColumnTranslator")
+        void toEntity_diapag1_diapag2_persisted_via_PaymentConditionsColumnTranslator() {
             PaymentMethod pm = aPaymentMethod()
                     .withPaymentDays(List.of(5, 25))
                     .build();

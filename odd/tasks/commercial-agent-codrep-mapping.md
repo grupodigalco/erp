@@ -268,8 +268,11 @@ momento.
 
 ## Delivery
 
-- **Sin commit**: el usuario conserva la política de no commits directos
-  (`AGENTS.md` §9). El trabajo queda en el árbol de trabajo, sin commit.
+- **Commit**: `2a884ca` — `feat(sales): promote WingestAgentCode to shared, map CODREP symmetrically and record ADR-027`
+  (ejecutado por el usuario; el agente no ejecuta comandos Git, `AGENTS.md` §9).
+- **Sin commit automático**: el usuario conserva la política de no commits
+  directos (`AGENTS.md` §9); el trabajo se entregó en el árbol de trabajo y el
+  commit lo hizo el owner.
 - **Revisión nativa**: el interruptor de receipt-driven development está `on`
   (por defecto, sin decisión explícita). El candidato se preflightó, se
   seleccionó la población untracked (los 5 ficheros nuevos) y el envelope de

@@ -7,4 +7,6 @@ import java.util.Optional;
 public interface ErpPaymentMethodGateway {
 
     Optional<PaymentMethodProjection> findByName(String name);
+
+    Optional<PaymentMethodProjection> findByCode(String code);
 }

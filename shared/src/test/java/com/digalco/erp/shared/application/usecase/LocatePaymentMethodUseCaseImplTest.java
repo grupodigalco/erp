@@ -30,6 +30,9 @@ class LocatePaymentMethodUseCaseImplTest {
     private static final String NAME_BANK_TRANSFER = "Bank transfer";
     private static final String NAME_OBSOLETE = "Obsolete Payment Method";
 
+    private static final String CODE_30_DAY = "00";
+    private static final String CODE_UNKNOWN = "99";
+
     private static final PaymentMethodProjection PROJECTION_30_DAY =
             new PaymentMethodProjection("00", "30-day Receipt", true);
 
@@ -119,6 +122,83 @@ class LocatePaymentMethodUseCaseImplTest {
 
         verify(gateway, never()).findByName("");
         verifyNoInteractions(gateway);
+    }
+
+    @Test
+    @DisplayName("locateByCode hit returns Ok carrying the projection of that code")
+    void locateByCode_hit_returnsOkWithTheProjection() {
+        when(gateway.findByCode(CODE_30_DAY))
+                .thenReturn(Optional.of(PROJECTION_30_DAY));
+
+        Result<PaymentMethodProjection, PaymentMethodError> result = useCase.locateByCode(CODE_30_DAY);
+
+        assertThat(result).isInstanceOf(Result.Ok.class);
+        assertThat(((Result.Ok<PaymentMethodProjection, PaymentMethodError>) result).value())
+                .isEqualTo(PROJECTION_30_DAY);
+
+        verify(gateway, times(1)).findByCode(CODE_30_DAY);
+        verifyNoMoreInteractions(gateway);
+    }
+
+    @Test
+    @DisplayName("locateByCode miss returns Error(NotFound) carrying the requested code")
+    void locateByCode_miss_returnsNotFound_carryingTheCode() {
+        when(gateway.findByCode(CODE_UNKNOWN))
+                .thenReturn(Optional.empty());
+
+        Result<PaymentMethodProjection, PaymentMethodError> result = useCase.locateByCode(CODE_UNKNOWN);
+
+        assertThat(result).isInstanceOf(Result.Error.class);
+        PaymentMethodError cause =
+                ((Result.Error<PaymentMethodProjection, PaymentMethodError>) result).cause();
+        assertThat(cause).isInstanceOf(PaymentMethodError.NotFound.class);
+        assertThat(((PaymentMethodError.NotFound) cause).name()).isEqualTo(CODE_UNKNOWN);
+
+        verify(gateway, times(1)).findByCode(CODE_UNKNOWN);
+        verifyNoMoreInteractions(gateway);
+    }
+
+    @Test
+    @DisplayName("locateByCode with a null code short-circuits to Validation; port NEVER invoked")
+    void locateByCode_nullCode_shortCircuits_withoutPortCall() {
+        Result<PaymentMethodProjection, PaymentMethodError> result = useCase.locateByCode(null);
+
+        assertThat(result).isInstanceOf(Result.Error.class);
+        PaymentMethodError cause =
+                ((Result.Error<PaymentMethodProjection, PaymentMethodError>) result).cause();
+        assertThat(cause).isInstanceOf(PaymentMethodError.Validation.class);
+        assertThat(((PaymentMethodError.Validation) cause).message())
+                .isEqualTo("paymentMethod code is required");
+
+        verifyNoInteractions(gateway);
+    }
+
+    @Test
+    @DisplayName("locateByCode with a blank code short-circuits to Validation; port NEVER invoked")
+    void locateByCode_blankCode_shortCircuits_withoutPortCall() {
+        Result<PaymentMethodProjection, PaymentMethodError> result = useCase.locateByCode("   ");
+
+        assertThat(result).isInstanceOf(Result.Error.class);
+        PaymentMethodError cause =
+                ((Result.Error<PaymentMethodProjection, PaymentMethodError>) result).cause();
+        assertThat(cause).isInstanceOf(PaymentMethodError.Validation.class);
+        assertThat(((PaymentMethodError.Validation) cause).message())
+                .isEqualTo("paymentMethod code is required");
+
+        verifyNoInteractions(gateway);
+    }
+
+    @Test
+    @DisplayName("locateByCode propagates the framework exception of the port unchecked")
+    void locateByCode_propagatesRuntimeExceptionFromPort() {
+        when(gateway.findByCode(CODE_30_DAY))
+                .thenThrow(new DataAccessResourceFailureException("connection refused"));
+
+        assertThatThrownBy(() -> useCase.locateByCode(CODE_30_DAY))
+                .isInstanceOf(DataAccessResourceFailureException.class);
+
+        verify(gateway, times(1)).findByCode(CODE_30_DAY);
+        verifyNoMoreInteractions(gateway);
     }
 
     @Test
