@@ -23,4 +23,19 @@ public interface WingestSalesNoteJpaRepository extends JpaRepository<SalesNoteEn
     Optional<SalesNoteBillingStatus> findBillingStatusByIdCanAndIdEjealbAndIdNumalb(@Param("can") String can,
                                                                                     @Param("ejealb") Integer ejealb,
                                                                                     @Param("numalb") Integer numalb);
+
+    // The natural key of a note is exercise + series + number, so the projection
+    // filters by the series too.
+    @Query("""
+            select new com.digalco.erp.sales.note.infrastructure.erp.wingest.repository.SalesNoteBillingStatus(
+                e.billing.numfac, e.billing.ejefac, e.totals.totfac)
+            from SalesNoteEntity e
+            where e.id.can = :can and e.id.ejealb = :ejealb and e.id.numalb = :numalb
+              and e.identification.serfac = :serfac
+            """)
+    Optional<SalesNoteBillingStatus> findBillingStatusByIdCanAndIdEjealbAndIdNumalbAndIdentificationSerfac(
+            @Param("can") String can,
+            @Param("ejealb") Integer ejealb,
+            @Param("numalb") Integer numalb,
+            @Param("serfac") Integer serfac);
 }

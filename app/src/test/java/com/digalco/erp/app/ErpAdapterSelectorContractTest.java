@@ -26,7 +26,8 @@ class ErpAdapterSelectorContractTest {
             "com.digalco.erp.provider.infrastructure.erp.wingest.adapter.WingestProviderPaymentDaysValidator",
             "com.digalco.erp.shared.infrastructure.erp.wingest.postalcodes.repository.WingestPostalCodeGateway",
             "com.digalco.erp.shared.infrastructure.erp.wingest.postalcodes.config.WingestPostalCodeLookupConfiguration",
-            "com.digalco.erp.shared.infrastructure.erp.wingest.paymentmethods.repository.WingestPaymentMethodGateway"
+            "com.digalco.erp.shared.infrastructure.erp.wingest.paymentmethods.repository.WingestPaymentMethodGateway",
+            "com.digalco.erp.sales.note.infrastructure.erp.wingest.gateway.WingestSalesNoteGateway"
     })
     void wingest_adapter_binds_to_the_single_global_selector(String className) throws ClassNotFoundException {
         Class<?> adapterClass = Class.forName(className);

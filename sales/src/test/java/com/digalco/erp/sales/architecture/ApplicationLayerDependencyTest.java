@@ -37,6 +37,7 @@ class ApplicationLayerDependencyTest {
             "infrastructure/config",
             "infrastructure/erp/wingest/adapter",
             "infrastructure/erp/wingest/entity",
+            "infrastructure/erp/wingest/gateway",
             "infrastructure/erp/wingest/mapper",
             "infrastructure/erp/wingest/repository",
             "infrastructure/http/controller");

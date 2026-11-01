@@ -1,0 +1,185 @@
+package com.digalco.erp.sales.note.infrastructure.erp.wingest.gateway;
+
+import com.digalco.erp.sales.note.domain.entities.SalesNote;
+import com.digalco.erp.sales.note.domain.entities.SalesNoteLine;
+import com.digalco.erp.sales.note.domain.valueobjects.BillingSeries;
+import com.digalco.erp.sales.note.domain.valueobjects.Carrier;
+import com.digalco.erp.sales.note.domain.valueobjects.DocumentCurrency;
+import com.digalco.erp.sales.note.domain.valueobjects.DocumentDates;
+import com.digalco.erp.sales.note.domain.valueobjects.DocumentObservations;
+import com.digalco.erp.sales.note.domain.valueobjects.DocumentTotals;
+import com.digalco.erp.sales.note.domain.valueobjects.DocumentVatRates;
+import com.digalco.erp.sales.note.domain.valueobjects.LineCommercialPricing;
+import com.digalco.erp.sales.note.domain.valueobjects.LineDescription;
+import com.digalco.erp.sales.note.domain.valueobjects.LineDiscount;
+import com.digalco.erp.sales.note.domain.valueobjects.LineHierarchy;
+import com.digalco.erp.sales.note.domain.valueobjects.LineNumber;
+import com.digalco.erp.sales.note.domain.valueobjects.LineTaxInfo;
+import com.digalco.erp.sales.note.domain.valueobjects.NoteNumber;
+import com.digalco.erp.sales.note.domain.valueobjects.NoteReference;
+import com.digalco.erp.sales.note.domain.valueobjects.PackageCount;
+import com.digalco.erp.sales.note.domain.valueobjects.Quantity;
+import com.digalco.erp.sales.note.domain.valueobjects.References;
+import com.digalco.erp.sales.note.domain.valueobjects.SalesCustomer;
+import com.digalco.erp.sales.note.domain.valueobjects.ShippingDetails;
+import com.digalco.erp.sales.note.domain.valueobjects.TaxConfiguration;
+import com.digalco.erp.sales.note.domain.valueobjects.Tracking;
+import com.digalco.erp.sales.note.domain.valueobjects.VatBreakdownLine;
+import com.digalco.erp.sales.note.domain.valueobjects.VatExemption;
+import com.digalco.erp.sales.note.domain.valueobjects.VatRate;
+import com.digalco.erp.sales.note.domain.valueobjects.WarrantyCoverage;
+import com.digalco.erp.sales.note.domain.valueobjects.Weight;
+import com.digalco.erp.shared.domain.valueobjects.address.Address;
+import com.digalco.erp.shared.domain.valueobjects.fiscal.Exercise;
+import com.digalco.erp.shared.domain.valueobjects.identity.Code;
+import com.digalco.erp.shared.domain.valueobjects.identity.ProductSku;
+import com.digalco.erp.shared.domain.valueobjects.money.Amount;
+import com.digalco.erp.shared.domain.valueobjects.money.Currency;
+import com.digalco.erp.shared.domain.valueobjects.name.TradeName;
+import com.digalco.erp.shared.domain.valueobjects.payment.BillingType;
+import com.digalco.erp.shared.domain.valueobjects.payment.NumberOfPayments;
+import com.digalco.erp.shared.domain.valueobjects.payment.PaymentDays;
+import com.digalco.erp.shared.domain.valueobjects.payment.PaymentIntervalDays;
+import com.digalco.erp.shared.domain.valueobjects.payment.PaymentMethod;
+import com.digalco.erp.shared.domain.valueobjects.payment.PaymentMethodName;
+import com.digalco.erp.shared.domain.valueobjects.shipping.ShippingServiceName;
+import com.digalco.erp.shared.domain.valueobjects.shipping.TransportType;
+import com.digalco.erp.shared.domain.valueobjects.tax.ProductVatType;
+import com.digalco.erp.shared.domain.valueobjects.tax.VatRegime;
+import com.digalco.erp.shared.domain.valueobjects.temporal.Date;
+import com.digalco.erp.shared.domain.valueobjects.text.ObservationText;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Map;
+
+// Builds a real sales note aggregate: the invariants of the aggregate are part of
+// what the adapter test proves, so the aggregate is never mocked.
+final class SalesNoteMother {
+
+    static final int EXERCISE = 2026;
+
+    static final int NOTE_NUMBER = 100;
+
+    static final String PAYMENT_METHOD_NAME = "Transfer";
+
+    private static final int CUSTOMER_CODE = 42;
+
+    private static final LocalDate ISSUE_DATE = LocalDate.of(2026, 3, 10);
+
+    private static final LocalDate DELIVERY_DATE = LocalDate.of(2026, 3, 12);
+
+    private static final LocalDate ORDER_DATE = LocalDate.of(2026, 3, 1);
+
+    private SalesNoteMother() {
+    }
+
+    static SalesNote aNote() {
+        return aNote(BillingSeries.MAIN);
+    }
+
+    static SalesNote aNote(BillingSeries series) {
+        Currency currency = Currency.EUR;
+        SalesNoteLine first = aLine(1, "100.00", "60.00", "1", ProductVatType.NORMAL, "21.00", currency);
+        SalesNoteLine second = aLine(2, "50.00", "30.00", "2", ProductVatType.REDUCED, "10.00", currency);
+        DocumentTotals totals = DocumentTotals.create(
+                amount("200.00", currency),
+                amount("31.00", currency),
+                amount("0.00", currency),
+                amount("231.00", currency),
+                List.of(
+                        aBreakdownLine(ProductVatType.NORMAL, "21.00", "100.00", "21.00", currency),
+                        aBreakdownLine(ProductVatType.REDUCED, "10.00", "100.00", "10.00", currency)));
+        return assemble(series, totals, List.of(first, second));
+    }
+
+    static SalesNote aNoteWithASingleLine() {
+        Currency currency = Currency.EUR;
+        SalesNoteLine only = aLine(1, "100.00", "60.00", "1", ProductVatType.NORMAL, "21.00", currency);
+        DocumentTotals totals = DocumentTotals.create(
+                amount("100.00", currency),
+                amount("21.00", currency),
+                amount("0.00", currency),
+                amount("121.00", currency),
+                List.of(aBreakdownLine(ProductVatType.NORMAL, "21.00", "100.00", "21.00", currency)));
+        return assemble(BillingSeries.MAIN, totals, List.of(only));
+    }
+
+    private static SalesNote assemble(BillingSeries series, DocumentTotals totals, List<SalesNoteLine> lines) {
+        TaxConfiguration taxConfiguration = TaxConfiguration.create(VatRegime.of("RE"), VatExemption.NONE,
+                aVatRates(), null);
+        return SalesNote.create(
+                Exercise.create(EXERCISE),
+                series,
+                NoteNumber.create(NOTE_NUMBER),
+                DocumentDates.create(Date.of(ISSUE_DATE), Date.of(DELIVERY_DATE), Date.of(ORDER_DATE)),
+                References.create(NoteReference.create("ORDER-1"), NoteReference.create("12345"),
+                        NoteReference.create("WEB-1")),
+                SalesCustomer.create(Code.create(CUSTOMER_CODE), TradeName.create("ACME")),
+                null,
+                PaymentMethod.create(PaymentMethodName.create(PAYMENT_METHOD_NAME),
+                        PaymentDays.of(List.of(10, 20)), PaymentIntervalDays.create(30), NumberOfPayments.create(2)),
+                BillingType.MONTHLY,
+                taxConfiguration,
+                totals,
+                aShipping(),
+                DocumentObservations.create(ObservationText.create("public observation"),
+                        ObservationText.create("internal observation")),
+                DocumentCurrency.euro(),
+                lines);
+    }
+
+    private static DocumentVatRates aVatRates() {
+        return DocumentVatRates.create(Map.of(
+                ProductVatType.NORMAL, VatRate.create(new BigDecimal("21.00")),
+                ProductVatType.REDUCED, VatRate.create(new BigDecimal("10.00"))));
+    }
+
+    private static ShippingDetails aShipping() {
+        return ShippingDetails.create(
+                TransportType.PAID,
+                Address.create("CALLE", "Principal", "1", null, null, "A Coruña", "15010", "A Coruña", "ES", "España"),
+                Carrier.create(Code.create(7), ShippingServiceName.create("SEUR")),
+                PackageCount.create(2),
+                Weight.create(new BigDecimal("2.500")),
+                Tracking.create("TRK-123", "https://tracking.example.com/1"),
+                null);
+    }
+
+    private static SalesNoteLine aLine(int lineNumber,
+                                       String unitPrice,
+                                       String unitCost,
+                                       String quantity,
+                                       ProductVatType vatType,
+                                       String vatRate,
+                                       Currency currency) {
+        return SalesNoteLine.create(
+                LineHierarchy.standalone(LineNumber.create(lineNumber)),
+                ProductSku.create("SKU-" + lineNumber),
+                LineDescription.create("Description " + lineNumber),
+                Weight.create(new BigDecimal("1.000")),
+                null,
+                Quantity.create(new BigDecimal(quantity)),
+                WarrantyCoverage.none(),
+                LineCommercialPricing.create(amount(unitCost, currency), amount(unitPrice, currency),
+                        LineDiscount.none(), Quantity.create(new BigDecimal(quantity))),
+                LineTaxInfo.create(vatType, VatRate.create(new BigDecimal(vatRate))),
+                List.of(),
+                List.of());
+    }
+
+    private static VatBreakdownLine aBreakdownLine(ProductVatType vatType,
+                                                    String percentage,
+                                                    String taxableBase,
+                                                    String taxAmount,
+                                                    Currency currency) {
+        return VatBreakdownLine.create(vatType, VatRate.create(new BigDecimal(percentage)),
+                amount(taxableBase, currency), amount(taxAmount, currency),
+                amount(new BigDecimal(taxableBase).add(new BigDecimal(taxAmount)).toPlainString(), currency));
+    }
+
+    private static Amount amount(String value, Currency currency) {
+        return Amount.create(new BigDecimal(value), currency);
+    }
+}

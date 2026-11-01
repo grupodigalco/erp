@@ -112,13 +112,59 @@ class WingestSalesNoteJpaRepositoryTest {
         assertThat(status).isEmpty();
     }
 
+    @Test
+    @DisplayName("The billing status is found by the full natural key, series included")
+    void findsTheBillingStatusByTheFullNaturalKey() {
+        persistNote(2026, 42, 2);
+
+        Optional<SalesNoteBillingStatus> status =
+                repository.findBillingStatusByIdCanAndIdEjealbAndIdNumalbAndIdentificationSerfac("B", 2026, 42, 2);
+
+        assertThat(status).isPresent();
+        assertThat(status.get().invoiceNumber()).isZero();
+        assertThat(status.get().invoiced()).isFalse();
+    }
+
+    @Test
+    @DisplayName("A note of another series does not appear in the billing status projection")
+    void aNoteOfAnotherSeriesIsNotProjected() {
+        persistNote(2026, 42, 1);
+
+        Optional<SalesNoteBillingStatus> status =
+                repository.findBillingStatusByIdCanAndIdEjealbAndIdNumalbAndIdentificationSerfac("B", 2026, 42, 2);
+
+        assertThat(status).isEmpty();
+    }
+
+    @Test
+    @DisplayName("The billing status of the full natural key is invoiced only when the invoice number is positive")
+    void theBillingStatusOfTheFullNaturalKeyIsInvoicedWithAPositiveInvoiceNumber() {
+        SalesNoteEntity note = persistNote(2026, 42, 1);
+        note.getBilling().setEjefac(2026);
+        note.getBilling().setNumfac(987);
+        entityManager.flush();
+        entityManager.clear();
+
+        Optional<SalesNoteBillingStatus> status =
+                repository.findBillingStatusByIdCanAndIdEjealbAndIdNumalbAndIdentificationSerfac("B", 2026, 42, 1);
+
+        assertThat(status).isPresent();
+        assertThat(status.get().invoiced()).isTrue();
+        assertThat(status.get().invoiceNumber()).isEqualTo(987);
+    }
+
     private SalesNoteEntity persistNote(int ejealb, int numalb) {
+        return persistNote(ejealb, numalb, 1);
+    }
+
+    private SalesNoteEntity persistNote(int ejealb, int numalb, int serfac) {
         SalesNoteEntity note = new SalesNoteEntity();
         SalesNoteEntityId id = new SalesNoteEntityId();
         id.setCan("B");
         id.setEjealb(ejealb);
         id.setNumalb(numalb);
         note.setId(id);
+        note.getIdentification().setSerfac(serfac);
         entityManager.persistAndFlush(note);
         return note;
     }
