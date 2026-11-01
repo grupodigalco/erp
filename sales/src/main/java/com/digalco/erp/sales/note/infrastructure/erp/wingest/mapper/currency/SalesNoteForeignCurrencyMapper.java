@@ -21,10 +21,28 @@ public final class SalesNoteForeignCurrencyMapper {
     }
 
     public static void toEntity(SalesNoteEntity entity, SalesNote note) {
-        if (note.currency() == null || note.currency().currency() == Currency.EUR) {
+        if (!hasForeignCurrency(note)) {
             // Null means "this document has no foreign currency", so the *div columns stay empty.
             return;
         }
+        writeForeignCurrency(entity, note);
+    }
+
+    // The *div columns hold the amounts of the previous version of the document, so an update
+    // clears them when the new document has no foreign currency.
+    public static void updateEntity(SalesNoteEntity entity, SalesNote note) {
+        if (!hasForeignCurrency(note)) {
+            clearForeignCurrency(entity.getForeignCurrency());
+            return;
+        }
+        writeForeignCurrency(entity, note);
+    }
+
+    private static boolean hasForeignCurrency(SalesNote note) {
+        return note.currency() != null && note.currency().currency() != Currency.EUR;
+    }
+
+    private static void writeForeignCurrency(SalesNoteEntity entity, SalesNote note) {
         SalesNoteEntityForeignCurrency target = entity.getForeignCurrency();
         DocumentTotals totals = note.totals();
         Withholding withholding = note.taxConfiguration() == null ? null : note.taxConfiguration().withholding();
@@ -51,7 +69,22 @@ public final class SalesNoteForeignCurrencyMapper {
             BigDecimal tax = SalesNoteDefaults.scale(taxes[tramo - 1], SalesNoteDefaults.AMOUNT_SCALE);
             setImpbasDiv(target, tramo, base);
             setImpivaDiv(target, tramo, tax);
-            setImprecDiv(target, tramo);
+            setImprecDiv(target, tramo, SalesNoteDefaults.zero(SalesNoteDefaults.AMOUNT_SCALE));
+        }
+    }
+
+    private static void clearForeignCurrency(SalesNoteEntityForeignCurrency target) {
+        target.setTotdiv(null);
+        target.setDesprodiv(null);
+        target.setGasfindiv(null);
+        target.setImppordiv(null);
+        target.setPunverdiv(null);
+        target.setImpirpfdiv(null);
+        target.setIbirpfdiv(null);
+        for (int tramo = 1; tramo <= SalesNoteVatTramos.TRAMO_COUNT; tramo++) {
+            setImpbasDiv(target, tramo, null);
+            setImpivaDiv(target, tramo, null);
+            setImprecDiv(target, tramo, null);
         }
     }
 
@@ -88,14 +121,13 @@ public final class SalesNoteForeignCurrencyMapper {
         }
     }
 
-    private static void setImprecDiv(SalesNoteEntityForeignCurrency target, int tramo) {
-        BigDecimal zero = SalesNoteDefaults.zero(SalesNoteDefaults.AMOUNT_SCALE);
+    private static void setImprecDiv(SalesNoteEntityForeignCurrency target, int tramo, BigDecimal value) {
         switch (tramo) {
-            case 1 -> target.setImprec1div(zero);
-            case 2 -> target.setImprec2div(zero);
-            case 3 -> target.setImprec3div(zero);
-            case 4 -> target.setImprec4div(zero);
-            default -> target.setImprec5div(zero);
+            case 1 -> target.setImprec1div(value);
+            case 2 -> target.setImprec2div(value);
+            case 3 -> target.setImprec3div(value);
+            case 4 -> target.setImprec4div(value);
+            default -> target.setImprec5div(value);
         }
     }
 }

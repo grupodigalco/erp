@@ -24,11 +24,26 @@ public final class SalesNoteCommercialConditionsMapper {
     }
 
     public static void toEntity(SalesNoteEntity entity, SalesNote note, String forpagCode) {
+        writeConditions(entity, note);
+        entity.getCommercialConditions().setForpag(forpagCode == null ? "" : forpagCode);
+    }
+
+    // The payment method code is resolved by the caller from the catalogue: when the caller
+    // resolves none, the code already stored in the row is preserved, because an unresolved
+    // code is not a request to erase a resolved one (ADR-028).
+    public static void updateEntity(SalesNoteEntity entity, SalesNote note, String forpagCode) {
+        writeConditions(entity, note);
+        if (forpagCode == null || forpagCode.isBlank()) {
+            return;
+        }
+        entity.getCommercialConditions().setForpag(forpagCode);
+    }
+
+    private static void writeConditions(SalesNoteEntity entity, SalesNote note) {
         // The day columns hold at most two days, so the extra days must be a business error
         // (422) and never reach the shared translator backstop (server error).
         WingestSalesNotePaymentDaysValidator.validate(note);
         SalesNoteEntityCommercialConditions target = entity.getCommercialConditions();
-        target.setForpag(forpagCode == null ? "" : forpagCode);
         BillingType billingType = note.billingType();
         target.setTipfac(billingType == null ? "" : BillingTypeColumnTranslator.toColumn(billingType));
 

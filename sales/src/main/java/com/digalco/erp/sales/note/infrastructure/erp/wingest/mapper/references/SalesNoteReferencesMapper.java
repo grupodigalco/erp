@@ -16,6 +16,16 @@ public final class SalesNoteReferencesMapper {
     }
 
     public static void toEntity(SalesNoteEntity entity, SalesNote note) {
+        writeReferences(entity, note);
+    }
+
+    // The references are pure content of the document, so an update writes them exactly like a
+    // creation does.
+    public static void updateEntity(SalesNoteEntity entity, SalesNote note) {
+        writeReferences(entity, note);
+    }
+
+    private static void writeReferences(SalesNoteEntity entity, SalesNote note) {
         SalesNoteEntityReferences target = entity.getReferences();
         References references = note.references();
         target.setSuped(MappingUtils.truncate(referenceValue(references == null ? null

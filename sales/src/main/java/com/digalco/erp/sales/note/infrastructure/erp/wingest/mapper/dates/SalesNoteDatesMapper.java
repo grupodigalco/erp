@@ -15,6 +15,16 @@ public final class SalesNoteDatesMapper {
     }
 
     public static void toEntity(SalesNoteEntity entity, SalesNote note) {
+        writeDates(entity, note);
+    }
+
+    // The three dates are pure content of the document, so an update writes them exactly like a
+    // creation does.
+    public static void updateEntity(SalesNoteEntity entity, SalesNote note) {
+        writeDates(entity, note);
+    }
+
+    private static void writeDates(SalesNoteEntity entity, SalesNote note) {
         DocumentDates dates = note.dates();
         SalesNoteEntityDates target = entity.getDates();
         LocalDate issueDate = issueDate(dates);

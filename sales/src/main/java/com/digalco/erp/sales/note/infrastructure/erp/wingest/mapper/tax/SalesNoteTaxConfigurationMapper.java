@@ -29,6 +29,16 @@ public final class SalesNoteTaxConfigurationMapper {
     }
 
     public static void toEntity(SalesNoteEntity entity, SalesNote note) {
+        writeTaxConfiguration(entity, note);
+    }
+
+    // The tax configuration is pure content of the document, so an update writes it exactly like
+    // a creation does.
+    public static void updateEntity(SalesNoteEntity entity, SalesNote note) {
+        writeTaxConfiguration(entity, note);
+    }
+
+    private static void writeTaxConfiguration(SalesNoteEntity entity, SalesNote note) {
         SalesNoteEntityTaxConfiguration target = entity.getTaxConfiguration();
         TaxConfiguration configuration = note.taxConfiguration();
         target.setRegiva(configuration.vatRegime() == null ? "" : configuration.vatRegime().code());

@@ -52,6 +52,34 @@ public final class SalesNoteEntityMapper {
         return toEntity(note, forpagCode == null ? "" : forpagCode);
     }
 
+    // The update mutates the header that already exists in the database: the natural key, the
+    // invoice state and the internal sale identifier belong to the persisted row, so they are
+    // never written here (ADR-025, ADR-026).
+    public static void updateEntity(SalesNoteEntity target, SalesNote note) {
+        updateEntity(target, note, "");
+    }
+
+    public static void updateEntity(SalesNoteEntity target, SalesNote note, String forpagCode) {
+        SalesNoteAuditMapper.updateEntity(target, note);
+        SalesNoteDatesMapper.updateEntity(target, note);
+        SalesNoteCommercialConditionsMapper.updateEntity(target, note, forpagCode);
+        SalesNoteShippingMapper.updateEntity(target, note);
+        SalesNoteReferencesMapper.updateEntity(target, note);
+        SalesNoteTaxConfigurationMapper.updateEntity(target, note);
+        SalesNoteTotalsMapper.updateEntity(target, note);
+        SalesNoteForeignCurrencyMapper.updateEntity(target, note);
+    }
+
+    // The payment method travels to the persistence layer as its catalogue projection: the code
+    // of the projection is the forpag column, and an absent projection preserves the code that
+    // the row already carries.
+    public static void updateEntity(SalesNoteEntity target,
+                                    SalesNote note,
+                                    PaymentMethodProjection paymentMethodProjection) {
+        String forpagCode = paymentMethodProjection == null ? null : paymentMethodProjection.paymentMethodCode();
+        updateEntity(target, note, forpagCode);
+    }
+
     public static SalesNote toDomain(SalesNoteEntity entity) {
         return toDomain(entity, null);
     }

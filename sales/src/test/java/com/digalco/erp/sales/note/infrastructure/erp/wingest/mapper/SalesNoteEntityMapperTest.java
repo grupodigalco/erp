@@ -31,6 +31,7 @@ import com.digalco.erp.sales.note.domain.valueobjects.WarrantyCoverage;
 import com.digalco.erp.sales.note.domain.valueobjects.Weight;
 import com.digalco.erp.sales.note.domain.valueobjects.Withholding;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.entity.SalesNoteEntity;
+import com.digalco.erp.sales.note.infrastructure.erp.wingest.entity.SalesNoteEntityId;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.commercial.SalesNoteCommercialConditionsMapper;
 import com.digalco.erp.shared.application.projection.PaymentMethodProjection;
 import com.digalco.erp.shared.domain.valueobjects.address.Address;
@@ -87,6 +88,15 @@ class SalesNoteEntityMapperTest {
     private static final String USER_CODE = "TML";
     private static final String CHANNEL = "B";
     private static final String COMMUNICATION_FLAG = "0";
+
+    // The updated version of the note: a second delivery of the same header.
+    private static final LocalDate UPDATED_ISSUE_DATE = LocalDate.of(2026, 4, 5);
+    private static final LocalDate UPDATED_DELIVERY_DATE = LocalDate.of(2026, 4, 7);
+    private static final LocalDate UPDATED_ORDER_DATE = LocalDate.of(2026, 4, 1);
+    private static final int UPDATED_CARRIER_CODE = 9;
+
+    // 2026-04-05 is a Sunday, so it belongs to the ISO week 14.
+    private static final int UPDATED_ISSUE_ISO_WEEK = 14;
 
     // ====================================================================
     // toEntity: natural key and identification
@@ -893,8 +903,302 @@ class SalesNoteEntityMapperTest {
     }
 
     // ====================================================================
+    // updateEntity: the in-place mutation of a persisted header
+    // ====================================================================
+
+    @Nested
+    @DisplayName("updateEntity: the in-place mutation of a persisted header")
+    class UpdateEntity {
+
+        @Test
+        @DisplayName("the update preserves the invoice state and the internal sale identifier")
+        void update_preserves_the_invoice_state_and_the_internal_sale_identifier() {
+            SalesNoteEntity entity = aPersistedNote();
+
+            SalesNoteEntityMapper.updateEntity(entity, anUpdatedEuroNote(), FORPAG_CODE);
+
+            assertThat(entity.getAudit().getIdventa()).isEqualTo(12345L);
+            assertThat(entity.getBilling().getNumfac()).isEqualTo(54321);
+            assertThat(entity.getBilling().getEjefac()).isEqualTo(26);
+        }
+
+        @Test
+        @DisplayName("the update keeps the very same natural key")
+        void update_keeps_the_same_natural_key() {
+            SalesNoteEntity entity = aPersistedNote();
+            SalesNoteEntityId naturalKey = entity.getId();
+
+            SalesNoteEntityMapper.updateEntity(entity, anUpdatedEuroNote(), FORPAG_CODE);
+
+            assertThat(entity.getId()).isSameAs(naturalKey);
+            assertThat(entity.getId().getCan()).isEqualTo(CHANNEL);
+            assertThat(entity.getId().getEjealb()).isEqualTo(EXERCISE);
+            assertThat(entity.getId().getNumalb()).isEqualTo(NOTE_NUMBER);
+        }
+
+        @Test
+        @DisplayName("the update does not touch the customer code and the series")
+        void update_does_not_touch_the_customer_code_and_the_series() {
+            SalesNoteEntity entity = aPersistedNote();
+
+            SalesNoteEntityMapper.updateEntity(entity, anUpdatedEuroNote(), FORPAG_CODE);
+
+            assertThat(entity.getIdentification().getCodcli()).isEqualTo(7);
+            assertThat(entity.getIdentification().getSerfac()).isEqualTo(2);
+        }
+
+        @Test
+        @DisplayName("the update writes the three dates of the new note")
+        void update_writes_the_three_dates_of_the_new_note() {
+            SalesNoteEntity entity = aPersistedNote();
+
+            SalesNoteEntityMapper.updateEntity(entity, anUpdatedEuroNote(), FORPAG_CODE);
+
+            assertThat(entity.getDates().getFiscalb())
+                    .isEqualTo(UPDATED_ISSUE_DATE.atStartOfDay());
+            assertThat(entity.getDates().getFecent())
+                    .isEqualTo(UPDATED_DELIVERY_DATE.atStartOfDay());
+            assertThat(entity.getDates().getFecped())
+                    .isEqualTo(UPDATED_ORDER_DATE.atStartOfDay());
+        }
+
+        @Test
+        @DisplayName("the update writes the totals of the new note")
+        void update_writes_the_totals_of_the_new_note() {
+            SalesNoteEntity entity = aPersistedNote();
+
+            SalesNoteEntityMapper.updateEntity(entity, anUpdatedEuroNote(), FORPAG_CODE);
+
+            assertThat(entity.getTotals().getNeto()).isEqualByComparingTo("300.000000");
+            assertThat(entity.getTotals().getTotcos()).isEqualByComparingTo("130.000000");
+            assertThat(entity.getTotals().getImpbas1()).isEqualByComparingTo("150.000000");
+            assertThat(entity.getTotals().getImpbas2()).isEqualByComparingTo("150.000000");
+            assertThat(entity.getTotals().getImpiva1()).isEqualByComparingTo("31.500000");
+            assertThat(entity.getTotals().getImpiva2()).isEqualByComparingTo("15.000000");
+            assertThat(entity.getTotals().getTotfac()).isEqualByComparingTo("346.500000");
+        }
+
+        @Test
+        @DisplayName("the update writes the commercial conditions of the new note")
+        void update_writes_the_commercial_conditions_of_the_new_note() {
+            SalesNoteEntity entity = aPersistedNote();
+
+            SalesNoteEntityMapper.updateEntity(entity, anUpdatedEuroNote(), "15");
+
+            assertThat(entity.getCommercialConditions().getForpag()).isEqualTo("15");
+            assertThat(entity.getCommercialConditions().getTipfac()).isEqualTo("D3");
+            assertThat(entity.getCommercialConditions().getNumpag()).isEqualTo(1);
+            assertThat(entity.getCommercialConditions().getPripag()).isEqualTo(45);
+            assertThat(entity.getCommercialConditions().getEntpag()).isZero();
+            assertThat(entity.getCommercialConditions().getDiapag1()).isEqualTo(30);
+            assertThat(entity.getCommercialConditions().getDiapag2()).isZero();
+            assertThat(entity.getCommercialConditions().getCodrep()).isEqualTo(102);
+        }
+
+        @Test
+        @DisplayName("the update preserves the payment method code when the caller resolves none")
+        void update_preserves_the_payment_method_code_without_a_resolved_code() {
+            SalesNoteEntity entity = aPersistedNote();
+
+            SalesNoteEntityMapper.updateEntity(entity, anUpdatedEuroNote(), (String) null);
+
+            assertThat(entity.getCommercialConditions().getForpag()).isEqualTo(FORPAG_CODE);
+        }
+
+        @Test
+        @DisplayName("the update preserves the payment method code when the projection is absent")
+        void update_preserves_the_payment_method_code_without_a_projection() {
+            SalesNoteEntity entity = aPersistedNote();
+
+            SalesNoteEntityMapper.updateEntity(entity, anUpdatedEuroNote(), (PaymentMethodProjection) null);
+
+            assertThat(entity.getCommercialConditions().getForpag()).isEqualTo(FORPAG_CODE);
+        }
+
+        @Test
+        @DisplayName("the update writes the shipping block of the new note")
+        void update_writes_the_shipping_block_of_the_new_note() {
+            SalesNoteEntity entity = aPersistedNote();
+
+            SalesNoteEntityMapper.updateEntity(entity, anUpdatedEuroNote(), FORPAG_CODE);
+
+            assertThat(entity.getShipping().getCodposenv()).isEqualTo("28001");
+            assertThat(entity.getShipping().getCodtra()).isEqualTo(UPDATED_CARRIER_CODE);
+            assertThat(entity.getShipping().getTracking()).isEqualTo("TRK-999");
+            assertThat(entity.getShipping().getWebtracking())
+                    .isEqualTo("https://tracking.example.com/9");
+            assertThat(entity.getShipping().getPeso()).isEqualByComparingTo("4.250000");
+            assertThat(entity.getShipping().getTippor()).isEqualTo(TransportType.PAID.name());
+        }
+
+        @Test
+        @DisplayName("the update clears the shipping block when the new note has no shipping details")
+        void update_clears_the_shipping_block_without_shipping_details() {
+            SalesNoteEntity entity = aPersistedNote();
+
+            SalesNoteEntityMapper.updateEntity(entity, anUpdatedEuroNoteWithoutShipping(), FORPAG_CODE);
+
+            assertThat(entity.getShipping().getCodposenv()).isEmpty();
+            assertThat(entity.getShipping().getCodzonenv()).isEmpty();
+            assertThat(entity.getShipping().getUsuprop()).isEmpty();
+            assertThat(entity.getShipping().getFircli4()).isEmpty();
+            assertThat(entity.getShipping().getCodtra()).isZero();
+            assertThat(entity.getShipping().getTippor()).isEmpty();
+            assertThat(entity.getShipping().getImppor()).isEqualByComparingTo("0.000000");
+            assertThat(entity.getShipping().getTracking()).isEmpty();
+            assertThat(entity.getShipping().getWebtracking()).isEmpty();
+            assertThat(entity.getShipping().getPeso()).isEqualByComparingTo("0.000000");
+        }
+
+        @Test
+        @DisplayName("the update writes the references of the new note")
+        void update_writes_the_references_of_the_new_note() {
+            SalesNoteEntity entity = aPersistedNote();
+
+            SalesNoteEntityMapper.updateEntity(entity, anUpdatedEuroNote(), FORPAG_CODE);
+
+            assertThat(entity.getReferences().getSuped()).isEqualTo("ORDER-2");
+            assertThat(entity.getReferences().getObserva()).isEqualTo("updated public observation");
+            assertThat(entity.getReferences().getObsint()).isEqualTo("updated internal observation");
+            assertThat(entity.getReferences().getUltlin()).isEqualTo(2L);
+        }
+
+        @Test
+        @DisplayName("the update writes the tax configuration of the new note")
+        void update_writes_the_tax_configuration_of_the_new_note() {
+            SalesNoteEntity entity = aPersistedNote();
+
+            SalesNoteEntityMapper.updateEntity(entity, anUpdatedEuroNote(), FORPAG_CODE);
+
+            assertThat(entity.getTaxConfiguration().getRegiva()).isEqualTo("RE");
+            assertThat(entity.getTaxConfiguration().getTpciva1()).isEqualByComparingTo("21.000");
+            assertThat(entity.getTaxConfiguration().getTpciva2()).isEqualByComparingTo("10.000");
+            assertThat(entity.getTaxConfiguration().getTpciva3()).isEqualByComparingTo("0.000");
+            assertThat(entity.getTaxConfiguration().getCoddiv())
+                    .isEqualTo(CurrencyColumnCodes.EMPTY_SENTINEL);
+            assertThat(entity.getTaxConfiguration().getUltval()).isEqualByComparingTo("1.00000000");
+        }
+
+        @Test
+        @DisplayName("the update writes the div columns of a foreign currency note")
+        void update_writes_the_div_columns_of_a_foreign_currency_note() {
+            SalesNoteEntity entity = aPersistedNote();
+
+            SalesNoteEntityMapper.updateEntity(entity, anUpdatedUsdNote(), FORPAG_CODE);
+
+            assertThat(entity.getForeignCurrency().getTotdiv()).isEqualByComparingTo("346.500000");
+            assertThat(entity.getForeignCurrency().getImpbas1div()).isEqualByComparingTo("150.000000");
+            assertThat(entity.getForeignCurrency().getImpbas2div()).isEqualByComparingTo("150.000000");
+            assertThat(entity.getForeignCurrency().getImpiva1div()).isEqualByComparingTo("31.500000");
+            assertThat(entity.getForeignCurrency().getImpiva2div()).isEqualByComparingTo("15.000000");
+        }
+
+        @Test
+        @DisplayName("the update clears the div columns when the new note has no foreign currency")
+        void update_clears_the_div_columns_without_a_foreign_currency() {
+            SalesNoteEntity entity = aPersistedNote();
+            SalesNoteEntityMapper.updateEntity(entity, anUpdatedUsdNote(), FORPAG_CODE);
+
+            SalesNoteEntityMapper.updateEntity(entity, anUpdatedEuroNote(), FORPAG_CODE);
+
+            assertThat(entity.getForeignCurrency().getTotdiv()).isNull();
+            assertThat(entity.getForeignCurrency().getGasfindiv()).isNull();
+            assertThat(entity.getForeignCurrency().getPunverdiv()).isNull();
+            assertThat(entity.getForeignCurrency().getImpirpfdiv()).isNull();
+            assertThat(entity.getForeignCurrency().getIbirpfdiv()).isNull();
+            assertThat(entity.getForeignCurrency().getDesprodiv()).isNull();
+            assertThat(entity.getForeignCurrency().getImppordiv()).isNull();
+            assertThat(entity.getForeignCurrency().getImpbas1div()).isNull();
+            assertThat(entity.getForeignCurrency().getImpbas2div()).isNull();
+            assertThat(entity.getForeignCurrency().getImpbas3div()).isNull();
+            assertThat(entity.getForeignCurrency().getImpbas4div()).isNull();
+            assertThat(entity.getForeignCurrency().getImpbas5div()).isNull();
+            assertThat(entity.getForeignCurrency().getImpiva1div()).isNull();
+            assertThat(entity.getForeignCurrency().getImpiva2div()).isNull();
+            assertThat(entity.getForeignCurrency().getImpiva3div()).isNull();
+            assertThat(entity.getForeignCurrency().getImpiva4div()).isNull();
+            assertThat(entity.getForeignCurrency().getImpiva5div()).isNull();
+            assertThat(entity.getForeignCurrency().getImprec1div()).isNull();
+            assertThat(entity.getForeignCurrency().getImprec2div()).isNull();
+            assertThat(entity.getForeignCurrency().getImprec3div()).isNull();
+            assertThat(entity.getForeignCurrency().getImprec4div()).isNull();
+            assertThat(entity.getForeignCurrency().getImprec5div()).isNull();
+        }
+
+        @Test
+        @DisplayName("the update re-derives the ISO week and the web number of the new note")
+        void update_rederives_the_iso_week_and_the_web_number() {
+            SalesNoteEntity entity = aPersistedNote();
+
+            SalesNoteEntityMapper.updateEntity(entity, anUpdatedEuroNote(), FORPAG_CODE);
+
+            assertThat(entity.getAudit().getSemana()).isEqualTo(UPDATED_ISSUE_ISO_WEEK);
+            assertThat(entity.getAudit().getWebnum()).isEqualTo(54321L);
+        }
+    }
+
+    // ====================================================================
     // Fixtures
     // ====================================================================
+
+    // A row that already lives in the database: the invoice state and the internal sale
+    // identifier belong to the persisted row, not to the aggregate.
+    private static SalesNoteEntity aPersistedNote() {
+        SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(aEuroNote(), FORPAG_CODE);
+        entity.getAudit().setIdventa(12345L);
+        entity.getBilling().setNumfac(54321);
+        entity.getBilling().setEjefac(26);
+        entity.getIdentification().setCodcli(7);
+        entity.getIdentification().setSerfac(2);
+        return entity;
+    }
+
+    private static SalesNote anUpdatedEuroNote() {
+        return anUpdatedNote(Currency.EUR, BigDecimal.ONE, aUpdatedShipping());
+    }
+
+    private static SalesNote anUpdatedEuroNoteWithoutShipping() {
+        return anUpdatedNote(Currency.EUR, BigDecimal.ONE, null);
+    }
+
+    private static SalesNote anUpdatedUsdNote() {
+        return anUpdatedNote(Currency.USD, new BigDecimal("1.25"), aUpdatedShipping());
+    }
+
+    private static SalesNote anUpdatedNote(Currency currency,
+                                            BigDecimal exchangeRate,
+                                            ShippingDetails shippingDetails) {
+        SalesNoteLine line1 = aLine(1, "150.00", "90.00", "1", ProductVatType.NORMAL, "21.00", currency);
+        SalesNoteLine line2 = aLine(2, "75.00", "20.00", "2", ProductVatType.REDUCED, "10.00", currency);
+        DocumentTotals totals = DocumentTotals.create(amount("300.00", currency), amount("46.50", currency),
+                amount("0.00", currency), amount("346.50", currency),
+                List.of(
+                        aBreakdownLine(ProductVatType.NORMAL, "21.00", "150.00", "31.50", currency),
+                        aBreakdownLine(ProductVatType.REDUCED, "10.00", "150.00", "15.00", currency)));
+        TaxConfiguration taxConfiguration = TaxConfiguration.create(VatRegime.of("RE"), VatExemption.NONE,
+                aVatRates(), null);
+        return assemble(BillingSeries.MAIN, taxConfiguration, totals, List.of(line1, line2),
+                DocumentCurrency.create(currency, exchangeRate),
+                aDates(UPDATED_ISSUE_DATE, UPDATED_DELIVERY_DATE, UPDATED_ORDER_DATE),
+                aReferences("ORDER-2", "54321"), shippingDetails, AgentName.create("DIGALCO"),
+                PaymentMethod.create(PaymentMethodName.create("Transfer"), PaymentDays.of(List.of(30)),
+                        PaymentIntervalDays.create(45), NumberOfPayments.create(1)),
+                BillingType.DEPOSIT30,
+                DocumentObservations.create(ObservationText.create("updated public observation"),
+                        ObservationText.create("updated internal observation")));
+    }
+
+    private static ShippingDetails aUpdatedShipping() {
+        return ShippingDetails.create(
+                TransportType.PAID,
+                Address.create("CALLE", "Principal", "1", null, null, "Madrid", "28001", "Madrid",
+                        "ES", "España"),
+                Carrier.create(Code.create(UPDATED_CARRIER_CODE), ShippingServiceName.create("SEUR")),
+                PackageCount.create(2),
+                Weight.create(new BigDecimal("4.250")),
+                Tracking.create("TRK-999", "https://tracking.example.com/9"),
+                null);
+    }
 
     private static SalesNote aEuroNote() {
         return aEuroNote(BillingSeries.MAIN);
@@ -1089,6 +1393,28 @@ class SalesNoteEntityMapperTest {
                                       References references,
                                       ShippingDetails shippingDetails,
                                       AgentName commercialAgent) {
+        return assemble(series, taxConfiguration, totals, lines, currency, dates, references, shippingDetails,
+                commercialAgent,
+                PaymentMethod.create(PaymentMethodName.create("Transfer"),
+                        PaymentDays.of(List.of(10, 20)), PaymentIntervalDays.create(30),
+                        NumberOfPayments.create(2)),
+                BillingType.MONTHLY,
+                DocumentObservations.create(ObservationText.create("public observation"),
+                        ObservationText.create("internal observation")));
+    }
+
+    private static SalesNote assemble(BillingSeries series,
+                                      TaxConfiguration taxConfiguration,
+                                      DocumentTotals totals,
+                                      List<SalesNoteLine> lines,
+                                      DocumentCurrency currency,
+                                      DocumentDates dates,
+                                      References references,
+                                      ShippingDetails shippingDetails,
+                                      AgentName commercialAgent,
+                                      PaymentMethod paymentMethod,
+                                      BillingType billingType,
+                                      DocumentObservations observations) {
         return SalesNote.create(
                 Exercise.create(EXERCISE),
                 series,
@@ -1097,21 +1423,22 @@ class SalesNoteEntityMapperTest {
                 references,
                 SalesCustomer.create(Code.create(CUSTOMER_CODE), TradeName.create("ACME")),
                 commercialAgent,
-                PaymentMethod.create(PaymentMethodName.create("Transfer"),
-                        PaymentDays.of(List.of(10, 20)), PaymentIntervalDays.create(30),
-                        NumberOfPayments.create(2)),
-                BillingType.MONTHLY,
+                paymentMethod,
+                billingType,
                 taxConfiguration,
                 totals,
                 shippingDetails,
-                DocumentObservations.create(ObservationText.create("public observation"),
-                        ObservationText.create("internal observation")),
+                observations,
                 currency,
                 lines);
     }
 
     private static DocumentDates aDates(LocalDate issueDate, LocalDate deliveryDate) {
         return DocumentDates.create(Date.of(issueDate), Date.of(deliveryDate), Date.of(ORDER_DATE));
+    }
+
+    private static DocumentDates aDates(LocalDate issueDate, LocalDate deliveryDate, LocalDate orderDate) {
+        return DocumentDates.create(Date.of(issueDate), Date.of(deliveryDate), Date.of(orderDate));
     }
 
     private static References aReferences(String orderReference, String webReference) {

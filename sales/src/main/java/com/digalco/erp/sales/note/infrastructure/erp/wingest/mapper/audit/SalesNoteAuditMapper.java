@@ -21,10 +21,21 @@ public final class SalesNoteAuditMapper {
         audit.setCodusu(SalesNoteDefaults.USER_CODE);
         audit.setUsuario(SalesNoteDefaults.USER_CODE);
         audit.setCodope(SalesNoteDefaults.OPERATOR_CODE);
-        audit.setSemana(isoWeekOf(note.dates()));
         audit.setComunica(SalesNoteDefaults.COMMUNICATION_FLAG);
         audit.setIdventa(0L);
         audit.setImpporman(true);
+        writeDerivedColumns(audit, note);
+    }
+
+    // The audit block mixes the adapter constants with the data derived from the document: an
+    // update rewrites only the derived data, because the constants and the internal counter
+    // belong to the persisted row (ADR-026).
+    public static void updateEntity(SalesNoteEntity entity, SalesNote note) {
+        writeDerivedColumns(entity.getAudit(), note);
+    }
+
+    private static void writeDerivedColumns(SalesNoteEntityAudit audit, SalesNote note) {
+        audit.setSemana(isoWeekOf(note.dates()));
         audit.setWebnum(webNumberOf(note.references()));
     }
 

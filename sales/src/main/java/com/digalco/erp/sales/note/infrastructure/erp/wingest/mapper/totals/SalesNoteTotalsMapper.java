@@ -32,6 +32,16 @@ public final class SalesNoteTotalsMapper {
     }
 
     public static void toEntity(SalesNoteEntity entity, SalesNote note) {
+        writeTotals(entity, note);
+    }
+
+    // The totals are pure content of the document, so an update writes them exactly like a
+    // creation does.
+    public static void updateEntity(SalesNoteEntity entity, SalesNote note) {
+        writeTotals(entity, note);
+    }
+
+    private static void writeTotals(SalesNoteEntity entity, SalesNote note) {
         SalesNoteEntityTotals target = entity.getTotals();
         DocumentTotals totals = note.totals();
         BigDecimal exchangeRate = note.currency() == null ? null : note.currency().exchangeRate().rate();

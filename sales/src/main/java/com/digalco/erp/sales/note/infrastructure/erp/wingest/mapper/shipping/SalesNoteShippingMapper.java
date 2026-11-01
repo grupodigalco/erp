@@ -30,11 +30,26 @@ public final class SalesNoteShippingMapper {
     }
 
     public static void toEntity(SalesNoteEntity entity, SalesNote note) {
-        SalesNoteEntityShipping target = entity.getShipping();
         ShippingDetails shippingDetails = note.shippingDetails();
         if (shippingDetails == null) {
             return;
         }
+        writeShipping(entity, note, shippingDetails);
+    }
+
+    // An absent shipping is data, not the absence of data: an update clears the block to the
+    // documented defaults instead of keeping the shipment of the previous version.
+    public static void updateEntity(SalesNoteEntity entity, SalesNote note) {
+        ShippingDetails shippingDetails = note.shippingDetails();
+        if (shippingDetails == null) {
+            clearShipping(entity.getShipping());
+            return;
+        }
+        writeShipping(entity, note, shippingDetails);
+    }
+
+    private static void writeShipping(SalesNoteEntity entity, SalesNote note, ShippingDetails shippingDetails) {
+        SalesNoteEntityShipping target = entity.getShipping();
         target.setCodposenv(MappingUtils.truncate(postalCode(shippingDetails), SalesNoteDefaults.CODPOSENV_MAX));
         // The domain transports neither the shipping zone nor the owner data of the shipment.
         target.setCodzonenv("");
@@ -50,6 +65,19 @@ public final class SalesNoteShippingMapper {
         target.setPeso(shippingDetails.weight() == null
                 ? SalesNoteDefaults.zero(SalesNoteDefaults.AMOUNT_SCALE)
                 : SalesNoteDefaults.scale(shippingDetails.weight().kilograms(), SalesNoteDefaults.AMOUNT_SCALE));
+    }
+
+    private static void clearShipping(SalesNoteEntityShipping target) {
+        target.setCodposenv("");
+        target.setCodzonenv("");
+        target.setUsuprop("");
+        target.setFircli4("");
+        target.setCodtra(0);
+        target.setTippor("");
+        target.setImppor(SalesNoteDefaults.zero(SalesNoteDefaults.AMOUNT_SCALE));
+        target.setTracking("");
+        target.setWebtracking("");
+        target.setPeso(SalesNoteDefaults.zero(SalesNoteDefaults.AMOUNT_SCALE));
     }
 
     public static ShippingDetails toDomain(SalesNoteEntityShipping shipping,
