@@ -33,8 +33,10 @@ import com.digalco.erp.sales.note.domain.valueobjects.VatRate;
 import com.digalco.erp.sales.note.domain.valueobjects.WarrantyCoverage;
 import com.digalco.erp.sales.note.domain.valueobjects.WarrantyType;
 import com.digalco.erp.sales.note.domain.valueobjects.Weight;
+import com.digalco.erp.sales.note.infrastructure.erp.wingest.entity.SalesNoteEntityTaxConfiguration;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.entity.SalesNoteLineEntity;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.line.SalesNoteLineHeaderDataMapper;
+import com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.tax.SalesNoteTaxConfigurationMapper;
 import com.digalco.erp.shared.domain.valueobjects.address.Address;
 import com.digalco.erp.shared.domain.valueobjects.fiscal.Exercise;
 import com.digalco.erp.shared.domain.valueobjects.identity.Code;
@@ -571,6 +573,16 @@ class SalesNoteLineEntityMapperTest {
         }
 
         @Test
+        @DisplayName("the VAT rate of the line is rehydrated from the TPCIVA of the header tramo")
+        void to_domain_rehydrates_the_vat_rate_from_the_header_tramo() {
+            SalesNoteLine line = SalesNoteLineEntityMapper.toDomain(aMappedLine(), Currency.EUR,
+                    BigDecimal.ONE, aHeaderTaxConfiguration());
+
+            assertThat(line.taxInfo().vatType()).isEqualTo(ProductVatType.NORMAL);
+            assertThat(line.taxInfo().vatRate().value()).isEqualByComparingTo("21.00");
+        }
+
+        @Test
         @DisplayName("the serial numbers are rehydrated from the semicolon separated text")
         void to_domain_rehydrates_the_serial_numbers() {
             SalesNoteLineEntity entity = SalesNoteLineEntityMapper.toEntity(aLineWithSerialNumbers(),
@@ -637,6 +649,15 @@ class SalesNoteLineEntityMapperTest {
 
     private static SalesNoteLineEntity aMappedLineWithWarranty() {
         return SalesNoteLineEntityMapper.toEntity(aLineWithWarranty(), aEuroNote());
+    }
+
+    // The header holds the VAT rates of the document: the line only carries the category, so the
+    // tramo of the category is the one that resolves the rate.
+    private static TaxConfiguration aHeaderTaxConfiguration() {
+        SalesNoteEntityTaxConfiguration configuration = new SalesNoteEntityTaxConfiguration();
+        configuration.setRegiva("RE");
+        configuration.setTpciva1(new BigDecimal("21.000"));
+        return SalesNoteTaxConfigurationMapper.toDomain(configuration, null);
     }
 
     private static SalesNoteLine aLine() {

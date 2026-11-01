@@ -355,7 +355,10 @@ public final class SalesNoteDtoMapper {
 
     private static LineTaxInfo taxInfo(SalesNoteLineTaxInfoDto dto) {
         if (dto == null) {
-            return LineTaxInfo.create(null, null);
+            // The tax block of a line is mandatory in the contract, in the domain and in the VO, so
+            // a line without it is a payload defect: it would be written with an empty category and
+            // it would hide a missing fiscal classification.
+            throw new InvalidSalesNoteException("lines.taxInfo");
         }
         return LineTaxInfo.create(ProductVatType.fromCode(dto.vatType()), VatRate.create(dto.vatRate()));
     }

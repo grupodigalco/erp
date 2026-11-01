@@ -308,6 +308,17 @@ class SalesNoteDtoMapperTest {
         }
 
         @Test
+        @DisplayName("rejects a line without the tax block")
+        void toDomain_rejects_a_line_without_the_tax_block() {
+            SalesNoteDto dto = noteDto(List.of(lineWithoutTaxInfo()), totals("40.00", "8.40", "48.40"));
+
+            assertThatThrownBy(() -> mapper.toDomain(dto))
+                    .isInstanceOf(InvalidSalesNoteException.class)
+                    .satisfies(error -> assertThat(((InvalidSalesNoteException) error).fieldName())
+                            .isEqualTo("lines.taxInfo"));
+        }
+
+        @Test
         @DisplayName("rejects a negative line amount")
         void toDomain_rejects_a_negative_line_amount() {
             SalesNoteDto dto = noteDto(List.of(standaloneLine("10.00", "20.00", "-2.000")),
@@ -450,6 +461,21 @@ class SalesNoteDtoMapperTest {
                 new SalesNoteLineTaxInfoDto("N", new BigDecimal("21.00")),
                 serialNumbers,
                 batches);
+    }
+
+    private static SalesNoteLineDto lineWithoutTaxInfo() {
+        return new SalesNoteLineDto(
+                new SalesNoteLineHierarchyDto(1, "STANDALONE", null, null),
+                "SKU-0001",
+                "Producto A",
+                new BigDecimal("1.500"),
+                "8471",
+                new BigDecimal("2.000"),
+                new SalesNoteWarrantyDto("STANDARD", 365),
+                pricing("10.00", "20.00"),
+                null,
+                null,
+                null);
     }
 
     private static SalesNoteLineDto lineWithVatType(String vatType) {

@@ -5,6 +5,7 @@ import com.digalco.erp.sales.note.domain.entities.SalesNoteLine;
 import com.digalco.erp.sales.note.domain.valueobjects.LineCommercialPricing;
 import com.digalco.erp.sales.note.domain.valueobjects.LineDiscount;
 import com.digalco.erp.sales.note.domain.valueobjects.LineTaxInfo;
+import com.digalco.erp.sales.note.domain.valueobjects.TaxConfiguration;
 import com.digalco.erp.sales.note.domain.valueobjects.VatRate;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.entity.SalesNoteLineEntity;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.entity.SalesNoteLineEntityPricing;
@@ -76,10 +77,14 @@ public final class SalesNoteLinePricingMapper {
     }
 
     // The line table stores the VAT category but not the rate of the line: the rate lives in the
-    // header, so the rehydrated line carries the empty rate of the domain.
-    public static LineTaxInfo toDomainTaxInfo(SalesNoteLineEntity entity) {
+    // header, so the caller passes the tax configuration of the header. Without it the line carries
+    // the zero rate.
+    public static LineTaxInfo toDomainTaxInfo(SalesNoteLineEntity entity, TaxConfiguration taxConfiguration) {
         ProductVatType vatType = ProductVatType.findByCode(entity.getPricing().getTipivaart()).orElse(null);
-        return new LineTaxInfo(vatType, VatRate.zero());
+        VatRate vatRate = taxConfiguration == null ? VatRate.zero() : taxConfiguration.rateFor(vatType);
+        // The read path uses the bypass constructor: a legacy row without a VAT category must not
+        // break the rehydration (ADR-007).
+        return new LineTaxInfo(vatType, vatRate);
     }
 
     private static BigDecimal amount(Amount value) {

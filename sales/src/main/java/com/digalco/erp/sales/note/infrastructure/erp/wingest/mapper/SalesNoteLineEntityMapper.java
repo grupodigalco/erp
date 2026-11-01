@@ -9,6 +9,7 @@ import com.digalco.erp.sales.note.domain.valueobjects.LineTaxInfo;
 import com.digalco.erp.sales.note.domain.valueobjects.Quantity;
 import com.digalco.erp.sales.note.domain.valueobjects.SerialNumber;
 import com.digalco.erp.sales.note.domain.valueobjects.TariffCode;
+import com.digalco.erp.sales.note.domain.valueobjects.TaxConfiguration;
 import com.digalco.erp.sales.note.domain.valueobjects.WarrantyCoverage;
 import com.digalco.erp.sales.note.domain.valueobjects.Weight;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.entity.SalesNoteLineEntity;
@@ -46,7 +47,7 @@ public final class SalesNoteLineEntityMapper {
     }
 
     public static SalesNoteLine toDomain(SalesNoteLineEntity entity) {
-        return toDomain(entity, Currency.EUR, BigDecimal.ONE);
+        return toDomain(entity, Currency.EUR, BigDecimal.ONE, null);
     }
 
     // The line table does not carry the currency of the document, so the caller that owns the
@@ -54,13 +55,20 @@ public final class SalesNoteLineEntityMapper {
     // rate is needed as well, because the columns without the "div" suffix hold the amounts of
     // the base currency (D8) and they have to be converted back to the document currency.
     // Without an exchange rate no conversion is possible, so the amounts stored in the base
-    // currency columns are read as they are.
+    // currency columns are read as they are. The header also holds the VAT rates of the lines:
+    // the line table carries only the VAT category, so without the tax configuration of the
+    // header the line is rehydrated with the zero rate.
     public static SalesNoteLine toDomain(SalesNoteLineEntity entity, Currency documentCurrency) {
-        return toDomain(entity, documentCurrency, BigDecimal.ONE);
+        return toDomain(entity, documentCurrency, BigDecimal.ONE, null);
     }
 
     public static SalesNoteLine toDomain(SalesNoteLineEntity entity, Currency documentCurrency,
                                          BigDecimal exchangeRate) {
+        return toDomain(entity, documentCurrency, exchangeRate, null);
+    }
+
+    public static SalesNoteLine toDomain(SalesNoteLineEntity entity, Currency documentCurrency,
+                                         BigDecimal exchangeRate, TaxConfiguration taxConfiguration) {
         if (entity == null) {
             return null;
         }
@@ -74,7 +82,7 @@ public final class SalesNoteLineEntityMapper {
         WarrantyCoverage warranty = SalesNoteLineLogisticsMapper.toDomainWarranty(entity);
         LineCommercialPricing pricing = SalesNoteLinePricingMapper.toDomainPricing(entity, currency,
                 exchangeRate);
-        LineTaxInfo taxInfo = SalesNoteLinePricingMapper.toDomainTaxInfo(entity);
+        LineTaxInfo taxInfo = SalesNoteLinePricingMapper.toDomainTaxInfo(entity, taxConfiguration);
         List<SerialNumber> serialNumbers = SalesNoteLineTraceabilityMapper.toDomainSerialNumbers(entity);
         // The batch allocations are not part of the line table, so they stay absent.
         return new SalesNoteLine(hierarchy, sku, description, weight, tariffCode, quantity, warranty,
