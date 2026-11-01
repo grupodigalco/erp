@@ -7,7 +7,11 @@ import com.digalco.erp.sales.note.domain.valueobjects.References;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.entity.SalesNoteLineEntity;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.entity.SalesNoteLineEntityHeaderData;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.SalesNoteDefaults;
+import com.digalco.erp.shared.domain.valueobjects.name.AgentName;
 import com.digalco.erp.shared.infrastructure.erp.mapping.MappingUtils;
+import com.digalco.erp.shared.infrastructure.erp.wingest.commercial.AgentColumnTranslator;
+
+import java.util.Optional;
 
 public final class SalesNoteLineHeaderDataMapper {
 
@@ -19,7 +23,12 @@ public final class SalesNoteLineHeaderDataMapper {
         target.setCodcli(note.customer().code().value());
         target.setCodusu(SalesNoteDefaults.USER_CODE);
         target.setNumpedcli(MappingUtils.truncate(customerOrderReference(note), SalesNoteDefaults.NUMPEDCLI_MAX));
-        target.setCodrep(SalesNoteDefaults.REPRESENTATIVE_CODE);
+        // The line keeps a denormalized copy of the commercial agent of its header.
+        target.setCodrep(AgentColumnTranslator.toColumn(note.commercialAgent().orElse(null)));
+    }
+
+    public static Optional<AgentName> toDomainCommercialAgent(SalesNoteLineEntity entity) {
+        return AgentColumnTranslator.toDomain(entity.getHeaderData().getCodrep());
     }
 
     // The customer order reference belongs to the header but the line table keeps its own copy of

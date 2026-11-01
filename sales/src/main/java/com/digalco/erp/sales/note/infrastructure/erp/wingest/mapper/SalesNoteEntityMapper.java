@@ -19,7 +19,6 @@ import com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.tax.SalesNot
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.totals.SalesNoteTotalsMapper;
 
 import java.util.List;
-import java.util.Optional;
 
 public final class SalesNoteEntityMapper {
 
@@ -65,8 +64,9 @@ public final class SalesNoteEntityMapper {
                 SalesNoteDatesMapper.toDomain(entity),
                 SalesNoteReferencesMapper.toDomain(entity),
                 SalesNoteIdentificationMapper.toDomainCustomer(entity),
-                // The header does not store the commercial agent: absence is the documented default.
-                Optional.empty(),
+                // The header stores the commercial agent in CODREP: absent, NONE or unknown codes
+                // rehydrate as the absence of an agent.
+                SalesNoteCommercialConditionsMapper.toDomainCommercialAgent(entity),
                 SalesNoteCommercialConditionsMapper.toDomain(entity),
                 SalesNoteCommercialConditionsMapper.toDomainBillingType(entity),
                 SalesNoteTaxConfigurationMapper.toDomain(taxConfiguration, withholding),

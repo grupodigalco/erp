@@ -1,6 +1,6 @@
 package com.digalco.erp.customer.infrastructure.erp.wingest.entity;
 
-import com.digalco.erp.customer.infrastructure.erp.wingest.mapper.commercial.WingestAgentCode;
+import com.digalco.erp.shared.infrastructure.erp.wingest.commercial.WingestAgentCode;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;

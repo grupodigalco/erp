@@ -121,6 +121,7 @@ Los cuatro valores de `status` significan:
 | sales-note-albfacli-entity | [sales-note-albfacli-entity](tasks/sales-note-albfacli-entity.md) | sales | closed | 2026-10-29 | RF-7 | Entidad de persistencia de las líneas del albarán en Wingest (`albfacli`): 7 clases JPA, 35 columnas mapeadas, PK `IDRECNO` identity y FK compuesta `(can, ejealb, numalb)` hacia la cabecera |
 | sales-note-wingest-jpa-repositories | [sales-note-wingest-jpa-repositories](tasks/sales-note-wingest-jpa-repositories.md) | sales | closed | 2026-10-30 | RF-7 | Repositorios Spring Data JPA del albarán en Wingest: `WingestSalesNoteJpaRepository` (lectura por clave natural + estado de facturación) y `WingestSalesNoteLineJpaRepository` (líneas ordenadas por `numlin` + borrado masivo), con tests de slice |
 | sales-note-wingest-entity-mappers | [sales-note-wingest-entity-mappers](tasks/sales-note-wingest-entity-mappers.md) | sales | closed | 2026-10-30 | RF-7 | Mappers de infraestructura del albarán de venta: `SalesNoteEntityMapper` (cabecera `albfacca`) y `SalesNoteLineEntityMapper` (línea `albfacli`), con canal `"B"` como constante fija, correspondencia ordinal de los tramos de IVA y tests unitarios en ambas direcciones |
+| commercial-agent-codrep-mapping | [commercial-agent-codrep-mapping](tasks/commercial-agent-codrep-mapping.md) | sales | closed | 2026-11-01 | RF-7 | Resolver el agente comercial contra la columna `CODREP` con el catálogo canónico de `shared/` (ADR-027): el albarán persiste el agente en cabecera y línea y lo rehidrata al leer |
 
 ### transversal
 

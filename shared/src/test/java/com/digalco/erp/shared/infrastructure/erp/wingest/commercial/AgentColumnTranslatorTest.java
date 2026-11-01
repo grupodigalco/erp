@@ -1,4 +1,4 @@
-package com.digalco.erp.customer.infrastructure.erp.wingest.mapper.commercial;
+package com.digalco.erp.shared.infrastructure.erp.wingest.commercial;
 
 import com.digalco.erp.shared.domain.valueobjects.name.AgentName;
 import org.junit.jupiter.api.DisplayName;
@@ -8,7 +8,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@DisplayName("AgentColumnTranslator (agent → codrep)")
+@DisplayName("AgentColumnTranslator (agent ↔ codrep)")
 class AgentColumnTranslatorTest {
 
     private static final int DEFAULT_CODREP = WingestAgentCode.NONE.code();
@@ -68,5 +68,53 @@ class AgentColumnTranslatorTest {
         assertThat(AgentColumnTranslator.toColumn(null))
                 .as("A null agent must collapse to the default codrep 4 — no NPE, no special branch")
                 .isEqualTo(DEFAULT_CODREP);
+    }
+
+    @Test
+    @DisplayName("toDomain(known code) → the canonical agent name")
+    void to_domain_of_a_known_code_returns_the_agent_name() {
+        assertThat(AgentColumnTranslator.toDomain(102))
+                .contains(AgentName.create("DIGALCO"));
+        assertThat(AgentColumnTranslator.toDomain(111))
+                .contains(AgentName.create("ZOCA"));
+        assertThat(AgentColumnTranslator.toDomain(107))
+                .contains(AgentName.create("DIGAMAC"));
+        assertThat(AgentColumnTranslator.toDomain(103))
+                .contains(AgentName.create("PROST"));
+    }
+
+    @Test
+    @DisplayName("toDomain(NONE code 4) → empty — NONE means 'no agent'")
+    void to_domain_of_the_none_code_returns_empty() {
+        assertThat(AgentColumnTranslator.toDomain(4))
+                .as("the NONE code carries no agent, so the read path returns absence")
+                .isEmpty();
+    }
+
+    @Test
+    @DisplayName("toDomain(unknown code) → empty — the catalogue never invents an agent")
+    void to_domain_of_an_unknown_code_returns_empty() {
+        assertThat(AgentColumnTranslator.toDomain(9999)).isEmpty();
+    }
+
+    @Test
+    @DisplayName("toDomain(null) → empty (agent absence, no NPE)")
+    void to_domain_of_null_returns_empty() {
+        assertThat(AgentColumnTranslator.toDomain(null)).isEmpty();
+    }
+
+    @ParameterizedTest(name = "codrep {0} → {1} → codrep {0}")
+    @CsvSource({
+            "102, DIGALCO",
+            "111, ZOCA",
+            "107, DIGAMAC",
+            "103, PROST"
+    })
+    @DisplayName("toColumn(toDomain(code)) → the very same code")
+    void to_column_of_to_domain_returns_the_same_code(int code, String agentName) {
+        assertThat(AgentColumnTranslator.toDomain(code))
+                .contains(AgentName.create(agentName));
+        assertThat(AgentColumnTranslator.toColumn(AgentName.create(agentName)))
+                .isEqualTo(code);
     }
 }

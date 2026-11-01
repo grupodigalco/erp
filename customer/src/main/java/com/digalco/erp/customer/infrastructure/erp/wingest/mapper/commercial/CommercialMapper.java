@@ -10,6 +10,7 @@ import com.digalco.erp.customer.infrastructure.erp.wingest.entity.CustomerEntity
 import com.digalco.erp.shared.domain.valueobjects.name.AgentName;
 import com.digalco.erp.shared.domain.valueobjects.shipping.ShippingServiceName;
 import com.digalco.erp.shared.infrastructure.erp.mapping.MappingUtils;
+import com.digalco.erp.shared.infrastructure.erp.wingest.commercial.AgentColumnTranslator;
 import com.digalco.erp.shared.infrastructure.erp.wingest.commercial.BillingTypeColumnTranslator;
 import com.digalco.erp.shared.infrastructure.erp.wingest.commercial.CommercialReadDefaults;
 

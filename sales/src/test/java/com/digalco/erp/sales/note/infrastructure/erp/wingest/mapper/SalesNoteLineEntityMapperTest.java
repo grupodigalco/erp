@@ -34,12 +34,14 @@ import com.digalco.erp.sales.note.domain.valueobjects.WarrantyCoverage;
 import com.digalco.erp.sales.note.domain.valueobjects.WarrantyType;
 import com.digalco.erp.sales.note.domain.valueobjects.Weight;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.entity.SalesNoteLineEntity;
+import com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.line.SalesNoteLineHeaderDataMapper;
 import com.digalco.erp.shared.domain.valueobjects.address.Address;
 import com.digalco.erp.shared.domain.valueobjects.fiscal.Exercise;
 import com.digalco.erp.shared.domain.valueobjects.identity.Code;
 import com.digalco.erp.shared.domain.valueobjects.identity.ProductSku;
 import com.digalco.erp.shared.domain.valueobjects.money.Amount;
 import com.digalco.erp.shared.domain.valueobjects.money.Currency;
+import com.digalco.erp.shared.domain.valueobjects.name.AgentName;
 import com.digalco.erp.shared.domain.valueobjects.name.TradeName;
 import com.digalco.erp.shared.domain.valueobjects.payment.BillingType;
 import com.digalco.erp.shared.domain.valueobjects.payment.NumberOfPayments;
@@ -53,6 +55,7 @@ import com.digalco.erp.shared.domain.valueobjects.tax.ProductVatType;
 import com.digalco.erp.shared.domain.valueobjects.tax.VatRegime;
 import com.digalco.erp.shared.domain.valueobjects.temporal.Date;
 import com.digalco.erp.shared.domain.valueobjects.text.ObservationText;
+import com.digalco.erp.shared.infrastructure.erp.wingest.commercial.WingestAgentCode;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -166,11 +169,20 @@ class SalesNoteLineEntityMapperTest {
         }
 
         @Test
-        @DisplayName("CODREP writes the fixed representative code 4")
-        void to_entity_writes_the_representative_code() {
+        @DisplayName("CODREP writes the NONE code 4 when the note carries no commercial agent")
+        void to_entity_writes_the_none_code_without_a_commercial_agent() {
             SalesNoteLineEntity entity = SalesNoteLineEntityMapper.toEntity(aLine(), aEuroNote());
 
-            assertThat(entity.getHeaderData().getCodrep()).isEqualTo(4);
+            assertThat(entity.getHeaderData().getCodrep())
+                    .isEqualTo(WingestAgentCode.NONE.code());
+        }
+
+        @Test
+        @DisplayName("CODREP mirrors the code of the agent of the note")
+        void to_entity_mirrors_the_code_of_the_agent_of_the_note() {
+            SalesNoteLineEntity entity = SalesNoteLineEntityMapper.toEntity(aLine(), aEuroNoteWithAgent("DIGALCO"));
+
+            assertThat(entity.getHeaderData().getCodrep()).isEqualTo(102);
         }
     }
 
@@ -429,6 +441,32 @@ class SalesNoteLineEntityMapperTest {
             SalesNoteLineEntity entity = SalesNoteLineEntityMapper.toEntity(aUsdLine(), note);
 
             assertThat(entity.getTraceability().getPunverdiv()).isEqualByComparingTo("0.000000");
+        }
+    }
+
+    // ====================================================================
+    // toDomain: the commercial agent of the line
+    // ====================================================================
+
+    @Nested
+    @DisplayName("toDomain: the commercial agent of the line")
+    class ToDomainCommercialAgent {
+
+        @Test
+        @DisplayName("toDomainCommercialAgent returns the agent name of the line code")
+        void to_domain_commercial_agent_returns_the_agent_of_the_line_code() {
+            SalesNoteLineEntity entity = SalesNoteLineEntityMapper.toEntity(aLine(), aEuroNoteWithAgent("DIGALCO"));
+
+            assertThat(SalesNoteLineHeaderDataMapper.toDomainCommercialAgent(entity))
+                    .contains(AgentName.create("DIGALCO"));
+        }
+
+        @Test
+        @DisplayName("toDomainCommercialAgent is empty for the NONE code")
+        void to_domain_commercial_agent_is_empty_for_the_none_code() {
+            SalesNoteLineEntity entity = SalesNoteLineEntityMapper.toEntity(aLine(), aEuroNote());
+
+            assertThat(SalesNoteLineHeaderDataMapper.toDomainCommercialAgent(entity)).isEmpty();
         }
     }
 
@@ -727,6 +765,16 @@ class SalesNoteLineEntityMapperTest {
         return assembleNote(currency, BigDecimal.ONE, List.of(aLine()), totals, customerOrderReference);
     }
 
+    private static SalesNote aEuroNoteWithAgent(String agentName) {
+        Currency currency = Currency.EUR;
+        DocumentTotals totals = DocumentTotals.create(amount("200.00", currency), amount("42.00", currency),
+                amount("0.00", currency), amount("242.00", currency),
+                List.of(new VatBreakdownLine(ProductVatType.NORMAL, VatRate.create(new BigDecimal("21.00")),
+                        amount("200.00", currency), amount("42.00", currency), amount("242.00", currency))));
+        return assembleNote(currency, BigDecimal.ONE, List.of(aLine()), totals,
+                CUSTOMER_ORDER_REFERENCE, AgentName.create(agentName));
+    }
+
     private static SalesNote aEuroNoteWithDiscount() {
         Currency currency = Currency.EUR;
         DocumentTotals totals = DocumentTotals.create(amount("180.00", currency), amount("37.80", currency),
@@ -752,6 +800,15 @@ class SalesNoteLineEntityMapperTest {
                                           List<SalesNoteLine> lines,
                                           DocumentTotals totals,
                                           String customerOrderReference) {
+        return assembleNote(currency, exchangeRate, lines, totals, customerOrderReference, null);
+    }
+
+    private static SalesNote assembleNote(Currency currency,
+                                          BigDecimal exchangeRate,
+                                          List<SalesNoteLine> lines,
+                                          DocumentTotals totals,
+                                          String customerOrderReference,
+                                          AgentName commercialAgent) {
         return SalesNote.create(
                 Exercise.create(EXERCISE),
                 BillingSeries.MAIN,
@@ -762,7 +819,7 @@ class SalesNoteLineEntityMapperTest {
                         NoteReference.create(customerOrderReference),
                         NoteReference.create("12345")),
                 SalesCustomer.create(Code.create(CUSTOMER_CODE), TradeName.create("ACME")),
-                null,
+                commercialAgent,
                 PaymentMethod.create(PaymentMethodName.create("Transfer"),
                         PaymentDays.of(List.of(10, 20)), PaymentIntervalDays.create(30),
                         NumberOfPayments.create(2)),

@@ -3,7 +3,7 @@ package com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.commercial;
 import com.digalco.erp.sales.note.domain.entities.SalesNote;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.entity.SalesNoteEntity;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.entity.SalesNoteEntityCommercialConditions;
-import com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.SalesNoteDefaults;
+import com.digalco.erp.shared.domain.valueobjects.name.AgentName;
 import com.digalco.erp.shared.domain.valueobjects.payment.BillingType;
 import com.digalco.erp.shared.domain.valueobjects.payment.NumberOfPayments;
 import com.digalco.erp.shared.domain.valueobjects.payment.PaymentDay;
@@ -12,10 +12,12 @@ import com.digalco.erp.shared.domain.valueobjects.payment.PaymentIntervalDays;
 import com.digalco.erp.shared.domain.valueobjects.payment.PaymentMethod;
 import com.digalco.erp.shared.domain.valueobjects.payment.PaymentMethodName;
 import com.digalco.erp.shared.infrastructure.erp.mapping.MappingUtils;
+import com.digalco.erp.shared.infrastructure.erp.wingest.commercial.AgentColumnTranslator;
 import com.digalco.erp.shared.infrastructure.erp.wingest.commercial.BillingTypeColumnTranslator;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 public final class SalesNoteCommercialConditionsMapper {
 
@@ -40,7 +42,7 @@ public final class SalesNoteCommercialConditionsMapper {
 
         // The domain does not transport a customer tariff.
         target.setTarcli(0);
-        target.setCodrep(SalesNoteDefaults.REPRESENTATIVE_CODE);
+        target.setCodrep(AgentColumnTranslator.toColumn(note.commercialAgent().orElse(null)));
     }
 
     public static PaymentMethod toDomain(SalesNoteEntity entity) {
@@ -56,6 +58,10 @@ public final class SalesNoteCommercialConditionsMapper {
 
     public static BillingType toDomainBillingType(SalesNoteEntity entity) {
         return BillingTypeColumnTranslator.toDomain(entity.getCommercialConditions().getTipfac());
+    }
+
+    public static Optional<AgentName> toDomainCommercialAgent(SalesNoteEntity entity) {
+        return AgentColumnTranslator.toDomain(entity.getCommercialConditions().getCodrep());
     }
 
     private static int numberOfPayments(PaymentMethod paymentMethod) {

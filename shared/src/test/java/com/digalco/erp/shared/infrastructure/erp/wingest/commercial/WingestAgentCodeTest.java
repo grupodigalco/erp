@@ -1,4 +1,4 @@
-package com.digalco.erp.customer.infrastructure.erp.wingest.mapper.commercial;
+package com.digalco.erp.shared.infrastructure.erp.wingest.commercial;
 
 import com.digalco.erp.shared.domain.valueobjects.name.AgentName;
 import org.junit.jupiter.api.DisplayName;
@@ -56,5 +56,43 @@ class WingestAgentCodeTest {
         assertThat(WingestAgentCode.of(new AgentName(null)))
                 .as("a null agent value must NOT reach the catalogue lookup — it would throw NPE")
                 .isEqualTo(WingestAgentCode.NONE);
+    }
+
+    @Test
+    @DisplayName("ofCode(known code) → its catalogue entry")
+    void of_code_of_a_known_code_returns_its_entry() {
+        assertThat(WingestAgentCode.ofCode(102)).contains(WingestAgentCode.DIGALCO);
+        assertThat(WingestAgentCode.ofCode(111)).contains(WingestAgentCode.ZOCA);
+        assertThat(WingestAgentCode.ofCode(107)).contains(WingestAgentCode.DIGAMAC);
+        assertThat(WingestAgentCode.ofCode(103)).contains(WingestAgentCode.PROST);
+    }
+
+    @Test
+    @DisplayName("ofCode(unknown code) → empty — the catalogue never invents an agent")
+    void of_code_of_an_unknown_code_returns_empty() {
+        assertThat(WingestAgentCode.ofCode(9999)).isEmpty();
+    }
+
+    @Test
+    @DisplayName("ofCode(null) → empty (agent absence, no NPE)")
+    void of_code_of_null_returns_empty() {
+        assertThat(WingestAgentCode.ofCode(null)).isEmpty();
+    }
+
+    @Test
+    @DisplayName("agentName() → the canonical name of the agent")
+    void agent_name_returns_the_canonical_name() {
+        assertThat(WingestAgentCode.DIGALCO.agentName()).isEqualTo("DIGALCO");
+        assertThat(WingestAgentCode.ZOCA.agentName()).isEqualTo("ZOCA");
+        assertThat(WingestAgentCode.DIGAMAC.agentName()).isEqualTo("DIGAMAC");
+        assertThat(WingestAgentCode.PROST.agentName()).isEqualTo("PROST");
+    }
+
+    @Test
+    @DisplayName("agentName() of NONE → null — NONE means 'no agent'")
+    void agent_name_of_none_is_null() {
+        assertThat(WingestAgentCode.NONE.agentName())
+                .as("NONE is the absence of an agent, so it has no name")
+                .isNull();
     }
 }

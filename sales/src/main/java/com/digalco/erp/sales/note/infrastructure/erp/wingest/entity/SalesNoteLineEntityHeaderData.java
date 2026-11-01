@@ -1,5 +1,6 @@
 package com.digalco.erp.sales.note.infrastructure.erp.wingest.entity;
 
+import com.digalco.erp.shared.infrastructure.erp.wingest.commercial.WingestAgentCode;
 import com.digalco.erp.shared.infrastructure.erp.wingest.converter.TrimmedStringConverter;
 import jakarta.persistence.Column;
 import jakarta.persistence.Convert;
@@ -13,7 +14,8 @@ public class SalesNoteLineEntityHeaderData {
         // Fixed operator fallback for lines written without a real user code.
         this.codusu = "TML";
         this.numpedcli = "";
-        this.codrep = 0;
+        // The agent catalogue owns the fallback code of the column.
+        this.codrep = WingestAgentCode.NONE.code();
     }
 
     @Column(name = "CODCLI", nullable = false, precision = 7, scale = 0)

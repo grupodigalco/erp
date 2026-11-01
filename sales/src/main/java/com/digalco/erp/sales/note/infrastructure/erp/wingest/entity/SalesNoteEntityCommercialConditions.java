@@ -1,5 +1,6 @@
 package com.digalco.erp.sales.note.infrastructure.erp.wingest.entity;
 
+import com.digalco.erp.shared.infrastructure.erp.wingest.commercial.WingestAgentCode;
 import com.digalco.erp.shared.infrastructure.erp.wingest.converter.TrimmedStringConverter;
 import jakarta.persistence.Column;
 import jakarta.persistence.Convert;
@@ -17,8 +18,8 @@ public class SalesNoteEntityCommercialConditions {
         this.diapag1 = 0;
         this.diapag2 = 0;
         this.tarcli = 0;
-        // Store/representative fallback.
-        this.codrep = 4;
+        // The agent catalogue owns the fallback code of the column.
+        this.codrep = WingestAgentCode.NONE.code();
     }
 
     @Convert(converter = TrimmedStringConverter.class)
