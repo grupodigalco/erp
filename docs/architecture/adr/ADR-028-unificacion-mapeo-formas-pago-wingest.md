@@ -4,7 +4,7 @@
 |---|---|
 | **Estado** | ACCEPTED |
 | **Fecha** | 2026-11-01 |
-| **Alcance** | `shared/` — utilidades de mapeo de condiciones de pago (`infrastructure/erp/wingest/paymentmethods/`): `PaymentConditionsColumnTranslator`, `ErpPaymentMethodGateway.findByCode`, `LocatePaymentMethodUseCase.locateByCode`. Consumidores: `customer/`, `provider/` y `sales/`. |
+| **Alcance** | `shared/` — utilidades de mapeo de condiciones de pago (`infrastructure/erp/wingest/paymentmethods/`): `PaymentConditionsColumnTranslator`, `ErpPaymentMethodGateway.findByCode`, `LocatePaymentMethodUseCase.locateByCode`. Consumidores: `customer/`, `provider/` y `sales/`. Además, `sales/` incorpora su validador de días de pago (§2.5), que cierra la deuda abierta por este ADR. |
 | **Modifica** | No modifica ADR-001 a ADR-027, ni el contrato REST con Datom, ni el esquema de Wingest. **Extiende** ADR-021 (utilidades Wingest transversales en `shared/infrastructure/`) y ADR-022 (la forma de pago viaja como `PaymentMethodProjection`), y aplica ADR-023 (la proyección es el contrato de salida de la capacidad). |
 | **Decisiones relacionadas** | [ADR-002](./ADR-002-stack-tecnológico.md) §5 (Clean Architecture); [ADR-005](./ADR-005-cross-erp-lookup-adapter-convention.md) (adaptadores cross-ERP en `shared/`); [ADR-007](./ADR-007-two-path-vo-construction.md) (la ausencia es `null`, nunca un value object vacío); [ADR-021](./ADR-021-shared-wingest-mapping-utilities.md); [ADR-022](./ADR-022-payment-method-reference-projection-to-persistence.md); [ADR-023](./ADR-023-reference-data-projections-in-application-layer.md); [ADR-024](./ADR-024-english-only-codebase-language-convention.md). |
 | **Tracking** | [`odd/tasks/payment-method-mapping-unification.md`](../../../odd/tasks/payment-method-mapping-unification.md) |
@@ -145,6 +145,44 @@ Regla única para los tres módulos, en ambos sentidos:
 y su cobertura de tests pasa al test del traductor en `shared/`. Los mappers de
 cada módulo conservan la escritura de sus propias columnas embebibles.
 
+
+### 2.5 El validador de días de pago de `sales` (cierra la deuda de §3.2)
+
+`customer` y `provider` validan los días de pago **antes de escribir**, en el
+caso de uso, a través de un puerto de aplicación
+(`PaymentDaysValidatorPort`) que devuelve `Optional<ValidationError>`: el caso
+de uso lo traduce a `Result.Error` y el controlador lo traduce a 422.
+
+`sales` **no puede copiar esa forma**, y el motivo es una regla del propio
+módulo: `sales/src/test/java/com/digalco/erp/sales/architecture/ApplicationLayerDependencyTest.java`
+(`portViolations`) exige que **toda** interfaz de
+`sales/**/application/ports/` se llame `Erp<Capability>Gateway`. Un puerto
+`PaymentDaysValidatorPort` en `sales` rompería el build. Además, `sales`
+todavía no tiene gateway Wingest, así que no existe el sitio natural donde un
+puerto de validación tendría sentido.
+
+Decisión: el validador de `sales` es una **utilidad estática** en
+`sales/note/infrastructure/erp/wingest/adapter/WingestSalesNotePaymentDaysValidator`,
+y se invoca **en la costura del mapper** que escribe las columnas
+(`SalesNoteCommercialConditionsMapper.toEntity`), antes de volcar
+`DIAPAG1`/`DIAPAG2`. El efecto observable es el que importa: un albarán con más
+de 2 días de pago falla con `SalesNotePaymentDaysExceededException` (un
+`DomainException`) y el controlador lo traduce a **422** con
+`{"error":"validation"}`, en lugar de alcanzar el backstop
+`IllegalStateException` del traductor compartido (error de servidor). No hace
+falta tocar el controlador: el `catch (DomainException)` ya existente cubre el
+caso.
+
+El backstop del traductor compartido **se conserva**: sigue siendo la última
+línea si algún camino futuro escribiera esas columnas sin pasar por el
+validador.
+
+| Módulo | Validador | Puerto | Quién lo invoca | Resultado |
+|---|---|---|---|---|
+| `customer` | `WingestPaymentDaysValidator` (bean) | `PaymentDaysValidatorPort` | caso de uso | `Result.Error` → 422 |
+| `provider` | `WingestProviderPaymentDaysValidator` (bean) | `PaymentDaysValidatorPort` | caso de uso | `Result.Error` → 422 |
+| `sales` | `WingestSalesNotePaymentDaysValidator` (utilidad estática) | — (regla `Erp*Gateway`) | costura del mapper | `DomainException` → 422 |
+
 ---
 
 ## 3. Consecuencias
@@ -166,11 +204,9 @@ cada módulo conservan la escritura de sus propias columnas embebibles.
 - `ErpPaymentMethodGateway` es un puerto con un método más: cualquier
   implementación nueva debe implementarlo (hoy hay una sola,
   `WingestPaymentMethodGateway`).
-- `sales` hereda el backstop de 2 días de pago sin el validador de negocio que
-  tienen `customer` y `provider`. **Pendiente**: cuando exista el gateway
-  Wingest de `sales`, hay que añadir el validador de pre-vuelo equivalente
-  (`WingestSalesNotePaymentDaysValidator`), para que el exceso de días se
-  reporte como error de validación y no como excepción de mapeo.
+- ~~`sales` hereda el backstop de 2 días de pago sin el validador de negocio que
+  tienen `customer` y `provider`.~~ **Cerrado**: `sales` tiene ya su validador
+  de pre-vuelo (§2.5).
 
 ### 3.3 Alternativas descartadas
 
@@ -179,6 +215,7 @@ cada módulo conservan la escritura de sus propias columnas embebibles.
 | Un mapper de entidad en `shared/` que escriba las columnas | `shared/` no puede depender de las entidades embebibles de `customer`, `provider` o `sales` (ADR-021, ADR-005): `shared` es el módulo base, no puede conocer a sus consumidores. |
 | Que el mapper resuelva el código consultando la base de datos | El mapper es una función de traducción pura; meter I/O en él rompe la separación y hace imposible testearlo sin mocks de repositorio. La resolución es una responsabilidad del caso de uso (ADR-013, ADR-014). |
 | Usar el código como nombre de dominio cuando no hay catálogo | Es el defecto que este ADR corrige: el código es identidad técnica, el nombre es texto de negocio. Mezclarlos produce respuestas de API con identificadores internos. |
+| Un puerto `ErpSalesNotePaymentDaysGateway` en `sales/application/ports/` para inyectar el validador en el caso de uso | Estiraría el sufijo `Gateway` (que la convención reserva para puertas a un ERP) para nombrar una regla de validación, y `sales` aún no tiene gateway al que inyectarlo. La validación vive en la costura del mapper (§2.5). |
 | Un `Value Object` nuevo para el par código/descripción | El `PaymentMethodProjection` ya existe y ya es el contrato de salida de la capacidad (ADR-022, ADR-023). Un segundo VO sería duplicación. |
 
 ---
@@ -192,3 +229,9 @@ cada módulo conservan la escritura de sus propias columnas embebibles.
   `./mvnw -pl shared,customer,provider,sales test` → `BUILD SUCCESS`,
   `shared` 870, `customer` 545, `provider` 467, `sales` 463,
   `Failures: 0, Errors: 0` en los cuatro módulos.
+- Validador de días de pago de `sales` (§2.5): RED observado (`cannot find
+  symbol` en `WingestSalesNotePaymentDaysValidator` y en
+  `SalesNotePaymentDaysExceededException`) y GREEN final
+  `./mvnw -pl sales test` → `BUILD SUCCESS`, `Tests run: 471, Failures: 0,
+  Errors: 0`, incluido el guard de arquitectura `ApplicationLayerDependencyTest`
+  (6/6).

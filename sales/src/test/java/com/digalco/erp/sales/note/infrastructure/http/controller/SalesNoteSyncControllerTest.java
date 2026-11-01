@@ -2,6 +2,7 @@ package com.digalco.erp.sales.note.infrastructure.http.controller;
 
 import com.digalco.erp.sales.note.application.dto.SalesNoteDto;
 import com.digalco.erp.sales.note.application.usecase.SalesNoteAlreadyInvoicedException;
+import com.digalco.erp.sales.note.application.usecase.SalesNotePaymentDaysExceededException;
 import com.digalco.erp.sales.note.application.usecase.SalesNoteSyncResult;
 import com.digalco.erp.sales.note.application.usecase.SyncSalesNoteUseCase;
 import com.digalco.erp.sales.note.domain.exception.InvalidSalesNoteException;
@@ -177,6 +178,21 @@ class SalesNoteSyncControllerTest {
                             .content(VALID_PAYLOAD))
                     .andExpect(status().isUnprocessableContent())
                     .andExpect(jsonPath("$.error").value("validation"));
+        }
+
+        @Test
+        @DisplayName("too many payment days return 422 naming the day count")
+        void paymentDaysExceeded_returns422NamingTheDayCount() throws Exception {
+            when(useCase.execute(any(SalesNoteDto.class)))
+                    .thenThrow(new SalesNotePaymentDaysExceededException(3, 2));
+
+            mvc.perform(post("/api/sales-notes/sync")
+                            .header("Authorization", "Bearer " + TOKEN)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(VALID_PAYLOAD))
+                    .andExpect(status().isUnprocessableContent())
+                    .andExpect(jsonPath("$.error").value("validation"))
+                    .andExpect(jsonPath("$.message").value(containsString("3")));
         }
     }
 

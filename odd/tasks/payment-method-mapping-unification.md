@@ -108,6 +108,7 @@ confunde identidad técnica con texto de negocio.
 | T5 | Corrección de `sales` (`toDomain` + propagación de proyección) | sales | ✅ |
 | T6 | ADR-028 + índices | docs | ✅ |
 | T7 | Verificación verde de los 4 módulos | transversal | ✅ |
+| T8 | Validador de días de pago en `sales` (cierra la deuda de ADR-028 §3.2) | sales | ✅ |
 
 ## Decisiones de ruta
 
@@ -155,6 +156,31 @@ confunde identidad técnica con texto de negocio.
 `shared` 870 · `customer` 545 · `provider` 467 · `sales` 463,
 `Failures: 0, Errors: 0` en los cuatro módulos.
 
+### T8 — Validador de días de pago en `sales` (cierra ADR-028 §3.2)
+
+**Creado**
+- `sales/src/main/java/com/digalco/erp/sales/note/infrastructure/erp/wingest/adapter/WingestSalesNotePaymentDaysValidator.java`
+- `sales/src/main/java/com/digalco/erp/sales/note/application/usecase/SalesNotePaymentDaysExceededException.java`
+- `sales/src/test/java/com/digalco/erp/sales/note/infrastructure/erp/wingest/adapter/WingestSalesNotePaymentDaysValidatorTest.java`
+
+**Modificado**
+- `sales/.../mapper/commercial/SalesNoteCommercialConditionsMapper.java` (el validador corre antes de escribir `DIAPAG1`/`DIAPAG2`)
+- `sales/.../commercial/SalesNoteCommercialConditionsMapperTest.java` y `sales/.../http/controller/SalesNoteSyncControllerTest.java`
+
+**Por qué NO es el espejo de `customer`/`provider`**: `sales/src/test/java/com/digalco/erp/sales/architecture/ApplicationLayerDependencyTest.java`
+(`portViolations`) exige que toda interfaz de `sales/**/application/ports/` se
+llame `Erp*Gateway`; un `PaymentDaysValidatorPort` rompería el build. El
+validador es por tanto una utilidad estática en la costura del mapper, y
+lanza `SalesNotePaymentDaysExceededException` (un `DomainException`), que el
+`catch (DomainException)` del controlador traduce a **422** sin tocar el
+controlador. Detalle en ADR-028 §2.5.
+
+**RED**: `cannot find symbol` en `WingestSalesNotePaymentDaysValidator` y en
+`SalesNotePaymentDaysExceededException` (test-compile failure).
+**GREEN**: `./mvnw -pl sales test` → `BUILD SUCCESS`, `Tests run: 471,
+Failures: 0, Errors: 0` (spot check del padre, exit 0), con el guard de
+arquitectura `ApplicationLayerDependencyTest` en 6/6.
+
 ### Revisión nativa
 
 Riesgo evaluado `medium` (`review_due_reason: slice_budget_reached`, 1763
@@ -165,9 +191,17 @@ owner**, se declinó para este candidato (`action: declined`,
 el interruptor de RDD y las revisiones futuras siguen activas. Sin commit: el
 estado de git es del owner.
 
+El delta de T8 (validador de `sales`: 9 rutas, 268 líneas) se evaluó con
+`gentle-ai review assess` → riesgo `medium`, `review_due: false`,
+`review_due_reason: under_budget`: el provider **no solicita confirmación**
+para este delta, así que no hay envelope que declinar. Queda pendiente en el
+slice hasta que un cambio posterior alcance el presupuesto de revisión
+(~400 líneas).
+
 ## Siguiente paso
 
-Cerrado. Pendiente para el próximo incremento (no bloqueante):
-`WingestSalesNotePaymentDaysValidator` para `sales`, que hoy hereda el backstop
-de 2 días de pago del traductor compartido sin el validador de negocio que sí
-tienen `customer` y `provider` (ver ADR-028 §3.2).
+Cerrado, incluida la deuda de ADR-028 §3.2 (validador de días de pago en
+`sales`). Pendiente para el próximo incremento (no bloqueante): el **gateway
+Wingest de `sales`**, que sigue sin existir; cuando aterrice, consumirá el
+validador a través de la costura del mapper y resolverá la
+`PaymentMethodProjection` por código (`findByCode`).

@@ -1,5 +1,6 @@
 package com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.commercial;
 
+import com.digalco.erp.sales.note.application.usecase.SalesNotePaymentDaysExceededException;
 import com.digalco.erp.sales.note.domain.entities.SalesNote;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.entity.SalesNoteEntity;
 import com.digalco.erp.shared.application.projection.PaymentMethodProjection;
@@ -17,6 +18,7 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @DisplayName("SalesNoteCommercialConditionsMapper (payment conditions columns <-> domain)")
 class SalesNoteCommercialConditionsMapperTest {
@@ -177,6 +179,18 @@ class SalesNoteCommercialConditionsMapperTest {
 
             assertThat(entity.getCommercialConditions().getDiapag1()).isZero();
             assertThat(entity.getCommercialConditions().getDiapag2()).isZero();
+        }
+
+        @Test
+        @DisplayName("more than two payment days are rejected before the day columns are written")
+        void toEntity_rejects_more_than_two_payment_days() {
+            SalesNoteEntity entity = new SalesNoteEntity();
+
+            assertThatThrownBy(() -> SalesNoteCommercialConditionsMapper.toEntity(
+                    entity, aNote(3, 30, List.of(10, 20, 30)), FORPAG_CODE))
+                    .isInstanceOf(SalesNotePaymentDaysExceededException.class)
+                    .as("the business rule must surface, never the translator backstop")
+                    .isNotInstanceOf(IllegalStateException.class);
         }
     }
 

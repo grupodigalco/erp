@@ -1,6 +1,7 @@
 package com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.commercial;
 
 import com.digalco.erp.sales.note.domain.entities.SalesNote;
+import com.digalco.erp.sales.note.infrastructure.erp.wingest.adapter.WingestSalesNotePaymentDaysValidator;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.entity.SalesNoteEntity;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.entity.SalesNoteEntityCommercialConditions;
 import com.digalco.erp.shared.application.projection.PaymentMethodProjection;
@@ -23,6 +24,9 @@ public final class SalesNoteCommercialConditionsMapper {
     }
 
     public static void toEntity(SalesNoteEntity entity, SalesNote note, String forpagCode) {
+        // The day columns hold at most two days, so the extra days must be a business error
+        // (422) and never reach the shared translator backstop (server error).
+        WingestSalesNotePaymentDaysValidator.validate(note);
         SalesNoteEntityCommercialConditions target = entity.getCommercialConditions();
         target.setForpag(forpagCode == null ? "" : forpagCode);
         BillingType billingType = note.billingType();
