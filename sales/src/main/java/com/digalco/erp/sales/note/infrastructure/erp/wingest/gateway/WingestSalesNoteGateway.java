@@ -12,6 +12,7 @@ import com.digalco.erp.sales.note.infrastructure.erp.wingest.entity.SalesNoteLin
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.SalesNoteDefaults;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.SalesNoteEntityMapper;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.SalesNoteLineEntityMapper;
+import com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.line.SalesNoteLineIdentificationMapper;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.repository.WingestSalesNoteJpaRepository;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.repository.WingestSalesNoteLineJpaRepository;
 import com.digalco.erp.shared.application.ports.ErpPaymentMethodGateway;
@@ -25,8 +26,13 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 @Component
 @ConditionalOnProperty(name = "erp.adapter", havingValue = "wingest")
@@ -73,12 +79,14 @@ public class WingestSalesNoteGateway implements ErpSalesNoteGateway {
         long idVenta = counterService.nextSalesId(SalesNoteDefaults.USER_CODE);
         counterService.advanceSalesNote(note.exercise().value(), note.number().value(),
                 SalesNoteDefaults.USER_CODE);
+        // The lines of the note take a single block of identifiers: one write for the whole note.
+        List<Integer> lineIds = note.lines().isEmpty() ? List.of() : reserveLineIds(note.lines().size());
         PaymentMethodProjection projection = resolvePaymentMethod(note);
         SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(note, projection, idVenta);
         // The line key is an IDENTITY column, so the header row must exist before the
         // line rows are inserted. The explicit flush fixes that order.
         headerRepository.saveAndFlush(entity);
-        List<SalesNoteLineEntity> lines = lineEntities(note);
+        List<SalesNoteLineEntity> lines = lineEntities(note, lineIds);
         if (!lines.isEmpty()) {
             lineRepository.saveAll(lines);
         }
@@ -107,16 +115,100 @@ public class WingestSalesNoteGateway implements ErpSalesNoteGateway {
         // The loaded row is mutated, so its invoice state and internal identifiers survive.
         SalesNoteEntityMapper.updateEntity(entity, note, projection);
         headerRepository.save(entity);
-        // The lines are rewritten as a whole: a bulk delete plus the insert of the new set.
-        lineRepository.deleteByCanAndEjealbAndNumalb(SalesNoteDefaults.CHANNEL, exercise, number);
-        lineRepository.saveAll(lineEntities(note));
-        verifyRewrittenLines(note);
+        reconcileLines(note, exercise, number);
+        verifyReconciledLines(note);
     }
 
-    private List<SalesNoteLineEntity> lineEntities(SalesNote note) {
-        return note.lines().stream()
-                .map(line -> SalesNoteLineEntityMapper.toEntity(line, note))
+    // The lines of the note are reconciled by their line number: the lines that the note no
+    // longer carries are dropped, the lines that survive keep their row identity and their
+    // line identifier, and the lines that the note adds take a single block of identifiers
+    // reserved by the counter.
+    private void reconcileLines(SalesNote note, Integer exercise, Integer number) {
+        List<SalesNoteLineEntity> stored = lineRepository
+                .findByIdentificationCanAndIdentificationEjealbAndIdentificationNumalbOrderByIdentificationNumlinAsc(
+                        SalesNoteDefaults.CHANNEL, exercise, number);
+        Map<Integer, SalesNoteLineEntity> storedByLineNumber = indexByLineNumber(stored);
+        List<SalesNoteLine> incoming = note.lines();
+        List<SalesNoteLineEntity> removed = removedLines(stored, incoming);
+        if (!removed.isEmpty()) {
+            lineRepository.deleteAll(removed);
+        }
+        List<SalesNoteLine> added = addedLines(incoming, storedByLineNumber);
+        // The added lines take a single block of identifiers, reserved before they are built.
+        List<Integer> reservedIds = added.isEmpty() ? List.of() : reserveLineIds(added.size());
+        lineRepository.saveAll(reconciledLines(note, incoming, storedByLineNumber, reservedIds));
+    }
+
+    private Map<Integer, SalesNoteLineEntity> indexByLineNumber(List<SalesNoteLineEntity> stored) {
+        Map<Integer, SalesNoteLineEntity> byLineNumber = new LinkedHashMap<>();
+        for (SalesNoteLineEntity line : stored) {
+            byLineNumber.put(line.getIdentification().getNumlin(), line);
+        }
+        return byLineNumber;
+    }
+
+    // The stored lines whose line number the note no longer carries.
+    private List<SalesNoteLineEntity> removedLines(List<SalesNoteLineEntity> stored, List<SalesNoteLine> incoming) {
+        Set<Integer> incomingLineNumbers = new LinkedHashSet<>();
+        for (SalesNoteLine line : incoming) {
+            incomingLineNumbers.add(lineNumber(line));
+        }
+        return stored.stream()
+                .filter(line -> !incomingLineNumbers.contains(line.getIdentification().getNumlin()))
                 .toList();
+    }
+
+    // The lines of the note whose line number is not stored yet.
+    private List<SalesNoteLine> addedLines(List<SalesNoteLine> incoming,
+                                            Map<Integer, SalesNoteLineEntity> storedByLineNumber) {
+        return incoming.stream()
+                .filter(line -> !storedByLineNumber.containsKey(lineNumber(line)))
+                .toList();
+    }
+
+    // The lines the note carries: the stored ones are rewritten keeping the identity of their
+    // row and the line identifier they already had, the added ones take the reserved identifiers.
+    private List<SalesNoteLineEntity> reconciledLines(SalesNote note,
+                                                      List<SalesNoteLine> incoming,
+                                                      Map<Integer, SalesNoteLineEntity> storedByLineNumber,
+                                                      List<Integer> reservedIds) {
+        List<SalesNoteLineEntity> reconciled = new ArrayList<>(incoming.size());
+        int nextReserved = 0;
+        for (SalesNoteLine line : incoming) {
+            SalesNoteLineEntity current = storedByLineNumber.get(lineNumber(line));
+            if (current == null) {
+                reconciled.add(SalesNoteLineEntityMapper.toEntity(line, note, reservedIds.get(nextReserved++)));
+                continue;
+            }
+            SalesNoteLineEntity rewritten = SalesNoteLineEntityMapper.toEntity(line, note,
+                    current.getIdentification().getIdlinea());
+            rewritten.setIdrecno(current.getIdrecno());
+            reconciled.add(rewritten);
+        }
+        return reconciled;
+    }
+
+    // The counter reserves the block in a single atomic write and hands back the consecutive
+    // identifiers it took. The column of the line holds an int, so the reserved values are
+    // narrowed here.
+    private List<Integer> reserveLineIds(int count) {
+        return counterService.nextLineIds(SalesNoteDefaults.USER_CODE, count).stream()
+                .map(Math::toIntExact)
+                .toList();
+    }
+
+    private List<SalesNoteLineEntity> lineEntities(SalesNote note, List<Integer> lineIds) {
+        List<SalesNoteLineEntity> entities = new ArrayList<>(note.lines().size());
+        for (int index = 0; index < note.lines().size(); index++) {
+            entities.add(SalesNoteLineEntityMapper.toEntity(note.lines().get(index), note, lineIds.get(index)));
+        }
+        return entities;
+    }
+
+    // The reconciliation pairs the lines by the number of line, which is the key the mapper
+    // writes into NUMLIN.
+    private Integer lineNumber(SalesNoteLine line) {
+        return SalesNoteLineIdentificationMapper.lineNumber(line);
     }
 
     // The catalogue owns the payment method code: an unresolved method is not an error,
@@ -133,15 +225,14 @@ public class WingestSalesNoteGateway implements ErpSalesNoteGateway {
         return paymentMethodGateway.findByName(name).orElse(null);
     }
 
-    // A rewrite that does not land exactly the expected lines is an incomplete rewrite,
-    // so it is detected instead of being assumed.
-    private void verifyRewrittenLines(SalesNote note) {
+    // A reconciliation that does not land exactly the expected lines is an incomplete
+    // reconciliation, so it is detected instead of being assumed.
+    private void verifyReconciledLines(SalesNote note) {
         List<SalesNoteLineEntity> persisted = lineRepository
                 .findByIdentificationCanAndIdentificationEjealbAndIdentificationNumalbOrderByIdentificationNumlinAsc(
                         SalesNoteDefaults.CHANNEL, note.exercise().value(), note.number().value());
         List<Integer> expected = note.lines().stream()
-                .map(SalesNoteLine::lineNumber)
-                .map(lineNumber -> lineNumber.value())
+                .map(this::lineNumber)
                 .sorted()
                 .toList();
         List<Integer> actual = persisted.stream()

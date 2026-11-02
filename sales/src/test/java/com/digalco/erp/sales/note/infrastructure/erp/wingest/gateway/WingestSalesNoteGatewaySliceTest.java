@@ -14,10 +14,13 @@ import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.boot.jpa.test.autoconfigure.TestEntityManager;
 import org.springframework.test.context.ActiveProfiles;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicLong;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -43,12 +46,23 @@ class WingestSalesNoteGatewaySliceTest {
 
     private final WingestCounterService counterService = mock(WingestCounterService.class);
 
+    // The counter hands back consecutive blocks, the way the real service reserves them.
+    private final AtomicLong reservedLineIds = new AtomicLong();
+
     private WingestSalesNoteGateway gateway;
 
     @BeforeEach
     void setUp() {
         when(paymentMethodGateway.findByName(anyString())).thenReturn(Optional.empty());
         when(counterService.nextSalesId(anyString())).thenReturn(ALLOCATED_ID_VENTA);
+        when(counterService.nextLineIds(anyString(), anyInt())).thenAnswer(invocation -> {
+            int count = invocation.getArgument(1);
+            List<Long> reserved = new ArrayList<>();
+            for (int index = 0; index < count; index++) {
+                reserved.add(reservedLineIds.incrementAndGet());
+            }
+            return reserved;
+        });
         gateway = new WingestSalesNoteGateway(headerRepository, lineRepository, paymentMethodGateway,
                 counterService);
     }
@@ -125,6 +139,70 @@ class WingestSalesNoteGatewaySliceTest {
         assertThat(reloaded.getBilling().getNumfac()).isZero();
         assertThat(reloaded.getBilling().getEjefac()).isEqualTo(2026);
         assertThat(reloaded.getAudit().getIdventa()).isEqualTo(555L);
+    }
+
+    @Test
+    @DisplayName("The update keeps the row identity and the line identifier of the line that survives")
+    void update_keeps_the_identity_and_the_line_identifier_of_the_surviving_line() {
+        gateway.create(SalesNoteMother.aNote());
+        entityManager.flush();
+        entityManager.clear();
+        SalesNoteLineEntity stored = lineRepository
+                .findByIdentificationCanAndIdentificationEjealbAndIdentificationNumalbOrderByIdentificationNumlinAsc(
+                        "B", 2026, 100).get(0);
+        Integer idrecno = stored.getIdrecno();
+        Integer idlinea = stored.getIdentification().getIdlinea();
+
+        gateway.update(SalesNoteMother.aNoteWithASingleLine());
+        entityManager.flush();
+        entityManager.clear();
+
+        List<SalesNoteLineEntity> lines = lineRepository
+                .findByIdentificationCanAndIdentificationEjealbAndIdentificationNumalbOrderByIdentificationNumlinAsc(
+                        "B", 2026, 100);
+        assertThat(lines).hasSize(1);
+        assertThat(lines.get(0).getIdrecno()).isEqualTo(idrecno);
+        assertThat(lines.get(0).getIdentification().getIdlinea()).isEqualTo(idlinea);
+    }
+
+    @Test
+    @DisplayName("The update rewrites the data of the line that survives")
+    void update_rewrites_the_data_of_the_line_that_survives() {
+        gateway.create(SalesNoteMother.aNote());
+        entityManager.flush();
+        entityManager.clear();
+
+        gateway.update(SalesNoteMother.aNoteWithASingleLine());
+        entityManager.flush();
+        entityManager.clear();
+
+        SalesNoteLineEntity line = lineRepository
+                .findByIdentificationCanAndIdentificationEjealbAndIdentificationNumalbOrderByIdentificationNumlinAsc(
+                        "B", 2026, 100).get(0);
+        assertThat(line.getItem().getDesmod()).isEqualTo("Description 1");
+        assertThat(line.getPricing().getPreven()).isEqualByComparingTo("100.000000");
+    }
+
+    @Test
+    @DisplayName("The update gives the added line a new line identifier")
+    void update_gives_the_added_line_a_new_line_identifier() {
+        gateway.create(SalesNoteMother.aNoteWithASingleLine());
+        entityManager.flush();
+        entityManager.clear();
+        Integer storedIdlinea = lineRepository
+                .findByIdentificationCanAndIdentificationEjealbAndIdentificationNumalbOrderByIdentificationNumlinAsc(
+                        "B", 2026, 100).get(0).getIdentification().getIdlinea();
+
+        gateway.update(SalesNoteMother.aNote());
+        entityManager.flush();
+        entityManager.clear();
+
+        List<SalesNoteLineEntity> lines = lineRepository
+                .findByIdentificationCanAndIdentificationEjealbAndIdentificationNumalbOrderByIdentificationNumlinAsc(
+                        "B", 2026, 100);
+        assertThat(lines).hasSize(2);
+        assertThat(lines.get(0).getIdentification().getIdlinea()).isEqualTo(storedIdlinea);
+        assertThat(lines.get(1).getIdentification().getIdlinea()).isNotEqualTo(storedIdlinea);
     }
 
     @Test

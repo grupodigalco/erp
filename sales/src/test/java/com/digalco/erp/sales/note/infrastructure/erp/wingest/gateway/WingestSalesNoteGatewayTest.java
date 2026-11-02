@@ -16,6 +16,7 @@ import com.digalco.erp.shared.application.ports.ErpPaymentMethodGateway;
 import com.digalco.erp.shared.application.projection.PaymentMethodProjection;
 import com.digalco.erp.shared.domain.valueobjects.fiscal.Exercise;
 import com.digalco.erp.shared.infrastructure.erp.wingest.counter.service.WingestCounterService;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -26,6 +27,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.stream.LongStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -33,7 +35,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -59,6 +61,14 @@ class WingestSalesNoteGatewayTest {
 
     private final WingestSalesNoteGateway gateway = new WingestSalesNoteGateway(headerRepository, lineRepository,
             paymentMethodGateway, counterService);
+
+    @BeforeEach
+    void reserveLineIdentifiersByDefault() {
+        // The counter hands back a consecutive block of the size the adapter asks for.
+        lenient().when(counterService.nextLineIds(anyString(), anyInt()))
+                .thenAnswer(invocation -> LongStream.rangeClosed(1L, invocation.<Integer>getArgument(1))
+                        .boxed().toList());
+    }
 
     @Test
     @DisplayName("The status of an invoiced note reports the invoice state and the total")
@@ -121,7 +131,7 @@ class WingestSalesNoteGatewayTest {
     @DisplayName("The creation persists the header and every line of the note")
     void create_persists_the_header_and_every_line() {
         stubHeaderRoundTrip();
-        stubPersistedLines();
+        stubPersistedLines(List.of());
 
         gateway.create(SalesNoteMother.aNote());
 
@@ -137,7 +147,7 @@ class WingestSalesNoteGatewayTest {
     @DisplayName("The creation writes the resolved payment method code into the header")
     void create_writes_the_resolved_payment_method_code() {
         stubHeaderRoundTrip();
-        stubPersistedLines();
+        stubPersistedLines(List.of());
         when(paymentMethodGateway.findByName(SalesNoteMother.PAYMENT_METHOD_NAME))
                 .thenReturn(Optional.of(new PaymentMethodProjection(FORPAG_CODE, "Transfer", false)));
 
@@ -150,7 +160,7 @@ class WingestSalesNoteGatewayTest {
     @DisplayName("The creation writes an empty payment method code when the catalogue does not know the method")
     void create_writes_an_empty_payment_method_code_when_the_method_is_unknown() {
         stubHeaderRoundTrip();
-        stubPersistedLines();
+        stubPersistedLines(List.of());
         when(paymentMethodGateway.findByName(SalesNoteMother.PAYMENT_METHOD_NAME)).thenReturn(Optional.empty());
 
         gateway.create(SalesNoteMother.aNote());
@@ -159,10 +169,24 @@ class WingestSalesNoteGatewayTest {
     }
 
     @Test
+    @DisplayName("The creation reserves a single block of line identifiers for the lines of the note")
+    void create_reserves_a_single_block_of_line_identifiers() {
+        stubHeaderRoundTrip();
+        stubPersistedLines(List.of());
+        when(counterService.nextLineIds(SalesNoteDefaults.USER_CODE, 2)).thenReturn(List.of(11L, 12L));
+
+        gateway.create(SalesNoteMother.aNote());
+
+        verify(counterService).nextLineIds(SalesNoteDefaults.USER_CODE, 2);
+        assertThat(savedLines().get(0).getIdentification().getIdlinea()).isEqualTo(11);
+        assertThat(savedLines().get(1).getIdentification().getIdlinea()).isEqualTo(12);
+    }
+
+    @Test
     @DisplayName("The creation requests the sale identifier and writes it into the header")
     void create_requests_the_sale_identifier_and_writes_it_into_the_header() {
         stubHeaderRoundTrip();
-        stubPersistedLines();
+        stubPersistedLines(List.of());
         when(counterService.nextSalesId(SalesNoteDefaults.USER_CODE)).thenReturn(ALLOCATED_ID_VENTA);
 
         gateway.create(SalesNoteMother.aNote());
@@ -175,7 +199,7 @@ class WingestSalesNoteGatewayTest {
     @DisplayName("The creation advances the sales note counter with the exercise and the number of the note")
     void create_advances_the_sales_note_counter_with_the_exercise_and_the_number() {
         stubHeaderRoundTrip();
-        stubPersistedLines();
+        stubPersistedLines(List.of());
 
         gateway.create(SalesNoteMother.aNote());
 
@@ -193,22 +217,66 @@ class WingestSalesNoteGatewayTest {
         assertThatThrownBy(() -> gateway.update(SalesNoteMother.aNote()))
                 .isInstanceOf(SalesNoteAlreadyInvoicedException.class);
         verify(headerRepository, never()).save(any(SalesNoteEntity.class));
-        verify(lineRepository, never()).deleteByCanAndEjealbAndNumalb(anyString(), anyInt(), anyInt());
+        verify(lineRepository, never()).deleteAll(any());
         verify(lineRepository, never()).saveAll(any());
     }
 
     @Test
-    @DisplayName("The update deletes the stored lines before inserting the new ones")
-    void update_deletes_the_stored_lines_before_inserting_the_new_ones() {
+    @DisplayName("The update reserves a single block of line identifiers for the lines the note adds")
+    void update_reserves_a_single_block_for_the_added_lines() {
         when(headerRepository.findByIdCanAndIdEjealbAndIdNumalb(CHANNEL, 2026, 100))
                 .thenReturn(Optional.of(aStoredNote()));
-        stubPersistedLines();
+        stubPersistedLines(List.of(aStoredLine(1, 10, 5)));
+        when(counterService.nextLineIds(SalesNoteDefaults.USER_CODE, 1)).thenReturn(List.of(77L));
 
         gateway.update(SalesNoteMother.aNote());
 
-        InOrder order = inOrder(lineRepository);
-        order.verify(lineRepository).deleteByCanAndEjealbAndNumalb(CHANNEL, 2026, 100);
-        order.verify(lineRepository).saveAll(any());
+        verify(counterService).nextLineIds(SalesNoteDefaults.USER_CODE, 1);
+        assertThat(savedLines().get(1).getIdentification().getIdlinea()).isEqualTo(77);
+    }
+
+    @Test
+    @DisplayName("The update keeps the row identity and the line identifier of the lines that survive")
+    void update_keeps_the_identity_of_the_lines_that_survive() {
+        when(headerRepository.findByIdCanAndIdEjealbAndIdNumalb(CHANNEL, 2026, 100))
+                .thenReturn(Optional.of(aStoredNote()));
+        stubPersistedLines(List.of(aStoredLine(1, 10, 5)));
+
+        gateway.update(SalesNoteMother.aNote());
+
+        assertThat(savedLines().get(0).getIdrecno()).isEqualTo(10);
+        assertThat(savedLines().get(0).getIdentification().getIdlinea()).isEqualTo(5);
+    }
+
+    @Test
+    @DisplayName("The update deletes only the lines the note no longer carries")
+    void update_deletes_only_the_lines_the_note_no_longer_carries() {
+        when(headerRepository.findByIdCanAndIdEjealbAndIdNumalb(CHANNEL, 2026, 100))
+                .thenReturn(Optional.of(aStoredNote()));
+        stubPersistedLines(List.of(aStoredLine(1, 10, 5), aStoredLine(2, 11, 6)));
+
+        gateway.update(SalesNoteMother.aNoteWithASingleLine());
+
+        ArgumentCaptor<Iterable<SalesNoteLineEntity>> deleted = ArgumentCaptor.forClass(Iterable.class);
+        verify(lineRepository).deleteAll(deleted.capture());
+        List<SalesNoteLineEntity> removed = new ArrayList<>();
+        deleted.getValue().forEach(removed::add);
+        assertThat(removed).hasSize(1);
+        assertThat(removed.get(0).getIdentification().getNumlin()).isEqualTo(2);
+        assertThat(removed.get(0).getIdrecno()).isEqualTo(11);
+    }
+
+    @Test
+    @DisplayName("The update of a note without added lines does not reserve any line identifier")
+    void update_without_added_lines_reserves_no_line_identifier() {
+        when(headerRepository.findByIdCanAndIdEjealbAndIdNumalb(CHANNEL, 2026, 100))
+                .thenReturn(Optional.of(aStoredNote()));
+        stubPersistedLines(List.of(aStoredLine(1, 10, 5), aStoredLine(2, 11, 6)));
+
+        gateway.update(SalesNoteMother.aNote());
+
+        verify(counterService, never()).nextLineIds(anyString(), anyInt());
+        verify(lineRepository, never()).deleteAll(any());
     }
 
     @Test
@@ -216,7 +284,7 @@ class WingestSalesNoteGatewayTest {
     void update_inserts_exactly_the_lines_of_the_note() {
         when(headerRepository.findByIdCanAndIdEjealbAndIdNumalb(CHANNEL, 2026, 100))
                 .thenReturn(Optional.of(aStoredNote()));
-        stubPersistedLines();
+        stubPersistedLines(List.of());
         SalesNote note = SalesNoteMother.aNote();
 
         gateway.update(note);
@@ -231,7 +299,7 @@ class WingestSalesNoteGatewayTest {
     void update_keeps_the_stored_payment_method_code_when_the_method_is_unknown() {
         SalesNoteEntity stored = aStoredNote();
         when(headerRepository.findByIdCanAndIdEjealbAndIdNumalb(CHANNEL, 2026, 100)).thenReturn(Optional.of(stored));
-        stubPersistedLines();
+        stubPersistedLines(List.of());
         when(paymentMethodGateway.findByName(SalesNoteMother.PAYMENT_METHOD_NAME)).thenReturn(Optional.empty());
 
         gateway.update(SalesNoteMother.aNote());
@@ -244,7 +312,7 @@ class WingestSalesNoteGatewayTest {
     void update_does_not_touch_the_counters() {
         when(headerRepository.findByIdCanAndIdEjealbAndIdNumalb(CHANNEL, 2026, 100))
                 .thenReturn(Optional.of(aStoredNote()));
-        stubPersistedLines();
+        stubPersistedLines(List.of());
 
         gateway.update(SalesNoteMother.aNote());
 
@@ -258,7 +326,7 @@ class WingestSalesNoteGatewayTest {
         SalesNoteEntity stored = aStoredNote();
         stored.getAudit().setIdventa(555L);
         when(headerRepository.findByIdCanAndIdEjealbAndIdNumalb(CHANNEL, 2026, 100)).thenReturn(Optional.of(stored));
-        stubPersistedLines();
+        stubPersistedLines(List.of());
 
         gateway.update(SalesNoteMother.aNote());
 
@@ -276,6 +344,19 @@ class WingestSalesNoteGatewayTest {
         return entity;
     }
 
+    // A line already stored in Wingest: it carries the row identity and the line identifier
+    // that the reconciliation has to preserve.
+    private SalesNoteLineEntity aStoredLine(int lineNumber, int idrecno, int idlinea) {
+        SalesNoteLineEntity entity = new SalesNoteLineEntity();
+        entity.setIdrecno(idrecno);
+        entity.getIdentification().setCan(CHANNEL);
+        entity.getIdentification().setEjealb(2026);
+        entity.getIdentification().setNumalb(100);
+        entity.getIdentification().setNumlin(lineNumber);
+        entity.getIdentification().setIdlinea(idlinea);
+        return entity;
+    }
+
     private void stubHeaderRoundTrip() {
         AtomicReference<SalesNoteEntity> saved = new AtomicReference<>();
         when(headerRepository.saveAndFlush(any(SalesNoteEntity.class))).thenAnswer(invocation -> {
@@ -287,7 +368,7 @@ class WingestSalesNoteGatewayTest {
                 .thenAnswer(invocation -> Optional.ofNullable(saved.get()));
     }
 
-    private void stubPersistedLines() {
+    private void stubPersistedLines(List<SalesNoteLineEntity> stored) {
         AtomicReference<List<SalesNoteLineEntity>> saved = new AtomicReference<>();
         when(lineRepository.saveAll(any())).thenAnswer(invocation -> {
             Iterable<SalesNoteLineEntity> argument = invocation.getArgument(0);
@@ -298,7 +379,7 @@ class WingestSalesNoteGatewayTest {
         });
         when(lineRepository.findByIdentificationCanAndIdentificationEjealbAndIdentificationNumalbOrderByIdentificationNumlinAsc(
                 anyString(), anyInt(), anyInt()))
-                .thenAnswer(invocation -> saved.get() == null ? List.of() : saved.get());
+                .thenAnswer(invocation -> saved.get() == null ? stored : saved.get());
     }
 
     private SalesNoteEntity savedHeader() {

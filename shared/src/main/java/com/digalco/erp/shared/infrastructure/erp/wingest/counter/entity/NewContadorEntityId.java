@@ -71,6 +71,10 @@ public class NewContadorEntityId implements Serializable {
         return new NewContadorEntityId("ZZ", 99, "ACUENREL");
     }
 
+    public static NewContadorEntityId forLineId() {
+        return new NewContadorEntityId("ZZ", 99, "IDLINEA");
+    }
+
     public String getCan() {
         return can;
     }

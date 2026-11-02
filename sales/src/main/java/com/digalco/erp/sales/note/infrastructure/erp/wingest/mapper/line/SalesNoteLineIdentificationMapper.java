@@ -13,20 +13,18 @@ import java.util.Optional;
 
 public final class SalesNoteLineIdentificationMapper {
 
-    // The internal counter of the line: the primary key of the row is the identity of the
-    // insertion, so this column never carries information.
-    private static final int LINE_COUNTER = 0;
-
     private SalesNoteLineIdentificationMapper() {
     }
 
-    public static void toEntity(SalesNoteLineEntity entity, SalesNoteLine line, SalesNote note) {
+    // The line identifier is reserved by the Wingest counter service, so the caller owns it:
+    // the mapper only writes the value it is given.
+    public static void toEntity(SalesNoteLineEntity entity, SalesNoteLine line, SalesNote note, int idlinea) {
         SalesNoteLineEntityIdentification target = entity.getIdentification();
         target.setCan(SalesNoteDefaults.CHANNEL);
         target.setEjealb(note.exercise().value());
         target.setNumalb(note.number().value());
         target.setNumlin(lineNumber(line));
-        target.setIdlinea(LINE_COUNTER);
+        target.setIdlinea(idlinea);
     }
 
     public static LineHierarchy toDomainHierarchy(SalesNoteLineEntity entity) {
@@ -37,7 +35,9 @@ public final class SalesNoteLineIdentificationMapper {
         return new LineHierarchy(lineNumber, LineRole.STANDALONE, Optional.empty(), false);
     }
 
-    private static Integer lineNumber(SalesNoteLine line) {
+    // The number of line the mapper writes into NUMLIN: the reconciliation of the gateway pairs
+    // the lines by this key, so both have to agree on it.
+    public static Integer lineNumber(SalesNoteLine line) {
         if (line == null || line.hierarchy() == null || line.hierarchy().lineNumber() == null) {
             return 0;
         }

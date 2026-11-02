@@ -81,6 +81,9 @@ class SalesNoteLineEntityMapperTest {
     private static final int CUSTOMER_CODE = 42;
     private static final int LINE_NUMBER = 1;
 
+    // The line identifier reserved by the counter service and written into IDLINEA.
+    private static final int LINE_ID = 42;
+
     private static final String CHANNEL = "B";
     private static final String USER_CODE = "TML";
     private static final String CUSTOMER_ORDER_REFERENCE = "CUSTOMER-ORDER-9";
@@ -96,7 +99,7 @@ class SalesNoteLineEntityMapperTest {
         @Test
         @DisplayName("CAN writes the fixed channel 'B'")
         void to_entity_writes_the_fixed_channel() {
-            SalesNoteLineEntity entity = SalesNoteLineEntityMapper.toEntity(aLine(), aEuroNote());
+            SalesNoteLineEntity entity = SalesNoteLineEntityMapper.toEntity(aLine(), aEuroNote(), LINE_ID);
 
             assertThat(entity.getIdentification().getCan()).isEqualTo(CHANNEL);
         }
@@ -104,7 +107,7 @@ class SalesNoteLineEntityMapperTest {
         @Test
         @DisplayName("EJEALB and NUMALB write the natural key of the header")
         void to_entity_writes_the_natural_key_of_the_header() {
-            SalesNoteLineEntity entity = SalesNoteLineEntityMapper.toEntity(aLine(), aEuroNote());
+            SalesNoteLineEntity entity = SalesNoteLineEntityMapper.toEntity(aLine(), aEuroNote(), LINE_ID);
 
             assertThat(entity.getIdentification().getEjealb()).isEqualTo(EXERCISE);
             assertThat(entity.getIdentification().getNumalb()).isEqualTo(NOTE_NUMBER);
@@ -113,17 +116,17 @@ class SalesNoteLineEntityMapperTest {
         @Test
         @DisplayName("NUMLIN writes the line number of the line")
         void to_entity_writes_the_line_number() {
-            SalesNoteLineEntity entity = SalesNoteLineEntityMapper.toEntity(aLine(), aEuroNote());
+            SalesNoteLineEntity entity = SalesNoteLineEntityMapper.toEntity(aLine(), aEuroNote(), LINE_ID);
 
             assertThat(entity.getIdentification().getNumlin()).isEqualTo(LINE_NUMBER);
         }
 
         @Test
-        @DisplayName("IDLINEA writes 0 — the primary key is the identity of the row")
-        void to_entity_writes_zero_idlinea() {
-            SalesNoteLineEntity entity = SalesNoteLineEntityMapper.toEntity(aLine(), aEuroNote());
+        @DisplayName("IDLINEA writes the line identifier the caller reserved")
+        void to_entity_writes_the_reserved_line_identifier() {
+            SalesNoteLineEntity entity = SalesNoteLineEntityMapper.toEntity(aLine(), aEuroNote(), LINE_ID);
 
-            assertThat(entity.getIdentification().getIdlinea()).isZero();
+            assertThat(entity.getIdentification().getIdlinea()).isEqualTo(LINE_ID);
         }
     }
 
@@ -138,7 +141,7 @@ class SalesNoteLineEntityMapperTest {
         @Test
         @DisplayName("CODCLI writes the customer code of the header")
         void to_entity_writes_the_customer_code() {
-            SalesNoteLineEntity entity = SalesNoteLineEntityMapper.toEntity(aLine(), aEuroNote());
+            SalesNoteLineEntity entity = SalesNoteLineEntityMapper.toEntity(aLine(), aEuroNote(), LINE_ID);
 
             assertThat(entity.getHeaderData().getCodcli()).isEqualTo(CUSTOMER_CODE);
         }
@@ -146,7 +149,7 @@ class SalesNoteLineEntityMapperTest {
         @Test
         @DisplayName("CODUSU writes the fixed user code 'TML'")
         void to_entity_writes_the_user_code() {
-            SalesNoteLineEntity entity = SalesNoteLineEntityMapper.toEntity(aLine(), aEuroNote());
+            SalesNoteLineEntity entity = SalesNoteLineEntityMapper.toEntity(aLine(), aEuroNote(), LINE_ID);
 
             assertThat(entity.getHeaderData().getCodusu()).isEqualTo(USER_CODE);
         }
@@ -154,7 +157,7 @@ class SalesNoteLineEntityMapperTest {
         @Test
         @DisplayName("NUMPEDCLI writes the customer order reference of the header")
         void to_entity_writes_the_customer_order_reference() {
-            SalesNoteLineEntity entity = SalesNoteLineEntityMapper.toEntity(aLine(), aEuroNote());
+            SalesNoteLineEntity entity = SalesNoteLineEntityMapper.toEntity(aLine(), aEuroNote(), LINE_ID);
 
             assertThat(entity.getHeaderData().getNumpedcli()).isEqualTo(CUSTOMER_ORDER_REFERENCE);
         }
@@ -163,7 +166,7 @@ class SalesNoteLineEntityMapperTest {
         @DisplayName("NUMPEDCLI truncates the customer order reference to 30 characters")
         void to_entity_truncates_the_customer_order_reference() {
             SalesNote note = aEuroNote("CUSTOMER-ORDER-0123456789ABCDEFGHIJ");
-            SalesNoteLineEntity entity = SalesNoteLineEntityMapper.toEntity(aLine(), note);
+            SalesNoteLineEntity entity = SalesNoteLineEntityMapper.toEntity(aLine(), note, LINE_ID);
 
             assertThat(entity.getHeaderData().getNumpedcli())
                     .hasSize(30)
@@ -173,7 +176,7 @@ class SalesNoteLineEntityMapperTest {
         @Test
         @DisplayName("CODREP writes the NONE code 4 when the note carries no commercial agent")
         void to_entity_writes_the_none_code_without_a_commercial_agent() {
-            SalesNoteLineEntity entity = SalesNoteLineEntityMapper.toEntity(aLine(), aEuroNote());
+            SalesNoteLineEntity entity = SalesNoteLineEntityMapper.toEntity(aLine(), aEuroNote(), LINE_ID);
 
             assertThat(entity.getHeaderData().getCodrep())
                     .isEqualTo(WingestAgentCode.NONE.code());
@@ -182,7 +185,7 @@ class SalesNoteLineEntityMapperTest {
         @Test
         @DisplayName("CODREP mirrors the code of the agent of the note")
         void to_entity_mirrors_the_code_of_the_agent_of_the_note() {
-            SalesNoteLineEntity entity = SalesNoteLineEntityMapper.toEntity(aLine(), aEuroNoteWithAgent("DIGALCO"));
+            SalesNoteLineEntity entity = SalesNoteLineEntityMapper.toEntity(aLine(), aEuroNoteWithAgent("DIGALCO"), LINE_ID);
 
             assertThat(entity.getHeaderData().getCodrep()).isEqualTo(102);
         }
@@ -199,7 +202,7 @@ class SalesNoteLineEntityMapperTest {
         @Test
         @DisplayName("CODART writes the SKU of the line")
         void to_entity_writes_the_sku() {
-            SalesNoteLineEntity entity = SalesNoteLineEntityMapper.toEntity(aLine(), aEuroNote());
+            SalesNoteLineEntity entity = SalesNoteLineEntityMapper.toEntity(aLine(), aEuroNote(), LINE_ID);
 
             assertThat(entity.getItem().getCodart()).isEqualTo("SKU-1");
         }
@@ -207,7 +210,7 @@ class SalesNoteLineEntityMapperTest {
         @Test
         @DisplayName("DESMOD writes the description of the line")
         void to_entity_writes_the_description() {
-            SalesNoteLineEntity entity = SalesNoteLineEntityMapper.toEntity(aLine(), aEuroNote());
+            SalesNoteLineEntity entity = SalesNoteLineEntityMapper.toEntity(aLine(), aEuroNote(), LINE_ID);
 
             assertThat(entity.getItem().getDesmod()).isEqualTo("Description 1");
         }
@@ -216,7 +219,7 @@ class SalesNoteLineEntityMapperTest {
         @DisplayName("DESMOD truncates the description to 50 characters")
         void to_entity_truncates_the_description() {
             SalesNoteLine line = aLine("Description 1 with a very long text that does not fit");
-            SalesNoteLineEntity entity = SalesNoteLineEntityMapper.toEntity(line, aEuroNote());
+            SalesNoteLineEntity entity = SalesNoteLineEntityMapper.toEntity(line, aEuroNote(), LINE_ID);
 
             assertThat(entity.getItem().getDesmod()).hasSize(50);
         }
@@ -225,7 +228,7 @@ class SalesNoteLineEntityMapperTest {
         @DisplayName("COMENTAR writes the tariff code as free text")
         void to_entity_writes_the_tariff_code() {
             SalesNoteLine line = aLineWithTariffCode();
-            SalesNoteLineEntity entity = SalesNoteLineEntityMapper.toEntity(line, aEuroNote());
+            SalesNoteLineEntity entity = SalesNoteLineEntityMapper.toEntity(line, aEuroNote(), LINE_ID);
 
             assertThat(entity.getItem().getComentar()).isEqualTo("847130");
         }
@@ -233,7 +236,7 @@ class SalesNoteLineEntityMapperTest {
         @Test
         @DisplayName("COMENTAR writes an empty text when the line has no tariff code")
         void to_entity_writes_an_empty_comment_without_tariff_code() {
-            SalesNoteLineEntity entity = SalesNoteLineEntityMapper.toEntity(aLine(), aEuroNote());
+            SalesNoteLineEntity entity = SalesNoteLineEntityMapper.toEntity(aLine(), aEuroNote(), LINE_ID);
 
             assertThat(entity.getItem().getComentar()).isEmpty();
         }
@@ -241,7 +244,7 @@ class SalesNoteLineEntityMapperTest {
         @Test
         @DisplayName("CANPED and CANSER write the quantity of the line")
         void to_entity_writes_the_quantity() {
-            SalesNoteLineEntity entity = SalesNoteLineEntityMapper.toEntity(aLine(), aEuroNote());
+            SalesNoteLineEntity entity = SalesNoteLineEntityMapper.toEntity(aLine(), aEuroNote(), LINE_ID);
 
             assertThat(entity.getItem().getCanped()).isEqualByComparingTo("2.000");
             assertThat(entity.getItem().getCanser()).isEqualByComparingTo("2.000");
@@ -250,7 +253,7 @@ class SalesNoteLineEntityMapperTest {
         @Test
         @DisplayName("CODALM writes an empty warehouse code — the domain does not transport one")
         void to_entity_writes_an_empty_warehouse_code() {
-            SalesNoteLineEntity entity = SalesNoteLineEntityMapper.toEntity(aLine(), aEuroNote());
+            SalesNoteLineEntity entity = SalesNoteLineEntityMapper.toEntity(aLine(), aEuroNote(), LINE_ID);
 
             assertThat(entity.getItem().getCodalm()).isEmpty();
         }
@@ -267,7 +270,7 @@ class SalesNoteLineEntityMapperTest {
         @Test
         @DisplayName("PREVEN and PRECOS write the unit price and the unit cost")
         void to_entity_writes_the_unit_price_and_the_unit_cost() {
-            SalesNoteLineEntity entity = SalesNoteLineEntityMapper.toEntity(aLine(), aEuroNote());
+            SalesNoteLineEntity entity = SalesNoteLineEntityMapper.toEntity(aLine(), aEuroNote(), LINE_ID);
 
             assertThat(entity.getPricing().getPreven()).isEqualByComparingTo("100.000000");
             assertThat(entity.getPricing().getPrecos()).isEqualByComparingTo("60.000000");
@@ -277,7 +280,7 @@ class SalesNoteLineEntityMapperTest {
         @DisplayName("TANDTO writes the percentage of the discount of the line")
         void to_entity_writes_the_discount_percentage() {
             SalesNote note = aEuroNoteWithDiscount();
-            SalesNoteLineEntity entity = SalesNoteLineEntityMapper.toEntity(aLineWithDiscount(), note);
+            SalesNoteLineEntity entity = SalesNoteLineEntityMapper.toEntity(aLineWithDiscount(), note, LINE_ID);
 
             assertThat(entity.getPricing().getTandto()).isEqualByComparingTo("10.00");
         }
@@ -285,7 +288,7 @@ class SalesNoteLineEntityMapperTest {
         @Test
         @DisplayName("TANDTO writes zero when the line has no discount")
         void to_entity_writes_zero_discount_without_discount() {
-            SalesNoteLineEntity entity = SalesNoteLineEntityMapper.toEntity(aLine(), aEuroNote());
+            SalesNoteLineEntity entity = SalesNoteLineEntityMapper.toEntity(aLine(), aEuroNote(), LINE_ID);
 
             assertThat(entity.getPricing().getTandto()).isEqualByComparingTo("0.00");
         }
@@ -293,7 +296,7 @@ class SalesNoteLineEntityMapperTest {
         @Test
         @DisplayName("SUBTOT and NETO write the total of the line")
         void to_entity_writes_the_line_total() {
-            SalesNoteLineEntity entity = SalesNoteLineEntityMapper.toEntity(aLine(), aEuroNote());
+            SalesNoteLineEntity entity = SalesNoteLineEntityMapper.toEntity(aLine(), aEuroNote(), LINE_ID);
 
             assertThat(entity.getPricing().getSubtot()).isEqualByComparingTo("200.000000");
             assertThat(entity.getPricing().getNeto()).isEqualByComparingTo("200.000000");
@@ -303,7 +306,7 @@ class SalesNoteLineEntityMapperTest {
         @DisplayName("a USD note writes the line amounts in the base currency")
         void to_entity_writes_the_line_amounts_in_the_base_currency() {
             SalesNote note = aUsdNote();
-            SalesNoteLineEntity entity = SalesNoteLineEntityMapper.toEntity(aUsdLine(), note);
+            SalesNoteLineEntity entity = SalesNoteLineEntityMapper.toEntity(aUsdLine(), note, LINE_ID);
 
             assertThat(entity.getPricing().getPreven()).isEqualByComparingTo("100.000000");
             assertThat(entity.getPricing().getPrecos()).isEqualByComparingTo("60.000000");
@@ -314,7 +317,7 @@ class SalesNoteLineEntityMapperTest {
         @Test
         @DisplayName("a EUR note writes the document amounts in the non-div columns and leaves the div columns null")
         void to_entity_writes_the_document_amounts_for_a_euro_note() {
-            SalesNoteLineEntity entity = SalesNoteLineEntityMapper.toEntity(aLine(), aEuroNote());
+            SalesNoteLineEntity entity = SalesNoteLineEntityMapper.toEntity(aLine(), aEuroNote(), LINE_ID);
 
             assertThat(entity.getPricing().getPreven()).isEqualByComparingTo("100.000000");
             assertThat(entity.getPricing().getPrecos()).isEqualByComparingTo("60.000000");
@@ -327,7 +330,7 @@ class SalesNoteLineEntityMapperTest {
         @Test
         @DisplayName("TIPIVAART writes the code of the VAT category of the line")
         void to_entity_writes_the_vat_category_code() {
-            SalesNoteLineEntity entity = SalesNoteLineEntityMapper.toEntity(aLine(), aEuroNote());
+            SalesNoteLineEntity entity = SalesNoteLineEntityMapper.toEntity(aLine(), aEuroNote(), LINE_ID);
 
             assertThat(entity.getPricing().getTipivaart()).isEqualTo(ProductVatType.NORMAL.code());
         }
@@ -344,7 +347,7 @@ class SalesNoteLineEntityMapperTest {
         @Test
         @DisplayName("FECENT and FECCAD widen the issue date of the header to the start of the day")
         void to_entity_writes_the_issue_date_at_start_of_day() {
-            SalesNoteLineEntity entity = SalesNoteLineEntityMapper.toEntity(aLine(), aEuroNote());
+            SalesNoteLineEntity entity = SalesNoteLineEntityMapper.toEntity(aLine(), aEuroNote(), LINE_ID);
 
             assertThat(entity.getLogistics().getFecent()).isEqualTo(ISSUE_DATE.atStartOfDay());
             assertThat(entity.getLogistics().getFeccad()).isEqualTo(ISSUE_DATE.atStartOfDay());
@@ -354,7 +357,7 @@ class SalesNoteLineEntityMapperTest {
         @DisplayName("FECGAR writes the issue date plus the warranty days")
         void to_entity_writes_the_warranty_date() {
             SalesNoteLine line = aLineWithWarranty();
-            SalesNoteLineEntity entity = SalesNoteLineEntityMapper.toEntity(line, aEuroNote());
+            SalesNoteLineEntity entity = SalesNoteLineEntityMapper.toEntity(line, aEuroNote(), LINE_ID);
 
             assertThat(entity.getLogistics().getFecgar())
                     .isEqualTo(ISSUE_DATE.plusDays(30).atStartOfDay());
@@ -363,7 +366,7 @@ class SalesNoteLineEntityMapperTest {
         @Test
         @DisplayName("UBIKA writes the fixed flag '0' — the domain does not transport a location")
         void to_entity_writes_the_fixed_location_flag() {
-            SalesNoteLineEntity entity = SalesNoteLineEntityMapper.toEntity(aLine(), aEuroNote());
+            SalesNoteLineEntity entity = SalesNoteLineEntityMapper.toEntity(aLine(), aEuroNote(), LINE_ID);
 
             assertThat(entity.getLogistics().getUbica()).isEqualTo("0");
         }
@@ -372,7 +375,7 @@ class SalesNoteLineEntityMapperTest {
         @DisplayName("PESO writes the weight of the line")
         void to_entity_writes_the_weight() {
             SalesNoteLine line = aLineWithWeight(new BigDecimal("3.250"));
-            SalesNoteLineEntity entity = SalesNoteLineEntityMapper.toEntity(line, aEuroNote());
+            SalesNoteLineEntity entity = SalesNoteLineEntityMapper.toEntity(line, aEuroNote(), LINE_ID);
 
             assertThat(entity.getLogistics().getPeso()).isEqualByComparingTo("3.250000");
         }
@@ -390,7 +393,7 @@ class SalesNoteLineEntityMapperTest {
         @DisplayName("SERIE writes the serial numbers separated by a semicolon")
         void to_entity_writes_the_serial_numbers() {
             SalesNoteLine line = aLineWithSerialNumbers();
-            SalesNoteLineEntity entity = SalesNoteLineEntityMapper.toEntity(line, aEuroNote());
+            SalesNoteLineEntity entity = SalesNoteLineEntityMapper.toEntity(line, aEuroNote(), LINE_ID);
 
             assertThat(entity.getTraceability().getSerie()).isEqualTo("SN-A;SN-B");
         }
@@ -398,7 +401,7 @@ class SalesNoteLineEntityMapperTest {
         @Test
         @DisplayName("SERIE writes an empty text when the line has no serial numbers")
         void to_entity_writes_an_empty_serie_without_serial_numbers() {
-            SalesNoteLineEntity entity = SalesNoteLineEntityMapper.toEntity(aLine(), aEuroNote());
+            SalesNoteLineEntity entity = SalesNoteLineEntityMapper.toEntity(aLine(), aEuroNote(), LINE_ID);
 
             assertThat(entity.getTraceability().getSerie()).isEmpty();
         }
@@ -406,7 +409,7 @@ class SalesNoteLineEntityMapperTest {
         @Test
         @DisplayName("a EUR note leaves the three *div amounts null")
         void to_entity_leaves_the_div_amounts_null_for_a_euro_note() {
-            SalesNoteLineEntity entity = SalesNoteLineEntityMapper.toEntity(aLine(), aEuroNote());
+            SalesNoteLineEntity entity = SalesNoteLineEntityMapper.toEntity(aLine(), aEuroNote(), LINE_ID);
 
             assertThat(entity.getTraceability().getPrediv()).isNull();
             assertThat(entity.getTraceability().getSubtotdiv()).isNull();
@@ -417,7 +420,7 @@ class SalesNoteLineEntityMapperTest {
         @DisplayName("a USD note writes the document amounts in the three *div amounts")
         void to_entity_writes_the_document_amounts_in_the_div_amounts() {
             SalesNote note = aUsdNote();
-            SalesNoteLineEntity entity = SalesNoteLineEntityMapper.toEntity(aUsdLine(), note);
+            SalesNoteLineEntity entity = SalesNoteLineEntityMapper.toEntity(aUsdLine(), note, LINE_ID);
 
             assertThat(entity.getTraceability().getPrediv()).isEqualByComparingTo("125.000000");
             assertThat(entity.getTraceability().getSubtotdiv()).isEqualByComparingTo("125.000000");
@@ -428,7 +431,7 @@ class SalesNoteLineEntityMapperTest {
         @DisplayName("the document amount of the line is the base amount times the exchange rate")
         void to_entity_writes_the_document_amount_as_the_base_amount_times_the_rate() {
             SalesNote note = aUsdNote();
-            SalesNoteLineEntity entity = SalesNoteLineEntityMapper.toEntity(aUsdLine(), note);
+            SalesNoteLineEntity entity = SalesNoteLineEntityMapper.toEntity(aUsdLine(), note, LINE_ID);
 
             assertThat(entity.getPricing().getPreven().multiply(new BigDecimal("1.25")))
                     .isEqualByComparingTo(entity.getTraceability().getPrediv());
@@ -440,7 +443,7 @@ class SalesNoteLineEntityMapperTest {
         @DisplayName("PUNVERDIV writes zero — the exchange rate travels in the header, not in the line")
         void to_entity_writes_zero_punverdiv() {
             SalesNote note = aUsdNote();
-            SalesNoteLineEntity entity = SalesNoteLineEntityMapper.toEntity(aUsdLine(), note);
+            SalesNoteLineEntity entity = SalesNoteLineEntityMapper.toEntity(aUsdLine(), note, LINE_ID);
 
             assertThat(entity.getTraceability().getPunverdiv()).isEqualByComparingTo("0.000000");
         }
@@ -457,7 +460,7 @@ class SalesNoteLineEntityMapperTest {
         @Test
         @DisplayName("toDomainCommercialAgent returns the agent name of the line code")
         void to_domain_commercial_agent_returns_the_agent_of_the_line_code() {
-            SalesNoteLineEntity entity = SalesNoteLineEntityMapper.toEntity(aLine(), aEuroNoteWithAgent("DIGALCO"));
+            SalesNoteLineEntity entity = SalesNoteLineEntityMapper.toEntity(aLine(), aEuroNoteWithAgent("DIGALCO"), LINE_ID);
 
             assertThat(SalesNoteLineHeaderDataMapper.toDomainCommercialAgent(entity))
                     .contains(AgentName.create("DIGALCO"));
@@ -466,7 +469,7 @@ class SalesNoteLineEntityMapperTest {
         @Test
         @DisplayName("toDomainCommercialAgent is empty for the NONE code")
         void to_domain_commercial_agent_is_empty_for_the_none_code() {
-            SalesNoteLineEntity entity = SalesNoteLineEntityMapper.toEntity(aLine(), aEuroNote());
+            SalesNoteLineEntity entity = SalesNoteLineEntityMapper.toEntity(aLine(), aEuroNote(), LINE_ID);
 
             assertThat(SalesNoteLineHeaderDataMapper.toDomainCommercialAgent(entity)).isEmpty();
         }
@@ -555,7 +558,7 @@ class SalesNoteLineEntityMapperTest {
         @DisplayName("the discount of the line is rehydrated from TANDTO")
         void to_domain_rehydrates_the_discount() {
             SalesNote note = aEuroNoteWithDiscount();
-            SalesNoteLineEntity entity = SalesNoteLineEntityMapper.toEntity(aLineWithDiscount(), note);
+            SalesNoteLineEntity entity = SalesNoteLineEntityMapper.toEntity(aLineWithDiscount(), note, LINE_ID);
             SalesNoteLine line = SalesNoteLineEntityMapper.toDomain(entity);
 
             assertThat(line.pricing().discount().kind())
@@ -586,7 +589,7 @@ class SalesNoteLineEntityMapperTest {
         @DisplayName("the serial numbers are rehydrated from the semicolon separated text")
         void to_domain_rehydrates_the_serial_numbers() {
             SalesNoteLineEntity entity = SalesNoteLineEntityMapper.toEntity(aLineWithSerialNumbers(),
-                    aEuroNote());
+                    aEuroNote(), LINE_ID);
             SalesNoteLine line = SalesNoteLineEntityMapper.toDomain(entity);
 
             assertThat(line.serialNumbers()).hasSize(2);
@@ -606,7 +609,7 @@ class SalesNoteLineEntityMapperTest {
         @DisplayName("the tariff code is rehydrated from the free text of COMENTAR")
         void to_domain_rehydrates_the_tariff_code() {
             SalesNoteLineEntity entity = SalesNoteLineEntityMapper.toEntity(aLineWithTariffCode(),
-                    aEuroNote());
+                    aEuroNote(), LINE_ID);
             SalesNoteLine line = SalesNoteLineEntityMapper.toDomain(entity);
 
             assertThat(line.tariffCode()).isPresent();
@@ -617,7 +620,7 @@ class SalesNoteLineEntityMapperTest {
         @DisplayName("a USD line rehydrates its amounts in the document currency")
         void to_domain_rehydrates_the_amounts_in_the_document_currency() {
             SalesNote note = aUsdNote();
-            SalesNoteLineEntity entity = SalesNoteLineEntityMapper.toEntity(aUsdLine(), note);
+            SalesNoteLineEntity entity = SalesNoteLineEntityMapper.toEntity(aUsdLine(), note, LINE_ID);
             SalesNoteLine line = SalesNoteLineEntityMapper.toDomain(entity, Currency.USD,
                     new BigDecimal("1.25"));
 
@@ -630,7 +633,7 @@ class SalesNoteLineEntityMapperTest {
         @DisplayName("a USD line rehydrates its unit cost in the document currency")
         void to_domain_rehydrates_the_unit_cost_in_the_document_currency() {
             SalesNote note = aUsdNote();
-            SalesNoteLineEntity entity = SalesNoteLineEntityMapper.toEntity(aUsdLine(), note);
+            SalesNoteLineEntity entity = SalesNoteLineEntityMapper.toEntity(aUsdLine(), note, LINE_ID);
             SalesNoteLine line = SalesNoteLineEntityMapper.toDomain(entity, Currency.USD,
                     new BigDecimal("1.25"));
 
@@ -644,11 +647,11 @@ class SalesNoteLineEntityMapperTest {
     // ====================================================================
 
     private static SalesNoteLineEntity aMappedLine() {
-        return SalesNoteLineEntityMapper.toEntity(aLine(), aEuroNote());
+        return SalesNoteLineEntityMapper.toEntity(aLine(), aEuroNote(), LINE_ID);
     }
 
     private static SalesNoteLineEntity aMappedLineWithWarranty() {
-        return SalesNoteLineEntityMapper.toEntity(aLineWithWarranty(), aEuroNote());
+        return SalesNoteLineEntityMapper.toEntity(aLineWithWarranty(), aEuroNote(), LINE_ID);
     }
 
     // The header holds the VAT rates of the document: the line only carries the category, so the

@@ -8,6 +8,9 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
+import java.util.List;
+
 // Two counter families live in the same Wingest table:
 //
 //   - Datom-owned counters (NUMALBCLI, NUMALBPRO, CODCLI, CODPRO): Datom owns
@@ -62,6 +65,34 @@ public class WingestCounterService {
                 "Wingest counter number for " + id + " is missing after the increment"));
         log.debug("Wingest counter {} allocated {}", id, numero);
         return numero;
+    }
+
+    // Reserves a whole block of line identifiers in a single atomic UPDATE: the
+    // stored number is bumped by the size of the block, and the reserved
+    // identifiers are the consecutive values the counter ends holding.
+    // A non-positive size reserves nothing and does not touch the database.
+    public List<Long> nextLineIds(String modifiedBy, int count) {
+        if (count <= 0) {
+            return List.of();
+        }
+        NewContadorEntityId id = NewContadorEntityId.forLineId();
+        if (repository.findById(id).isEmpty()) {
+            repository.save(new NewContadorEntity(id, 0L, modifiedBy));
+            log.debug("Wingest counter row created for {}", id);
+        }
+        int updated = repository.incrementBy(id, count, modifiedBy);
+        if (updated == 0) {
+            throw new IllegalStateException(
+                    "Wingest counter row for " + id + " vanished before the increment");
+        }
+        long last = repository.findNumeroById(id).orElseThrow(() -> new IllegalStateException(
+                "Wingest counter number for " + id + " is missing after the increment"));
+        List<Long> reserved = new ArrayList<>(count);
+        for (long value = last - count + 1; value <= last; value++) {
+            reserved.add(value);
+        }
+        log.debug("Wingest counter {} reserved the block {}", id, reserved);
+        return reserved;
     }
 
     public void advanceSalesNote(int eje, long candidateNumber, String user) {

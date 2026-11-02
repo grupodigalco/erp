@@ -126,6 +126,7 @@ Los cuatro valores de `status` significan:
 | sales-note-wingest-gateway | [sales-note-wingest-gateway](tasks/sales-note-wingest-gateway.md) | sales | closed | 2026-11-01 | RF-7 | Adaptador Wingest del albarán de venta (`WingestSalesNoteGateway`): consulta de estado por clave natural completa, alta de cabecera y líneas, y actualización con reescritura de líneas preservando los invariantes de facturación e identidad |
 | sales-note-foreign-currency-zero-defaults | [sales-note-foreign-currency-zero-defaults](tasks/sales-note-foreign-currency-zero-defaults.md) | sales | closed | 2026-11-02 | RF-7 | Cierre de R-EMB: las columnas de importe en divisa de `albfacca` (`TOTDIV`, `IMPBAS*DIV`, `IMPIVA*DIV`, `IMPREC*DIV`, …) se persisten con cero y nunca con `null`, el mapper del grupo recrea el grupo ausente y el adaptador retira su guarda defensiva |
 | sales-note-counters-header | [sales-note-counters-header](tasks/sales-note-counters-header.md) | sales | closed | 2026-11-02 | RF-7 | Cierre parcial de R-CTR: el alta del albarán de venta asigna `IDVENTA` con `WingestCounterService.nextSalesId` y avanza `NUMALBCLI` con `advanceSalesNote`; `update` conserva el `IDVENTA` persistido |
+| sales-note-line-reconciliation | [sales-note-line-reconciliation](tasks/sales-note-line-reconciliation.md) | sales | closed | 2026-11-02 | RF-7 | Cierre de R-CTR para las líneas: `IDLINEA` se reserva en bloque atómico (`+N` en un único `UPDATE`) y la actualización reconcilia las líneas por `NUMLIN` en lugar de borrarlas en bloque (ADR-029) |
 
 ### transversal
 

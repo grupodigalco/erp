@@ -14,6 +14,8 @@ import org.springframework.context.annotation.Import;
 import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
 import org.springframework.test.context.ActiveProfiles;
 
+import java.util.List;
+
 import static org.assertj.core.api.Assertions.assertThat;
 
 @DataJpaTest
@@ -100,6 +102,34 @@ class WingestCounterServiceIT extends AbstractMssqlIT {
                 .orElseThrow().getNumero()).isEqualTo(1L);
         assertThat(repository.findById(NewContadorEntityId.forRelatedAccount())
                 .orElseThrow().getNumero()).isEqualTo(1L);
+    }
+
+    @Test
+    @DisplayName("nextLineIds() reserves a consecutive block and advances the counter by the size of the block")
+    void nextLineIdsReservesAConsecutiveBlockAndAdvancesTheCounter() {
+        NewContadorEntityId id = NewContadorEntityId.forLineId();
+
+        List<Long> reserved = service.nextLineIds("datom", 3);
+
+        assertThat(reserved).hasSize(3);
+        assertThat(reserved.get(2) - reserved.get(0)).isEqualTo(2L);
+        assertThat(repository.findById(id).orElseThrow().getNumero()).isEqualTo(reserved.get(2));
+    }
+
+    @Test
+    @DisplayName("nextLineIds() continues the block after a previous reservation")
+    void nextLineIdsContinuesTheBlockAfterAPreviousReservation() {
+        List<Long> first = service.nextLineIds("datom", 2);
+        List<Long> second = service.nextLineIds("datom", 2);
+
+        assertThat(second.get(0)).isEqualTo(first.get(1) + 1);
+        assertThat(second.get(1)).isEqualTo(first.get(1) + 2);
+    }
+
+    @Test
+    @DisplayName("nextLineIds() without lines reserves nothing")
+    void nextLineIdsWithoutLinesReservesNothing() {
+        assertThat(service.nextLineIds("datom", 0)).isEmpty();
     }
 
     @Test

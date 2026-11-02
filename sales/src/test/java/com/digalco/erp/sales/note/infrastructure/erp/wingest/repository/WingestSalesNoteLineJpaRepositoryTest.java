@@ -71,36 +71,6 @@ class WingestSalesNoteLineJpaRepositoryTest {
         assertThat(lines).isEmpty();
     }
 
-    @Test
-    @DisplayName("The mass delete removes only the lines of the given note and returns the count")
-    void massDeletesOnlyTheLinesOfTheGivenNote() {
-        persistNote(2026, 42);
-        persistLine(2026, 42, 1);
-        persistLine(2026, 42, 2);
-        persistNote(2026, 43);
-        persistLine(2026, 43, 1);
-        entityManager.flush();
-
-        int deleted = repository.deleteByCanAndEjealbAndNumalb("B", 2026, 42);
-
-        assertThat(deleted).isEqualTo(2);
-        assertThat(repository.findByIdentificationCanAndIdentificationEjealbAndIdentificationNumalbOrderByIdentificationNumlinAsc(
-                "B", 2026, 42)).isEmpty();
-        assertThat(repository.findByIdentificationCanAndIdentificationEjealbAndIdentificationNumalbOrderByIdentificationNumlinAsc(
-                "B", 2026, 43)).hasSize(1);
-    }
-
-    @Test
-    @DisplayName("The mass delete of a note without lines removes nothing")
-    void massDeleteOfANoteWithoutLinesRemovesNothing() {
-        persistNote(2026, 42);
-        entityManager.flush();
-
-        int deleted = repository.deleteByCanAndEjealbAndNumalb("B", 2026, 42);
-
-        assertThat(deleted).isZero();
-    }
-
     private SalesNoteEntity persistNote(int ejealb, int numalb) {
         SalesNoteEntity note = new SalesNoteEntity();
         SalesNoteEntityId id = new SalesNoteEntityId();

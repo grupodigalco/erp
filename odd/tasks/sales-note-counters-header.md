@@ -21,7 +21,8 @@ venta consume `WingestCounterService` (`shared/infrastructure/erp/wingest/counte
 - `NUMALBCLI` — se avanza el contador de numeración de albaranes de venta de cliente cuando el
   número que envía Datom supera al último registrado.
 
-`IDLINEA` (líneas) queda **fuera de alcance** para una feature posterior.
+`IDLINEA` (líneas) quedaba **fuera de alcance** para una feature posterior: se cerró en
+[`sales-note-line-reconciliation`](sales-note-line-reconciliation.md) (2026-11-02, ADR-029).
 
 ## Problem
 
@@ -59,6 +60,8 @@ esa tabla.
 ### Out
 
 - **`IDLINEA` / `IDENVLIN`**: la numeración de línea es una feature posterior.
+  **`IDLINEA` cerrado** en [`sales-note-line-reconciliation`](sales-note-line-reconciliation.md)
+  (2026-11-02, ADR-029); `IDENVLIN` sigue pendiente.
 - El **modelo de error del puerto** (`R-ERR`): `create`/`update` siguen devolviendo `void`.
 - El **DDL real** de `newcontador` y de `albfacca` (R-DDL / R-SER / R-ID heredados).
 - Cualquier cambio en `application/`, `domain/` o en el contrato HTTP con Datom.
@@ -89,7 +92,7 @@ esa tabla.
 | D5 | Los dos contadores se consumen **antes** de persistir la cabecera | El `UPDATE` masivo de `advanceIfGreater` lleva `clearAutomatically = true`: si se ejecutara con inserts de líneas pendientes en el contexto, el `clear` los descartaría. Adelantarlo deja el contexto limpio antes de construir la cabecera. La atomicidad no depende del orden: todo comparte la transacción del gateway. |
 | D6 | El usuario que sella `MODIFICADOPOR` es `SalesNoteDefaults.USER_CODE` (`"TML"`) | Es el mismo código de usuario que la cabecera ya escribe en `CODUSU`/`USUARIO`: la fila del contador queda sellada por el mismo actor que escribe el documento. |
 | D7 | El contador se consume a través de la clase concreta `WingestCounterService`, no de un puerto propio | ADR-026 §3.3 lo exige literalmente ("deben llamar a los métodos `next*` de `WingestCounterService`") y evita inventar un puerto que ya tiene dueño canónico en `shared/`. |
-| D8 | `IDLINEA` / `IDENVLIN` siguen fuera de alcance | La numeración de línea es un concepto distinto (contador técnico por línea) y exige su propia feature. |
+| D8 | `IDLINEA` / `IDENVLIN` siguen fuera de alcance | La numeración de línea es un concepto distinto (contador técnico por línea) y exige su propia feature. **`IDLINEA` cerrado** en [`sales-note-line-reconciliation`](sales-note-line-reconciliation.md) (2026-11-02, ADR-029). |
 
 ## Column map (as implemented)
 
@@ -162,7 +165,8 @@ esa tabla.
 
 - 2026-11-02 — Feature creada e implementada. `WingestSalesNoteGateway` consume
   `WingestCounterService`: `IDVENTA` se asigna en `create` y `NUMALBCLI` se avanza en `create`.
-  `update` conserva el `IDVENTA` persistido. `IDLINEA` queda fuera de alcance.
+  `update` conserva el `IDVENTA` persistido. `IDLINEA` quedaba fuera de alcance: se cerró en
+  [`sales-note-line-reconciliation`](sales-note-line-reconciliation.md) (2026-11-02, ADR-029).
 
 ## Decisions
 
@@ -173,6 +177,7 @@ esa tabla.
 
 ## Next step
 
-- Feature posterior: `IDLINEA` (`IDENVLIN`) en las líneas del albarán.
+- Feature posterior: `IDENVLIN` en las líneas del albarán (`IDLINEA` cerrado en
+  [`sales-note-line-reconciliation`](sales-note-line-reconciliation.md), 2026-11-02).
 - Cerrar R-ERR (modelo de error del puerto) y verificar el DDL real de `albfacca` / `newcontador`
   (R-DDL, R-SER, R-ID).

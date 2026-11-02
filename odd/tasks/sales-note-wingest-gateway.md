@@ -116,7 +116,7 @@ porque no hay adaptador: `SalesNoteSyncController` está condicionado a un bean 
 | D8 | El estado se proyecta como `exists = true`, `invoiced = NUMFAC > 0`, `total = TOTFAC` | Regla fijada en ADR-025 §2.1: "un albarán está facturado si y sólo si `NUMFAC > 0`". `SalesNoteBillingStatus.invoiced()` ya codifica esa regla; `ExternalSalesNoteStatus.exists` es siempre `true` cuando el `Optional` está presente (redundancia ya anotada en la feature del puerto). |
 | D9 | El código `forpag` se resuelve en el gateway contra `ErpPaymentMethodGateway.findByName(...)` | El puerto `void create(SalesNote note)` **no** transporta proyección, a diferencia de `ErpCustomerGateway.save(customer, paymentMethodProjection, postalProjection)`. El dominio sólo lleva el **nombre** (`PaymentMethodName`); la columna `FORPAG` necesita el **código** del catálogo `forpag`. La resolución es del adaptador, como el `CategoryCodeResolver` en `WingestCatalogGateway`. |
 | D10 | Si la forma de pago no existe en el catálogo, `create` escribe `forpag = ""` y `update` **conserva** el código almacenado | El mapper ya está diseñado para eso: `SalesNoteCommercialConditionsMapper.updateEntity` no borra `FORPAG` cuando el código resuelto viene vacío ("una resolución fallida no es una petición de borrar la forma de pago de la fila", D4 de `sales-note-header-update-mutation`). No se bloquea la sincronización por un dato de catálogo: el puerto no tiene canal de error y el error de "forma de pago no encontrada" ya está resuelto en `customer` con un `Result` que aquí no existe (riesgo R-ERR). |
-| D11 | `update` reescribe las líneas por **borrado masivo + inserción**, no por diff | Es la política de borrado explícita de `sales-note-albfacli-entity` (R5) y la única que `WingestSalesNoteLineJpaRepository` soporta (`deleteByCanAndEjealbAndNumalb`). El conjunto insertado es exactamente `note.lines()`. |
+| D11 | `update` reescribe las líneas por **borrado masivo + inserción**, no por diff | Es la política de borrado explícita de `sales-note-albfacli-entity` (R5) y la única que `WingestSalesNoteLineJpaRepository` soporta (`deleteByCanAndEjealbAndNumalb`). El conjunto insertado es exactamente `note.lines()`. **Superado** por [`sales-note-line-reconciliation`](sales-note-line-reconciliation.md) (2026-11-02, ADR-029): la actualización reconcilia por `NUMLIN` y el borrado masivo desaparece. |
 | D12 | `ULTLIN` no lo escribe el gateway: lo escribe `SalesNoteReferencesMapper.writeReferences` a partir de `note.lines().size()` | El mapper ya lo hace en `toEntity` **y** en `updateEntity`. Duplicarlo en el gateway violaría DRY y abriría la puerta a dos fuentes de verdad. El gateway garantiza la **precondición** que lo hace correcto: el conjunto de líneas insertado es `note.lines()`. |
 | D13 | `update` verifica tras la reescritura que las líneas en BD son exactamente las esperadas | Detecta una reescritura incompleta (líneas huérfanas o perdidas), que es el riesgo R5 de `sales-note-albfacli-entity`. El coste es una lectura por cabecera (`findByIdentification...OrderByIdentificationNumlinAsc`). |
 | D14 | Tras el UPSERT se relee la fila y, si falta, se lanza `IllegalStateException` | Patrón de reload del skill `jpa-repository-conventions` (diagnósticos #3/#4) y de `WingestCustomerGateway`: una fila ausente tras un UPSERT es un bug, nunca un silencio. En `update` la fila ya está cargada; la verificación se concentra en `create`. |
@@ -157,8 +157,10 @@ aporta este adaptador es **cuándo** y **en qué orden** se escriben:
   **Cabecera cerrada** por
   [`sales-note-counters-header`](sales-note-counters-header.md) (2026-11-02): el alta del albarán
   asigna `IDVENTA` desde `nextSalesId` y avanza `NUMALBCLI` con `advanceSalesNote`; `update`
-  conserva el `IDVENTA` persistido. **Pendiente**: la numeración de línea (`IDENVLIN`) y el consumo
-  del servicio por `purchasing/` y `catalog/`.
+  conserva el `IDVENTA` persistido. **Líneas cerradas** por
+  [`sales-note-line-reconciliation`](sales-note-line-reconciliation.md) (2026-11-02, ADR-029): la
+  numeración de línea (`IDLINEA`) se reserva en bloque atómico y la actualización reconcilia las
+  líneas por `NUMLIN`. **Pendiente**: el consumo del servicio por `purchasing/` y `catalog/`.
 - **R-DDL — `ddl-auto: update` sobre el esquema real.** Al cablear `sales` en `@EntityScan` de la
   aplicación, Hibernate pasa a gestionar `albfacca` y `albfacli` con `ddl-auto: update` (perfil
   `dev` contra MSSQL). El mapa de columnas de esas tablas **no está verificado contra el DDL real**
@@ -177,7 +179,10 @@ aporta este adaptador es **cuándo** y **en qué orden** se escriben:
   nuevas para las líneas. `IDLINEA` lo escribe el mapper siempre a `0` (constante `LINE_COUNTER`) y
   no hay contador interno de línea que preservar. Ninguna tabla mapeada en el bridge referencia
   `albfacli.IDRECNO`, pero **no está verificado contra el DDL real** que ninguna otra tabla de
-  Wingest lo referencie.
+  Wingest lo referencie. **Cerrado** por
+  [`sales-note-line-reconciliation`](sales-note-line-reconciliation.md) (2026-11-02, ADR-029): la
+  reconciliación por `NUMLIN` conserva el `IDRECNO` y el `IDLINEA` de las líneas que sobreviven y
+  reserva identificadores reales para las nuevas. Sigue pendiente la verificación del DDL real.
 - **R-BEAN — `@ConditionalOnBean` fuera de auto-configuración.** `SalesNoteConfiguration` y
   `SalesNoteSyncController` condicionan su registro a la presencia de `ErpSalesNoteGateway`. Ese
   condicional sólo es fiable en auto-configuración; en beans de usuario el resultado depende del
@@ -327,8 +332,9 @@ aporta este adaptador es **cuándo** y **en qué orden** se escriben:
   `sales/`) en features propias, y verificar el DDL real de `albfacca` / `albfacli` antes de la
   primera escritura contra una instalación de Wingest (R-DDL, R-SER, R-ID).
   - R-CTR: **cabecera cerrada** en
-    [`sales-note-counters-header`](sales-note-counters-header.md) (2026-11-02); queda la
-    numeración de línea (`IDENVLIN`) y el consumo por `purchasing/` y `catalog/`.
+    [`sales-note-counters-header`](sales-note-counters-header.md) (2026-11-02) y **líneas cerradas**
+    en [`sales-note-line-reconciliation`](sales-note-line-reconciliation.md) (2026-11-02, ADR-029);
+    queda el consumo por `purchasing/` y `catalog/`.
 - Cerrar R-EMB: **hecho** en
   [`sales-note-foreign-currency-zero-defaults`](sales-note-foreign-currency-zero-defaults.md)
   (2026-11-02): las columnas `*div` persisten cero, el mapper tolera el grupo ausente y el

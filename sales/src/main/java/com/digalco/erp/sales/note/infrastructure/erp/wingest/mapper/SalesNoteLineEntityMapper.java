@@ -35,9 +35,9 @@ public final class SalesNoteLineEntityMapper {
     // customer code, the customer order reference and the dates). Taking them from the same
     // aggregate is what guarantees that the foreign key of the line always matches the key of
     // its header.
-    public static SalesNoteLineEntity toEntity(SalesNoteLine line, SalesNote note) {
+    public static SalesNoteLineEntity toEntity(SalesNoteLine line, SalesNote note, int idlinea) {
         SalesNoteLineEntity entity = new SalesNoteLineEntity();
-        SalesNoteLineIdentificationMapper.toEntity(entity, line, note);
+        SalesNoteLineIdentificationMapper.toEntity(entity, line, note, idlinea);
         SalesNoteLineHeaderDataMapper.toEntity(entity, line, note);
         SalesNoteLineItemMapper.toEntity(entity, line);
         SalesNoteLinePricingMapper.toEntity(entity, line, note);

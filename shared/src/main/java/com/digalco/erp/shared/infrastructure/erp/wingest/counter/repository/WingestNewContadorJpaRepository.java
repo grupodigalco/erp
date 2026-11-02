@@ -44,6 +44,22 @@ public interface WingestNewContadorJpaRepository extends JpaRepository<NewContad
             @Param("modifiedBy") String modifiedBy
     );
 
+    // Atomic batch increment for the sequences that reserve a block of
+    // identifiers at once (IDLINEA): the stored number is bumped by the size of
+    // the block in a single UPDATE, so the whole block belongs to the caller.
+    @Transactional
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("""
+            UPDATE NewContadorEntity c
+            SET c.numero = c.numero + :count, c.modificadoPor = :modifiedBy
+            WHERE c.id = :id
+            """)
+    int incrementBy(
+            @Param("id") NewContadorEntityId id,
+            @Param("count") int count,
+            @Param("modifiedBy") String modifiedBy
+    );
+
     // Reads the stored number straight from the column, without materialising
     // the entity.
     @Query("SELECT c.numero FROM NewContadorEntity c WHERE c.id = :id")
