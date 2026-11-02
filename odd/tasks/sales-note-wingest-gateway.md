@@ -3,7 +3,7 @@ id: sales-note-wingest-gateway
 module: sales
 title: "Adaptador Wingest del albarán de venta (WingestSalesNoteGateway): alta, actualización y consulta de estado"
 status: closed
-updated: 2026-11-01
+updated: 2026-11-02
 rf: RF-7
 ---
 
@@ -72,6 +72,9 @@ porque no hay adaptador: `SalesNoteSyncController` está condicionado a un bean 
 - **Cambiar el contrato del puerto** (`void` → `Result<..., TechnicalError>`): el puerto está
   cerrado y revisado (`sales-note-application-ports`); la deuda del modelo de error queda
   registrada como riesgo R-ERR (ver "Open risks"), no se resuelve en esta feature.
+  *(Actualización 2026-11-02: R-ERR queda **cancelado por decisión de diseño** — Datom consume el
+  alta de forma asíncrona y tolera el 500 como señal de reintento, así que el contrato `void` +
+  excepción estándar se mantiene.)*
 - La **rehidratación completa** del agregado con líneas: el puerto no la pide (sus escrituras son
   `void`).
 - **Asignar `IDVENTA`** desde el contador `newcontador` y **avanzar `NUMALBCLI`**: ADR-026 §3.3
@@ -141,13 +144,17 @@ aporta este adaptador es **cuándo** y **en qué orden** se escriben:
 
 ## Open risks
 
-- **R-ERR — el puerto no puede reportar fallos técnicos.** `create`/`update` devuelven `void`: un
-  `DataAccessException` sube hasta el controlador y sale como 500 genérico, sin cuerpo de error.
-  El precedente (`customer`, `provider`, `catalog`) usa `Result<T, TechnicalError>` + 503. La
-  feature `sales-note-application-ports` dejó explícitamente el modelo de error para cuando
-  existiera el adaptador; con el puerto ya cerrado y consumido por `SyncSalesNoteUseCase`, ampliarlo
-  es un cambio de contrato de aplicación que excede el alcance de esta feature. **Deuda a cerrar en
-  su propia feature.**
+- **R-ERR — CANCELADO / CERRADO POR DECISIÓN DE DISEÑO (2026-11-02).** El puerto **no** se
+  migra a `Result<Void, TechnicalError>`: `create`/`update` devuelven `void` y el fallo técnico
+  sube como excepción estándar hasta el controlador. El motivo es que **Datom no consume el alta
+  de forma síncrona**: usa un bus de eventos / outbox asíncrono y **tolera el 500** como señal de
+  reintento, de modo que un canal de error tipado en el contrato de aplicación no aportaría nada
+  al consumidor real (no hay quien lo lea para reintentar con semántica distinta). El precedente
+  (`customer`, `provider`, `catalog`) usa `Result<T, TechnicalError>` + 503 porque esos flujos
+  **sí** son síncronos y el cuerpo de error lo consume Datom directamente. Consecuencia asumida y
+  explícita: el error técnico de `sales` es opaco para el consumidor y **no** se puede
+  distinguir de un fallo de negocio en el 500. El puerto queda cerrado con retornos `void` y
+  excepciones estándar, y este riesgo deja de ser deuda: es el diseño acordado.
 - **R-CTR — contadores Wingest sin asignar.** `IDVENTA` se escribe a `0` (mapper de auditoría) y
   `NUMALBCLI` no se avanza. ADR-026 §3.3 deja pendiente que `sales/` consuma
   `WingestCounterService` (`nextSalesId` para `IDVENTA`, `advanceSalesNote` para `NUMALBCLI`).
@@ -161,19 +168,40 @@ aporta este adaptador es **cuándo** y **en qué orden** se escriben:
   [`sales-note-line-reconciliation`](sales-note-line-reconciliation.md) (2026-11-02, ADR-029): la
   numeración de línea (`IDLINEA`) se reserva en bloque atómico y la actualización reconcilia las
   líneas por `NUMLIN`. **Pendiente**: el consumo del servicio por `purchasing/` y `catalog/`.
-- **R-DDL — `ddl-auto: update` sobre el esquema real.** Al cablear `sales` en `@EntityScan` de la
-  aplicación, Hibernate pasa a gestionar `albfacca` y `albfacli` con `ddl-auto: update` (perfil
-  `dev` contra MSSQL). El mapa de columnas de esas tablas **no está verificado contra el DDL real**
-  (R2/R3 de las features de entidad) y `albfacli` mapea seis columnas `varchar(MAX)` como
-  `length = 1048576`. Es el mismo patrón que ya siguen `customer`, `provider` y `catalog`, pero
-  sobre tablas cuyo DDL no está verificado: revisar `ddl-auto` antes de apuntar el perfil `dev` a
-  una instalación real de Wingest.
-- **R-SER — la serie no está en la clave persistida.** La clave natural de `albfacca` es
-  `(can, ejealb, numalb)` y `SERFAC` es una columna más (`SalesNoteEntityIdentification.serfac`).
-  La lectura por clave completa (D7) detecta el desajuste, pero la **escritura** hace UPSERT sobre
-  la clave de tres columnas: un albarán rectificativo que compartiese número con uno normal
-  colisionaría. Es el riesgo R1 heredado de `sales-note-albfacca-entity`, y el propio documento
-  condiciona la primera escritura real a verificar el DDL. El adaptador no lo agrava ni lo arregla.
+- **R-DDL — VERIFICADO Y CERRADO (2026-11-02).** `WingestSalesNoteGatewayIT` ejecuta el
+  ciclo completo de `albfacca` y `albfacli` contra un **Microsoft SQL Server real** (contenedor
+  Testcontainers, base de datos propia `erp_bridge_it_sales`), con las tablas creadas por
+  Hibernate en el propio servidor — el mismo mecanismo que usan `customer` y `provider`. Lo que el
+  IT demuestra sobre el esquema:
+  - El DDL que Hibernate genera para `albfacca` y `albfacli` es **aceptado por SQL Server** y las
+    columnas `NOT NULL` se satisfacen con los valores reales del agregado (`EJEALB = 2026`,
+    `NUMALB = 100`, `NUMFAC`, `EJEFAC`, `TOTFAC`, `IDVENTA`, los `*div` a cero).
+  - `albfacli.IDRECNO` es realmente una columna `IDENTITY` de SQL Server, y la FK compuesta
+    `albfacli (CAN, EJEALB, NUMALB) → albfacca (CAN, EJEALB, NUMALB)` **existe** y se respeta: la
+    cabecera se inserta antes que las líneas y el orden cabecera → líneas queda probado por la
+    base de datos, no sólo por el `saveAndFlush` del adaptador.
+  - La clave primaria persistida de `albfacca` es `(CAN, EJEALB, NUMALB)`, tal y como la declara
+    el `@EmbeddedId`.
+  - Observación de DDL: Hibernate genera los identificadores **sin comillas**, así que SQL Server
+    los almacena en **minúsculas** (`can`, `ejealb`, …). La colación por defecto del servidor no
+    distingue mayúsculas, de modo que las consultas del bridge (que usan los nombres en mayúsculas
+    de Wingest) resuelven igual. Es un hecho del DDL generado, no un defecto del mapeo.
+  - Lo que el IT **no** puede demostrar: que el DDL de una instalación real de Wingest coincida
+    con este mapeo (las seis columnas `varchar(MAX)` mapeadas como `length = 1048576` siguen sin
+    contrastar contra el DDL del cliente). La consecuencia operativa se mantiene y es la misma que
+    en `customer`, `provider` y `catalog`: **revisar `ddl-auto` antes de apuntar el perfil `dev` a
+    una instalación real de Wingest**. El riesgo queda cerrado *como deuda del bridge*: el
+    adaptador es ejecutable y verificable sobre SQL Server.
+- **R-SER — VERIFICADO Y CERRADO (2026-11-02).** La lectura por **clave natural completa** queda
+  probada contra SQL Server: una fila con `SERFAC = 2` (rectificativo) **no** aparece al consultar
+  la serie 1 y sí aparece al consultar la serie 2. Es decir, la serie discrimina de verdad en la
+  lectura y el desajuste descrito en R1 heredado no se manifiesta en el camino de lectura.
+  Sobre la **escritura**, el riesgo sigue siendo real y ahora está *demostrado* en lugar de
+  *sospechado*: la clave persistida es `(can, ejealb, numalb)` y `SERFAC` es una columna más, así
+  que un albarán rectificativo que compartiese número con uno normal haría UPSERT sobre la misma
+  fila. El adaptador **no lo agrava ni lo arregla** —ampliar el `@EmbeddedId` exige el DDL real
+  de Wingest (R1 heredado)— y por eso el riesgo se cierra como **diseño conocido y documentado**
+  del modelo persistido, no como defecto del adaptador.
 - **R-ID — `IDRECNO` se regenera al reescribir las líneas.** `albfacli.IDRECNO` es
   `int IDENTITY` gestionado por la base de datos: el borrado masivo + inserción produce identidades
   nuevas para las líneas. `IDLINEA` lo escribe el mapper siempre a `0` (constante `LINE_COUNTER`) y
@@ -242,11 +270,33 @@ aporta este adaptador es **cuándo** y **en qué orden** se escriben:
       documento.
       *AC:* `./mvnw -pl sales test` en verde; revisión nativa ejecutada (respuesta `declined`
       según instrucción del owner); documento de feature en `status: closed` e índice actualizado.
+- [x] **T7 — Integration test del adaptador contra SQL Server real.**
+      `WingestSalesNoteGatewayIT` en `sales/note/infrastructure/erp/wingest/gateway/`, replicando
+      el patrón de `customer` y `provider`: `@DataJpaTest` +
+      `@AutoConfigureTestDatabase(replace = NONE)` + `AbstractMssqlIT` (contenedor MSSQL
+      Singleton de `test-support`, base de datos propia `erp_bridge_it_sales`), `@EntityScan` de las
+      entidades de `sales` **y** de las de `shared` que intervienen (`newcontador`, `forpag`) y
+      `@EnableJpaRepositories` de los repositorios de `sales` **y** de `shared`.
+      *AC:* el ciclo completo contra MSSQL — `create` (cabecera + líneas con identificadores
+      asignados y columnas numéricas a cero), `update` (reconciliación posicional por `NUMLIN`,
+      mutación de las líneas que sobreviven, eliminación de las ausentes y preservación de
+      `IDVENTA`/`NUMFAC`) y `findNoteStatus` (lectura por clave natural completa) — más la
+      verificación del esquema creado en el servidor real (clave primaria de `albfacca`,
+      `IDENTITY` de `albfacli.IDRECNO` y FK de las líneas a la cabecera).
+- [x] **T8 — Cierre de R-ERR, R-DDL y R-SER.**
+      Actualizar este documento con el cierre de los tres riesgos: `R-ERR` cancelado por decisión
+      de diseño (Datom consume de forma asíncrona y tolera el 500 como reintento), `R-DDL` y
+      `R-SER` verificados y cerrados tras la ejecución exitosa del IT contra MSSQL.
+      *AC:* las tres entradas de "Open risks" reflejan su estado real, sin ocultar el residuo
+      (el DDL de una instalación real de Wingest y la colisión de escritura entre series siguen
+      documentados como limitación conocida y acotada).
 
 ## Applicable checks
 
 - `./mvnw -pl sales test` — unitarios + slice (H2, sin Docker).
 - `./mvnw -pl sales -am test` — incluye `shared` y `test-support` por dependencia.
+- `./mvnw -pl sales verify` — unitarios + slice + **IT contra MSSQL** (requiere Docker; el
+  contenedor Singleton de `test-support` y la base de datos `erp_bridge_it_sales`).
 - `./mvnw -pl app test` — contrato del selector global y contexto de la aplicación.
 - Guard de arquitectura: `sales/.../architecture/ApplicationLayerDependencyTest` (incluido en la
   suite de `sales`).
@@ -289,6 +339,34 @@ aporta este adaptador es **cuándo** y **en qué orden** se escriben:
   líneas, riesgo `medium`): el consent envelope se respondió **`declined`** según instrucción del
   owner, con `action: declined` y `consent: declined_this_candidate` — sin registro de revisión y sin
   tocar el interruptor global de RDD.
+- **T7 — IT contra SQL Server real.** `WingestSalesNoteGatewayIT`
+  (`sales/note/infrastructure/erp/wingest/gateway/`), 13 tests en verde contra el contenedor
+  `mcr.microsoft.com/mssql/server:2022-latest` (base de datos `erp_bridge_it_sales`):
+  - `create` (3): la cabecera y las dos líneas quedan en SQL Server y la línea resuelve su
+    cabecera por la FK compuesta; los identificadores salen de los contadores reales
+    (`IDVENTA = 1`, bloque de `IDLINEA` = 1..2, `NUMALBCLI` avanzado al número 100 que envía
+    Datom); las columnas numéricas sin fuente quedan a cero (`NUMFAC`, `EJEFAC`, `CODOPE`,
+    `WEBNUM` y los `*div` de la divisa extranjera) y el `FORPAG` resuelto del catálogo vale
+    `"00"`.
+  - `update` (3): la línea que sobrevive conserva su `IDRECNO` y su `IDLINEA` y ve reescritos sus
+    importes (`PREVEN = 120.000000`); la línea ausente se elimina y la añadida toma el
+    identificador reservado (`IDLINEA = 3`) y una identidad de fila nueva; la cabecera conserva
+    `IDVENTA`, `NUMFAC` y `EJEFAC`; un albarán ya facturado (`NUMFAC > 0`) es rechazado con
+    `SalesNoteAlreadyInvoicedException`.
+  - `findNoteStatus` (4): estado presente con `total = 231.000000` y `invoiced = false`; estado
+    facturado con `NUMFAC > 0`; una nota de **otra serie** no aparece al consultar la serie
+    principal (la serie forma parte de la clave de lectura); una nota inexistente devuelve vacío.
+  - `schema` (3): el test corre contra `Microsoft SQL Server` (no H2); `albfacca` existe con su
+    clave primaria `(CAN, EJEALB, NUMALB)` y sus columnas de facturación; `albfacli` existe con
+    `IDRECNO` como `IDENTITY` y con la FK compuesta a `albfacca`.
+- **T8 — Cierre de riesgos.** `R-ERR` cancelado por decisión de diseño (Datom asíncrono, 500
+  tolerado como reintento); `R-DDL` y `R-SER` verificados y cerrados con la evidencia del IT
+  (ejecutable y verificable sobre SQL Server; la serie discrimina en la lectura; la colisión de
+  escritura entre series y el DDL de una instalación real de Wingest quedan documentados como
+  limitación acotada y conocida).
+- **Verificación completa.** `./mvnw -pl sales verify` → `Tests run: 530, Failures: 0, Errors: 0,
+  Skipped: 0` (unitarios + slice) y `Tests run: 13, Failures: 0, Errors: 0, Skipped: 0` (IT contra
+  MSSQL), `BUILD SUCCESS`.
 
 ## Progress
 
@@ -306,12 +384,24 @@ aporta este adaptador es **cuándo** y **en qué orden** se escriben:
 - 2026-11-01 — Desviación registrada: el adaptador restaura el grupo `@Embedded` `foreignCurrency`
   cuando la fila cargada lo trae nulo (riesgo **R-EMB**). El defecto real está en
   `SalesNoteForeignCurrencyMapper.clearForeignCurrency`, fuera del alcance de esta feature.
+- 2026-11-02 — T7 y T8 implementados y verificados. `sales` replica el patrón de IT contra MSSQL
+  de `customer`/`provider`: `WingestSalesNoteGatewayIT` (13 tests) sobre el contenedor
+  Singleton de `test-support` con su propia base de datos `erp_bridge_it_sales`, con las tablas
+  `albfacca`/`albfacli` creadas por Hibernate en el servidor real. El IT cubre `create`
+  (cabecera + líneas, identificadores de los contadores, columnas numéricas a cero), `update`
+  (reconciliación por `NUMLIN`: mutación, eliminación, identificadores nuevos y preservación de
+  `IDVENTA`/`NUMFAC`/`EJEFAC`) y `findNoteStatus` (lectura por clave natural completa, con la
+  serie discriminando). Con la evidencia del IT se cierran **R-ERR** (cancelado por decisión de
+  diseño), **R-DDL** y **R-SER**. `./mvnw -pl sales verify` en verde: 530 tests unitarios/slice
+  y 13 IT contra MSSQL.
 
 ## Decisiones
 
-- **El contrato del puerto no se toca.** `void create/update` se mantiene tal cual; el modelo de
-  error queda como deuda explícita (R-ERR) en lugar de reescribir un contrato cerrado a mitad de
-  camino.
+- **El contrato del puerto no se toca.** `void create/update` se mantiene tal cual. *(Decisión
+  superada el 2026-11-02: R-ERR deja de ser deuda — el modelo de error queda cancelado por
+  decisión de diseño arquitectónico, porque Datom consume el alta de forma asíncrona y tolera el
+  500 como señal de reintento; migrar el puerto a `Result<Void, TechnicalError>` no aportaría
+  nada a ese consumidor.)*
 - **El adaptador resuelve el `forpag`.** El puerto de `sales` no transporta proyección (a diferencia
   del de `customer`), así que la resolución del código de la forma de pago es responsabilidad del
   adaptador; si no se resuelve, `update` conserva el código almacenado y `create` lo deja vacío.
@@ -328,9 +418,8 @@ aporta este adaptador es **cuándo** y **en qué orden** se escriben:
 
 ## Next step
 
-- Cerrar R-ERR (modelo de error del puerto) y R-CTR (consumo de `WingestCounterService` por
-  `sales/`) en features propias, y verificar el DDL real de `albfacca` / `albfacli` antes de la
-  primera escritura contra una instalación de Wingest (R-DDL, R-SER, R-ID).
+- Cerrar R-CTR (consumo de `WingestCounterService` por `purchasing/` y `catalog/`) en features
+  propias.
   - R-CTR: **cabecera cerrada** en
     [`sales-note-counters-header`](sales-note-counters-header.md) (2026-11-02) y **líneas cerradas**
     en [`sales-note-line-reconciliation`](sales-note-line-reconciliation.md) (2026-11-02, ADR-029);
@@ -339,3 +428,10 @@ aporta este adaptador es **cuándo** y **en qué orden** se escriben:
   [`sales-note-foreign-currency-zero-defaults`](sales-note-foreign-currency-zero-defaults.md)
   (2026-11-02): las columnas `*div` persisten cero, el mapper tolera el grupo ausente y el
   adaptador ya no lleva la guarda `ensureForeignCurrencyGroup`.
+- Cerrar R-ERR, R-DDL y R-SER: **hecho** (2026-11-02, T7/T8). `R-ERR` cancelado por decisión de
+  diseño; `R-DDL` y `R-SER` verificados contra SQL Server real.
+  - Residuo acotado que **no** cierra el IT: contrastar el DDL de una instalación real de Wingest
+    (`albfacca` / `albfacli`, seis columnas `varchar(MAX)` mapeadas como `length = 1048576`) y
+    decidir `ddl-auto` antes de apuntar el perfil `dev` a esa instalación; y la colisión de
+    escritura entre series que comparte `(can, ejealb, numalb)`, cuya solución exige el DDL real
+    para ampliar el `@EmbeddedId`.

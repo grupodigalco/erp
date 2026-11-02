@@ -109,6 +109,40 @@ final class SalesNoteMother {
         return assemble(BillingSeries.MAIN, totals, List.of(first, second), DocumentCurrency.create(currency, new BigDecimal("1.25")));
     }
 
+    // The note that keeps the two lines of aNote() but raises the price of the first one, so the
+    // reconciliation has to rewrite the data of a line that survives.
+    static SalesNote aNoteWithAMutatedFirstLine() {
+        Currency currency = Currency.EUR;
+        SalesNoteLine first = aLine(1, "120.00", "60.00", "1", ProductVatType.NORMAL, "21.00", currency);
+        SalesNoteLine second = aLine(2, "50.00", "30.00", "2", ProductVatType.REDUCED, "10.00", currency);
+        DocumentTotals totals = DocumentTotals.create(
+                amount("220.00", currency),
+                amount("35.20", currency),
+                amount("0.00", currency),
+                amount("255.20", currency),
+                List.of(
+                        aBreakdownLine(ProductVatType.NORMAL, "21.00", "120.00", "25.20", currency),
+                        aBreakdownLine(ProductVatType.REDUCED, "10.00", "100.00", "10.00", currency)));
+        return assemble(BillingSeries.MAIN, totals, List.of(first, second));
+    }
+
+    // The note that drops the second line of aNote() and adds a third one, so the reconciliation
+    // has to remove an absent line and reserve an identifier for the added one.
+    static SalesNote aNoteWithTheSecondLineReplacedByAThirdOne() {
+        Currency currency = Currency.EUR;
+        SalesNoteLine first = aLine(1, "100.00", "60.00", "1", ProductVatType.NORMAL, "21.00", currency);
+        SalesNoteLine third = aLine(3, "50.00", "30.00", "2", ProductVatType.REDUCED, "10.00", currency);
+        DocumentTotals totals = DocumentTotals.create(
+                amount("200.00", currency),
+                amount("31.00", currency),
+                amount("0.00", currency),
+                amount("231.00", currency),
+                List.of(
+                        aBreakdownLine(ProductVatType.NORMAL, "21.00", "100.00", "21.00", currency),
+                        aBreakdownLine(ProductVatType.REDUCED, "10.00", "100.00", "10.00", currency)));
+        return assemble(BillingSeries.MAIN, totals, List.of(first, third));
+    }
+
     static SalesNote aNoteWithASingleLine() {
         Currency currency = Currency.EUR;
         SalesNoteLine only = aLine(1, "100.00", "60.00", "1", ProductVatType.NORMAL, "21.00", currency);
