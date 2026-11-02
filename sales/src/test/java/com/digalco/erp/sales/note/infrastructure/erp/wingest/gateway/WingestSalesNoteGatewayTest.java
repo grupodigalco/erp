@@ -8,12 +8,14 @@ import com.digalco.erp.sales.note.domain.valueobjects.NoteNumber;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.entity.SalesNoteEntity;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.entity.SalesNoteEntityId;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.entity.SalesNoteLineEntity;
+import com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.SalesNoteDefaults;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.repository.SalesNoteBillingStatus;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.repository.WingestSalesNoteJpaRepository;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.repository.WingestSalesNoteLineJpaRepository;
 import com.digalco.erp.shared.application.ports.ErpPaymentMethodGateway;
 import com.digalco.erp.shared.application.projection.PaymentMethodProjection;
 import com.digalco.erp.shared.domain.valueobjects.fiscal.Exercise;
+import com.digalco.erp.shared.infrastructure.erp.wingest.counter.service.WingestCounterService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -29,6 +31,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
@@ -43,14 +46,19 @@ class WingestSalesNoteGatewayTest {
 
     private static final String FORPAG_CODE = "30";
 
+    // The sale identifier the counter service hands back on every allocation.
+    private static final long ALLOCATED_ID_VENTA = 777L;
+
     private final WingestSalesNoteJpaRepository headerRepository = mock(WingestSalesNoteJpaRepository.class);
 
     private final WingestSalesNoteLineJpaRepository lineRepository = mock(WingestSalesNoteLineJpaRepository.class);
 
     private final ErpPaymentMethodGateway paymentMethodGateway = mock(ErpPaymentMethodGateway.class);
 
+    private final WingestCounterService counterService = mock(WingestCounterService.class);
+
     private final WingestSalesNoteGateway gateway = new WingestSalesNoteGateway(headerRepository, lineRepository,
-            paymentMethodGateway);
+            paymentMethodGateway, counterService);
 
     @Test
     @DisplayName("The status of an invoiced note reports the invoice state and the total")
@@ -151,6 +159,31 @@ class WingestSalesNoteGatewayTest {
     }
 
     @Test
+    @DisplayName("The creation requests the sale identifier and writes it into the header")
+    void create_requests_the_sale_identifier_and_writes_it_into_the_header() {
+        stubHeaderRoundTrip();
+        stubPersistedLines();
+        when(counterService.nextSalesId(SalesNoteDefaults.USER_CODE)).thenReturn(ALLOCATED_ID_VENTA);
+
+        gateway.create(SalesNoteMother.aNote());
+
+        verify(counterService).nextSalesId(SalesNoteDefaults.USER_CODE);
+        assertThat(savedHeader().getAudit().getIdventa()).isEqualTo(ALLOCATED_ID_VENTA);
+    }
+
+    @Test
+    @DisplayName("The creation advances the sales note counter with the exercise and the number of the note")
+    void create_advances_the_sales_note_counter_with_the_exercise_and_the_number() {
+        stubHeaderRoundTrip();
+        stubPersistedLines();
+
+        gateway.create(SalesNoteMother.aNote());
+
+        verify(counterService).advanceSalesNote(SalesNoteMother.EXERCISE, SalesNoteMother.NOTE_NUMBER,
+                SalesNoteDefaults.USER_CODE);
+    }
+
+    @Test
     @DisplayName("The update of an invoiced note fails and writes nothing")
     void update_fails_on_an_invoiced_note_and_writes_nothing() {
         SalesNoteEntity stored = aStoredNote();
@@ -204,6 +237,32 @@ class WingestSalesNoteGatewayTest {
         gateway.update(SalesNoteMother.aNote());
 
         assertThat(stored.getCommercialConditions().getForpag()).isEqualTo(FORPAG_CODE);
+    }
+
+    @Test
+    @DisplayName("The update does not request a new sale identifier nor advances the counter")
+    void update_does_not_touch_the_counters() {
+        when(headerRepository.findByIdCanAndIdEjealbAndIdNumalb(CHANNEL, 2026, 100))
+                .thenReturn(Optional.of(aStoredNote()));
+        stubPersistedLines();
+
+        gateway.update(SalesNoteMother.aNote());
+
+        verify(counterService, never()).nextSalesId(anyString());
+        verify(counterService, never()).advanceSalesNote(anyInt(), anyLong(), anyString());
+    }
+
+    @Test
+    @DisplayName("The update keeps the sale identifier of the stored row untouched")
+    void update_keeps_the_stored_sale_identifier() {
+        SalesNoteEntity stored = aStoredNote();
+        stored.getAudit().setIdventa(555L);
+        when(headerRepository.findByIdCanAndIdEjealbAndIdNumalb(CHANNEL, 2026, 100)).thenReturn(Optional.of(stored));
+        stubPersistedLines();
+
+        gateway.update(SalesNoteMother.aNote());
+
+        assertThat(stored.getAudit().getIdventa()).isEqualTo(555L);
     }
 
     private SalesNoteEntity aStoredNote() {

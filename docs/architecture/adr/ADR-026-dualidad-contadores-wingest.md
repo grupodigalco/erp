@@ -342,6 +342,11 @@ recién insertada y devolvería 0 filas.
   que necesiten `IDVENTA`, `IDCOMPRA`, `IDENVLIN` o `ACUENREL` deben llamar a
   los métodos `next*` de `WingestCounterService` (o a `nextValue` con la
   factoría correspondiente), **nunca** a `advance*`.
+  - **Cerrado (cabecera)**: `sales/` consume el servicio en el alta del albarán
+    de venta — `nextSalesId` para `IDVENTA` y `advanceSalesNote` para
+    `NUMALBCLI` (ADR-026, feature `sales-note-counters-header`). Siguen
+    pendientes `IDENVLIN` (líneas del albarán) y los contadores de
+    `purchasing/` y `catalog/`.
 - **Pendiente**: verificar contra el DDL real de `newcontador` los tipos y
   longitudes de `CAN`/`EJE`/`ELEMENTO` y el comportamiento de `NUMERO` ante
   un `numeric(19,0)`. Esta decisión no depende de esa verificación.

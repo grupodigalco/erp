@@ -84,6 +84,10 @@ class SalesNoteEntityMapperTest {
     private static final int ISSUE_ISO_WEEK = 11;
     private static final int ORDER_ISO_WEEK = 9;
 
+    // The sale identifier is allocated by the counter service and handed to the mapper, which
+    // writes it into the audit block of the header.
+    private static final long ID_VENTA = 12345L;
+
     private static final String FORPAG_CODE = "30";
     private static final String USER_CODE = "TML";
     private static final String CHANNEL = "B";
@@ -109,7 +113,7 @@ class SalesNoteEntityMapperTest {
         @Test
         @DisplayName("the natural key writes CAN 'B', the exercise and the note number")
         void toEntity_writes_the_natural_key() {
-            SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(aEuroNote());
+            SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(aEuroNote(), ID_VENTA);
 
             assertThat(entity.getId().getCan()).isEqualTo(CHANNEL);
             assertThat(entity.getId().getEjealb()).isEqualTo(EXERCISE);
@@ -119,7 +123,7 @@ class SalesNoteEntityMapperTest {
         @Test
         @DisplayName("CODCLI writes the customer code and SERFAC the billing series")
         void toEntity_writes_the_customer_code_and_the_series() {
-            SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(aEuroNote());
+            SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(aEuroNote(), ID_VENTA);
 
             assertThat(entity.getIdentification().getCodcli()).isEqualTo(CUSTOMER_CODE);
             assertThat(entity.getIdentification().getSerfac())
@@ -130,7 +134,7 @@ class SalesNoteEntityMapperTest {
         @DisplayName("SERFAC writes the code of the rectifying series")
         void toEntity_writes_the_rectifying_series_code() {
             SalesNote note = aEuroNote(BillingSeries.RECTIFYING);
-            SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(note);
+            SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(note, ID_VENTA);
 
             assertThat(entity.getIdentification().getSerfac())
                     .isEqualTo(BillingSeries.RECTIFYING.code());
@@ -148,7 +152,7 @@ class SalesNoteEntityMapperTest {
         @Test
         @DisplayName("CODUSU and USUARIO write 'TML'")
         void toEntity_writes_the_user_code() {
-            SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(aEuroNote());
+            SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(aEuroNote(), ID_VENTA);
 
             assertThat(entity.getAudit().getCodusu()).isEqualTo(USER_CODE);
             assertThat(entity.getAudit().getUsuario()).isEqualTo(USER_CODE);
@@ -157,7 +161,7 @@ class SalesNoteEntityMapperTest {
         @Test
         @DisplayName("CODOPE writes the fixed operator code 0")
         void toEntity_writes_the_operator_code() {
-            SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(aEuroNote());
+            SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(aEuroNote(), ID_VENTA);
 
             // The expected value is read from the declared default and pinned at the same time:
             // the first assertion proves the mapper writes the default, the second fails if the
@@ -170,7 +174,7 @@ class SalesNoteEntityMapperTest {
         @Test
         @DisplayName("CODREP writes the NONE code 4 when the note carries no commercial agent")
         void toEntity_writes_the_none_code_without_a_commercial_agent() {
-            SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(aEuroNote());
+            SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(aEuroNote(), ID_VENTA);
 
             assertThat(entity.getCommercialConditions().getCodrep())
                     .isEqualTo(WingestAgentCode.NONE.code());
@@ -179,23 +183,23 @@ class SalesNoteEntityMapperTest {
         @Test
         @DisplayName("COMUNICA writes the fixed communication flag '0'")
         void toEntity_writes_the_communication_flag() {
-            SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(aEuroNote());
+            SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(aEuroNote(), ID_VENTA);
 
             assertThat(entity.getAudit().getComunica()).isEqualTo(COMMUNICATION_FLAG);
         }
 
         @Test
-        @DisplayName("IDVENTA writes 0 — the internal counter is never a billing signal")
-        void toEntity_writes_zero_idventa() {
-            SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(aEuroNote());
+        @DisplayName("IDVENTA writes the sale identifier the mapper receives")
+        void toEntity_writes_the_received_sale_identifier() {
+            SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(aEuroNote(), ID_VENTA);
 
-            assertThat(entity.getAudit().getIdventa()).isZero();
+            assertThat(entity.getAudit().getIdventa()).isEqualTo(ID_VENTA);
         }
 
         @Test
         @DisplayName("IMPPORMAN writes true")
         void toEntity_writes_true_impporman() {
-            SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(aEuroNote());
+            SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(aEuroNote(), ID_VENTA);
 
             assertThat(entity.getAudit().isImpporman()).isTrue();
         }
@@ -203,7 +207,7 @@ class SalesNoteEntityMapperTest {
         @Test
         @DisplayName("EJEFAC and NUMFAC write 0 — a new note is not invoiced")
         void toEntity_writes_zero_invoice_columns() {
-            SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(aEuroNote());
+            SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(aEuroNote(), ID_VENTA);
 
             assertThat(entity.getBilling().getEjefac()).isZero();
             assertThat(entity.getBilling().getNumfac()).isZero();
@@ -212,7 +216,7 @@ class SalesNoteEntityMapperTest {
         @Test
         @DisplayName("TARCLI and IVAOBS write the documented empty defaults")
         void toEntity_writes_the_empty_commercial_defaults() {
-            SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(aEuroNote());
+            SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(aEuroNote(), ID_VENTA);
 
             assertThat(entity.getCommercialConditions().getTarcli()).isZero();
             assertThat(entity.getTaxConfiguration().getIvaobs()).isEmpty();
@@ -230,7 +234,7 @@ class SalesNoteEntityMapperTest {
         @Test
         @DisplayName("SEMANA writes the ISO week of the issue date")
         void toEntity_writes_the_iso_week_of_the_issue_date() {
-            SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(aEuroNote());
+            SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(aEuroNote(), ID_VENTA);
 
             assertThat(entity.getAudit().getSemana()).isEqualTo(ISSUE_ISO_WEEK);
         }
@@ -238,7 +242,7 @@ class SalesNoteEntityMapperTest {
         @Test
         @DisplayName("SEMANA falls back to the ISO week of the order date when there is no issue date")
         void toEntity_falls_back_to_the_order_date_week() {
-            SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(aEuroNoteWithoutIssueDate());
+            SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(aEuroNoteWithoutIssueDate(), ID_VENTA);
 
             assertThat(entity.getAudit().getSemana()).isEqualTo(ORDER_ISO_WEEK);
         }
@@ -246,7 +250,7 @@ class SalesNoteEntityMapperTest {
         @Test
         @DisplayName("WEBNUM writes the numeric web order reference")
         void toEntity_writes_the_numeric_web_order_reference() {
-            SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(aEuroNote());
+            SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(aEuroNote(), ID_VENTA);
 
             assertThat(entity.getAudit().getWebnum()).isEqualTo(12345L);
         }
@@ -254,7 +258,7 @@ class SalesNoteEntityMapperTest {
         @Test
         @DisplayName("WEBNUM writes 0 when the web order reference is absent")
         void toEntity_writes_zero_web_number_without_reference() {
-            SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(aEuroNoteWithoutWebReference());
+            SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(aEuroNoteWithoutWebReference(), ID_VENTA);
 
             assertThat(entity.getAudit().getWebnum()).isZero();
         }
@@ -262,7 +266,7 @@ class SalesNoteEntityMapperTest {
         @Test
         @DisplayName("WEBNUM writes 0 when the web order reference is not numeric")
         void toEntity_writes_zero_web_number_for_a_non_numeric_reference() {
-            SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(aEuroNoteWithWebReference("WEB-123"));
+            SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(aEuroNoteWithWebReference("WEB-123"), ID_VENTA);
 
             assertThat(entity.getAudit().getWebnum()).isZero();
         }
@@ -279,7 +283,7 @@ class SalesNoteEntityMapperTest {
         @Test
         @DisplayName("the three dates widen to LocalDateTime at the start of the day")
         void toEntity_widens_the_dates_to_start_of_day() {
-            SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(aEuroNote());
+            SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(aEuroNote(), ID_VENTA);
 
             assertThat(entity.getDates().getFiscalb()).isEqualTo(ISSUE_DATE.atStartOfDay());
             assertThat(entity.getDates().getFecent()).isEqualTo(DELIVERY_DATE.atStartOfDay());
@@ -289,7 +293,7 @@ class SalesNoteEntityMapperTest {
         @Test
         @DisplayName("FISCALB falls back to the order date when there is no issue date")
         void toEntity_falls_back_to_the_order_date_for_the_issue_date() {
-            SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(aEuroNoteWithoutIssueDate());
+            SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(aEuroNoteWithoutIssueDate(), ID_VENTA);
 
             assertThat(entity.getDates().getFiscalb()).isEqualTo(ORDER_DATE.atStartOfDay());
         }
@@ -297,7 +301,7 @@ class SalesNoteEntityMapperTest {
         @Test
         @DisplayName("FECENT falls back to the order date when there is no delivery date")
         void toEntity_falls_back_to_the_order_date_for_the_delivery_date() {
-            SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(aEuroNoteWithoutDeliveryDate());
+            SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(aEuroNoteWithoutDeliveryDate(), ID_VENTA);
 
             assertThat(entity.getDates().getFecent()).isEqualTo(ORDER_DATE.atStartOfDay());
         }
@@ -314,7 +318,7 @@ class SalesNoteEntityMapperTest {
         @Test
         @DisplayName("FORPAG writes the payment method code resolved by the caller")
         void toEntity_writes_the_resolved_payment_method_code() {
-            SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(aEuroNote(), FORPAG_CODE);
+            SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(aEuroNote(), FORPAG_CODE, ID_VENTA);
 
             assertThat(entity.getCommercialConditions().getForpag()).isEqualTo(FORPAG_CODE);
         }
@@ -322,7 +326,7 @@ class SalesNoteEntityMapperTest {
         @Test
         @DisplayName("FORPAG writes an empty code when the caller resolves none")
         void toEntity_writes_an_empty_payment_method_code_by_default() {
-            SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(aEuroNote());
+            SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(aEuroNote(), ID_VENTA);
 
             assertThat(entity.getCommercialConditions().getForpag()).isEmpty();
         }
@@ -330,7 +334,7 @@ class SalesNoteEntityMapperTest {
         @Test
         @DisplayName("TIPFAC writes the Wingest code of the billing type")
         void toEntity_writes_the_billing_type_code() {
-            SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(aEuroNote());
+            SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(aEuroNote(), ID_VENTA);
 
             assertThat(entity.getCommercialConditions().getTipfac()).isEqualTo("ME");
         }
@@ -338,7 +342,7 @@ class SalesNoteEntityMapperTest {
         @Test
         @DisplayName("NUMPAG, PRIPAG, ENTPAG and DIAPAG1/2 write the payment method")
         void toEntity_writes_the_payment_method_columns() {
-            SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(aEuroNote());
+            SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(aEuroNote(), ID_VENTA);
 
             assertThat(entity.getCommercialConditions().getNumpag()).isEqualTo(2);
             assertThat(entity.getCommercialConditions().getPripag()).isEqualTo(30);
@@ -359,7 +363,7 @@ class SalesNoteEntityMapperTest {
         @Test
         @DisplayName("TPCIVA1..5 write the tax rate of the category of every tramo")
         void toEntity_writes_the_tax_rate_of_every_tramo() {
-            SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(aEuroNote());
+            SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(aEuroNote(), ID_VENTA);
 
             assertThat(entity.getTaxConfiguration().getTpciva1()).isEqualByComparingTo("21.000");
             assertThat(entity.getTaxConfiguration().getTpciva2()).isEqualByComparingTo("10.000");
@@ -371,7 +375,7 @@ class SalesNoteEntityMapperTest {
         @Test
         @DisplayName("TPCREC1..5 write zero — the domain does not model the equivalence surcharge")
         void toEntity_writes_zero_equivalence_surcharge_rates() {
-            SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(aEuroNote());
+            SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(aEuroNote(), ID_VENTA);
 
             assertThat(entity.getTaxConfiguration().getTpcrec1()).isEqualByComparingTo("0.000");
             assertThat(entity.getTaxConfiguration().getTpcrec2()).isEqualByComparingTo("0.000");
@@ -383,7 +387,7 @@ class SalesNoteEntityMapperTest {
         @Test
         @DisplayName("ESIMPBAS1..4 write false — the exemption is a document property")
         void toEntity_writes_false_exempt_bases() {
-            SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(aEuroNote());
+            SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(aEuroNote(), ID_VENTA);
 
             assertThat(entity.getTaxConfiguration().isEsimpbas1()).isFalse();
             assertThat(entity.getTaxConfiguration().isEsimpbas2()).isFalse();
@@ -394,7 +398,7 @@ class SalesNoteEntityMapperTest {
         @Test
         @DisplayName("IMPBAS1..5 aggregate the taxable base of every tramo")
         void toEntity_aggregates_the_taxable_base_per_tramo() {
-            SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(aEuroNote());
+            SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(aEuroNote(), ID_VENTA);
 
             assertThat(entity.getTotals().getImpbas1()).isEqualByComparingTo("100.000000");
             assertThat(entity.getTotals().getImpbas2()).isEqualByComparingTo("100.000000");
@@ -406,7 +410,7 @@ class SalesNoteEntityMapperTest {
         @Test
         @DisplayName("IMPIVA1..5 aggregate the tax amount of every tramo")
         void toEntity_aggregates_the_tax_amount_per_tramo() {
-            SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(aEuroNote());
+            SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(aEuroNote(), ID_VENTA);
 
             assertThat(entity.getTotals().getImpiva1()).isEqualByComparingTo("21.000000");
             assertThat(entity.getTotals().getImpiva2()).isEqualByComparingTo("10.000000");
@@ -418,7 +422,7 @@ class SalesNoteEntityMapperTest {
         @Test
         @DisplayName("IMPREC1..5 write zero")
         void toEntity_writes_zero_equivalence_surcharge_amounts() {
-            SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(aEuroNote());
+            SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(aEuroNote(), ID_VENTA);
 
             assertThat(entity.getTotals().getImprec1()).isEqualByComparingTo("0.000000");
             assertThat(entity.getTotals().getImprec2()).isEqualByComparingTo("0.000000");
@@ -439,7 +443,7 @@ class SalesNoteEntityMapperTest {
         @Test
         @DisplayName("NETO, TOTCOS and TOTFAC write the taxable base, the derived cost and the total")
         void toEntity_writes_the_header_totals() {
-            SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(aEuroNote());
+            SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(aEuroNote(), ID_VENTA);
 
             assertThat(entity.getTotals().getNeto()).isEqualByComparingTo("200.000000");
             assertThat(entity.getTotals().getTotcos()).isEqualByComparingTo("120.000000");
@@ -449,7 +453,7 @@ class SalesNoteEntityMapperTest {
         @Test
         @DisplayName("the amounts are written with the column scale of 6 decimals")
         void toEntity_writes_the_amounts_with_the_column_scale() {
-            SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(aEuroNote());
+            SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(aEuroNote(), ID_VENTA);
 
             assertThat(entity.getTotals().getNeto().scale()).isEqualTo(6);
             assertThat(entity.getTotals().getTotfac().scale()).isEqualTo(6);
@@ -458,7 +462,7 @@ class SalesNoteEntityMapperTest {
         @Test
         @DisplayName("IMPDESPRO writes zero")
         void toEntity_writes_zero_discount_amount() {
-            SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(aEuroNote());
+            SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(aEuroNote(), ID_VENTA);
 
             assertThat(entity.getTotals().getImpdespro()).isEqualByComparingTo("0.000000");
         }
@@ -466,7 +470,7 @@ class SalesNoteEntityMapperTest {
         @Test
         @DisplayName("TANIRPF, IMPBASIRPF and IMPIRPF write the withholding")
         void toEntity_writes_the_withholding() {
-            SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(aEuroNoteWithWithholding());
+            SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(aEuroNoteWithWithholding(), ID_VENTA);
 
             assertThat(entity.getTotals().getTanirpf()).isEqualByComparingTo("15.00");
             assertThat(entity.getTotals().getImpbasirpf()).isEqualByComparingTo("200.000000");
@@ -476,7 +480,7 @@ class SalesNoteEntityMapperTest {
         @Test
         @DisplayName("TANIRPF, IMPBASIRPF and IMPIRPF write zero when there is no withholding")
         void toEntity_writes_zero_withholding_without_withholding() {
-            SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(aEuroNote());
+            SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(aEuroNote(), ID_VENTA);
 
             assertThat(entity.getTotals().getTanirpf()).isEqualByComparingTo("0.00");
             assertThat(entity.getTotals().getImpbasirpf()).isEqualByComparingTo("0.000000");
@@ -495,7 +499,7 @@ class SalesNoteEntityMapperTest {
         @Test
         @DisplayName("a EUR note writes zero, never null, in every *div column")
         void toEntity_writes_zero_in_every_div_column_for_a_euro_note() {
-            SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(aEuroNote());
+            SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(aEuroNote(), ID_VENTA);
 
             assertThat(entity.getForeignCurrency().getTotdiv()).isEqualByComparingTo("0.000000");
             assertThat(entity.getForeignCurrency().getGasfindiv()).isEqualByComparingTo("0.000000");
@@ -524,7 +528,7 @@ class SalesNoteEntityMapperTest {
         @Test
         @DisplayName("a USD note writes the document amounts in the *div columns")
         void toEntity_writes_the_document_amounts_in_the_div_columns() {
-            SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(aUsdNote());
+            SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(aUsdNote(), ID_VENTA);
 
             assertThat(entity.getForeignCurrency().getTotdiv()).isEqualByComparingTo("233.750000");
             assertThat(entity.getForeignCurrency().getImpbas1div()).isEqualByComparingTo("125.000000");
@@ -538,7 +542,7 @@ class SalesNoteEntityMapperTest {
         @Test
         @DisplayName("PUNVERDIV writes zero — the exchange rate travels in ULTVAL, not in the amount column")
         void toEntity_writes_zero_punverdiv() {
-            SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(aUsdNote());
+            SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(aUsdNote(), ID_VENTA);
 
             assertThat(entity.getForeignCurrency().getPunverdiv()).isEqualByComparingTo("0.000000");
             assertThat(entity.getTaxConfiguration().getUltval()).isEqualByComparingTo("1.25");
@@ -547,7 +551,7 @@ class SalesNoteEntityMapperTest {
         @Test
         @DisplayName("a USD note writes the base currency amounts in the non-div columns")
         void toEntity_writes_the_base_currency_amounts_in_the_non_div_columns() {
-            SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(aUsdNote());
+            SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(aUsdNote(), ID_VENTA);
 
             assertThat(entity.getTotals().getNeto()).isEqualByComparingTo("160.000000");
             assertThat(entity.getTotals().getImpbas1()).isEqualByComparingTo("100.000000");
@@ -560,7 +564,7 @@ class SalesNoteEntityMapperTest {
         @Test
         @DisplayName("CODDIV writes the Wingest currency code and ULTVAL the exchange rate")
         void toEntity_writes_the_currency_code_and_the_exchange_rate() {
-            SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(aUsdNote());
+            SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(aUsdNote(), ID_VENTA);
 
             assertThat(entity.getTaxConfiguration().getCoddiv()).isEqualTo(CurrencyColumnCodes.USD_CODE);
             assertThat(entity.getTaxConfiguration().getUltval()).isEqualByComparingTo("1.25");
@@ -569,7 +573,7 @@ class SalesNoteEntityMapperTest {
         @Test
         @DisplayName("a EUR note writes the empty currency sentinel")
         void toEntity_writes_the_empty_currency_sentinel_for_a_euro_note() {
-            SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(aEuroNote());
+            SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(aEuroNote(), ID_VENTA);
 
             assertThat(entity.getTaxConfiguration().getCoddiv()).isEqualTo(CurrencyColumnCodes.EMPTY_SENTINEL);
         }
@@ -586,7 +590,7 @@ class SalesNoteEntityMapperTest {
         @Test
         @DisplayName("SUPED truncates the order reference to 30 characters")
         void toEntity_truncates_the_order_reference() {
-            SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(aEuroNoteWithLongValues());
+            SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(aEuroNoteWithLongValues(), ID_VENTA);
 
             assertThat(entity.getReferences().getSuped())
                     .hasSize(30)
@@ -596,7 +600,7 @@ class SalesNoteEntityMapperTest {
         @Test
         @DisplayName("CODPOSENV truncates the delivery postal code to 10 characters")
         void to_entity_truncates_the_delivery_postal_code() {
-            SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(aEuroNoteWithLongValues());
+            SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(aEuroNoteWithLongValues(), ID_VENTA);
 
             assertThat(entity.getShipping().getCodposenv()).hasSize(10).isEqualTo("15010-1234");
         }
@@ -604,7 +608,7 @@ class SalesNoteEntityMapperTest {
         @Test
         @DisplayName("TRACKING truncates the tracking code to 15 characters")
         void to_entity_truncates_the_tracking_code() {
-            SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(aEuroNoteWithLongValues());
+            SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(aEuroNoteWithLongValues(), ID_VENTA);
 
             assertThat(entity.getShipping().getTracking()).hasSize(15).isEqualTo("TRACKING-012345");
         }
@@ -612,7 +616,7 @@ class SalesNoteEntityMapperTest {
         @Test
         @DisplayName("WEBTRACKING truncates the tracking URL to 50 characters")
         void to_entity_truncates_the_tracking_url() {
-            SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(aEuroNoteWithLongValues());
+            SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(aEuroNoteWithLongValues(), ID_VENTA);
 
             assertThat(entity.getShipping().getWebtracking()).hasSize(50);
         }
@@ -620,7 +624,7 @@ class SalesNoteEntityMapperTest {
         @Test
         @DisplayName("TIPPOR holds the transport type and never exceeds its cap")
         void to_entity_writes_the_transport_type_within_its_cap() {
-            SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(aEuroNote());
+            SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(aEuroNote(), ID_VENTA);
 
             assertThat(entity.getShipping().getTippor())
                     .isEqualTo(TransportType.PAID.name())
@@ -630,7 +634,7 @@ class SalesNoteEntityMapperTest {
         @Test
         @DisplayName("OBSERVA and OBSINT write the public and internal observations")
         void to_entity_writes_the_observations() {
-            SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(aEuroNote());
+            SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(aEuroNote(), ID_VENTA);
 
             assertThat(entity.getReferences().getObserva()).isEqualTo("public observation");
             assertThat(entity.getReferences().getObsint()).isEqualTo("internal observation");
@@ -639,7 +643,7 @@ class SalesNoteEntityMapperTest {
         @Test
         @DisplayName("ULTLIN writes the number of lines of the note")
         void to_entity_writes_the_line_count() {
-            SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(aEuroNote());
+            SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(aEuroNote(), ID_VENTA);
 
             assertThat(entity.getReferences().getUltlin()).isEqualTo(2L);
         }
@@ -647,7 +651,7 @@ class SalesNoteEntityMapperTest {
         @Test
         @DisplayName("the shipping group writes the carrier, the postal code and the weight")
         void to_entity_writes_the_shipping_columns() {
-            SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(aEuroNote());
+            SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(aEuroNote(), ID_VENTA);
 
             assertThat(entity.getShipping().getCodtra()).isEqualTo(CARRIER_CODE);
             assertThat(entity.getShipping().getCodposenv()).isEqualTo("15010");
@@ -671,7 +675,7 @@ class SalesNoteEntityMapperTest {
         @Test
         @DisplayName("CODREP writes the code of the agent of the note")
         void toEntity_writes_the_code_of_the_agent_of_the_note() {
-            SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(aEuroNoteWithAgent("DIGALCO"));
+            SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(aEuroNoteWithAgent("DIGALCO"), ID_VENTA);
 
             assertThat(entity.getCommercialConditions().getCodrep()).isEqualTo(102);
         }
@@ -679,7 +683,7 @@ class SalesNoteEntityMapperTest {
         @Test
         @DisplayName("CODREP writes the NONE code 4 when the note carries no agent")
         void toEntity_writes_the_none_code_without_an_agent() {
-            SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(aEuroNote());
+            SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(aEuroNote(), ID_VENTA);
 
             assertThat(entity.getCommercialConditions().getCodrep())
                     .isEqualTo(WingestAgentCode.NONE.code());
@@ -688,7 +692,7 @@ class SalesNoteEntityMapperTest {
         @Test
         @DisplayName("toDomainCommercialAgent returns the agent name of the header code")
         void to_domain_commercial_agent_returns_the_agent_of_the_header_code() {
-            SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(aEuroNoteWithAgent("DIGALCO"));
+            SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(aEuroNoteWithAgent("DIGALCO"), ID_VENTA);
 
             assertThat(SalesNoteCommercialConditionsMapper.toDomainCommercialAgent(entity))
                     .contains(AgentName.create("DIGALCO"));
@@ -697,7 +701,7 @@ class SalesNoteEntityMapperTest {
         @Test
         @DisplayName("toDomainCommercialAgent is empty for the NONE code")
         void to_domain_commercial_agent_is_empty_for_the_none_code() {
-            SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(aEuroNote());
+            SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(aEuroNote(), ID_VENTA);
 
             assertThat(SalesNoteCommercialConditionsMapper.toDomainCommercialAgent(entity)).isEmpty();
         }
@@ -705,7 +709,7 @@ class SalesNoteEntityMapperTest {
         @Test
         @DisplayName("toDomainCommercialAgent is empty for a code outside the catalogue")
         void to_domain_commercial_agent_is_empty_for_an_unknown_code() {
-            SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(aEuroNote());
+            SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(aEuroNote(), ID_VENTA);
             entity.getCommercialConditions().setCodrep(9999);
 
             assertThat(SalesNoteCommercialConditionsMapper.toDomainCommercialAgent(entity)).isEmpty();
@@ -729,7 +733,7 @@ class SalesNoteEntityMapperTest {
         @Test
         @DisplayName("the exercise, the series and the number are rehydrated")
         void to_domain_rehydrates_the_identification() {
-            SalesNote note = SalesNoteEntityMapper.toDomain(SalesNoteEntityMapper.toEntity(aEuroNote()));
+            SalesNote note = SalesNoteEntityMapper.toDomain(SalesNoteEntityMapper.toEntity(aEuroNote(), ID_VENTA));
 
             assertThat(note.exercise().value()).isEqualTo(EXERCISE);
             assertThat(note.series()).isEqualTo(BillingSeries.MAIN);
@@ -739,7 +743,7 @@ class SalesNoteEntityMapperTest {
         @Test
         @DisplayName("the customer code is rehydrated")
         void to_domain_rehydrates_the_customer_code() {
-            SalesNote note = SalesNoteEntityMapper.toDomain(SalesNoteEntityMapper.toEntity(aEuroNote()));
+            SalesNote note = SalesNoteEntityMapper.toDomain(SalesNoteEntityMapper.toEntity(aEuroNote(), ID_VENTA));
 
             assertThat(note.customer().code().value()).isEqualTo(CUSTOMER_CODE);
         }
@@ -747,7 +751,7 @@ class SalesNoteEntityMapperTest {
         @Test
         @DisplayName("the three dates are rehydrated")
         void to_domain_rehydrates_the_dates() {
-            SalesNote note = SalesNoteEntityMapper.toDomain(SalesNoteEntityMapper.toEntity(aEuroNote()));
+            SalesNote note = SalesNoteEntityMapper.toDomain(SalesNoteEntityMapper.toEntity(aEuroNote(), ID_VENTA));
 
             assertThat(note.dates().issueDate().value()).isEqualTo(ISSUE_DATE);
             assertThat(note.dates().deliveryDate().value()).isEqualTo(DELIVERY_DATE);
@@ -757,7 +761,7 @@ class SalesNoteEntityMapperTest {
         @Test
         @DisplayName("the order reference is rehydrated and the absent references stay absent")
         void to_domain_rehydrates_the_references() {
-            SalesNote note = SalesNoteEntityMapper.toDomain(SalesNoteEntityMapper.toEntity(aEuroNote()));
+            SalesNote note = SalesNoteEntityMapper.toDomain(SalesNoteEntityMapper.toEntity(aEuroNote(), ID_VENTA));
 
             assertThat(note.references().orderReference().value()).isEqualTo("ORDER-1");
             assertThat(note.references().customerOrderReference()).isNull();
@@ -767,7 +771,7 @@ class SalesNoteEntityMapperTest {
         @Test
         @DisplayName("the totals are rehydrated in the document currency")
         void to_domain_rehydrates_the_totals() {
-            SalesNote note = SalesNoteEntityMapper.toDomain(SalesNoteEntityMapper.toEntity(aEuroNote()));
+            SalesNote note = SalesNoteEntityMapper.toDomain(SalesNoteEntityMapper.toEntity(aEuroNote(), ID_VENTA));
 
             assertThat(note.totals().taxableBase().value()).isEqualByComparingTo("200.00");
             assertThat(note.totals().taxAmount().value()).isEqualByComparingTo("31.00");
@@ -779,7 +783,7 @@ class SalesNoteEntityMapperTest {
         @Test
         @DisplayName("the VAT breakdown is rehydrated with the very same categories")
         void to_domain_rehydrates_the_vat_breakdown() {
-            SalesNote note = SalesNoteEntityMapper.toDomain(SalesNoteEntityMapper.toEntity(aEuroNote()));
+            SalesNote note = SalesNoteEntityMapper.toDomain(SalesNoteEntityMapper.toEntity(aEuroNote(), ID_VENTA));
 
             assertThat(note.totals().breakdown()).hasSize(2);
             assertThat(note.totals().breakdown().get(0).vatType()).isEqualTo(ProductVatType.NORMAL);
@@ -795,7 +799,7 @@ class SalesNoteEntityMapperTest {
         @Test
         @DisplayName("the tax configuration is rehydrated with the regime and the rates")
         void to_domain_rehydrates_the_tax_configuration() {
-            SalesNote note = SalesNoteEntityMapper.toDomain(SalesNoteEntityMapper.toEntity(aEuroNote()));
+            SalesNote note = SalesNoteEntityMapper.toDomain(SalesNoteEntityMapper.toEntity(aEuroNote(), ID_VENTA));
 
             assertThat(note.taxConfiguration().vatRegime().code()).isEqualTo("RE");
             assertThat(note.taxConfiguration().rateFor(ProductVatType.NORMAL).value())
@@ -807,7 +811,7 @@ class SalesNoteEntityMapperTest {
         @Test
         @DisplayName("the currency and the exchange rate are rehydrated")
         void to_domain_rehydrates_the_currency() {
-            SalesNote note = SalesNoteEntityMapper.toDomain(SalesNoteEntityMapper.toEntity(aUsdNote()));
+            SalesNote note = SalesNoteEntityMapper.toDomain(SalesNoteEntityMapper.toEntity(aUsdNote(), ID_VENTA));
 
             assertThat(note.currency().currency()).isEqualTo(Currency.USD);
             assertThat(note.currency().exchangeRate().rate()).isEqualByComparingTo("1.25");
@@ -816,7 +820,7 @@ class SalesNoteEntityMapperTest {
         @Test
         @DisplayName("a USD note rehydrates its totals in the document currency")
         void to_domain_rehydrates_the_totals_in_the_document_currency() {
-            SalesNote note = SalesNoteEntityMapper.toDomain(SalesNoteEntityMapper.toEntity(aUsdNote()));
+            SalesNote note = SalesNoteEntityMapper.toDomain(SalesNoteEntityMapper.toEntity(aUsdNote(), ID_VENTA));
 
             assertThat(note.totals().taxableBase().currency()).isEqualTo(Currency.USD);
             assertThat(note.totals().taxableBase().value()).isEqualByComparingTo("200.00");
@@ -828,7 +832,7 @@ class SalesNoteEntityMapperTest {
         @DisplayName("the commercial agent is rehydrated from the header code")
         void to_domain_rehydrates_the_commercial_agent() {
             SalesNote note = SalesNoteEntityMapper.toDomain(
-                    SalesNoteEntityMapper.toEntity(aEuroNoteWithAgent("DIGALCO")));
+                    SalesNoteEntityMapper.toEntity(aEuroNoteWithAgent("DIGALCO"), ID_VENTA));
 
             assertThat(note.commercialAgent()).contains(AgentName.create("DIGALCO"));
         }
@@ -836,7 +840,7 @@ class SalesNoteEntityMapperTest {
         @Test
         @DisplayName("the commercial agent stays absent when the header holds the NONE code")
         void to_domain_leaves_the_commercial_agent_absent_for_the_none_code() {
-            SalesNote note = SalesNoteEntityMapper.toDomain(SalesNoteEntityMapper.toEntity(aEuroNote()));
+            SalesNote note = SalesNoteEntityMapper.toDomain(SalesNoteEntityMapper.toEntity(aEuroNote(), ID_VENTA));
 
             assertThat(note.commercialAgent()).isEmpty();
         }
@@ -844,7 +848,7 @@ class SalesNoteEntityMapperTest {
         @Test
         @DisplayName("the shipping details are rehydrated")
         void to_domain_rehydrates_the_shipping_details() {
-            SalesNote note = SalesNoteEntityMapper.toDomain(SalesNoteEntityMapper.toEntity(aEuroNote()));
+            SalesNote note = SalesNoteEntityMapper.toDomain(SalesNoteEntityMapper.toEntity(aEuroNote(), ID_VENTA));
 
             assertThat(note.shippingDetails().transportType()).isEqualTo(TransportType.PAID);
             assertThat(note.shippingDetails().carrier().code().value()).isEqualTo(CARRIER_CODE);
@@ -863,7 +867,7 @@ class SalesNoteEntityMapperTest {
         @Test
         @DisplayName("the payment method name is the catalogue description when a projection is supplied")
         void to_domain_takes_the_payment_method_name_from_the_projection() {
-            SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(aEuroNote(), FORPAG_CODE);
+            SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(aEuroNote(), FORPAG_CODE, ID_VENTA);
 
             SalesNote note = SalesNoteEntityMapper.toDomain(entity, PAYMENT_METHOD_PROJECTION);
 
@@ -876,7 +880,7 @@ class SalesNoteEntityMapperTest {
         @Test
         @DisplayName("without a projection the payment method name stays absent, never the forpag code")
         void to_domain_leaves_the_payment_method_name_absent_without_a_projection() {
-            SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(aEuroNote(), FORPAG_CODE);
+            SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(aEuroNote(), FORPAG_CODE, ID_VENTA);
 
             SalesNote note = SalesNoteEntityMapper.toDomain(entity);
 
@@ -888,7 +892,7 @@ class SalesNoteEntityMapperTest {
         @Test
         @DisplayName("toEntity with a projection writes the payment method code of the projection")
         void to_entity_writes_the_payment_method_code_of_the_projection() {
-            SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(aEuroNote(), PAYMENT_METHOD_PROJECTION);
+            SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(aEuroNote(), PAYMENT_METHOD_PROJECTION, ID_VENTA);
 
             assertThat(entity.getCommercialConditions().getForpag()).isEqualTo("00");
         }
@@ -896,7 +900,7 @@ class SalesNoteEntityMapperTest {
         @Test
         @DisplayName("toEntity without a projection writes an empty payment method code")
         void to_entity_writes_an_empty_payment_method_code_without_a_projection() {
-            SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(aEuroNote(), (PaymentMethodProjection) null);
+            SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(aEuroNote(), (PaymentMethodProjection) null, ID_VENTA);
 
             assertThat(entity.getCommercialConditions().getForpag()).isEmpty();
         }
@@ -1144,8 +1148,7 @@ class SalesNoteEntityMapperTest {
     // A row that already lives in the database: the invoice state and the internal sale
     // identifier belong to the persisted row, not to the aggregate.
     private static SalesNoteEntity aPersistedNote() {
-        SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(aEuroNote(), FORPAG_CODE);
-        entity.getAudit().setIdventa(12345L);
+        SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(aEuroNote(), FORPAG_CODE, ID_VENTA);
         entity.getBilling().setNumfac(54321);
         entity.getBilling().setEjefac(26);
         entity.getIdentification().setCodcli(7);

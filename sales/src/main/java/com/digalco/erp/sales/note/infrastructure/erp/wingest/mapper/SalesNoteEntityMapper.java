@@ -26,15 +26,15 @@ public final class SalesNoteEntityMapper {
     private SalesNoteEntityMapper() {
     }
 
-    public static SalesNoteEntity toEntity(SalesNote note) {
-        return toEntity(note, "");
+    public static SalesNoteEntity toEntity(SalesNote note, long idVenta) {
+        return toEntity(note, "", idVenta);
     }
 
-    public static SalesNoteEntity toEntity(SalesNote note, String forpagCode) {
+    public static SalesNoteEntity toEntity(SalesNote note, String forpagCode, long idVenta) {
         SalesNoteEntity entity = new SalesNoteEntity();
         SalesNoteIdentificationMapper.toEntity(entity, note);
         SalesNoteBillingMapper.toEntity(entity);
-        SalesNoteAuditMapper.toEntity(entity, note);
+        SalesNoteAuditMapper.toEntity(entity, note, idVenta);
         SalesNoteDatesMapper.toEntity(entity, note);
         SalesNoteCommercialConditionsMapper.toEntity(entity, note, forpagCode);
         SalesNoteShippingMapper.toEntity(entity, note);
@@ -47,9 +47,11 @@ public final class SalesNoteEntityMapper {
 
     // The payment method travels to the persistence layer as its catalogue projection: the code
     // of the projection is the forpag column, and the description rehydrates the domain name.
-    public static SalesNoteEntity toEntity(SalesNote note, PaymentMethodProjection paymentMethodProjection) {
+    public static SalesNoteEntity toEntity(SalesNote note,
+                                           PaymentMethodProjection paymentMethodProjection,
+                                           long idVenta) {
         String forpagCode = paymentMethodProjection == null ? "" : paymentMethodProjection.paymentMethodCode();
-        return toEntity(note, forpagCode == null ? "" : forpagCode);
+        return toEntity(note, forpagCode == null ? "" : forpagCode, idVenta);
     }
 
     // The update mutates the header that already exists in the database: the natural key, the

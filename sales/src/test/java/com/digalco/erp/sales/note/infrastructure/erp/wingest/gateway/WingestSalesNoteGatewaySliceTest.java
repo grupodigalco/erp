@@ -5,6 +5,7 @@ import com.digalco.erp.sales.note.infrastructure.erp.wingest.entity.SalesNoteLin
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.repository.WingestSalesNoteJpaRepository;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.repository.WingestSalesNoteLineJpaRepository;
 import com.digalco.erp.shared.application.ports.ErpPaymentMethodGateway;
+import com.digalco.erp.shared.infrastructure.erp.wingest.counter.service.WingestCounterService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -25,6 +26,10 @@ import static org.mockito.Mockito.when;
 @ActiveProfiles("test")
 class WingestSalesNoteGatewaySliceTest {
 
+    // The counter table of the shared module is not part of this slice, so the counter service
+    // is a test double that hands back a fixed sale identifier.
+    private static final long ALLOCATED_ID_VENTA = 777L;
+
     @Autowired
     private TestEntityManager entityManager;
 
@@ -36,11 +41,16 @@ class WingestSalesNoteGatewaySliceTest {
 
     private final ErpPaymentMethodGateway paymentMethodGateway = mock(ErpPaymentMethodGateway.class);
 
+    private final WingestCounterService counterService = mock(WingestCounterService.class);
+
     private WingestSalesNoteGateway gateway;
 
     @BeforeEach
     void setUp() {
-        gateway = new WingestSalesNoteGateway(headerRepository, lineRepository, paymentMethodGateway);
+        when(paymentMethodGateway.findByName(anyString())).thenReturn(Optional.empty());
+        when(counterService.nextSalesId(anyString())).thenReturn(ALLOCATED_ID_VENTA);
+        gateway = new WingestSalesNoteGateway(headerRepository, lineRepository, paymentMethodGateway,
+                counterService);
     }
 
     @Test
@@ -62,6 +72,32 @@ class WingestSalesNoteGatewaySliceTest {
         assertThat(lines.get(0).getNote().getId().getCan()).isEqualTo("B");
         assertThat(lines.get(0).getNote().getId().getEjealb()).isEqualTo(2026);
         assertThat(lines.get(0).getNote().getId().getNumalb()).isEqualTo(100);
+    }
+
+    @Test
+    @DisplayName("The creation stores the allocated sale identifier in the header")
+    void create_stores_the_allocated_sale_identifier() {
+        gateway.create(SalesNoteMother.aNote());
+        entityManager.flush();
+        entityManager.clear();
+
+        SalesNoteEntity reloaded = headerRepository.findByIdCanAndIdEjealbAndIdNumalb("B", 2026, 100).orElseThrow();
+        assertThat(reloaded.getAudit().getIdventa()).isEqualTo(ALLOCATED_ID_VENTA);
+    }
+
+    @Test
+    @DisplayName("The update keeps the sale identifier of the stored row")
+    void update_keeps_the_sale_identifier_of_the_stored_row() {
+        gateway.create(SalesNoteMother.aNote());
+        entityManager.flush();
+        entityManager.clear();
+
+        gateway.update(SalesNoteMother.aNoteWithASingleLine());
+        entityManager.flush();
+        entityManager.clear();
+
+        SalesNoteEntity reloaded = headerRepository.findByIdCanAndIdEjealbAndIdNumalb("B", 2026, 100).orElseThrow();
+        assertThat(reloaded.getAudit().getIdventa()).isEqualTo(ALLOCATED_ID_VENTA);
     }
 
     @Test

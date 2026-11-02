@@ -7,6 +7,7 @@ import com.digalco.erp.sales.note.infrastructure.erp.wingest.gateway.WingestSale
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.repository.WingestSalesNoteJpaRepository;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.repository.WingestSalesNoteLineJpaRepository;
 import com.digalco.erp.shared.application.ports.ErpPaymentMethodGateway;
+import com.digalco.erp.shared.infrastructure.erp.wingest.counter.service.WingestCounterService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
@@ -27,7 +28,8 @@ class ErpSalesNoteAdapterWiringTest {
             .withUserConfiguration(WingestSalesNoteGateway.class, SalesNoteConfiguration.class)
             .withBean(WingestSalesNoteJpaRepository.class, () -> mock(WingestSalesNoteJpaRepository.class))
             .withBean(WingestSalesNoteLineJpaRepository.class, () -> mock(WingestSalesNoteLineJpaRepository.class))
-            .withBean(ErpPaymentMethodGateway.class, () -> mock(ErpPaymentMethodGateway.class));
+            .withBean(ErpPaymentMethodGateway.class, () -> mock(ErpPaymentMethodGateway.class))
+            .withBean(WingestCounterService.class, () -> mock(WingestCounterService.class));
 
     @Test
     @DisplayName("The wingest selector activates the sales note adapter")

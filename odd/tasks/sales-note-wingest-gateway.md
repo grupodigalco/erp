@@ -154,6 +154,11 @@ aporta este adaptador es **cuándo** y **en qué orden** se escriben:
   Consecuencia: el correlativo interno de venta no se asigna y el contador de numeración de albaranes
   de Wingest no se adelanta al número que envía Datom. Ningún módulo consume hoy el servicio de
   contadores, así que la deuda es transversal, no exclusiva de `sales`.
+  **Cabecera cerrada** por
+  [`sales-note-counters-header`](sales-note-counters-header.md) (2026-11-02): el alta del albarán
+  asigna `IDVENTA` desde `nextSalesId` y avanza `NUMALBCLI` con `advanceSalesNote`; `update`
+  conserva el `IDVENTA` persistido. **Pendiente**: la numeración de línea (`IDENVLIN`) y el consumo
+  del servicio por `purchasing/` y `catalog/`.
 - **R-DDL — `ddl-auto: update` sobre el esquema real.** Al cablear `sales` en `@EntityScan` de la
   aplicación, Hibernate pasa a gestionar `albfacca` y `albfacli` con `ddl-auto: update` (perfil
   `dev` contra MSSQL). El mapa de columnas de esas tablas **no está verificado contra el DDL real**
@@ -321,6 +326,9 @@ aporta este adaptador es **cuándo** y **en qué orden** se escriben:
 - Cerrar R-ERR (modelo de error del puerto) y R-CTR (consumo de `WingestCounterService` por
   `sales/`) en features propias, y verificar el DDL real de `albfacca` / `albfacli` antes de la
   primera escritura contra una instalación de Wingest (R-DDL, R-SER, R-ID).
+  - R-CTR: **cabecera cerrada** en
+    [`sales-note-counters-header`](sales-note-counters-header.md) (2026-11-02); queda la
+    numeración de línea (`IDENVLIN`) y el consumo por `purchasing/` y `catalog/`.
 - Cerrar R-EMB: **hecho** en
   [`sales-note-foreign-currency-zero-defaults`](sales-note-foreign-currency-zero-defaults.md)
   (2026-11-02): las columnas `*div` persisten cero, el mapper tolera el grupo ausente y el

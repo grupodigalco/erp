@@ -18,6 +18,7 @@ import com.digalco.erp.shared.application.ports.ErpPaymentMethodGateway;
 import com.digalco.erp.shared.application.projection.PaymentMethodProjection;
 import com.digalco.erp.shared.domain.valueobjects.fiscal.Exercise;
 import com.digalco.erp.shared.domain.valueobjects.payment.PaymentMethod;
+import com.digalco.erp.shared.infrastructure.erp.wingest.counter.service.WingestCounterService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -39,12 +40,16 @@ public class WingestSalesNoteGateway implements ErpSalesNoteGateway {
 
     private final ErpPaymentMethodGateway paymentMethodGateway;
 
+    private final WingestCounterService counterService;
+
     public WingestSalesNoteGateway(WingestSalesNoteJpaRepository headerRepository,
                                    WingestSalesNoteLineJpaRepository lineRepository,
-                                   ErpPaymentMethodGateway paymentMethodGateway) {
+                                   ErpPaymentMethodGateway paymentMethodGateway,
+                                   WingestCounterService counterService) {
         this.headerRepository = headerRepository;
         this.lineRepository = lineRepository;
         this.paymentMethodGateway = paymentMethodGateway;
+        this.counterService = counterService;
     }
 
     @Override
@@ -63,8 +68,13 @@ public class WingestSalesNoteGateway implements ErpSalesNoteGateway {
     public void create(SalesNote note) {
         log.debug("create exercise={} series={} number={}", note.exercise().value(), note.series().code(),
                 note.number().value());
+        // The counters are consumed before the header is built: the advance is a bulk UPDATE
+        // that clears the persistence context, so nothing may be pending in it (ADR-026).
+        long idVenta = counterService.nextSalesId(SalesNoteDefaults.USER_CODE);
+        counterService.advanceSalesNote(note.exercise().value(), note.number().value(),
+                SalesNoteDefaults.USER_CODE);
         PaymentMethodProjection projection = resolvePaymentMethod(note);
-        SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(note, projection);
+        SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(note, projection, idVenta);
         // The line key is an IDENTITY column, so the header row must exist before the
         // line rows are inserted. The explicit flush fixes that order.
         headerRepository.saveAndFlush(entity);

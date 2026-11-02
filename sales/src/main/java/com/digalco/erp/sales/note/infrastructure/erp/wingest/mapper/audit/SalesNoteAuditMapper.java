@@ -16,13 +16,15 @@ public final class SalesNoteAuditMapper {
     private SalesNoteAuditMapper() {
     }
 
-    public static void toEntity(SalesNoteEntity entity, SalesNote note) {
+    public static void toEntity(SalesNoteEntity entity, SalesNote note, long idVenta) {
         SalesNoteEntityAudit audit = entity.getAudit();
         audit.setCodusu(SalesNoteDefaults.USER_CODE);
         audit.setUsuario(SalesNoteDefaults.USER_CODE);
         audit.setCodope(SalesNoteDefaults.OPERATOR_CODE);
         audit.setComunica(SalesNoteDefaults.COMMUNICATION_FLAG);
-        audit.setIdventa(0L);
+        // The sale identifier is a Wingest-internal sequence: the counter service allocates it
+        // and the mapper is the single owner of the audit block, so it writes it here.
+        audit.setIdventa(idVenta);
         audit.setImpporman(true);
         writeDerivedColumns(audit, note);
     }
