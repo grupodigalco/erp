@@ -17,6 +17,7 @@ contra el ERP Externo y expone una API REST síncrona a Datom.
 > - [`docs/architecture/adr/ADR-009`](docs/architecture/adr/ADR-009-politica-truncado-campos-sync-erp.md) — política de truncado por campo: round-trip (CIF, IBAN, BIC) vs. derived (nombre comercial, email, ciudad). Define dónde vive el cap, dónde se enforce el check y por qué el dominio no lo sabe.
 > - [`docs/architecture/adr/ADR-019`](docs/architecture/adr/ADR-019-testcontainers-mssql-singleton.md) — tests de integración contra SQL Server real con Testcontainers (patrón Singleton en el módulo `test-support/`).
 > - [`docs/architecture/adr/ADR-020`](docs/architecture/adr/ADR-020-contenedor-mssql-unico-bd-por-modulo.md) — un único contenedor MSSQL para todo el reactor, con una base de datos por módulo (aislamiento de datos entre `shared`, `provider` y `customer`).
+> - [`docs/architecture/adr/ADR-031`](docs/architecture/adr/ADR-031-verificacion-existencia-cliente-antes-de-persistir-albaran.md) — verificación de la existencia del cliente en Wingest antes de persistir un albarán de venta (422 `customer_not_found`); `sales` consume la API pública de `customer`.
 
 ## Estado
 

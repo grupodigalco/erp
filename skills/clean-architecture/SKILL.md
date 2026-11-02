@@ -289,6 +289,26 @@ ports do NOT wrap reference-data reads in `Result<T, E>`").
 (Formas de pago) — same pattern, the same four-decision rubric, the same
 `SharedConfiguration` wiring shape.
 
+### 6. Business-module to business-module dependency
+
+A business module (`customer/`, `provider/`, `catalog/`, `sales/`,
+`purchasing/`) may depend on another business module **only through that
+module's public application API**: an interface in the other module's
+`application` layer, published as a bean by its `infrastructure/config`
+configuration class. It must never import the other module's
+`infrastructure` package, and it must never reach into the other module's
+domain types.
+
+> The first case is `sales/` → `customer/`: `SyncSalesNoteUseCase` consumes
+> `LocateCustomerUseCase` to verify that the customer of a sales note exists
+> in the ERP before persisting it (ADR-031). The dependency is declared in
+> `sales/pom.xml`; the consumed interface is a stable contract owned by the
+> providing module.
+
+> A capability that is consumed by ≥ 2 business modules, or that no business
+> module owns, does NOT belong to another business module: it belongs in
+> `shared/` under the ADR-005 rule.
+
 ## Project Anchors
 
 > If AGENTS.md or any ADR contradicts this skill, **the docs win**. This skill
@@ -302,6 +322,7 @@ link only):
 - **`docs/architecture/adr/ADR-002-stack-tecnológico.md` §5** — *Clean Architecture: capas y dependencias* (the architectural justification and the full module dependency graph).
 - **`docs/architecture/adr/ADR-005-cross-erp-lookup-adapter-convention.md`** — *Cross-ERP lookup adapter convention + reference-data projections* — formal definition of the §5 pattern; review criteria for when a cross-module subtree in `shared/` is justified.
 - **`docs/architecture/adr/ADR-023-reference-data-projections-in-application-layer.md`** — *Reference-data projections live in `application/projection/`* — why a projection is a capability's output contract and why it cannot live under `infrastructure/`.
+- **`docs/architecture/adr/ADR-031-verificacion-existencia-cliente-antes-de-persistir-albaran.md`** — Business-module dependency rule (`sales` → `customer` public application API) and the customer-existence rule for sales notes.
 - **`docs/requirements/SPEC.md`** — *RF/RNF* (the inputs that drive each use case; the spec from which use cases derive).
 
 If any of the above changes, this skill's anchors update; the scoring rubric

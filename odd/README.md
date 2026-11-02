@@ -127,6 +127,7 @@ Los cuatro valores de `status` significan:
 | sales-note-foreign-currency-zero-defaults | [sales-note-foreign-currency-zero-defaults](tasks/sales-note-foreign-currency-zero-defaults.md) | sales | closed | 2026-11-02 | RF-7 | Cierre de R-EMB: las columnas de importe en divisa de `albfacca` (`TOTDIV`, `IMPBAS*DIV`, `IMPIVA*DIV`, `IMPREC*DIV`, …) se persisten con cero y nunca con `null`, el mapper del grupo recrea el grupo ausente y el adaptador retira su guarda defensiva |
 | sales-note-counters-header | [sales-note-counters-header](tasks/sales-note-counters-header.md) | sales | closed | 2026-11-02 | RF-7 | Cierre parcial de R-CTR: el alta del albarán de venta asigna `IDVENTA` con `WingestCounterService.nextSalesId` y avanza `NUMALBCLI` con `advanceSalesNote`; `update` conserva el `IDVENTA` persistido |
 | sales-note-line-reconciliation | [sales-note-line-reconciliation](tasks/sales-note-line-reconciliation.md) | sales | closed | 2026-11-02 | RF-7 | Cierre de R-CTR para las líneas: `IDLINEA` se reserva en bloque atómico (`+N` en un único `UPDATE`) y la actualización reconcilia las líneas por `NUMLIN` en lugar de borrarlas en bloque (ADR-029) |
+| sales-note-customer-existence-check | [sales-note-customer-existence-check](tasks/sales-note-customer-existence-check.md) | sales | closed | 2026-11-02 | RF-7 | Verificar que el cliente del albarán existe en Wingest antes de persistir: 422 `customer_not_found` y ningún albarán huérfano (ADR-031) |
 
 ### transversal
 
