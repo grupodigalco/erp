@@ -168,6 +168,7 @@ Resist `@Data`, `@Builder`, etc. Verbose = the design wants a `record` or a diff
 | [ADR-030](docs/architecture/adr/ADR-030-unificacion-codigo-intrastat-catalog-sales.md) | The customs tariff heading (*partida arancelaria*) is **one** business attribute with **one** value object: `shared/domain/valueobjects/fiscal/IntrastatCode` (`catalog` + `sales`), replacing the divergent `catalog.IntrastatCode` and `sales.TariffCode`. The JSON field is `intrastatCode` in both modules. The accepted set is a **provisional** union pending the real Wingest column. |
 | [ADR-031](docs/architecture/adr/ADR-031-verificacion-existencia-cliente-antes-de-persistir-albaran.md) | Verify the customer of a sales note exists in Wingest before persisting it (422 `customer_not_found`); `sales` consumes the public API of `customer`. |
 | [ADR-032](docs/architecture/adr/ADR-032-verificacion-existencia-forma-pago-antes-de-persistir-albaran.md) | Verify the payment method of a sales note exists in Wingest before persisting it (422 `payment_method_not_found`); the catalogue projection travels from the application layer to persistence and the gateway never queries the catalogue. |
+| [ADR-033](docs/architecture/adr/ADR-033-verificacion-existencia-articulo-antes-de-persistir-albaran.md) | Verify that every product of a sales note's lines exists in Wingest's `articulo` before persisting it (422 `product_not_found`); `sales` consumes `catalog`'s public application API. |
 
 **Rule:** if an architectural decision is not in an ADR and is relevant, propose a new ADR. Don't decide on the fly.
 

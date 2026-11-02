@@ -329,6 +329,7 @@ Technical actor representing the automated logic of the ERP service. The System 
 6. THE ERP SHALL carry the customs tariff heading of every Delivery Note line as its Intrastat code, with the same sentinels and the same accepted shape as the Product heading of RF-6. IF a line carries no heading, THE ERP SHALL leave it absent; IF a line carries a malformed heading, THE ERP SHALL return an error with the reason. THE ERP SHALL NOT derive the line heading from the Product: Datom owns the inheritance of the Product heading and its override by the operator
 7. THE ERP SHALL verify that the customer of the Delivery Note exists in the External ERP before creating or updating it; IF the customer does not exist, THE ERP SHALL return an error with the reason and SHALL NOT persist the Delivery Note
 8. THE ERP SHALL verify that the payment method of the Delivery Note exists in the External ERP before creating or updating it; IF the payment method does not exist, THE ERP SHALL return an error with the reason and SHALL NOT persist the Delivery Note nor its lines
+9. THE ERP SHALL verify that the product of every Delivery Note line exists in the External ERP before creating or updating it; IF a product does not exist, THE ERP SHALL return an error with the reason and SHALL NOT persist the Delivery Note nor its lines
 
 ### RF-7b: Validate Sales Delivery Note Deletion in External ERP
 

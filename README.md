@@ -19,6 +19,7 @@ contra el ERP Externo y expone una API REST síncrona a Datom.
 > - [`docs/architecture/adr/ADR-020`](docs/architecture/adr/ADR-020-contenedor-mssql-unico-bd-por-modulo.md) — un único contenedor MSSQL para todo el reactor, con una base de datos por módulo (aislamiento de datos entre `shared`, `provider` y `customer`).
 > - [`docs/architecture/adr/ADR-031`](docs/architecture/adr/ADR-031-verificacion-existencia-cliente-antes-de-persistir-albaran.md) — verificación de la existencia del cliente en Wingest antes de persistir un albarán de venta (422 `customer_not_found`); `sales` consume la API pública de `customer`.
 > - [`docs/architecture/adr/ADR-032`](docs/architecture/adr/ADR-032-verificacion-existencia-forma-pago-antes-de-persistir-albaran.md) — verificación de la existencia de la forma de pago en Wingest antes de persistir un albarán de venta (422 `payment_method_not_found`); la proyección del catálogo viaja de la capa de aplicación a la persistencia.
+> - [`docs/architecture/adr/ADR-033`](docs/architecture/adr/ADR-033-verificacion-existencia-articulo-antes-de-persistir-albaran.md) — verificación de la existencia de los artículos de las líneas de un albarán de venta en `articulo` de Wingest antes de persistirlo (422 `product_not_found`); `sales` consume la API pública de `catalog`.
 
 ## Estado
 
@@ -30,7 +31,7 @@ contra el ERP Externo y expone una API REST síncrona a Datom.
 | RF-5 — Sincronización de proveedor | `provider/` | ✅ End-to-end: `POST /api/providers/sync`, misma arquitectura que RF-4 |
 | RF-4b/4c, RF-5b/5c — Validar y borrar | `customer/`, `provider/` | ⬜ Pendiente — sin código de borrado |
 | RF-6/6b/6c — Catálogo (productos) | `catalog/` | ⬜ Pendiente — módulo vacío |
-| RF-7/7b/7c — Albaranes de venta | `sales/` | ✅ RF-7 end-to-end: `POST /api/sales-notes/sync`, UPSERT JPA contra `albfacca`/`albfacli` de Wingest, con tres guards pre-persist (409 `already_invoiced`, 422 `customer_not_found`, 422 `payment_method_not_found`); RF-7b/7c (validación y borrado) ⬜ Pendiente |
+| RF-7/7b/7c — Albaranes de venta | `sales/` | ✅ RF-7 end-to-end: `POST /api/sales-notes/sync`, UPSERT JPA contra `albfacca`/`albfacli` de Wingest, con cuatro guards pre-persist (409 `already_invoiced`, 422 `customer_not_found`, 422 `payment_method_not_found`, 422 `product_not_found`); RF-7b/7c (validación y borrado) ⬜ Pendiente |
 | RF-8/8b/8c — Albaranes de compra | `purchasing/` | ⬜ Pendiente — módulo vacío |
 | RF-9..RF-12 | — | ⬜ Pendiente |
 
