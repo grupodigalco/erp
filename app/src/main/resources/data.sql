@@ -192,3 +192,29 @@ INSERT INTO familia (CODFAM, DES, DESADI) VALUES (N'89150', N'Ordenadores Barebo
 INSERT INTO familia (CODFAM, DES, DESADI) VALUES (N'89157', N'Ordenadores AIO', N'Ordenador AIO');
 INSERT INTO familia (CODFAM, DES, DESADI) VALUES (N'89170', N'Portátiles C2D', N'Portátil');
 INSERT INTO familia (CODFAM, DES, DESADI) VALUES (N'89190', N'Tablets', N'Tablet');
+
+
+-- clientes — the canonical test customer of the bridge: a real Wingest record
+-- (205 / 32659953E / GRUPO DIGALCO).
+--
+-- No database qualifier: the seed runs against any DataSource (the local H2 in
+-- MODE=MSSQLServer and the SQL Server of the Testcontainers suite). The column
+-- list is exactly the 59 columns mapped by CustomerEntity.
+--
+-- The values are the real ones, but trimmed: the Wingest dump is fixed width
+-- (char) and its padding is not portable — SQL Server ignores the trailing
+-- spaces while H2 keeps them, so the same row would store a different NIF
+-- and phone on each engine. Empty padded columns become empty strings and the
+-- Wingest sentinels keep their padding (CODDIV is the EUR sentinel, three
+-- spaces).
+--
+-- Referential integrity: FORPAG 'G0' is already registered in the forpag
+-- catalogue seeded above ("Recibo a la Vista"), so the row references an
+-- existing master. SERFAC 1 needs no master row: the bridge has no billing
+-- series table (BillingSeries is a domain enum).
+INSERT INTO clientes
+(codcli, cal1, cal2, codpais, codpos, estado, pais, pob, usuprop, codrep, conrie, riecon, tipcli, tipfac, tippor, email, percon, tel1, cif, codter, esvies, nom, nomcom, regiva, tanirpf, tipivacl2, tipivacli, tipodni, bloquear, calban, codban, codidi, codposban, compte, comts, diascob, dudoso, fecalt, iban, libre1, mandatofecfir, mandatonum, nomban, numpolcre, obs, obsint, serfac, swift, tarcli, ts, coddiv, diapag1, diapag2, entpag, forpag, nopagfin1, nopagini1, numpag, pripag)
+VALUES(205, N'PZ ALCALDE JOSÉ NAYA, 7 - 4º E', N'ARTEIXO', 0, N'15690', N'', N'', N'', N'MARTÍNEZ LÓPEZ, TOMÁS
+PZ ALCALDE JOSÉ NAYA, 7 - 4º E(ARTEIXO)
+15690 PONTE DO BA
+CORUÑA, A(ESPAÑA)', 102, 0, 0.000000, N'DIS', N'DI', N'Portes Pagados', N'tomycedeira@gmail.com;tomycar2009@gmail.com', N'MARTÍNEZ, TOMY', N'604038234', N'32659953E', N'', 0, N'MARTÍNEZ LÓPEZ, TOMÁS', N'GRUPO DIGALCO', N'R1', 0.00, 1, N'M', 1, 0, N'', N'0030177246', N'001', N'', N'0007488271', '2026-11-02 11:55:49.997', 0, 0, '1900-01-01 00:00:00.000', N'ES7400301772460007488271', N'', '2018-01-15 00:00:00.000', N'205', N'', N'205', N'Nota', N'{"country":"ESPAÑA","address":"PZ ALCALDE JOSÉ NAYA, 7 - 4º E","iso":"ES","city":"PONTE DO BA","phone":"604038234","postcode":"15690","company":"MARTÍNEZ LÓPEZ, TOMÁS","nif":"32659953E","fullname":"MARTÍNEZ, TOMY","state":"CORUÑA, A","email":"tomycedeira@gmail.com;tomycar2009@gmail.com"}', 1, N'ESPCESMMXXX', 1, '2026-11-02 11:55:49.997', N'   ', 0, 0, 1, N'G0', N'     ', N'     ', 1, 0);

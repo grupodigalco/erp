@@ -4,11 +4,17 @@ import com.digalco.erp.sales.note.application.dto.SalesNoteCurrencyDto;
 import com.digalco.erp.sales.note.application.dto.SalesNoteCustomerDto;
 import com.digalco.erp.sales.note.application.dto.SalesNoteDatesDto;
 import com.digalco.erp.sales.note.application.dto.SalesNoteDto;
+import com.digalco.erp.sales.note.application.dto.SalesNoteLineDto;
+import com.digalco.erp.sales.note.application.dto.SalesNoteLineHierarchyDto;
+import com.digalco.erp.sales.note.application.dto.SalesNoteLinePricingDto;
+import com.digalco.erp.sales.note.application.dto.SalesNoteLineTaxInfoDto;
 import com.digalco.erp.sales.note.application.dto.SalesNoteObservationsDto;
 import com.digalco.erp.sales.note.application.dto.SalesNotePaymentMethodDto;
 import com.digalco.erp.sales.note.application.dto.SalesNoteReferencesDto;
 import com.digalco.erp.sales.note.application.dto.SalesNoteTaxConfigurationDto;
 import com.digalco.erp.sales.note.application.dto.SalesNoteTotalsDto;
+import com.digalco.erp.sales.note.application.dto.SalesNoteVatBreakdownLineDto;
+import com.digalco.erp.sales.note.application.dto.SalesNoteWarrantyDto;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -55,6 +61,46 @@ final class SalesNoteDtoMother {
                 null,
                 new SalesNoteObservationsDto(null, null),
                 currency(),
+                List.of());
+    }
+
+    // A note with one line, so the fixture can assert on the line table (albfacli)
+    // and not only on the header table (albfacca). The totals are the ones the
+    // aggregate demands for that line: base 100.00, quota 21.00, total 121.00.
+    static SalesNoteDto aNoteDtoWithOneLine(int customerCode) {
+        return new SalesNoteDto(
+                EXERCISE,
+                SERIES,
+                NUMBER,
+                new SalesNoteDatesDto(LocalDate.of(2026, 1, 15), null, LocalDate.of(2026, 1, 10)),
+                new SalesNoteReferencesDto(null, null, null),
+                new SalesNoteCustomerDto(customerCode, "Cliente Uno S.L."),
+                null,
+                new SalesNotePaymentMethodDto(PAYMENT_METHOD_NAME, List.of(10, 20), 30, 2),
+                null,
+                new SalesNoteTaxConfigurationDto("R1", "NONE", List.of(), null),
+                new SalesNoteTotalsDto(new BigDecimal("100.00"), new BigDecimal("21.00"),
+                        new BigDecimal("0.00"), new BigDecimal("121.00"),
+                        List.of(new SalesNoteVatBreakdownLineDto("N", new BigDecimal("21.00"),
+                                new BigDecimal("100.00"), new BigDecimal("21.00"), new BigDecimal("121.00")))),
+                null,
+                new SalesNoteObservationsDto(null, null),
+                currency(),
+                List.of(aLineDto(1)));
+    }
+
+    private static SalesNoteLineDto aLineDto(int lineNumber) {
+        return new SalesNoteLineDto(
+                new SalesNoteLineHierarchyDto(lineNumber, "STANDALONE", null, null),
+                "SKU-" + lineNumber,
+                "Description " + lineNumber,
+                new BigDecimal("1.000"),
+                null,
+                new BigDecimal("1"),
+                new SalesNoteWarrantyDto("NONE", 0),
+                new SalesNoteLinePricingDto(new BigDecimal("60.00"), new BigDecimal("100.00"), null),
+                new SalesNoteLineTaxInfoDto("N", new BigDecimal("21.00")),
+                List.of(),
                 List.of());
     }
 

@@ -135,6 +135,7 @@ Los cuatro valores de `status` significan:
 | Feature | Link | Module | Status | Updated | RF | Objetivo |
 |---|---|---|---|---|---|---|
 | audit-finding-9-error-hierarchy-defer | [audit-finding-9-error-hierarchy-defer](tasks/audit-finding-9-error-hierarchy-defer.md) | transversal | deferred | 2026-10-06 | none | Audit finding #9 — sealed error hierarchy duplication |
+| canonical-test-customer-205 | [canonical-test-customer-205](tasks/canonical-test-customer-205.md) | transversal | closed | 2026-11-02 | RF-7 | Cliente canónico de pruebas 205 (GRUPO DIGALCO): seed en `data.sql` sin calificador de base de datos y fixtures de `sales/` alineados |
 | catalog-shared-conventions-refactor | [catalog-shared-conventions-refactor](tasks/catalog-shared-conventions-refactor.md) | transversal | closed | 2026-10-27 | RF-6 | Refactor transversal de catalog: `WarrantyDays` a `shared/`, `ErrorSincronizacion` → `ProductSyncError` y limpieza de comentarios |
 | codebase-language-consistency | [codebase-language-consistency](tasks/codebase-language-consistency.md) | transversal | closed | 2026-10-27 | none | Consistencia de idioma del codebase: identificadores y comentarios en inglés (ADR-024) |
 | english-unification-tandas-2 | [english-unification-tandas-2](tasks/english-unification-tandas-2.md) | transversal | closed | 2026-10-27 | none | Tanda 2 de la unificación de idioma: proyecciones de `shared/`, constantes residuales y metadatos de build |

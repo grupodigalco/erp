@@ -1,5 +1,6 @@
 package com.digalco.erp.sales.note.infrastructure.erp.wingest.gateway;
 
+import com.digalco.erp.customer.infrastructure.erp.wingest.entity.CustomerEntityMother;
 import com.digalco.erp.sales.note.domain.entities.SalesNote;
 import com.digalco.erp.sales.note.domain.entities.SalesNoteLine;
 import com.digalco.erp.sales.note.domain.valueobjects.BillingSeries;
@@ -64,7 +65,9 @@ final class SalesNoteMother {
 
     static final String PAYMENT_METHOD_NAME = "Transfer";
 
-    private static final int CUSTOMER_CODE = 42;
+    private static final int CUSTOMER_CODE = CustomerEntityMother.CANONICAL_CUSTOMER_CODE;
+
+    private static final String CUSTOMER_TRADE_NAME = "GRUPO DIGALCO";
 
     private static final LocalDate ISSUE_DATE = LocalDate.of(2026, 3, 10);
 
@@ -172,7 +175,7 @@ final class SalesNoteMother {
                 DocumentDates.create(Date.of(ISSUE_DATE), Date.of(DELIVERY_DATE), Date.of(ORDER_DATE)),
                 References.create(NoteReference.create("ORDER-1"), NoteReference.create("12345"),
                         NoteReference.create("WEB-1")),
-                SalesCustomer.create(Code.create(CUSTOMER_CODE), TradeName.create("ACME")),
+                SalesCustomer.create(Code.create(CUSTOMER_CODE), TradeName.create(CUSTOMER_TRADE_NAME)),
                 null,
                 PaymentMethod.create(PaymentMethodName.create(PAYMENT_METHOD_NAME),
                         PaymentDays.of(List.of(10, 20)), PaymentIntervalDays.create(30), NumberOfPayments.create(2)),

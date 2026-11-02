@@ -58,13 +58,16 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @DisplayName("SyncSalesNoteUseCase (the customer and payment method existence rules against SQL Server)")
 class SyncSalesNoteUseCaseIT extends AbstractMssqlIT {
 
-    private static final int EXISTING_CUSTOMER_CODE = 42;
+    private static final int CANONICAL_CUSTOMER_CODE = CustomerEntityMother.CANONICAL_CUSTOMER_CODE;
 
-    private static final int UNKNOWN_CUSTOMER_CODE = 987654;
+    private static final int UNKNOWN_CUSTOMER_CODE = 999999;
 
     private static final String UNKNOWN_PAYMENT_METHOD_NAME = "Cash on delivery";
 
     private static final String SEEDED_PAYMENT_METHOD_CODE = "00";
+
+    // The payment method the canonical customer carries in Wingest ('G0').
+    private static final String CANONICAL_CUSTOMER_PAYMENT_METHOD_CODE = "G0";
 
     @Autowired
     private SyncSalesNoteUseCase useCase;
@@ -82,42 +85,57 @@ class SyncSalesNoteUseCaseIT extends AbstractMssqlIT {
     private PostalCodeProjectionResolver postalCodeProjectionResolver;
 
     @BeforeEach
-    void seedPaymentMethodCatalogue() {
+    void seedTheCanonicalCustomerAndThePaymentMethodCatalogue() {
+        em.persistAndFlush(CustomerEntityMother.theCanonicalCustomer().build());
+
         PaymentMethodsEntity forpag = new PaymentMethodsEntity();
         forpag.setForpag(SEEDED_PAYMENT_METHOD_CODE);
         forpag.setDes(SalesNoteDtoMother.PAYMENT_METHOD_NAME);
         forpag.setRecimp(false);
         em.persistAndFlush(forpag);
+
+        // The payment method of the canonical customer belongs to the catalogue
+        // too, so the seeded customer never points to a missing master.
+        PaymentMethodsEntity canonicalForpag = new PaymentMethodsEntity();
+        canonicalForpag.setForpag(CANONICAL_CUSTOMER_PAYMENT_METHOD_CODE);
+        canonicalForpag.setDes("Recibo a la Vista");
+        canonicalForpag.setRecimp(true);
+        em.persistAndFlush(canonicalForpag);
+
         em.clear();
     }
 
     @Test
-    @DisplayName("a note whose customer exists is persisted in the header table")
+    @DisplayName("a note of the canonical customer is persisted in the header table and in the line table")
     void executePersistsTheNoteWhenTheCustomerExists() {
-        em.persistAndFlush(CustomerEntityMother.aValidCustomer()
-                .withCodcli(EXISTING_CUSTOMER_CODE)
-                .build());
-        em.clear();
-
-        useCase.execute(SalesNoteDtoMother.aNoteDto(EXISTING_CUSTOMER_CODE));
+        useCase.execute(SalesNoteDtoMother.aNoteDtoWithOneLine(CANONICAL_CUSTOMER_CODE));
 
         em.flush();
         em.clear();
 
-        assertThat(headerRepository.findByIdCanAndIdEjealbAndIdNumalb(
-                SalesNoteDefaults.CHANNEL, SalesNoteDtoMother.EXERCISE, SalesNoteDtoMother.NUMBER))
-                .isPresent();
+        var stored = headerRepository.findByIdCanAndIdEjealbAndIdNumalb(
+                SalesNoteDefaults.CHANNEL, SalesNoteDtoMother.EXERCISE, SalesNoteDtoMother.NUMBER);
+        assertThat(stored).isPresent();
+        assertThat(stored.orElseThrow().getIdentification().getCodcli())
+                .as("the note points to the canonical customer")
+                .isEqualTo(CANONICAL_CUSTOMER_CODE);
+
+        var lines = lineRepository
+                .findByIdentificationCanAndIdentificationEjealbAndIdentificationNumalbOrderByIdentificationNumlinAsc(
+                        SalesNoteDefaults.CHANNEL, SalesNoteDtoMother.EXERCISE, SalesNoteDtoMother.NUMBER);
+        assertThat(lines)
+                .as("the line of the note is persisted in the line table")
+                .hasSize(1);
+        assertThat(lines.get(0).getHeaderData().getCodcli())
+                .as("the line carries the code of the canonical customer")
+                .isEqualTo(CANONICAL_CUSTOMER_CODE);
     }
 
     @Test
     @DisplayName("a note whose customer does not exist aborts the sync and leaves no row behind")
     void executeAbortsAndPersistsNothingWhenTheCustomerDoesNotExist() {
-        em.persistAndFlush(CustomerEntityMother.aValidCustomer()
-                .withCodcli(EXISTING_CUSTOMER_CODE)
-                .build());
-        em.clear();
-
-        assertThatThrownBy(() -> useCase.execute(SalesNoteDtoMother.aNoteDto(UNKNOWN_CUSTOMER_CODE)))
+        assertThatThrownBy(() -> useCase.execute(
+                SalesNoteDtoMother.aNoteDtoWithOneLine(UNKNOWN_CUSTOMER_CODE)))
                 .isInstanceOf(SalesNoteCustomerNotFoundException.class);
 
         em.flush();
@@ -129,17 +147,15 @@ class SyncSalesNoteUseCaseIT extends AbstractMssqlIT {
         assertThat(countHeaders())
                 .as("no orphan note is left in the header table")
                 .isZero();
+        assertThat(countLines())
+                .as("no orphan line is left in the line table")
+                .isZero();
     }
 
     @Test
     @DisplayName("a note whose payment method exists is persisted with the code of the catalogue")
     void executePersistsTheNoteWithTheCatalogueCodeWhenThePaymentMethodExists() {
-        em.persistAndFlush(CustomerEntityMother.aValidCustomer()
-                .withCodcli(EXISTING_CUSTOMER_CODE)
-                .build());
-        em.clear();
-
-        useCase.execute(SalesNoteDtoMother.aNoteDto(EXISTING_CUSTOMER_CODE));
+        useCase.execute(SalesNoteDtoMother.aNoteDto(CANONICAL_CUSTOMER_CODE));
 
         em.flush();
         em.clear();
@@ -155,13 +171,8 @@ class SyncSalesNoteUseCaseIT extends AbstractMssqlIT {
     @Test
     @DisplayName("a note whose payment method does not exist aborts the sync and writes no header nor line")
     void executeAbortsAndPersistsNothingWhenThePaymentMethodDoesNotExist() {
-        em.persistAndFlush(CustomerEntityMother.aValidCustomer()
-                .withCodcli(EXISTING_CUSTOMER_CODE)
-                .build());
-        em.clear();
-
         assertThatThrownBy(() -> useCase.execute(
-                SalesNoteDtoMother.aNoteDtoWithPaymentMethod(EXISTING_CUSTOMER_CODE, UNKNOWN_PAYMENT_METHOD_NAME)))
+                SalesNoteDtoMother.aNoteDtoWithPaymentMethod(CANONICAL_CUSTOMER_CODE, UNKNOWN_PAYMENT_METHOD_NAME)))
                 .isInstanceOf(SalesNotePaymentMethodNotFoundException.class);
 
         em.flush();

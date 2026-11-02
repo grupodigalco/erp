@@ -10,6 +10,9 @@ import java.util.function.Function;
 
 public final class CustomerEntityMother {
 
+    // The code of the canonical test customer of the bridge (GRUPO DIGALCO).
+    public static final int CANONICAL_CUSTOMER_CODE = 205;
+
     private static final Map<String, Function<CustomerEntity, Object>> EMBEDDABLE_ACCESSORS = Map.of(
             "identification", CustomerEntity::getIdentification,
             "commercial",      CustomerEntity::getCommercial,
@@ -27,6 +30,79 @@ public final class CustomerEntityMother {
 
     public static CustomerEntityMother aValidCustomer() {
         return new CustomerEntityMother();
+    }
+
+    // The canonical test customer of the bridge: a real Wingest record
+    // (205 / 32659953E / GRUPO DIGALCO). The same record is seeded in
+    // app/src/main/resources/data.sql for the local runtime, so the fixtures of
+    // the other modules point to a customer that really exists in the ERP.
+    public static CustomerEntityMother theCanonicalCustomer() {
+        return aValidCustomer()
+                .withCodcli(CANONICAL_CUSTOMER_CODE)
+                .withNom("MARTÍNEZ LÓPEZ, TOMÁS")
+                .withNomcom("GRUPO DIGALCO")
+                .withCif("32659953E")
+                .withTipodni(1)
+                .withRegiva("R1")
+                .withTanirpf(new BigDecimal("0.00"))
+                .withTipivacl2(1)
+                .withTipivacli("M")
+                .withCodter("")
+                .withEsvies(false)
+                .withTipfac("DI")
+                .withRiecon(new BigDecimal("0.000000"))
+                .withConrie(false)
+                .withTipcli("DIS")
+                .withCodrep(102)
+                .withTippor("Portes Pagados")
+                .withForpag("G0")
+                .withDiapag1(0)
+                .withDiapag2(0)
+                .withPripag(0)
+                .withNumpag(1)
+                .withCoddiv("   ")
+                .withEntpag(1)
+                .withNopagini1("     ")
+                .withNopagfin1("     ")
+                .withTel1("604038234")
+                .withEmail("tomycedeira@gmail.com;tomycar2009@gmail.com")
+                .withPercon("MARTÍNEZ, TOMY")
+                .withCal1("PZ ALCALDE JOSÉ NAYA, 7 - 4º E")
+                .withCal2("ARTEIXO")
+                .withCodpos("15690")
+                .withPob("")
+                .withEstado("")
+                .withPais("")
+                .withUsuprop("MARTÍNEZ LÓPEZ, TOMÁS\n"
+                        + "PZ ALCALDE JOSÉ NAYA, 7 - 4º E(ARTEIXO)\n"
+                        + "15690 PONTE DO BA\n"
+                        + "CORUÑA, A(ESPAÑA)")
+                .withTarcli(1)
+                .withBloquear(false)
+                .withSerfac(1)
+                .withCodban("0030177246")
+                .withNomban("")
+                .withCalban("")
+                .withCodposban("")
+                .withCompte("0007488271")
+                .withIban("ES7400301772460007488271")
+                .withSwift("ESPCESMMXXX")
+                .withMandatonum("205")
+                .withMandatofecfir(LocalDateTime.of(2018, 1, 15, 0, 0))
+                .withNumpolcre("205")
+                .withDiascob(0)
+                .withDudoso(false)
+                .withCodidi("001")
+                .withFecalt(LocalDateTime.of(1900, 1, 1, 0, 0))
+                .withTs(LocalDateTime.of(2026, 11, 2, 11, 55, 49, 997_000_000))
+                .withComts(LocalDateTime.of(2026, 11, 2, 11, 55, 49, 997_000_000))
+                .withLibre1("")
+                .withObs("Nota")
+                .withObsint("{\"country\":\"ESPAÑA\",\"address\":\"PZ ALCALDE JOSÉ NAYA, 7 - 4º E\","
+                        + "\"iso\":\"ES\",\"city\":\"PONTE DO BA\",\"phone\":\"604038234\","
+                        + "\"postcode\":\"15690\",\"company\":\"MARTÍNEZ LÓPEZ, TOMÁS\",\"nif\":\"32659953E\","
+                        + "\"fullname\":\"MARTÍNEZ, TOMY\",\"state\":\"CORUÑA, A\","
+                        + "\"email\":\"tomycedeira@gmail.com;tomycar2009@gmail.com\"}");
     }
 
     public CustomerEntityMother with(String key, Object value) {
