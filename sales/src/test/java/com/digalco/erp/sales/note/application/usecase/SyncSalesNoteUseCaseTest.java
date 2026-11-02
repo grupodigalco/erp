@@ -9,6 +9,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import com.digalco.erp.catalog.application.usecase.LocateProductUseCase;
 import com.digalco.erp.customer.application.projection.CustomerReferenceProjection;
 import com.digalco.erp.customer.application.usecase.LocateCustomerUseCase;
 import com.digalco.erp.sales.note.application.dto.SalesNoteDto;
@@ -22,6 +23,7 @@ import com.digalco.erp.shared.application.projection.PaymentMethodProjection;
 import com.digalco.erp.shared.application.usecase.LocatePaymentMethodUseCase;
 import com.digalco.erp.shared.application.usecase.PaymentMethodError;
 import com.digalco.erp.shared.domain.valueobjects.fiscal.Exercise;
+import com.digalco.erp.shared.domain.valueobjects.identity.ProductSku;
 import com.digalco.erp.shared.result.Result;
 import java.math.BigDecimal;
 import java.util.Optional;
@@ -40,6 +42,10 @@ class SyncSalesNoteUseCaseTest {
 
     private static final String PAYMENT_METHOD_CODE = "30";
 
+    private static final String MISSING_SKU = "INEXISTENTE_999";
+
+    private static final String EXISTING_SKU = "SKU-1";
+
     private final ErpSalesNoteGateway gateway = mock(ErpSalesNoteGateway.class);
 
     private final SalesNoteDtoMapper mapper = new SalesNoteDtoMapper();
@@ -48,13 +54,17 @@ class SyncSalesNoteUseCaseTest {
 
     private final LocatePaymentMethodUseCase locatePaymentMethodUseCase = mock(LocatePaymentMethodUseCase.class);
 
+    private final LocateProductUseCase locateProductUseCase = mock(LocateProductUseCase.class);
+
     private final SyncSalesNoteUseCase useCase =
-            new SyncSalesNoteUseCase(gateway, mapper, locateCustomerUseCase, locatePaymentMethodUseCase);
+            new SyncSalesNoteUseCase(gateway, mapper, locateCustomerUseCase, locatePaymentMethodUseCase,
+                    locateProductUseCase);
 
     @BeforeEach
     void resolveThePaymentMethodByDefault() {
         when(locatePaymentMethodUseCase.locate(any()))
                 .thenReturn(new Result.Ok<>(new PaymentMethodProjection(PAYMENT_METHOD_CODE, PAYMENT_METHOD_NAME, false)));
+        when(locateProductUseCase.existsBySku(any())).thenReturn(true);
     }
 
     @Nested
@@ -327,6 +337,83 @@ class SyncSalesNoteUseCaseTest {
     }
 
     @Nested
+    @DisplayName("ProductExistence")
+    class ProductExistence {
+
+        @Test
+        @DisplayName("aborts with SalesNoteProductNotFoundException when a line product does not exist")
+        void execute_rejects_a_note_whose_product_does_not_exist() {
+            when(gateway.findNoteStatus(any(), any(), any())).thenReturn(Optional.empty());
+            givenAnExistingCustomer();
+            givenAnUnknownProduct();
+
+            assertThatThrownBy(() -> useCase.execute(noteDtoWithSku(MISSING_SKU)))
+                    .isInstanceOf(SalesNoteProductNotFoundException.class)
+                    .hasMessageContaining(MISSING_SKU);
+        }
+
+        @Test
+        @DisplayName("never writes to the external ERP when a line product does not exist")
+        void execute_never_writes_when_a_product_does_not_exist() {
+            when(gateway.findNoteStatus(any(), any(), any())).thenReturn(Optional.empty());
+            givenAnExistingCustomer();
+            givenAnUnknownProduct();
+
+            assertThatThrownBy(() -> useCase.execute(noteDtoWithSku(MISSING_SKU)))
+                    .isInstanceOf(SalesNoteProductNotFoundException.class);
+
+            verify(gateway, never()).create(any(), any());
+            verify(gateway, never()).update(any(), any());
+        }
+
+        @Test
+        @DisplayName("creates the note when every line product exists")
+        void execute_creates_the_note_when_every_product_exists() {
+            when(gateway.findNoteStatus(any(), any(), any())).thenReturn(Optional.empty());
+            givenAnExistingCustomer();
+
+            useCase.execute(noteDtoWithSku(EXISTING_SKU));
+
+            verify(gateway).create(any(), any());
+        }
+
+        @Test
+        @DisplayName("the already invoiced guard wins over the product existence check")
+        void execute_reports_the_already_invoiced_note_before_the_product_check() {
+            when(gateway.findNoteStatus(any(), any(), any()))
+                    .thenReturn(Optional.of(new ExternalSalesNoteStatus(true, true, new BigDecimal("48.40"))));
+            givenAnExistingCustomer();
+            givenAnUnknownProduct();
+
+            assertThatThrownBy(() -> useCase.execute(noteDtoWithSku(MISSING_SKU)))
+                    .isInstanceOf(SalesNoteAlreadyInvoicedException.class);
+        }
+
+        @Test
+        @DisplayName("the customer existence guard wins over the product existence check")
+        void execute_reports_the_unknown_customer_before_the_product_check() {
+            when(gateway.findNoteStatus(any(), any(), any())).thenReturn(Optional.empty());
+            when(locateCustomerUseCase.locate(any())).thenReturn(Optional.empty());
+            givenAnUnknownProduct();
+
+            assertThatThrownBy(() -> useCase.execute(noteDtoWithSku(MISSING_SKU)))
+                    .isInstanceOf(SalesNoteCustomerNotFoundException.class);
+        }
+
+        @Test
+        @DisplayName("the payment method existence guard wins over the product existence check")
+        void execute_reports_the_unknown_payment_method_before_the_product_check() {
+            when(gateway.findNoteStatus(any(), any(), any())).thenReturn(Optional.empty());
+            givenAnExistingCustomer();
+            givenAnUnknownPaymentMethod();
+            givenAnUnknownProduct();
+
+            assertThatThrownBy(() -> useCase.execute(noteDtoWithSku(MISSING_SKU)))
+                    .isInstanceOf(SalesNotePaymentMethodNotFoundException.class);
+        }
+    }
+
+    @Nested
     @DisplayName("InvalidPayload")
     class InvalidPayload {
 
@@ -349,6 +436,14 @@ class SyncSalesNoteUseCaseTest {
     private void givenAnUnknownPaymentMethod() {
         when(locatePaymentMethodUseCase.locate(any()))
                 .thenReturn(new Result.Error<>(new PaymentMethodError.NotFound(PAYMENT_METHOD_NAME)));
+    }
+
+    private void givenAnUnknownProduct() {
+        when(locateProductUseCase.existsBySku(ProductSku.create(MISSING_SKU))).thenReturn(false);
+    }
+
+    private static SalesNoteDto noteDtoWithSku(String sku) {
+        return SalesNoteDtoMother.aNoteDtoWithSku(CUSTOMER_CODE, sku);
     }
 
     private static SalesNoteDto minimalValidNoteDto() {

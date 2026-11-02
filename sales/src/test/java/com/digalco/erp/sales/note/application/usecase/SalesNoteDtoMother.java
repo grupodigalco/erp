@@ -1,5 +1,6 @@
 package com.digalco.erp.sales.note.application.usecase;
 
+import com.digalco.erp.catalog.infrastructure.erp.wingest.testutil.ProductEntityMother;
 import com.digalco.erp.sales.note.application.dto.SalesNoteCurrencyDto;
 import com.digalco.erp.sales.note.application.dto.SalesNoteCustomerDto;
 import com.digalco.erp.sales.note.application.dto.SalesNoteDatesDto;
@@ -86,13 +87,36 @@ final class SalesNoteDtoMother {
                 null,
                 new SalesNoteObservationsDto(null, null),
                 currency(),
-                List.of(aLineDto(1)));
+                List.of(aLineDtoWithSku(1, ProductEntityMother.CANONICAL_SKU)));
     }
 
-    private static SalesNoteLineDto aLineDto(int lineNumber) {
+    // The sku is a parameter because the rule under test is about which product the line points to.
+    static SalesNoteDto aNoteDtoWithSku(int customerCode, String sku) {
+        return new SalesNoteDto(
+                EXERCISE,
+                SERIES,
+                NUMBER,
+                new SalesNoteDatesDto(LocalDate.of(2026, 1, 15), null, LocalDate.of(2026, 1, 10)),
+                new SalesNoteReferencesDto(null, null, null),
+                new SalesNoteCustomerDto(customerCode, "Cliente Uno S.L."),
+                null,
+                new SalesNotePaymentMethodDto(PAYMENT_METHOD_NAME, List.of(10, 20), 30, 2),
+                null,
+                new SalesNoteTaxConfigurationDto("R1", "NONE", List.of(), null),
+                new SalesNoteTotalsDto(new BigDecimal("100.00"), new BigDecimal("21.00"),
+                        new BigDecimal("0.00"), new BigDecimal("121.00"),
+                        List.of(new SalesNoteVatBreakdownLineDto("N", new BigDecimal("21.00"),
+                                new BigDecimal("100.00"), new BigDecimal("21.00"), new BigDecimal("121.00")))),
+                null,
+                new SalesNoteObservationsDto(null, null),
+                currency(),
+                List.of(aLineDtoWithSku(1, sku)));
+    }
+
+    private static SalesNoteLineDto aLineDtoWithSku(int lineNumber, String sku) {
         return new SalesNoteLineDto(
                 new SalesNoteLineHierarchyDto(lineNumber, "STANDALONE", null, null),
-                "SKU-" + lineNumber,
+                sku,
                 "Description " + lineNumber,
                 new BigDecimal("1.000"),
                 null,

@@ -5,6 +5,7 @@ import com.digalco.erp.sales.note.application.usecase.SalesNoteAlreadyInvoicedEx
 import com.digalco.erp.sales.note.application.usecase.SalesNoteCustomerNotFoundException;
 import com.digalco.erp.sales.note.application.usecase.SalesNotePaymentMethodNotFoundException;
 import com.digalco.erp.sales.note.application.usecase.SalesNotePaymentDaysExceededException;
+import com.digalco.erp.sales.note.application.usecase.SalesNoteProductNotFoundException;
 import com.digalco.erp.sales.note.application.usecase.SalesNoteSyncResult;
 import com.digalco.erp.sales.note.application.usecase.SyncSalesNoteUseCase;
 import com.digalco.erp.sales.note.domain.exception.InvalidSalesNoteException;
@@ -28,6 +29,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.time.Instant;
+import java.util.List;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.mockito.ArgumentMatchers.any;
@@ -181,6 +183,21 @@ class SalesNoteSyncControllerTest {
                     .andExpect(status().isUnprocessableContent())
                     .andExpect(jsonPath("$.error").value("payment_method_not_found"))
                     .andExpect(jsonPath("$.message").value(containsString("Transfer")));
+        }
+
+        @Test
+        @DisplayName("an unknown product returns 422 with error product_not_found")
+        void unknownProduct_returns422WithProductNotFound() throws Exception {
+            when(useCase.execute(any(SalesNoteDto.class)))
+                    .thenThrow(new SalesNoteProductNotFoundException(List.of("INEXISTENTE_999")));
+
+            mvc.perform(post("/api/sales-notes/sync")
+                            .header("Authorization", "Bearer " + TOKEN)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(VALID_PAYLOAD))
+                    .andExpect(status().isUnprocessableContent())
+                    .andExpect(jsonPath("$.error").value("product_not_found"))
+                    .andExpect(jsonPath("$.message").value(containsString("INEXISTENTE_999")));
         }
 
         @Test

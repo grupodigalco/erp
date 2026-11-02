@@ -1,5 +1,8 @@
 package com.digalco.erp.sales.note.application.usecase;
 
+import com.digalco.erp.catalog.application.usecase.LocateProductUseCaseImpl;
+import com.digalco.erp.catalog.infrastructure.erp.wingest.gateway.WingestProductReferenceGateway;
+import com.digalco.erp.catalog.infrastructure.erp.wingest.testutil.ProductEntityMother;
 import com.digalco.erp.customer.application.usecase.LocateCustomerUseCaseImpl;
 import com.digalco.erp.customer.infrastructure.erp.wingest.adapter.WingestCustomerGateway;
 import com.digalco.erp.customer.infrastructure.erp.wingest.entity.CustomerEntityMother;
@@ -37,13 +40,15 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
         "com.digalco.erp.sales.note.infrastructure.erp.wingest.entity",
         "com.digalco.erp.shared.infrastructure.erp.wingest.counter.entity",
         "com.digalco.erp.shared.infrastructure.erp.wingest.paymentmethods.entity",
-        "com.digalco.erp.customer.infrastructure.erp.wingest.entity"
+        "com.digalco.erp.customer.infrastructure.erp.wingest.entity",
+        "com.digalco.erp.catalog.infrastructure.erp.wingest.entity"
 })
 @EnableJpaRepositories(basePackages = {
         "com.digalco.erp.sales.note.infrastructure.erp.wingest.repository",
         "com.digalco.erp.shared.infrastructure.erp.wingest.counter.repository",
         "com.digalco.erp.shared.infrastructure.erp.wingest.paymentmethods.repository",
-        "com.digalco.erp.customer.infrastructure.erp.wingest.repository"
+        "com.digalco.erp.customer.infrastructure.erp.wingest.repository",
+        "com.digalco.erp.catalog.infrastructure.erp.wingest.repository"
 })
 @Import({
         WingestSalesNoteGateway.class,
@@ -52,10 +57,12 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
         LocatePaymentMethodUseCaseImpl.class,
         WingestCustomerGateway.class,
         LocateCustomerUseCaseImpl.class,
+        WingestProductReferenceGateway.class,
+        LocateProductUseCaseImpl.class,
         SalesNoteDtoMapper.class,
         SyncSalesNoteUseCase.class
 })
-@DisplayName("SyncSalesNoteUseCase (the customer and payment method existence rules against SQL Server)")
+@DisplayName("SyncSalesNoteUseCase (the customer, payment method and product existence rules against SQL Server)")
 class SyncSalesNoteUseCaseIT extends AbstractMssqlIT {
 
     private static final int CANONICAL_CUSTOMER_CODE = CustomerEntityMother.CANONICAL_CUSTOMER_CODE;
@@ -65,6 +72,8 @@ class SyncSalesNoteUseCaseIT extends AbstractMssqlIT {
     private static final String UNKNOWN_PAYMENT_METHOD_NAME = "Cash on delivery";
 
     private static final String SEEDED_PAYMENT_METHOD_CODE = "00";
+
+    private static final String UNKNOWN_PRODUCT_SKU = "INEXISTENTE_999";
 
     // The payment method the canonical customer carries in Wingest ('G0').
     private static final String CANONICAL_CUSTOMER_PAYMENT_METHOD_CODE = "G0";
@@ -87,6 +96,9 @@ class SyncSalesNoteUseCaseIT extends AbstractMssqlIT {
     @BeforeEach
     void seedTheCanonicalCustomerAndThePaymentMethodCatalogue() {
         em.persistAndFlush(CustomerEntityMother.theCanonicalCustomer().build());
+
+        em.persistAndFlush(ProductEntityMother.theCanonicalProduct());
+        em.persistAndFlush(ProductEntityMother.theReconditionedComputer());
 
         PaymentMethodsEntity forpag = new PaymentMethodsEntity();
         forpag.setForpag(SEEDED_PAYMENT_METHOD_CODE);
@@ -174,6 +186,73 @@ class SyncSalesNoteUseCaseIT extends AbstractMssqlIT {
         assertThatThrownBy(() -> useCase.execute(
                 SalesNoteDtoMother.aNoteDtoWithPaymentMethod(CANONICAL_CUSTOMER_CODE, UNKNOWN_PAYMENT_METHOD_NAME)))
                 .isInstanceOf(SalesNotePaymentMethodNotFoundException.class);
+
+        em.flush();
+        em.clear();
+
+        assertThat(countHeaders())
+                .as("no note is left in the header table")
+                .isZero();
+        assertThat(countLines())
+                .as("no line is left in the line table")
+                .isZero();
+    }
+
+    @Test
+    @DisplayName("a note whose line carries the canonical article is persisted with that article in the line table")
+    void executePersistsTheNoteWithTheCanonicalArticleWhenTheProductExists() {
+        useCase.execute(SalesNoteDtoMother.aNoteDtoWithOneLine(CANONICAL_CUSTOMER_CODE));
+
+        em.flush();
+        em.clear();
+
+        assertThat(headerRepository.findByIdCanAndIdEjealbAndIdNumalb(
+                SalesNoteDefaults.CHANNEL, SalesNoteDtoMother.EXERCISE, SalesNoteDtoMother.NUMBER))
+                .as("the header of the note is persisted")
+                .isPresent();
+
+        var lines = lineRepository
+                .findByIdentificationCanAndIdentificationEjealbAndIdentificationNumalbOrderByIdentificationNumlinAsc(
+                        SalesNoteDefaults.CHANNEL, SalesNoteDtoMother.EXERCISE, SalesNoteDtoMother.NUMBER);
+        assertThat(lines)
+                .as("the line of the note is persisted in the line table")
+                .hasSize(1);
+        assertThat(lines.get(0).getItem().getCodart())
+                .as("the line points to the canonical article")
+                .isEqualTo(ProductEntityMother.CANONICAL_SKU);
+    }
+
+    @Test
+    @DisplayName("a note whose line carries the reconditioned computer article is persisted with that article")
+    void executePersistsTheNoteWithTheReconditionedComputerWhenTheProductExists() {
+        useCase.execute(SalesNoteDtoMother.aNoteDtoWithSku(
+                CANONICAL_CUSTOMER_CODE, ProductEntityMother.RECONDITIONED_COMPUTER_SKU));
+
+        em.flush();
+        em.clear();
+
+        assertThat(headerRepository.findByIdCanAndIdEjealbAndIdNumalb(
+                SalesNoteDefaults.CHANNEL, SalesNoteDtoMother.EXERCISE, SalesNoteDtoMother.NUMBER))
+                .as("the header of the note is persisted")
+                .isPresent();
+
+        var lines = lineRepository
+                .findByIdentificationCanAndIdentificationEjealbAndIdentificationNumalbOrderByIdentificationNumlinAsc(
+                        SalesNoteDefaults.CHANNEL, SalesNoteDtoMother.EXERCISE, SalesNoteDtoMother.NUMBER);
+        assertThat(lines)
+                .as("the line of the note is persisted in the line table")
+                .hasSize(1);
+        assertThat(lines.get(0).getItem().getCodart())
+                .as("the line points to the reconditioned computer article")
+                .isEqualTo(ProductEntityMother.RECONDITIONED_COMPUTER_SKU);
+    }
+
+    @Test
+    @DisplayName("a note whose line carries an unknown article aborts the sync and writes no header nor line")
+    void executeAbortsAndPersistsNothingWhenTheProductDoesNotExist() {
+        assertThatThrownBy(() -> useCase.execute(
+                SalesNoteDtoMother.aNoteDtoWithSku(CANONICAL_CUSTOMER_CODE, UNKNOWN_PRODUCT_SKU)))
+                .isInstanceOf(SalesNoteProductNotFoundException.class);
 
         em.flush();
         em.clear();

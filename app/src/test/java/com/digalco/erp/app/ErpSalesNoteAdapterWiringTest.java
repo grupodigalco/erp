@@ -1,5 +1,6 @@
 package com.digalco.erp.app;
 
+import com.digalco.erp.catalog.application.usecase.LocateProductUseCase;
 import com.digalco.erp.customer.application.usecase.LocateCustomerUseCase;
 import com.digalco.erp.sales.note.application.ports.ErpSalesNoteGateway;
 import com.digalco.erp.sales.note.application.usecase.SyncSalesNoteUseCase;
@@ -33,7 +34,8 @@ class ErpSalesNoteAdapterWiringTest {
             .withBean(WingestSalesNoteLineJpaRepository.class, () -> mock(WingestSalesNoteLineJpaRepository.class))
             .withBean(ErpPaymentMethodGateway.class, () -> mock(ErpPaymentMethodGateway.class))
             .withBean(WingestCounterService.class, () -> mock(WingestCounterService.class))
-            .withBean(LocateCustomerUseCase.class, () -> mock(LocateCustomerUseCase.class));
+            .withBean(LocateCustomerUseCase.class, () -> mock(LocateCustomerUseCase.class))
+            .withBean(LocateProductUseCase.class, () -> mock(LocateProductUseCase.class));
 
     @Test
     @DisplayName("The wingest selector activates the sales note adapter")

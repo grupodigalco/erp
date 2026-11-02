@@ -1,5 +1,6 @@
 package com.digalco.erp.sales.note.application.usecase;
 
+import com.digalco.erp.catalog.application.usecase.LocateProductUseCase;
 import com.digalco.erp.customer.application.usecase.LocateCustomerUseCase;
 import com.digalco.erp.sales.note.application.dto.SalesNoteDto;
 import com.digalco.erp.sales.note.application.mapper.SalesNoteDtoMapper;
@@ -13,6 +14,7 @@ import com.digalco.erp.shared.domain.valueobjects.payment.PaymentMethod;
 import com.digalco.erp.shared.result.Result;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 
 public final class SyncSalesNoteUseCase {
@@ -25,13 +27,17 @@ public final class SyncSalesNoteUseCase {
 
     private final LocatePaymentMethodUseCase locatePaymentMethodUseCase;
 
+    private final LocateProductUseCase locateProductUseCase;
+
     public SyncSalesNoteUseCase(ErpSalesNoteGateway gateway, SalesNoteDtoMapper mapper,
                                 LocateCustomerUseCase locateCustomerUseCase,
-                                LocatePaymentMethodUseCase locatePaymentMethodUseCase) {
+                                LocatePaymentMethodUseCase locatePaymentMethodUseCase,
+                                LocateProductUseCase locateProductUseCase) {
         this.gateway = gateway;
         this.mapper = mapper;
         this.locateCustomerUseCase = locateCustomerUseCase;
         this.locatePaymentMethodUseCase = locatePaymentMethodUseCase;
+        this.locateProductUseCase = locateProductUseCase;
     }
 
     public SalesNoteSyncResult execute(SalesNoteDto dto) {
@@ -46,12 +52,27 @@ public final class SyncSalesNoteUseCase {
             throw new SalesNoteCustomerNotFoundException(note.customer().code().value());
         }
         PaymentMethodProjection paymentMethod = resolvePaymentMethod(note);
+        requireExistingProducts(note);
         if (status.isEmpty()) {
             gateway.create(note, paymentMethod);
             return result(note, SalesNoteSyncResult.Action.CREATED);
         }
         gateway.update(note, paymentMethod);
         return result(note, SalesNoteSyncResult.Action.UPDATED);
+    }
+
+    // Every product of every line must exist in the external ERP before the note is persisted:
+    // a line pointing to an unknown article would be written as a dangling reference.
+    private void requireExistingProducts(SalesNote note) {
+        List<String> missing = note.lines().stream()
+                .map(line -> line.sku())
+                .filter(sku -> !locateProductUseCase.existsBySku(sku))
+                .map(sku -> sku.value())
+                .distinct()
+                .toList();
+        if (!missing.isEmpty()) {
+            throw new SalesNoteProductNotFoundException(missing);
+        }
     }
 
     // The payment method is optional in the contract: a note that carries none has nothing to
