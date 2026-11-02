@@ -218,3 +218,30 @@ VALUES(205, N'PZ ALCALDE JOSÉ NAYA, 7 - 4º E', N'ARTEIXO', 0, N'15690', N'', N
 PZ ALCALDE JOSÉ NAYA, 7 - 4º E(ARTEIXO)
 15690 PONTE DO BA
 CORUÑA, A(ESPAÑA)', 102, 0, 0.000000, N'DIS', N'DI', N'Portes Pagados', N'tomycedeira@gmail.com;tomycar2009@gmail.com', N'MARTÍNEZ, TOMY', N'604038234', N'32659953E', N'', 0, N'MARTÍNEZ LÓPEZ, TOMÁS', N'GRUPO DIGALCO', N'R1', 0.00, 1, N'M', 1, 0, N'', N'0030177246', N'001', N'', N'0007488271', '2026-11-02 11:55:49.997', 0, 0, '1900-01-01 00:00:00.000', N'ES7400301772460007488271', N'', '2018-01-15 00:00:00.000', N'205', N'', N'205', N'Nota', N'{"country":"ESPAÑA","address":"PZ ALCALDE JOSÉ NAYA, 7 - 4º E","iso":"ES","city":"PONTE DO BA","phone":"604038234","postcode":"15690","company":"MARTÍNEZ LÓPEZ, TOMÁS","nif":"32659953E","fullname":"MARTÍNEZ, TOMY","state":"CORUÑA, A","email":"tomycedeira@gmail.com;tomycar2009@gmail.com"}', 1, N'ESPCESMMXXX', 1, '2026-11-02 11:55:49.997', N'   ', 0, 0, 1, N'G0', N'     ', N'     ', 1, 0);
+
+-- articulo — the canonical articles of the bridge: the two real Wingest
+-- records used by the sales-note and product integration tests.
+--
+-- No database qualifier and no fixed-width padding: the seed runs against
+-- the local H2 (MODE=MSSQLServer) and against the SQL Server of the
+-- Testcontainers suite, and a padded char(N) value would store a different
+-- code on each engine.
+--
+-- The boolean columns (OBSOLETO, SER, MATPRIM) are written as 0/1: that is
+-- the only form SQL Server accepts for a BIT column and H2 accepts it too.
+--
+-- Referential integrity: CODFAM '00001' and '89150' are already registered
+-- in the familia catalogue seeded above.
+--
+-- COMENTAR / COMENTAR2 of HP00124 hold RECONSTRUCTED texts: the literal
+-- lines of the original Wingest dump were not supplied with the request.
+-- Replace them with the dump values when they are available.
+INSERT INTO articulo
+(CODART, DES, COMENTAR, COMENTAR2, DIASGAR, OBSOLETO, EANCONTEN, SER, MATPRIM, CODFAM, TIPIVAART)
+VALUES(N'000100440', N'Comodin', N'', N'', 1, 0, N'85234910', 1, 0, N'00001', N'N');
+INSERT INTO articulo
+(CODART, DES, COMENTAR, COMENTAR2, DIASGAR, OBSOLETO, EANCONTEN, SER, MATPRIM, CODFAM, TIPIVAART)
+VALUES(N'HP00124', N'Ordenador HP 8300 Elite USDT Reacondicionado',
+       N'Ordenador HP 8300 Elite USDT Reacondicionado',
+       N'Equipo reacondicionado - garantia 12 meses',
+       365, 0, N'84713000', 0, 1, N'89150', N'N');

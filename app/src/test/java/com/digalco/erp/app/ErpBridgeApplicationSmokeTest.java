@@ -32,6 +32,10 @@ class ErpBridgeApplicationSmokeTest {
 
     private static final String CANONICAL_CUSTOMER_NIF = "32659953E";
 
+    private static final String CANONICAL_ARTICLE_SKU = "000100440";
+
+    private static final String RECONDITIONED_COMPUTER_SKU = "HP00124";
+
     @Autowired
     MockMvc mvc;
 
@@ -60,5 +64,27 @@ class ErpBridgeApplicationSmokeTest {
     }
 
     private record CanonicalCustomer(int code, String tradeName, String nif) {
+    }
+
+    @Test
+    void the_canonical_articles_of_the_seed_are_readable() {
+        List<CanonicalArticle> rows = jdbcTemplate.query(
+                "SELECT CODART, DES, CODFAM FROM articulo WHERE CODART IN (?, ?) ORDER BY CODART",
+                (rs, rowNum) -> new CanonicalArticle(rs.getString("CODART"), rs.getString("DES"),
+                        rs.getString("CODFAM")),
+                CANONICAL_ARTICLE_SKU, RECONDITIONED_COMPUTER_SKU);
+
+        assertThat(rows)
+                .as("the canonical articles of the bridge are seeded by data.sql")
+                .hasSize(2);
+        assertThat(rows.get(0).code()).isEqualTo(CANONICAL_ARTICLE_SKU);
+        assertThat(rows.get(0).description()).isEqualTo("Comodin");
+        assertThat(rows.get(0).family()).isEqualTo("00001");
+        assertThat(rows.get(1).code()).isEqualTo(RECONDITIONED_COMPUTER_SKU);
+        assertThat(rows.get(1).description()).isEqualTo("Ordenador HP 8300 Elite USDT Reacondicionado");
+        assertThat(rows.get(1).family()).isEqualTo("89150");
+    }
+
+    private record CanonicalArticle(String code, String description, String family) {
     }
 }
