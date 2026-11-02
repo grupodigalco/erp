@@ -285,9 +285,11 @@ for stable concepts (`Country`) and raw `String` for transient inputs
 because framework failures propagate to the HTTP layer (ADR-005 §"Why
 ports do NOT wrap reference-data reads in `Result<T, E>`").
 
-**Next cross-module auxiliary lookup** (per ADR-005 §6): payment methods
-(Formas de pago) — same pattern, the same four-decision rubric, the same
-`SharedConfiguration` wiring shape.
+**Cross-module auxiliary lookup** (per ADR-005 §6): payment methods (Formas de
+pago) — same pattern, the same four-decision rubric, the same
+`SharedConfiguration` wiring shape. It is consumed today by `customer/`
+(ADR-028) and by `sales/` (ADR-032), and the resolved projection travels from
+the application layer into the persistence layer (ADR-022, ADR-032).
 
 ### 6. Business-module to business-module dependency
 
@@ -323,6 +325,7 @@ link only):
 - **`docs/architecture/adr/ADR-005-cross-erp-lookup-adapter-convention.md`** — *Cross-ERP lookup adapter convention + reference-data projections* — formal definition of the §5 pattern; review criteria for when a cross-module subtree in `shared/` is justified.
 - **`docs/architecture/adr/ADR-023-reference-data-projections-in-application-layer.md`** — *Reference-data projections live in `application/projection/`* — why a projection is a capability's output contract and why it cannot live under `infrastructure/`.
 - **`docs/architecture/adr/ADR-031-verificacion-existencia-cliente-antes-de-persistir-albaran.md`** — Business-module dependency rule (`sales` → `customer` public application API) and the customer-existence rule for sales notes.
+- **`docs/architecture/adr/ADR-032-verificacion-existencia-forma-pago-antes-de-persistir-albaran.md`** — Payment-method-existence rule for sales notes (422 `payment_method_not_found`) and the rule that the resolved catalogue projection travels from the application layer into the persistence layer instead of being resolved inside the adapter.
 - **`docs/requirements/SPEC.md`** — *RF/RNF* (the inputs that drive each use case; the spec from which use cases derive).
 
 If any of the above changes, this skill's anchors update; the scoring rubric
