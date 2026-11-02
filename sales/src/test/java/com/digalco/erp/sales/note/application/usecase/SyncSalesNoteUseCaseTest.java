@@ -18,9 +18,14 @@ import com.digalco.erp.sales.note.domain.entities.SalesNote;
 import com.digalco.erp.sales.note.domain.exception.InvalidSalesNoteException;
 import com.digalco.erp.sales.note.domain.valueobjects.BillingSeries;
 import com.digalco.erp.sales.note.domain.valueobjects.NoteNumber;
+import com.digalco.erp.shared.application.projection.PaymentMethodProjection;
+import com.digalco.erp.shared.application.usecase.LocatePaymentMethodUseCase;
+import com.digalco.erp.shared.application.usecase.PaymentMethodError;
 import com.digalco.erp.shared.domain.valueobjects.fiscal.Exercise;
+import com.digalco.erp.shared.result.Result;
 import java.math.BigDecimal;
 import java.util.Optional;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -31,14 +36,26 @@ class SyncSalesNoteUseCaseTest {
 
     private static final int CUSTOMER_CODE = 1001;
 
+    private static final String PAYMENT_METHOD_NAME = SalesNoteDtoMother.PAYMENT_METHOD_NAME;
+
+    private static final String PAYMENT_METHOD_CODE = "30";
+
     private final ErpSalesNoteGateway gateway = mock(ErpSalesNoteGateway.class);
 
     private final SalesNoteDtoMapper mapper = new SalesNoteDtoMapper();
 
     private final LocateCustomerUseCase locateCustomerUseCase = mock(LocateCustomerUseCase.class);
 
+    private final LocatePaymentMethodUseCase locatePaymentMethodUseCase = mock(LocatePaymentMethodUseCase.class);
+
     private final SyncSalesNoteUseCase useCase =
-            new SyncSalesNoteUseCase(gateway, mapper, locateCustomerUseCase);
+            new SyncSalesNoteUseCase(gateway, mapper, locateCustomerUseCase, locatePaymentMethodUseCase);
+
+    @BeforeEach
+    void resolveThePaymentMethodByDefault() {
+        when(locatePaymentMethodUseCase.locate(any()))
+                .thenReturn(new Result.Ok<>(new PaymentMethodProjection(PAYMENT_METHOD_CODE, PAYMENT_METHOD_NAME, false)));
+    }
 
     @Nested
     @DisplayName("AlreadyInvoiced")
@@ -66,8 +83,8 @@ class SyncSalesNoteUseCaseTest {
             assertThatThrownBy(() -> useCase.execute(minimalValidNoteDto()))
                     .isInstanceOf(SalesNoteAlreadyInvoicedException.class);
 
-            verify(gateway, never()).update(any());
-            verify(gateway, never()).create(any());
+            verify(gateway, never()).update(any(), any());
+            verify(gateway, never()).create(any(), any());
         }
     }
 
@@ -85,8 +102,8 @@ class SyncSalesNoteUseCaseTest {
             SalesNoteSyncResult result = useCase.execute(minimalValidNoteDto());
 
             ArgumentCaptor<SalesNote> captor = ArgumentCaptor.forClass(SalesNote.class);
-            verify(gateway).update(captor.capture());
-            verify(gateway, never()).create(any());
+            verify(gateway).update(captor.capture(), any());
+            verify(gateway, never()).create(any(), any());
             assertThat(captor.getValue().exercise().value()).isEqualTo(2026);
             assertThat(captor.getValue().series().code()).isEqualTo(1);
             assertThat(captor.getValue().number().value()).isEqualTo(42);
@@ -123,8 +140,8 @@ class SyncSalesNoteUseCaseTest {
             SalesNoteSyncResult result = useCase.execute(minimalValidNoteDto());
 
             ArgumentCaptor<SalesNote> captor = ArgumentCaptor.forClass(SalesNote.class);
-            verify(gateway).create(captor.capture());
-            verify(gateway, never()).update(any());
+            verify(gateway).create(captor.capture(), any());
+            verify(gateway, never()).update(any(), any());
             assertThat(captor.getValue().exercise().value()).isEqualTo(2026);
             assertThat(captor.getValue().series().code()).isEqualTo(1);
             assertThat(captor.getValue().number().value()).isEqualTo(42);
@@ -148,7 +165,7 @@ class SyncSalesNoteUseCaseTest {
 
             useCase.execute(minimalValidNoteDto());
 
-            verify(gateway).create(any());
+            verify(gateway).create(any(), any());
         }
 
         @Test
@@ -171,8 +188,8 @@ class SyncSalesNoteUseCaseTest {
             assertThatThrownBy(() -> useCase.execute(minimalValidNoteDto()))
                     .isInstanceOf(SalesNoteCustomerNotFoundException.class);
 
-            verify(gateway, never()).create(any());
-            verify(gateway, never()).update(any());
+            verify(gateway, never()).create(any(), any());
+            verify(gateway, never()).update(any(), any());
         }
 
         @Test
@@ -184,6 +201,128 @@ class SyncSalesNoteUseCaseTest {
 
             assertThatThrownBy(() -> useCase.execute(minimalValidNoteDto()))
                     .isInstanceOf(SalesNoteAlreadyInvoicedException.class);
+        }
+    }
+
+    @Nested
+    @DisplayName("PaymentMethodExistence")
+    class PaymentMethodExistence {
+
+        @Test
+        @DisplayName("aborts with SalesNotePaymentMethodNotFoundException when the payment method does not exist")
+        void execute_rejects_a_note_whose_payment_method_does_not_exist() {
+            when(gateway.findNoteStatus(any(), any(), any())).thenReturn(Optional.empty());
+            givenAnExistingCustomer();
+            givenAnUnknownPaymentMethod();
+
+            assertThatThrownBy(() -> useCase.execute(minimalValidNoteDto()))
+                    .isInstanceOf(SalesNotePaymentMethodNotFoundException.class)
+                    .hasMessageContaining(PAYMENT_METHOD_NAME);
+        }
+
+        @Test
+        @DisplayName("never writes to the external ERP when the payment method does not exist")
+        void execute_never_writes_when_the_payment_method_does_not_exist() {
+            when(gateway.findNoteStatus(any(), any(), any())).thenReturn(Optional.empty());
+            givenAnExistingCustomer();
+            givenAnUnknownPaymentMethod();
+
+            assertThatThrownBy(() -> useCase.execute(minimalValidNoteDto()))
+                    .isInstanceOf(SalesNotePaymentMethodNotFoundException.class);
+
+            verify(gateway, never()).create(any(), any());
+            verify(gateway, never()).update(any(), any());
+        }
+
+        @Test
+        @DisplayName("hands the resolved payment method projection to the gateway")
+        void execute_hands_the_resolved_projection_to_the_gateway() {
+            when(gateway.findNoteStatus(any(), any(), any())).thenReturn(Optional.empty());
+            givenAnExistingCustomer();
+
+            useCase.execute(minimalValidNoteDto());
+
+            ArgumentCaptor<PaymentMethodProjection> projection =
+                    ArgumentCaptor.forClass(PaymentMethodProjection.class);
+            verify(gateway).create(any(), projection.capture());
+            assertThat(projection.getValue().paymentMethodCode()).isEqualTo(PAYMENT_METHOD_CODE);
+        }
+
+        @Test
+        @DisplayName("hands the resolved payment method projection to the gateway on an update")
+        void execute_hands_the_resolved_projection_to_the_gateway_on_an_update() {
+            when(gateway.findNoteStatus(any(), any(), any()))
+                    .thenReturn(Optional.of(new ExternalSalesNoteStatus(true, false, new BigDecimal("48.40"))));
+            givenAnExistingCustomer();
+
+            useCase.execute(minimalValidNoteDto());
+
+            ArgumentCaptor<PaymentMethodProjection> projection =
+                    ArgumentCaptor.forClass(PaymentMethodProjection.class);
+            verify(gateway).update(any(), projection.capture());
+            assertThat(projection.getValue().paymentMethodCode()).isEqualTo(PAYMENT_METHOD_CODE);
+        }
+
+        @Test
+        @DisplayName("does not look the payment method up when the note carries none")
+        void execute_does_not_look_the_payment_method_up_when_the_note_carries_none() {
+            when(gateway.findNoteStatus(any(), any(), any())).thenReturn(Optional.empty());
+            givenAnExistingCustomer();
+
+            useCase.execute(SalesNoteDtoMother.aNoteDtoWithoutPaymentMethod(CUSTOMER_CODE));
+
+            verify(locatePaymentMethodUseCase, never()).locate(any());
+        }
+
+        @Test
+        @DisplayName("hands an absent projection to the gateway when the note carries no payment method")
+        void execute_hands_an_absent_projection_to_the_gateway_when_the_note_carries_none() {
+            when(gateway.findNoteStatus(any(), any(), any())).thenReturn(Optional.empty());
+            givenAnExistingCustomer();
+
+            useCase.execute(SalesNoteDtoMother.aNoteDtoWithoutPaymentMethod(CUSTOMER_CODE));
+
+            ArgumentCaptor<PaymentMethodProjection> projection =
+                    ArgumentCaptor.forClass(PaymentMethodProjection.class);
+            verify(gateway).create(any(), projection.capture());
+            assertThat(projection.getValue()).isNull();
+        }
+
+        @Test
+        @DisplayName("the already invoiced guard wins over the payment method existence check")
+        void execute_reports_the_already_invoiced_note_before_the_payment_method_check() {
+            when(gateway.findNoteStatus(any(), any(), any()))
+                    .thenReturn(Optional.of(new ExternalSalesNoteStatus(true, true, new BigDecimal("48.40"))));
+            givenAnExistingCustomer();
+            givenAnUnknownPaymentMethod();
+
+            assertThatThrownBy(() -> useCase.execute(minimalValidNoteDto()))
+                    .isInstanceOf(SalesNoteAlreadyInvoicedException.class);
+        }
+
+        @Test
+        @DisplayName("the customer existence guard wins over the payment method existence check")
+        void execute_reports_the_unknown_customer_before_the_payment_method_check() {
+            when(gateway.findNoteStatus(any(), any(), any())).thenReturn(Optional.empty());
+            when(locateCustomerUseCase.locate(any())).thenReturn(Optional.empty());
+            givenAnUnknownPaymentMethod();
+
+            assertThatThrownBy(() -> useCase.execute(minimalValidNoteDto()))
+                    .isInstanceOf(SalesNoteCustomerNotFoundException.class);
+        }
+
+        @Test
+        @DisplayName("aborts with a technical error when the payment method lookup fails")
+        void execute_aborts_with_a_technical_error_when_the_payment_method_lookup_fails() {
+            when(gateway.findNoteStatus(any(), any(), any())).thenReturn(Optional.empty());
+            givenAnExistingCustomer();
+            when(locatePaymentMethodUseCase.locate(any()))
+                    .thenReturn(new Result.Error<>(new PaymentMethodError.Technical("the catalogue is unreachable")));
+
+            assertThatThrownBy(() -> useCase.execute(minimalValidNoteDto()))
+                    .isInstanceOf(SalesNotePaymentMethodLookupException.class)
+                    .isNotInstanceOf(com.digalco.erp.shared.domain.exception.DomainException.class);
+            verify(gateway, never()).create(any(), any());
         }
     }
 
@@ -205,6 +344,11 @@ class SyncSalesNoteUseCaseTest {
     private void givenAnExistingCustomer() {
         when(locateCustomerUseCase.locate(any()))
                 .thenReturn(Optional.of(new CustomerReferenceProjection(CUSTOMER_CODE, "Cliente Uno S.L.")));
+    }
+
+    private void givenAnUnknownPaymentMethod() {
+        when(locatePaymentMethodUseCase.locate(any()))
+                .thenReturn(new Result.Error<>(new PaymentMethodError.NotFound(PAYMENT_METHOD_NAME)));
     }
 
     private static SalesNoteDto minimalValidNoteDto() {

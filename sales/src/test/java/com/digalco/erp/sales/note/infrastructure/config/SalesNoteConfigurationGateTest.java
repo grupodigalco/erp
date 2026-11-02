@@ -7,6 +7,7 @@ import com.digalco.erp.customer.application.usecase.LocateCustomerUseCase;
 import com.digalco.erp.sales.note.application.mapper.SalesNoteDtoMapper;
 import com.digalco.erp.sales.note.application.ports.ErpSalesNoteGateway;
 import com.digalco.erp.sales.note.application.usecase.SyncSalesNoteUseCase;
+import com.digalco.erp.shared.application.usecase.LocatePaymentMethodUseCase;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -18,7 +19,8 @@ class SalesNoteConfigurationGateTest {
     private final ApplicationContextRunner contextRunner = new ApplicationContextRunner()
             .withUserConfiguration(SalesNoteConfiguration.class)
             .withBean(ErpSalesNoteGateway.class, () -> mock(ErpSalesNoteGateway.class))
-            .withBean(LocateCustomerUseCase.class, () -> mock(LocateCustomerUseCase.class));
+            .withBean(LocateCustomerUseCase.class, () -> mock(LocateCustomerUseCase.class))
+            .withBean(LocatePaymentMethodUseCase.class, () -> mock(LocatePaymentMethodUseCase.class));
 
     @Nested
     @DisplayName("dormant state — no ErpSalesNoteGateway bean in the context")

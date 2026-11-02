@@ -3,6 +3,7 @@ package com.digalco.erp.sales.note.infrastructure.http.controller;
 import com.digalco.erp.sales.note.application.dto.SalesNoteDto;
 import com.digalco.erp.sales.note.application.usecase.SalesNoteAlreadyInvoicedException;
 import com.digalco.erp.sales.note.application.usecase.SalesNoteCustomerNotFoundException;
+import com.digalco.erp.sales.note.application.usecase.SalesNotePaymentMethodNotFoundException;
 import com.digalco.erp.sales.note.application.usecase.SalesNotePaymentDaysExceededException;
 import com.digalco.erp.sales.note.application.usecase.SalesNoteSyncResult;
 import com.digalco.erp.sales.note.application.usecase.SyncSalesNoteUseCase;
@@ -165,6 +166,21 @@ class SalesNoteSyncControllerTest {
                     .andExpect(status().isUnprocessableContent())
                     .andExpect(jsonPath("$.error").value("customer_not_found"))
                     .andExpect(jsonPath("$.message").value(containsString("1001")));
+        }
+
+        @Test
+        @DisplayName("an unknown payment method returns 422 with error payment_method_not_found")
+        void unknownPaymentMethod_returns422WithPaymentMethodNotFound() throws Exception {
+            when(useCase.execute(any(SalesNoteDto.class)))
+                    .thenThrow(new SalesNotePaymentMethodNotFoundException("Transfer"));
+
+            mvc.perform(post("/api/sales-notes/sync")
+                            .header("Authorization", "Bearer " + TOKEN)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(VALID_PAYLOAD))
+                    .andExpect(status().isUnprocessableContent())
+                    .andExpect(jsonPath("$.error").value("payment_method_not_found"))
+                    .andExpect(jsonPath("$.message").value(containsString("Transfer")));
         }
 
         @Test

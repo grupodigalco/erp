@@ -4,7 +4,7 @@ import com.digalco.erp.sales.note.infrastructure.erp.wingest.entity.SalesNoteEnt
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.entity.SalesNoteLineEntity;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.repository.WingestSalesNoteJpaRepository;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.repository.WingestSalesNoteLineJpaRepository;
-import com.digalco.erp.shared.application.ports.ErpPaymentMethodGateway;
+import com.digalco.erp.shared.application.projection.PaymentMethodProjection;
 import com.digalco.erp.shared.infrastructure.erp.wingest.counter.service.WingestCounterService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -42,8 +42,6 @@ class WingestSalesNoteGatewaySliceTest {
     @Autowired
     private WingestSalesNoteLineJpaRepository lineRepository;
 
-    private final ErpPaymentMethodGateway paymentMethodGateway = mock(ErpPaymentMethodGateway.class);
-
     private final WingestCounterService counterService = mock(WingestCounterService.class);
 
     // The counter hands back consecutive blocks, the way the real service reserves them.
@@ -53,7 +51,6 @@ class WingestSalesNoteGatewaySliceTest {
 
     @BeforeEach
     void setUp() {
-        when(paymentMethodGateway.findByName(anyString())).thenReturn(Optional.empty());
         when(counterService.nextSalesId(anyString())).thenReturn(ALLOCATED_ID_VENTA);
         when(counterService.nextLineIds(anyString(), anyInt())).thenAnswer(invocation -> {
             int count = invocation.getArgument(1);
@@ -63,16 +60,20 @@ class WingestSalesNoteGatewaySliceTest {
             }
             return reserved;
         });
-        gateway = new WingestSalesNoteGateway(headerRepository, lineRepository, paymentMethodGateway,
-                counterService);
+        gateway = new WingestSalesNoteGateway(headerRepository, lineRepository, counterService);
+    }
+
+    // The projection the application layer hands to the adapter: the code of the projection is
+    // the payment method code of the row.
+    private static PaymentMethodProjection projection() {
+        return new PaymentMethodProjection("00", SalesNoteMother.PAYMENT_METHOD_NAME, false);
     }
 
     @Test
     @DisplayName("The creation stores the header and every line, and the line resolves its header")
     void create_stores_the_header_and_every_line() {
-        when(paymentMethodGateway.findByName(anyString())).thenReturn(Optional.empty());
 
-        gateway.create(SalesNoteMother.aNote());
+        gateway.create(SalesNoteMother.aNote(), projection());
         entityManager.flush();
         entityManager.clear();
 
@@ -91,7 +92,7 @@ class WingestSalesNoteGatewaySliceTest {
     @Test
     @DisplayName("The creation stores the allocated sale identifier in the header")
     void create_stores_the_allocated_sale_identifier() {
-        gateway.create(SalesNoteMother.aNote());
+        gateway.create(SalesNoteMother.aNote(), projection());
         entityManager.flush();
         entityManager.clear();
 
@@ -102,11 +103,11 @@ class WingestSalesNoteGatewaySliceTest {
     @Test
     @DisplayName("The update keeps the sale identifier of the stored row")
     void update_keeps_the_sale_identifier_of_the_stored_row() {
-        gateway.create(SalesNoteMother.aNote());
+        gateway.create(SalesNoteMother.aNote(), projection());
         entityManager.flush();
         entityManager.clear();
 
-        gateway.update(SalesNoteMother.aNoteWithASingleLine());
+        gateway.update(SalesNoteMother.aNoteWithASingleLine(), projection());
         entityManager.flush();
         entityManager.clear();
 
@@ -117,15 +118,14 @@ class WingestSalesNoteGatewaySliceTest {
     @Test
     @DisplayName("The update rewrites the lines and keeps the billing state of the stored row")
     void update_rewrites_the_lines_and_keeps_the_billing_state() {
-        when(paymentMethodGateway.findByName(anyString())).thenReturn(Optional.empty());
-        gateway.create(SalesNoteMother.aNote());
+        gateway.create(SalesNoteMother.aNote(), projection());
         SalesNoteEntity stored = headerRepository.findByIdCanAndIdEjealbAndIdNumalb("B", 2026, 100).orElseThrow();
         stored.getBilling().setEjefac(2026);
         stored.getAudit().setIdventa(555L);
         entityManager.flush();
         entityManager.clear();
 
-        gateway.update(SalesNoteMother.aNoteWithASingleLine());
+        gateway.update(SalesNoteMother.aNoteWithASingleLine(), projection());
         entityManager.flush();
         entityManager.clear();
 
@@ -144,7 +144,7 @@ class WingestSalesNoteGatewaySliceTest {
     @Test
     @DisplayName("The update keeps the row identity and the line identifier of the line that survives")
     void update_keeps_the_identity_and_the_line_identifier_of_the_surviving_line() {
-        gateway.create(SalesNoteMother.aNote());
+        gateway.create(SalesNoteMother.aNote(), projection());
         entityManager.flush();
         entityManager.clear();
         SalesNoteLineEntity stored = lineRepository
@@ -153,7 +153,7 @@ class WingestSalesNoteGatewaySliceTest {
         Integer idrecno = stored.getIdrecno();
         Integer idlinea = stored.getIdentification().getIdlinea();
 
-        gateway.update(SalesNoteMother.aNoteWithASingleLine());
+        gateway.update(SalesNoteMother.aNoteWithASingleLine(), projection());
         entityManager.flush();
         entityManager.clear();
 
@@ -168,11 +168,11 @@ class WingestSalesNoteGatewaySliceTest {
     @Test
     @DisplayName("The update rewrites the data of the line that survives")
     void update_rewrites_the_data_of_the_line_that_survives() {
-        gateway.create(SalesNoteMother.aNote());
+        gateway.create(SalesNoteMother.aNote(), projection());
         entityManager.flush();
         entityManager.clear();
 
-        gateway.update(SalesNoteMother.aNoteWithASingleLine());
+        gateway.update(SalesNoteMother.aNoteWithASingleLine(), projection());
         entityManager.flush();
         entityManager.clear();
 
@@ -186,14 +186,14 @@ class WingestSalesNoteGatewaySliceTest {
     @Test
     @DisplayName("The update gives the added line a new line identifier")
     void update_gives_the_added_line_a_new_line_identifier() {
-        gateway.create(SalesNoteMother.aNoteWithASingleLine());
+        gateway.create(SalesNoteMother.aNoteWithASingleLine(), projection());
         entityManager.flush();
         entityManager.clear();
         Integer storedIdlinea = lineRepository
                 .findByIdentificationCanAndIdentificationEjealbAndIdentificationNumalbOrderByIdentificationNumlinAsc(
                         "B", 2026, 100).get(0).getIdentification().getIdlinea();
 
-        gateway.update(SalesNoteMother.aNote());
+        gateway.update(SalesNoteMother.aNote(), projection());
         entityManager.flush();
         entityManager.clear();
 
@@ -208,9 +208,8 @@ class WingestSalesNoteGatewaySliceTest {
     @Test
     @DisplayName("The creation of a EUR note persists zero, never null, in every div column")
     void create_of_a_euro_note_persists_zero_in_the_div_columns() {
-        when(paymentMethodGateway.findByName(anyString())).thenReturn(Optional.empty());
 
-        gateway.create(SalesNoteMother.aNote());
+        gateway.create(SalesNoteMother.aNote(), projection());
         entityManager.flush();
         entityManager.clear();
 
@@ -226,9 +225,8 @@ class WingestSalesNoteGatewaySliceTest {
     @Test
     @DisplayName("The creation of a USD note persists the document amounts in the div columns")
     void create_of_a_usd_note_persists_the_document_amounts_in_the_div_columns() {
-        when(paymentMethodGateway.findByName(anyString())).thenReturn(Optional.empty());
 
-        gateway.create(SalesNoteMother.aUsdNote());
+        gateway.create(SalesNoteMother.aUsdNote(), projection());
         entityManager.flush();
         entityManager.clear();
 
@@ -244,12 +242,11 @@ class WingestSalesNoteGatewaySliceTest {
     @Test
     @DisplayName("The update of a USD note with a EUR note writes zero in every div column")
     void update_of_a_usd_note_with_a_euro_note_writes_zero_in_the_div_columns() {
-        when(paymentMethodGateway.findByName(anyString())).thenReturn(Optional.empty());
-        gateway.create(SalesNoteMother.aUsdNote());
+        gateway.create(SalesNoteMother.aUsdNote(), projection());
         entityManager.flush();
         entityManager.clear();
 
-        gateway.update(SalesNoteMother.aNote());
+        gateway.update(SalesNoteMother.aNote(), projection());
         entityManager.flush();
         entityManager.clear();
 

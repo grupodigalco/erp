@@ -15,10 +15,8 @@ import com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.SalesNoteLin
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.line.SalesNoteLineIdentificationMapper;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.repository.WingestSalesNoteJpaRepository;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.repository.WingestSalesNoteLineJpaRepository;
-import com.digalco.erp.shared.application.ports.ErpPaymentMethodGateway;
 import com.digalco.erp.shared.application.projection.PaymentMethodProjection;
 import com.digalco.erp.shared.domain.valueobjects.fiscal.Exercise;
-import com.digalco.erp.shared.domain.valueobjects.payment.PaymentMethod;
 import com.digalco.erp.shared.infrastructure.erp.wingest.counter.service.WingestCounterService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -44,17 +42,13 @@ public class WingestSalesNoteGateway implements ErpSalesNoteGateway {
 
     private final WingestSalesNoteLineJpaRepository lineRepository;
 
-    private final ErpPaymentMethodGateway paymentMethodGateway;
-
     private final WingestCounterService counterService;
 
     public WingestSalesNoteGateway(WingestSalesNoteJpaRepository headerRepository,
                                    WingestSalesNoteLineJpaRepository lineRepository,
-                                   ErpPaymentMethodGateway paymentMethodGateway,
                                    WingestCounterService counterService) {
         this.headerRepository = headerRepository;
         this.lineRepository = lineRepository;
-        this.paymentMethodGateway = paymentMethodGateway;
         this.counterService = counterService;
     }
 
@@ -71,7 +65,7 @@ public class WingestSalesNoteGateway implements ErpSalesNoteGateway {
 
     @Override
     @Transactional
-    public void create(SalesNote note) {
+    public void create(SalesNote note, PaymentMethodProjection paymentMethod) {
         log.debug("create exercise={} series={} number={}", note.exercise().value(), note.series().code(),
                 note.number().value());
         // The counters are consumed before the header is built: the advance is a bulk UPDATE
@@ -81,8 +75,7 @@ public class WingestSalesNoteGateway implements ErpSalesNoteGateway {
                 SalesNoteDefaults.USER_CODE);
         // The lines of the note take a single block of identifiers: one write for the whole note.
         List<Integer> lineIds = note.lines().isEmpty() ? List.of() : reserveLineIds(note.lines().size());
-        PaymentMethodProjection projection = resolvePaymentMethod(note);
-        SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(note, projection, idVenta);
+        SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(note, paymentMethod, idVenta);
         // The line key is an IDENTITY column, so the header row must exist before the
         // line rows are inserted. The explicit flush fixes that order.
         headerRepository.saveAndFlush(entity);
@@ -98,7 +91,7 @@ public class WingestSalesNoteGateway implements ErpSalesNoteGateway {
 
     @Override
     @Transactional
-    public void update(SalesNote note) {
+    public void update(SalesNote note, PaymentMethodProjection paymentMethod) {
         log.debug("update exercise={} series={} number={}", note.exercise().value(), note.series().code(),
                 note.number().value());
         Integer exercise = note.exercise().value();
@@ -111,9 +104,8 @@ public class WingestSalesNoteGateway implements ErpSalesNoteGateway {
         if (invoiceNumber != null && invoiceNumber > 0) {
             throw new SalesNoteAlreadyInvoicedException(exercise, note.series().code(), number);
         }
-        PaymentMethodProjection projection = resolvePaymentMethod(note);
         // The loaded row is mutated, so its invoice state and internal identifiers survive.
-        SalesNoteEntityMapper.updateEntity(entity, note, projection);
+        SalesNoteEntityMapper.updateEntity(entity, note, paymentMethod);
         headerRepository.save(entity);
         reconcileLines(note, exercise, number);
         verifyReconciledLines(note);
@@ -209,20 +201,6 @@ public class WingestSalesNoteGateway implements ErpSalesNoteGateway {
     // writes into NUMLIN.
     private Integer lineNumber(SalesNoteLine line) {
         return SalesNoteLineIdentificationMapper.lineNumber(line);
-    }
-
-    // The catalogue owns the payment method code: an unresolved method is not an error,
-    // it is an absent code, and the row keeps the code it already carries.
-    private PaymentMethodProjection resolvePaymentMethod(SalesNote note) {
-        PaymentMethod paymentMethod = note.paymentMethod();
-        if (paymentMethod == null || paymentMethod.paymentMethod() == null) {
-            return null;
-        }
-        String name = paymentMethod.paymentMethod().value();
-        if (name == null || name.isBlank()) {
-            return null;
-        }
-        return paymentMethodGateway.findByName(name).orElse(null);
     }
 
     // A reconciliation that does not land exactly the expected lines is an incomplete

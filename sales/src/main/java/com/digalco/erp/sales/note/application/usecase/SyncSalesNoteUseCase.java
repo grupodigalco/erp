@@ -5,6 +5,12 @@ import com.digalco.erp.sales.note.application.dto.SalesNoteDto;
 import com.digalco.erp.sales.note.application.mapper.SalesNoteDtoMapper;
 import com.digalco.erp.sales.note.application.ports.ErpSalesNoteGateway;
 import com.digalco.erp.sales.note.domain.entities.SalesNote;
+import com.digalco.erp.sales.note.domain.exception.InvalidSalesNoteValueException;
+import com.digalco.erp.shared.application.projection.PaymentMethodProjection;
+import com.digalco.erp.shared.application.usecase.LocatePaymentMethodUseCase;
+import com.digalco.erp.shared.application.usecase.PaymentMethodError;
+import com.digalco.erp.shared.domain.valueobjects.payment.PaymentMethod;
+import com.digalco.erp.shared.result.Result;
 
 import java.time.Instant;
 import java.util.Optional;
@@ -17,11 +23,15 @@ public final class SyncSalesNoteUseCase {
 
     private final LocateCustomerUseCase locateCustomerUseCase;
 
+    private final LocatePaymentMethodUseCase locatePaymentMethodUseCase;
+
     public SyncSalesNoteUseCase(ErpSalesNoteGateway gateway, SalesNoteDtoMapper mapper,
-                                LocateCustomerUseCase locateCustomerUseCase) {
+                                LocateCustomerUseCase locateCustomerUseCase,
+                                LocatePaymentMethodUseCase locatePaymentMethodUseCase) {
         this.gateway = gateway;
         this.mapper = mapper;
         this.locateCustomerUseCase = locateCustomerUseCase;
+        this.locatePaymentMethodUseCase = locatePaymentMethodUseCase;
     }
 
     public SalesNoteSyncResult execute(SalesNoteDto dto) {
@@ -35,12 +45,43 @@ public final class SyncSalesNoteUseCase {
         if (locateCustomerUseCase.locate(note.customer().code()).isEmpty()) {
             throw new SalesNoteCustomerNotFoundException(note.customer().code().value());
         }
+        PaymentMethodProjection paymentMethod = resolvePaymentMethod(note);
         if (status.isEmpty()) {
-            gateway.create(note);
+            gateway.create(note, paymentMethod);
             return result(note, SalesNoteSyncResult.Action.CREATED);
         }
-        gateway.update(note);
+        gateway.update(note, paymentMethod);
         return result(note, SalesNoteSyncResult.Action.UPDATED);
+    }
+
+    // The payment method is optional in the contract: a note that carries none has nothing to
+    // resolve, so the catalogue is not consulted and the persistence layer receives an absent
+    // projection.
+    private PaymentMethodProjection resolvePaymentMethod(SalesNote note) {
+        PaymentMethod paymentMethod = note.paymentMethod();
+        if (paymentMethod == null) {
+            return null;
+        }
+        String name = paymentMethod.paymentMethod().value();
+        return switch (locatePaymentMethodUseCase.locate(name)) {
+            case Result.Ok<PaymentMethodProjection, PaymentMethodError> ok -> ok.value();
+            case Result.Error<PaymentMethodProjection, PaymentMethodError> error ->
+                    throw paymentMethodFailure(error.cause(), name);
+        };
+    }
+
+    // The sealed error of the catalogue decides what the sync reports: an unknown payment method
+    // is a rule of the payload, an invalid one is a defect of the payload and a technical one is
+    // a defect of the ERP, never of the caller.
+    private static RuntimeException paymentMethodFailure(PaymentMethodError error, String name) {
+        return switch (error) {
+            case PaymentMethodError.NotFound notFound ->
+                    new SalesNotePaymentMethodNotFoundException(notFound.name());
+            case PaymentMethodError.Validation validation ->
+                    new InvalidSalesNoteValueException("paymentMethod", name, validation.message());
+            case PaymentMethodError.Technical technical ->
+                    new SalesNotePaymentMethodLookupException(technical.message());
+        };
     }
 
     private static SalesNoteSyncResult result(SalesNote note, SalesNoteSyncResult.Action action) {

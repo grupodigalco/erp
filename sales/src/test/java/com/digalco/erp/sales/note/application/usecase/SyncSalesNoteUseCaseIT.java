@@ -7,6 +7,8 @@ import com.digalco.erp.sales.note.application.mapper.SalesNoteDtoMapper;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.SalesNoteDefaults;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.gateway.WingestSalesNoteGateway;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.repository.WingestSalesNoteJpaRepository;
+import com.digalco.erp.sales.note.infrastructure.erp.wingest.repository.WingestSalesNoteLineJpaRepository;
+import com.digalco.erp.shared.application.usecase.LocatePaymentMethodUseCaseImpl;
 import com.digalco.erp.shared.application.usecase.PostalCodeProjectionResolver;
 import com.digalco.erp.shared.infrastructure.erp.wingest.counter.service.WingestCounterService;
 import com.digalco.erp.shared.infrastructure.erp.wingest.paymentmethods.entity.PaymentMethodsEntity;
@@ -47,23 +49,31 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
         WingestSalesNoteGateway.class,
         WingestCounterService.class,
         WingestPaymentMethodGateway.class,
+        LocatePaymentMethodUseCaseImpl.class,
         WingestCustomerGateway.class,
         LocateCustomerUseCaseImpl.class,
         SalesNoteDtoMapper.class,
         SyncSalesNoteUseCase.class
 })
-@DisplayName("SyncSalesNoteUseCase (the customer existence rule against SQL Server)")
+@DisplayName("SyncSalesNoteUseCase (the customer and payment method existence rules against SQL Server)")
 class SyncSalesNoteUseCaseIT extends AbstractMssqlIT {
 
     private static final int EXISTING_CUSTOMER_CODE = 42;
 
     private static final int UNKNOWN_CUSTOMER_CODE = 987654;
 
+    private static final String UNKNOWN_PAYMENT_METHOD_NAME = "Cash on delivery";
+
+    private static final String SEEDED_PAYMENT_METHOD_CODE = "00";
+
     @Autowired
     private SyncSalesNoteUseCase useCase;
 
     @Autowired
     private WingestSalesNoteJpaRepository headerRepository;
+
+    @Autowired
+    private WingestSalesNoteLineJpaRepository lineRepository;
 
     @Autowired
     private TestEntityManager em;
@@ -74,7 +84,7 @@ class SyncSalesNoteUseCaseIT extends AbstractMssqlIT {
     @BeforeEach
     void seedPaymentMethodCatalogue() {
         PaymentMethodsEntity forpag = new PaymentMethodsEntity();
-        forpag.setForpag("00");
+        forpag.setForpag(SEEDED_PAYMENT_METHOD_CODE);
         forpag.setDes(SalesNoteDtoMother.PAYMENT_METHOD_NAME);
         forpag.setRecimp(false);
         em.persistAndFlush(forpag);
@@ -121,7 +131,55 @@ class SyncSalesNoteUseCaseIT extends AbstractMssqlIT {
                 .isZero();
     }
 
+    @Test
+    @DisplayName("a note whose payment method exists is persisted with the code of the catalogue")
+    void executePersistsTheNoteWithTheCatalogueCodeWhenThePaymentMethodExists() {
+        em.persistAndFlush(CustomerEntityMother.aValidCustomer()
+                .withCodcli(EXISTING_CUSTOMER_CODE)
+                .build());
+        em.clear();
+
+        useCase.execute(SalesNoteDtoMother.aNoteDto(EXISTING_CUSTOMER_CODE));
+
+        em.flush();
+        em.clear();
+
+        var stored = headerRepository.findByIdCanAndIdEjealbAndIdNumalb(
+                SalesNoteDefaults.CHANNEL, SalesNoteDtoMother.EXERCISE, SalesNoteDtoMother.NUMBER);
+        assertThat(stored).isPresent();
+        assertThat(stored.orElseThrow().getCommercialConditions().getForpag())
+                .as("the payment method of the catalogue is the code of the row")
+                .isEqualTo(SEEDED_PAYMENT_METHOD_CODE);
+    }
+
+    @Test
+    @DisplayName("a note whose payment method does not exist aborts the sync and writes no header nor line")
+    void executeAbortsAndPersistsNothingWhenThePaymentMethodDoesNotExist() {
+        em.persistAndFlush(CustomerEntityMother.aValidCustomer()
+                .withCodcli(EXISTING_CUSTOMER_CODE)
+                .build());
+        em.clear();
+
+        assertThatThrownBy(() -> useCase.execute(
+                SalesNoteDtoMother.aNoteDtoWithPaymentMethod(EXISTING_CUSTOMER_CODE, UNKNOWN_PAYMENT_METHOD_NAME)))
+                .isInstanceOf(SalesNotePaymentMethodNotFoundException.class);
+
+        em.flush();
+        em.clear();
+
+        assertThat(countHeaders())
+                .as("no note is left in the header table")
+                .isZero();
+        assertThat(countLines())
+                .as("no line is left in the line table")
+                .isZero();
+    }
+
     private long countHeaders() {
         return headerRepository.count();
+    }
+
+    private long countLines() {
+        return lineRepository.count();
     }
 }

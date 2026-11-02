@@ -4,6 +4,7 @@ import com.digalco.erp.customer.application.usecase.LocateCustomerUseCase;
 import com.digalco.erp.sales.note.application.mapper.SalesNoteDtoMapper;
 import com.digalco.erp.sales.note.application.ports.ErpSalesNoteGateway;
 import com.digalco.erp.sales.note.application.usecase.SyncSalesNoteUseCase;
+import com.digalco.erp.shared.application.usecase.LocatePaymentMethodUseCase;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -19,7 +20,8 @@ public class SalesNoteConfiguration {
 
     @Bean
     public SyncSalesNoteUseCase syncSalesNoteUseCase(ErpSalesNoteGateway gateway, SalesNoteDtoMapper mapper,
-                                                      LocateCustomerUseCase locateCustomerUseCase) {
-        return new SyncSalesNoteUseCase(gateway, mapper, locateCustomerUseCase);
+                                                      LocateCustomerUseCase locateCustomerUseCase,
+                                                      LocatePaymentMethodUseCase locatePaymentMethodUseCase) {
+        return new SyncSalesNoteUseCase(gateway, mapper, locateCustomerUseCase, locatePaymentMethodUseCase);
     }
 }

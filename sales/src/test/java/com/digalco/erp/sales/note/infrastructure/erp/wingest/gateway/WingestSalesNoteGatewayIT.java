@@ -10,6 +10,7 @@ import com.digalco.erp.sales.note.infrastructure.erp.wingest.entity.SalesNoteLin
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.SalesNoteDefaults;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.repository.WingestSalesNoteJpaRepository;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.repository.WingestSalesNoteLineJpaRepository;
+import com.digalco.erp.shared.application.projection.PaymentMethodProjection;
 import com.digalco.erp.shared.domain.valueobjects.fiscal.Exercise;
 import com.digalco.erp.shared.infrastructure.erp.wingest.counter.entity.NewContadorEntityId;
 import com.digalco.erp.shared.infrastructure.erp.wingest.counter.repository.WingestNewContadorJpaRepository;
@@ -104,7 +105,7 @@ class WingestSalesNoteGatewayIT extends AbstractMssqlIT {
         @Test
         @DisplayName("create inserts the header and every line, and the line resolves its header")
         void createInsertsTheHeaderAndEveryLine() {
-            gateway.create(SalesNoteMother.aNote());
+            gateway.create(SalesNoteMother.aNote(), projection());
 
             em.flush();
             em.clear();
@@ -124,7 +125,7 @@ class WingestSalesNoteGatewayIT extends AbstractMssqlIT {
         @Test
         @DisplayName("create allocates the sale identifier and the line identifiers from the Wingest counters")
         void createAllocatesTheIdentifiersFromTheCounters() {
-            gateway.create(SalesNoteMother.aNote());
+            gateway.create(SalesNoteMother.aNote(), projection());
 
             em.flush();
             em.clear();
@@ -151,7 +152,7 @@ class WingestSalesNoteGatewayIT extends AbstractMssqlIT {
         @Test
         @DisplayName("create writes zero in the numeric columns that carry no value")
         void createWritesZeroInTheNumericColumnsWithoutSource() {
-            gateway.create(SalesNoteMother.aNote());
+            gateway.create(SalesNoteMother.aNote(), projection());
 
             em.flush();
             em.clear();
@@ -180,14 +181,14 @@ class WingestSalesNoteGatewayIT extends AbstractMssqlIT {
         @Test
         @DisplayName("update rewrites the data of the line that survives and keeps the identity of its row")
         void updateRewritesTheSurvivingLineAndKeepsTheRowIdentity() {
-            gateway.create(SalesNoteMother.aNote());
+            gateway.create(SalesNoteMother.aNote(), projection());
             em.flush();
             em.clear();
             SalesNoteLineEntity stored = storedLines().get(0);
             Integer idrecno = stored.getIdrecno();
             Integer idlinea = stored.getIdentification().getIdlinea();
 
-            gateway.update(SalesNoteMother.aNoteWithAMutatedFirstLine());
+            gateway.update(SalesNoteMother.aNoteWithAMutatedFirstLine(), projection());
             em.flush();
             em.clear();
 
@@ -207,7 +208,7 @@ class WingestSalesNoteGatewayIT extends AbstractMssqlIT {
         @Test
         @DisplayName("update removes the absent line and reserves a new identifier for the added one")
         void updateRemovesTheAbsentLineAndReservesANewIdentifierForTheAddedOne() {
-            gateway.create(SalesNoteMother.aNote());
+            gateway.create(SalesNoteMother.aNote(), projection());
             em.flush();
             em.clear();
             List<SalesNoteLineEntity> stored = storedLines();
@@ -220,7 +221,7 @@ class WingestSalesNoteGatewayIT extends AbstractMssqlIT {
             em.flush();
             em.clear();
 
-            gateway.update(SalesNoteMother.aNoteWithTheSecondLineReplacedByAThirdOne());
+            gateway.update(SalesNoteMother.aNoteWithTheSecondLineReplacedByAThirdOne(), projection());
             em.flush();
             em.clear();
 
@@ -249,13 +250,13 @@ class WingestSalesNoteGatewayIT extends AbstractMssqlIT {
         @Test
         @DisplayName("update refuses to touch a note that already carries an invoice number")
         void updateRefusesAnInvoicedNote() {
-            gateway.create(SalesNoteMother.aNote());
+            gateway.create(SalesNoteMother.aNote(), projection());
             SalesNoteEntity header = storedHeader();
             header.getBilling().setNumfac(987);
             em.flush();
             em.clear();
 
-            assertThatThrownBy(() -> gateway.update(SalesNoteMother.aNoteWithAMutatedFirstLine()))
+            assertThatThrownBy(() -> gateway.update(SalesNoteMother.aNoteWithAMutatedFirstLine(), projection()))
                     .isInstanceOf(SalesNoteAlreadyInvoicedException.class);
         }
     }
@@ -267,7 +268,7 @@ class WingestSalesNoteGatewayIT extends AbstractMssqlIT {
         @Test
         @DisplayName("findNoteStatus returns the status of an existing note")
         void findNoteStatusReturnsTheStatusOfAnExistingNote() {
-            gateway.create(SalesNoteMother.aNote());
+            gateway.create(SalesNoteMother.aNote(), projection());
             em.flush();
             em.clear();
 
@@ -283,7 +284,7 @@ class WingestSalesNoteGatewayIT extends AbstractMssqlIT {
         @Test
         @DisplayName("findNoteStatus reports an invoiced note when the invoice number is positive")
         void findNoteStatusReportsAnInvoicedNote() {
-            gateway.create(SalesNoteMother.aNote());
+            gateway.create(SalesNoteMother.aNote(), projection());
             SalesNoteEntity header = storedHeader();
             header.getBilling().setNumfac(987);
             em.flush();
@@ -299,7 +300,7 @@ class WingestSalesNoteGatewayIT extends AbstractMssqlIT {
         @Test
         @DisplayName("findNoteStatus does not find a note that belongs to another series")
         void findNoteStatusDoesNotFindANoteOfAnotherSeries() {
-            gateway.create(SalesNoteMother.aNote());
+            gateway.create(SalesNoteMother.aNote(), projection());
             SalesNoteEntity header = storedHeader();
             header.getIdentification().setSerfac(BillingSeries.RECTIFYING.code());
             em.flush();
@@ -377,6 +378,12 @@ class WingestSalesNoteGatewayIT extends AbstractMssqlIT {
                 "SELECT UPPER(OBJECT_NAME(fk.referenced_object_id)) FROM sys.foreign_keys fk "
                         + "WHERE fk.parent_object_id = OBJECT_ID(?)",
                 String.class, table);
+    }
+
+    // The projection the application layer hands to the adapter: the code of the projection is
+    // the payment method code of the row.
+    private static PaymentMethodProjection projection() {
+        return new PaymentMethodProjection("00", SalesNoteMother.PAYMENT_METHOD_NAME, false);
     }
 
     private SalesNoteEntity storedHeader() {

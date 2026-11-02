@@ -12,7 +12,6 @@ import com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.SalesNoteDef
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.repository.SalesNoteBillingStatus;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.repository.WingestSalesNoteJpaRepository;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.repository.WingestSalesNoteLineJpaRepository;
-import com.digalco.erp.shared.application.ports.ErpPaymentMethodGateway;
 import com.digalco.erp.shared.application.projection.PaymentMethodProjection;
 import com.digalco.erp.shared.domain.valueobjects.fiscal.Exercise;
 import com.digalco.erp.shared.infrastructure.erp.wingest.counter.service.WingestCounterService;
@@ -55,12 +54,10 @@ class WingestSalesNoteGatewayTest {
 
     private final WingestSalesNoteLineJpaRepository lineRepository = mock(WingestSalesNoteLineJpaRepository.class);
 
-    private final ErpPaymentMethodGateway paymentMethodGateway = mock(ErpPaymentMethodGateway.class);
-
     private final WingestCounterService counterService = mock(WingestCounterService.class);
 
     private final WingestSalesNoteGateway gateway = new WingestSalesNoteGateway(headerRepository, lineRepository,
-            paymentMethodGateway, counterService);
+            counterService);
 
     @BeforeEach
     void reserveLineIdentifiersByDefault() {
@@ -133,7 +130,7 @@ class WingestSalesNoteGatewayTest {
         stubHeaderRoundTrip();
         stubPersistedLines(List.of());
 
-        gateway.create(SalesNoteMother.aNote());
+        gateway.create(SalesNoteMother.aNote(), projection());
 
         ArgumentCaptor<SalesNoteEntity> header = ArgumentCaptor.forClass(SalesNoteEntity.class);
         verify(headerRepository).saveAndFlush(header.capture());
@@ -144,26 +141,23 @@ class WingestSalesNoteGatewayTest {
     }
 
     @Test
-    @DisplayName("The creation writes the resolved payment method code into the header")
-    void create_writes_the_resolved_payment_method_code() {
+    @DisplayName("The creation writes the payment method code of the projection into the header")
+    void create_writes_the_payment_method_code_of_the_projection() {
         stubHeaderRoundTrip();
         stubPersistedLines(List.of());
-        when(paymentMethodGateway.findByName(SalesNoteMother.PAYMENT_METHOD_NAME))
-                .thenReturn(Optional.of(new PaymentMethodProjection(FORPAG_CODE, "Transfer", false)));
 
-        gateway.create(SalesNoteMother.aNote());
+        gateway.create(SalesNoteMother.aNote(), projection());
 
         assertThat(savedHeader().getCommercialConditions().getForpag()).isEqualTo(FORPAG_CODE);
     }
 
     @Test
-    @DisplayName("The creation writes an empty payment method code when the catalogue does not know the method")
-    void create_writes_an_empty_payment_method_code_when_the_method_is_unknown() {
+    @DisplayName("The creation writes an empty payment method code when the note carries no payment method")
+    void create_writes_an_empty_payment_method_code_when_the_note_carries_no_payment_method() {
         stubHeaderRoundTrip();
         stubPersistedLines(List.of());
-        when(paymentMethodGateway.findByName(SalesNoteMother.PAYMENT_METHOD_NAME)).thenReturn(Optional.empty());
 
-        gateway.create(SalesNoteMother.aNote());
+        gateway.create(SalesNoteMother.aNote(), null);
 
         assertThat(savedHeader().getCommercialConditions().getForpag()).isEmpty();
     }
@@ -175,7 +169,7 @@ class WingestSalesNoteGatewayTest {
         stubPersistedLines(List.of());
         when(counterService.nextLineIds(SalesNoteDefaults.USER_CODE, 2)).thenReturn(List.of(11L, 12L));
 
-        gateway.create(SalesNoteMother.aNote());
+        gateway.create(SalesNoteMother.aNote(), projection());
 
         verify(counterService).nextLineIds(SalesNoteDefaults.USER_CODE, 2);
         assertThat(savedLines().get(0).getIdentification().getIdlinea()).isEqualTo(11);
@@ -189,7 +183,7 @@ class WingestSalesNoteGatewayTest {
         stubPersistedLines(List.of());
         when(counterService.nextSalesId(SalesNoteDefaults.USER_CODE)).thenReturn(ALLOCATED_ID_VENTA);
 
-        gateway.create(SalesNoteMother.aNote());
+        gateway.create(SalesNoteMother.aNote(), projection());
 
         verify(counterService).nextSalesId(SalesNoteDefaults.USER_CODE);
         assertThat(savedHeader().getAudit().getIdventa()).isEqualTo(ALLOCATED_ID_VENTA);
@@ -201,7 +195,7 @@ class WingestSalesNoteGatewayTest {
         stubHeaderRoundTrip();
         stubPersistedLines(List.of());
 
-        gateway.create(SalesNoteMother.aNote());
+        gateway.create(SalesNoteMother.aNote(), projection());
 
         verify(counterService).advanceSalesNote(SalesNoteMother.EXERCISE, SalesNoteMother.NOTE_NUMBER,
                 SalesNoteDefaults.USER_CODE);
@@ -214,7 +208,7 @@ class WingestSalesNoteGatewayTest {
         stored.getBilling().setNumfac(987);
         when(headerRepository.findByIdCanAndIdEjealbAndIdNumalb(CHANNEL, 2026, 100)).thenReturn(Optional.of(stored));
 
-        assertThatThrownBy(() -> gateway.update(SalesNoteMother.aNote()))
+        assertThatThrownBy(() -> gateway.update(SalesNoteMother.aNote(), projection()))
                 .isInstanceOf(SalesNoteAlreadyInvoicedException.class);
         verify(headerRepository, never()).save(any(SalesNoteEntity.class));
         verify(lineRepository, never()).deleteAll(any());
@@ -229,7 +223,7 @@ class WingestSalesNoteGatewayTest {
         stubPersistedLines(List.of(aStoredLine(1, 10, 5)));
         when(counterService.nextLineIds(SalesNoteDefaults.USER_CODE, 1)).thenReturn(List.of(77L));
 
-        gateway.update(SalesNoteMother.aNote());
+        gateway.update(SalesNoteMother.aNote(), projection());
 
         verify(counterService).nextLineIds(SalesNoteDefaults.USER_CODE, 1);
         assertThat(savedLines().get(1).getIdentification().getIdlinea()).isEqualTo(77);
@@ -242,7 +236,7 @@ class WingestSalesNoteGatewayTest {
                 .thenReturn(Optional.of(aStoredNote()));
         stubPersistedLines(List.of(aStoredLine(1, 10, 5)));
 
-        gateway.update(SalesNoteMother.aNote());
+        gateway.update(SalesNoteMother.aNote(), projection());
 
         assertThat(savedLines().get(0).getIdrecno()).isEqualTo(10);
         assertThat(savedLines().get(0).getIdentification().getIdlinea()).isEqualTo(5);
@@ -255,7 +249,7 @@ class WingestSalesNoteGatewayTest {
                 .thenReturn(Optional.of(aStoredNote()));
         stubPersistedLines(List.of(aStoredLine(1, 10, 5), aStoredLine(2, 11, 6)));
 
-        gateway.update(SalesNoteMother.aNoteWithASingleLine());
+        gateway.update(SalesNoteMother.aNoteWithASingleLine(), projection());
 
         ArgumentCaptor<Iterable<SalesNoteLineEntity>> deleted = ArgumentCaptor.forClass(Iterable.class);
         verify(lineRepository).deleteAll(deleted.capture());
@@ -273,7 +267,7 @@ class WingestSalesNoteGatewayTest {
                 .thenReturn(Optional.of(aStoredNote()));
         stubPersistedLines(List.of(aStoredLine(1, 10, 5), aStoredLine(2, 11, 6)));
 
-        gateway.update(SalesNoteMother.aNote());
+        gateway.update(SalesNoteMother.aNote(), projection());
 
         verify(counterService, never()).nextLineIds(anyString(), anyInt());
         verify(lineRepository, never()).deleteAll(any());
@@ -287,7 +281,7 @@ class WingestSalesNoteGatewayTest {
         stubPersistedLines(List.of());
         SalesNote note = SalesNoteMother.aNote();
 
-        gateway.update(note);
+        gateway.update(note, projection());
 
         assertThat(savedLines()).hasSize(note.lines().size());
         assertThat(savedLines().get(0).getIdentification().getNumlin()).isEqualTo(1);
@@ -295,14 +289,13 @@ class WingestSalesNoteGatewayTest {
     }
 
     @Test
-    @DisplayName("The update keeps the stored payment method code when the method cannot be resolved")
-    void update_keeps_the_stored_payment_method_code_when_the_method_is_unknown() {
+    @DisplayName("The update keeps the stored payment method code when the note carries no payment method")
+    void update_keeps_the_stored_payment_method_code_when_the_note_carries_no_payment_method() {
         SalesNoteEntity stored = aStoredNote();
         when(headerRepository.findByIdCanAndIdEjealbAndIdNumalb(CHANNEL, 2026, 100)).thenReturn(Optional.of(stored));
         stubPersistedLines(List.of());
-        when(paymentMethodGateway.findByName(SalesNoteMother.PAYMENT_METHOD_NAME)).thenReturn(Optional.empty());
 
-        gateway.update(SalesNoteMother.aNote());
+        gateway.update(SalesNoteMother.aNote(), null);
 
         assertThat(stored.getCommercialConditions().getForpag()).isEqualTo(FORPAG_CODE);
     }
@@ -314,7 +307,7 @@ class WingestSalesNoteGatewayTest {
                 .thenReturn(Optional.of(aStoredNote()));
         stubPersistedLines(List.of());
 
-        gateway.update(SalesNoteMother.aNote());
+        gateway.update(SalesNoteMother.aNote(), projection());
 
         verify(counterService, never()).nextSalesId(anyString());
         verify(counterService, never()).advanceSalesNote(anyInt(), anyLong(), anyString());
@@ -328,9 +321,15 @@ class WingestSalesNoteGatewayTest {
         when(headerRepository.findByIdCanAndIdEjealbAndIdNumalb(CHANNEL, 2026, 100)).thenReturn(Optional.of(stored));
         stubPersistedLines(List.of());
 
-        gateway.update(SalesNoteMother.aNote());
+        gateway.update(SalesNoteMother.aNote(), projection());
 
         assertThat(stored.getAudit().getIdventa()).isEqualTo(555L);
+    }
+
+    // The projection the application layer hands to the adapter: the code of the projection is
+    // the payment method code of the row.
+    private static PaymentMethodProjection projection() {
+        return new PaymentMethodProjection(FORPAG_CODE, SalesNoteMother.PAYMENT_METHOD_NAME, false);
     }
 
     private SalesNoteEntity aStoredNote() {

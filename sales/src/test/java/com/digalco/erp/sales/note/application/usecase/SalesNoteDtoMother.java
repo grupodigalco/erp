@@ -37,6 +37,49 @@ final class SalesNoteDtoMother {
         return aNoteDto(customerCode, null);
     }
 
+    // The payment method is optional in the contract, so a note may arrive without it.
+    static SalesNoteDto aNoteDtoWithoutPaymentMethod(int customerCode) {
+        return new SalesNoteDto(
+                EXERCISE,
+                SERIES,
+                NUMBER,
+                new SalesNoteDatesDto(LocalDate.of(2026, 1, 15), null, LocalDate.of(2026, 1, 10)),
+                new SalesNoteReferencesDto(null, null, null),
+                new SalesNoteCustomerDto(customerCode, "Cliente Uno S.L."),
+                null,
+                null,
+                null,
+                new SalesNoteTaxConfigurationDto("R1", "NONE", List.of(), null),
+                new SalesNoteTotalsDto(new BigDecimal("0.00"), new BigDecimal("0.00"),
+                        new BigDecimal("0.00"), new BigDecimal("0.00"), List.of()),
+                null,
+                new SalesNoteObservationsDto(null, null),
+                currency(),
+                List.of());
+    }
+
+    // The payment method name is a parameter because the rule under test is about which
+    // payment method the note points to.
+    static SalesNoteDto aNoteDtoWithPaymentMethod(int customerCode, String paymentMethodName) {
+        return new SalesNoteDto(
+                EXERCISE,
+                SERIES,
+                NUMBER,
+                new SalesNoteDatesDto(LocalDate.of(2026, 1, 15), null, LocalDate.of(2026, 1, 10)),
+                new SalesNoteReferencesDto(null, null, null),
+                new SalesNoteCustomerDto(customerCode, "Cliente Uno S.L."),
+                null,
+                new SalesNotePaymentMethodDto(paymentMethodName, List.of(10, 20), 30, 2),
+                null,
+                new SalesNoteTaxConfigurationDto("R1", "NONE", List.of(), null),
+                new SalesNoteTotalsDto(new BigDecimal("0.00"), new BigDecimal("0.00"),
+                        new BigDecimal("0.00"), new BigDecimal("0.00"), List.of()),
+                null,
+                new SalesNoteObservationsDto(null, null),
+                currency(),
+                List.of());
+    }
+
     private static SalesNoteDto aNoteDto(int customerCode, SalesNoteCurrencyDto currency) {
         return new SalesNoteDto(
                 EXERCISE,
