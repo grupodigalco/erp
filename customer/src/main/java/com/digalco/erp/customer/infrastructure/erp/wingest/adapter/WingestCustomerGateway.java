@@ -2,6 +2,7 @@ package com.digalco.erp.customer.infrastructure.erp.wingest.adapter;
 
 import com.digalco.erp.customer.application.ports.ErpCustomerGateway;
 import com.digalco.erp.customer.application.ports.TechnicalError;
+import com.digalco.erp.customer.application.projection.CustomerReferenceProjection;
 import com.digalco.erp.customer.domain.entities.Customer;
 import com.digalco.erp.customer.infrastructure.erp.wingest.entity.CustomerEntity;
 import com.digalco.erp.customer.infrastructure.erp.wingest.entity.CustomerEntityAddress;
@@ -45,6 +46,15 @@ public class WingestCustomerGateway implements ErpCustomerGateway {
         log.debug("findByCode code={}", code.value());
         return jpaRepository.findById(code.value())
                 .map(entity -> CustomerEntityMapper.toDomain(entity, null, resolveProjection(entity)));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<CustomerReferenceProjection> findReferenceByCode(Code code) {
+        log.debug("findReferenceByCode code={}", code.value());
+        return jpaRepository.findById(code.value())
+                .map(entity -> new CustomerReferenceProjection(
+                        entity.getCodcli(), entity.getIdentification().getNom()));
     }
 
     @Override

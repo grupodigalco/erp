@@ -2,6 +2,7 @@ package com.digalco.erp.customer.infrastructure.erp.wingest.adapter;
 
 import com.digalco.erp.customer.application.ports.ErpCustomerGateway;
 import com.digalco.erp.customer.application.ports.TechnicalError;
+import com.digalco.erp.customer.application.projection.CustomerReferenceProjection;
 import com.digalco.erp.customer.domain.entities.Customer;
 import com.digalco.erp.customer.infrastructure.erp.wingest.entity.CustomerEntity;
 import com.digalco.erp.customer.infrastructure.erp.wingest.entity.CustomerEntityMother;
@@ -185,6 +186,38 @@ class WingestCustomerGatewayIT extends AbstractMssqlIT {
         @DisplayName("findByCode returns Optional.empty() when the row does not exist")
         void findByCodeReturnsEmptyWhenNotExists() {
             Optional<Customer> result = gateway.findByCode(Code.create(9999999));
+
+            assertThat(result).isEmpty();
+        }
+    }
+
+    @Nested
+    @DisplayName("reference lookup (findReferenceByCode)")
+    class ReferenceLookup {
+
+        @Test
+        @DisplayName("findReferenceByCode returns the code and name of a persisted customer")
+        void findReferenceByCodeReturnsProjectionWhenExists() {
+            em.persistAndFlush(CustomerEntityMother.aValidCustomer()
+                    .withCodcli(1234567)
+                    .withNom("EXISTING NOM")
+                    .withCif("B12345678")
+                    .build());
+            em.clear();
+
+            Optional<CustomerReferenceProjection> result =
+                    gateway.findReferenceByCode(Code.create(1234567));
+
+            assertThat(result).isPresent();
+            assertThat(result.get().code()).isEqualTo(1234567);
+            assertThat(result.get().name()).isEqualTo("EXISTING NOM");
+        }
+
+        @Test
+        @DisplayName("findReferenceByCode returns Optional.empty() when the customer does not exist")
+        void findReferenceByCodeReturnsEmptyWhenNotExists() {
+            Optional<CustomerReferenceProjection> result =
+                    gateway.findReferenceByCode(Code.create(9999999));
 
             assertThat(result).isEmpty();
         }

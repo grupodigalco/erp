@@ -3,6 +3,8 @@ package com.digalco.erp.customer.infrastructure.config;
 import com.digalco.erp.customer.application.ports.CifValidatorPort;
 import com.digalco.erp.customer.application.ports.ErpCustomerGateway;
 import com.digalco.erp.customer.application.ports.PaymentDaysValidatorPort;
+import com.digalco.erp.customer.application.usecase.LocateCustomerUseCase;
+import com.digalco.erp.customer.application.usecase.LocateCustomerUseCaseImpl;
 import com.digalco.erp.customer.application.usecase.SyncCustomerUseCase;
 import com.digalco.erp.customer.application.usecase.SyncCustomerUseCaseImpl;
 import com.digalco.erp.shared.application.usecase.LocatePaymentMethodUseCase;
@@ -28,5 +30,10 @@ public class CustomerConfiguration {
                 paymentDaysValidator,
                 locatePaymentMethodUseCase,
                 locatePostalCodeUseCase);
+    }
+
+    @Bean
+    public LocateCustomerUseCase locateCustomerUseCase(ErpCustomerGateway gateway) {
+        return new LocateCustomerUseCaseImpl(gateway);
     }
 }
