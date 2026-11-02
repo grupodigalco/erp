@@ -21,29 +21,54 @@ public final class SalesNoteForeignCurrencyMapper {
     }
 
     public static void toEntity(SalesNoteEntity entity, SalesNote note) {
+        SalesNoteEntityForeignCurrency target = groupOf(entity);
         if (!hasForeignCurrency(note)) {
-            // Null means "this document has no foreign currency", so the *div columns stay empty.
+            // The Wingest DDL forbids null in these columns, so a document without foreign
+            // currency persists zero: the currency of the document is what tells the reader
+            // that the group is absent.
+            clearForeignCurrency(target);
             return;
         }
-        writeForeignCurrency(entity, note);
+        writeForeignCurrency(target, note);
     }
 
     // The *div columns hold the amounts of the previous version of the document, so an update
-    // clears them when the new document has no foreign currency.
+    // clears them to zero when the new document has no foreign currency.
     public static void updateEntity(SalesNoteEntity entity, SalesNote note) {
+        SalesNoteEntityForeignCurrency target = groupOf(entity);
         if (!hasForeignCurrency(note)) {
-            clearForeignCurrency(entity.getForeignCurrency());
+            clearForeignCurrency(target);
             return;
         }
-        writeForeignCurrency(entity, note);
+        writeForeignCurrency(target, note);
+    }
+
+    // The div columns of a EUR document hold zero (the DDL forbids null), and zero is not an
+    // amount: for EUR the amounts live in the base columns, and the currency of the document
+    // is what tells the reader which group owns the amounts.
+    public static BigDecimal toDomainAmount(Currency currency, BigDecimal baseAmount, BigDecimal foreignAmount) {
+        if (currency == Currency.EUR) {
+            return baseAmount;
+        }
+        return foreignAmount;
+    }
+
+    // A row written with nulls comes back from the database without the group, so the mapper
+    // owns the group and recreates it instead of trusting the caller to have restored it.
+    private static SalesNoteEntityForeignCurrency groupOf(SalesNoteEntity entity) {
+        SalesNoteEntityForeignCurrency target = entity.getForeignCurrency();
+        if (target == null) {
+            target = new SalesNoteEntityForeignCurrency();
+            entity.setForeignCurrency(target);
+        }
+        return target;
     }
 
     private static boolean hasForeignCurrency(SalesNote note) {
         return note.currency() != null && note.currency().currency() != Currency.EUR;
     }
 
-    private static void writeForeignCurrency(SalesNoteEntity entity, SalesNote note) {
-        SalesNoteEntityForeignCurrency target = entity.getForeignCurrency();
+    private static void writeForeignCurrency(SalesNoteEntityForeignCurrency target, SalesNote note) {
         DocumentTotals totals = note.totals();
         Withholding withholding = note.taxConfiguration() == null ? null : note.taxConfiguration().withholding();
 
@@ -74,17 +99,17 @@ public final class SalesNoteForeignCurrencyMapper {
     }
 
     private static void clearForeignCurrency(SalesNoteEntityForeignCurrency target) {
-        target.setTotdiv(null);
-        target.setDesprodiv(null);
-        target.setGasfindiv(null);
-        target.setImppordiv(null);
-        target.setPunverdiv(null);
-        target.setImpirpfdiv(null);
-        target.setIbirpfdiv(null);
+        target.setTotdiv(SalesNoteDefaults.zero(SalesNoteDefaults.AMOUNT_SCALE));
+        target.setDesprodiv(SalesNoteDefaults.zero(SalesNoteDefaults.AMOUNT_SCALE));
+        target.setGasfindiv(SalesNoteDefaults.zero(SalesNoteDefaults.AMOUNT_SCALE));
+        target.setImppordiv(SalesNoteDefaults.zero(SalesNoteDefaults.AMOUNT_SCALE));
+        target.setPunverdiv(SalesNoteDefaults.zero(SalesNoteDefaults.AMOUNT_SCALE));
+        target.setImpirpfdiv(SalesNoteDefaults.zero(SalesNoteDefaults.AMOUNT_SCALE));
+        target.setIbirpfdiv(SalesNoteDefaults.zero(SalesNoteDefaults.AMOUNT_SCALE));
         for (int tramo = 1; tramo <= SalesNoteVatTramos.TRAMO_COUNT; tramo++) {
-            setImpbasDiv(target, tramo, null);
-            setImpivaDiv(target, tramo, null);
-            setImprecDiv(target, tramo, null);
+            setImpbasDiv(target, tramo, SalesNoteDefaults.zero(SalesNoteDefaults.AMOUNT_SCALE));
+            setImpivaDiv(target, tramo, SalesNoteDefaults.zero(SalesNoteDefaults.AMOUNT_SCALE));
+            setImprecDiv(target, tramo, SalesNoteDefaults.zero(SalesNoteDefaults.AMOUNT_SCALE));
         }
     }
 

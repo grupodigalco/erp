@@ -188,6 +188,9 @@ aporta este adaptador es **cuándo** y **en qué orden** se escriben:
   alcance de esta feature. **El defecto real es del mapper** y debe cerrarse en su propia feature:
   `clearForeignCurrency` debe tolerar el grupo ausente. Mientras tanto, el mismo `NPE` alcanzaría a
   cualquier otro consumidor del grupo `foreignCurrency` sobre una fila en EUR.
+  **Cerrado** por [`sales-note-foreign-currency-zero-defaults`](sales-note-foreign-currency-zero-defaults.md):
+  las columnas `*div` se persisten con cero (`NOT NULL DEFAULT 0` en el DDL de Wingest), el
+  mapper del grupo recrea el grupo ausente y el adaptador retira su guarda defensiva.
 
 ## Task checklist
 
@@ -305,14 +308,20 @@ aporta este adaptador es **cuándo** y **en qué orden** se escriben:
 - **La serie se lee con la clave completa, pero la escritura no cambia el `@EmbeddedId`.** Ampliar
   la clave persistente exige el DDL real (riesgo R1 heredado).
 - **La reescritura de líneas regenera `IDRECNO`.** Consecuencia asumida y registrada (R-ID).
-- **El adaptador neutraliza el grupo `foreignCurrency` ausente.** El mapper revisado queda fuera de
-  alcance, así que el adaptador restaura el grupo antes de mutar la fila en lugar de ampliar la
-  feature para tocarlo. El defecto real queda registrado como R-EMB.
+- **El adaptador neutraliza el grupo `foreignCurrency` ausente.** *(Decisión superada el
+  2026-11-02: la guarda `ensureForeignCurrencyGroup` se retiró y el defecto se corrigió en
+  el mapper, que es el dueño del grupo — ver
+  [`sales-note-foreign-currency-zero-defaults`](sales-note-foreign-currency-zero-defaults.md).)*
+  El mapper revisado quedaba fuera de alcance, así que el adaptador restauraba el grupo
+  antes de mutar la fila en lugar de ampliar la feature para tocarlo. El defecto real quedó
+  registrado como R-EMB.
 
 ## Next step
 
 - Cerrar R-ERR (modelo de error del puerto) y R-CTR (consumo de `WingestCounterService` por
   `sales/`) en features propias, y verificar el DDL real de `albfacca` / `albfacli` antes de la
   primera escritura contra una instalación de Wingest (R-DDL, R-SER, R-ID).
-- Cerrar R-EMB: `SalesNoteForeignCurrencyMapper.clearForeignCurrency` debe tolerar un grupo
-  `@Embedded` ausente, y el adaptador debe poder retirar entonces su guarda.
+- Cerrar R-EMB: **hecho** en
+  [`sales-note-foreign-currency-zero-defaults`](sales-note-foreign-currency-zero-defaults.md)
+  (2026-11-02): las columnas `*div` persisten cero, el mapper tolera el grupo ausente y el
+  adaptador ya no lleva la guarda `ensureForeignCurrencyGroup`.

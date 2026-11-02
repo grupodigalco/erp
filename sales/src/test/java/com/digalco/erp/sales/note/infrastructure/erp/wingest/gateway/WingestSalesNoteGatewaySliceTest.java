@@ -90,4 +90,61 @@ class WingestSalesNoteGatewaySliceTest {
         assertThat(reloaded.getBilling().getEjefac()).isEqualTo(2026);
         assertThat(reloaded.getAudit().getIdventa()).isEqualTo(555L);
     }
+
+    @Test
+    @DisplayName("The creation of a EUR note persists zero, never null, in every div column")
+    void create_of_a_euro_note_persists_zero_in_the_div_columns() {
+        when(paymentMethodGateway.findByName(anyString())).thenReturn(Optional.empty());
+
+        gateway.create(SalesNoteMother.aNote());
+        entityManager.flush();
+        entityManager.clear();
+
+        SalesNoteEntity reloaded = headerRepository.findByIdCanAndIdEjealbAndIdNumalb("B", 2026, 100).orElseThrow();
+        assertThat(reloaded.getForeignCurrency()).isNotNull();
+        assertThat(reloaded.getForeignCurrency().getTotdiv()).isEqualByComparingTo("0.000000");
+        assertThat(reloaded.getForeignCurrency().getGasfindiv()).isEqualByComparingTo("0.000000");
+        assertThat(reloaded.getForeignCurrency().getImpbas1div()).isEqualByComparingTo("0.000000");
+        assertThat(reloaded.getForeignCurrency().getImpiva1div()).isEqualByComparingTo("0.000000");
+        assertThat(reloaded.getForeignCurrency().getImprec1div()).isEqualByComparingTo("0.000000");
+    }
+
+    @Test
+    @DisplayName("The creation of a USD note persists the document amounts in the div columns")
+    void create_of_a_usd_note_persists_the_document_amounts_in_the_div_columns() {
+        when(paymentMethodGateway.findByName(anyString())).thenReturn(Optional.empty());
+
+        gateway.create(SalesNoteMother.aUsdNote());
+        entityManager.flush();
+        entityManager.clear();
+
+        SalesNoteEntity reloaded = headerRepository.findByIdCanAndIdEjealbAndIdNumalb("B", 2026, 100).orElseThrow();
+        assertThat(reloaded.getForeignCurrency()).isNotNull();
+        assertThat(reloaded.getForeignCurrency().getTotdiv()).isEqualByComparingTo("233.750000");
+        assertThat(reloaded.getForeignCurrency().getImpbas1div()).isEqualByComparingTo("125.000000");
+        assertThat(reloaded.getForeignCurrency().getImpbas2div()).isEqualByComparingTo("75.000000");
+        assertThat(reloaded.getForeignCurrency().getImpiva1div()).isEqualByComparingTo("26.250000");
+        assertThat(reloaded.getForeignCurrency().getImpiva2div()).isEqualByComparingTo("7.500000");
+    }
+
+    @Test
+    @DisplayName("The update of a USD note with a EUR note writes zero in every div column")
+    void update_of_a_usd_note_with_a_euro_note_writes_zero_in_the_div_columns() {
+        when(paymentMethodGateway.findByName(anyString())).thenReturn(Optional.empty());
+        gateway.create(SalesNoteMother.aUsdNote());
+        entityManager.flush();
+        entityManager.clear();
+
+        gateway.update(SalesNoteMother.aNote());
+        entityManager.flush();
+        entityManager.clear();
+
+        SalesNoteEntity reloaded = headerRepository.findByIdCanAndIdEjealbAndIdNumalb("B", 2026, 100).orElseThrow();
+        assertThat(reloaded.getForeignCurrency()).isNotNull();
+        assertThat(reloaded.getForeignCurrency().getTotdiv()).isEqualByComparingTo("0.000000");
+        assertThat(reloaded.getForeignCurrency().getGasfindiv()).isEqualByComparingTo("0.000000");
+        assertThat(reloaded.getForeignCurrency().getImpbas1div()).isEqualByComparingTo("0.000000");
+        assertThat(reloaded.getForeignCurrency().getImpiva1div()).isEqualByComparingTo("0.000000");
+        assertThat(reloaded.getForeignCurrency().getImprec1div()).isEqualByComparingTo("0.000000");
+    }
 }

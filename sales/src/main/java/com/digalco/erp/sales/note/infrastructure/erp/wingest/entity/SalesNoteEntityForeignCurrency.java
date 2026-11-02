@@ -5,77 +5,77 @@ import jakarta.persistence.Embeddable;
 
 import java.math.BigDecimal;
 
-// Amounts expressed in the document currency. Null means "no foreign
-// currency on this document": these columns are only written when the
-// document currency is not EUR.
+// Amounts expressed in the document currency. The Wingest DDL forbids null in these
+// columns (NOT NULL DEFAULT 0), so a document without foreign currency persists zero
+// and the currency of the document is what tells the reader that the group is absent.
 @Embeddable
 public class SalesNoteEntityForeignCurrency {
 
-    @Column(name = "TOTDIV", precision = 19, scale = 6)
-    private BigDecimal totdiv;
+    @Column(name = "TOTDIV", precision = 19, scale = 6, nullable = false)
+    private BigDecimal totdiv = BigDecimal.ZERO;
 
-    @Column(name = "DESPRODIV", precision = 19, scale = 6)
-    private BigDecimal desprodiv;
+    @Column(name = "DESPRODIV", precision = 19, scale = 6, nullable = false)
+    private BigDecimal desprodiv = BigDecimal.ZERO;
 
-    @Column(name = "GASFINDIV", precision = 19, scale = 6)
-    private BigDecimal gasfindiv;
+    @Column(name = "GASFINDIV", precision = 19, scale = 6, nullable = false)
+    private BigDecimal gasfindiv = BigDecimal.ZERO;
 
-    @Column(name = "IMPPORDIV", precision = 19, scale = 6)
-    private BigDecimal imppordiv;
+    @Column(name = "IMPPORDIV", precision = 19, scale = 6, nullable = false)
+    private BigDecimal imppordiv = BigDecimal.ZERO;
 
-    @Column(name = "PUNVERDIV", precision = 19, scale = 6)
-    private BigDecimal punverdiv;
+    @Column(name = "PUNVERDIV", precision = 19, scale = 6, nullable = false)
+    private BigDecimal punverdiv = BigDecimal.ZERO;
 
-    @Column(name = "IMPIRPFDIV", precision = 19, scale = 6)
-    private BigDecimal impirpfdiv;
+    @Column(name = "IMPIRPFDIV", precision = 19, scale = 6, nullable = false)
+    private BigDecimal impirpfdiv = BigDecimal.ZERO;
 
-    @Column(name = "IBIRPFDIV", precision = 19, scale = 6)
-    private BigDecimal ibirpfdiv;
+    @Column(name = "IBIRPFDIV", precision = 19, scale = 6, nullable = false)
+    private BigDecimal ibirpfdiv = BigDecimal.ZERO;
 
-    @Column(name = "IMPBAS1DIV", precision = 19, scale = 6)
-    private BigDecimal impbas1div;
+    @Column(name = "IMPBAS1DIV", precision = 19, scale = 6, nullable = false)
+    private BigDecimal impbas1div = BigDecimal.ZERO;
 
-    @Column(name = "IMPBAS2DIV", precision = 19, scale = 6)
-    private BigDecimal impbas2div;
+    @Column(name = "IMPBAS2DIV", precision = 19, scale = 6, nullable = false)
+    private BigDecimal impbas2div = BigDecimal.ZERO;
 
-    @Column(name = "IMPBAS3DIV", precision = 19, scale = 6)
-    private BigDecimal impbas3div;
+    @Column(name = "IMPBAS3DIV", precision = 19, scale = 6, nullable = false)
+    private BigDecimal impbas3div = BigDecimal.ZERO;
 
-    @Column(name = "IMPBAS4DIV", precision = 19, scale = 6)
-    private BigDecimal impbas4div;
+    @Column(name = "IMPBAS4DIV", precision = 19, scale = 6, nullable = false)
+    private BigDecimal impbas4div = BigDecimal.ZERO;
 
-    @Column(name = "IMPBAS5DIV", precision = 19, scale = 6)
-    private BigDecimal impbas5div;
+    @Column(name = "IMPBAS5DIV", precision = 19, scale = 6, nullable = false)
+    private BigDecimal impbas5div = BigDecimal.ZERO;
 
-    @Column(name = "IMPIVA1DIV", precision = 19, scale = 6)
-    private BigDecimal impiva1div;
+    @Column(name = "IMPIVA1DIV", precision = 19, scale = 6, nullable = false)
+    private BigDecimal impiva1div = BigDecimal.ZERO;
 
-    @Column(name = "IMPIVA2DIV", precision = 19, scale = 6)
-    private BigDecimal impiva2div;
+    @Column(name = "IMPIVA2DIV", precision = 19, scale = 6, nullable = false)
+    private BigDecimal impiva2div = BigDecimal.ZERO;
 
-    @Column(name = "IMPIVA3DIV", precision = 19, scale = 6)
-    private BigDecimal impiva3div;
+    @Column(name = "IMPIVA3DIV", precision = 19, scale = 6, nullable = false)
+    private BigDecimal impiva3div = BigDecimal.ZERO;
 
-    @Column(name = "IMPIVA4DIV", precision = 19, scale = 6)
-    private BigDecimal impiva4div;
+    @Column(name = "IMPIVA4DIV", precision = 19, scale = 6, nullable = false)
+    private BigDecimal impiva4div = BigDecimal.ZERO;
 
-    @Column(name = "IMPIVA5DIV", precision = 19, scale = 6)
-    private BigDecimal impiva5div;
+    @Column(name = "IMPIVA5DIV", precision = 19, scale = 6, nullable = false)
+    private BigDecimal impiva5div = BigDecimal.ZERO;
 
-    @Column(name = "IMPREC1DIV", precision = 19, scale = 6)
-    private BigDecimal imprec1div;
+    @Column(name = "IMPREC1DIV", precision = 19, scale = 6, nullable = false)
+    private BigDecimal imprec1div = BigDecimal.ZERO;
 
-    @Column(name = "IMPREC2DIV", precision = 19, scale = 6)
-    private BigDecimal imprec2div;
+    @Column(name = "IMPREC2DIV", precision = 19, scale = 6, nullable = false)
+    private BigDecimal imprec2div = BigDecimal.ZERO;
 
-    @Column(name = "IMPREC3DIV", precision = 19, scale = 6)
-    private BigDecimal imprec3div;
+    @Column(name = "IMPREC3DIV", precision = 19, scale = 6, nullable = false)
+    private BigDecimal imprec3div = BigDecimal.ZERO;
 
-    @Column(name = "IMPREC4DIV", precision = 19, scale = 6)
-    private BigDecimal imprec4div;
+    @Column(name = "IMPREC4DIV", precision = 19, scale = 6, nullable = false)
+    private BigDecimal imprec4div = BigDecimal.ZERO;
 
-    @Column(name = "IMPREC5DIV", precision = 19, scale = 6)
-    private BigDecimal imprec5div;
+    @Column(name = "IMPREC5DIV", precision = 19, scale = 6, nullable = false)
+    private BigDecimal imprec5div = BigDecimal.ZERO;
 
     public BigDecimal getTotdiv() { return totdiv; }
     public void setTotdiv(BigDecimal totdiv) { this.totdiv = totdiv; }

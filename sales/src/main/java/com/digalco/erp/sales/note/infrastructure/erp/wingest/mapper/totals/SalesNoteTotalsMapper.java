@@ -15,6 +15,7 @@ import com.digalco.erp.sales.note.infrastructure.erp.wingest.entity.SalesNoteEnt
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.SalesNoteCurrencyConversion;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.SalesNoteDefaults;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.SalesNoteVatTramos;
+import com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.currency.SalesNoteForeignCurrencyMapper;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.tax.SalesNoteTaxConfigurationMapper;
 import com.digalco.erp.shared.domain.valueobjects.money.Amount;
 import com.digalco.erp.shared.domain.valueobjects.money.Currency;
@@ -80,17 +81,14 @@ public final class SalesNoteTotalsMapper {
                                           SalesNoteEntityTaxConfiguration taxConfiguration,
                                           Currency currency,
                                           Withholding withholding) {
-        boolean foreignDocument = currency != Currency.EUR;
         List<VatBreakdownLine> breakdown = new ArrayList<>();
         BigDecimal taxableBase = BigDecimal.ZERO;
         BigDecimal taxAmount = BigDecimal.ZERO;
         for (int tramo = 1; tramo <= SalesNoteVatTramos.TRAMO_COUNT; tramo++) {
-            BigDecimal base = toDomainAmount(foreignDocument
-                    ? getImpbasDiv(foreignCurrency, tramo)
-                    : getImpbas(totals, tramo));
-            BigDecimal tax = toDomainAmount(foreignDocument
-                    ? getImpivaDiv(foreignCurrency, tramo)
-                    : getImpiva(totals, tramo));
+            BigDecimal base = scaledAmount(SalesNoteForeignCurrencyMapper.toDomainAmount(currency,
+                    getImpbas(totals, tramo), getImpbasDiv(foreignCurrency, tramo)));
+            BigDecimal tax = scaledAmount(SalesNoteForeignCurrencyMapper.toDomainAmount(currency,
+                    getImpiva(totals, tramo), getImpivaDiv(foreignCurrency, tramo)));
             taxableBase = taxableBase.add(base);
             taxAmount = taxAmount.add(tax);
             if (base.signum() == 0 && tax.signum() == 0) {
@@ -104,7 +102,8 @@ public final class SalesNoteTotalsMapper {
                     amount(tax, currency),
                     amount(base.add(tax), currency)));
         }
-        BigDecimal total = toDomainAmount(foreignDocument ? foreignCurrency.getTotdiv() : totals.getTotfac());
+        BigDecimal total = scaledAmount(SalesNoteForeignCurrencyMapper.toDomainAmount(currency,
+                totals.getTotfac(), getTotdiv(foreignCurrency)));
         BigDecimal withholdingAmount = withholding == null || withholding.amount() == null
                 ? BigDecimal.ZERO
                 : withholding.amount().value();
@@ -123,13 +122,10 @@ public final class SalesNoteTotalsMapper {
         if (rate == null || rate.signum() == 0) {
             return null;
         }
-        boolean foreignDocument = currency != Currency.EUR;
-        BigDecimal base = toDomainAmount(foreignDocument
-                ? foreignCurrency.getIbirpfdiv()
-                : totals.getImpbasirpf());
-        BigDecimal amount = toDomainAmount(foreignDocument
-                ? foreignCurrency.getImpirpfdiv()
-                : totals.getImpirpf());
+        BigDecimal base = scaledAmount(SalesNoteForeignCurrencyMapper.toDomainAmount(currency,
+                totals.getImpbasirpf(), getIbirpfdiv(foreignCurrency)));
+        BigDecimal amount = scaledAmount(SalesNoteForeignCurrencyMapper.toDomainAmount(currency,
+                totals.getImpirpf(), getImpirpfdiv(foreignCurrency)));
         return new Withholding(
                 WithholdingRate.of(rate.setScale(2, RoundingMode.HALF_UP)),
                 base == null ? null : amount(base, currency),
@@ -156,7 +152,7 @@ public final class SalesNoteTotalsMapper {
                 SalesNoteDefaults.AMOUNT_SCALE);
     }
 
-    private static BigDecimal toDomainAmount(BigDecimal columnValue) {
+    private static BigDecimal scaledAmount(BigDecimal columnValue) {
         if (columnValue == null) {
             return BigDecimal.ZERO;
         }
@@ -217,7 +213,24 @@ public final class SalesNoteTotalsMapper {
         };
     }
 
+    // A legacy row written with nulls comes back without the group: the readers below tolerate
+    // its absence and the caller applies the null to zero mapping.
+    private static BigDecimal getTotdiv(SalesNoteEntityForeignCurrency foreignCurrency) {
+        return foreignCurrency == null ? null : foreignCurrency.getTotdiv();
+    }
+
+    private static BigDecimal getImpirpfdiv(SalesNoteEntityForeignCurrency foreignCurrency) {
+        return foreignCurrency == null ? null : foreignCurrency.getImpirpfdiv();
+    }
+
+    private static BigDecimal getIbirpfdiv(SalesNoteEntityForeignCurrency foreignCurrency) {
+        return foreignCurrency == null ? null : foreignCurrency.getIbirpfdiv();
+    }
+
     private static BigDecimal getImpbasDiv(SalesNoteEntityForeignCurrency foreignCurrency, int tramo) {
+        if (foreignCurrency == null) {
+            return null;
+        }
         return switch (tramo) {
             case 1 -> foreignCurrency.getImpbas1div();
             case 2 -> foreignCurrency.getImpbas2div();
@@ -228,6 +241,9 @@ public final class SalesNoteTotalsMapper {
     }
 
     private static BigDecimal getImpivaDiv(SalesNoteEntityForeignCurrency foreignCurrency, int tramo) {
+        if (foreignCurrency == null) {
+            return null;
+        }
         return switch (tramo) {
             case 1 -> foreignCurrency.getImpiva1div();
             case 2 -> foreignCurrency.getImpiva2div();

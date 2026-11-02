@@ -493,32 +493,32 @@ class SalesNoteEntityMapperTest {
     class ToEntityForeignCurrency {
 
         @Test
-        @DisplayName("a EUR note leaves every *div column null")
-        void toEntity_leaves_the_div_columns_null_for_a_euro_note() {
+        @DisplayName("a EUR note writes zero, never null, in every *div column")
+        void toEntity_writes_zero_in_every_div_column_for_a_euro_note() {
             SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(aEuroNote());
 
-            assertThat(entity.getForeignCurrency().getTotdiv()).isNull();
-            assertThat(entity.getForeignCurrency().getGasfindiv()).isNull();
-            assertThat(entity.getForeignCurrency().getPunverdiv()).isNull();
-            assertThat(entity.getForeignCurrency().getImpirpfdiv()).isNull();
-            assertThat(entity.getForeignCurrency().getIbirpfdiv()).isNull();
-            assertThat(entity.getForeignCurrency().getImpbas1div()).isNull();
-            assertThat(entity.getForeignCurrency().getImpbas2div()).isNull();
-            assertThat(entity.getForeignCurrency().getImpbas3div()).isNull();
-            assertThat(entity.getForeignCurrency().getImpbas4div()).isNull();
-            assertThat(entity.getForeignCurrency().getImpbas5div()).isNull();
-            assertThat(entity.getForeignCurrency().getImpiva1div()).isNull();
-            assertThat(entity.getForeignCurrency().getImpiva2div()).isNull();
-            assertThat(entity.getForeignCurrency().getImpiva3div()).isNull();
-            assertThat(entity.getForeignCurrency().getImpiva4div()).isNull();
-            assertThat(entity.getForeignCurrency().getImpiva5div()).isNull();
-            assertThat(entity.getForeignCurrency().getImprec1div()).isNull();
-            assertThat(entity.getForeignCurrency().getImprec2div()).isNull();
-            assertThat(entity.getForeignCurrency().getImprec3div()).isNull();
-            assertThat(entity.getForeignCurrency().getImprec4div()).isNull();
-            assertThat(entity.getForeignCurrency().getImprec5div()).isNull();
-            assertThat(entity.getForeignCurrency().getDesprodiv()).isNull();
-            assertThat(entity.getForeignCurrency().getImppordiv()).isNull();
+            assertThat(entity.getForeignCurrency().getTotdiv()).isEqualByComparingTo("0.000000");
+            assertThat(entity.getForeignCurrency().getGasfindiv()).isEqualByComparingTo("0.000000");
+            assertThat(entity.getForeignCurrency().getPunverdiv()).isEqualByComparingTo("0.000000");
+            assertThat(entity.getForeignCurrency().getImpirpfdiv()).isEqualByComparingTo("0.000000");
+            assertThat(entity.getForeignCurrency().getIbirpfdiv()).isEqualByComparingTo("0.000000");
+            assertThat(entity.getForeignCurrency().getImpbas1div()).isEqualByComparingTo("0.000000");
+            assertThat(entity.getForeignCurrency().getImpbas2div()).isEqualByComparingTo("0.000000");
+            assertThat(entity.getForeignCurrency().getImpbas3div()).isEqualByComparingTo("0.000000");
+            assertThat(entity.getForeignCurrency().getImpbas4div()).isEqualByComparingTo("0.000000");
+            assertThat(entity.getForeignCurrency().getImpbas5div()).isEqualByComparingTo("0.000000");
+            assertThat(entity.getForeignCurrency().getImpiva1div()).isEqualByComparingTo("0.000000");
+            assertThat(entity.getForeignCurrency().getImpiva2div()).isEqualByComparingTo("0.000000");
+            assertThat(entity.getForeignCurrency().getImpiva3div()).isEqualByComparingTo("0.000000");
+            assertThat(entity.getForeignCurrency().getImpiva4div()).isEqualByComparingTo("0.000000");
+            assertThat(entity.getForeignCurrency().getImpiva5div()).isEqualByComparingTo("0.000000");
+            assertThat(entity.getForeignCurrency().getImprec1div()).isEqualByComparingTo("0.000000");
+            assertThat(entity.getForeignCurrency().getImprec2div()).isEqualByComparingTo("0.000000");
+            assertThat(entity.getForeignCurrency().getImprec3div()).isEqualByComparingTo("0.000000");
+            assertThat(entity.getForeignCurrency().getImprec4div()).isEqualByComparingTo("0.000000");
+            assertThat(entity.getForeignCurrency().getImprec5div()).isEqualByComparingTo("0.000000");
+            assertThat(entity.getForeignCurrency().getDesprodiv()).isEqualByComparingTo("0.000000");
+            assertThat(entity.getForeignCurrency().getImppordiv()).isEqualByComparingTo("0.000000");
         }
 
         @Test
@@ -1094,35 +1094,35 @@ class SalesNoteEntityMapperTest {
         }
 
         @Test
-        @DisplayName("the update clears the div columns when the new note has no foreign currency")
-        void update_clears_the_div_columns_without_a_foreign_currency() {
+        @DisplayName("the update writes zero in the div columns when the new note has no foreign currency")
+        void update_writes_zero_in_the_div_columns_without_a_foreign_currency() {
             SalesNoteEntity entity = aPersistedNote();
             SalesNoteEntityMapper.updateEntity(entity, anUpdatedUsdNote(), FORPAG_CODE);
 
             SalesNoteEntityMapper.updateEntity(entity, anUpdatedEuroNote(), FORPAG_CODE);
 
-            assertThat(entity.getForeignCurrency().getTotdiv()).isNull();
-            assertThat(entity.getForeignCurrency().getGasfindiv()).isNull();
-            assertThat(entity.getForeignCurrency().getPunverdiv()).isNull();
-            assertThat(entity.getForeignCurrency().getImpirpfdiv()).isNull();
-            assertThat(entity.getForeignCurrency().getIbirpfdiv()).isNull();
-            assertThat(entity.getForeignCurrency().getDesprodiv()).isNull();
-            assertThat(entity.getForeignCurrency().getImppordiv()).isNull();
-            assertThat(entity.getForeignCurrency().getImpbas1div()).isNull();
-            assertThat(entity.getForeignCurrency().getImpbas2div()).isNull();
-            assertThat(entity.getForeignCurrency().getImpbas3div()).isNull();
-            assertThat(entity.getForeignCurrency().getImpbas4div()).isNull();
-            assertThat(entity.getForeignCurrency().getImpbas5div()).isNull();
-            assertThat(entity.getForeignCurrency().getImpiva1div()).isNull();
-            assertThat(entity.getForeignCurrency().getImpiva2div()).isNull();
-            assertThat(entity.getForeignCurrency().getImpiva3div()).isNull();
-            assertThat(entity.getForeignCurrency().getImpiva4div()).isNull();
-            assertThat(entity.getForeignCurrency().getImpiva5div()).isNull();
-            assertThat(entity.getForeignCurrency().getImprec1div()).isNull();
-            assertThat(entity.getForeignCurrency().getImprec2div()).isNull();
-            assertThat(entity.getForeignCurrency().getImprec3div()).isNull();
-            assertThat(entity.getForeignCurrency().getImprec4div()).isNull();
-            assertThat(entity.getForeignCurrency().getImprec5div()).isNull();
+            assertThat(entity.getForeignCurrency().getTotdiv()).isEqualByComparingTo("0.000000");
+            assertThat(entity.getForeignCurrency().getGasfindiv()).isEqualByComparingTo("0.000000");
+            assertThat(entity.getForeignCurrency().getPunverdiv()).isEqualByComparingTo("0.000000");
+            assertThat(entity.getForeignCurrency().getImpirpfdiv()).isEqualByComparingTo("0.000000");
+            assertThat(entity.getForeignCurrency().getIbirpfdiv()).isEqualByComparingTo("0.000000");
+            assertThat(entity.getForeignCurrency().getDesprodiv()).isEqualByComparingTo("0.000000");
+            assertThat(entity.getForeignCurrency().getImppordiv()).isEqualByComparingTo("0.000000");
+            assertThat(entity.getForeignCurrency().getImpbas1div()).isEqualByComparingTo("0.000000");
+            assertThat(entity.getForeignCurrency().getImpbas2div()).isEqualByComparingTo("0.000000");
+            assertThat(entity.getForeignCurrency().getImpbas3div()).isEqualByComparingTo("0.000000");
+            assertThat(entity.getForeignCurrency().getImpbas4div()).isEqualByComparingTo("0.000000");
+            assertThat(entity.getForeignCurrency().getImpbas5div()).isEqualByComparingTo("0.000000");
+            assertThat(entity.getForeignCurrency().getImpiva1div()).isEqualByComparingTo("0.000000");
+            assertThat(entity.getForeignCurrency().getImpiva2div()).isEqualByComparingTo("0.000000");
+            assertThat(entity.getForeignCurrency().getImpiva3div()).isEqualByComparingTo("0.000000");
+            assertThat(entity.getForeignCurrency().getImpiva4div()).isEqualByComparingTo("0.000000");
+            assertThat(entity.getForeignCurrency().getImpiva5div()).isEqualByComparingTo("0.000000");
+            assertThat(entity.getForeignCurrency().getImprec1div()).isEqualByComparingTo("0.000000");
+            assertThat(entity.getForeignCurrency().getImprec2div()).isEqualByComparingTo("0.000000");
+            assertThat(entity.getForeignCurrency().getImprec3div()).isEqualByComparingTo("0.000000");
+            assertThat(entity.getForeignCurrency().getImprec4div()).isEqualByComparingTo("0.000000");
+            assertThat(entity.getForeignCurrency().getImprec5div()).isEqualByComparingTo("0.000000");
         }
 
         @Test

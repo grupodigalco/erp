@@ -94,6 +94,21 @@ final class SalesNoteMother {
         return assemble(series, totals, List.of(first, second));
     }
 
+    static SalesNote aUsdNote() {
+        Currency currency = Currency.USD;
+        SalesNoteLine first = aLine(1, "125.00", "75.00", "1", ProductVatType.NORMAL, "21.00", currency);
+        SalesNoteLine second = aLine(2, "37.50", "25.00", "2", ProductVatType.REDUCED, "10.00", currency);
+        DocumentTotals totals = DocumentTotals.create(
+                amount("200.00", currency),
+                amount("33.75", currency),
+                amount("0.00", currency),
+                amount("233.75", currency),
+                List.of(
+                        aBreakdownLine(ProductVatType.NORMAL, "21.00", "125.00", "26.25", currency),
+                        aBreakdownLine(ProductVatType.REDUCED, "10.00", "75.00", "7.50", currency)));
+        return assemble(BillingSeries.MAIN, totals, List.of(first, second), DocumentCurrency.create(currency, new BigDecimal("1.25")));
+    }
+
     static SalesNote aNoteWithASingleLine() {
         Currency currency = Currency.EUR;
         SalesNoteLine only = aLine(1, "100.00", "60.00", "1", ProductVatType.NORMAL, "21.00", currency);
@@ -107,6 +122,13 @@ final class SalesNoteMother {
     }
 
     private static SalesNote assemble(BillingSeries series, DocumentTotals totals, List<SalesNoteLine> lines) {
+        return assemble(series, totals, lines, DocumentCurrency.euro());
+    }
+
+    private static SalesNote assemble(BillingSeries series,
+                                      DocumentTotals totals,
+                                      List<SalesNoteLine> lines,
+                                      DocumentCurrency currency) {
         TaxConfiguration taxConfiguration = TaxConfiguration.create(VatRegime.of("RE"), VatExemption.NONE,
                 aVatRates(), null);
         return SalesNote.create(
@@ -126,7 +148,7 @@ final class SalesNoteMother {
                 aShipping(),
                 DocumentObservations.create(ObservationText.create("public observation"),
                         ObservationText.create("internal observation")),
-                DocumentCurrency.euro(),
+                currency,
                 lines);
     }
 

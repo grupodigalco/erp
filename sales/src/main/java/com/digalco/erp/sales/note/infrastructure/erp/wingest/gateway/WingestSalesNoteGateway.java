@@ -8,7 +8,6 @@ import com.digalco.erp.sales.note.domain.entities.SalesNoteLine;
 import com.digalco.erp.sales.note.domain.valueobjects.BillingSeries;
 import com.digalco.erp.sales.note.domain.valueobjects.NoteNumber;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.entity.SalesNoteEntity;
-import com.digalco.erp.sales.note.infrastructure.erp.wingest.entity.SalesNoteEntityForeignCurrency;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.entity.SalesNoteLineEntity;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.SalesNoteDefaults;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.SalesNoteEntityMapper;
@@ -95,7 +94,6 @@ public class WingestSalesNoteGateway implements ErpSalesNoteGateway {
             throw new SalesNoteAlreadyInvoicedException(exercise, note.series().code(), number);
         }
         PaymentMethodProjection projection = resolvePaymentMethod(note);
-        ensureForeignCurrencyGroup(entity);
         // The loaded row is mutated, so its invoice state and internal identifiers survive.
         SalesNoteEntityMapper.updateEntity(entity, note, projection);
         headerRepository.save(entity);
@@ -103,15 +101,6 @@ public class WingestSalesNoteGateway implements ErpSalesNoteGateway {
         lineRepository.deleteByCanAndEjealbAndNumalb(SalesNoteDefaults.CHANNEL, exercise, number);
         lineRepository.saveAll(lineEntities(note));
         verifyRewrittenLines(note);
-    }
-
-    // A document without foreign currency leaves every column of the foreign currency group
-    // empty, and the persistence layer reads such a group as absent. The mapper of the group
-    // expects it to exist, so the adapter restores it before mutating the row.
-    private void ensureForeignCurrencyGroup(SalesNoteEntity entity) {
-        if (entity.getForeignCurrency() == null) {
-            entity.setForeignCurrency(new SalesNoteEntityForeignCurrency());
-        }
     }
 
     private List<SalesNoteLineEntity> lineEntities(SalesNote note) {

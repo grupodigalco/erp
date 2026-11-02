@@ -10,6 +10,7 @@ import com.digalco.erp.sales.note.infrastructure.erp.wingest.entity.SalesNoteEnt
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.entity.SalesNoteEntityShipping;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.SalesNoteCurrencyConversion;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.SalesNoteDefaults;
+import com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.currency.SalesNoteForeignCurrencyMapper;
 import com.digalco.erp.shared.domain.valueobjects.address.Address;
 import com.digalco.erp.shared.domain.valueobjects.address.PostalCode;
 import com.digalco.erp.shared.domain.valueobjects.identity.Code;
@@ -83,8 +84,10 @@ public final class SalesNoteShippingMapper {
     public static ShippingDetails toDomain(SalesNoteEntityShipping shipping,
                                            SalesNoteEntityForeignCurrency foreignCurrency,
                                            Currency currency) {
-        boolean foreignDocument = currency != Currency.EUR;
-        BigDecimal freightValue = foreignDocument ? foreignCurrency.getGasfindiv() : shipping.getImppor();
+        // A legacy row written with nulls comes back without the group: the freight of a
+        // foreign currency document is then absent, and the caller maps it to zero.
+        BigDecimal freightValue = SalesNoteForeignCurrencyMapper.toDomainAmount(currency,
+                shipping.getImppor(), foreignCurrency == null ? null : foreignCurrency.getGasfindiv());
         return new ShippingDetails(
                 toDomainTransportType(shipping.getTippor()),
                 // The header stores the delivery postal code only: the full address is not part
