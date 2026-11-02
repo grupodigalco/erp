@@ -1,5 +1,6 @@
 package com.digalco.erp.sales.note.application.usecase;
 
+import com.digalco.erp.customer.application.usecase.LocateCustomerUseCase;
 import com.digalco.erp.sales.note.application.dto.SalesNoteDto;
 import com.digalco.erp.sales.note.application.mapper.SalesNoteDtoMapper;
 import com.digalco.erp.sales.note.application.ports.ErpSalesNoteGateway;
@@ -14,9 +15,13 @@ public final class SyncSalesNoteUseCase {
 
     private final SalesNoteDtoMapper mapper;
 
-    public SyncSalesNoteUseCase(ErpSalesNoteGateway gateway, SalesNoteDtoMapper mapper) {
+    private final LocateCustomerUseCase locateCustomerUseCase;
+
+    public SyncSalesNoteUseCase(ErpSalesNoteGateway gateway, SalesNoteDtoMapper mapper,
+                                LocateCustomerUseCase locateCustomerUseCase) {
         this.gateway = gateway;
         this.mapper = mapper;
+        this.locateCustomerUseCase = locateCustomerUseCase;
     }
 
     public SalesNoteSyncResult execute(SalesNoteDto dto) {
@@ -26,6 +31,9 @@ public final class SyncSalesNoteUseCase {
         if (status.isPresent() && status.get().invoiced()) {
             throw new SalesNoteAlreadyInvoicedException(note.exercise().value(), note.series().code(),
                     note.number().value());
+        }
+        if (locateCustomerUseCase.locate(note.customer().code()).isEmpty()) {
+            throw new SalesNoteCustomerNotFoundException(note.customer().code().value());
         }
         if (status.isEmpty()) {
             gateway.create(note);

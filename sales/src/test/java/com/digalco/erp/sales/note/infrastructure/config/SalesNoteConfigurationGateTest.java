@@ -3,6 +3,7 @@ package com.digalco.erp.sales.note.infrastructure.config;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 
+import com.digalco.erp.customer.application.usecase.LocateCustomerUseCase;
 import com.digalco.erp.sales.note.application.mapper.SalesNoteDtoMapper;
 import com.digalco.erp.sales.note.application.ports.ErpSalesNoteGateway;
 import com.digalco.erp.sales.note.application.usecase.SyncSalesNoteUseCase;
@@ -16,7 +17,8 @@ class SalesNoteConfigurationGateTest {
 
     private final ApplicationContextRunner contextRunner = new ApplicationContextRunner()
             .withUserConfiguration(SalesNoteConfiguration.class)
-            .withBean(ErpSalesNoteGateway.class, () -> mock(ErpSalesNoteGateway.class));
+            .withBean(ErpSalesNoteGateway.class, () -> mock(ErpSalesNoteGateway.class))
+            .withBean(LocateCustomerUseCase.class, () -> mock(LocateCustomerUseCase.class));
 
     @Nested
     @DisplayName("dormant state — no ErpSalesNoteGateway bean in the context")

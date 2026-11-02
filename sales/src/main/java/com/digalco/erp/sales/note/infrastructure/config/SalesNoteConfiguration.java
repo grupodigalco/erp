@@ -1,5 +1,6 @@
 package com.digalco.erp.sales.note.infrastructure.config;
 
+import com.digalco.erp.customer.application.usecase.LocateCustomerUseCase;
 import com.digalco.erp.sales.note.application.mapper.SalesNoteDtoMapper;
 import com.digalco.erp.sales.note.application.ports.ErpSalesNoteGateway;
 import com.digalco.erp.sales.note.application.usecase.SyncSalesNoteUseCase;
@@ -17,7 +18,8 @@ public class SalesNoteConfiguration {
     }
 
     @Bean
-    public SyncSalesNoteUseCase syncSalesNoteUseCase(ErpSalesNoteGateway gateway, SalesNoteDtoMapper mapper) {
-        return new SyncSalesNoteUseCase(gateway, mapper);
+    public SyncSalesNoteUseCase syncSalesNoteUseCase(ErpSalesNoteGateway gateway, SalesNoteDtoMapper mapper,
+                                                      LocateCustomerUseCase locateCustomerUseCase) {
+        return new SyncSalesNoteUseCase(gateway, mapper, locateCustomerUseCase);
     }
 }

@@ -3,6 +3,7 @@ package com.digalco.erp.sales.note.infrastructure.http.controller;
 import com.digalco.erp.sales.note.application.dto.SalesNoteDto;
 import com.digalco.erp.sales.note.application.ports.ErpSalesNoteGateway;
 import com.digalco.erp.sales.note.application.usecase.SalesNoteAlreadyInvoicedException;
+import com.digalco.erp.sales.note.application.usecase.SalesNoteCustomerNotFoundException;
 import com.digalco.erp.sales.note.application.usecase.SyncSalesNoteUseCase;
 import com.digalco.erp.shared.domain.exception.DomainException;
 import com.digalco.erp.shared.infrastructure.util.LogSanitizer;
@@ -47,7 +48,7 @@ public class SalesNoteSyncController {
             @ApiResponse(responseCode = "400", description = "Payload inválido o incompleto"),
             @ApiResponse(responseCode = "401", description = "Token Bearer ausente o inválido"),
             @ApiResponse(responseCode = "409", description = "Albarán ya facturado en el ERP Externo"),
-            @ApiResponse(responseCode = "422", description = "Error de validación de regla de negocio")
+            @ApiResponse(responseCode = "422", description = "Error de validación de regla de negocio: el cliente del albarán no existe en el ERP Externo (customer_not_found) u otro dato del albarán es inválido")
     })
     @PostMapping("/sync")
     public ResponseEntity<?> sync(@Valid @RequestBody SalesNoteDto dto) {
@@ -56,6 +57,8 @@ public class SalesNoteSyncController {
             return ResponseEntity.ok(syncSalesNoteUseCase.execute(dto));
         } catch (SalesNoteAlreadyInvoicedException e) {
             return errorResponse(HttpStatus.CONFLICT, "already_invoiced", e.getMessage());
+        } catch (SalesNoteCustomerNotFoundException e) {
+            return errorResponse(HttpStatus.UNPROCESSABLE_CONTENT, "customer_not_found", e.getMessage());
         } catch (DomainException e) {
             return errorResponse(HttpStatus.UNPROCESSABLE_CONTENT, "validation", e.getMessage());
         }

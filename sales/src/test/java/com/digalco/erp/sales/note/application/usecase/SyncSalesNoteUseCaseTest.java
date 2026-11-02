@@ -9,14 +9,9 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-import com.digalco.erp.sales.note.application.dto.SalesNoteCurrencyDto;
-import com.digalco.erp.sales.note.application.dto.SalesNoteCustomerDto;
-import com.digalco.erp.sales.note.application.dto.SalesNoteDatesDto;
+import com.digalco.erp.customer.application.projection.CustomerReferenceProjection;
+import com.digalco.erp.customer.application.usecase.LocateCustomerUseCase;
 import com.digalco.erp.sales.note.application.dto.SalesNoteDto;
-import com.digalco.erp.sales.note.application.dto.SalesNoteObservationsDto;
-import com.digalco.erp.sales.note.application.dto.SalesNoteReferencesDto;
-import com.digalco.erp.sales.note.application.dto.SalesNoteTaxConfigurationDto;
-import com.digalco.erp.sales.note.application.dto.SalesNoteTotalsDto;
 import com.digalco.erp.sales.note.application.mapper.SalesNoteDtoMapper;
 import com.digalco.erp.sales.note.application.ports.ErpSalesNoteGateway;
 import com.digalco.erp.sales.note.domain.entities.SalesNote;
@@ -25,8 +20,6 @@ import com.digalco.erp.sales.note.domain.valueobjects.BillingSeries;
 import com.digalco.erp.sales.note.domain.valueobjects.NoteNumber;
 import com.digalco.erp.shared.domain.valueobjects.fiscal.Exercise;
 import java.math.BigDecimal;
-import java.time.LocalDate;
-import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -36,11 +29,16 @@ import org.mockito.ArgumentCaptor;
 @DisplayName("SyncSalesNoteUseCase (RF-7 sales note synchronization)")
 class SyncSalesNoteUseCaseTest {
 
+    private static final int CUSTOMER_CODE = 1001;
+
     private final ErpSalesNoteGateway gateway = mock(ErpSalesNoteGateway.class);
 
     private final SalesNoteDtoMapper mapper = new SalesNoteDtoMapper();
 
-    private final SyncSalesNoteUseCase useCase = new SyncSalesNoteUseCase(gateway, mapper);
+    private final LocateCustomerUseCase locateCustomerUseCase = mock(LocateCustomerUseCase.class);
+
+    private final SyncSalesNoteUseCase useCase =
+            new SyncSalesNoteUseCase(gateway, mapper, locateCustomerUseCase);
 
     @Nested
     @DisplayName("AlreadyInvoiced")
@@ -51,6 +49,7 @@ class SyncSalesNoteUseCaseTest {
         void execute_rejects_a_note_that_is_already_invoiced() {
             when(gateway.findNoteStatus(any(), any(), any()))
                     .thenReturn(Optional.of(new ExternalSalesNoteStatus(true, true, new BigDecimal("48.40"))));
+            givenAnExistingCustomer();
 
             assertThatThrownBy(() -> useCase.execute(minimalValidNoteDto()))
                     .isInstanceOf(SalesNoteAlreadyInvoicedException.class)
@@ -62,6 +61,7 @@ class SyncSalesNoteUseCaseTest {
         void execute_never_writes_when_the_note_is_invoiced() {
             when(gateway.findNoteStatus(any(), any(), any()))
                     .thenReturn(Optional.of(new ExternalSalesNoteStatus(true, true, new BigDecimal("48.40"))));
+            givenAnExistingCustomer();
 
             assertThatThrownBy(() -> useCase.execute(minimalValidNoteDto()))
                     .isInstanceOf(SalesNoteAlreadyInvoicedException.class);
@@ -80,6 +80,7 @@ class SyncSalesNoteUseCaseTest {
         void execute_updates_an_existing_note() {
             when(gateway.findNoteStatus(any(), any(), any()))
                     .thenReturn(Optional.of(new ExternalSalesNoteStatus(true, false, new BigDecimal("48.40"))));
+            givenAnExistingCustomer();
 
             SalesNoteSyncResult result = useCase.execute(minimalValidNoteDto());
 
@@ -101,6 +102,7 @@ class SyncSalesNoteUseCaseTest {
         void execute_looks_the_note_up_by_its_natural_key() {
             when(gateway.findNoteStatus(any(), any(), any()))
                     .thenReturn(Optional.of(new ExternalSalesNoteStatus(true, false, new BigDecimal("48.40"))));
+            givenAnExistingCustomer();
 
             useCase.execute(minimalValidNoteDto());
 
@@ -116,6 +118,7 @@ class SyncSalesNoteUseCaseTest {
         @DisplayName("creates the note and reports the CREATED action")
         void execute_creates_a_note_that_does_not_exist() {
             when(gateway.findNoteStatus(any(), any(), any())).thenReturn(Optional.empty());
+            givenAnExistingCustomer();
 
             SalesNoteSyncResult result = useCase.execute(minimalValidNoteDto());
 
@@ -134,6 +137,57 @@ class SyncSalesNoteUseCaseTest {
     }
 
     @Nested
+    @DisplayName("CustomerExistence")
+    class CustomerExistence {
+
+        @Test
+        @DisplayName("creates the note when the customer exists in the external ERP")
+        void execute_creates_the_note_when_the_customer_exists() {
+            when(gateway.findNoteStatus(any(), any(), any())).thenReturn(Optional.empty());
+            givenAnExistingCustomer();
+
+            useCase.execute(minimalValidNoteDto());
+
+            verify(gateway).create(any());
+        }
+
+        @Test
+        @DisplayName("aborts with SalesNoteCustomerNotFoundException when the customer does not exist")
+        void execute_rejects_a_note_whose_customer_does_not_exist() {
+            when(gateway.findNoteStatus(any(), any(), any())).thenReturn(Optional.empty());
+            when(locateCustomerUseCase.locate(any())).thenReturn(Optional.empty());
+
+            assertThatThrownBy(() -> useCase.execute(minimalValidNoteDto()))
+                    .isInstanceOf(SalesNoteCustomerNotFoundException.class)
+                    .hasMessageContaining(String.valueOf(CUSTOMER_CODE));
+        }
+
+        @Test
+        @DisplayName("never writes to the external ERP when the customer does not exist")
+        void execute_never_writes_when_the_customer_does_not_exist() {
+            when(gateway.findNoteStatus(any(), any(), any())).thenReturn(Optional.empty());
+            when(locateCustomerUseCase.locate(any())).thenReturn(Optional.empty());
+
+            assertThatThrownBy(() -> useCase.execute(minimalValidNoteDto()))
+                    .isInstanceOf(SalesNoteCustomerNotFoundException.class);
+
+            verify(gateway, never()).create(any());
+            verify(gateway, never()).update(any());
+        }
+
+        @Test
+        @DisplayName("the already invoiced guard wins over the customer existence check")
+        void execute_reports_the_already_invoiced_note_before_the_customer_check() {
+            when(gateway.findNoteStatus(any(), any(), any()))
+                    .thenReturn(Optional.of(new ExternalSalesNoteStatus(true, true, new BigDecimal("48.40"))));
+            when(locateCustomerUseCase.locate(any())).thenReturn(Optional.empty());
+
+            assertThatThrownBy(() -> useCase.execute(minimalValidNoteDto()))
+                    .isInstanceOf(SalesNoteAlreadyInvoicedException.class);
+        }
+    }
+
+    @Nested
     @DisplayName("InvalidPayload")
     class InvalidPayload {
 
@@ -148,35 +202,16 @@ class SyncSalesNoteUseCaseTest {
         }
     }
 
+    private void givenAnExistingCustomer() {
+        when(locateCustomerUseCase.locate(any()))
+                .thenReturn(Optional.of(new CustomerReferenceProjection(CUSTOMER_CODE, "Cliente Uno S.L.")));
+    }
+
     private static SalesNoteDto minimalValidNoteDto() {
-        return noteDtoWithCurrency(currency());
+        return SalesNoteDtoMother.aNoteDto(CUSTOMER_CODE);
     }
 
     private static SalesNoteDto noteDtoWithoutCurrency() {
-        return noteDtoWithCurrency(null);
-    }
-
-    private static SalesNoteDto noteDtoWithCurrency(SalesNoteCurrencyDto currency) {
-        return new SalesNoteDto(
-                2026,
-                1,
-                42,
-                new SalesNoteDatesDto(LocalDate.of(2026, 1, 15), null, LocalDate.of(2026, 1, 10)),
-                new SalesNoteReferencesDto(null, null, null),
-                new SalesNoteCustomerDto(1001, "Cliente Uno S.L."),
-                null,
-                null,
-                null,
-                new SalesNoteTaxConfigurationDto("R1", "NONE", List.of(), null),
-                new SalesNoteTotalsDto(new BigDecimal("0.00"), new BigDecimal("0.00"),
-                        new BigDecimal("0.00"), new BigDecimal("0.00"), List.of()),
-                null,
-                new SalesNoteObservationsDto(null, null),
-                currency,
-                List.of());
-    }
-
-    private static SalesNoteCurrencyDto currency() {
-        return new SalesNoteCurrencyDto("EUR", new BigDecimal("1.000000"));
+        return SalesNoteDtoMother.aNoteDtoWithoutCurrency(CUSTOMER_CODE);
     }
 }

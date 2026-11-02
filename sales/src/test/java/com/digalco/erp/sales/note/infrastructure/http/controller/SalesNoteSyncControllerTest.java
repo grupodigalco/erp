@@ -2,6 +2,7 @@ package com.digalco.erp.sales.note.infrastructure.http.controller;
 
 import com.digalco.erp.sales.note.application.dto.SalesNoteDto;
 import com.digalco.erp.sales.note.application.usecase.SalesNoteAlreadyInvoicedException;
+import com.digalco.erp.sales.note.application.usecase.SalesNoteCustomerNotFoundException;
 import com.digalco.erp.sales.note.application.usecase.SalesNotePaymentDaysExceededException;
 import com.digalco.erp.sales.note.application.usecase.SalesNoteSyncResult;
 import com.digalco.erp.sales.note.application.usecase.SyncSalesNoteUseCase;
@@ -149,6 +150,21 @@ class SalesNoteSyncControllerTest {
                     .andExpect(status().isConflict())
                     .andExpect(jsonPath("$.error").value("already_invoiced"))
                     .andExpect(jsonPath("$.message").value(containsString("already invoiced")));
+        }
+
+        @Test
+        @DisplayName("an unknown customer returns 422 with error customer_not_found")
+        void unknownCustomer_returns422WithCustomerNotFound() throws Exception {
+            when(useCase.execute(any(SalesNoteDto.class)))
+                    .thenThrow(new SalesNoteCustomerNotFoundException(1001));
+
+            mvc.perform(post("/api/sales-notes/sync")
+                            .header("Authorization", "Bearer " + TOKEN)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(VALID_PAYLOAD))
+                    .andExpect(status().isUnprocessableContent())
+                    .andExpect(jsonPath("$.error").value("customer_not_found"))
+                    .andExpect(jsonPath("$.message").value(containsString("1001")));
         }
 
         @Test

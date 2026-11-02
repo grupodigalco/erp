@@ -1,0 +1,63 @@
+package com.digalco.erp.sales.note.application.usecase;
+
+import com.digalco.erp.sales.note.application.dto.SalesNoteCurrencyDto;
+import com.digalco.erp.sales.note.application.dto.SalesNoteCustomerDto;
+import com.digalco.erp.sales.note.application.dto.SalesNoteDatesDto;
+import com.digalco.erp.sales.note.application.dto.SalesNoteDto;
+import com.digalco.erp.sales.note.application.dto.SalesNoteObservationsDto;
+import com.digalco.erp.sales.note.application.dto.SalesNotePaymentMethodDto;
+import com.digalco.erp.sales.note.application.dto.SalesNoteReferencesDto;
+import com.digalco.erp.sales.note.application.dto.SalesNoteTaxConfigurationDto;
+import com.digalco.erp.sales.note.application.dto.SalesNoteTotalsDto;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.List;
+
+// Builds the payload Datom sends for a sales note. The customer code is a parameter because
+// the rule under test is about which customer the note points to.
+final class SalesNoteDtoMother {
+
+    static final int EXERCISE = 2026;
+
+    static final int SERIES = 1;
+
+    static final int NUMBER = 42;
+
+    static final String PAYMENT_METHOD_NAME = "Transfer";
+
+    private SalesNoteDtoMother() {
+    }
+
+    static SalesNoteDto aNoteDto(int customerCode) {
+        return aNoteDto(customerCode, currency());
+    }
+
+    static SalesNoteDto aNoteDtoWithoutCurrency(int customerCode) {
+        return aNoteDto(customerCode, null);
+    }
+
+    private static SalesNoteDto aNoteDto(int customerCode, SalesNoteCurrencyDto currency) {
+        return new SalesNoteDto(
+                EXERCISE,
+                SERIES,
+                NUMBER,
+                new SalesNoteDatesDto(LocalDate.of(2026, 1, 15), null, LocalDate.of(2026, 1, 10)),
+                new SalesNoteReferencesDto(null, null, null),
+                new SalesNoteCustomerDto(customerCode, "Cliente Uno S.L."),
+                null,
+                new SalesNotePaymentMethodDto(PAYMENT_METHOD_NAME, List.of(10, 20), 30, 2),
+                null,
+                new SalesNoteTaxConfigurationDto("R1", "NONE", List.of(), null),
+                new SalesNoteTotalsDto(new BigDecimal("0.00"), new BigDecimal("0.00"),
+                        new BigDecimal("0.00"), new BigDecimal("0.00"), List.of()),
+                null,
+                new SalesNoteObservationsDto(null, null),
+                currency,
+                List.of());
+    }
+
+    private static SalesNoteCurrencyDto currency() {
+        return new SalesNoteCurrencyDto("EUR", new BigDecimal("1.000000"));
+    }
+}
