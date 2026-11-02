@@ -46,6 +46,7 @@ cliente canónico esté disponible para el resto de la suite.
 | `sales/src/test/java/.../gateway/SalesNoteMother.java` | código de cliente 205 y nombre comercial `GRUPO DIGALCO` |
 | `sales/src/test/java/.../usecase/SalesNoteDtoMother.java` | `aNoteDtoWithOneLine(...)` — un albarán con línea, para poder afirmar sobre `albfacli` |
 | `sales/src/test/java/.../usecase/SyncSalesNoteUseCaseIT.java` | caso positivo (205 → `albfacca` + `albfacli`) y caso negativo (999999 → 422, cero filas huérfanas) |
+| `app/src/test/java/.../ErpBridgeApplicationSmokeTest.java` | el smoke test deja de estar `@Disabled`: arranca el contexto con el perfil de test y comprueba que la fila 205 sembrada por `data.sql` es legible |
 
 **Out of scope**: el seed de `data.sql` no se carga en los IT (el esquema de los
 IT lo crea Hibernate con `ddl-auto: create-drop`), así que el cliente canónico
@@ -89,6 +90,10 @@ llega al IT por la fixture JPA, no por SQL.
 - [x] T8 — Verificación: `./mvnw -pl sales verify` (requiere
   `./mvnw -pl customer install -DskipTests` para publicar el test-jar,
   AGENTS.md §6.3).
+- [x] T9 — Habilitar el smoke test de `app/`: el contexto arranca con el perfil
+  de test (H2) y el test comprueba que la fila 205 del seed es legible. El
+  guard se verificó en rojo reintroduciendo el calificador `COPEUR02.dbo.`: el
+  contexto ya no arranca y los dos tests fallan.
 
 ## Verification
 
@@ -96,7 +101,8 @@ llega al IT por la fixture JPA, no por SQL.
 |---|---|
 | `./mvnw -pl sales verify` | **BUILD SUCCESS** — 539 tests (surefire) + 17 ITs (failsafe), 0 fallos. `SyncSalesNoteUseCaseIT`: 4/4 verde |
 | `./mvnw -pl customer verify` | **BUILD SUCCESS** — 547 tests + 34 ITs, 0 fallos |
-| `./mvnw -pl app test` | **BUILD SUCCESS** — 19 tests, 1 skipped (`ErpBridgeApplicationSmokeTest` está `@Disabled`) |
+| `./mvnw -pl app test` | **BUILD SUCCESS** — 20 tests, 0 skipped (con el smoke test habilitado) |
+| Guard del seed en rojo | reintroduciendo `COPEUR02.dbo.`: `Failed to execute SQL script statement #78 of file [data.sql]` → el contexto no arranca, 2 errores, **BUILD FAILURE** |
 | Arranque real con `data.sql` (H2 `MODE=MSSQLServer`) | `./mvnw -pl app spring-boot:run` → `Started ErpBridgeApplication in 3.745 seconds`, sin errores de script |
 | Lectura de la fila sembrada en H2 | `codcli=205 \| nom=MARTÍNEZ LÓPEZ, TOMÁS \| nomcom=GRUPO DIGALCO \| cif=32659953E \| tel1=604038234 \| forpag=G0 \| serfac=1 \| codpos=15690` |
 | El mismo `INSERT` en SQL Server 2022 real | ejecutado sin error contra `clientes` con los tipos del mapeo JPA **y** con FK a `forpag`; fila leída idéntica |
@@ -104,15 +110,13 @@ llega al IT por la fixture JPA, no por SQL.
 
 ## Follow-up
 
-- Nada en la suite ejecuta hoy `data.sql`: el único `@SpringBootTest` del
-  módulo `app/` está `@Disabled` (`ErpBridgeApplicationSmokeTest`), así que el
-  seed se verificó de forma manual (arranque real + lectura de la fila), no
-  de forma automatizada. Un test de contexto en `app/` que compruebe la fila
-  205 evitaría que el seed vuelva a romperse en silencio; queda propuesto, no
-  implementado, porque introduce un patrón de test nuevo en `app/`.
+- Ninguno: el seed de `data.sql` queda protegido por el smoke test de `app/`,
+  que es la única prueba que lo ejecuta. El motivo del `@Disabled` anterior
+  (ADR-004 §2.3, «no adapter exists yet») está obsoleto: hoy `erp.adapter`
+  vale `wingest` y el contexto arranca con los adaptadores Wingest.
 
 ## Next step
 
-Decidir si se añade el test de contexto en `app/` y, con esa decisión, cerrar
-el documento.
+Ninguno. Los dos work-unit commits (`test(fixtures)` y `test(app)`) cierran el
+feature.
 
