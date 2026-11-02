@@ -1,10 +1,11 @@
-package com.digalco.erp.catalog.domain.exception;
+package com.digalco.erp.shared.domain.valueobjects.fiscal;
 
 import com.digalco.erp.shared.domain.exception.DomainException;
 
 public final class InvalidIntrastatCodeException extends DomainException {
 
     private final String value;
+
     private final String reason;
 
     public InvalidIntrastatCodeException(String value, String reason) {

@@ -290,6 +290,7 @@ Technical actor representing the automated logic of the ERP service. The System 
 2. THE ERP SHALL search the Product in the External ERP by its Code; IF it exists, THE ERP SHALL update it; IF it does not exist, THE ERP SHALL create it
 3. WHEN synchronization is successful, THE ERP SHALL return a response indicating success with the synchronization date and time; Datom will update the Product state to "Synchronized" with this information
 4. IF synchronization fails, THE ERP SHALL return a response with the error reason; Datom will update the Product state according to this information
+5. THE ERP SHALL carry the customs tariff heading of a Product as its Intrastat code: the value `'1'` means "no customs", the value `'2'` means "to review", and any other value is the heading itself. IF Datom sends no heading, THE ERP SHALL default it to `'1'`; IF Datom sends a malformed heading, THE ERP SHALL return an error with the reason. The accepted shape of the heading is provisional pending the physical column in the External ERP
 
 ### RF-6b: Validate Product Deletion in External ERP
 
@@ -325,6 +326,7 @@ Technical actor representing the automated logic of the ERP service. The System 
 3. IF the Delivery Note is not invoiced in the External ERP, THE ERP SHALL search it by Year+Number; IF it exists, THE ERP SHALL update it; IF it does not exist, THE ERP SHALL create it
 4. WHEN synchronization is successful, THE ERP SHALL return a response indicating success with the synchronization date and time; Datom will update the Delivery Note state to "Synchronized" with this information
 5. IF synchronization fails, THE ERP SHALL return a response with the error reason; Datom will update the Delivery Note state according to this information
+6. THE ERP SHALL carry the customs tariff heading of every Delivery Note line as its Intrastat code, with the same sentinels and the same accepted shape as the Product heading of RF-6. IF a line carries no heading, THE ERP SHALL leave it absent; IF a line carries a malformed heading, THE ERP SHALL return an error with the reason. THE ERP SHALL NOT derive the line heading from the Product: Datom owns the inheritance of the Product heading and its override by the operator
 
 ### RF-7b: Validate Sales Delivery Note Deletion in External ERP
 

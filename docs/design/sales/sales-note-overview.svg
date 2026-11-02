@@ -89,7 +89,7 @@
     <text class="attr-sm" x="722" y="421">- sku : ProductSku</text>
     <text class="attr-sm" x="722" y="442">- description : LineDescription</text>
     <text class="attr-sm" x="722" y="463">- weight : Weight</text>
-    <text class="attr-sm" x="722" y="484">- tariffCode : <tspan class="type-sm">Optional&lt;TariffCode&gt;</tspan></text>
+    <text class="attr-sm" x="722" y="484">- intrastatCode : <tspan class="type-sm">Optional&lt;IntrastatCode&gt;</tspan></text>
     <text class="attr-sm" x="722" y="505">- quantity : Quantity</text>
     <text class="attr-sm" x="918" y="400">- warranty : WarrantyCoverage</text>
     <text class="attr-sm" x="918" y="421">- pricing : LineCommercialPricing</text>

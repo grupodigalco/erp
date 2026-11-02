@@ -21,14 +21,14 @@ propio. Ninguno de los tres duplica a los otros: entre los cubren completo.
 |---|---|---|
 | [`sales-note-overview.svg`](sales-note-overview.svg) | **Estructural / alto nivel** | La forma del agregado sin ruido visual: `SalesNote` (raíz), `SalesNoteLine` (entidad interna) y los value objects estructurantes (`DocumentTotals`, `DocumentDates`, `DocumentCurrency`, `SalesCustomer`, `LineHierarchy`, `LineCommercialPricing`), con sus relaciones de composición y multiplicidades. **Sin listas de atributos ni de métodos.** |
 | [`sales-note-header.svg`](sales-note-header.svg) | **Detalle de cabecera y totales** | La cabecera del documento y sus value objects satélite con atributos y tipos: identificación (`Exercise`, `BillingSeries`, `NoteNumber`), `DocumentDates`, `References`, `AgentName` (opcional), `SalesCustomer`, `DocumentCurrency` + `ExchangeRate`, `PaymentMethod` / `BillingType`, `DocumentObservations`, `ShippingDetails` (portes), `TaxConfiguration`, `DocumentTotals` y su desglose `VatBreakdownLine` (`0..*`: el desglose puede estar vacío cuando el documento no tiene líneas imponibles). |
-| [`sales-note-lines.svg`](sales-note-lines.svg) | **Detalle de líneas y trazabilidad** | `SalesNoteLine` con sus delegadores, la jerarquía (`LineHierarchy`, `LineNumber`, `LineRole`), la clasificación del producto (`ProductSku`, `LineDescription`, `Weight`, `TariffCode`), `Quantity` con soporte de signo, `WarrantyCoverage` / `WarrantyType`, la valoración comercial (`LineCommercialPricing`, `LineDiscount`, `LineDiscountKind`), la calificación fiscal (`LineTaxInfo`, `ProductVatType`) y la trazabilidad (`SerialNumber`, `BatchNumber`, `LineBatchAllocation`), con las notas de exclusión mutua, restricción por rol y reglas de signo en abonos. |
+| [`sales-note-lines.svg`](sales-note-lines.svg) | **Detalle de líneas y trazabilidad** | `SalesNoteLine` con sus delegadores, la jerarquía (`LineHierarchy`, `LineNumber`, `LineRole`), la clasificación del producto (`ProductSku`, `LineDescription`, `Weight`, `IntrastatCode`), `Quantity` con soporte de signo, `WarrantyCoverage` / `WarrantyType`, la valoración comercial (`LineCommercialPricing`, `LineDiscount`, `LineDiscountKind`), la calificación fiscal (`LineTaxInfo`, `ProductVatType`) y la trazabilidad (`SerialNumber`, `BatchNumber`, `LineBatchAllocation`), con las notas de exclusión mutua, restricción por rol y reglas de signo en abonos. |
 
 > **Nota terminológica.** El diagrama de cabecera rotula el grupo de identificación
 > como *DocumentIdentifier* y el de líneas como *ProductDetails*, pero **ninguno de los
 > dos existe como value object en el código**: la identificación la componen
 > `Exercise` + `BillingSeries` + `NoteNumber`, y la clasificación del producto son
 > cuatro value objects independientes (`ProductSku`, `LineDescription`, `Weight`,
-> `TariffCode`). Los rótulos son agrupadores visuales, no tipos.
+> `IntrastatCode`). Los rótulos son agrupadores visuales, no tipos.
 
 ---
 
@@ -136,7 +136,7 @@ relajado *por diseño*.
 
 - El bypass **no garantiza nada**. Un `SalesNote` construido con `new SalesNote(...)`
   puede tener `lines == null` (normalizado a `List.of()`), `commercialAgent == null`
-  (normalizado a `Optional.empty()`), `tariffCode == null` (normalizado a
+  (normalizado a `Optional.empty()`), `intrastatCode == null` (normalizado a
   `Optional.empty()`) o sub-VOs `null`. Por eso los **accesores delegados** de
   `SalesNoteLine` toleran `null` (§4.7).
 - `create(...)` garantiza todas las invariantes del objeto **y** las del agregado
@@ -215,7 +215,7 @@ contenido difiera; ése es precisamente el caso que la sincronización debe reso
 | `LineHierarchy` | `lineNumber`, `role`, `parentLineNumber`, `isMainComponent` | Posición jerárquica de la línea |
 | `LineDescription` | `value` (`String`) | Descripción de la línea, máx. 250 |
 | `Quantity` | `value` (`BigDecimal`) | Cantidad, escala 3, ≠ 0, admite negativos |
-| `TariffCode` | `code` (`String`) | Código arancelario, máx. 12, saneado |
+| `IntrastatCode` (shared) | `value` (`String`) | Código Intrastat / partida arancelaria, máx. 12 (**provisional**), saneado |
 | `WarrantyCoverage` | `type` (`WarrantyType`), `days` (`int`) | Cobertura de garantía |
 | `WarrantyType` | — enum | `NONE`, `STANDARD`, `RETURN_PERIOD`, `EXTENDED`, `IN_SITU` |
 | `LineDiscount` | `kind` (`LineDiscountKind`), `percentageSteps`, `fixedAmount` | Descuento de línea |
@@ -660,7 +660,7 @@ public final class SalesNoteLine {
     private final ProductSku sku;
     private final LineDescription description;
     private final Weight weight;
-    private final Optional<TariffCode> tariffCode;
+    private final Optional<IntrastatCode> intrastatCode;
     private final Quantity quantity;
     private final WarrantyCoverage warranty;
     private final LineCommercialPricing pricing;
@@ -675,7 +675,7 @@ public final class SalesNoteLine {
 | `sku` | `ProductSku` (shared) | `MAX_LENGTH = 20` |
 | `description` | `LineDescription` | `MAX_LENGTH = 250` |
 | `weight` | `Weight` | Kilogramos, ≥ 0, escala 3 |
-| `tariffCode` | `Optional<TariffCode>` | Código arancelario, opcional |
+| `intrastatCode` | `Optional<IntrastatCode>` (shared) | Código Intrastat / partida arancelaria, opcional |
 | `quantity` | `Quantity` | Escala 3, ≠ 0, **admite negativos** |
 | `warranty` | `WarrantyCoverage` | Tipo + días |
 | `pricing` | `LineCommercialPricing` | Coste, precio, descuento, total |
@@ -684,7 +684,7 @@ public final class SalesNoteLine {
 | `batches` | `List<LineBatchAllocation>` | Trazabilidad por lote |
 
 `SalesNoteLine.create(...)` exige no nulos `hierarchy`, `sku`, `description`, `weight`,
-`quantity`, `warranty`, `pricing` y `taxInfo`; el `tariffCode` es anulable y se
+`quantity`, `warranty`, `pricing` y `taxInfo`; el `intrastatCode` es anulable y se
 normaliza a `Optional.empty()`; las listas nulas se normalizan a `List.of()` y las no
 nulas se copian con `List.copyOf(...)`.
 
@@ -729,23 +729,26 @@ posición jerárquica porque **el rol y su padre sólo son válidos juntos**: un
 | `ProductSku` (shared) | No nulo, no blanco, `MAX_LENGTH = 20` |
 | `LineDescription` | No nulo, no blanco, `MAX_LENGTH = 250` |
 | `Weight` | No nulo, ≥ 0, escala ≤ 3, `setScale(3, HALF_UP)`. Componente `kilograms`. Constante `Weight.ZERO` (`0.000`). |
-| `TariffCode` | Ver abajo |
+| `IntrastatCode` (shared) | Ver abajo |
 
-`TariffCode` tiene **dos vías**:
+`IntrastatCode` (shared, `shared/domain/valueobjects/fiscal/`) tiene **dos vías**:
 
 ```java
-public static TariffCode create(String raw) { ... }      // estricta
-public static Optional<TariffCode> find(String raw) { ... } // tolerante
+public static IntrastatCode create(String raw) { ... }           // estricta
+public static Optional<IntrastatCode> find(String raw) { ... }    // tolerante
 ```
 
 El **saneado** es común a las dos: `trim`, mayúsculas (`Locale.ROOT`) y eliminación de
 espacios, puntos y guiones.
 
-- `create(...)` rechaza: `null` (`"must not be null"`), resultado vacío (`"must not be
-  empty"`), longitud > `MAX_LENGTH = 12` (`"must not exceed 12 characters"`) y cualquier
-  carácter no alfanumérico (`"must be alphanumeric"`).
+- `create(...)` acepta el centinela `"1"` (sin aduana), el centinela `"2"` (a revisar) y
+  cualquier código alfanumérico de 1 a 12 caracteres **con al menos un dígito**; rechaza
+  `null`, el resultado vacío, la longitud > `MAX_LENGTH = 12`, cualquier carácter no
+  alfanumérico y cualquier código sin dígitos.
 - `find(...)` devuelve `Optional.empty()` en los mismos casos, **sin excepción**: es el
   camino de lectura tolerante de ADR-007.
+- El techo de 12 caracteres es **provisional**: pendiente de contrastar con la columna
+  real de Wingest (riesgo R4).
 
 ### 4.3 Cantidad y garantías
 
@@ -909,7 +912,7 @@ reventar en el getter. El comentario del código lo dice literalmente: *"The del
 accessors tolerate null sub value objects so that the bypass path never fails with a
 NullPointerException on a legacy row (ADR-007 read path)"*.
 
-Lo mismo aplica al constructor canónico, que normaliza `tariffCode == null` a
+Lo mismo aplica al constructor canónico, que normaliza `intrastatCode == null` a
 `Optional.empty()` y las listas nulas a `List.of()`.
 
 ---
@@ -1039,7 +1042,7 @@ Todas en la factoría `create(...)` de cada VO, con el patrón ADR-007:
 - **Totales**: `DocumentTotals.create` (cuatro igualdades de §3.2),
   `VatBreakdownLine.create` (divisa, signo, total, no-vacía).
 - **Logística**: `ShippingDetails.create` (tipo y dirección obligatorios),
-  `Carrier.create` (código y nombre), `Tracking.create`, `TariffCode.create`.
+  `Carrier.create` (código y nombre), `Tracking.create`, `IntrastatCode.create`.
 - **Trazabilidad**: `SerialNumber.create`, `BatchNumber.create`,
   `LineBatchAllocation.create` (cantidad ≠ 0).
 
@@ -1236,7 +1239,7 @@ columna ha sido verificada contra el esquema de Wingest.
 | `SalesNoteLine.sku` | SKU del producto | `ProductSku` (≤ 20) |
 | `SalesNoteLine.description` | Descripción de la línea | `LineDescription` (≤ 250, **provisional**) |
 | `SalesNoteLine.weight` | Peso de la línea | `Weight` |
-| `SalesNoteLine.tariffCode` | Código arancelario | `Optional<TariffCode>` (≤ 12, **provisional**) |
+| `SalesNoteLine.intrastatCode` | Código Intrastat / partida arancelaria | `Optional<IntrastatCode>` (≤ 12, **provisional**) |
 | `SalesNoteLine.quantity` | Cantidad | Escala 3; admite negativos |
 | `SalesNoteLine.warranty` | Tipo de garantía + días | `WarrantyType` + `int` |
 | `SalesNoteLine.pricing.unitCost` | Coste unitario | `Amount` |
@@ -1257,7 +1260,7 @@ columna ha sido verificada contra el esquema de Wingest.
 | R1 | **Importes con signo** | `Amount` es no negativo, así que un abono no es representable a nivel de línea ni de cabecera. Se necesita un **VO monetario firmado** (ADR pendiente). Hoy el abono se modela a nivel de documento (serie `RECTIFYING`). | `odd/tasks/sales-note-lines-hierarchy.md`, follow-up 1 |
 | R2 | **Convención de portes `PAID`/`DUE`** | El dominio tolera ambas lecturas (A12 tolera el coste de portes). Hay que confirmar cuál aplica en Wingest y fijar la regla. | `odd/tasks/sales-note-lines-hierarchy.md`, follow-up 2 |
 | R3 | **Techo de `LineDescription` (250)** | Provisional, pendiente de contrastar con la columna real de Wingest. | follow-up 3 |
-| R4 | **Techo de `TariffCode` (12)** | Provisional, pendiente de contrastar con la columna real de Wingest. | follow-up 3 |
+| R4 | **Techo de `IntrastatCode` (12)** | Provisional, pendiente de contrastar con la columna real de Wingest. | follow-up 3 |
 | R5 | **`Weight.ZERO` en los portes** | Decidir si el peso de un bulto puede ser cero o debe ser nulo. `ShippingDetails.weight` es opcional, y `Weight.ZERO` es un valor legítimo. | follow-up 4 |
 | R6 | **Línea hija sin padre en el camino de bypass** | El agregado no la rechaza (§5.4). Decidir si `SalesNote.create` debe validarla, dado que `LineHierarchy.create` sí lo hace. | follow-up 5 |
 | R7 | **Cobertura de la infraestructura de persistencia** | No existe `sales/note/infrastructure/`: falta la entidad JPA, el mapper `Domain ↔ Entity`, el adaptador JDBC, el contrato real de `ErpSalesNoteGateway` (hoy vacío) y el DTO + controller. | §6 |
@@ -1295,7 +1298,7 @@ LineHierarchy.java           LineNumber.java              LineRole.java
 LineTaxInfo.java             NoteNumber.java              NoteReference.java
 PackageCount.java            Quantity.java                References.java
 SalesCustomer.java           SerialNumber.java            ShippingDetails.java
-TariffCode.java              TaxConfiguration.java        Tracking.java
+TaxConfiguration.java        Tracking.java
 VatBreakdownLine.java        VatExemption.java            VatRate.java
 WarrantyCoverage.java        WarrantyType.java            Weight.java
 Withholding.java
@@ -1306,7 +1309,8 @@ Withholding.java
 
 ```
 address/Address.java            fiscal/Exercise.java
-identity/Code.java              identity/ProductSku.java
+fiscal/IntrastatCode.java      identity/Code.java
+identity/ProductSku.java
 money/Amount.java               money/Currency.java
 money/ExchangeRate.java         name/AgentName.java
 name/TradeName.java             payment/BillingType.java
@@ -1370,14 +1374,14 @@ Ficheros de test en
 | Cabecera: identidad y `toString` | `entities/SalesNoteTest.java` | `two_notes_with_same_business_key_are_equal`, `note_with_different_number_is_not_equal`, `toString_of_bypass_built_note_does_not_fail_on_null_fields` |
 | Immutabilidad de las líneas | `entities/SalesNoteLinesIntegrityTest.java` | `the_lines_of_a_note_are_immutable` |
 | Línea: obligatorios | `entities/SalesNoteLineTest.java` | `create_with_a_null_hierarchy_is_rejected`, `create_with_a_null_sku_is_rejected`, `create_with_a_null_description_is_rejected`, `create_with_a_null_weight_is_rejected`, `create_with_a_null_quantity_is_rejected`, `create_with_a_null_warranty_is_rejected`, `create_with_a_null_pricing_is_rejected`, `create_with_a_null_tax_info_is_rejected` |
-| Línea: bypass | `entities/SalesNoteLineTest.java` | `the_canonical_constructor_accepts_nulls_without_validating`, `the_canonical_constructor_keeps_a_null_tariff_code_as_an_empty_optional` |
-| Línea: delegados y `tariffCode` | `entities/SalesNoteLineTest.java` | `create_exposes_the_delegated_hierarchy_values`, `create_exposes_the_delegated_pricing_and_tax_values`, `create_keeps_the_tariff_code_when_it_is_present`, `create_normalises_a_null_tariff_code_to_an_empty_optional` |
+| Línea: bypass | `entities/SalesNoteLineTest.java` | `the_canonical_constructor_accepts_nulls_without_validating`, `the_canonical_constructor_keeps_a_null_intrastat_code_as_an_empty_optional` |
+| Línea: delegados y `intrastatCode` | `entities/SalesNoteLineTest.java` | `create_exposes_the_delegated_hierarchy_values`, `create_exposes_the_delegated_pricing_and_tax_values`, `create_keeps_the_intrastat_code_when_it_is_present`, `create_normalises_a_null_intrastat_code_to_an_empty_optional` |
 | Trazabilidad T1–T7 | `entities/SalesNoteLineTraceabilityTest.java` | `a_line_with_serial_numbers_and_batch_allocations_at_the_same_time_is_rejected`, `a_line_with_duplicate_serial_numbers_is_rejected`, `a_line_whose_serial_number_count_differs_from_the_quantity_is_rejected`, `a_credit_note_line_accepts_as_many_serial_numbers_as_the_absolute_quantity`, `a_line_whose_batch_allocations_do_not_sum_to_the_quantity_is_rejected`, `a_line_with_duplicate_batch_numbers_is_rejected`, `a_credit_note_line_accepts_batch_allocations_with_negative_quantities`, `a_pack_header_line_with_serial_numbers_is_rejected`, `a_pack_header_line_with_batch_allocations_is_rejected`, `a_workshop_extension_line_with_serial_numbers_is_rejected`, `a_workshop_extension_line_with_batch_allocations_is_rejected`, `a_warranty_extension_line_with_serial_numbers_is_rejected`, `a_warranty_extension_line_with_batch_allocations_is_rejected`, `a_line_without_traceability_is_not_tracked`, `a_line_with_one_serial_number_per_unit_is_tracked_by_serial_numbers`, `a_line_whose_batch_allocations_sum_to_the_quantity_is_tracked_by_batches` |
 | `LineHierarchy` | `valueobjects/LineHierarchyTest.java` | Reglas de rol, padre y componente principal |
 | `LineNumber` | `valueobjects/LineNumberTest.java` | Número de línea > 0 |
 | `LineDescription` | `valueobjects/LineDescriptionTest.java` | Descripción no vacía, ≤ 250 |
 | `Quantity` | `valueobjects/QuantityTest.java` | Cantidad ≠ 0, escala 3 |
-| `TariffCode` | `valueobjects/TariffCodeTest.java` | Saneado, longitud, alfanumerícidad, vía `find` |
+| `IntrastatCode` (shared) | `shared/.../fiscal/IntrastatCodeTest.java` | Saneado, longitud, alfanumerícidad, centinelas, vía `find` |
 | `WarrantyCoverage` | `valueobjects/WarrantyCoverageTest.java` | Garantías y días |
 | `LineDiscount` | `valueobjects/LineDiscountTest.java` | Cascada, importe fijo, `expression()` |
 | `LineCommercialPricing` | `valueobjects/LineCommercialPricingTest.java` | Bruto, descuento, total |

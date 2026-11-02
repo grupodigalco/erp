@@ -138,8 +138,8 @@ class SalesNoteDtoMapperTest {
             assertThat(line.sku().value()).isEqualTo("SKU-0001");
             assertThat(line.description().value()).isEqualTo("Producto A");
             assertThat(line.weight().kilograms()).isEqualByComparingTo("1.500");
-            assertThat(line.tariffCode()).isPresent();
-            assertThat(line.tariffCode().orElseThrow().code()).isEqualTo("8471");
+            assertThat(line.intrastatCode()).isPresent();
+            assertThat(line.intrastatCode().orElseThrow().value()).isEqualTo("8471");
             assertThat(line.quantity().value()).isEqualByComparingTo("2.000");
             assertThat(line.warranty().type().name()).isEqualTo("STANDARD");
             assertThat(line.warranty().days()).isEqualTo(365);

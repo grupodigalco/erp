@@ -1,9 +1,9 @@
 package com.digalco.erp.catalog.infrastructure.erp.wingest.mapper;
 
 import com.digalco.erp.catalog.domain.entities.Product;
-import com.digalco.erp.catalog.domain.valueobjects.IntrastatCode;
 import com.digalco.erp.catalog.domain.valueobjects.ProductName;
 import com.digalco.erp.catalog.infrastructure.erp.wingest.entity.ProductEntity;
+import com.digalco.erp.shared.domain.valueobjects.fiscal.IntrastatCode;
 import com.digalco.erp.shared.domain.valueobjects.identity.ProductSku;
 import com.digalco.erp.shared.domain.valueobjects.tax.ProductVatType;
 import com.digalco.erp.shared.domain.valueobjects.temporal.WarrantyDays;
@@ -59,8 +59,16 @@ public final class ProductEntityMapper {
                 source.category(),
                 source.type(),
                 source.serialTracked(),
-                IntrastatCode.create(entity.getEanconten()),
+                intrastatCodeOf(entity, source),
                 vatTypeOf(entity, source));
+    }
+
+    // EANCONTEN is a char(13) slot that may hold a legacy or malformed heading: the bridge is
+    // stateless (ADR-001), so a row written before the current rule cannot be changed and the
+    // read path degrades to the heading Datom sent instead of failing the whole read.
+    private static IntrastatCode intrastatCodeOf(ProductEntity entity, Product source) {
+        return IntrastatCode.find(entity.getEanconten())
+                .orElse(source.intrastatCode());
     }
 
     private static ProductVatType vatTypeOf(ProductEntity entity, Product source) {

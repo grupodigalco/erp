@@ -182,6 +182,32 @@ class ProductEntityMapperTest {
     }
 
     @Test
+    @DisplayName("toDomainKeepsTheSourceHeadingWhenTheColumnHoldsAMalformedValue")
+    void toDomainKeepsTheSourceHeadingWhenTheColumnHoldsAMalformedValue() {
+        Product source = ProductMother.aValidProduct()
+                .withIntrastatCode("12345678").build();
+        ProductEntity reloaded = ProductEntityMapper.toEntity(source, "00007");
+        reloaded.setEanconten("GARBAGE");
+
+        Product rebuilt = ProductEntityMapper.toDomain(reloaded, source);
+
+        assertThat(rebuilt.intrastatCode().value()).isEqualTo("12345678");
+    }
+
+    @Test
+    @DisplayName("toDomainTrimsTheSpacePaddedHeadingOfTheColumn")
+    void toDomainTrimsTheSpacePaddedHeadingOfTheColumn() {
+        Product source = ProductMother.aValidProduct()
+                .withIntrastatCode("12345678").build();
+        ProductEntity reloaded = ProductEntityMapper.toEntity(source, "00007");
+        reloaded.setEanconten("12345678   ");
+
+        Product rebuilt = ProductEntityMapper.toDomain(reloaded, source);
+
+        assertThat(rebuilt.intrastatCode().value()).isEqualTo("12345678");
+    }
+
+    @Test
     @DisplayName("toDomainKeepsTheNonPersistedFieldsFromTheSource")
     void toDomainKeepsTheNonPersistedFieldsFromTheSource() {
         Product source = ProductMother.aValidProduct()

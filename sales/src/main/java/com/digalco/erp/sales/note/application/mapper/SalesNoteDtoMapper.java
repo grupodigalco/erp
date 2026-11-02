@@ -51,7 +51,6 @@ import com.digalco.erp.sales.note.domain.valueobjects.References;
 import com.digalco.erp.sales.note.domain.valueobjects.SalesCustomer;
 import com.digalco.erp.sales.note.domain.valueobjects.SerialNumber;
 import com.digalco.erp.sales.note.domain.valueobjects.ShippingDetails;
-import com.digalco.erp.sales.note.domain.valueobjects.TariffCode;
 import com.digalco.erp.sales.note.domain.valueobjects.TaxConfiguration;
 import com.digalco.erp.sales.note.domain.valueobjects.Tracking;
 import com.digalco.erp.sales.note.domain.valueobjects.VatBreakdownLine;
@@ -63,6 +62,7 @@ import com.digalco.erp.sales.note.domain.valueobjects.Weight;
 import com.digalco.erp.sales.note.domain.valueobjects.Withholding;
 import com.digalco.erp.shared.domain.valueobjects.address.Address;
 import com.digalco.erp.shared.domain.valueobjects.fiscal.Exercise;
+import com.digalco.erp.shared.domain.valueobjects.fiscal.IntrastatCode;
 import com.digalco.erp.shared.domain.valueobjects.identity.Code;
 import com.digalco.erp.shared.domain.valueobjects.identity.ProductSku;
 import com.digalco.erp.shared.domain.valueobjects.money.Amount;
@@ -297,7 +297,7 @@ public final class SalesNoteDtoMapper {
                 ProductSku.create(dto.sku()),
                 LineDescription.create(dto.description()),
                 Weight.create(dto.weight()),
-                dto.tariffCode() == null ? null : TariffCode.create(dto.tariffCode()),
+                dto.intrastatCode() == null ? null : IntrastatCode.create(dto.intrastatCode()),
                 quantity,
                 warranty(dto.warranty()),
                 pricing(dto.pricing(), quantity, currency),

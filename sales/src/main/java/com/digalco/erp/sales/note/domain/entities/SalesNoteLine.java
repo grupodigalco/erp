@@ -11,9 +11,9 @@ import com.digalco.erp.sales.note.domain.valueobjects.LineRole;
 import com.digalco.erp.sales.note.domain.valueobjects.LineTaxInfo;
 import com.digalco.erp.sales.note.domain.valueobjects.Quantity;
 import com.digalco.erp.sales.note.domain.valueobjects.SerialNumber;
-import com.digalco.erp.sales.note.domain.valueobjects.TariffCode;
 import com.digalco.erp.sales.note.domain.valueobjects.WarrantyCoverage;
 import com.digalco.erp.sales.note.domain.valueobjects.Weight;
+import com.digalco.erp.shared.domain.valueobjects.fiscal.IntrastatCode;
 import com.digalco.erp.shared.domain.valueobjects.identity.ProductSku;
 import com.digalco.erp.shared.domain.valueobjects.money.Amount;
 import com.digalco.erp.shared.domain.valueobjects.tax.ProductVatType;
@@ -28,7 +28,7 @@ public final class SalesNoteLine {
     private final ProductSku sku;
     private final LineDescription description;
     private final Weight weight;
-    private final Optional<TariffCode> tariffCode;
+    private final Optional<IntrastatCode> intrastatCode;
     private final Quantity quantity;
     private final WarrantyCoverage warranty;
     private final LineCommercialPricing pricing;
@@ -40,7 +40,7 @@ public final class SalesNoteLine {
                          ProductSku sku,
                          LineDescription description,
                          Weight weight,
-                         Optional<TariffCode> tariffCode,
+                         Optional<IntrastatCode> intrastatCode,
                          Quantity quantity,
                          WarrantyCoverage warranty,
                          LineCommercialPricing pricing,
@@ -52,7 +52,7 @@ public final class SalesNoteLine {
         this.sku = sku;
         this.description = description;
         this.weight = weight;
-        this.tariffCode = tariffCode == null ? Optional.empty() : tariffCode;
+        this.intrastatCode = intrastatCode == null ? Optional.empty() : intrastatCode;
         this.quantity = quantity;
         this.warranty = warranty;
         this.pricing = pricing;
@@ -65,7 +65,7 @@ public final class SalesNoteLine {
                                        ProductSku sku,
                                        LineDescription description,
                                        Weight weight,
-                                       TariffCode tariffCode,
+                                       IntrastatCode intrastatCode,
                                        Quantity quantity,
                                        WarrantyCoverage warranty,
                                        LineCommercialPricing pricing,
@@ -99,7 +99,7 @@ public final class SalesNoteLine {
         List<SerialNumber> serialList = serialNumbers == null ? List.of() : List.copyOf(serialNumbers);
         List<LineBatchAllocation> batchList = batches == null ? List.of() : List.copyOf(batches);
         requireTraceabilityRules(hierarchy, quantity, serialList, batchList);
-        return new SalesNoteLine(hierarchy, sku, description, weight, Optional.ofNullable(tariffCode), quantity,
+        return new SalesNoteLine(hierarchy, sku, description, weight, Optional.ofNullable(intrastatCode), quantity,
                 warranty, pricing, taxInfo, serialList, batchList);
     }
 
@@ -195,8 +195,8 @@ public final class SalesNoteLine {
         return weight;
     }
 
-    public Optional<TariffCode> tariffCode() {
-        return tariffCode;
+    public Optional<IntrastatCode> intrastatCode() {
+        return intrastatCode;
     }
 
     public Quantity quantity() {

@@ -259,7 +259,7 @@
     <text class="attr" x="714" y="1261">- sku : ProductSku</text>
     <text class="attr" x="714" y="1280">- description : LineDescription</text>
     <text class="attr" x="714" y="1299">- weight : Weight</text>
-    <text class="attr" x="714" y="1318">- tariffCode : Optional&lt;TariffCode&gt;</text>
+    <text class="attr" x="714" y="1318">- intrastatCode : Optional&lt;IntrastatCode&gt;</text>
     <text class="attr" x="714" y="1337">- quantity : Quantity</text>
     <text class="attr" x="714" y="1356">- warranty : WarrantyCoverage</text>
     <text class="attr" x="714" y="1375">- pricing : LineCommercialPricing</text>

@@ -3,9 +3,9 @@ package com.digalco.erp.catalog.application.mapper;
 import com.digalco.erp.catalog.application.dto.ProductDto;
 import com.digalco.erp.catalog.domain.entities.Product;
 import com.digalco.erp.catalog.domain.valueobjects.Category;
-import com.digalco.erp.catalog.domain.valueobjects.IntrastatCode;
 import com.digalco.erp.catalog.domain.valueobjects.ProductName;
 import com.digalco.erp.catalog.domain.valueobjects.ProductType;
+import com.digalco.erp.shared.domain.valueobjects.fiscal.IntrastatCode;
 import com.digalco.erp.shared.domain.valueobjects.identity.ProductSku;
 import com.digalco.erp.shared.domain.valueobjects.tax.ProductVatType;
 import com.digalco.erp.shared.domain.valueobjects.temporal.WarrantyDays;
@@ -28,8 +28,18 @@ public final class ProductApplicationMapper {
                 Category.create(dto.category()),
                 ProductType.parse(dto.type()),
                 dto.serialTracked(),
-                IntrastatCode.create(dto.intrastatCode()),
+                intrastatCode(dto.intrastatCode()),
                 ProductVatType.fromCode(dto.vatType()));
+    }
+
+    // The "no customs" default is a mapper policy and not a value object invariant (ADR-007
+    // §3.2), so the sentinel is built through the bypass constructor; any other value goes
+    // through the validated factory, which rejects a malformed heading with a 422.
+    private static IntrastatCode intrastatCode(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return new IntrastatCode(IntrastatCode.NO_CUSTOMS);
+        }
+        return IntrastatCode.create(raw);
     }
 
     public static ProductDto toDto(Product product) {

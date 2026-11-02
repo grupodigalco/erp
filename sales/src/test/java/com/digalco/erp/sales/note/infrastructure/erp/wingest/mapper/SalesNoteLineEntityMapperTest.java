@@ -24,7 +24,6 @@ import com.digalco.erp.sales.note.domain.valueobjects.References;
 import com.digalco.erp.sales.note.domain.valueobjects.SalesCustomer;
 import com.digalco.erp.sales.note.domain.valueobjects.SerialNumber;
 import com.digalco.erp.sales.note.domain.valueobjects.ShippingDetails;
-import com.digalco.erp.sales.note.domain.valueobjects.TariffCode;
 import com.digalco.erp.sales.note.domain.valueobjects.TaxConfiguration;
 import com.digalco.erp.sales.note.domain.valueobjects.Tracking;
 import com.digalco.erp.sales.note.domain.valueobjects.VatBreakdownLine;
@@ -39,6 +38,7 @@ import com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.line.SalesNo
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.tax.SalesNoteTaxConfigurationMapper;
 import com.digalco.erp.shared.domain.valueobjects.address.Address;
 import com.digalco.erp.shared.domain.valueobjects.fiscal.Exercise;
+import com.digalco.erp.shared.domain.valueobjects.fiscal.IntrastatCode;
 import com.digalco.erp.shared.domain.valueobjects.identity.Code;
 import com.digalco.erp.shared.domain.valueobjects.identity.ProductSku;
 import com.digalco.erp.shared.domain.valueobjects.money.Amount;
@@ -225,17 +225,17 @@ class SalesNoteLineEntityMapperTest {
         }
 
         @Test
-        @DisplayName("COMENTAR writes the tariff code as free text")
-        void to_entity_writes_the_tariff_code() {
-            SalesNoteLine line = aLineWithTariffCode();
+        @DisplayName("COMENTAR writes the intrastat code as free text")
+        void to_entity_writes_the_intrastat_code() {
+            SalesNoteLine line = aLineWithIntrastatCode();
             SalesNoteLineEntity entity = SalesNoteLineEntityMapper.toEntity(line, aEuroNote(), LINE_ID);
 
             assertThat(entity.getItem().getComentar()).isEqualTo("847130");
         }
 
         @Test
-        @DisplayName("COMENTAR writes an empty text when the line has no tariff code")
-        void to_entity_writes_an_empty_comment_without_tariff_code() {
+        @DisplayName("COMENTAR writes an empty text when the line has no intrastat code")
+        void to_entity_writes_an_empty_comment_without_intrastat_code() {
             SalesNoteLineEntity entity = SalesNoteLineEntityMapper.toEntity(aLine(), aEuroNote(), LINE_ID);
 
             assertThat(entity.getItem().getComentar()).isEmpty();
@@ -606,14 +606,14 @@ class SalesNoteLineEntityMapperTest {
         }
 
         @Test
-        @DisplayName("the tariff code is rehydrated from the free text of COMENTAR")
-        void to_domain_rehydrates_the_tariff_code() {
-            SalesNoteLineEntity entity = SalesNoteLineEntityMapper.toEntity(aLineWithTariffCode(),
+        @DisplayName("the intrastat code is rehydrated from the free text of COMENTAR")
+        void to_domain_rehydrates_the_intrastat_code() {
+            SalesNoteLineEntity entity = SalesNoteLineEntityMapper.toEntity(aLineWithIntrastatCode(),
                     aEuroNote(), LINE_ID);
             SalesNoteLine line = SalesNoteLineEntityMapper.toDomain(entity);
 
-            assertThat(line.tariffCode()).isPresent();
-            assertThat(line.tariffCode().get().code()).isEqualTo("847130");
+            assertThat(line.intrastatCode()).isPresent();
+            assertThat(line.intrastatCode().get().value()).isEqualTo("847130");
         }
 
         @Test
@@ -671,17 +671,17 @@ class SalesNoteLineEntityMapperTest {
         return aLine(description, null);
     }
 
-    private static SalesNoteLine aLineWithTariffCode() {
-        return aLine("Description 1", TariffCode.create("8471.30"));
+    private static SalesNoteLine aLineWithIntrastatCode() {
+        return aLine("Description 1", IntrastatCode.create("8471.30"));
     }
 
-    private static SalesNoteLine aLine(String description, TariffCode tariffCode) {
+    private static SalesNoteLine aLine(String description, IntrastatCode intrastatCode) {
         return new SalesNoteLine(
                 LineHierarchy.standalone(LineNumber.create(LINE_NUMBER)),
                 ProductSku.create("SKU-1"),
                 LineDescription.create(description),
                 Weight.create(new BigDecimal("1.000")),
-                Optional.ofNullable(tariffCode),
+                Optional.ofNullable(intrastatCode),
                 Quantity.create(new BigDecimal("2")),
                 WarrantyCoverage.none(),
                 LineCommercialPricing.create(amount("60.00", Currency.EUR), amount("100.00", Currency.EUR),

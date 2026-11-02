@@ -120,7 +120,7 @@ class SalesNoteDtoTest {
                       "sku": "SKU-0001",
                       "description": "Producto A",
                       "weight": 1.500,
-                      "tariffCode": null,
+                      "intrastatCode": null,
                       "quantity": 2.000,
                       "warranty": { "type": "STANDARD", "days": 365 },
                       "pricing": {
@@ -146,7 +146,7 @@ class SalesNoteDtoTest {
                       "sku": "SKU-0002",
                       "description": "Componente de pack",
                       "weight": 0.500,
-                      "tariffCode": "8471",
+                      "intrastatCode": "8471",
                       "quantity": 1.000,
                       "warranty": { "type": "NONE", "days": 0 },
                       "pricing": {
@@ -248,7 +248,7 @@ class SalesNoteDtoTest {
         assertThat(dto.lines().get(1).hierarchy().role()).isEqualTo("PACK_COMPONENT");
         assertThat(dto.lines().get(1).hierarchy().parentLineNumber()).isEqualTo(2);
         assertThat(dto.lines().get(1).hierarchy().mainComponent()).isTrue();
-        assertThat(dto.lines().get(1).tariffCode()).isEqualTo("8471");
+        assertThat(dto.lines().get(1).intrastatCode()).isEqualTo("8471");
         assertThat(dto.lines().get(1).pricing().discount()).isNull();
         assertThat(dto.lines().get(1).serialNumbers()).isEmpty();
         assertThat(dto.lines().get(1).batches()).hasSize(1);

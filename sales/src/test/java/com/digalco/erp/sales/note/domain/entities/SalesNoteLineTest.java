@@ -12,10 +12,10 @@ import com.digalco.erp.sales.note.domain.valueobjects.LineNumber;
 import com.digalco.erp.sales.note.domain.valueobjects.LineRole;
 import com.digalco.erp.sales.note.domain.valueobjects.LineTaxInfo;
 import com.digalco.erp.sales.note.domain.valueobjects.Quantity;
-import com.digalco.erp.sales.note.domain.valueobjects.TariffCode;
 import com.digalco.erp.sales.note.domain.valueobjects.VatRate;
 import com.digalco.erp.sales.note.domain.valueobjects.WarrantyCoverage;
 import com.digalco.erp.sales.note.domain.valueobjects.Weight;
+import com.digalco.erp.shared.domain.valueobjects.fiscal.IntrastatCode;
 import com.digalco.erp.shared.domain.valueobjects.identity.ProductSku;
 import com.digalco.erp.shared.domain.valueobjects.money.Amount;
 import com.digalco.erp.shared.domain.valueobjects.money.Currency;
@@ -50,15 +50,15 @@ class SalesNoteLineTest {
             VatRate.create(new BigDecimal("21.00")));
 
     private static SalesNoteLine create(LineHierarchy hierarchy, ProductSku sku, LineDescription description,
-                                        Weight weight, TariffCode tariffCode, Quantity quantity,
+                                        Weight weight, IntrastatCode intrastatCode, Quantity quantity,
                                         WarrantyCoverage warranty, LineCommercialPricing pricing,
                                         LineTaxInfo taxInfo) {
-        return SalesNoteLine.create(hierarchy, sku, description, weight, tariffCode, quantity, warranty,
+        return SalesNoteLine.create(hierarchy, sku, description, weight, intrastatCode, quantity, warranty,
                 pricing, taxInfo, List.of(), List.of());
     }
 
     private static SalesNoteLine validLine() {
-        return create(HIERARCHY, SKU, DESCRIPTION, WEIGHT, TariffCode.create("8412"), QUANTITY, WARRANTY,
+        return create(HIERARCHY, SKU, DESCRIPTION, WEIGHT, IntrastatCode.create("8412"), QUANTITY, WARRANTY,
                 PRICING, TAX_INFO);
     }
 
@@ -83,20 +83,20 @@ class SalesNoteLineTest {
     }
 
     @Test
-    @DisplayName("create keeps the tariff code when it is present")
-    void create_keeps_the_tariff_code_when_it_is_present() {
+    @DisplayName("create keeps the intrastat code when it is present")
+    void create_keeps_the_intrastat_code_when_it_is_present() {
         SalesNoteLine line = validLine();
 
-        assertThat(line.tariffCode()).contains(TariffCode.create("8412"));
+        assertThat(line.intrastatCode()).contains(IntrastatCode.create("8412"));
     }
 
     @Test
-    @DisplayName("create normalises a null tariff code to an empty optional")
-    void create_normalises_a_null_tariff_code_to_an_empty_optional() {
+    @DisplayName("create normalises a null intrastat code to an empty optional")
+    void create_normalises_a_null_intrastat_code_to_an_empty_optional() {
         SalesNoteLine line = create(HIERARCHY, SKU, DESCRIPTION, WEIGHT, null, QUANTITY, WARRANTY, PRICING,
                 TAX_INFO);
 
-        assertThat(line.tariffCode()).isEmpty();
+        assertThat(line.intrastatCode()).isEmpty();
     }
 
     @Test
@@ -177,16 +177,16 @@ class SalesNoteLineTest {
         SalesNoteLine line = new SalesNoteLine(null, null, null, null, null, null, null, null, null, null, null);
 
         assertThat(line.hierarchy()).isNull();
-        assertThat(line.tariffCode()).isEmpty();
+        assertThat(line.intrastatCode()).isEmpty();
         assertThat(line.parentLineNumber()).isEmpty();
     }
 
     @Test
-    @DisplayName("the canonical constructor keeps a null tariff code as an empty optional")
-    void the_canonical_constructor_keeps_a_null_tariff_code_as_an_empty_optional() {
+    @DisplayName("the canonical constructor keeps a null intrastat code as an empty optional")
+    void the_canonical_constructor_keeps_a_null_intrastat_code_as_an_empty_optional() {
         SalesNoteLine line = new SalesNoteLine(HIERARCHY, SKU, DESCRIPTION, WEIGHT, null, QUANTITY, WARRANTY,
                 PRICING, TAX_INFO, List.of(), List.of());
 
-        assertThat(line.tariffCode()).isEqualTo(Optional.empty());
+        assertThat(line.intrastatCode()).isEqualTo(Optional.empty());
     }
 }

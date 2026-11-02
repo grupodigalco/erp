@@ -8,7 +8,6 @@ import com.digalco.erp.sales.note.domain.valueobjects.LineHierarchy;
 import com.digalco.erp.sales.note.domain.valueobjects.LineTaxInfo;
 import com.digalco.erp.sales.note.domain.valueobjects.Quantity;
 import com.digalco.erp.sales.note.domain.valueobjects.SerialNumber;
-import com.digalco.erp.sales.note.domain.valueobjects.TariffCode;
 import com.digalco.erp.sales.note.domain.valueobjects.TaxConfiguration;
 import com.digalco.erp.sales.note.domain.valueobjects.WarrantyCoverage;
 import com.digalco.erp.sales.note.domain.valueobjects.Weight;
@@ -19,6 +18,7 @@ import com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.line.SalesNo
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.line.SalesNoteLineLogisticsMapper;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.line.SalesNoteLinePricingMapper;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.line.SalesNoteLineTraceabilityMapper;
+import com.digalco.erp.shared.domain.valueobjects.fiscal.IntrastatCode;
 import com.digalco.erp.shared.domain.valueobjects.identity.ProductSku;
 import com.digalco.erp.shared.domain.valueobjects.money.Currency;
 
@@ -77,7 +77,7 @@ public final class SalesNoteLineEntityMapper {
         ProductSku sku = SalesNoteLineItemMapper.toDomainSku(entity);
         LineDescription description = SalesNoteLineItemMapper.toDomainDescription(entity);
         Weight weight = SalesNoteLineLogisticsMapper.toDomainWeight(entity);
-        Optional<TariffCode> tariffCode = SalesNoteLineItemMapper.toDomainTariffCode(entity);
+        Optional<IntrastatCode> intrastatCode = SalesNoteLineItemMapper.toDomainIntrastatCode(entity);
         Quantity quantity = SalesNoteLineItemMapper.toDomainQuantity(entity);
         WarrantyCoverage warranty = SalesNoteLineLogisticsMapper.toDomainWarranty(entity);
         LineCommercialPricing pricing = SalesNoteLinePricingMapper.toDomainPricing(entity, currency,
@@ -85,7 +85,7 @@ public final class SalesNoteLineEntityMapper {
         LineTaxInfo taxInfo = SalesNoteLinePricingMapper.toDomainTaxInfo(entity, taxConfiguration);
         List<SerialNumber> serialNumbers = SalesNoteLineTraceabilityMapper.toDomainSerialNumbers(entity);
         // The batch allocations are not part of the line table, so they stay absent.
-        return new SalesNoteLine(hierarchy, sku, description, weight, tariffCode, quantity, warranty,
+        return new SalesNoteLine(hierarchy, sku, description, weight, intrastatCode, quantity, warranty,
                 pricing, taxInfo, serialNumbers, List.of());
     }
 }

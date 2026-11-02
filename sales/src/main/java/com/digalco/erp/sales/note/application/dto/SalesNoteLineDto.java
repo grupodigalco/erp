@@ -29,8 +29,8 @@ public record SalesNoteLineDto(
         @Schema(description = "Peso de la línea en kilogramos", example = "1.500")
         BigDecimal weight,
 
-        @Schema(description = "Código arancelario (opcional)", example = "8471")
-        String tariffCode,
+        @Schema(description = "Código Intrastat / partida arancelaria (opcional)", example = "8471")
+        String intrastatCode,
 
         @NotNull
         @Digits(integer = 15, fraction = 3)

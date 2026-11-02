@@ -19,7 +19,7 @@
 
 | Artefacto | Foco | Cuándo consultarlo |
 |---|---|---|
-| [`sales-note-domain-design.md`](sales-note-domain-design.md) | Documento **integral** del subdominio: aggregate root, entidad de línea, 31 VOs, liquidación fiscal, invariantes A1..A12, propuesta de mapeo a Wingest | Lectura completa del subdominio |
+| [`sales-note-domain-design.md`](sales-note-domain-design.md) | Documento **integral** del subdominio: aggregate root, entidad de línea, 30 VOs, liquidación fiscal, invariantes A1..A12, propuesta de mapeo a Wingest | Lectura completa del subdominio |
 | **`sales-note-aggregate-root-spec.md`** (este fichero) | **Especificación técnica normativa de la raíz**: identidad, ciclo de vida, consolidación fiscal, invariantes de agregación, algoritmo de construcción | Cuando el cambio afecta a la **cabecera**, a las **reglas entre cabecera y líneas** o a la **construcción del agregado** |
 | [`sales-note-overview.svg`](sales-note-overview.svg) | Forma del agregado sin ruido: raíz, entidad interna y VOs estructurantes. Sin atributos ni métodos | Orientación en 30 segundos |
 | [`sales-note-header.svg`](sales-note-header.svg) | Detalle de cabecera y totales en tres columnas, con atributos y tipos reales | Modificar un VO de cabecera |
@@ -225,7 +225,7 @@ SalesNote  ── aggregate root (public final class, 15 campos, inmutable)
         ├── ProductSku         sku        (shared/identity)
         ├── LineDescription    description
         ├── Weight             weight
-        ├── Optional<TariffCode> tariffCode
+        ├── Optional<IntrastatCode> intrastatCode
         ├── Quantity           quantity    (escala 3, admite negativos)
         ├── WarrantyCoverage   warranty
         ├── LineCommercialPricing pricing  (unitCost, unitPrice, discount, lineTotal)
@@ -890,7 +890,7 @@ El ERP externo guarda el albarán como **una cabecera y N líneas** en dos tabla
 | `SalesNoteLine.sku` | SKU del producto | `ProductSku` (≤ 20) |
 | `SalesNoteLine.description` | Descripción de la línea | `LineDescription` (≤ 250, **provisional**) |
 | `SalesNoteLine.weight` | Peso de la línea | `Weight` |
-| `SalesNoteLine.tariffCode` | Código arancelario | `Optional<TariffCode>` (≤ 12, **provisional**) |
+| `SalesNoteLine.intrastatCode` | Código Intrastat / partida arancelaria | `Optional<IntrastatCode>` (≤ 12, **provisional**) |
 | `SalesNoteLine.quantity` | Cantidad | Escala 3; admite negativos |
 | `SalesNoteLine.warranty` | Tipo de garantía + días | `WarrantyType` + `int` |
 | `SalesNoteLine.pricing.unitCost` | Coste unitario | `Amount` |
@@ -1124,7 +1124,7 @@ Suite unitaria y de slice del módulo `sales` (JUnit 5 + AssertJ). No requiere D
 | R1 | **Importes con signo** | `Amount` no negativo ⇒ el abono no es representable a nivel de línea ni de cabecera. Se necesita un **VO monetario firmado** (ADR pendiente). Hoy el abono es un documento nuevo en serie `RECTIFYING`. | `sales-note-lines-hierarchy.md`, follow-up 1 |
 | R2 | **Convención de portes `PAID`/`DUE`** | El dominio tolera ambas lecturas. Hay que confirmar cuál aplica en Wingest. | `sales-note-lines-hierarchy.md`, follow-up 2 |
 | R3 | **Techo de `LineDescription` (250)** | Provisional, pendiente de contrastar con la columna real. | follow-up 3 |
-| R4 | **Techo de `TariffCode` (12)** | Provisional, pendiente de contrastar. | follow-up 3 |
+| R4 | **Techo de `IntrastatCode` (12)** | Provisional, pendiente de contrastar con la columna real de Wingest. | follow-up 3 |
 | R5 | **`Weight.ZERO` en los portes** | Decidir si el peso de un bulto puede ser cero o debe ser nulo. | follow-up 4 |
 | R6 | **Línea hija sin padre en el bypass** | El agregado no la rechaza. Decidir si `create` debe validarla. | `sales-note-lines-hierarchy.md`, follow-up 5 |
 | R7 | **Cobertura de la infraestructura** | No existe `sales/note/infrastructure/`: falta entidad JPA, mapper, adaptador, contrato real de `ErpSalesNoteGateway` y DTO + controller. | §6 |
@@ -1163,12 +1163,12 @@ sales/src/main/java/com/digalco/erp/sales/note/domain/
 ├── exception/
 │   ├── InvalidSalesNoteException.java
 │   └── InvalidSalesNoteValueException.java
-└── valueobjects/                   31 VOs propios del subdominio
+└── valueobjects/                   30 VOs propios del subdominio
     BatchNumber, BillingSeries, Carrier, DocumentCurrency, DocumentDates,
     DocumentObservations, DocumentTotals, DocumentVatRates, LineBatchAllocation,
     LineCommercialPricing, LineDescription, LineDiscount, LineHierarchy, LineNumber,
     LineRole, LineTaxInfo, NoteNumber, NoteReference, PackageCount, Quantity,
-    References, SalesCustomer, SerialNumber, ShippingDetails, TariffCode,
+    References, SalesCustomer, SerialNumber, ShippingDetails,
     TaxConfiguration, Tracking, VatBreakdownLine, VatExemption, VatRate,
     WarrantyCoverage, WarrantyType, Weight, Withholding
 ```
@@ -1176,13 +1176,13 @@ sales/src/main/java/com/digalco/erp/sales/note/domain/
 **VOs compartidos utilizados** (`shared/domain/valueobjects/`):
 
 ```
-address/Address            fiscal/Exercise         identity/Code
-identity/ProductSku        money/Amount             money/Currency
-money/ExchangeRate         name/AgentName           name/TradeName
-payment/BillingType        payment/PaymentMethod    payment/PaymentMethodName
-shipping/ShippingServiceName  shipping/TransportType
-tax/ProductVatType         tax/VatRegime            tax/WithholdingRate
-temporal/Date              text/ObservationText
+address/Address            fiscal/Exercise         fiscal/IntrastatCode
+identity/Code              identity/ProductSku     money/Amount
+money/Currency             money/ExchangeRate      name/AgentName
+name/TradeName             payment/BillingType     payment/PaymentMethod
+payment/PaymentMethodName  shipping/ShippingServiceName
+shipping/TransportType     tax/ProductVatType      tax/VatRegime
+tax/WithholdingRate        temporal/Date           text/ObservationText
 ```
 
 **Puertos** (`sales/src/main/java/com/digalco/erp/sales/note/application/ports/`):

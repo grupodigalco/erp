@@ -3,6 +3,7 @@ package com.digalco.erp.catalog.application.mapper;
 import com.digalco.erp.catalog.application.dto.ProductDto;
 import com.digalco.erp.catalog.domain.entities.Product;
 import com.digalco.erp.catalog.domain.valueobjects.ProductType;
+import com.digalco.erp.shared.domain.valueobjects.fiscal.InvalidIntrastatCodeException;
 import com.digalco.erp.shared.domain.valueobjects.tax.InvalidProductVatTypeException;
 import com.digalco.erp.shared.domain.valueobjects.tax.ProductVatType;
 import org.junit.jupiter.api.DisplayName;
@@ -89,6 +90,27 @@ class ProductApplicationMapperTest {
             Product product = ProductApplicationMapper.toDomain(dto);
 
             assertThat(product.intrastatCode().value()).isEqualTo("1");
+        }
+
+        @Test
+        @DisplayName("blank intrastatCode → default value '1' (no customs)")
+        void blankIntrastatCode_mapsToDefault() {
+            ProductDto dto = dtoOf("PROD-0009", "Bolsa de tornillos", null, 0,
+                    false, null, "HERRAMIENTAS", "PACK", false, "   ", "N");
+
+            Product product = ProductApplicationMapper.toDomain(dto);
+
+            assertThat(product.intrastatCode().value()).isEqualTo("1");
+        }
+
+        @Test
+        @DisplayName("invalid intrastatCode → the domain value object rejects it")
+        void invalidIntrastatCode_isRejectedByTheDomain() {
+            ProductDto dto = dtoOf("PROD-0010", "Producto inválido", null, 0,
+                    false, null, "HERRAMIENTAS", "CATALOGO", false, "ABC", "N");
+
+            assertThatThrownBy(() -> ProductApplicationMapper.toDomain(dto))
+                    .isInstanceOf(InvalidIntrastatCodeException.class);
         }
 
         @Test
