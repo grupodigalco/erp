@@ -48,6 +48,7 @@ Los cuatro valores de `status` significan:
 | vat-regime-vo | [vat-regime-vo](tasks/vat-regime-vo.md) | shared | closed | 2026-09-20 | RF-4 | Extraer VatRegime como VO con la invariante de longitud en código |
 | withholding-rate-vo | [withholding-rate-vo](tasks/withholding-rate-vo.md) | shared | closed | 2026-09-20 | RF-4 | Extraer WithholdingRate como VO con invariantes 0–100 y 2 decimales |
 | wingest-counter-technical-sequences | [wingest-counter-technical-sequences](tasks/wingest-counter-technical-sequences.md) | shared | closed | 2026-10-31 | none | Asignación atómica de los identificadores técnicos legados de Wingest (`IDVENTA`, `IDCOMPRA`, `IDENVLIN`, `ACUENREL`) — dualidad de contadores (ADR-026) |
+| payment-method-description-lookup-trim | [payment-method-description-lookup-trim](tasks/payment-method-description-lookup-trim.md) | shared | closed | 2026-11-03 | RF-4, RF-5, RF-7 | Lookup de forma de pago por descripción inmune al relleno de ancho fijo (`UPPER(TRIM(des)) = UPPER(TRIM(:description))`) y seed de `forpag` normalizado |
 
 ### customer
 

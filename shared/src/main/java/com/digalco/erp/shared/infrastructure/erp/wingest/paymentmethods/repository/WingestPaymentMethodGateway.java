@@ -9,6 +9,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
+import java.util.List;
 import java.util.Optional;
 
 @Component
@@ -26,8 +27,11 @@ public final class WingestPaymentMethodGateway implements ErpPaymentMethodGatewa
     @Override
     public Optional<PaymentMethodProjection> findByName(String name) {
         log.debug("Wingest JDBC lookup (des={})", name);
-        Optional<PaymentMethodsEntity> hit = repository.findFirstByDesIgnoreCase(name);
-        return hit.map(PaymentMethodsEntityMapper::toProjection);
+        // The catalogue may hold more than one row with the same trimmed description, so the
+        // repository returns them all and the gateway keeps the first one, as the original
+        // "find first" lookup did.
+        List<PaymentMethodsEntity> hits = repository.findAllByTrimmedDesIgnoreCase(name);
+        return hits.stream().findFirst().map(PaymentMethodsEntityMapper::toProjection);
     }
 
     // The catalogue code is the primary key of the row, so the lookup is a plain findById and

@@ -16,6 +16,7 @@ import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -44,8 +45,8 @@ class WingestPaymentMethodGatewayTest {
                 .withDes("Bank transfer")
                 .withRecimp(false)
                 .build();
-        when(repository.findFirstByDesIgnoreCase(eq("Bank transfer")))
-                .thenReturn(Optional.of(entity));
+        when(repository.findAllByTrimmedDesIgnoreCase(eq("Bank transfer")))
+                .thenReturn(List.of(entity));
 
         Optional<PaymentMethodProjection> result = adapter.findByName("Bank transfer");
 
@@ -58,20 +59,20 @@ class WingestPaymentMethodGatewayTest {
         assertThat(p.description()).isEqualTo("Bank transfer");
         assertThat(p.recalculatePayments()).isFalse();
 
-        verify(repository, times(1)).findFirstByDesIgnoreCase("Bank transfer");
+        verify(repository, times(1)).findAllByTrimmedDesIgnoreCase("Bank transfer");
     }
 
     @Test
     @DisplayName("missReturnsEmpty: repo returns empty -> adapter returns empty")
     void missReturnsEmpty() {
-        when(repository.findFirstByDesIgnoreCase(eq("Obsolete")))
-                .thenReturn(Optional.empty());
+        when(repository.findAllByTrimmedDesIgnoreCase(eq("Obsolete")))
+                .thenReturn(List.of());
 
         Optional<PaymentMethodProjection> result = adapter.findByName("Obsolete");
 
         assertThat(result).isEmpty();
 
-        verify(repository, times(1)).findFirstByDesIgnoreCase("Obsolete");
+        verify(repository, times(1)).findAllByTrimmedDesIgnoreCase("Obsolete");
     }
 
     @Test
@@ -155,13 +156,13 @@ class WingestPaymentMethodGatewayTest {
     @DisplayName("runtimeExceptionFromRepositoryPropagates: DataAccessException propagates unchecked")
     void runtimeExceptionFromRepositoryPropagates() {
         DataAccessException boom = new DataAccessResourceFailureException("connection refused");
-        when(repository.findFirstByDesIgnoreCase(eq("Bank transfer")))
+        when(repository.findAllByTrimmedDesIgnoreCase(eq("Bank transfer")))
                 .thenThrow(boom);
 
         assertThatThrownBy(() -> adapter.findByName("Bank transfer"))
                 .isSameAs(boom);
 
-        verify(repository, times(1)).findFirstByDesIgnoreCase("Bank transfer");
+        verify(repository, times(1)).findAllByTrimmedDesIgnoreCase("Bank transfer");
     }
 
     @Test

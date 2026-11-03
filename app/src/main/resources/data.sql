@@ -43,9 +43,11 @@ INSERT INTO poblacio (CODPOS, POB, PROV, PAIS, CODPAIS) VALUES ('TA21 9PZ', N'WE
 -- Both tilde and no-tilde variants seeded because the lookup is
 -- case-insensitive yet accent-sensitive on H2/MSSQLServer.
 --
--- Single-char codes (E, G) are stored without the trailing space that
--- appears in the source fixed-width dump — FORPAG is varchar(2) and the
--- lookup does not trim, so a padded code would never match.
+-- Neither the codes nor the descriptions carry the padding of the source
+-- fixed-width dump: the lookup compares the trimmed values on both sides,
+-- so a padded value would never match on an engine that keeps the padding
+-- (H2), while SQL Server ignores it. The single-char codes (E, G) are
+-- therefore stored without their trailing space too.
 --
 -- RECIMP defaults to 0: Wingest only sets it 1 for a handful of
 -- legacy receipt-style methods and the production data does not assert
@@ -54,52 +56,52 @@ INSERT INTO poblacio (CODPOS, POB, PROV, PAIS, CODPAIS) VALUES ('TA21 9PZ', N'WE
 -- via legacy parser but MSSQL rejects it.)
 INSERT INTO forpag
 (FORPAG, RECIMP, DES)
-VALUES(N'CC', 1, N'Criterio de Caja                        ');
+VALUES(N'CC', 1, N'Criterio de Caja');
 INSERT INTO forpag
 (FORPAG, RECIMP, DES)
-VALUES(N'CF', 0, N'Confirming                              ');
+VALUES(N'CF', 0, N'Confirming');
 INSERT INTO forpag
 (FORPAG, RECIMP, DES)
-VALUES(N'CO', 0, N'Contado Contra Entrega                  ');
+VALUES(N'CO', 0, N'Contado Contra Entrega');
 INSERT INTO forpag
 (FORPAG, RECIMP, DES)
-VALUES(N'CR', 0, N'Contrareembolso                         ');
+VALUES(N'CR', 0, N'Contrareembolso');
 INSERT INTO forpag
 (FORPAG, RECIMP, DES)
-VALUES(N'E ', 0, N'NO USAR - Contado - NO USAR             ');
+VALUES(N'E', 0, N'NO USAR - Contado - NO USAR');
 INSERT INTO forpag
 (FORPAG, RECIMP, DES)
-VALUES(N'G ', 1, N'NO USAR - Recibo a día 30               ');
+VALUES(N'G', 1, N'NO USAR - Recibo a día 30');
 INSERT INTO forpag
 (FORPAG, RECIMP, DES)
-VALUES(N'G0', 1, N'Recibo a la Vista                       ');
+VALUES(N'G0', 1, N'Recibo a la Vista');
 INSERT INTO forpag
 (FORPAG, RECIMP, DES)
-VALUES(N'G1', 1, N'Recibo a 120 días                       ');
+VALUES(N'G1', 1, N'Recibo a 120 días');
 INSERT INTO forpag
 (FORPAG, RECIMP, DES)
-VALUES(N'G2', 1, N'Recibo a 15 días                        ');
+VALUES(N'G2', 1, N'Recibo a 15 días');
 INSERT INTO forpag
 (FORPAG, RECIMP, DES)
-VALUES(N'G3', 1, N'Recibo a 30 días                        ');
+VALUES(N'G3', 1, N'Recibo a 30 días');
 INSERT INTO forpag
 (FORPAG, RECIMP, DES)
-VALUES(N'G4', 1, N'Recibo a 45 días                                                                                    ');
+VALUES(N'G4', 1, N'Recibo a 45 días');
 INSERT INTO forpag
 (FORPAG, RECIMP, DES)
-VALUES(N'G6', 1, N'Recibo a 60 días                        ');
+VALUES(N'G6', 1, N'Recibo a 60 días');
 INSERT INTO forpag
 (FORPAG, RECIMP, DES)
-VALUES(N'G9', 1, N'Recibo a 90 días                        ');
+VALUES(N'G9', 1, N'Recibo a 90 días');
 INSERT INTO forpag
 (FORPAG, RECIMP, DES)
-VALUES(N'LE', 1, N'Letra                                   ');
+VALUES(N'LE', 1, N'Letra');
 INSERT INTO forpag
 (FORPAG, RECIMP, DES)
-VALUES(N'P1', 0, N'Pagaré a 180 días                       ');
+VALUES(N'P1', 0, N'Pagaré a 180 días');
 INSERT INTO forpag
 (FORPAG, RECIMP, DES)
-VALUES(N'P2', 0, N'Pagaré a 120 días                       ');
+VALUES(N'P2', 0, N'Pagaré a 120 días');
 INSERT INTO forpag
 (FORPAG, RECIMP, DES)
 VALUES(N'P3', 0, N'Pagaré a 30 días');
@@ -111,31 +113,31 @@ INSERT INTO forpag
 VALUES(N'P9', 0, N'Pagaré a 90 días');
 INSERT INTO forpag
 (FORPAG, RECIMP, DES)
-VALUES(N'PA', 0, N'NO USAR - Pagaré                        ');
+VALUES(N'PA', 0, N'NO USAR - Pagaré');
 INSERT INTO forpag
 (FORPAG, RECIMP, DES)
 VALUES(N'PP', 0, N'PayPal Europa');
 INSERT INTO forpag
 (FORPAG, RECIMP, DES)
-VALUES(N'RB', 1, N'NO USAR - Recibo Domiciliado            ');
+VALUES(N'RB', 1, N'NO USAR - Recibo Domiciliado');
 INSERT INTO forpag
 (FORPAG, RECIMP, DES)
-VALUES(N'RC', 0, N'NO USAR - Contrareembolso               ');
+VALUES(N'RC', 0, N'NO USAR - Contrareembolso');
 INSERT INTO forpag
 (FORPAG, RECIMP, DES)
-VALUES(N'T0', 0, N'Talón Contra Entrega                    ');
+VALUES(N'T0', 0, N'Talón Contra Entrega');
 INSERT INTO forpag
 (FORPAG, RECIMP, DES)
-VALUES(N'T3', 0, N'Talón a 30 días                         ');
+VALUES(N'T3', 0, N'Talón a 30 días');
 INSERT INTO forpag
 (FORPAG, RECIMP, DES)
-VALUES(N'TC', 1, N'Tarjeta de Crédito - NO USAR                                                                        ');
+VALUES(N'TC', 1, N'Tarjeta de Crédito - NO USAR');
 INSERT INTO forpag
 (FORPAG, RECIMP, DES)
-VALUES(N'TF', 0, N'Transferencia - NO USAR                                                                             ');
+VALUES(N'TF', 0, N'Transferencia - NO USAR');
 INSERT INTO forpag
 (FORPAG, RECIMP, DES)
-VALUES(N'TS', 1, N'Transferencia Segura - NO USAR                                                                      ');
+VALUES(N'TS', 1, N'Transferencia Segura - NO USAR');
 INSERT INTO forpag
 (FORPAG, RECIMP, DES)
 VALUES(N'VA', 0, N'Tarjeta Nacional');
@@ -150,7 +152,7 @@ INSERT INTO forpag
 VALUES(N'VI', 0, N'Tarjeta No Europea');
 INSERT INTO forpag
 (FORPAG, RECIMP, DES)
-VALUES(N'X0', 0, N'Transferencia Previa                    ');
+VALUES(N'X0', 0, N'Transferencia Previa');
 INSERT INTO forpag
 (FORPAG, RECIMP, DES)
 VALUES(N'X1', 0, N'Transferencia Contra Entrega');
@@ -162,7 +164,7 @@ INSERT INTO forpag
 VALUES(N'X3', 0, N'Transferencia 30 días');
 INSERT INTO forpag
 (FORPAG, RECIMP, DES)
-VALUES(N'X6', 0, N'Transferencia a 60 días                 ');
+VALUES(N'X6', 0, N'Transferencia a 60 días');
 INSERT INTO forpag
 (FORPAG, RECIMP, DES)
 VALUES(N'XA', 0, N'Transferencia Internac. No EU');
