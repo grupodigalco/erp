@@ -2,14 +2,10 @@ package com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.line;
 
 import com.digalco.erp.sales.note.domain.entities.SalesNote;
 import com.digalco.erp.sales.note.domain.entities.SalesNoteLine;
-import com.digalco.erp.sales.note.domain.valueobjects.LineHierarchy;
 import com.digalco.erp.sales.note.domain.valueobjects.LineNumber;
-import com.digalco.erp.sales.note.domain.valueobjects.LineRole;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.entity.SalesNoteLineEntity;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.entity.SalesNoteLineEntityIdentification;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.SalesNoteDefaults;
-
-import java.util.Optional;
 
 public final class SalesNoteLineIdentificationMapper {
 
@@ -27,12 +23,14 @@ public final class SalesNoteLineIdentificationMapper {
         target.setIdlinea(idlinea);
     }
 
-    public static LineHierarchy toDomainHierarchy(SalesNoteLineEntity entity) {
+    // The read path never throws: a line without its identification group, or without a line
+    // number, is a line without a number.
+    public static LineNumber toDomainLineNumber(SalesNoteLineEntity entity) {
+        if (entity == null || entity.getIdentification() == null) {
+            return null;
+        }
         Integer numlin = entity.getIdentification().getNumlin();
-        LineNumber lineNumber = numlin == null ? null : new LineNumber(numlin);
-        // The line table does not store the role of the line nor its parent, so the read path
-        // rehydrates a standalone line instead of inventing a hierarchy (ADR-007).
-        return new LineHierarchy(lineNumber, LineRole.STANDALONE, Optional.empty(), false);
+        return numlin == null ? null : new LineNumber(numlin);
     }
 
     // The number of line the mapper writes into NUMLIN: the reconciliation of the gateway pairs

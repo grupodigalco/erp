@@ -2,11 +2,15 @@ package com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.line;
 
 import com.digalco.erp.sales.note.domain.entities.SalesNoteLine;
 import com.digalco.erp.sales.note.domain.valueobjects.LineDescription;
+import com.digalco.erp.sales.note.domain.valueobjects.LineNumber;
+import com.digalco.erp.sales.note.domain.valueobjects.LineRole;
 import com.digalco.erp.sales.note.domain.valueobjects.Quantity;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.entity.SalesNoteLineEntity;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.entity.SalesNoteLineEntityItem;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.SalesNoteDefaults;
-import com.digalco.erp.shared.domain.valueobjects.fiscal.IntrastatCode;
+import com.digalco.erp.sales.note.infrastructure.erp.wingest.metadata.LineCommentCodec;
+import com.digalco.erp.sales.note.infrastructure.erp.wingest.metadata.LineCommentPayload;
+import com.digalco.erp.sales.note.infrastructure.erp.wingest.metadata.LineHierarchyMetadata;
 import com.digalco.erp.shared.domain.valueobjects.identity.ProductSku;
 import com.digalco.erp.shared.infrastructure.erp.mapping.MappingUtils;
 
@@ -33,31 +37,61 @@ public final class SalesNoteLineItemMapper {
         SalesNoteLineEntityItem target = entity.getItem();
         target.setCodart(articleCode(line));
         target.setDesmod(MappingUtils.truncate(description(line), SalesNoteDefaults.DESMOD_MAX));
-        target.setComentar(intrastatCode(line));
+        target.setComentar(LineCommentCodec.encode(toPayload(line)));
         target.setCanped(quantity(line));
         target.setCanser(quantity(line));
         target.setCodalm(WAREHOUSE_CODE);
     }
 
     public static ProductSku toDomainSku(SalesNoteLineEntity entity) {
-        String code = MappingUtils.nullIfBlank(entity.getItem().getCodart());
+        SalesNoteLineEntityItem item = item(entity);
+        if (item == null) {
+            return null;
+        }
+        String code = MappingUtils.nullIfBlank(item.getCodart());
         return code == null ? null : new ProductSku(code);
     }
 
     public static LineDescription toDomainDescription(SalesNoteLineEntity entity) {
-        String description = MappingUtils.nullIfBlank(entity.getItem().getDesmod());
+        SalesNoteLineEntityItem item = item(entity);
+        if (item == null) {
+            return null;
+        }
+        String description = MappingUtils.nullIfBlank(item.getDesmod());
         return description == null ? null : new LineDescription(description);
     }
 
     public static Quantity toDomainQuantity(SalesNoteLineEntity entity) {
-        BigDecimal quantity = entity.getItem().getCanped();
+        SalesNoteLineEntityItem item = item(entity);
+        if (item == null) {
+            return null;
+        }
+        BigDecimal quantity = item.getCanped();
         return quantity == null ? null : new Quantity(quantity.setScale(QUANTITY_SCALE, RoundingMode.HALF_UP));
     }
 
-    // The intrastat code travels as free text in COMENTAR, so the read path uses the lenient
-    // factory of the domain: an unusable text is "absent", never an exception (ADR-007).
-    public static Optional<IntrastatCode> toDomainIntrastatCode(SalesNoteLineEntity entity) {
-        return IntrastatCode.find(entity.getItem().getComentar());
+    // COMENTAR carries the envelope of the line: the hierarchy travels in it, so the read path
+    // decodes the column once.
+    public static Optional<LineCommentPayload> toDomainPayload(SalesNoteLineEntity entity) {
+        SalesNoteLineEntityItem item = item(entity);
+        return item == null ? Optional.empty() : LineCommentCodec.decode(item.getComentar());
+    }
+
+    public static LineHierarchyMetadata toDomainHierarchyMetadata(Optional<LineCommentPayload> payload) {
+        if (payload == null || payload.isEmpty()) {
+            return LineHierarchyMetadata.standalone();
+        }
+        LineHierarchyMetadata metadata = payload.get().hierarchy();
+        if (metadata == null) {
+            return LineHierarchyMetadata.standalone();
+        }
+        return metadata;
+    }
+
+    // The read path never throws: a line without its item group is a line without an article, a
+    // description, a heading and a quantity, so every value is simply absent.
+    private static SalesNoteLineEntityItem item(SalesNoteLineEntity entity) {
+        return entity == null ? null : entity.getItem();
     }
 
     private static String articleCode(SalesNoteLine line) {
@@ -75,12 +109,22 @@ public final class SalesNoteLineItemMapper {
         return line.description().value();
     }
 
-    private static String intrastatCode(SalesNoteLine line) {
-        if (line == null || line.intrastatCode() == null || line.intrastatCode().isEmpty()) {
-            return "";
+    // The line can come from the bypass path of ADR-007, so every sub object is treated as
+    // optional. The write path applies the same coherence rules as the read path, so the bridge
+    // never persists a hierarchy it would refuse to rehydrate.
+    private static LineCommentPayload toPayload(SalesNoteLine line) {
+        LineRole role = line == null ? null : line.role();
+        Integer parentLineNumber = null;
+        Optional<LineNumber> parent = line == null ? null : line.parentLineNumber();
+        if (parent != null && parent.isPresent() && parent.get() != null) {
+            parentLineNumber = parent.get().value();
         }
-        IntrastatCode code = line.intrastatCode().get();
-        return code.value() == null ? "" : code.value();
+        boolean isMainComponent = line != null && line.isMainComponent();
+        LineNumber ownLineNumber = line == null ? null : line.lineNumber();
+        Integer lineNumber = ownLineNumber == null ? null : ownLineNumber.value();
+        LineHierarchyMetadata metadata = LineHierarchyMetadata.coherent(
+                new LineHierarchyMetadata(role, parentLineNumber, isMainComponent), lineNumber);
+        return new LineCommentPayload(metadata);
     }
 
     private static BigDecimal quantity(SalesNoteLine line) {

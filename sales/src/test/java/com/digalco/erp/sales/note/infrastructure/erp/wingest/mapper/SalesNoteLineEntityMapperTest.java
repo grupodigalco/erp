@@ -225,12 +225,12 @@ class SalesNoteLineEntityMapperTest {
         }
 
         @Test
-        @DisplayName("COMENTAR writes the intrastat code as free text")
-        void to_entity_writes_the_intrastat_code() {
+        @DisplayName("COMENTAR does not write the customs heading")
+        void to_entity_does_not_write_the_customs_heading() {
             SalesNoteLine line = aLineWithIntrastatCode();
             SalesNoteLineEntity entity = SalesNoteLineEntityMapper.toEntity(line, aEuroNote(), LINE_ID);
 
-            assertThat(entity.getItem().getComentar()).isEqualTo("847130");
+            assertThat(entity.getItem().getComentar()).doesNotContain("847130");
         }
 
         @Test
@@ -498,7 +498,7 @@ class SalesNoteLineEntityMapperTest {
         }
 
         @Test
-        @DisplayName("the role is rehydrated as a standalone line — the entity does not store the role")
+        @DisplayName("a standalone line is rehydrated as a standalone line")
         void to_domain_rehydrates_the_role_as_standalone() {
             SalesNoteLine line = SalesNoteLineEntityMapper.toDomain(aMappedLine());
 
@@ -606,14 +606,13 @@ class SalesNoteLineEntityMapperTest {
         }
 
         @Test
-        @DisplayName("the intrastat code is rehydrated from the free text of COMENTAR")
-        void to_domain_rehydrates_the_intrastat_code() {
+        @DisplayName("the rehydrated line carries no customs heading")
+        void to_domain_rehydrates_no_customs_heading() {
             SalesNoteLineEntity entity = SalesNoteLineEntityMapper.toEntity(aLineWithIntrastatCode(),
                     aEuroNote(), LINE_ID);
             SalesNoteLine line = SalesNoteLineEntityMapper.toDomain(entity);
 
-            assertThat(line.intrastatCode()).isPresent();
-            assertThat(line.intrastatCode().get().value()).isEqualTo("847130");
+            assertThat(line.intrastatCode()).isEmpty();
         }
 
         @Test
@@ -639,6 +638,69 @@ class SalesNoteLineEntityMapperTest {
 
             assertThat(line.pricing().unitCost().currency()).isEqualTo(Currency.USD);
             assertThat(line.pricing().unitCost().value()).isEqualByComparingTo("75.00");
+        }
+    }
+
+    // ====================================================================
+    // the real commercial figures of the line
+    // ====================================================================
+
+    @Nested
+    @DisplayName("the real prices and costs of the line")
+    class RealCommercialFigures {
+
+        @Test
+        @DisplayName("a line with a real price, a real cost and a percentage discount stores the real amounts")
+        void a_line_with_a_percentage_discount_stores_the_real_amounts() {
+            SalesNote note = aEuroNoteWithDiscount();
+            SalesNoteLineEntity entity = SalesNoteLineEntityMapper.toEntity(aLineWithDiscount(), note, LINE_ID);
+
+            assertThat(entity.getPricing().getPreven()).isEqualByComparingTo("100.000000");
+            assertThat(entity.getPricing().getPrecos()).isEqualByComparingTo("60.000000");
+            assertThat(entity.getPricing().getSubtot()).isEqualByComparingTo("180.000000");
+            assertThat(entity.getPricing().getNeto()).isEqualByComparingTo("180.000000");
+            assertThat(entity.getPricing().getTandto()).isEqualByComparingTo("10.00");
+
+            SalesNoteLine line = SalesNoteLineEntityMapper.toDomain(entity);
+
+            assertThat(line.pricing().unitPrice().value()).isEqualByComparingTo("100.00");
+            assertThat(line.pricing().unitCost().value()).isEqualByComparingTo("60.00");
+            assertThat(line.pricing().lineTotal().value()).isEqualByComparingTo("180.00");
+            assertThat(line.pricing().discount().kind())
+                    .isEqualTo(LineDiscount.LineDiscountKind.PERCENTAGE_CASCADE);
+            assertThat(line.pricing().discount().percentageSteps())
+                    .containsExactly(new BigDecimal("10.00"));
+        }
+
+        @Test
+        @DisplayName("a gift article at price zero stores zero amounts")
+        void a_gift_article_stores_zero_amounts() {
+            SalesNoteLineEntity entity = SalesNoteLineEntityMapper.toEntity(aGiftLine(), aEuroNote(), LINE_ID);
+
+            assertThat(entity.getPricing().getPreven()).isEqualByComparingTo("0.000000");
+            assertThat(entity.getPricing().getSubtot()).isEqualByComparingTo("0.000000");
+            assertThat(entity.getPricing().getNeto()).isEqualByComparingTo("0.000000");
+
+            SalesNoteLine line = SalesNoteLineEntityMapper.toDomain(entity);
+
+            assertThat(line.pricing().lineTotal().value()).isEqualByComparingTo("0.00");
+        }
+
+        @Test
+        @DisplayName("a fixed amount discount stores the real line total and no percentage")
+        void a_fixed_amount_discount_stores_the_real_line_total() {
+            SalesNoteLineEntity entity = SalesNoteLineEntityMapper.toEntity(aLineWithFixedDiscount(),
+                    aEuroNote(), LINE_ID);
+
+            assertThat(entity.getPricing().getSubtot()).isEqualByComparingTo("187.500000");
+            assertThat(entity.getPricing().getNeto()).isEqualByComparingTo("187.500000");
+            // A fixed amount has no percentage, and the bridge does not invent one.
+            assertThat(entity.getPricing().getTandto()).isEqualByComparingTo("0.00");
+
+            SalesNoteLine line = SalesNoteLineEntityMapper.toDomain(entity);
+
+            // Known fidelity limit: the discount kind is not round-trippable, but the real amount is.
+            assertThat(line.pricing().lineTotal().value()).isEqualByComparingTo("187.50");
         }
     }
 
@@ -706,6 +768,39 @@ class SalesNoteLineEntityMapperTest {
                 WarrantyCoverage.none(),
                 LineCommercialPricing.create(amount("60.00", Currency.EUR), amount("100.00", Currency.EUR),
                         LineDiscount.percentageCascade(List.of(new BigDecimal("10.00"))),
+                        Quantity.create(new BigDecimal("2"))),
+                LineTaxInfo.create(ProductVatType.NORMAL, VatRate.create(new BigDecimal("21.00"))),
+                List.of(),
+                List.of());
+    }
+
+    private static SalesNoteLine aGiftLine() {
+        return new SalesNoteLine(
+                LineHierarchy.standalone(LineNumber.create(LINE_NUMBER)),
+                ProductSku.create("SKU-1"),
+                LineDescription.create("Description 1"),
+                Weight.create(new BigDecimal("1.000")),
+                Optional.empty(),
+                Quantity.create(new BigDecimal("1")),
+                WarrantyCoverage.none(),
+                LineCommercialPricing.create(amount("0.00", Currency.EUR), amount("0.00", Currency.EUR),
+                        LineDiscount.none(), Quantity.create(new BigDecimal("1"))),
+                LineTaxInfo.create(ProductVatType.NORMAL, VatRate.create(new BigDecimal("21.00"))),
+                List.of(),
+                List.of());
+    }
+
+    private static SalesNoteLine aLineWithFixedDiscount() {
+        return new SalesNoteLine(
+                LineHierarchy.standalone(LineNumber.create(LINE_NUMBER)),
+                ProductSku.create("SKU-1"),
+                LineDescription.create("Description 1"),
+                Weight.create(new BigDecimal("1.000")),
+                Optional.empty(),
+                Quantity.create(new BigDecimal("2")),
+                WarrantyCoverage.none(),
+                LineCommercialPricing.create(amount("60.00", Currency.EUR), amount("100.00", Currency.EUR),
+                        LineDiscount.fixedAmount(amount("12.50", Currency.EUR)),
                         Quantity.create(new BigDecimal("2"))),
                 LineTaxInfo.create(ProductVatType.NORMAL, VatRate.create(new BigDecimal("21.00"))),
                 List.of(),
