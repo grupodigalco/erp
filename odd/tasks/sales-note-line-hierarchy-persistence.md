@@ -248,7 +248,7 @@ Committed as `feat(sales): persist the sales note line hierarchy in the COMENTAR
 - The legacy free-text rows keep their ambiguous reading until they are
   rewritten by the bridge.
 - The physical DDL of `albfacli.COMENTAR` is still unverified (ADR-029 §3.3).
-  The envelope is ~90 characters; the column is declared `varchar(MAX)`. A
+  The envelope is ~75 characters at most; the column is declared `varchar(MAX)`. A
   narrower real column would raise a loud SQL Server truncation error rather
   than lose data, but it is worth confirming before this ships.
 - **The narrowing of the `COMENTAR` contract deserves an ADR.** AGENTS.md §7

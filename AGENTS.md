@@ -169,6 +169,7 @@ Resist `@Data`, `@Builder`, etc. Verbose = the design wants a `record` or a diff
 | [ADR-031](docs/architecture/adr/ADR-031-verificacion-existencia-cliente-antes-de-persistir-albaran.md) | Verify the customer of a sales note exists in Wingest before persisting it (422 `customer_not_found`); `sales` consumes the public API of `customer`. |
 | [ADR-032](docs/architecture/adr/ADR-032-verificacion-existencia-forma-pago-antes-de-persistir-albaran.md) | Verify the payment method of a sales note exists in Wingest before persisting it (422 `payment_method_not_found`); the catalogue projection travels from the application layer to persistence and the gateway never queries the catalogue. |
 | [ADR-033](docs/architecture/adr/ADR-033-verificacion-existencia-articulo-antes-de-persistir-albaran.md) | Verify that every product of a sales note's lines exists in Wingest's `articulo` before persisting it (422 `product_not_found`); `sales` consumes `catalog`'s public application API. |
+| [ADR-034](docs/architecture/adr/ADR-034-persistencia-jerarquia-lineas-albaran-comentar.md) | Persist and rehydrate the sales note line hierarchy (packs, extensions) in `albfacli.COMENTAR` — a JSON envelope in the modern format and a `CODART` reference in the historical one, selected by a Strategy; the customs heading is decoupled from the column because Datom is its only source of truth. |
 
 **Rule:** if an architectural decision is not in an ADR and is relevant, propose a new ADR. Don't decide on the fly.
 

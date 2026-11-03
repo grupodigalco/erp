@@ -20,6 +20,7 @@ contra el ERP Externo y expone una API REST síncrona a Datom.
 > - [`docs/architecture/adr/ADR-031`](docs/architecture/adr/ADR-031-verificacion-existencia-cliente-antes-de-persistir-albaran.md) — verificación de la existencia del cliente en Wingest antes de persistir un albarán de venta (422 `customer_not_found`); `sales` consume la API pública de `customer`.
 > - [`docs/architecture/adr/ADR-032`](docs/architecture/adr/ADR-032-verificacion-existencia-forma-pago-antes-de-persistir-albaran.md) — verificación de la existencia de la forma de pago en Wingest antes de persistir un albarán de venta (422 `payment_method_not_found`); la proyección del catálogo viaja de la capa de aplicación a la persistencia.
 > - [`docs/architecture/adr/ADR-033`](docs/architecture/adr/ADR-033-verificacion-existencia-articulo-antes-de-persistir-albaran.md) — verificación de la existencia de los artículos de las líneas de un albarán de venta en `articulo` de Wingest antes de persistirlo (422 `product_not_found`); `sales` consume la API pública de `catalog`.
+> - [`docs/architecture/adr/ADR-034`](docs/architecture/adr/ADR-034-persistencia-jerarquia-lineas-albaran-comentar.md) — persistencia y rehidratación de la jerarquía de líneas del albarán (packs, extensiones) en `albfacli.COMENTAR`: envelope JSON en el formato moderno y referencia a `CODART` en el formato histórico, con patrón Estrategia; la Partida Arancelaria se desacopla de la columna porque Datom es su única fuente de verdad.
 
 ## Estado
 
