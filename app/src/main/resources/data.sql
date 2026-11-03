@@ -245,3 +245,80 @@ VALUES(N'HP00124', N'Ordenador HP 8300 Elite USDT Reacondicionado',
        N'Ordenador HP 8300 Elite USDT Reacondicionado',
        N'Equipo reacondicionado - garantia 12 meses',
        365, 0, N'84713000', 0, 1, N'89150', N'N');
+
+-- articulo (real catalogue) — the twelve real Wingest articles the bridge
+-- sells: the base equipment, the workshop extension (disk change) and the
+-- warranty extension of a delivery note, plus the other articles of the
+-- same catalogue.
+--
+-- Normalised exactly like the two rows above: no database qualifier (the
+-- seed runs against the local H2 in MODE=MSSQLServer, where the COPEUR02
+-- catalogue does not exist) and no fixed-width padding (the Wingest dump is
+-- char(N); SQL Server ignores the trailing spaces while H2 keeps them, so a
+-- padded row would store a different code on each engine). The padded
+-- EANCONTEN of AMP00025 (thirteen blanks) becomes the empty string.
+--
+-- The boolean columns (OBSOLETO, SER, MATPRIM) are written as 0/1, the only
+-- form SQL Server accepts for a BIT column.
+--
+-- Referential integrity: every CODFAM below is already registered in the
+-- familia catalogue seeded above.
+INSERT INTO articulo
+(CODART, DES, COMENTAR, COMENTAR2, DIASGAR, OBSOLETO, EANCONTEN, SER, MATPRIM, CODFAM, TIPIVAART)
+VALUES(N'AMP00014', N'Cambio a Disco SSD 480 Gb. Reacondicionado', N'', N'SSD480SATA25', 365, 0, N'84717050', 0, 0, N'00001', N'N');
+INSERT INTO articulo
+(CODART, DES, COMENTAR, COMENTAR2, DIASGAR, OBSOLETO, EANCONTEN, SER, MATPRIM, CODFAM, TIPIVAART)
+VALUES(N'AMP00025', N'Extensión Garantía a 2 años', N'', N'', 365, 0, N'', 1, 1, N'00001', N'N');
+INSERT INTO articulo
+(CODART, DES, COMENTAR, COMENTAR2, DIASGAR, OBSOLETO, EANCONTEN, SER, MATPRIM, CODFAM, TIPIVAART)
+VALUES(N'CABVGA18M', N'Cable VGA 1,8 mts Reacondicionado', N'', N'', 365, 1, N'85444290', 1, 0, N'00001', N'N');
+INSERT INTO articulo
+(CODART, DES, COMENTAR, COMENTAR2, DIASGAR, OBSOLETO, EANCONTEN, SER, MATPRIM, CODFAM, TIPIVAART)
+VALUES(N'CLB-COR', N'Cable Alimentación CLB-COR Reacondicionado', N'', N'', 365, 1, N'85444290', 1, 0, N'00001', N'N');
+INSERT INTO articulo
+(CODART, DES, COMENTAR, COMENTAR2, DIASGAR, OBSOLETO, EANCONTEN, SER, MATPRIM, CODFAM, TIPIVAART)
+VALUES(N'DELL01665', N'Monitor IPS 24" DELL P2422H Reacondicionado',
+       N'* Pantalla:
+  IPS 24 '''' FullHD 16:9  · Resolución 1920x1200
+- Puertos de vídeo:
+  VGA
+  HDMI
+  Display Port',
+       N'H15 L 27/3/26', 730, 1, N'85285210', 1, 0, N'89141', N'N');
+INSERT INTO articulo
+(CODART, DES, COMENTAR, COMENTAR2, DIASGAR, OBSOLETO, EANCONTEN, SER, MATPRIM, CODFAM, TIPIVAART)
+VALUES(N'HP00156', N'Ordenador HP 8000 Elite USDT Reacondicionado',
+       N'* Procesador:
+  Intel Core 2 Duo E8500 3.16 GHz.
+- Formato:
+  USDT',
+       N'H15 19.12.23 Agus', 365, 1, N'84713000', 1, 0, N'89150', N'N');
+INSERT INTO articulo
+(CODART, DES, COMENTAR, COMENTAR2, DIASGAR, OBSOLETO, EANCONTEN, SER, MATPRIM, CODFAM, TIPIVAART)
+VALUES(N'HP01624', N'Portátil HP EliteBook 840 G4-Bateria Nueva Reacondicionado',
+       N'* Procesador:
+  Intel Core i5 7200U 2.5 GHz.
+- Memoria RAM:
+  8 Gb. SO-DDR4 RAM',
+       N'H15 L 15/6/26', 365, 1, N'84713000', 1, 0, N'89170', N'N');
+INSERT INTO articulo
+(CODART, DES, COMENTAR, COMENTAR2, DIASGAR, OBSOLETO, EANCONTEN, SER, MATPRIM, CODFAM, TIPIVAART)
+VALUES(N'HP01702', N'Impr. HP LaserJet P2035 Reacondicionado',
+       N'* General impresora:
+  Resolución 600x600ppp',
+       N'H15 - 10.3.22', 7, 1, N'84433210', 1, 0, N'89130', N'N');
+INSERT INTO articulo
+(CODART, DES, COMENTAR, COMENTAR2, DIASGAR, OBSOLETO, EANCONTEN, SER, MATPRIM, CODFAM, TIPIVAART)
+VALUES(N'HP03024', N'Tablet HP Elite X2 G4 Reacondicionado',
+       N'* Procesador:
+  Intel Core i5 8365U 1.6 GHz.',
+       N'H15-R 23/05/25', 730, 1, N'84713000', 1, 0, N'89190', N'N');
+INSERT INTO articulo
+(CODART, DES, COMENTAR, COMENTAR2, DIASGAR, OBSOLETO, EANCONTEN, SER, MATPRIM, CODFAM, TIPIVAART)
+VALUES(N'RATUSB', N'Ratón USB Reacondicionado', N'', N'', 365, 1, N'84716070', 1, 0, N'00001', N'N');
+INSERT INTO articulo
+(CODART, DES, COMENTAR, COMENTAR2, DIASGAR, OBSOLETO, EANCONTEN, SER, MATPRIM, CODFAM, TIPIVAART)
+VALUES(N'TECUSB', N'Teclado USB Reacondicionado', N'Teclado USB', N'', 365, 1, N'84716060', 1, 0, N'00001', N'N');
+INSERT INTO articulo
+(CODART, DES, COMENTAR, COMENTAR2, DIASGAR, OBSOLETO, EANCONTEN, SER, MATPRIM, CODFAM, TIPIVAART)
+VALUES(N'VAL00011', N'Valorización de equipos', N'', N'', 0, 0, N'84733080', 0, 1, N'00001', N'N');

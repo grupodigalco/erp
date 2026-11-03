@@ -130,6 +130,7 @@ Los cuatro valores de `status` significan:
 | sales-note-customer-existence-check | [sales-note-customer-existence-check](tasks/sales-note-customer-existence-check.md) | sales | closed | 2026-11-02 | RF-7 | Verificar que el cliente del albarán existe en Wingest antes de persistir: 422 `customer_not_found` y ningún albarán huérfano (ADR-031) |
 | sales-note-payment-method-existence-check | [sales-note-payment-method-existence-check](tasks/sales-note-payment-method-existence-check.md) | sales | closed | 2026-11-02 | RF-7 | Verificar que la forma de pago del albarán existe en Wingest antes de persistir: 422 `payment_method_not_found` y ningún albarán huérfano (ADR-032) |
 | sales-note-product-existence-check | [sales-note-product-existence-check](tasks/sales-note-product-existence-check.md) | sales | closed | 2026-11-02 | RF-7 | Verificar que los artículos de las líneas del albarán existen en `articulo` de Wingest antes de persistir: 422 `product_not_found` y ninguna línea huérfana (ADR-033) |
+| sales-note-line-hierarchy-integration-tests | [sales-note-line-hierarchy-integration-tests](tasks/sales-note-line-hierarchy-integration-tests.md) | sales | closed | 2026-11-03 | RF-7 | Seed canónico de los doce artículos reales de `articulo` y tests de integración en `WingestSalesNoteGatewayIT` de la jerarquía de líneas (equipo base + ampliación de taller + ampliación de garantía) contra el SQL Server real |
 
 ### transversal
 

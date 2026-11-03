@@ -1,5 +1,6 @@
 package com.digalco.erp.sales.note.infrastructure.erp.wingest.gateway;
 
+import com.digalco.erp.customer.infrastructure.erp.wingest.entity.CustomerEntityMother;
 import com.digalco.erp.sales.note.application.ports.ErpSalesNoteGateway;
 import com.digalco.erp.sales.note.application.usecase.ExternalSalesNoteStatus;
 import com.digalco.erp.sales.note.application.usecase.SalesNoteAlreadyInvoicedException;
@@ -18,6 +19,7 @@ import com.digalco.erp.shared.infrastructure.erp.wingest.counter.service.Wingest
 import com.digalco.erp.shared.infrastructure.erp.wingest.paymentmethods.entity.PaymentMethodsEntity;
 import com.digalco.erp.shared.infrastructure.erp.wingest.paymentmethods.repository.WingestPaymentMethodGateway;
 import com.digalco.erp.testsupport.mssql.AbstractMssqlIT;
+import com.digalco.erp.testsupport.mssql.MssqlSeedScripts;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -33,7 +35,9 @@ import org.springframework.jdbc.core.ConnectionCallback;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 
+import java.math.BigDecimal;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -45,7 +49,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @EntityScan(basePackages = {
         "com.digalco.erp.sales.note.infrastructure.erp.wingest.entity",
         "com.digalco.erp.shared.infrastructure.erp.wingest.counter.entity",
-        "com.digalco.erp.shared.infrastructure.erp.wingest.paymentmethods.entity"
+        "com.digalco.erp.shared.infrastructure.erp.wingest.paymentmethods.entity",
+        "com.digalco.erp.customer.infrastructure.erp.wingest.entity",
+        "com.digalco.erp.catalog.infrastructure.erp.wingest.entity"
 })
 @EnableJpaRepositories(basePackages = {
         "com.digalco.erp.sales.note.infrastructure.erp.wingest.repository",
@@ -69,6 +75,11 @@ class WingestSalesNoteGatewayIT extends AbstractMssqlIT {
     private static final Exercise EXERCISE_KEY = Exercise.create(EXERCISE);
 
     private static final NoteNumber NOTE_NUMBER_KEY = NoteNumber.create(NOTE_NUMBER);
+
+    // The natural key of the hierarchical note: the channel of a delivery note, the exercise and
+    // the number Datom sent.
+    private static final String HIERARCHICAL_KEY =
+            "CAN = 'B' AND EJEALB = 2026 AND NUMALB = " + SalesNoteMother.HIERARCHICAL_NOTE_NUMBER;
 
     @Autowired
     private ErpSalesNoteGateway gateway;
@@ -95,6 +106,21 @@ class WingestSalesNoteGatewayIT extends AbstractMssqlIT {
         forpag.setDes(SalesNoteMother.PAYMENT_METHOD_NAME);
         forpag.setRecimp(false);
         em.persistAndFlush(forpag);
+
+        // The real payment method of the Wingest catalogue: the hierarchical note is paid with it.
+        PaymentMethodsEntity canonical = new PaymentMethodsEntity();
+        canonical.setForpag(SalesNoteMother.CANONICAL_PAYMENT_METHOD_CODE);
+        canonical.setDes(SalesNoteMother.CANONICAL_PAYMENT_METHOD_NAME);
+        canonical.setRecimp(true);
+        em.persistAndFlush(canonical);
+
+        // The canonical customer of the bridge: the note of the hierarchical lines belongs to it.
+        em.persistAndFlush(CustomerEntityMother.theCanonicalCustomer().build());
+
+        // The articles of the real catalogue: the script writes on its own connection, outside the
+        // test transaction, so its rows survive every test method.
+        MssqlSeedScripts.seedWingestArticles();
+
         em.clear();
     }
 
@@ -171,6 +197,135 @@ class WingestSalesNoteGatewayIT extends AbstractMssqlIT {
             assertThat(header.getForeignCurrency().getImpbas1div()).isEqualByComparingTo("0.000000");
             assertThat(header.getForeignCurrency().getImpiva1div()).isEqualByComparingTo("0.000000");
             assertThat(header.getForeignCurrency().getImprec1div()).isEqualByComparingTo("0.000000");
+        }
+    }
+
+    @Nested
+    @DisplayName("hierarchical lines (base equipment, workshop extension and warranty extension)")
+    class HierarchicalLines {
+
+        @Test
+        @DisplayName("create persists the header and the three lines of the hierarchical note")
+        void createPersistsTheHeaderAndTheThreeLines() {
+            gateway.create(SalesNoteMother.aNoteWithAHierarchicalEquipment(), canonicalProjection());
+
+            em.flush();
+            em.clear();
+
+            List<Map<String, Object>> headers = jdbcTemplate.queryForList(
+                    "SELECT CODCLI AS CODCLI, SERFAC AS SERFAC, FORPAG AS FORPAG, NUMPAG AS NUMPAG, "
+                            + "PRIPAG AS PRIPAG, ENTPAG AS ENTPAG, DIAPAG1 AS DIAPAG1, DIAPAG2 AS DIAPAG2, "
+                            + "IDVENTA AS IDVENTA, NETO AS NETO, TOTCOS AS TOTCOS, IMPBAS1 AS IMPBAS1, "
+                            + "IMPIVA1 AS IMPIVA1, TOTFAC AS TOTFAC, NUMFAC AS NUMFAC, EJEFAC AS EJEFAC "
+                            + "FROM albfacca WHERE " + HIERARCHICAL_KEY);
+            assertThat(headers).as("the header of the hierarchical note").hasSize(1);
+            Map<String, Object> header = headers.get(0);
+            assertThat(intOf(header, "CODCLI")).isEqualTo(205);
+            assertThat(intOf(header, "SERFAC")).isEqualTo(1);
+            assertThat((String) header.get("FORPAG")).isEqualTo("G0");
+            assertThat(intOf(header, "NUMPAG")).isEqualTo(2);
+            assertThat(intOf(header, "PRIPAG")).isEqualTo(30);
+            assertThat(intOf(header, "ENTPAG")).isEqualTo(30);
+            assertThat(intOf(header, "DIAPAG1")).isEqualTo(10);
+            assertThat(intOf(header, "DIAPAG2")).isEqualTo(20);
+            assertThat(intOf(header, "IDVENTA")).isEqualTo(1);
+            assertThat(decimalOf(header, "NETO")).isEqualByComparingTo("1350.000000");
+            assertThat(decimalOf(header, "TOTCOS")).isEqualByComparingTo("830.000000");
+            assertThat(decimalOf(header, "IMPBAS1")).isEqualByComparingTo("1350.000000");
+            assertThat(decimalOf(header, "IMPIVA1")).isEqualByComparingTo("283.500000");
+            assertThat(decimalOf(header, "TOTFAC")).isEqualByComparingTo("1633.500000");
+            assertThat(intOf(header, "NUMFAC")).isZero();
+            assertThat(intOf(header, "EJEFAC")).isZero();
+
+            List<Map<String, Object>> lines = storedHierarchicalLines();
+            assertThat(lines).as("the three lines of the hierarchical note").hasSize(3);
+            assertThat(intOf(lines.get(0), "NUMLIN")).isEqualTo(1);
+            assertThat(intOf(lines.get(1), "NUMLIN")).isEqualTo(2);
+            assertThat(intOf(lines.get(2), "NUMLIN")).isEqualTo(3);
+            assertThat(intOf(lines.get(0), "IDLINEA")).isEqualTo(1);
+            assertThat(intOf(lines.get(1), "IDLINEA")).isEqualTo(2);
+            assertThat(intOf(lines.get(2), "IDLINEA")).isEqualTo(3);
+            assertThat((String) lines.get(0).get("CODART")).isEqualTo(SalesNoteMother.BASE_EQUIPMENT_SKU);
+            assertThat((String) lines.get(1).get("CODART")).isEqualTo(SalesNoteMother.WORKSHOP_EXTENSION_SKU);
+            assertThat((String) lines.get(2).get("CODART")).isEqualTo(SalesNoteMother.WARRANTY_EXTENSION_SKU);
+            for (Map<String, Object> line : lines) {
+                assertThat(decimalOf(line, "CANPED")).isEqualByComparingTo("1.000000");
+                assertThat(decimalOf(line, "CANSER")).isEqualByComparingTo("1.000000");
+                assertThat((String) line.get("TIPIVAART")).isEqualTo("N");
+                assertThat(intOf(line, "CODCLI")).isEqualTo(205);
+            }
+        }
+
+        @Test
+        @DisplayName("the extensions carry their role and their parent line in the COMENTAR envelope")
+        void theExtensionsCarryTheirRoleAndTheirParentLine() {
+            gateway.create(SalesNoteMother.aNoteWithAHierarchicalEquipment(), canonicalProjection());
+
+            em.flush();
+            em.clear();
+
+            List<Map<String, Object>> lines = storedHierarchicalLines();
+            assertThat((String) lines.get(0).get("COMENTAR"))
+                    .as("a standalone line carries no envelope, so the legacy screen is not flooded")
+                    .isEmpty();
+            assertThat((String) lines.get(1).get("COMENTAR"))
+                    .isEqualTo("{\"role\":\"WORKSHOP_EXTENSION\",\"parentLineNumber\":1,\"mainComponent\":false}");
+            assertThat((String) lines.get(2).get("COMENTAR"))
+                    .isEqualTo("{\"role\":\"WARRANTY_EXTENSION\",\"parentLineNumber\":1,\"mainComponent\":false}");
+        }
+
+        @Test
+        @DisplayName("the prices, the costs and the subtotals of the lines are the declared ones")
+        void thePricesTheCostsAndTheSubtotalsAreTheDeclaredOnes() {
+            gateway.create(SalesNoteMother.aNoteWithAHierarchicalEquipment(), canonicalProjection());
+
+            em.flush();
+            em.clear();
+
+            List<Map<String, Object>> lines = storedHierarchicalLines();
+            assertLinePricing(lines.get(0), "1200.000000", "800.000000", "1200.000000");
+            assertLinePricing(lines.get(1), "60.000000", "20.000000", "60.000000");
+            assertLinePricing(lines.get(2), "90.000000", "10.000000", "90.000000");
+        }
+
+        @Test
+        @DisplayName("the counters reserve the identifiers of the note in one block")
+        void theCountersReserveTheIdentifiersOfTheNoteInOneBlock() {
+            gateway.create(SalesNoteMother.aNoteWithAHierarchicalEquipment(), canonicalProjection());
+
+            em.flush();
+            em.clear();
+
+            assertThat(counterNumber("ZZ", 99, "IDVENTA"))
+                    .as("the sale identifier is allocated by the Wingest sequence")
+                    .isEqualTo(1L);
+            assertThat(counterNumber("ZZ", 99, "IDLINEA"))
+                    .as("the three line identifiers are reserved in one block")
+                    .isEqualTo(3L);
+            assertThat(counterNumber("B", 2026, "NUMALBCLI"))
+                    .as("the Datom-owned counter only advances with the number Datom sent")
+                    .isEqualTo((long) SalesNoteMother.HIERARCHICAL_NOTE_NUMBER);
+        }
+
+        @Test
+        @DisplayName("every line points to an article of the seeded catalogue")
+        void everyLinePointsToAnArticleOfTheSeededCatalogue() {
+            gateway.create(SalesNoteMother.aNoteWithAHierarchicalEquipment(), canonicalProjection());
+
+            em.flush();
+            em.clear();
+
+            List<String> codes = jdbcTemplate.queryForList(
+                    "SELECT CODART AS CODART FROM articulo WHERE CODART IN ('HP00156', 'AMP00014', 'AMP00025')",
+                    String.class);
+            assertThat(codes)
+                    .as("the three articles of the lines really exist in the catalogue")
+                    .containsExactlyInAnyOrder(SalesNoteMother.BASE_EQUIPMENT_SKU,
+                            SalesNoteMother.WORKSHOP_EXTENSION_SKU, SalesNoteMother.WARRANTY_EXTENSION_SKU);
+
+            Integer customers = jdbcTemplate.queryForObject(
+                    "SELECT COUNT(*) AS CUSTOMERS FROM clientes WHERE CODCLI = 205", Integer.class);
+            assertThat(customers).as("the customer of the note really exists in the ERP").isEqualTo(1);
         }
     }
 
@@ -384,6 +539,48 @@ class WingestSalesNoteGatewayIT extends AbstractMssqlIT {
     // the payment method code of the row.
     private static PaymentMethodProjection projection() {
         return new PaymentMethodProjection("00", SalesNoteMother.PAYMENT_METHOD_NAME, false);
+    }
+
+    // The projection of the real payment method of the Wingest catalogue.
+    private static PaymentMethodProjection canonicalProjection() {
+        return new PaymentMethodProjection(SalesNoteMother.CANONICAL_PAYMENT_METHOD_CODE,
+                SalesNoteMother.CANONICAL_PAYMENT_METHOD_NAME, true);
+    }
+
+    // The lines of the hierarchical note, read from the real database with raw SQL.
+    private List<Map<String, Object>> storedHierarchicalLines() {
+        return jdbcTemplate.queryForList(
+                "SELECT NUMLIN AS NUMLIN, IDLINEA AS IDLINEA, CODART AS CODART, COMENTAR AS COMENTAR, "
+                        + "CANPED AS CANPED, CANSER AS CANSER, TIPIVAART AS TIPIVAART, CODCLI AS CODCLI, "
+                        + "PREVEN AS PREVEN, PRECOS AS PRECOS, TANDTO AS TANDTO, SUBTOT AS SUBTOT, "
+                        + "NETO AS NETO "
+                        + "FROM albfacli WHERE " + HIERARCHICAL_KEY + " ORDER BY NUMLIN");
+    }
+
+    private void assertLinePricing(Map<String, Object> line,
+                                    String expectedPrice,
+                                    String expectedCost,
+                                    String expectedSubtotal) {
+        assertThat(decimalOf(line, "PREVEN")).isEqualByComparingTo(expectedPrice);
+        assertThat(decimalOf(line, "PRECOS")).isEqualByComparingTo(expectedCost);
+        assertThat(decimalOf(line, "SUBTOT")).isEqualByComparingTo(expectedSubtotal);
+        assertThat(decimalOf(line, "NETO")).isEqualByComparingTo(expectedSubtotal);
+        assertThat(decimalOf(line, "TANDTO")).isEqualByComparingTo("0.00");
+    }
+
+    private long counterNumber(String channel, int exercise, String element) {
+        BigDecimal numero = jdbcTemplate.queryForObject(
+                "SELECT NUMERO AS NUMERO FROM newcontador WHERE CAN = ? AND EJE = ? AND ELEMENTO = ?",
+                BigDecimal.class, channel, exercise, element);
+        return numero == null ? -1L : numero.longValue();
+    }
+
+    private static int intOf(Map<String, Object> row, String column) {
+        return ((Number) row.get(column)).intValue();
+    }
+
+    private static BigDecimal decimalOf(Map<String, Object> row, String column) {
+        return (BigDecimal) row.get(column);
     }
 
     private SalesNoteEntity storedHeader() {

@@ -14,11 +14,17 @@ public final class MssqlSeedScripts {
 
     private static final String WINGEST_FAMILY_SCRIPT = "seed/wingest-familia.sql";
 
+    private static final String WINGEST_ARTICLE_SCRIPT = "seed/wingest-articulo.sql";
+
     private MssqlSeedScripts() {
     }
 
     public static void seedWingestFamilies() {
         executeScript(WINGEST_FAMILY_SCRIPT);
+    }
+
+    public static void seedWingestArticles() {
+        executeScript(WINGEST_ARTICLE_SCRIPT);
     }
 
     private static void executeScript(String resourcePath) {
