@@ -9,6 +9,7 @@
 | **Estado** | Dominio implementado y verificado. La capa `infrastructure/` **no existe** (ver §6, marcado como *propuesta*). |
 | **Idioma** | prosa en castellano; identificadores, literales y mensajes en inglés (ADR-024) |
 | **Diagramas** | [`sales-note-overview.svg`](sales-note-overview.svg) · [`sales-note-header.svg`](sales-note-header.svg) · [`sales-note-lines.svg`](sales-note-lines.svg) |
+| **Documentos relacionados** | [`sales-note-aggregate-root-spec.md`](sales-note-aggregate-root-spec.md) (spec normativa de la raíz) · [`sales-note-postman-payloads.md`](sales-note-postman-payloads.md) (catálogo de payloads de prueba verificados) |
 
 ---
 

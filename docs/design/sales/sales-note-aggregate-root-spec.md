@@ -22,6 +22,7 @@
 | [`sales-note-domain-design.md`](sales-note-domain-design.md) | Documento **integral** del subdominio: aggregate root, entidad de línea, 30 VOs, liquidación fiscal, invariantes A1..A12, propuesta de mapeo a Wingest | Lectura completa del subdominio |
 | **`sales-note-aggregate-root-spec.md`** (este fichero) | **Especificación técnica normativa de la raíz**: identidad, ciclo de vida, consolidación fiscal, invariantes de agregación, algoritmo de construcción | Cuando el cambio afecta a la **cabecera**, a las **reglas entre cabecera y líneas** o a la **construcción del agregado** |
 | [`sales-note-overview.svg`](sales-note-overview.svg) | Forma del agregado sin ruido: raíz, entidad interna y VOs estructurantes. Sin atributos ni métodos | Orientación en 30 segundos |
+| [`sales-note-postman-payloads.md`](sales-note-postman-payloads.md) | **Catálogo de payloads JSON** verificados contra `POST /api/sales-notes/sync`: los cinco `LineRole` con datos reales del seed, las invariantes de jerarquía que el agregado rechaza y qué se persiste en `albfacli.COMENTAR` | Pruebas manuales (Postman / `curl`) |
 | [`sales-note-header.svg`](sales-note-header.svg) | Detalle de cabecera y totales en tres columnas, con atributos y tipos reales | Modificar un VO de cabecera |
 | [`sales-note-lines.svg`](sales-note-lines.svg) | Detalle de `SalesNoteLine`: jerarquía, producto, valoración, fiscalidad y trazabilidad | Modificar una línea |
 
