@@ -330,6 +330,19 @@ class LineHierarchyRoundTripTest {
     class LegacyRows {
 
         @Test
+        @DisplayName("a legacy free text in COMENTAR is rehydrated as standalone")
+        void a_legacy_free_text_is_rehydrated_as_standalone() {
+            SalesNoteLineEntity entity = aMappedLine(LineHierarchy.standalone(LineNumber.create(PARENT_LINE_NUMBER)));
+            entity.getItem().setComentar("legacy free text");
+
+            SalesNoteLine line = SalesNoteLineEntityMapper.toDomain(entity);
+
+            assertThat(line.role()).isEqualTo(LineRole.STANDALONE);
+            assertThat(line.parentLineNumber()).isEmpty();
+            assertThat(line.isMainComponent()).isFalse();
+        }
+
+        @Test
         @DisplayName("a null COMENTAR is rehydrated as standalone without throwing")
         void a_null_comment_is_rehydrated_as_standalone() {
             SalesNoteLineEntity entity = aMappedLine(LineHierarchy.standalone(LineNumber.create(PARENT_LINE_NUMBER)));
@@ -411,6 +424,137 @@ class LineHierarchyRoundTripTest {
             assertThat(line.role()).isEqualTo(LineRole.STANDALONE);
             assertThat(line.parentLineNumber()).isEmpty();
             assertThat(line.isMainComponent()).isFalse();
+        }
+    }
+
+    @Nested
+    @DisplayName("toDomain of a whole albaran")
+    class AlbaranRows {
+
+        @Test
+        @DisplayName("a legacy albaran rehydrates the parent as a pack header and the child under it")
+        void a_legacy_albaran_rehydrates_the_parent_and_the_child() {
+            List<SalesNoteLineEntity> entities = List.of(
+                    aLegacyLine(1, "SKU-PARENT", ""),
+                    aLegacyLine(2, "SKU-CHILD", "SKU-PARENT"));
+
+            List<SalesNoteLine> lines = SalesNoteLineEntityMapper.toDomain(entities, Currency.EUR,
+                    BigDecimal.ONE, null);
+
+            assertThat(lines.get(0).role()).isEqualTo(LineRole.PACK_HEADER);
+            assertThat(lines.get(0).parentLineNumber()).isEmpty();
+            assertThat(lines.get(1).role()).isEqualTo(LineRole.WORKSHOP_EXTENSION);
+            assertThat(lines.get(1).parentLineNumber().get().value()).isEqualTo(1);
+        }
+
+        @Test
+        @DisplayName("a legacy line mapped on its own is rehydrated as standalone")
+        void a_legacy_line_mapped_on_its_own_is_rehydrated_as_standalone() {
+            SalesNoteLine line = SalesNoteLineEntityMapper.toDomain(aLegacyLine(2, "SKU-CHILD", "SKU-PARENT"));
+
+            assertThat(line.role()).isEqualTo(LineRole.STANDALONE);
+            assertThat(line.parentLineNumber()).isEmpty();
+        }
+
+        @Test
+        @DisplayName("a modern albaran keeps the roles of its lines")
+        void a_modern_albaran_keeps_the_roles_of_its_lines() {
+            List<SalesNoteLineEntity> entities = List.of(
+                    aMappedLine(LineHierarchy.packHeader(LineNumber.create(PARENT_LINE_NUMBER))),
+                    aMappedLine(LineHierarchy.packComponent(LineNumber.create(COMPONENT_LINE_NUMBER),
+                            LineNumber.create(PARENT_LINE_NUMBER), false)));
+
+            List<SalesNoteLine> lines = SalesNoteLineEntityMapper.toDomain(entities, Currency.EUR,
+                    BigDecimal.ONE, null);
+
+            assertThat(lines.get(0).role()).isEqualTo(LineRole.PACK_HEADER);
+            assertThat(lines.get(1).role()).isEqualTo(LineRole.PACK_COMPONENT);
+            assertThat(lines.get(1).parentLineNumber().get().value()).isEqualTo(PARENT_LINE_NUMBER);
+        }
+
+        @Test
+        @DisplayName("a scrambled legacy albaran keeps the hierarchy aligned with its lines")
+        void a_scrambled_legacy_albaran_keeps_the_hierarchy_aligned_with_its_lines() {
+            List<SalesNoteLineEntity> entities = List.of(
+                    aLegacyLine(2, "SKU-CHILD", "SKU-PARENT"),
+                    aLegacyLine(1, "SKU-PARENT", ""));
+
+            List<SalesNoteLine> lines = SalesNoteLineEntityMapper.toDomain(entities, Currency.EUR,
+                    BigDecimal.ONE, null);
+
+            assertThat(lines.get(0).role()).isEqualTo(LineRole.WORKSHOP_EXTENSION);
+            assertThat(lines.get(0).parentLineNumber().get().value()).isEqualTo(1);
+            assertThat(lines.get(1).role()).isEqualTo(LineRole.PACK_HEADER);
+        }
+
+        @Test
+        @DisplayName("a null or empty list of lines returns an empty result")
+        void a_null_or_empty_list_of_lines_returns_an_empty_result() {
+            assertThat(SalesNoteLineEntityMapper.toDomain((List<SalesNoteLineEntity>) null, Currency.EUR,
+                    BigDecimal.ONE, null)).isEmpty();
+            assertThat(SalesNoteLineEntityMapper.toDomain(List.of(), Currency.EUR,
+                    BigDecimal.ONE, null)).isEmpty();
+        }
+
+        @Test
+        @DisplayName("a line without an item group is rehydrated with the absent values")
+        void a_line_without_an_item_group_is_rehydrated_with_the_absent_values() {
+            SalesNoteLineEntity entity = aLegacyLine(1, "SKU-PARENT", "");
+            entity.setItem(null);
+
+            assertThatNoException().isThrownBy(() -> SalesNoteLineEntityMapper.toDomain(entity));
+
+            SalesNoteLine line = SalesNoteLineEntityMapper.toDomain(entity);
+
+            assertThat(line.role()).isEqualTo(LineRole.STANDALONE);
+            assertThat(line.sku()).isNull();
+            assertThat(line.description()).isNull();
+            assertThat(line.quantity()).isNull();
+            assertThat(line.intrastatCode()).isEmpty();
+        }
+
+        @Test
+        @DisplayName("a line without an item group does not break the read of a whole albaran")
+        void a_line_without_an_item_group_does_not_break_the_read_of_a_whole_albaran() {
+            SalesNoteLineEntity withoutItem = aLegacyLine(1, "SKU-PARENT", "");
+            withoutItem.setItem(null);
+            List<SalesNoteLineEntity> entities = List.of(withoutItem,
+                    aLegacyLine(2, "SKU-CHILD", "SKU-PARENT"));
+
+            assertThatNoException().isThrownBy(() -> SalesNoteLineEntityMapper.toDomain(entities,
+                    Currency.EUR, BigDecimal.ONE, null));
+
+            List<SalesNoteLine> lines = SalesNoteLineEntityMapper.toDomain(entities, Currency.EUR,
+                    BigDecimal.ONE, null);
+
+            assertThat(lines.get(0).sku()).isNull();
+            assertThat(lines.get(0).role()).isEqualTo(LineRole.STANDALONE);
+            // Without its item group the line holds neither an article code nor a comment, so it
+            // cannot be the parent of the legacy reference of the other line.
+            assertThat(lines.get(1).role()).isEqualTo(LineRole.STANDALONE);
+            assertThat(lines.get(1).parentLineNumber()).isEmpty();
+        }
+
+        @Test
+        @DisplayName("a line without an identification group does not break the read path")
+        void a_line_without_an_identification_group_does_not_break_the_read_path() {
+            SalesNoteLineEntity entity = aLegacyLine(1, "SKU-PARENT", "");
+            entity.setIdentification(null);
+
+            assertThatNoException().isThrownBy(() -> SalesNoteLineEntityMapper.toDomain(entity));
+
+            SalesNoteLine line = SalesNoteLineEntityMapper.toDomain(entity);
+
+            assertThat(line.role()).isEqualTo(LineRole.STANDALONE);
+            assertThat(line.parentLineNumber()).isEmpty();
+        }
+
+        private SalesNoteLineEntity aLegacyLine(int numlin, String codart, String comentar) {
+            SalesNoteLineEntity entity = new SalesNoteLineEntity();
+            entity.getIdentification().setNumlin(numlin);
+            entity.getItem().setCodart(codart);
+            entity.getItem().setComentar(comentar);
+            return entity;
         }
     }
 

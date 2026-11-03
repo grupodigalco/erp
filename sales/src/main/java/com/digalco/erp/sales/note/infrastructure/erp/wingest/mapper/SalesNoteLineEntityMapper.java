@@ -5,7 +5,6 @@ import com.digalco.erp.sales.note.domain.entities.SalesNoteLine;
 import com.digalco.erp.sales.note.domain.valueobjects.LineCommercialPricing;
 import com.digalco.erp.sales.note.domain.valueobjects.LineDescription;
 import com.digalco.erp.sales.note.domain.valueobjects.LineHierarchy;
-import com.digalco.erp.sales.note.domain.valueobjects.LineNumber;
 import com.digalco.erp.sales.note.domain.valueobjects.LineTaxInfo;
 import com.digalco.erp.sales.note.domain.valueobjects.Quantity;
 import com.digalco.erp.sales.note.domain.valueobjects.SerialNumber;
@@ -13,18 +12,18 @@ import com.digalco.erp.sales.note.domain.valueobjects.TaxConfiguration;
 import com.digalco.erp.sales.note.domain.valueobjects.WarrantyCoverage;
 import com.digalco.erp.sales.note.domain.valueobjects.Weight;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.entity.SalesNoteLineEntity;
+import com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.hierarchy.LineHierarchyRehydrationResolver;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.line.SalesNoteLineHeaderDataMapper;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.line.SalesNoteLineIdentificationMapper;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.line.SalesNoteLineItemMapper;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.line.SalesNoteLineLogisticsMapper;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.line.SalesNoteLinePricingMapper;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.line.SalesNoteLineTraceabilityMapper;
-import com.digalco.erp.sales.note.infrastructure.erp.wingest.metadata.LineCommentPayload;
-import com.digalco.erp.sales.note.infrastructure.erp.wingest.metadata.LineHierarchyMetadata;
 import com.digalco.erp.shared.domain.valueobjects.identity.ProductSku;
 import com.digalco.erp.shared.domain.valueobjects.money.Currency;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
@@ -76,10 +75,28 @@ public final class SalesNoteLineEntityMapper {
         }
         // A lone line carries no context: the hierarchy is resolved for it alone, so a legacy row
         // without an envelope stays standalone.
-        Optional<LineCommentPayload> payload = SalesNoteLineItemMapper.toDomainPayload(entity);
-        LineHierarchy hierarchy = toDomainHierarchy(SalesNoteLineIdentificationMapper.toDomainLineNumber(entity),
-                SalesNoteLineItemMapper.toDomainHierarchyMetadata(payload));
-        return toDomain(entity, documentCurrency, exchangeRate, taxConfiguration, hierarchy);
+        List<LineHierarchy> hierarchies = LineHierarchyRehydrationResolver.resolve(List.of(entity));
+        return toDomain(entity, documentCurrency, exchangeRate, taxConfiguration,
+                hierarchies.isEmpty() ? null : hierarchies.get(0));
+    }
+
+    // The hierarchy of a legacy albaran is expressed across lines: a child points at the article
+    // code of its parent, which is an earlier line of the same document. The whole set is
+    // resolved at once, so the format is detected for the albaran and not line by line. The
+    // result keeps the position of every entity, so a null entity yields a null line in the same
+    // position.
+    public static List<SalesNoteLine> toDomain(List<SalesNoteLineEntity> entities, Currency documentCurrency,
+                                                BigDecimal exchangeRate, TaxConfiguration taxConfiguration) {
+        if (entities == null || entities.isEmpty()) {
+            return List.of();
+        }
+        List<LineHierarchy> hierarchies = LineHierarchyRehydrationResolver.resolve(entities);
+        List<SalesNoteLine> lines = new ArrayList<>();
+        for (int index = 0; index < entities.size(); index++) {
+            LineHierarchy hierarchy = index < hierarchies.size() ? hierarchies.get(index) : null;
+            lines.add(toDomain(entities.get(index), documentCurrency, exchangeRate, taxConfiguration, hierarchy));
+        }
+        return lines;
     }
 
     private static SalesNoteLine toDomain(SalesNoteLineEntity entity, Currency documentCurrency,
@@ -101,14 +118,5 @@ public final class SalesNoteLineEntityMapper {
         // The line table has no customs column, so the heading is never rehydrated.
         return new SalesNoteLine(hierarchy, sku, description, weight, Optional.empty(), quantity, warranty,
                 pricing, taxInfo, serialNumbers, List.of());
-    }
-
-    private static LineHierarchy toDomainHierarchy(LineNumber lineNumber, LineHierarchyMetadata metadata) {
-        Integer lineNumberValue = lineNumber == null ? null : lineNumber.value();
-        LineHierarchyMetadata coherent = LineHierarchyMetadata.coherent(metadata, lineNumberValue);
-        Optional<LineNumber> parent = coherent.parentLineNumber() == null
-                ? Optional.empty()
-                : Optional.of(new LineNumber(coherent.parentLineNumber()));
-        return new LineHierarchy(lineNumber, coherent.role(), parent, coherent.isMainComponent());
     }
 }
