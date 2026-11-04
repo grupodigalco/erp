@@ -6,9 +6,9 @@
 | **Endpoint** | `POST /api/sales-notes/sync` |
 | **Requisito** | RF-7 (sincronización del albarán de venta) |
 | **Paquete** | `com.digalco.erp.sales.note.infrastructure.http.controller` |
-| **Estado** | Payloads **verificados en vivo** contra la aplicación con perfil `test` (H2 + `data.sql`), 2026-11-03 |
+| **Estado** | Payloads **verificados en vivo** contra la aplicación con perfil `test` (H2 + `data.sql`), 2026-11-04 |
 | **Idioma** | prosa en castellano; identificadores, literales y mensajes en inglés (ADR-024) |
-| **Alcance** | Catálogo de payloads JSON que cubren los cinco `LineRole` (`STANDALONE`, `PACK_HEADER`, `PACK_COMPONENT`, `WORKSHOP_EXTENSION`, `WARRANTY_EXTENSION`) con **datos reales del seed** y las cinco invariantes de jerarquía que el agregado rechaza (casos F) |
+| **Alcance** | Catálogo de payloads JSON que cubren los cinco `LineRole` (`STANDALONE`, `PACK_HEADER`, `PACK_COMPONENT`, `WORKSHOP_EXTENSION`, `WARRANTY_EXTENSION`) con **datos reales del seed**, las reglas de Datom sobre los artículos `AMP*` (§0.2) y las invariantes de jerarquía y trazabilidad que el agregado rechaza (casos X) |
 | **Decisiones cerradas** | ADR-031 (existencia del cliente), ADR-032 (existencia de la forma de pago), ADR-033 (existencia de los artículos), ADR-034 (jerarquía de líneas en `albfacli.COMENTAR`) |
 
 ---
@@ -20,14 +20,14 @@ sincronización, con los cinco roles de línea y los errores que cada invariante
 de la jerarquía produce. Todo lo que hay aquí se ejecutó contra la aplicación
 real y las respuestas que se documentan son las observadas, no las esperadas.
 
-Los tres datos que el endpoint exige y que este documento usa **sólo** del seed
+Los datos que el endpoint exige y que este documento usa **sólo** del seed
 `app/src/main/resources/data.sql`:
 
 | Dato | Valor | Dónde vive |
 |---|---|---|
 | Cliente | `205` / `GRUPO DIGALCO` | fila `clientes` del seed |
 | Forma de pago | `Recibo a la Vista` (código `G0`) | fila `forpag` del seed |
-| Artículos | `HP00156`, `AMP00014`, `AMP00025`, `TECUSB`, `RATUSB`, `CABVGA18M` | filas `articulo` del seed |
+| Artículos | `HP00124`, `HP00156`, `HP01624`, `HP01702`, `DELL01665`, `AMP00014`, `AMP00025`, `TECUSB`, `RATUSB` | filas `articulo` del seed |
 
 ### 0.1 Mapa de la documentación de `sales/note`
 
@@ -39,6 +39,57 @@ Los tres datos que el endpoint exige y que este documento usa **sólo** del seed
 | [`sales-note-overview.svg`](sales-note-overview.svg) | Forma del agregado sin ruido | Orientación en 30 segundos |
 | [`sales-note-header.svg`](sales-note-header.svg) | Detalle de cabecera y totales | Modificar un VO de cabecera |
 | [`sales-note-lines.svg`](sales-note-lines.svg) | Detalle de `SalesNoteLine`: jerarquía, producto, valoración, fiscalidad y trazabilidad | Modificar una línea |
+
+### 0.2 La regla de Datom: los artículos `AMP*` son ampliaciones
+
+> **Esta sección es la que fija el criterio de todos los payloads de este catálogo.**
+
+En el catálogo de Datom, los códigos que empiezan por **`AMP`** son
+**ampliaciones** (cambios de configuración, trabajos de taller) o **extensiones**
+(garantía adicionales). Un artículo `AMP*`:
+
+- **no puede ser una línea por sí solo** — ni `STANDALONE` ni `PACK_COMPONENT`;
+- **siempre cuelga de otro producto**, que es la línea que aporta la unidad
+  física a la que se aplica;
+- **no es un componente del pack**: dentro de un kit, la ampliación cuelga del
+  componente al que amplía, no de la cabecera del pack.
+
+| Artículo | Descripción en el catálogo | Qué amplía | Con qué es compatible |
+|---|---|---|---|
+| `AMP00014` | Cambio a Disco SSD 480 Gb. | Ampliación de **taller** (hardware) | Ordenador o portátil: `HP00124`, `HP00156`, `HP01624` |
+| `AMP00025` | Extensión Garantía a 2 años | Extensión de **garantía** | **Cualquier** producto: ordenador, portátil, tablet, impresora, ratón… |
+
+**Qué hace el bridge con esta regla: nada.** El bridge no conoce el catálogo de
+Datom ni sus compatibilidades; **transcribe** lo que Datom le manda. La regla es
+de Datom, así que un `AMP*` aislado llega al ERP Externo tal cual, sea cual sea su
+árbol.
+
+Lo que sí hace el bridge es traducir el árbol de Datom al `LineRole` del modelo:
+
+| Árbol de Datom | `LineRole` | Padre admisible |
+|---|---|---|
+| Producto suelto | `STANDALONE` | — |
+| Cabecera de kit | `PACK_HEADER` | — |
+| Componente de kit | `PACK_COMPONENT` | `PACK_HEADER` |
+| Ampliación de taller (`AMP*`) | `WORKSHOP_EXTENSION` | `STANDALONE` o `PACK_COMPONENT` |
+| Extensión de garantía (`AMP*`) | `WARRANTY_EXTENSION` | `STANDALONE` o `PACK_COMPONENT` |
+
+**Consecuencia para este catálogo:** ningún payload coloca un `AMP*` como línea
+autónoma ni como componente de pack. Todos los `AMP*` cuelgan de un producto, y
+el caso **F** reproduce exactamente el kit que describe Datom (ordenador +
+monitor + teclado + ratón, con el ordenador llevando su ampliación dentro).
+
+### 0.3 Composición real de los kits
+
+En Datom un **kit** no es un artículo suelto con descuento: es una cabecera con
+sus componentes. Las composiciones habituales son:
+
+- **ordenador + teclado + ratón**, o
+- **ordenador + monitor + teclado + ratón**.
+
+La cabecera del pack **no lleva importe** (es un contenedor: `0.00`) y su `sku`
+es el artículo que Datom usa como **código del kit**; el precio real vive en los
+hijos, que son los que se liquidan.
 
 ---
 
@@ -77,7 +128,7 @@ curl -s -i -X POST "http://localhost:8086/api/sales-notes/sync" \
 ### 1.3 Respuesta
 
 ```json
-{"exercise":2026,"series":1,"number":9105,"timestamp":"2026-11-03T15:07:59.721569Z","action":"CREATED"}
+{"exercise":2026,"series":1,"number":9105,"timestamp":"2026-11-04T08:25:16.457257Z","action":"CREATED"}
 ```
 
 El controller responde **200** (nunca 201). `action` es `CREATED` la primera vez y `UPDATED` en
@@ -92,7 +143,7 @@ número)`, ADR-012).
 | Cliente inexistente | **422** | `{"error":"customer_not_found","message":"Customer 999999 does not exist in the external ERP"}` |
 | Forma de pago inexistente | **422** | `{"error":"payment_method_not_found","message":"Payment method '...' does not exist in the external ERP"}` |
 | Artículo inexistente | **422** | `{"error":"product_not_found","message":"Products ... do not exist in the external ERP"}` |
-| Invariante de jerarquía o de totales | **422** | `{"error":"validation","message":"Invalid sales note: ..."}` |
+| Invariante de jerarquía, de trazabilidad o de totales | **422** | `{"error":"validation","message":"Invalid sales note: ..."}` |
 | Albarán ya facturado | **409** | `{"error":"already_invoiced","message":"..."}` |
 
 ---
@@ -127,22 +178,23 @@ opcionales. La jerarquía (`SalesNoteLineHierarchyDto`) es `lineNumber` + `role`
 
 ### 2.1 Cabecera común a todos los payloads
 
-Sólo cambian `number`, `totals` y `lines`:
+Cambian `number`, `references`, `totals`, `shippingDetails.tracking` y `lines`; el resto es
+literal:
 
 ```json
 {
   "exercise": 2026,
   "series": 1,
-  "number": 9105,
+  "number": 9101,
   "dates": {
     "issueDate": "03-11-2026",
     "deliveryDate": "05-11-2026",
     "orderDate": "02-11-2026"
   },
   "references": {
-    "orderReference": "ORD-2026-9105",
-    "customerOrderReference": "CUST-9105",
-    "webOrderReference": "WEB-9105"
+    "orderReference": "ORD-2026-9101",
+    "customerOrderReference": "CUST-9101",
+    "webOrderReference": "WEB-9101"
   },
   "customer": {
     "code": 205,
@@ -189,8 +241,8 @@ Sólo cambian `number`, `totals` y `lines`:
     "packageCount": 2,
     "weight": 12.500,
     "tracking": {
-      "code": "TRK-9105",
-      "url": "https://tracking.example.com/9105"
+      "code": "TRK-9101",
+      "url": "https://tracking.example.com/9101"
     },
     "freightCost": null
   },
@@ -216,11 +268,16 @@ Sólo cambian `number`, `totals` y `lines`:
 | **C** | 9103 | `PACK_HEADER`, `PACK_COMPONENT`, `WORKSHOP_EXTENSION` | **200 `CREATED`** |
 | **D** | 9104 | `PACK_HEADER`, `PACK_COMPONENT`, `WARRANTY_EXTENSION` | **200 `CREATED`** |
 | **E** | 9105 | `STANDALONE`, `WORKSHOP_EXTENSION`, `WARRANTY_EXTENSION`, `PACK_HEADER`, `PACK_COMPONENT` | **200 `CREATED`** |
-| **F1** | 9106 | `PACK_HEADER` | **422 `validation` — `a pack header requires at least one pack component`** |
-| **F2** | 9107 | `STANDALONE`, `PACK_COMPONENT` | **422 `validation` — `the parent of a pack component must be a pack header`** |
-| **F3** | 9108 | `PACK_HEADER`, `PACK_COMPONENT` | **422 `validation` — `a pack header requires exactly one main component`** |
-| **F4** | 9109 | `STANDALONE`, `WORKSHOP_EXTENSION` | **422 `validation` — `orphan line: the parent line does not exist`** |
-| **F5** | 9110 | `PACK_HEADER`, `PACK_COMPONENT`, `WORKSHOP_EXTENSION` | **422 `validation` — `the parent of an extension must be a standalone line or a pack component`** |
+| **F** | 9106 | `PACK_HEADER`, `PACK_COMPONENT`, `WORKSHOP_EXTENSION` | **200 `CREATED`** |
+| **G** | 9107 | `STANDALONE`, `WARRANTY_EXTENSION` | **200 `CREATED`** |
+| **H** | 9108 | `STANDALONE`, `WARRANTY_EXTENSION` | **200 `CREATED`** |
+| **X1** | 9109 | `PACK_HEADER` | **422 `validation` — `a pack header requires at least one pack component`** |
+| **X2** | 9110 | `STANDALONE`, `PACK_COMPONENT` | **422 `validation` — `the parent of a pack component must be a pack header`** |
+| **X3** | 9111 | `PACK_HEADER`, `PACK_COMPONENT` | **422 `validation` — `a pack header requires exactly one main component`** |
+| **X4** | 9112 | `STANDALONE`, `WORKSHOP_EXTENSION` | **422 `validation` — `orphan line: the parent line does not exist`** |
+| **X5** | 9113 | `PACK_HEADER`, `PACK_COMPONENT`, `WORKSHOP_EXTENSION` | **422 `validation` — `the parent of an extension must be a standalone line or a pack component`** |
+| **X6** | 9114 | `STANDALONE`, `WORKSHOP_EXTENSION` | **422 `validation` — `a WORKSHOP_EXTENSION line must not carry serial numbers`** |
+| **X7** | 9115 | `STANDALONE` | **422 `validation` — `must contain exactly one serial number per unit of the line quantity`** |
 
 ### 3.1 Reglas de la jerarquía que el agregado aplica
 
@@ -243,11 +300,37 @@ Las invariantes viven en `SalesNote.requireLineHierarchy` / `requirePacks` (spec
 Además, `mainComponent` sólo puede ser `true` en un `PACK_COMPONENT`: un `STANDALONE` con
 `mainComponent: true` lo rechaza el propio VO `LineHierarchy`.
 
+### 3.2 Reglas de trazabilidad que el agregado aplica
+
+`SalesNoteLine.requireTraceabilityRules` decide qué líneas pueden llevar unidades trazadas:
+
+| Regla | Error cuando se incumple |
+|---|---|
+| Una línea no lleva números de serie **y** lotes a la vez | `a line cannot carry serial numbers and batch allocations at the same time` |
+| Una cabecera de pack o una extensión **no** lleva números de serie ni lotes | `a PACK_HEADER line must not carry serial numbers` · `a WORKSHOP_EXTENSION line must not carry serial numbers` · `a WARRANTY_EXTENSION line must not carry serial numbers` |
+| Una línea con números de serie lleva **exactamente uno por unidad** | `must contain exactly one serial number per unit of the line quantity` |
+| Una línea con lotes reparte **exactamente la cantidad** | `must sum exactly to the line quantity` |
+
+> Por eso la extensión `AMP00025` —que en el catálogo tiene `SER = 1`— **no** lleva números de
+> serie en el payload: la línea de extensión describe una cobertura, no una unidad física. El
+> número de serie del equipo al que se aplica viaja en la línea de ese equipo.
+
+### 3.3 Lo que este catálogo hace con los importes
+
+- El **importe de una línea** es `unitPrice × quantity − discount` (`LineCommercialPricing`).
+- La **cabecera de un pack** vale `0.00`: el kit se liquida por sus componentes.
+- La **base imponible** del albarán es la suma de los importes de línea (cabeceras de pack
+  incluidas, a cero) y debe coincidir con el desglose de IVA.
+- La **garantía** de una línea se persiste como `FECGAR = issueDate + warranty.days`. El tipo
+  (`STANDARD`, `EXTENDED`…) no se persiste: Wingest sólo guarda la fecha de vencimiento y la
+  lectura devuelve siempre `STANDARD` (ADR-007).
+
 ---
 
 ## A · `STANDALONE`
 
-Albarán con dos líneas **independientes**: un equipo base y un accesorio. Ninguna línea cuelga de otra.
+Dos líneas **independientes**: un equipo base y un ratón. Ninguna línea cuelga de otra y
+ninguna es una ampliación.
 
 **Resultado observado:** `200 `CREATED``
 
@@ -294,17 +377,17 @@ Albarán con dos líneas **independientes**: un equipo base y un accesorio. Ning
     ]
   },
   "totals": {
-    "taxableBase": 1225.00,
-    "taxAmount": 257.25,
+    "taxableBase": 1215.00,
+    "taxAmount": 255.15,
     "withholdingAmount": 0.00,
-    "total": 1482.25,
+    "total": 1470.15,
     "breakdown": [
       {
         "vatType": "N",
         "percentage": 21.00,
-        "taxableBase": 1225.00,
-        "taxAmount": 257.25,
-        "totalAmount": 1482.25
+        "taxableBase": 1215.00,
+        "taxAmount": 255.15,
+        "totalAmount": 1470.15
       }
     ]
   },
@@ -328,8 +411,8 @@ Albarán con dos líneas **independientes**: un equipo base y un accesorio. Ning
       "code": 7,
       "name": "SEUR"
     },
-    "packageCount": 2,
-    "weight": 12.500,
+    "packageCount": 1,
+    "weight": 6.620,
     "tracking": {
       "code": "TRK-9101",
       "url": "https://tracking.example.com/9101"
@@ -355,8 +438,8 @@ Albarán con dos líneas **independientes**: un equipo base y un accesorio. Ning
       "weight": 6.500,
       "quantity": 1.000,
       "warranty": {
-        "type": "NONE",
-        "days": 0
+        "type": "STANDARD",
+        "days": 365
       },
       "pricing": {
         "unitCost": 800.00,
@@ -368,24 +451,27 @@ Albarán con dos líneas **independientes**: un equipo base y un accesorio. Ning
       "taxInfo": {
         "vatType": "N",
         "vatRate": 21.00
-      }
+      },
+      "serialNumbers": [
+        "HP8000ELITE-8X2R51"
+      ]
     },
     {
       "hierarchy": {
         "lineNumber": 2,
         "role": "STANDALONE"
       },
-      "sku": "TECUSB",
-      "description": "Teclado USB Reacondicionado",
-      "weight": 1.000,
+      "sku": "RATUSB",
+      "description": "Ratón USB Reacondicionado",
+      "weight": 0.120,
       "quantity": 1.000,
       "warranty": {
-        "type": "NONE",
-        "days": 0
+        "type": "STANDARD",
+        "days": 365
       },
       "pricing": {
-        "unitCost": 8.00,
-        "unitPrice": 25.00,
+        "unitCost": 5.00,
+        "unitPrice": 15.00,
         "discount": {
           "kind": "NONE"
         }
@@ -393,7 +479,10 @@ Albarán con dos líneas **independientes**: un equipo base y un accesorio. Ning
       "taxInfo": {
         "vatType": "N",
         "vatRate": 21.00
-      }
+      },
+      "serialNumbers": [
+        "RAT-5LD73M"
+      ]
     }
   ]
 }
@@ -403,7 +492,10 @@ Albarán con dos líneas **independientes**: un equipo base y un accesorio. Ning
 
 ## B · `PACK_HEADER` + `PACK_COMPONENT`
 
-Un **pack**: la línea 1 es la cabecera (precio `0.00`, es un contenedor) y las líneas 2 y 3 son sus componentes. La línea 2 es el **componente principal** (`mainComponent: true`) y por tanto debe ser la de número de línea más bajo del pack.
+El **kit mínimo**: ordenador + teclado + ratón. La línea 1 es la cabecera (el código del kit,
+precio `0.00`, es un contenedor) y las líneas 2, 3 y 4 son sus componentes. La línea 2 es el
+**componente principal** (`mainComponent: true`) y por tanto debe ser la de número de línea más
+bajo del pack.
 
 **Resultado observado:** `200 `CREATED``
 
@@ -450,17 +542,17 @@ Un **pack**: la línea 1 es la cabecera (precio `0.00`, es un contenedor) y las 
     ]
   },
   "totals": {
-    "taxableBase": 85.00,
-    "taxAmount": 17.85,
+    "taxableBase": 1240.00,
+    "taxAmount": 260.40,
     "withholdingAmount": 0.00,
-    "total": 102.85,
+    "total": 1500.40,
     "breakdown": [
       {
         "vatType": "N",
         "percentage": 21.00,
-        "taxableBase": 85.00,
-        "taxAmount": 17.85,
-        "totalAmount": 102.85
+        "taxableBase": 1240.00,
+        "taxAmount": 260.40,
+        "totalAmount": 1500.40
       }
     ]
   },
@@ -484,8 +576,8 @@ Un **pack**: la línea 1 es la cabecera (precio `0.00`, es un contenedor) y las 
       "code": 7,
       "name": "SEUR"
     },
-    "packageCount": 2,
-    "weight": 12.500,
+    "packageCount": 1,
+    "weight": 7.070,
     "tracking": {
       "code": "TRK-9102",
       "url": "https://tracking.example.com/9102"
@@ -493,7 +585,7 @@ Un **pack**: la línea 1 es la cabecera (precio `0.00`, es un contenedor) y las 
     "freightCost": null
   },
   "observations": {
-    "publicObservations": "Pack con cabecera y dos componentes (uno principal)",
+    "publicObservations": "Kit de ordenador, teclado y ratón",
     "internalObservations": "B · PACK_HEADER + PACK_COMPONENT"
   },
   "currency": {
@@ -506,9 +598,9 @@ Un **pack**: la línea 1 es la cabecera (precio `0.00`, es un contenedor) y las 
         "lineNumber": 1,
         "role": "PACK_HEADER"
       },
-      "sku": "HP00156",
-      "description": "Ordenador HP 8000 Elite USDT Reacondicionado",
-      "weight": 6.500,
+      "sku": "HP00124",
+      "description": "KIT ORDENADOR HP 8300 + TECLADO Y RATÓN USB",
+      "weight": 7.070,
       "quantity": 1.000,
       "warranty": {
         "type": "NONE",
@@ -533,17 +625,17 @@ Un **pack**: la línea 1 es la cabecera (precio `0.00`, es un contenedor) y las 
         "parentLineNumber": 1,
         "mainComponent": true
       },
-      "sku": "AMP00014",
-      "description": "Cambio a Disco SSD 480 Gb. Reacondicionado",
-      "weight": 1.000,
+      "sku": "HP00156",
+      "description": "Ordenador HP 8000 Elite USDT Reacondicionado",
+      "weight": 6.500,
       "quantity": 1.000,
       "warranty": {
-        "type": "NONE",
-        "days": 0
+        "type": "STANDARD",
+        "days": 365
       },
       "pricing": {
-        "unitCost": 20.00,
-        "unitPrice": 60.00,
+        "unitCost": 800.00,
+        "unitPrice": 1200.00,
         "discount": {
           "kind": "NONE"
         }
@@ -551,7 +643,10 @@ Un **pack**: la línea 1 es la cabecera (precio `0.00`, es un contenedor) y las 
       "taxInfo": {
         "vatType": "N",
         "vatRate": 21.00
-      }
+      },
+      "serialNumbers": [
+        "HP8000ELITE-8X2R51"
+      ]
     },
     {
       "hierarchy": {
@@ -562,11 +657,11 @@ Un **pack**: la línea 1 es la cabecera (precio `0.00`, es un contenedor) y las 
       },
       "sku": "TECUSB",
       "description": "Teclado USB Reacondicionado",
-      "weight": 1.000,
+      "weight": 0.450,
       "quantity": 1.000,
       "warranty": {
-        "type": "NONE",
-        "days": 0
+        "type": "STANDARD",
+        "days": 365
       },
       "pricing": {
         "unitCost": 8.00,
@@ -578,7 +673,40 @@ Un **pack**: la línea 1 es la cabecera (precio `0.00`, es un contenedor) y las 
       "taxInfo": {
         "vatType": "N",
         "vatRate": 21.00
-      }
+      },
+      "serialNumbers": [
+        "TEC-9WQ22Z"
+      ]
+    },
+    {
+      "hierarchy": {
+        "lineNumber": 4,
+        "role": "PACK_COMPONENT",
+        "parentLineNumber": 1,
+        "mainComponent": false
+      },
+      "sku": "RATUSB",
+      "description": "Ratón USB Reacondicionado",
+      "weight": 0.120,
+      "quantity": 1.000,
+      "warranty": {
+        "type": "STANDARD",
+        "days": 365
+      },
+      "pricing": {
+        "unitCost": 5.00,
+        "unitPrice": 15.00,
+        "discount": {
+          "kind": "NONE"
+        }
+      },
+      "taxInfo": {
+        "vatType": "N",
+        "vatRate": 21.00
+      },
+      "serialNumbers": [
+        "RAT-5LD73M"
+      ]
     }
   ]
 }
@@ -588,7 +716,9 @@ Un **pack**: la línea 1 es la cabecera (precio `0.00`, es un contenedor) y las 
 
 ## C · pack + `WORKSHOP_EXTENSION`
 
-Una **ampliación de taller** (cambio de disco) colgando de un **componente de pack**, no de la cabecera.
+Una **ampliación de taller** (`AMP00014`, cambio de disco) colgando del **componente principal
+del pack** —el ordenador—, no de la cabecera. Ésta es la forma real del artículo `AMP*`: hijo del
+producto al que amplía.
 
 **Resultado observado:** `200 `CREATED``
 
@@ -635,17 +765,17 @@ Una **ampliación de taller** (cambio de disco) colgando de un **componente de p
     ]
   },
   "totals": {
-    "taxableBase": 75.00,
-    "taxAmount": 15.75,
+    "taxableBase": 1300.00,
+    "taxAmount": 273.00,
     "withholdingAmount": 0.00,
-    "total": 90.75,
+    "total": 1573.00,
     "breakdown": [
       {
         "vatType": "N",
         "percentage": 21.00,
-        "taxableBase": 75.00,
-        "taxAmount": 15.75,
-        "totalAmount": 90.75
+        "taxableBase": 1300.00,
+        "taxAmount": 273.00,
+        "totalAmount": 1573.00
       }
     ]
   },
@@ -669,8 +799,8 @@ Una **ampliación de taller** (cambio de disco) colgando de un **componente de p
       "code": 7,
       "name": "SEUR"
     },
-    "packageCount": 2,
-    "weight": 12.500,
+    "packageCount": 1,
+    "weight": 7.070,
     "tracking": {
       "code": "TRK-9103",
       "url": "https://tracking.example.com/9103"
@@ -678,7 +808,7 @@ Una **ampliación de taller** (cambio de disco) colgando de un **componente de p
     "freightCost": null
   },
   "observations": {
-    "publicObservations": "Ampliación de taller sobre un componente de pack",
+    "publicObservations": "Kit con cambio de disco en el ordenador",
     "internalObservations": "C · PACK + WORKSHOP_EXTENSION"
   },
   "currency": {
@@ -691,9 +821,9 @@ Una **ampliación de taller** (cambio de disco) colgando de un **componente de p
         "lineNumber": 1,
         "role": "PACK_HEADER"
       },
-      "sku": "HP00156",
-      "description": "Ordenador HP 8000 Elite USDT Reacondicionado",
-      "weight": 6.500,
+      "sku": "HP00124",
+      "description": "KIT ORDENADOR HP 8300 + TECLADO Y RATÓN USB",
+      "weight": 7.070,
       "quantity": 1.000,
       "warranty": {
         "type": "NONE",
@@ -718,9 +848,38 @@ Una **ampliación de taller** (cambio de disco) colgando de un **componente de p
         "parentLineNumber": 1,
         "mainComponent": true
       },
+      "sku": "HP00156",
+      "description": "Ordenador HP 8000 Elite USDT Reacondicionado",
+      "weight": 6.500,
+      "quantity": 1.000,
+      "warranty": {
+        "type": "STANDARD",
+        "days": 365
+      },
+      "pricing": {
+        "unitCost": 800.00,
+        "unitPrice": 1200.00,
+        "discount": {
+          "kind": "NONE"
+        }
+      },
+      "taxInfo": {
+        "vatType": "N",
+        "vatRate": 21.00
+      },
+      "serialNumbers": [
+        "HP8000ELITE-8X2R51"
+      ]
+    },
+    {
+      "hierarchy": {
+        "lineNumber": 3,
+        "role": "WORKSHOP_EXTENSION",
+        "parentLineNumber": 2
+      },
       "sku": "AMP00014",
       "description": "Cambio a Disco SSD 480 Gb. Reacondicionado",
-      "weight": 1.000,
+      "weight": 0.000,
       "quantity": 1.000,
       "warranty": {
         "type": "NONE",
@@ -740,17 +899,48 @@ Una **ampliación de taller** (cambio de disco) colgando de un **componente de p
     },
     {
       "hierarchy": {
-        "lineNumber": 3,
-        "role": "WORKSHOP_EXTENSION",
-        "parentLineNumber": 2
+        "lineNumber": 4,
+        "role": "PACK_COMPONENT",
+        "parentLineNumber": 1,
+        "mainComponent": false
+      },
+      "sku": "TECUSB",
+      "description": "Teclado USB Reacondicionado",
+      "weight": 0.450,
+      "quantity": 1.000,
+      "warranty": {
+        "type": "STANDARD",
+        "days": 365
+      },
+      "pricing": {
+        "unitCost": 8.00,
+        "unitPrice": 25.00,
+        "discount": {
+          "kind": "NONE"
+        }
+      },
+      "taxInfo": {
+        "vatType": "N",
+        "vatRate": 21.00
+      },
+      "serialNumbers": [
+        "TEC-9WQ22Z"
+      ]
+    },
+    {
+      "hierarchy": {
+        "lineNumber": 5,
+        "role": "PACK_COMPONENT",
+        "parentLineNumber": 1,
+        "mainComponent": false
       },
       "sku": "RATUSB",
       "description": "Ratón USB Reacondicionado",
-      "weight": 1.000,
+      "weight": 0.120,
       "quantity": 1.000,
       "warranty": {
-        "type": "NONE",
-        "days": 0
+        "type": "STANDARD",
+        "days": 365
       },
       "pricing": {
         "unitCost": 5.00,
@@ -762,7 +952,10 @@ Una **ampliación de taller** (cambio de disco) colgando de un **componente de p
       "taxInfo": {
         "vatType": "N",
         "vatRate": 21.00
-      }
+      },
+      "serialNumbers": [
+        "RAT-5LD73M"
+      ]
     }
   ]
 }
@@ -772,7 +965,8 @@ Una **ampliación de taller** (cambio de disco) colgando de un **componente de p
 
 ## D · pack + `WARRANTY_EXTENSION`
 
-Una **extensión de garantía** colgando de un **componente de pack**.
+Una **extensión de garantía** (`AMP00025`) colgando del **componente principal del pack**. La
+extensión es un artículo `AMP*` con padre: nunca una línea suelta.
 
 **Resultado observado:** `200 `CREATED``
 
@@ -819,17 +1013,17 @@ Una **extensión de garantía** colgando de un **componente de pack**.
     ]
   },
   "totals": {
-    "taxableBase": 150.00,
-    "taxAmount": 31.50,
+    "taxableBase": 1330.00,
+    "taxAmount": 279.30,
     "withholdingAmount": 0.00,
-    "total": 181.50,
+    "total": 1609.30,
     "breakdown": [
       {
         "vatType": "N",
         "percentage": 21.00,
-        "taxableBase": 150.00,
-        "taxAmount": 31.50,
-        "totalAmount": 181.50
+        "taxableBase": 1330.00,
+        "taxAmount": 279.30,
+        "totalAmount": 1609.30
       }
     ]
   },
@@ -853,8 +1047,8 @@ Una **extensión de garantía** colgando de un **componente de pack**.
       "code": 7,
       "name": "SEUR"
     },
-    "packageCount": 2,
-    "weight": 12.500,
+    "packageCount": 1,
+    "weight": 7.070,
     "tracking": {
       "code": "TRK-9104",
       "url": "https://tracking.example.com/9104"
@@ -862,7 +1056,7 @@ Una **extensión de garantía** colgando de un **componente de pack**.
     "freightCost": null
   },
   "observations": {
-    "publicObservations": "Extensión de garantía sobre un componente de pack",
+    "publicObservations": "Kit con extensión de garantía en el ordenador",
     "internalObservations": "D · PACK + WARRANTY_EXTENSION"
   },
   "currency": {
@@ -875,9 +1069,9 @@ Una **extensión de garantía** colgando de un **componente de pack**.
         "lineNumber": 1,
         "role": "PACK_HEADER"
       },
-      "sku": "HP00156",
-      "description": "Ordenador HP 8000 Elite USDT Reacondicionado",
-      "weight": 6.500,
+      "sku": "HP00124",
+      "description": "KIT ORDENADOR HP 8300 + TECLADO Y RATÓN USB",
+      "weight": 7.070,
       "quantity": 1.000,
       "warranty": {
         "type": "NONE",
@@ -902,17 +1096,17 @@ Una **extensión de garantía** colgando de un **componente de pack**.
         "parentLineNumber": 1,
         "mainComponent": true
       },
-      "sku": "AMP00014",
-      "description": "Cambio a Disco SSD 480 Gb. Reacondicionado",
-      "weight": 1.000,
+      "sku": "HP00156",
+      "description": "Ordenador HP 8000 Elite USDT Reacondicionado",
+      "weight": 6.500,
       "quantity": 1.000,
       "warranty": {
-        "type": "NONE",
-        "days": 0
+        "type": "STANDARD",
+        "days": 365
       },
       "pricing": {
-        "unitCost": 20.00,
-        "unitPrice": 60.00,
+        "unitCost": 800.00,
+        "unitPrice": 1200.00,
         "discount": {
           "kind": "NONE"
         }
@@ -920,7 +1114,10 @@ Una **extensión de garantía** colgando de un **componente de pack**.
       "taxInfo": {
         "vatType": "N",
         "vatRate": 21.00
-      }
+      },
+      "serialNumbers": [
+        "HP8000ELITE-8X2R51"
+      ]
     },
     {
       "hierarchy": {
@@ -930,11 +1127,11 @@ Una **extensión de garantía** colgando de un **componente de pack**.
       },
       "sku": "AMP00025",
       "description": "Extensión Garantía a 2 años",
-      "weight": 1.000,
+      "weight": 0.000,
       "quantity": 1.000,
       "warranty": {
-        "type": "NONE",
-        "days": 0
+        "type": "EXTENDED",
+        "days": 730
       },
       "pricing": {
         "unitCost": 10.00,
@@ -947,6 +1144,66 @@ Una **extensión de garantía** colgando de un **componente de pack**.
         "vatType": "N",
         "vatRate": 21.00
       }
+    },
+    {
+      "hierarchy": {
+        "lineNumber": 4,
+        "role": "PACK_COMPONENT",
+        "parentLineNumber": 1,
+        "mainComponent": false
+      },
+      "sku": "TECUSB",
+      "description": "Teclado USB Reacondicionado",
+      "weight": 0.450,
+      "quantity": 1.000,
+      "warranty": {
+        "type": "STANDARD",
+        "days": 365
+      },
+      "pricing": {
+        "unitCost": 8.00,
+        "unitPrice": 25.00,
+        "discount": {
+          "kind": "NONE"
+        }
+      },
+      "taxInfo": {
+        "vatType": "N",
+        "vatRate": 21.00
+      },
+      "serialNumbers": [
+        "TEC-9WQ22Z"
+      ]
+    },
+    {
+      "hierarchy": {
+        "lineNumber": 5,
+        "role": "PACK_COMPONENT",
+        "parentLineNumber": 1,
+        "mainComponent": false
+      },
+      "sku": "RATUSB",
+      "description": "Ratón USB Reacondicionado",
+      "weight": 0.120,
+      "quantity": 1.000,
+      "warranty": {
+        "type": "STANDARD",
+        "days": 365
+      },
+      "pricing": {
+        "unitCost": 5.00,
+        "unitPrice": 15.00,
+        "discount": {
+          "kind": "NONE"
+        }
+      },
+      "taxInfo": {
+        "vatType": "N",
+        "vatRate": 21.00
+      },
+      "serialNumbers": [
+        "RAT-5LD73M"
+      ]
     }
   ]
 }
@@ -956,7 +1213,18 @@ Una **extensión de garantía** colgando de un **componente de pack**.
 
 ## E · los cinco roles a la vez
 
-Un único albarán que ejercita **los cinco `LineRole`**: equipo base con dos ampliaciones, un pack con su componente principal y una tercera ampliación colgando de ese componente.
+Un único albarán que ejercita **los cinco `LineRole`**: un portátil suelto con su extensión de
+garantía, y un kit cuyo ordenador lleva dentro su ampliación de taller.
+
+```
+1 HP01624  Portátil HP EliteBook 840 G4
+  1 AMP00025  Extensión Garantía a 2 años
+2 HP00124  KIT ORDENADOR HP 8300 + TECLADO Y RATÓN USB
+  1 HP00156  Ordenador HP 8000 Elite USDT
+    1 AMP00014  Cambio a Disco SSD 480 Gb.
+  1 TECUSB  Teclado USB
+  1 RATUSB  Ratón USB
+```
 
 **Resultado observado:** `200 `CREATED``
 
@@ -1003,17 +1271,17 @@ Un único albarán que ejercita **los cinco `LineRole`**: equipo base con dos am
     ]
   },
   "totals": {
-    "taxableBase": 1393.00,
-    "taxAmount": 292.53,
+    "taxableBase": 2240.00,
+    "taxAmount": 470.40,
     "withholdingAmount": 0.00,
-    "total": 1685.53,
+    "total": 2710.40,
     "breakdown": [
       {
         "vatType": "N",
         "percentage": 21.00,
-        "taxableBase": 1393.00,
-        "taxAmount": 292.53,
-        "totalAmount": 1685.53
+        "taxableBase": 2240.00,
+        "taxAmount": 470.40,
+        "totalAmount": 2710.40
       }
     ]
   },
@@ -1038,7 +1306,7 @@ Un único albarán que ejercita **los cinco `LineRole`**: equipo base con dos am
       "name": "SEUR"
     },
     "packageCount": 2,
-    "weight": 12.500,
+    "weight": 8.670,
     "tracking": {
       "code": "TRK-9105",
       "url": "https://tracking.example.com/9105"
@@ -1046,7 +1314,7 @@ Un único albarán que ejercita **los cinco `LineRole`**: equipo base con dos am
     "freightCost": null
   },
   "observations": {
-    "publicObservations": "Equipo base con ampliaciones y un pack con componente y ampliación",
+    "publicObservations": "Portátil con garantía extendida y kit con cambio de disco",
     "internalObservations": "E · los cinco roles"
   },
   "currency": {
@@ -1059,17 +1327,17 @@ Un único albarán que ejercita **los cinco `LineRole`**: equipo base con dos am
         "lineNumber": 1,
         "role": "STANDALONE"
       },
-      "sku": "HP00156",
-      "description": "Ordenador HP 8000 Elite USDT Reacondicionado",
-      "weight": 6.500,
+      "sku": "HP01624",
+      "description": "Portátil HP EliteBook 840 G4-Bateria Nueva Reacondicionado",
+      "weight": 1.600,
       "quantity": 1.000,
       "warranty": {
-        "type": "NONE",
-        "days": 0
+        "type": "STANDARD",
+        "days": 365
       },
       "pricing": {
-        "unitCost": 800.00,
-        "unitPrice": 1200.00,
+        "unitCost": 600.00,
+        "unitPrice": 850.00,
         "discount": {
           "kind": "NONE"
         }
@@ -1077,47 +1345,24 @@ Un único albarán que ejercita **los cinco `LineRole`**: equipo base con dos am
       "taxInfo": {
         "vatType": "N",
         "vatRate": 21.00
-      }
+      },
+      "serialNumbers": [
+        "ELITE840G4-7FV19D"
+      ]
     },
     {
       "hierarchy": {
         "lineNumber": 2,
-        "role": "WORKSHOP_EXTENSION",
-        "parentLineNumber": 1
-      },
-      "sku": "AMP00014",
-      "description": "Cambio a Disco SSD 480 Gb. Reacondicionado",
-      "weight": 1.000,
-      "quantity": 1.000,
-      "warranty": {
-        "type": "NONE",
-        "days": 0
-      },
-      "pricing": {
-        "unitCost": 20.00,
-        "unitPrice": 60.00,
-        "discount": {
-          "kind": "NONE"
-        }
-      },
-      "taxInfo": {
-        "vatType": "N",
-        "vatRate": 21.00
-      }
-    },
-    {
-      "hierarchy": {
-        "lineNumber": 3,
         "role": "WARRANTY_EXTENSION",
         "parentLineNumber": 1
       },
       "sku": "AMP00025",
       "description": "Extensión Garantía a 2 años",
-      "weight": 1.000,
+      "weight": 0.000,
       "quantity": 1.000,
       "warranty": {
-        "type": "NONE",
-        "days": 0
+        "type": "EXTENDED",
+        "days": 730
       },
       "pricing": {
         "unitCost": 10.00,
@@ -1133,12 +1378,12 @@ Un único albarán que ejercita **los cinco `LineRole`**: equipo base con dos am
     },
     {
       "hierarchy": {
-        "lineNumber": 4,
+        "lineNumber": 3,
         "role": "PACK_HEADER"
       },
-      "sku": "TECUSB",
-      "description": "Teclado USB Reacondicionado",
-      "weight": 1.000,
+      "sku": "HP00124",
+      "description": "KIT ORDENADOR HP 8300 + TECLADO Y RATÓN USB",
+      "weight": 7.070,
       "quantity": 1.000,
       "warranty": {
         "type": "NONE",
@@ -1158,22 +1403,51 @@ Un único albarán que ejercita **los cinco `LineRole`**: equipo base con dos am
     },
     {
       "hierarchy": {
-        "lineNumber": 5,
+        "lineNumber": 4,
         "role": "PACK_COMPONENT",
-        "parentLineNumber": 4,
+        "parentLineNumber": 3,
         "mainComponent": true
       },
-      "sku": "RATUSB",
-      "description": "Ratón USB Reacondicionado",
-      "weight": 1.000,
+      "sku": "HP00156",
+      "description": "Ordenador HP 8000 Elite USDT Reacondicionado",
+      "weight": 6.500,
+      "quantity": 1.000,
+      "warranty": {
+        "type": "STANDARD",
+        "days": 365
+      },
+      "pricing": {
+        "unitCost": 800.00,
+        "unitPrice": 1200.00,
+        "discount": {
+          "kind": "NONE"
+        }
+      },
+      "taxInfo": {
+        "vatType": "N",
+        "vatRate": 21.00
+      },
+      "serialNumbers": [
+        "HP8000ELITE-8X2R51"
+      ]
+    },
+    {
+      "hierarchy": {
+        "lineNumber": 5,
+        "role": "WORKSHOP_EXTENSION",
+        "parentLineNumber": 4
+      },
+      "sku": "AMP00014",
+      "description": "Cambio a Disco SSD 480 Gb. Reacondicionado",
+      "weight": 0.000,
       "quantity": 1.000,
       "warranty": {
         "type": "NONE",
         "days": 0
       },
       "pricing": {
-        "unitCost": 8.00,
-        "unitPrice": 25.00,
+        "unitCost": 20.00,
+        "unitPrice": 60.00,
         "discount": {
           "kind": "NONE"
         }
@@ -1186,20 +1460,21 @@ Un único albarán que ejercita **los cinco `LineRole`**: equipo base con dos am
     {
       "hierarchy": {
         "lineNumber": 6,
-        "role": "WORKSHOP_EXTENSION",
-        "parentLineNumber": 5
+        "role": "PACK_COMPONENT",
+        "parentLineNumber": 3,
+        "mainComponent": false
       },
-      "sku": "CABVGA18M",
-      "description": "Cable VGA 1,8 mts Reacondicionado",
-      "weight": 1.000,
+      "sku": "TECUSB",
+      "description": "Teclado USB Reacondicionado",
+      "weight": 0.450,
       "quantity": 1.000,
       "warranty": {
-        "type": "NONE",
-        "days": 0
+        "type": "STANDARD",
+        "days": 365
       },
       "pricing": {
-        "unitCost": 6.00,
-        "unitPrice": 18.00,
+        "unitCost": 8.00,
+        "unitPrice": 25.00,
         "discount": {
           "kind": "NONE"
         }
@@ -1207,7 +1482,40 @@ Un único albarán que ejercita **los cinco `LineRole`**: equipo base con dos am
       "taxInfo": {
         "vatType": "N",
         "vatRate": 21.00
-      }
+      },
+      "serialNumbers": [
+        "TEC-9WQ22Z"
+      ]
+    },
+    {
+      "hierarchy": {
+        "lineNumber": 7,
+        "role": "PACK_COMPONENT",
+        "parentLineNumber": 3,
+        "mainComponent": false
+      },
+      "sku": "RATUSB",
+      "description": "Ratón USB Reacondicionado",
+      "weight": 0.120,
+      "quantity": 1.000,
+      "warranty": {
+        "type": "STANDARD",
+        "days": 365
+      },
+      "pricing": {
+        "unitCost": 5.00,
+        "unitPrice": 15.00,
+        "discount": {
+          "kind": "NONE"
+        }
+      },
+      "taxInfo": {
+        "vatType": "N",
+        "vatRate": 21.00
+      },
+      "serialNumbers": [
+        "RAT-5LD73M"
+      ]
     }
   ]
 }
@@ -1215,11 +1523,22 @@ Un único albarán que ejercita **los cinco `LineRole`**: equipo base con dos am
 
 ---
 
-## F1 · cabecera de pack sin componentes
+## F · kit real — ordenador + monitor + teclado + ratón
 
-Una cabecera de pack **sin ningún componente**. El desglose de IVA se declara con base no nula a propósito: si fuese cero, el rechazo lo produciría la validación del desglose y no la regla del pack.
+El kit que describe Datom: la cabecera es el artículo que Datom usa como **código del kit**
+(`HP00124`), el ordenador es el **componente principal** y lleva **dentro** su ampliación de
+taller (`AMP00014`), y el monitor, el teclado y el ratón son el resto de componentes.
 
-**Resultado observado:** `422 `validation` — `a pack header requires at least one pack component``
+```
+1 HP00124  KIT ORDENADOR HP 8300 + MONITOR IPS 24"
+  1 HP00156  Ordenador HP 8000 Elite USDT
+    1 AMP00014  Cambio a Disco SSD 480 Gb.
+  1 DELL01665  Monitor IPS 24" DELL P2422H
+  1 TECUSB  Teclado USB
+  1 RATUSB  Ratón USB
+```
+
+**Resultado observado:** `200 `CREATED``
 
 ### Payload — `number` 9106
 
@@ -1237,6 +1556,620 @@ Una cabecera de pack **sin ningún componente**. El desglose de IVA se declara c
     "orderReference": "ORD-2026-9106",
     "customerOrderReference": "CUST-9106",
     "webOrderReference": "WEB-9106"
+  },
+  "customer": {
+    "code": 205,
+    "tradeName": "GRUPO DIGALCO"
+  },
+  "commercialAgent": null,
+  "paymentMethod": {
+    "paymentMethod": "Recibo a la Vista",
+    "paymentDays": [
+      10,
+      20
+    ],
+    "intervalDays": 30,
+    "numberOfPayments": 2
+  },
+  "billingType": "MONTHLY",
+  "taxConfiguration": {
+    "vatRegime": "RE",
+    "vatExemption": "NONE",
+    "vatRates": [
+      {
+        "vatType": "N",
+        "rate": 21.00
+      }
+    ]
+  },
+  "totals": {
+    "taxableBase": 1480.00,
+    "taxAmount": 310.80,
+    "withholdingAmount": 0.00,
+    "total": 1790.80,
+    "breakdown": [
+      {
+        "vatType": "N",
+        "percentage": 21.00,
+        "taxableBase": 1480.00,
+        "taxAmount": 310.80,
+        "totalAmount": 1790.80
+      }
+    ]
+  },
+  "shippingDetails": {
+    "transportType": "PAID",
+    "deliveryAddress": {
+      "streetType": "PZ",
+      "streetName": "ALCALDE JOSÉ NAYA",
+      "streetNumber": "7",
+      "floor": "4º",
+      "apartment": "E",
+      "city": "ARTEIXO",
+      "postalCode": "15690",
+      "province": "CORUÑA, A",
+      "country": {
+        "countryCode": "ES",
+        "name": "España"
+      }
+    },
+    "carrier": {
+      "code": 7,
+      "name": "SEUR"
+    },
+    "packageCount": 2,
+    "weight": 12.470,
+    "tracking": {
+      "code": "TRK-9106",
+      "url": "https://tracking.example.com/9106"
+    },
+    "freightCost": null
+  },
+  "observations": {
+    "publicObservations": "Kit de ordenador con monitor, teclado y ratón; cambio de disco en el ordenador",
+    "internalObservations": "F · kit real"
+  },
+  "currency": {
+    "currency": "EUR",
+    "exchangeRate": 1.000000
+  },
+  "lines": [
+    {
+      "hierarchy": {
+        "lineNumber": 1,
+        "role": "PACK_HEADER"
+      },
+      "sku": "HP00124",
+      "description": "KIT ORDENADOR HP 8300 + MONITOR IPS 24\"",
+      "weight": 12.470,
+      "quantity": 1.000,
+      "warranty": {
+        "type": "NONE",
+        "days": 0
+      },
+      "pricing": {
+        "unitCost": 0.00,
+        "unitPrice": 0.00,
+        "discount": {
+          "kind": "NONE"
+        }
+      },
+      "taxInfo": {
+        "vatType": "N",
+        "vatRate": 21.00
+      }
+    },
+    {
+      "hierarchy": {
+        "lineNumber": 2,
+        "role": "PACK_COMPONENT",
+        "parentLineNumber": 1,
+        "mainComponent": true
+      },
+      "sku": "HP00156",
+      "description": "Ordenador HP 8000 Elite USDT Reacondicionado",
+      "weight": 6.500,
+      "quantity": 1.000,
+      "warranty": {
+        "type": "STANDARD",
+        "days": 365
+      },
+      "pricing": {
+        "unitCost": 800.00,
+        "unitPrice": 1200.00,
+        "discount": {
+          "kind": "NONE"
+        }
+      },
+      "taxInfo": {
+        "vatType": "N",
+        "vatRate": 21.00
+      },
+      "serialNumbers": [
+        "HP8000ELITE-8X2R51"
+      ]
+    },
+    {
+      "hierarchy": {
+        "lineNumber": 3,
+        "role": "WORKSHOP_EXTENSION",
+        "parentLineNumber": 2
+      },
+      "sku": "AMP00014",
+      "description": "Cambio a Disco SSD 480 Gb. Reacondicionado",
+      "weight": 0.000,
+      "quantity": 1.000,
+      "warranty": {
+        "type": "NONE",
+        "days": 0
+      },
+      "pricing": {
+        "unitCost": 20.00,
+        "unitPrice": 60.00,
+        "discount": {
+          "kind": "NONE"
+        }
+      },
+      "taxInfo": {
+        "vatType": "N",
+        "vatRate": 21.00
+      }
+    },
+    {
+      "hierarchy": {
+        "lineNumber": 4,
+        "role": "PACK_COMPONENT",
+        "parentLineNumber": 1,
+        "mainComponent": false
+      },
+      "sku": "DELL01665",
+      "description": "Monitor IPS 24\" DELL P2422H Reacondicionado",
+      "weight": 5.400,
+      "quantity": 1.000,
+      "warranty": {
+        "type": "STANDARD",
+        "days": 730
+      },
+      "pricing": {
+        "unitCost": 110.00,
+        "unitPrice": 180.00,
+        "discount": {
+          "kind": "NONE"
+        }
+      },
+      "taxInfo": {
+        "vatType": "N",
+        "vatRate": 21.00
+      },
+      "serialNumbers": [
+        "P2422H-SN0R41"
+      ]
+    },
+    {
+      "hierarchy": {
+        "lineNumber": 5,
+        "role": "PACK_COMPONENT",
+        "parentLineNumber": 1,
+        "mainComponent": false
+      },
+      "sku": "TECUSB",
+      "description": "Teclado USB Reacondicionado",
+      "weight": 0.450,
+      "quantity": 1.000,
+      "warranty": {
+        "type": "STANDARD",
+        "days": 365
+      },
+      "pricing": {
+        "unitCost": 8.00,
+        "unitPrice": 25.00,
+        "discount": {
+          "kind": "NONE"
+        }
+      },
+      "taxInfo": {
+        "vatType": "N",
+        "vatRate": 21.00
+      },
+      "serialNumbers": [
+        "TEC-9WQ22Z"
+      ]
+    },
+    {
+      "hierarchy": {
+        "lineNumber": 6,
+        "role": "PACK_COMPONENT",
+        "parentLineNumber": 1,
+        "mainComponent": false
+      },
+      "sku": "RATUSB",
+      "description": "Ratón USB Reacondicionado",
+      "weight": 0.120,
+      "quantity": 1.000,
+      "warranty": {
+        "type": "STANDARD",
+        "days": 365
+      },
+      "pricing": {
+        "unitCost": 5.00,
+        "unitPrice": 15.00,
+        "discount": {
+          "kind": "NONE"
+        }
+      },
+      "taxInfo": {
+        "vatType": "N",
+        "vatRate": 21.00
+      },
+      "serialNumbers": [
+        "RAT-5LD73M"
+      ]
+    }
+  ]
+}
+```
+
+---
+
+## G · extensión de garantía con cualquier producto
+
+`AMP00025` es compatible con **cualquier** producto: aquí amplía la garantía de una
+impresora. Demuestra que la compatibilidad de una ampliación es una regla de Datom, no del
+bridge: el payload sólo tiene que respectar la forma del árbol.
+
+**Resultado observado:** `200 `CREATED``
+
+### Payload — `number` 9107
+
+```json
+{
+  "exercise": 2026,
+  "series": 1,
+  "number": 9107,
+  "dates": {
+    "issueDate": "03-11-2026",
+    "deliveryDate": "05-11-2026",
+    "orderDate": "02-11-2026"
+  },
+  "references": {
+    "orderReference": "ORD-2026-9107",
+    "customerOrderReference": "CUST-9107",
+    "webOrderReference": "WEB-9107"
+  },
+  "customer": {
+    "code": 205,
+    "tradeName": "GRUPO DIGALCO"
+  },
+  "commercialAgent": null,
+  "paymentMethod": {
+    "paymentMethod": "Recibo a la Vista",
+    "paymentDays": [
+      10,
+      20
+    ],
+    "intervalDays": 30,
+    "numberOfPayments": 2
+  },
+  "billingType": "MONTHLY",
+  "taxConfiguration": {
+    "vatRegime": "RE",
+    "vatExemption": "NONE",
+    "vatRates": [
+      {
+        "vatType": "N",
+        "rate": 21.00
+      }
+    ]
+  },
+  "totals": {
+    "taxableBase": 210.00,
+    "taxAmount": 44.10,
+    "withholdingAmount": 0.00,
+    "total": 254.10,
+    "breakdown": [
+      {
+        "vatType": "N",
+        "percentage": 21.00,
+        "taxableBase": 210.00,
+        "taxAmount": 44.10,
+        "totalAmount": 254.10
+      }
+    ]
+  },
+  "shippingDetails": {
+    "transportType": "PAID",
+    "deliveryAddress": {
+      "streetType": "PZ",
+      "streetName": "ALCALDE JOSÉ NAYA",
+      "streetNumber": "7",
+      "floor": "4º",
+      "apartment": "E",
+      "city": "ARTEIXO",
+      "postalCode": "15690",
+      "province": "CORUÑA, A",
+      "country": {
+        "countryCode": "ES",
+        "name": "España"
+      }
+    },
+    "carrier": {
+      "code": 7,
+      "name": "SEUR"
+    },
+    "packageCount": 1,
+    "weight": 8.900,
+    "tracking": {
+      "code": "TRK-9107",
+      "url": "https://tracking.example.com/9107"
+    },
+    "freightCost": null
+  },
+  "observations": {
+    "publicObservations": "Impresora con extensión de garantía a 2 años",
+    "internalObservations": "G · garantía con cualquier producto"
+  },
+  "currency": {
+    "currency": "EUR",
+    "exchangeRate": 1.000000
+  },
+  "lines": [
+    {
+      "hierarchy": {
+        "lineNumber": 1,
+        "role": "STANDALONE"
+      },
+      "sku": "HP01702",
+      "description": "Impr. HP LaserJet P2035 Reacondicionado",
+      "weight": 8.900,
+      "quantity": 1.000,
+      "warranty": {
+        "type": "STANDARD",
+        "days": 7
+      },
+      "pricing": {
+        "unitCost": 70.00,
+        "unitPrice": 120.00,
+        "discount": {
+          "kind": "NONE"
+        }
+      },
+      "taxInfo": {
+        "vatType": "N",
+        "vatRate": 21.00
+      },
+      "serialNumbers": [
+        "P2035-3RJ08K"
+      ]
+    },
+    {
+      "hierarchy": {
+        "lineNumber": 2,
+        "role": "WARRANTY_EXTENSION",
+        "parentLineNumber": 1
+      },
+      "sku": "AMP00025",
+      "description": "Extensión Garantía a 2 años",
+      "weight": 0.000,
+      "quantity": 1.000,
+      "warranty": {
+        "type": "EXTENDED",
+        "days": 730
+      },
+      "pricing": {
+        "unitCost": 10.00,
+        "unitPrice": 90.00,
+        "discount": {
+          "kind": "NONE"
+        }
+      },
+      "taxInfo": {
+        "vatType": "N",
+        "vatRate": 21.00
+      }
+    }
+  ]
+}
+```
+
+---
+
+## H · varias unidades con varios números de serie
+
+La misma venta de la **impresora con su extensión de garantía** (caso G), pero con **dos
+unidades**: la impresora lleva **dos números de serie** y la extensión de garantía también va a
+**dos unidades**, como valida Datom antes de mandar el albarán.
+
+```
+1 HP01702  Impr. HP LaserJet P2035 Reacondicionado   (2 unidades)
+  1 AMP00025  Extensión Garantía a 2 años             (2 unidades)
+```
+
+Dos cosas que este caso deja claras:
+
+- La **extensión no lleva números de serie**, aunque le corresponda una por unidad ampliada: una
+  línea de extensión no es trazable (§3.2). Los seriales viajan en la línea de la impresora.
+- Los seriales de una misma línea se guardan **en una sola columna**, separados por `;`
+  (§4.1). El round-trip es simétrico: la lectura parte el texto por `;`.
+
+**Resultado observado:** `200 `CREATED``
+
+### Payload — `number` 9108
+
+```json
+{
+  "exercise": 2026,
+  "series": 1,
+  "number": 9108,
+  "dates": {
+    "issueDate": "03-11-2026",
+    "deliveryDate": "05-11-2026",
+    "orderDate": "02-11-2026"
+  },
+  "references": {
+    "orderReference": "ORD-2026-9108",
+    "customerOrderReference": "CUST-9108",
+    "webOrderReference": "WEB-9108"
+  },
+  "customer": {
+    "code": 205,
+    "tradeName": "GRUPO DIGALCO"
+  },
+  "commercialAgent": null,
+  "paymentMethod": {
+    "paymentMethod": "Recibo a la Vista",
+    "paymentDays": [
+      10,
+      20
+    ],
+    "intervalDays": 30,
+    "numberOfPayments": 2
+  },
+  "billingType": "MONTHLY",
+  "taxConfiguration": {
+    "vatRegime": "RE",
+    "vatExemption": "NONE",
+    "vatRates": [
+      {
+        "vatType": "N",
+        "rate": 21.00
+      }
+    ]
+  },
+  "totals": {
+    "taxableBase": 420.00,
+    "taxAmount": 88.20,
+    "withholdingAmount": 0.00,
+    "total": 508.20,
+    "breakdown": [
+      {
+        "vatType": "N",
+        "percentage": 21.00,
+        "taxableBase": 420.00,
+        "taxAmount": 88.20,
+        "totalAmount": 508.20
+      }
+    ]
+  },
+  "shippingDetails": {
+    "transportType": "PAID",
+    "deliveryAddress": {
+      "streetType": "PZ",
+      "streetName": "ALCALDE JOSÉ NAYA",
+      "streetNumber": "7",
+      "floor": "4º",
+      "apartment": "E",
+      "city": "ARTEIXO",
+      "postalCode": "15690",
+      "province": "CORUÑA, A",
+      "country": {
+        "countryCode": "ES",
+        "name": "España"
+      }
+    },
+    "carrier": {
+      "code": 7,
+      "name": "SEUR"
+    },
+    "packageCount": 2,
+    "weight": 17.800,
+    "tracking": {
+      "code": "TRK-9108",
+      "url": "https://tracking.example.com/9108"
+    },
+    "freightCost": null
+  },
+  "observations": {
+    "publicObservations": "Dos impresoras con dos números de serie y su extensión de garantía",
+    "internalObservations": "H · varias unidades con varios números de serie"
+  },
+  "currency": {
+    "currency": "EUR",
+    "exchangeRate": 1.000000
+  },
+  "lines": [
+    {
+      "hierarchy": {
+        "lineNumber": 1,
+        "role": "STANDALONE"
+      },
+      "sku": "HP01702",
+      "description": "Impr. HP LaserJet P2035 Reacondicionado",
+      "weight": 8.900,
+      "quantity": 2.000,
+      "warranty": {
+        "type": "STANDARD",
+        "days": 7
+      },
+      "pricing": {
+        "unitCost": 70.00,
+        "unitPrice": 120.00,
+        "discount": {
+          "kind": "NONE"
+        }
+      },
+      "taxInfo": {
+        "vatType": "N",
+        "vatRate": 21.00
+      },
+      "serialNumbers": [
+        "P2035-3RJ08K",
+        "P2035-7WT55M"
+      ]
+    },
+    {
+      "hierarchy": {
+        "lineNumber": 2,
+        "role": "WARRANTY_EXTENSION",
+        "parentLineNumber": 1
+      },
+      "sku": "AMP00025",
+      "description": "Extensión Garantía a 2 años",
+      "weight": 0.000,
+      "quantity": 2.000,
+      "warranty": {
+        "type": "EXTENDED",
+        "days": 730
+      },
+      "pricing": {
+        "unitCost": 10.00,
+        "unitPrice": 90.00,
+        "discount": {
+          "kind": "NONE"
+        }
+      },
+      "taxInfo": {
+        "vatType": "N",
+        "vatRate": 21.00
+      }
+    }
+  ]
+}
+```
+
+---
+
+## X1 · cabecera de pack sin componentes
+
+Una cabecera de pack **sin ningún componente**. El desglose de IVA se declara con base no nula a propósito: si fuese cero, el rechazo lo produciría la validación del desglose y no la regla del pack.
+
+**Resultado observado:** `422 `validation` — `a pack header requires at least one pack component``
+
+### Payload — `number` 9109
+
+```json
+{
+  "exercise": 2026,
+  "series": 1,
+  "number": 9109,
+  "dates": {
+    "issueDate": "03-11-2026",
+    "deliveryDate": "05-11-2026",
+    "orderDate": "02-11-2026"
+  },
+  "references": {
+    "orderReference": "ORD-2026-9109",
+    "customerOrderReference": "CUST-9109",
+    "webOrderReference": "WEB-9109"
   },
   "customer": {
     "code": 205,
@@ -1298,482 +2231,8 @@ Una cabecera de pack **sin ningún componente**. El desglose de IVA se declara c
       "code": 7,
       "name": "SEUR"
     },
-    "packageCount": 2,
-    "weight": 12.500,
-    "tracking": {
-      "code": "TRK-9106",
-      "url": "https://tracking.example.com/9106"
-    },
-    "freightCost": null
-  },
-  "observations": {
-    "publicObservations": "Inválido: un pack exige al menos un componente",
-    "internalObservations": "F1 · cabecera de pack sin componentes"
-  },
-  "currency": {
-    "currency": "EUR",
-    "exchangeRate": 1.000000
-  },
-  "lines": [
-    {
-      "hierarchy": {
-        "lineNumber": 1,
-        "role": "PACK_HEADER"
-      },
-      "sku": "HP00156",
-      "description": "Ordenador HP 8000 Elite USDT Reacondicionado",
-      "weight": 6.500,
-      "quantity": 1.000,
-      "warranty": {
-        "type": "NONE",
-        "days": 0
-      },
-      "pricing": {
-        "unitCost": 0.00,
-        "unitPrice": 0.00,
-        "discount": {
-          "kind": "NONE"
-        }
-      },
-      "taxInfo": {
-        "vatType": "N",
-        "vatRate": 21.00
-      }
-    }
-  ]
-}
-```
-
----
-
-## F2 · componente de pack con padre `STANDALONE`
-
-Un `PACK_COMPONENT` cuyo padre es una línea `STANDALONE`. El padre de un componente debe ser **la cabecera de su pack**.
-
-**Resultado observado:** `422 `validation` — `the parent of a pack component must be a pack header``
-
-### Payload — `number` 9107
-
-```json
-{
-  "exercise": 2026,
-  "series": 1,
-  "number": 9107,
-  "dates": {
-    "issueDate": "03-11-2026",
-    "deliveryDate": "05-11-2026",
-    "orderDate": "02-11-2026"
-  },
-  "references": {
-    "orderReference": "ORD-2026-9107",
-    "customerOrderReference": "CUST-9107",
-    "webOrderReference": "WEB-9107"
-  },
-  "customer": {
-    "code": 205,
-    "tradeName": "GRUPO DIGALCO"
-  },
-  "commercialAgent": null,
-  "paymentMethod": {
-    "paymentMethod": "Recibo a la Vista",
-    "paymentDays": [
-      10,
-      20
-    ],
-    "intervalDays": 30,
-    "numberOfPayments": 2
-  },
-  "billingType": "MONTHLY",
-  "taxConfiguration": {
-    "vatRegime": "RE",
-    "vatExemption": "NONE",
-    "vatRates": [
-      {
-        "vatType": "N",
-        "rate": 21.00
-      }
-    ]
-  },
-  "totals": {
-    "taxableBase": 1260.00,
-    "taxAmount": 264.60,
-    "withholdingAmount": 0.00,
-    "total": 1524.60,
-    "breakdown": [
-      {
-        "vatType": "N",
-        "percentage": 21.00,
-        "taxableBase": 1260.00,
-        "taxAmount": 264.60,
-        "totalAmount": 1524.60
-      }
-    ]
-  },
-  "shippingDetails": {
-    "transportType": "PAID",
-    "deliveryAddress": {
-      "streetType": "PZ",
-      "streetName": "ALCALDE JOSÉ NAYA",
-      "streetNumber": "7",
-      "floor": "4º",
-      "apartment": "E",
-      "city": "ARTEIXO",
-      "postalCode": "15690",
-      "province": "CORUÑA, A",
-      "country": {
-        "countryCode": "ES",
-        "name": "España"
-      }
-    },
-    "carrier": {
-      "code": 7,
-      "name": "SEUR"
-    },
-    "packageCount": 2,
-    "weight": 12.500,
-    "tracking": {
-      "code": "TRK-9107",
-      "url": "https://tracking.example.com/9107"
-    },
-    "freightCost": null
-  },
-  "observations": {
-    "publicObservations": "Inválido: el padre de un componente debe ser la cabecera del pack",
-    "internalObservations": "F2 · componente de pack con padre standalone"
-  },
-  "currency": {
-    "currency": "EUR",
-    "exchangeRate": 1.000000
-  },
-  "lines": [
-    {
-      "hierarchy": {
-        "lineNumber": 1,
-        "role": "STANDALONE"
-      },
-      "sku": "HP00156",
-      "description": "Ordenador HP 8000 Elite USDT Reacondicionado",
-      "weight": 6.500,
-      "quantity": 1.000,
-      "warranty": {
-        "type": "NONE",
-        "days": 0
-      },
-      "pricing": {
-        "unitCost": 800.00,
-        "unitPrice": 1200.00,
-        "discount": {
-          "kind": "NONE"
-        }
-      },
-      "taxInfo": {
-        "vatType": "N",
-        "vatRate": 21.00
-      }
-    },
-    {
-      "hierarchy": {
-        "lineNumber": 2,
-        "role": "PACK_COMPONENT",
-        "parentLineNumber": 1,
-        "mainComponent": true
-      },
-      "sku": "AMP00014",
-      "description": "Cambio a Disco SSD 480 Gb. Reacondicionado",
-      "weight": 1.000,
-      "quantity": 1.000,
-      "warranty": {
-        "type": "NONE",
-        "days": 0
-      },
-      "pricing": {
-        "unitCost": 20.00,
-        "unitPrice": 60.00,
-        "discount": {
-          "kind": "NONE"
-        }
-      },
-      "taxInfo": {
-        "vatType": "N",
-        "vatRate": 21.00
-      }
-    }
-  ]
-}
-```
-
----
-
-## F3 · dos componentes principales
-
-Dos `PACK_COMPONENT` con `mainComponent: true` en el mismo pack. Un pack admite **exactamente uno**.
-
-**Resultado observado:** `422 `validation` — `a pack header requires exactly one main component``
-
-### Payload — `number` 9108
-
-```json
-{
-  "exercise": 2026,
-  "series": 1,
-  "number": 9108,
-  "dates": {
-    "issueDate": "03-11-2026",
-    "deliveryDate": "05-11-2026",
-    "orderDate": "02-11-2026"
-  },
-  "references": {
-    "orderReference": "ORD-2026-9108",
-    "customerOrderReference": "CUST-9108",
-    "webOrderReference": "WEB-9108"
-  },
-  "customer": {
-    "code": 205,
-    "tradeName": "GRUPO DIGALCO"
-  },
-  "commercialAgent": null,
-  "paymentMethod": {
-    "paymentMethod": "Recibo a la Vista",
-    "paymentDays": [
-      10,
-      20
-    ],
-    "intervalDays": 30,
-    "numberOfPayments": 2
-  },
-  "billingType": "MONTHLY",
-  "taxConfiguration": {
-    "vatRegime": "RE",
-    "vatExemption": "NONE",
-    "vatRates": [
-      {
-        "vatType": "N",
-        "rate": 21.00
-      }
-    ]
-  },
-  "totals": {
-    "taxableBase": 85.00,
-    "taxAmount": 17.85,
-    "withholdingAmount": 0.00,
-    "total": 102.85,
-    "breakdown": [
-      {
-        "vatType": "N",
-        "percentage": 21.00,
-        "taxableBase": 85.00,
-        "taxAmount": 17.85,
-        "totalAmount": 102.85
-      }
-    ]
-  },
-  "shippingDetails": {
-    "transportType": "PAID",
-    "deliveryAddress": {
-      "streetType": "PZ",
-      "streetName": "ALCALDE JOSÉ NAYA",
-      "streetNumber": "7",
-      "floor": "4º",
-      "apartment": "E",
-      "city": "ARTEIXO",
-      "postalCode": "15690",
-      "province": "CORUÑA, A",
-      "country": {
-        "countryCode": "ES",
-        "name": "España"
-      }
-    },
-    "carrier": {
-      "code": 7,
-      "name": "SEUR"
-    },
-    "packageCount": 2,
-    "weight": 12.500,
-    "tracking": {
-      "code": "TRK-9108",
-      "url": "https://tracking.example.com/9108"
-    },
-    "freightCost": null
-  },
-  "observations": {
-    "publicObservations": "Inválido: un pack exige exactamente un componente principal",
-    "internalObservations": "F3 · dos componentes principales"
-  },
-  "currency": {
-    "currency": "EUR",
-    "exchangeRate": 1.000000
-  },
-  "lines": [
-    {
-      "hierarchy": {
-        "lineNumber": 1,
-        "role": "PACK_HEADER"
-      },
-      "sku": "HP00156",
-      "description": "Ordenador HP 8000 Elite USDT Reacondicionado",
-      "weight": 6.500,
-      "quantity": 1.000,
-      "warranty": {
-        "type": "NONE",
-        "days": 0
-      },
-      "pricing": {
-        "unitCost": 0.00,
-        "unitPrice": 0.00,
-        "discount": {
-          "kind": "NONE"
-        }
-      },
-      "taxInfo": {
-        "vatType": "N",
-        "vatRate": 21.00
-      }
-    },
-    {
-      "hierarchy": {
-        "lineNumber": 2,
-        "role": "PACK_COMPONENT",
-        "parentLineNumber": 1,
-        "mainComponent": true
-      },
-      "sku": "AMP00014",
-      "description": "Cambio a Disco SSD 480 Gb. Reacondicionado",
-      "weight": 1.000,
-      "quantity": 1.000,
-      "warranty": {
-        "type": "NONE",
-        "days": 0
-      },
-      "pricing": {
-        "unitCost": 20.00,
-        "unitPrice": 60.00,
-        "discount": {
-          "kind": "NONE"
-        }
-      },
-      "taxInfo": {
-        "vatType": "N",
-        "vatRate": 21.00
-      }
-    },
-    {
-      "hierarchy": {
-        "lineNumber": 3,
-        "role": "PACK_COMPONENT",
-        "parentLineNumber": 1,
-        "mainComponent": true
-      },
-      "sku": "TECUSB",
-      "description": "Teclado USB Reacondicionado",
-      "weight": 1.000,
-      "quantity": 1.000,
-      "warranty": {
-        "type": "NONE",
-        "days": 0
-      },
-      "pricing": {
-        "unitCost": 8.00,
-        "unitPrice": 25.00,
-        "discount": {
-          "kind": "NONE"
-        }
-      },
-      "taxInfo": {
-        "vatType": "N",
-        "vatRate": 21.00
-      }
-    }
-  ]
-}
-```
-
----
-
-## F4 · extensión huérfana
-
-Una `WORKSHOP_EXTENSION` que apunta a una línea 9 que **no existe** en el albarán.
-
-**Resultado observado:** `422 `validation` — `orphan line: the parent line does not exist``
-
-### Payload — `number` 9109
-
-```json
-{
-  "exercise": 2026,
-  "series": 1,
-  "number": 9109,
-  "dates": {
-    "issueDate": "03-11-2026",
-    "deliveryDate": "05-11-2026",
-    "orderDate": "02-11-2026"
-  },
-  "references": {
-    "orderReference": "ORD-2026-9109",
-    "customerOrderReference": "CUST-9109",
-    "webOrderReference": "WEB-9109"
-  },
-  "customer": {
-    "code": 205,
-    "tradeName": "GRUPO DIGALCO"
-  },
-  "commercialAgent": null,
-  "paymentMethod": {
-    "paymentMethod": "Recibo a la Vista",
-    "paymentDays": [
-      10,
-      20
-    ],
-    "intervalDays": 30,
-    "numberOfPayments": 2
-  },
-  "billingType": "MONTHLY",
-  "taxConfiguration": {
-    "vatRegime": "RE",
-    "vatExemption": "NONE",
-    "vatRates": [
-      {
-        "vatType": "N",
-        "rate": 21.00
-      }
-    ]
-  },
-  "totals": {
-    "taxableBase": 1260.00,
-    "taxAmount": 264.60,
-    "withholdingAmount": 0.00,
-    "total": 1524.60,
-    "breakdown": [
-      {
-        "vatType": "N",
-        "percentage": 21.00,
-        "taxableBase": 1260.00,
-        "taxAmount": 264.60,
-        "totalAmount": 1524.60
-      }
-    ]
-  },
-  "shippingDetails": {
-    "transportType": "PAID",
-    "deliveryAddress": {
-      "streetType": "PZ",
-      "streetName": "ALCALDE JOSÉ NAYA",
-      "streetNumber": "7",
-      "floor": "4º",
-      "apartment": "E",
-      "city": "ARTEIXO",
-      "postalCode": "15690",
-      "province": "CORUÑA, A",
-      "country": {
-        "countryCode": "ES",
-        "name": "España"
-      }
-    },
-    "carrier": {
-      "code": 7,
-      "name": "SEUR"
-    },
-    "packageCount": 2,
-    "weight": 12.500,
+    "packageCount": 1,
+    "weight": 6.950,
     "tracking": {
       "code": "TRK-9109",
       "url": "https://tracking.example.com/9109"
@@ -1781,8 +2240,8 @@ Una `WORKSHOP_EXTENSION` que apunta a una línea 9 que **no existe** en el albar
     "freightCost": null
   },
   "observations": {
-    "publicObservations": "Inválido: la línea padre no existe",
-    "internalObservations": "F4 · extensión huérfana"
+    "publicObservations": "Inválido: un pack exige al menos un componente",
+    "internalObservations": "X1 · cabecera de pack sin componentes"
   },
   "currency": {
     "currency": "EUR",
@@ -1792,45 +2251,19 @@ Una `WORKSHOP_EXTENSION` que apunta a una línea 9 que **no existe** en el albar
     {
       "hierarchy": {
         "lineNumber": 1,
-        "role": "STANDALONE"
+        "role": "PACK_HEADER"
       },
-      "sku": "HP00156",
-      "description": "Ordenador HP 8000 Elite USDT Reacondicionado",
-      "weight": 6.500,
+      "sku": "HP00124",
+      "description": "KIT ORDENADOR HP 8300 + TECLADO Y RATÓN USB",
+      "weight": 6.950,
       "quantity": 1.000,
       "warranty": {
         "type": "NONE",
         "days": 0
       },
       "pricing": {
-        "unitCost": 800.00,
-        "unitPrice": 1200.00,
-        "discount": {
-          "kind": "NONE"
-        }
-      },
-      "taxInfo": {
-        "vatType": "N",
-        "vatRate": 21.00
-      }
-    },
-    {
-      "hierarchy": {
-        "lineNumber": 2,
-        "role": "WORKSHOP_EXTENSION",
-        "parentLineNumber": 9
-      },
-      "sku": "AMP00014",
-      "description": "Cambio a Disco SSD 480 Gb. Reacondicionado",
-      "weight": 1.000,
-      "quantity": 1.000,
-      "warranty": {
-        "type": "NONE",
-        "days": 0
-      },
-      "pricing": {
-        "unitCost": 20.00,
-        "unitPrice": 60.00,
+        "unitCost": 0.00,
+        "unitPrice": 0.00,
         "discount": {
           "kind": "NONE"
         }
@@ -1846,11 +2279,11 @@ Una `WORKSHOP_EXTENSION` que apunta a una línea 9 que **no existe** en el albar
 
 ---
 
-## F5 · extensión sobre la cabecera del pack
+## X2 · componente de pack con padre `STANDALONE`
 
-Una `WORKSHOP_EXTENSION` que cuelga de la **cabecera** del pack. Una extensión sólo puede colgar de una línea `STANDALONE` o de un `PACK_COMPONENT`.
+Un `PACK_COMPONENT` cuyo padre es una línea `STANDALONE`. El padre de un componente debe ser **la cabecera de su pack**.
 
-**Resultado observado:** `422 `validation` — `the parent of an extension must be a standalone line or a pack component``
+**Resultado observado:** `422 `validation` — `the parent of a pack component must be a pack header``
 
 ### Payload — `number` 9110
 
@@ -1895,17 +2328,17 @@ Una `WORKSHOP_EXTENSION` que cuelga de la **cabecera** del pack. Una extensión 
     ]
   },
   "totals": {
-    "taxableBase": 85.00,
-    "taxAmount": 17.85,
+    "taxableBase": 1225.00,
+    "taxAmount": 257.25,
     "withholdingAmount": 0.00,
-    "total": 102.85,
+    "total": 1482.25,
     "breakdown": [
       {
         "vatType": "N",
         "percentage": 21.00,
-        "taxableBase": 85.00,
-        "taxAmount": 17.85,
-        "totalAmount": 102.85
+        "taxableBase": 1225.00,
+        "taxAmount": 257.25,
+        "totalAmount": 1482.25
       }
     ]
   },
@@ -1929,8 +2362,8 @@ Una `WORKSHOP_EXTENSION` que cuelga de la **cabecera** del pack. Una extensión 
       "code": 7,
       "name": "SEUR"
     },
-    "packageCount": 2,
-    "weight": 12.500,
+    "packageCount": 1,
+    "weight": 6.950,
     "tracking": {
       "code": "TRK-9110",
       "url": "https://tracking.example.com/9110"
@@ -1938,8 +2371,172 @@ Una `WORKSHOP_EXTENSION` que cuelga de la **cabecera** del pack. Una extensión 
     "freightCost": null
   },
   "observations": {
-    "publicObservations": "Inválido: una extensión cuelga de una línea standalone o de un componente",
-    "internalObservations": "F5 · extensión sobre la cabecera del pack"
+    "publicObservations": "Inválido: el padre de un componente debe ser la cabecera del pack",
+    "internalObservations": "X2 · componente de pack con padre standalone"
+  },
+  "currency": {
+    "currency": "EUR",
+    "exchangeRate": 1.000000
+  },
+  "lines": [
+    {
+      "hierarchy": {
+        "lineNumber": 1,
+        "role": "STANDALONE"
+      },
+      "sku": "HP00156",
+      "description": "Ordenador HP 8000 Elite USDT Reacondicionado",
+      "weight": 6.500,
+      "quantity": 1.000,
+      "warranty": {
+        "type": "STANDARD",
+        "days": 365
+      },
+      "pricing": {
+        "unitCost": 800.00,
+        "unitPrice": 1200.00,
+        "discount": {
+          "kind": "NONE"
+        }
+      },
+      "taxInfo": {
+        "vatType": "N",
+        "vatRate": 21.00
+      },
+      "serialNumbers": [
+        "HP8000ELITE-8X2R51"
+      ]
+    },
+    {
+      "hierarchy": {
+        "lineNumber": 2,
+        "role": "PACK_COMPONENT",
+        "parentLineNumber": 1,
+        "mainComponent": true
+      },
+      "sku": "TECUSB",
+      "description": "Teclado USB Reacondicionado",
+      "weight": 0.450,
+      "quantity": 1.000,
+      "warranty": {
+        "type": "STANDARD",
+        "days": 365
+      },
+      "pricing": {
+        "unitCost": 8.00,
+        "unitPrice": 25.00,
+        "discount": {
+          "kind": "NONE"
+        }
+      },
+      "taxInfo": {
+        "vatType": "N",
+        "vatRate": 21.00
+      },
+      "serialNumbers": [
+        "TEC-9WQ22Z"
+      ]
+    }
+  ]
+}
+```
+
+---
+
+## X3 · dos componentes principales
+
+Dos `PACK_COMPONENT` con `mainComponent: true` en el mismo pack. Un pack admite **exactamente uno**.
+
+**Resultado observado:** `422 `validation` — `a pack header requires exactly one main component``
+
+### Payload — `number` 9111
+
+```json
+{
+  "exercise": 2026,
+  "series": 1,
+  "number": 9111,
+  "dates": {
+    "issueDate": "03-11-2026",
+    "deliveryDate": "05-11-2026",
+    "orderDate": "02-11-2026"
+  },
+  "references": {
+    "orderReference": "ORD-2026-9111",
+    "customerOrderReference": "CUST-9111",
+    "webOrderReference": "WEB-9111"
+  },
+  "customer": {
+    "code": 205,
+    "tradeName": "GRUPO DIGALCO"
+  },
+  "commercialAgent": null,
+  "paymentMethod": {
+    "paymentMethod": "Recibo a la Vista",
+    "paymentDays": [
+      10,
+      20
+    ],
+    "intervalDays": 30,
+    "numberOfPayments": 2
+  },
+  "billingType": "MONTHLY",
+  "taxConfiguration": {
+    "vatRegime": "RE",
+    "vatExemption": "NONE",
+    "vatRates": [
+      {
+        "vatType": "N",
+        "rate": 21.00
+      }
+    ]
+  },
+  "totals": {
+    "taxableBase": 1225.00,
+    "taxAmount": 257.25,
+    "withholdingAmount": 0.00,
+    "total": 1482.25,
+    "breakdown": [
+      {
+        "vatType": "N",
+        "percentage": 21.00,
+        "taxableBase": 1225.00,
+        "taxAmount": 257.25,
+        "totalAmount": 1482.25
+      }
+    ]
+  },
+  "shippingDetails": {
+    "transportType": "PAID",
+    "deliveryAddress": {
+      "streetType": "PZ",
+      "streetName": "ALCALDE JOSÉ NAYA",
+      "streetNumber": "7",
+      "floor": "4º",
+      "apartment": "E",
+      "city": "ARTEIXO",
+      "postalCode": "15690",
+      "province": "CORUÑA, A",
+      "country": {
+        "countryCode": "ES",
+        "name": "España"
+      }
+    },
+    "carrier": {
+      "code": 7,
+      "name": "SEUR"
+    },
+    "packageCount": 1,
+    "weight": 6.950,
+    "tracking": {
+      "code": "TRK-9111",
+      "url": "https://tracking.example.com/9111"
+    },
+    "freightCost": null
+  },
+  "observations": {
+    "publicObservations": "Inválido: un pack exige exactamente un componente principal",
+    "internalObservations": "X3 · dos componentes principales"
   },
   "currency": {
     "currency": "EUR",
@@ -1951,9 +2548,9 @@ Una `WORKSHOP_EXTENSION` que cuelga de la **cabecera** del pack. Una extensión 
         "lineNumber": 1,
         "role": "PACK_HEADER"
       },
-      "sku": "HP00156",
-      "description": "Ordenador HP 8000 Elite USDT Reacondicionado",
-      "weight": 6.500,
+      "sku": "HP00124",
+      "description": "KIT ORDENADOR HP 8300 + TECLADO Y RATÓN USB",
+      "weight": 6.950,
       "quantity": 1.000,
       "warranty": {
         "type": "NONE",
@@ -1978,9 +2575,202 @@ Una `WORKSHOP_EXTENSION` que cuelga de la **cabecera** del pack. Una extensión 
         "parentLineNumber": 1,
         "mainComponent": true
       },
+      "sku": "HP00156",
+      "description": "Ordenador HP 8000 Elite USDT Reacondicionado",
+      "weight": 6.500,
+      "quantity": 1.000,
+      "warranty": {
+        "type": "STANDARD",
+        "days": 365
+      },
+      "pricing": {
+        "unitCost": 800.00,
+        "unitPrice": 1200.00,
+        "discount": {
+          "kind": "NONE"
+        }
+      },
+      "taxInfo": {
+        "vatType": "N",
+        "vatRate": 21.00
+      },
+      "serialNumbers": [
+        "HP8000ELITE-8X2R51"
+      ]
+    },
+    {
+      "hierarchy": {
+        "lineNumber": 3,
+        "role": "PACK_COMPONENT",
+        "parentLineNumber": 1,
+        "mainComponent": true
+      },
+      "sku": "TECUSB",
+      "description": "Teclado USB Reacondicionado",
+      "weight": 0.450,
+      "quantity": 1.000,
+      "warranty": {
+        "type": "STANDARD",
+        "days": 365
+      },
+      "pricing": {
+        "unitCost": 8.00,
+        "unitPrice": 25.00,
+        "discount": {
+          "kind": "NONE"
+        }
+      },
+      "taxInfo": {
+        "vatType": "N",
+        "vatRate": 21.00
+      },
+      "serialNumbers": [
+        "TEC-9WQ22Z"
+      ]
+    }
+  ]
+}
+```
+
+---
+
+## X4 · extensión huérfana
+
+Una `WORKSHOP_EXTENSION` que apunta a una línea 9 que **no existe** en el albarán.
+
+**Resultado observado:** `422 `validation` — `orphan line: the parent line does not exist``
+
+### Payload — `number` 9112
+
+```json
+{
+  "exercise": 2026,
+  "series": 1,
+  "number": 9112,
+  "dates": {
+    "issueDate": "03-11-2026",
+    "deliveryDate": "05-11-2026",
+    "orderDate": "02-11-2026"
+  },
+  "references": {
+    "orderReference": "ORD-2026-9112",
+    "customerOrderReference": "CUST-9112",
+    "webOrderReference": "WEB-9112"
+  },
+  "customer": {
+    "code": 205,
+    "tradeName": "GRUPO DIGALCO"
+  },
+  "commercialAgent": null,
+  "paymentMethod": {
+    "paymentMethod": "Recibo a la Vista",
+    "paymentDays": [
+      10,
+      20
+    ],
+    "intervalDays": 30,
+    "numberOfPayments": 2
+  },
+  "billingType": "MONTHLY",
+  "taxConfiguration": {
+    "vatRegime": "RE",
+    "vatExemption": "NONE",
+    "vatRates": [
+      {
+        "vatType": "N",
+        "rate": 21.00
+      }
+    ]
+  },
+  "totals": {
+    "taxableBase": 1260.00,
+    "taxAmount": 264.60,
+    "withholdingAmount": 0.00,
+    "total": 1524.60,
+    "breakdown": [
+      {
+        "vatType": "N",
+        "percentage": 21.00,
+        "taxableBase": 1260.00,
+        "taxAmount": 264.60,
+        "totalAmount": 1524.60
+      }
+    ]
+  },
+  "shippingDetails": {
+    "transportType": "PAID",
+    "deliveryAddress": {
+      "streetType": "PZ",
+      "streetName": "ALCALDE JOSÉ NAYA",
+      "streetNumber": "7",
+      "floor": "4º",
+      "apartment": "E",
+      "city": "ARTEIXO",
+      "postalCode": "15690",
+      "province": "CORUÑA, A",
+      "country": {
+        "countryCode": "ES",
+        "name": "España"
+      }
+    },
+    "carrier": {
+      "code": 7,
+      "name": "SEUR"
+    },
+    "packageCount": 1,
+    "weight": 6.500,
+    "tracking": {
+      "code": "TRK-9112",
+      "url": "https://tracking.example.com/9112"
+    },
+    "freightCost": null
+  },
+  "observations": {
+    "publicObservations": "Inválido: la línea padre no existe",
+    "internalObservations": "X4 · extensión huérfana"
+  },
+  "currency": {
+    "currency": "EUR",
+    "exchangeRate": 1.000000
+  },
+  "lines": [
+    {
+      "hierarchy": {
+        "lineNumber": 1,
+        "role": "STANDALONE"
+      },
+      "sku": "HP00156",
+      "description": "Ordenador HP 8000 Elite USDT Reacondicionado",
+      "weight": 6.500,
+      "quantity": 1.000,
+      "warranty": {
+        "type": "STANDARD",
+        "days": 365
+      },
+      "pricing": {
+        "unitCost": 800.00,
+        "unitPrice": 1200.00,
+        "discount": {
+          "kind": "NONE"
+        }
+      },
+      "taxInfo": {
+        "vatType": "N",
+        "vatRate": 21.00
+      },
+      "serialNumbers": [
+        "HP8000ELITE-8X2R51"
+      ]
+    },
+    {
+      "hierarchy": {
+        "lineNumber": 2,
+        "role": "WORKSHOP_EXTENSION",
+        "parentLineNumber": 9
+      },
       "sku": "AMP00014",
       "description": "Cambio a Disco SSD 480 Gb. Reacondicionado",
-      "weight": 1.000,
+      "weight": 0.000,
       "quantity": 1.000,
       "warranty": {
         "type": "NONE",
@@ -1997,6 +2787,167 @@ Una `WORKSHOP_EXTENSION` que cuelga de la **cabecera** del pack. Una extensión 
         "vatType": "N",
         "vatRate": 21.00
       }
+    }
+  ]
+}
+```
+
+---
+
+## X5 · extensión sobre la cabecera del pack
+
+Una `WORKSHOP_EXTENSION` que cuelga de la **cabecera** del pack. Una extensión sólo puede colgar de una línea `STANDALONE` o de un `PACK_COMPONENT`.
+
+**Resultado observado:** `422 `validation` — `the parent of an extension must be a standalone line or a pack component``
+
+### Payload — `number` 9113
+
+```json
+{
+  "exercise": 2026,
+  "series": 1,
+  "number": 9113,
+  "dates": {
+    "issueDate": "03-11-2026",
+    "deliveryDate": "05-11-2026",
+    "orderDate": "02-11-2026"
+  },
+  "references": {
+    "orderReference": "ORD-2026-9113",
+    "customerOrderReference": "CUST-9113",
+    "webOrderReference": "WEB-9113"
+  },
+  "customer": {
+    "code": 205,
+    "tradeName": "GRUPO DIGALCO"
+  },
+  "commercialAgent": null,
+  "paymentMethod": {
+    "paymentMethod": "Recibo a la Vista",
+    "paymentDays": [
+      10,
+      20
+    ],
+    "intervalDays": 30,
+    "numberOfPayments": 2
+  },
+  "billingType": "MONTHLY",
+  "taxConfiguration": {
+    "vatRegime": "RE",
+    "vatExemption": "NONE",
+    "vatRates": [
+      {
+        "vatType": "N",
+        "rate": 21.00
+      }
+    ]
+  },
+  "totals": {
+    "taxableBase": 1260.00,
+    "taxAmount": 264.60,
+    "withholdingAmount": 0.00,
+    "total": 1524.60,
+    "breakdown": [
+      {
+        "vatType": "N",
+        "percentage": 21.00,
+        "taxableBase": 1260.00,
+        "taxAmount": 264.60,
+        "totalAmount": 1524.60
+      }
+    ]
+  },
+  "shippingDetails": {
+    "transportType": "PAID",
+    "deliveryAddress": {
+      "streetType": "PZ",
+      "streetName": "ALCALDE JOSÉ NAYA",
+      "streetNumber": "7",
+      "floor": "4º",
+      "apartment": "E",
+      "city": "ARTEIXO",
+      "postalCode": "15690",
+      "province": "CORUÑA, A",
+      "country": {
+        "countryCode": "ES",
+        "name": "España"
+      }
+    },
+    "carrier": {
+      "code": 7,
+      "name": "SEUR"
+    },
+    "packageCount": 1,
+    "weight": 6.950,
+    "tracking": {
+      "code": "TRK-9113",
+      "url": "https://tracking.example.com/9113"
+    },
+    "freightCost": null
+  },
+  "observations": {
+    "publicObservations": "Inválido: una extensión cuelga de una línea standalone o de un componente",
+    "internalObservations": "X5 · extensión sobre la cabecera del pack"
+  },
+  "currency": {
+    "currency": "EUR",
+    "exchangeRate": 1.000000
+  },
+  "lines": [
+    {
+      "hierarchy": {
+        "lineNumber": 1,
+        "role": "PACK_HEADER"
+      },
+      "sku": "HP00124",
+      "description": "KIT ORDENADOR HP 8300 + TECLADO Y RATÓN USB",
+      "weight": 6.950,
+      "quantity": 1.000,
+      "warranty": {
+        "type": "NONE",
+        "days": 0
+      },
+      "pricing": {
+        "unitCost": 0.00,
+        "unitPrice": 0.00,
+        "discount": {
+          "kind": "NONE"
+        }
+      },
+      "taxInfo": {
+        "vatType": "N",
+        "vatRate": 21.00
+      }
+    },
+    {
+      "hierarchy": {
+        "lineNumber": 2,
+        "role": "PACK_COMPONENT",
+        "parentLineNumber": 1,
+        "mainComponent": true
+      },
+      "sku": "HP00156",
+      "description": "Ordenador HP 8000 Elite USDT Reacondicionado",
+      "weight": 6.500,
+      "quantity": 1.000,
+      "warranty": {
+        "type": "STANDARD",
+        "days": 365
+      },
+      "pricing": {
+        "unitCost": 800.00,
+        "unitPrice": 1200.00,
+        "discount": {
+          "kind": "NONE"
+        }
+      },
+      "taxInfo": {
+        "vatType": "N",
+        "vatRate": 21.00
+      },
+      "serialNumbers": [
+        "HP8000ELITE-8X2R51"
+      ]
     },
     {
       "hierarchy": {
@@ -2004,17 +2955,17 @@ Una `WORKSHOP_EXTENSION` que cuelga de la **cabecera** del pack. Una extensión 
         "role": "WORKSHOP_EXTENSION",
         "parentLineNumber": 1
       },
-      "sku": "TECUSB",
-      "description": "Teclado USB Reacondicionado",
-      "weight": 1.000,
+      "sku": "AMP00014",
+      "description": "Cambio a Disco SSD 480 Gb. Reacondicionado",
+      "weight": 0.000,
       "quantity": 1.000,
       "warranty": {
         "type": "NONE",
         "days": 0
       },
       "pricing": {
-        "unitCost": 8.00,
-        "unitPrice": 25.00,
+        "unitCost": 20.00,
+        "unitPrice": 60.00,
         "discount": {
           "kind": "NONE"
         }
@@ -2030,23 +2981,364 @@ Una `WORKSHOP_EXTENSION` que cuelga de la **cabecera** del pack. Una extensión 
 
 ---
 
-## 4. Qué se persiste en `albfacli.COMENTAR`
+## X6 · extensión con números de serie
 
-El envelope de la jerarquía viaja en la columna `COMENTAR` de la línea (ADR-034). Estos son los
+Una `WORKSHOP_EXTENSION` que lleva números de serie. Una línea de extensión describe trabajo o
+cobertura, **no unidades físicas**: no puede ser trazable.
+
+**Resultado observado:** `422 `validation` — `a WORKSHOP_EXTENSION line must not carry serial numbers``
+
+### Payload — `number` 9114
+
+```json
+{
+  "exercise": 2026,
+  "series": 1,
+  "number": 9114,
+  "dates": {
+    "issueDate": "03-11-2026",
+    "deliveryDate": "05-11-2026",
+    "orderDate": "02-11-2026"
+  },
+  "references": {
+    "orderReference": "ORD-2026-9114",
+    "customerOrderReference": "CUST-9114",
+    "webOrderReference": "WEB-9114"
+  },
+  "customer": {
+    "code": 205,
+    "tradeName": "GRUPO DIGALCO"
+  },
+  "commercialAgent": null,
+  "paymentMethod": {
+    "paymentMethod": "Recibo a la Vista",
+    "paymentDays": [
+      10,
+      20
+    ],
+    "intervalDays": 30,
+    "numberOfPayments": 2
+  },
+  "billingType": "MONTHLY",
+  "taxConfiguration": {
+    "vatRegime": "RE",
+    "vatExemption": "NONE",
+    "vatRates": [
+      {
+        "vatType": "N",
+        "rate": 21.00
+      }
+    ]
+  },
+  "totals": {
+    "taxableBase": 1260.00,
+    "taxAmount": 264.60,
+    "withholdingAmount": 0.00,
+    "total": 1524.60,
+    "breakdown": [
+      {
+        "vatType": "N",
+        "percentage": 21.00,
+        "taxableBase": 1260.00,
+        "taxAmount": 264.60,
+        "totalAmount": 1524.60
+      }
+    ]
+  },
+  "shippingDetails": {
+    "transportType": "PAID",
+    "deliveryAddress": {
+      "streetType": "PZ",
+      "streetName": "ALCALDE JOSÉ NAYA",
+      "streetNumber": "7",
+      "floor": "4º",
+      "apartment": "E",
+      "city": "ARTEIXO",
+      "postalCode": "15690",
+      "province": "CORUÑA, A",
+      "country": {
+        "countryCode": "ES",
+        "name": "España"
+      }
+    },
+    "carrier": {
+      "code": 7,
+      "name": "SEUR"
+    },
+    "packageCount": 1,
+    "weight": 6.500,
+    "tracking": {
+      "code": "TRK-9114",
+      "url": "https://tracking.example.com/9114"
+    },
+    "freightCost": null
+  },
+  "observations": {
+    "publicObservations": "Inválido: una ampliación no lleva números de serie",
+    "internalObservations": "X6 · extensión con números de serie"
+  },
+  "currency": {
+    "currency": "EUR",
+    "exchangeRate": 1.000000
+  },
+  "lines": [
+    {
+      "hierarchy": {
+        "lineNumber": 1,
+        "role": "STANDALONE"
+      },
+      "sku": "HP00156",
+      "description": "Ordenador HP 8000 Elite USDT Reacondicionado",
+      "weight": 6.500,
+      "quantity": 1.000,
+      "warranty": {
+        "type": "STANDARD",
+        "days": 365
+      },
+      "pricing": {
+        "unitCost": 800.00,
+        "unitPrice": 1200.00,
+        "discount": {
+          "kind": "NONE"
+        }
+      },
+      "taxInfo": {
+        "vatType": "N",
+        "vatRate": 21.00
+      },
+      "serialNumbers": [
+        "HP8000ELITE-8X2R51"
+      ]
+    },
+    {
+      "hierarchy": {
+        "lineNumber": 2,
+        "role": "WORKSHOP_EXTENSION",
+        "parentLineNumber": 1
+      },
+      "sku": "AMP00014",
+      "description": "Cambio a Disco SSD 480 Gb. Reacondicionado",
+      "weight": 0.000,
+      "quantity": 1.000,
+      "warranty": {
+        "type": "NONE",
+        "days": 0
+      },
+      "pricing": {
+        "unitCost": 20.00,
+        "unitPrice": 60.00,
+        "discount": {
+          "kind": "NONE"
+        }
+      },
+      "taxInfo": {
+        "vatType": "N",
+        "vatRate": 21.00
+      },
+      "serialNumbers": [
+        "SSD480-SATA25"
+      ]
+    }
+  ]
+}
+```
+
+---
+
+## X7 · un número de serie por unidad
+
+Una línea `STANDALONE` de **dos unidades** con **un solo** número de serie. Una línea con
+números de serie lleva exactamente uno por unidad.
+
+**Resultado observado:** `422 `validation` — `must contain exactly one serial number per unit of the line quantity``
+
+### Payload — `number` 9115
+
+```json
+{
+  "exercise": 2026,
+  "series": 1,
+  "number": 9115,
+  "dates": {
+    "issueDate": "03-11-2026",
+    "deliveryDate": "05-11-2026",
+    "orderDate": "02-11-2026"
+  },
+  "references": {
+    "orderReference": "ORD-2026-9115",
+    "customerOrderReference": "CUST-9115",
+    "webOrderReference": "WEB-9115"
+  },
+  "customer": {
+    "code": 205,
+    "tradeName": "GRUPO DIGALCO"
+  },
+  "commercialAgent": null,
+  "paymentMethod": {
+    "paymentMethod": "Recibo a la Vista",
+    "paymentDays": [
+      10,
+      20
+    ],
+    "intervalDays": 30,
+    "numberOfPayments": 2
+  },
+  "billingType": "MONTHLY",
+  "taxConfiguration": {
+    "vatRegime": "RE",
+    "vatExemption": "NONE",
+    "vatRates": [
+      {
+        "vatType": "N",
+        "rate": 21.00
+      }
+    ]
+  },
+  "totals": {
+    "taxableBase": 2400.00,
+    "taxAmount": 504.00,
+    "withholdingAmount": 0.00,
+    "total": 2904.00,
+    "breakdown": [
+      {
+        "vatType": "N",
+        "percentage": 21.00,
+        "taxableBase": 2400.00,
+        "taxAmount": 504.00,
+        "totalAmount": 2904.00
+      }
+    ]
+  },
+  "shippingDetails": {
+    "transportType": "PAID",
+    "deliveryAddress": {
+      "streetType": "PZ",
+      "streetName": "ALCALDE JOSÉ NAYA",
+      "streetNumber": "7",
+      "floor": "4º",
+      "apartment": "E",
+      "city": "ARTEIXO",
+      "postalCode": "15690",
+      "province": "CORUÑA, A",
+      "country": {
+        "countryCode": "ES",
+        "name": "España"
+      }
+    },
+    "carrier": {
+      "code": 7,
+      "name": "SEUR"
+    },
+    "packageCount": 2,
+    "weight": 13.000,
+    "tracking": {
+      "code": "TRK-9115",
+      "url": "https://tracking.example.com/9115"
+    },
+    "freightCost": null
+  },
+  "observations": {
+    "publicObservations": "Inválido: dos unidades y un solo número de serie",
+    "internalObservations": "X7 · un número de serie por unidad"
+  },
+  "currency": {
+    "currency": "EUR",
+    "exchangeRate": 1.000000
+  },
+  "lines": [
+    {
+      "hierarchy": {
+        "lineNumber": 1,
+        "role": "STANDALONE"
+      },
+      "sku": "HP00156",
+      "description": "Ordenador HP 8000 Elite USDT Reacondicionado",
+      "weight": 6.500,
+      "quantity": 2.000,
+      "warranty": {
+        "type": "STANDARD",
+        "days": 365
+      },
+      "pricing": {
+        "unitCost": 800.00,
+        "unitPrice": 1200.00,
+        "discount": {
+          "kind": "NONE"
+        }
+      },
+      "taxInfo": {
+        "vatType": "N",
+        "vatRate": 21.00
+      },
+      "serialNumbers": [
+        "HP8000ELITE-8X2R51"
+      ]
+    }
+  ]
+}
+```
+
+---
+
+## 4. Qué se persiste en `albfacli`
+
+El envelope de la jerarquía viaja en la columna `COMENTAR` de la línea (ADR-034) y los
+números de serie en la columna `SERIE` (§4.1). Estos son los
 valores **observados** en el `INSERT` real contra la base de datos, para el payload E (los cinco
 roles):
 
 | Línea | `CODART` | Rol | `COMENTAR` escrito |
 |---|---|---|---|
-| 1 | `HP00156` | `STANDALONE` | *(cadena vacía)* |
-| 2 | `AMP00014` | `WORKSHOP_EXTENSION` | `{"role":"WORKSHOP_EXTENSION","parentLineNumber":1,"mainComponent":false}` |
-| 3 | `AMP00025` | `WARRANTY_EXTENSION` | `{"role":"WARRANTY_EXTENSION","parentLineNumber":1,"mainComponent":false}` |
-| 4 | `TECUSB` | `PACK_HEADER` | `{"role":"PACK_HEADER","parentLineNumber":null,"mainComponent":false}` |
-| 5 | `RATUSB` | `PACK_COMPONENT` | `{"role":"PACK_COMPONENT","parentLineNumber":4,"mainComponent":true}` |
-| 6 | `CABVGA18M` | `WORKSHOP_EXTENSION` | `{"role":"WORKSHOP_EXTENSION","parentLineNumber":5,"mainComponent":false}` |
+| 1 | `HP01624` | `STANDALONE` | *(cadena vacía)* |
+| 2 | `AMP00025` | `WARRANTY_EXTENSION` | `{"role":"WARRANTY_EXTENSION","parentLineNumber":1,"mainComponent":false}` |
+| 3 | `HP00124` | `PACK_HEADER` | `{"role":"PACK_HEADER","parentLineNumber":null,"mainComponent":false}` |
+| 4 | `HP00156` | `PACK_COMPONENT` | `{"role":"PACK_COMPONENT","parentLineNumber":3,"mainComponent":true}` |
+| 5 | `AMP00014` | `WORKSHOP_EXTENSION` | `{"role":"WORKSHOP_EXTENSION","parentLineNumber":4,"mainComponent":false}` |
+| 6 | `TECUSB` | `PACK_COMPONENT` | `{"role":"PACK_COMPONENT","parentLineNumber":3,"mainComponent":false}` |
+| 7 | `RATUSB` | `PACK_COMPONENT` | `{"role":"PACK_COMPONENT","parentLineNumber":3,"mainComponent":false}` |
 
 Una línea `STANDALONE` escribe la **cadena vacía**: el envelope sólo viaja cuando la línea aporta
 jerarquía, para no inundar la pantalla de Wingest ni el albarán impreso con JSON.
+
+El kit del caso **F** produce el mismo envelope con la cabecera en la línea 1 y el ordenador como
+componente principal en la línea 2:
+
+| Línea | `CODART` | Rol | `COMENTAR` escrito |
+|---|---|---|---|
+| 1 | `HP00124` | `PACK_HEADER` | `{"role":"PACK_HEADER","parentLineNumber":null,"mainComponent":false}` |
+| 2 | `HP00156` | `PACK_COMPONENT` | `{"role":"PACK_COMPONENT","parentLineNumber":1,"mainComponent":true}` |
+| 3 | `AMP00014` | `WORKSHOP_EXTENSION` | `{"role":"WORKSHOP_EXTENSION","parentLineNumber":2,"mainComponent":false}` |
+| 4 | `DELL01665` | `PACK_COMPONENT` | `{"role":"PACK_COMPONENT","parentLineNumber":1,"mainComponent":false}` |
+| 5 | `TECUSB` | `PACK_COMPONENT` | `{"role":"PACK_COMPONENT","parentLineNumber":1,"mainComponent":false}` |
+| 6 | `RATUSB` | `PACK_COMPONENT` | `{"role":"PACK_COMPONENT","parentLineNumber":1,"mainComponent":false}` |
+
+### 4.1 Cómo se guardan varios números de serie en la misma línea
+
+Wingest no tiene una tabla de números de serie: **todos los seriales de una línea caben en una
+sola columna de texto**, `albfacli.SERIE`, separados por **`,`** y **sin espacios**
+(`SalesNoteLineTraceabilityMapper.SERIAL_SEPARATOR`), que es el separador que usa la base de
+datos real de Wingest (p. ej. `GM0SBQHB,GM0SB3AQ,GM0SB36E`).
+
+El round-trip es simétrico en la escritura, pero **la lectura es tolerante**: al releer, el texto
+se parte por `[,;]` (`SalesNoteLineTraceabilityMapper.SERIAL_SEPARATOR_PATTERN`) y cada trozo se
+recorta. El punto y coma se acepta **sólo por compatibilidad hacia atrás**, con las filas que el
+bridge ya escribió con ese separador antes de la corrección; el separador vigente es la coma.
+
+Valores **observados** en el albarán 9108 (caso H, dos unidades de impresora):
+
+| Línea | `CODART` | Cantidad | `SERIE` escrito | `COMENTAR` escrito |
+|---|---|---|---|---|
+| 1 | `HP01702` | 2.000 | `P2035-3RJ08K,P2035-7WT55M` | *(cadena vacía)* |
+| 2 | `AMP00025` | 2.000 | *(cadena vacía)* | `{"role":"WARRANTY_EXTENSION","parentLineNumber":1,"mainComponent":false}` |
+
+La línea de extensión queda con la `SERIE` **vacía**: es el efecto de la regla de trazabilidad
+(§3.2) sobre el almacén, no una decisión del mapper.
+
+> **Cuidado con el separador.** El VO `SerialNumber` rechaza valores vacíos, valores con
+> espacios y valores que contengan una `,` o un `;`: un número de serie con un separador dentro
+> se escribiría en la columna indistinguible de dos seriales y volvería partido en dos al
+> releerlo. La unión por `,` está cubierta por pruebas (`SalesNoteLineEntityMapperTest`:
+> `SN-A,SN-B`) y el rechazo del separador también (`SerialNumberTest`: coma y punto y coma).
 
 ---
 
@@ -2055,20 +3347,32 @@ jerarquía, para no inundar la pantalla de Wingest ni el albarán impreso con JS
 | Check | Resultado |
 |---|---|
 | Payload A (`STANDALONE` ×2) | **200** `CREATED` |
-| Payload B (pack con dos componentes) | **200** `CREATED` |
-| Payload C (pack + ampliación de taller) | **200** `CREATED` |
-| Payload D (pack + extensión de garantía) | **200** `CREATED` |
+| Payload B (kit ordenador + teclado + ratón) | **200** `CREATED` |
+| Payload C (kit con ampliación de taller en el ordenador) | **200** `CREATED` |
+| Payload D (kit con extensión de garantía en el ordenador) | **200** `CREATED` |
 | Payload E (los cinco roles) | **200** `CREATED` |
-| Payload F1 (cabecera de pack sin componentes) | **422** `a pack header requires at least one pack component` |
-| Payload F2 (componente de pack con padre standalone) | **422** `the parent of a pack component must be a pack header` |
-| Payload F3 (dos componentes principales) | **422** `a pack header requires exactly one main component` |
-| Payload F4 (extensión huérfana) | **422** `orphan line: the parent line does not exist` |
-| Payload F5 (extensión sobre la cabecera del pack) | **422** `the parent of an extension must be a standalone line or a pack component` |
+| Payload F (kit ordenador + monitor + teclado + ratón con `AMP00014` dentro) | **200** `CREATED` |
+| Payload G (extensión de garantía sobre una impresora) | **200** `CREATED` |
+| Payload H (dos unidades de impresora con dos números de serie) | **200** `CREATED` |
+| Payload X1 (cabecera de pack sin componentes) | **422** `a pack header requires at least one pack component` |
+| Payload X2 (componente de pack con padre standalone) | **422** `the parent of a pack component must be a pack header` |
+| Payload X3 (dos componentes principales) | **422** `a pack header requires exactly one main component` |
+| Payload X4 (extensión huérfana) | **422** `orphan line: the parent line does not exist` |
+| Payload X5 (extensión sobre la cabecera del pack) | **422** `the parent of an extension must be a standalone line or a pack component` |
+| Payload X6 (extensión con números de serie) | **422** `a WORKSHOP_EXTENSION line must not carry serial numbers` |
+| Payload X7 (un número de serie para dos unidades) | **422** `must contain exactly one serial number per unit of the line quantity` |
 
 Todos los payloads se ejecutaron contra la aplicación arrancada con `./mvnw -pl app
-spring-boot:run` (perfil `test`, H2 + `data.sql`) el **2026-11-03**.
+spring-boot:run` (perfil `test`, H2 + `data.sql`) el **2026-11-04**.
 
-> **Nota sobre el caso F1.** El desglose de IVA se declara con base no nula a propósito. Con base
+> **Nota sobre el caso X1.** El desglose de IVA se declara con base no nula a propósito. Con base
 > cero, el rechazo lo produce la validación del desglose
 > (`a breakdown line with no taxable base and no tax amount is not allowed`), que se evalúa
 > **antes** que la jerarquía; así el caso aísla la regla del pack.
+
+> **Nota sobre los `AMP*` y el bridge.** Ninguno de estos payloads puede ser rechazado por
+> «ser una ampliación mal colocada»: el bridge no conoce el catálogo de Datom. Lo que sí
+> rechazan es la forma del árbol (un `AMP*` como `PACK_COMPONENT` no tiene `PACK_HEADER` como
+> padre, y una extensión sobre una cabecera de pack no tiene un padre admisible). Los payloads
+> de este catálogo respetan la regla de Datom (§0.2) **para que la simulación sea realista**,
+> no porque el ERP la imponga.
