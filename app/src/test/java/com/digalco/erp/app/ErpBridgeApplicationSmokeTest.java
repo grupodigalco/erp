@@ -118,7 +118,8 @@ class ErpBridgeApplicationSmokeTest {
     }
 
     @Test
-    void a_sales_note_pointing_to_the_unpadded_payment_method_of_the_seed_is_synchronized() throws Exception {
+    void a_sales_note_pointing_to_the_unpadded_payment_method_of_the_seed_is_synchronized_and_answers_the_persisted_note()
+            throws Exception {
         SalesNoteDto dto = new SalesNoteDto(
                 2026,
                 1,
@@ -153,7 +154,20 @@ class ErpBridgeApplicationSmokeTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.action").value("CREATED"));
+                // The body is the note rehydrated from the persistence layer, not the request echoed back.
+                .andExpect(jsonPath("$.exercise").value(2026))
+                .andExpect(jsonPath("$.series").value(1))
+                .andExpect(jsonPath("$.number").value(9001))
+                .andExpect(jsonPath("$.customer.code").value(CANONICAL_CUSTOMER_CODE))
+                .andExpect(jsonPath("$.currency.currency").value("EUR"))
+                .andExpect(jsonPath("$.totals.total").value(1663.75))
+                .andExpect(jsonPath("$.lines.length()").value(4))
+                .andExpect(jsonPath("$.lines[0].sku").value("HP00156"))
+                .andExpect(jsonPath("$.lines[1].hierarchy.role").value("WORKSHOP_EXTENSION"))
+                .andExpect(jsonPath("$.lines[1].hierarchy.parentLineNumber").value(1))
+                .andExpect(jsonPath("$.lines[2].hierarchy.role").value("WARRANTY_EXTENSION"))
+                .andExpect(jsonPath("$.lines[3].sku").value("TECUSB"))
+                .andExpect(jsonPath("$.paymentMethod.paymentMethod").isNotEmpty());
     }
 
     private static SalesNoteLineDto line(int lineNumber, String role, Integer parentLineNumber, String sku,

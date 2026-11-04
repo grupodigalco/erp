@@ -13,7 +13,6 @@ import com.digalco.erp.shared.application.usecase.PaymentMethodError;
 import com.digalco.erp.shared.domain.valueobjects.payment.PaymentMethod;
 import com.digalco.erp.shared.result.Result;
 
-import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
@@ -40,7 +39,7 @@ public final class SyncSalesNoteUseCase {
         this.locateProductUseCase = locateProductUseCase;
     }
 
-    public SalesNoteSyncResult execute(SalesNoteDto dto) {
+    public SalesNoteDto execute(SalesNoteDto dto) {
         SalesNote note = mapper.toDomain(dto);
         Optional<ExternalSalesNoteStatus> status =
                 gateway.findNoteStatus(note.exercise(), note.series(), note.number());
@@ -54,11 +53,11 @@ public final class SyncSalesNoteUseCase {
         PaymentMethodProjection paymentMethod = resolvePaymentMethod(note);
         requireExistingProducts(note);
         if (status.isEmpty()) {
-            gateway.create(note, paymentMethod);
-            return result(note, SalesNoteSyncResult.Action.CREATED);
+            SalesNote rehydrated = gateway.create(note, paymentMethod);
+            return mapper.toDto(rehydrated);
         }
-        gateway.update(note, paymentMethod);
-        return result(note, SalesNoteSyncResult.Action.UPDATED);
+        SalesNote rehydrated = gateway.update(note, paymentMethod);
+        return mapper.toDto(rehydrated);
     }
 
     // Every product of every line must exist in the external ERP before the note is persisted:
@@ -103,10 +102,5 @@ public final class SyncSalesNoteUseCase {
             case PaymentMethodError.Technical technical ->
                     new SalesNotePaymentMethodLookupException(technical.message());
         };
-    }
-
-    private static SalesNoteSyncResult result(SalesNote note, SalesNoteSyncResult.Action action) {
-        return new SalesNoteSyncResult(note.exercise().value(), note.series().code(), note.number().value(),
-                Instant.now(), action);
     }
 }

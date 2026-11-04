@@ -1,12 +1,23 @@
 package com.digalco.erp.sales.note.infrastructure.http.controller;
 
+import com.digalco.erp.sales.note.application.dto.SalesNoteCurrencyDto;
+import com.digalco.erp.sales.note.application.dto.SalesNoteCustomerDto;
+import com.digalco.erp.sales.note.application.dto.SalesNoteDatesDto;
 import com.digalco.erp.sales.note.application.dto.SalesNoteDto;
+import com.digalco.erp.sales.note.application.dto.SalesNoteLineDto;
+import com.digalco.erp.sales.note.application.dto.SalesNoteLineHierarchyDto;
+import com.digalco.erp.sales.note.application.dto.SalesNoteLinePricingDto;
+import com.digalco.erp.sales.note.application.dto.SalesNoteLineTaxInfoDto;
+import com.digalco.erp.sales.note.application.dto.SalesNoteObservationsDto;
+import com.digalco.erp.sales.note.application.dto.SalesNoteReferencesDto;
+import com.digalco.erp.sales.note.application.dto.SalesNoteTaxConfigurationDto;
+import com.digalco.erp.sales.note.application.dto.SalesNoteTotalsDto;
+import com.digalco.erp.sales.note.application.dto.SalesNoteWarrantyDto;
 import com.digalco.erp.sales.note.application.usecase.SalesNoteAlreadyInvoicedException;
 import com.digalco.erp.sales.note.application.usecase.SalesNoteCustomerNotFoundException;
 import com.digalco.erp.sales.note.application.usecase.SalesNotePaymentMethodNotFoundException;
 import com.digalco.erp.sales.note.application.usecase.SalesNotePaymentDaysExceededException;
 import com.digalco.erp.sales.note.application.usecase.SalesNoteProductNotFoundException;
-import com.digalco.erp.sales.note.application.usecase.SalesNoteSyncResult;
 import com.digalco.erp.sales.note.application.usecase.SyncSalesNoteUseCase;
 import com.digalco.erp.sales.note.domain.exception.InvalidSalesNoteException;
 import com.digalco.erp.sales.note.domain.exception.InvalidSalesNoteValueException;
@@ -28,7 +39,8 @@ import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
-import java.time.Instant;
+import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
 
 import static org.hamcrest.Matchers.containsString;
@@ -82,6 +94,36 @@ class SalesNoteSyncControllerTest {
             }
             """;
 
+    // The note the use case returns: the state that the external ERP really holds.
+    private static final SalesNoteDto PERSISTED_NOTE = new SalesNoteDto(
+            2026,
+            1,
+            42,
+            new SalesNoteDatesDto(LocalDate.of(2026, 1, 15), null, LocalDate.of(2026, 1, 10)),
+            new SalesNoteReferencesDto(null, null, null),
+            new SalesNoteCustomerDto(1001, null),
+            null,
+            null,
+            null,
+            new SalesNoteTaxConfigurationDto("R1", "NONE", List.of(), null),
+            new SalesNoteTotalsDto(new BigDecimal("1000.00"), new BigDecimal("210.00"),
+                    new BigDecimal("0.00"), new BigDecimal("1210.00"), List.of()),
+            null,
+            new SalesNoteObservationsDto(null, null),
+            new SalesNoteCurrencyDto("EUR", null),
+            List.of(new SalesNoteLineDto(
+                    new SalesNoteLineHierarchyDto(1, "STANDALONE", null, null),
+                    "SKU-0001",
+                    "Producto A",
+                    new BigDecimal("1.500"),
+                    null,
+                    new BigDecimal("2.000"),
+                    new SalesNoteWarrantyDto("NONE", 0),
+                    new SalesNoteLinePricingDto(new BigDecimal("10.00"), new BigDecimal("20.00"), null),
+                    new SalesNoteLineTaxInfoDto("N", new BigDecimal("21.00")),
+                    List.of(),
+                    List.of())));
+
     @Autowired
     MockMvc mvc;
 
@@ -102,11 +144,9 @@ class SalesNoteSyncControllerTest {
     class HappyPath {
 
         @Test
-        @DisplayName("a created note returns 200 with the sync result")
-        void createdNote_returns200WithSyncResult() throws Exception {
-            when(useCase.execute(any(SalesNoteDto.class)))
-                    .thenReturn(new SalesNoteSyncResult(2026, 1, 42, Instant.parse("2026-01-10T10:15:30Z"),
-                            SalesNoteSyncResult.Action.CREATED));
+        @DisplayName("a created note returns 200 with the synchronized note")
+        void createdNote_returns200WithTheSynchronizedNote() throws Exception {
+            when(useCase.execute(any(SalesNoteDto.class))).thenReturn(PERSISTED_NOTE);
 
             mvc.perform(post("/api/sales-notes/sync")
                             .header("Authorization", "Bearer " + TOKEN)
@@ -116,23 +156,24 @@ class SalesNoteSyncControllerTest {
                     .andExpect(jsonPath("$.exercise").value(2026))
                     .andExpect(jsonPath("$.series").value(1))
                     .andExpect(jsonPath("$.number").value(42))
-                    .andExpect(jsonPath("$.timestamp").value("2026-01-10T10:15:30Z"))
-                    .andExpect(jsonPath("$.action").value("CREATED"));
+                    .andExpect(jsonPath("$.customer.code").value(1001))
+                    .andExpect(jsonPath("$.lines[0].sku").value("SKU-0001"))
+                    .andExpect(jsonPath("$.totals.total").value(1210.00))
+                    .andExpect(jsonPath("$.currency.currency").value("EUR"));
         }
 
         @Test
-        @DisplayName("an updated note returns 200 with action UPDATED")
-        void updatedNote_returns200WithUpdatedAction() throws Exception {
-            when(useCase.execute(any(SalesNoteDto.class)))
-                    .thenReturn(new SalesNoteSyncResult(2026, 1, 42, Instant.parse("2026-01-10T10:15:30Z"),
-                            SalesNoteSyncResult.Action.UPDATED));
+        @DisplayName("an updated note returns 200 with the synchronized note")
+        void updatedNote_returns200WithTheSynchronizedNote() throws Exception {
+            when(useCase.execute(any(SalesNoteDto.class))).thenReturn(PERSISTED_NOTE);
 
             mvc.perform(post("/api/sales-notes/sync")
                             .header("Authorization", "Bearer " + TOKEN)
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(VALID_PAYLOAD))
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.action").value("UPDATED"));
+                    .andExpect(jsonPath("$.number").value(42))
+                    .andExpect(jsonPath("$.customer.code").value(1001));
         }
     }
 

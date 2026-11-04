@@ -60,6 +60,7 @@ import com.digalco.erp.sales.note.domain.valueobjects.WarrantyCoverage;
 import com.digalco.erp.sales.note.domain.valueobjects.WarrantyType;
 import com.digalco.erp.sales.note.domain.valueobjects.Weight;
 import com.digalco.erp.sales.note.domain.valueobjects.Withholding;
+import com.digalco.erp.shared.application.dto.CountryDto;
 import com.digalco.erp.shared.domain.valueobjects.address.Address;
 import com.digalco.erp.shared.domain.valueobjects.fiscal.Exercise;
 import com.digalco.erp.shared.domain.valueobjects.fiscal.IntrastatCode;
@@ -71,6 +72,7 @@ import com.digalco.erp.shared.domain.valueobjects.name.AgentName;
 import com.digalco.erp.shared.domain.valueobjects.name.TradeName;
 import com.digalco.erp.shared.domain.valueobjects.payment.BillingType;
 import com.digalco.erp.shared.domain.valueobjects.payment.NumberOfPayments;
+import com.digalco.erp.shared.domain.valueobjects.payment.PaymentDay;
 import com.digalco.erp.shared.domain.valueobjects.payment.PaymentDays;
 import com.digalco.erp.shared.domain.valueobjects.payment.PaymentIntervalDays;
 import com.digalco.erp.shared.domain.valueobjects.payment.PaymentMethod;
@@ -79,13 +81,18 @@ import com.digalco.erp.shared.domain.valueobjects.shipping.ShippingServiceName;
 import com.digalco.erp.shared.domain.valueobjects.shipping.TransportType;
 import com.digalco.erp.shared.domain.valueobjects.tax.ProductVatType;
 import com.digalco.erp.shared.domain.valueobjects.tax.VatRegime;
+import com.digalco.erp.shared.domain.valueobjects.geography.Country;
 import com.digalco.erp.shared.domain.valueobjects.tax.WithholdingRate;
 import com.digalco.erp.shared.domain.valueobjects.temporal.Date;
 import com.digalco.erp.shared.domain.valueobjects.text.ObservationText;
 
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 public final class SalesNoteDtoMapper {
 
@@ -113,6 +120,351 @@ public final class SalesNoteDtoMapper {
                 observations(dto.observations()),
                 DocumentCurrency.create(currency, currencyDto.exchangeRate()),
                 lines(dto.lines(), currency));
+    }
+
+    // The inverse direction: the aggregate becomes the DTO of the contract. The snapshot is
+    // deliberately relaxed (ADR-007), so every value is read through its accessor and an absent
+    // value becomes a null instead of an exception.
+    public SalesNoteDto toDto(SalesNote note) {
+        if (note == null) {
+            return null;
+        }
+        return new SalesNoteDto(
+                exercise(note.exercise()),
+                series(note.series()),
+                number(note.number()),
+                dates(note.dates()),
+                references(note.references()),
+                customer(note.customer()),
+                commercialAgent(note.commercialAgent()),
+                paymentMethod(note.paymentMethod()),
+                billingType(note.billingType()),
+                taxConfiguration(note.taxConfiguration()),
+                totals(note.totals()),
+                shippingDetails(note.shippingDetails()),
+                observations(note.observations()),
+                currency(note.currency()),
+                lines(note.lines()));
+    }
+
+    private static Integer exercise(Exercise exercise) {
+        return exercise == null ? null : exercise.value();
+    }
+
+    private static Integer series(BillingSeries series) {
+        return series == null ? null : series.code();
+    }
+
+    private static Integer number(NoteNumber number) {
+        return number == null ? null : number.value();
+    }
+
+    private static SalesNoteDatesDto dates(DocumentDates dates) {
+        if (dates == null) {
+            return null;
+        }
+        return new SalesNoteDatesDto(date(dates.issueDate()), date(dates.deliveryDate()),
+                date(dates.orderDate()));
+    }
+
+    private static LocalDate date(Date date) {
+        return date == null ? null : date.value();
+    }
+
+    private static SalesNoteReferencesDto references(References references) {
+        if (references == null) {
+            return null;
+        }
+        return new SalesNoteReferencesDto(reference(references.orderReference()),
+                reference(references.customerOrderReference()), reference(references.webOrderReference()));
+    }
+
+    private static String reference(NoteReference reference) {
+        return reference == null ? null : reference.value();
+    }
+
+    private static SalesNoteCustomerDto customer(SalesCustomer customer) {
+        if (customer == null) {
+            return null;
+        }
+        return new SalesNoteCustomerDto(
+                customer.code() == null ? null : customer.code().value(),
+                customer.tradeName() == null ? null : customer.tradeName().value());
+    }
+
+    private static String commercialAgent(Optional<AgentName> commercialAgent) {
+        if (commercialAgent == null) {
+            return null;
+        }
+        return commercialAgent.map(AgentName::value).orElse(null);
+    }
+
+    private static SalesNotePaymentMethodDto paymentMethod(PaymentMethod paymentMethod) {
+        if (paymentMethod == null) {
+            return null;
+        }
+        return new SalesNotePaymentMethodDto(
+                paymentMethod.paymentMethod() == null ? null : paymentMethod.paymentMethod().value(),
+                paymentDays(paymentMethod.paymentDays()),
+                paymentMethod.intervalDays() == null ? null : paymentMethod.intervalDays().value(),
+                paymentMethod.numberOfPayments() == null ? null : paymentMethod.numberOfPayments().value());
+    }
+
+    private static List<Integer> paymentDays(PaymentDays paymentDays) {
+        if (paymentDays == null) {
+            return null;
+        }
+        return paymentDays.days().stream().map(PaymentDay::value).toList();
+    }
+
+    private static String billingType(BillingType billingType) {
+        return billingType == null ? null : billingType.name();
+    }
+
+    private static SalesNoteTaxConfigurationDto taxConfiguration(TaxConfiguration taxConfiguration) {
+        if (taxConfiguration == null) {
+            return null;
+        }
+        return new SalesNoteTaxConfigurationDto(
+                taxConfiguration.vatRegime() == null ? null : taxConfiguration.vatRegime().code(),
+                taxConfiguration.vatExemption() == null ? null : taxConfiguration.vatExemption().name(),
+                vatRates(taxConfiguration.documentVatRates()),
+                withholding(taxConfiguration.withholding()));
+    }
+
+    private static List<SalesNoteVatRateDto> vatRates(DocumentVatRates documentVatRates) {
+        if (documentVatRates == null) {
+            return null;
+        }
+        Map<ProductVatType, VatRate> rates = documentVatRates.rates();
+        if (rates == null) {
+            return List.of();
+        }
+        List<SalesNoteVatRateDto> dtos = new ArrayList<>(rates.size());
+        for (Map.Entry<ProductVatType, VatRate> entry : rates.entrySet()) {
+            dtos.add(new SalesNoteVatRateDto(entry.getKey() == null ? null : entry.getKey().code(),
+                    entry.getValue() == null ? null : entry.getValue().value()));
+        }
+        return dtos;
+    }
+
+    private static SalesNoteWithholdingDto withholding(Withholding withholding) {
+        if (withholding == null) {
+            return null;
+        }
+        return new SalesNoteWithholdingDto(
+                withholding.rate() == null ? null : withholding.rate().value(),
+                amount(withholding.base()),
+                amount(withholding.amount()));
+    }
+
+    private static SalesNoteTotalsDto totals(DocumentTotals totals) {
+        if (totals == null) {
+            return null;
+        }
+        return new SalesNoteTotalsDto(
+                amount(totals.taxableBase()),
+                amount(totals.taxAmount()),
+                amount(totals.withholdingAmount()),
+                amount(totals.total()),
+                breakdown(totals.breakdown()));
+    }
+
+    private static List<SalesNoteVatBreakdownLineDto> breakdown(List<VatBreakdownLine> lines) {
+        if (lines == null) {
+            return null;
+        }
+        List<SalesNoteVatBreakdownLineDto> dtos = new ArrayList<>(lines.size());
+        for (VatBreakdownLine line : lines) {
+            if (line == null) {
+                continue;
+            }
+            dtos.add(new SalesNoteVatBreakdownLineDto(
+                    line.vatType() == null ? null : line.vatType().code(),
+                    line.percentage() == null ? null : line.percentage().value(),
+                    amount(line.taxableBase()),
+                    amount(line.taxAmount()),
+                    amount(line.totalAmount())));
+        }
+        return dtos;
+    }
+
+    private static SalesNoteShippingDetailsDto shippingDetails(ShippingDetails shippingDetails) {
+        if (shippingDetails == null) {
+            return null;
+        }
+        return new SalesNoteShippingDetailsDto(
+                shippingDetails.transportType() == null ? null : shippingDetails.transportType().name(),
+                address(shippingDetails.deliveryAddress()),
+                carrier(shippingDetails.carrier()),
+                shippingDetails.packageCount() == null ? null : shippingDetails.packageCount().value(),
+                shippingDetails.weight() == null ? null : shippingDetails.weight().kilograms(),
+                tracking(shippingDetails.tracking()),
+                amount(shippingDetails.freightCost()));
+    }
+
+    private static SalesNoteAddressDto address(Address address) {
+        if (address == null) {
+            return null;
+        }
+        return new SalesNoteAddressDto(
+                address.streetType() == null ? null : address.streetType().value(),
+                address.streetName() == null ? null : address.streetName().value(),
+                address.streetNumber() == null ? null : address.streetNumber().value(),
+                address.floor() == null ? null : address.floor().value(),
+                address.apartment() == null ? null : address.apartment().value(),
+                address.city() == null ? null : address.city().value(),
+                address.postalCode() == null ? null : address.postalCode().value(),
+                address.province() == null ? null : address.province().value(),
+                country(address.country()));
+    }
+
+    // The country of an address carries its code and its name, but a legacy row may carry the
+    // name without the code, so the code is read defensively.
+    private static CountryDto country(Country country) {
+        if (country == null) {
+            return null;
+        }
+        if (country.code() == null) {
+            return new CountryDto(null, country.name());
+        }
+        return CountryDto.from(country);
+    }
+
+    private static SalesNoteCarrierDto carrier(Carrier carrier) {
+        if (carrier == null) {
+            return null;
+        }
+        return new SalesNoteCarrierDto(
+                carrier.code() == null ? null : carrier.code().value(),
+                carrier.name() == null ? null : carrier.name().value());
+    }
+
+    private static SalesNoteTrackingDto tracking(Tracking tracking) {
+        if (tracking == null) {
+            return null;
+        }
+        return new SalesNoteTrackingDto(tracking.code(), tracking.url());
+    }
+
+    private static SalesNoteObservationsDto observations(DocumentObservations observations) {
+        if (observations == null) {
+            return null;
+        }
+        return new SalesNoteObservationsDto(
+                observations.publicObservations() == null ? null : observations.publicObservations().value(),
+                observations.internalObservations() == null ? null : observations.internalObservations().value());
+    }
+
+    private static SalesNoteCurrencyDto currency(DocumentCurrency currency) {
+        if (currency == null) {
+            return null;
+        }
+        return new SalesNoteCurrencyDto(
+                currency.currency() == null ? null : currency.currency().name(),
+                currency.exchangeRate() == null ? null : currency.exchangeRate().rate());
+    }
+
+    private static List<SalesNoteLineDto> lines(List<SalesNoteLine> lines) {
+        if (lines == null) {
+            return List.of();
+        }
+        return lines.stream().map(SalesNoteDtoMapper::line).toList();
+    }
+
+    private static SalesNoteLineDto line(SalesNoteLine line) {
+        if (line == null) {
+            return null;
+        }
+        return new SalesNoteLineDto(
+                hierarchy(line.hierarchy()),
+                line.sku() == null ? null : line.sku().value(),
+                line.description() == null ? null : line.description().value(),
+                line.weight() == null ? null : line.weight().kilograms(),
+                line.intrastatCode() == null ? null : line.intrastatCode().map(IntrastatCode::value).orElse(null),
+                line.quantity() == null ? null : line.quantity().value(),
+                warranty(line.warranty()),
+                pricing(line.pricing()),
+                taxInfo(line.taxInfo()),
+                serialNumberValues(line.serialNumbers()),
+                batchAllocations(line.batches()));
+    }
+
+    private static SalesNoteLineHierarchyDto hierarchy(LineHierarchy hierarchy) {
+        if (hierarchy == null) {
+            return null;
+        }
+        return new SalesNoteLineHierarchyDto(
+                hierarchy.lineNumber() == null ? null : hierarchy.lineNumber().value(),
+                hierarchy.role() == null ? null : hierarchy.role().name(),
+                hierarchy.parentLineNumber() == null ? null
+                        : hierarchy.parentLineNumber().map(LineNumber::value).orElse(null),
+                hierarchy.isMainComponent());
+    }
+
+    private static SalesNoteWarrantyDto warranty(WarrantyCoverage warranty) {
+        if (warranty == null) {
+            return null;
+        }
+        return new SalesNoteWarrantyDto(warranty.type() == null ? null : warranty.type().name(), warranty.days());
+    }
+
+    private static SalesNoteLinePricingDto pricing(LineCommercialPricing pricing) {
+        if (pricing == null) {
+            return null;
+        }
+        return new SalesNoteLinePricingDto(
+                amount(pricing.unitCost()),
+                amount(pricing.unitPrice()),
+                discount(pricing.discount()));
+    }
+
+    private static SalesNoteLineDiscountDto discount(LineDiscount discount) {
+        if (discount == null) {
+            return null;
+        }
+        return new SalesNoteLineDiscountDto(
+                discount.kind() == null ? null : discount.kind().name(),
+                discount.percentageSteps(),
+                amount(discount.fixedAmount()));
+    }
+
+    private static SalesNoteLineTaxInfoDto taxInfo(LineTaxInfo taxInfo) {
+        if (taxInfo == null) {
+            return null;
+        }
+        return new SalesNoteLineTaxInfoDto(
+                taxInfo.vatType() == null ? null : taxInfo.vatType().code(),
+                taxInfo.vatRate() == null ? null : taxInfo.vatRate().value());
+    }
+
+    private static List<String> serialNumberValues(List<SerialNumber> serialNumbers) {
+        if (serialNumbers == null) {
+            return List.of();
+        }
+        return serialNumbers.stream()
+                .map(serialNumber -> serialNumber == null ? null : serialNumber.value())
+                .toList();
+    }
+
+    private static List<SalesNoteBatchAllocationDto> batchAllocations(List<LineBatchAllocation> batches) {
+        if (batches == null) {
+            return List.of();
+        }
+        List<SalesNoteBatchAllocationDto> dtos = new ArrayList<>(batches.size());
+        for (LineBatchAllocation batch : batches) {
+            if (batch == null) {
+                continue;
+            }
+            dtos.add(new SalesNoteBatchAllocationDto(
+                    batch.batchNumber() == null ? null : batch.batchNumber().value(),
+                    batch.quantity() == null ? null : batch.quantity().value()));
+        }
+        return dtos;
+    }
+
+    private static BigDecimal amount(Amount amount) {
+        return amount == null ? null : amount.value();
     }
 
     private static DocumentDates dates(SalesNoteDatesDto dto) {

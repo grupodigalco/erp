@@ -329,6 +329,161 @@ class SalesNoteDtoMapperTest {
         }
     }
 
+    @Nested
+    @DisplayName("ToDto (domain to DTO translation)")
+    class ToDto {
+
+        @Test
+        @DisplayName("maps every field of the note back into the DTO")
+        void toDto_maps_every_field_of_the_note() {
+            SalesNoteDto dto = mapper.toDto(mapper.toDomain(happyPathDto()));
+
+            assertThat(dto.exercise()).isEqualTo(2026);
+            assertThat(dto.series()).isEqualTo(1);
+            assertThat(dto.number()).isEqualTo(42);
+            assertThat(dto.dates().issueDate()).isEqualTo(LocalDate.of(2026, 1, 15));
+            assertThat(dto.dates().deliveryDate()).isEqualTo(LocalDate.of(2026, 1, 20));
+            assertThat(dto.dates().orderDate()).isEqualTo(LocalDate.of(2026, 1, 10));
+            assertThat(dto.references().orderReference()).isEqualTo("ORD-1001");
+            assertThat(dto.customer().code()).isEqualTo(1001);
+            assertThat(dto.customer().tradeName()).isEqualTo("Cliente Uno S.L.");
+            assertThat(dto.commercialAgent()).isEqualTo("Agente Comercial");
+            assertThat(dto.paymentMethod().paymentMethod()).isEqualTo("Transferencia Bancaria");
+            assertThat(dto.paymentMethod().paymentDays()).containsExactly(10, 20);
+            assertThat(dto.paymentMethod().intervalDays()).isEqualTo(30);
+            assertThat(dto.paymentMethod().numberOfPayments()).isEqualTo(2);
+            assertThat(dto.billingType()).isEqualTo("MONTHLY");
+            assertThat(dto.taxConfiguration().vatRegime()).isEqualTo("R1");
+            assertThat(dto.taxConfiguration().vatExemption()).isEqualTo("NONE");
+            assertThat(dto.taxConfiguration().vatRates()).hasSize(1);
+            assertThat(dto.taxConfiguration().vatRates().get(0).vatType()).isEqualTo("N");
+            assertThat(dto.taxConfiguration().vatRates().get(0).rate()).isEqualByComparingTo("21.00");
+            assertThat(dto.taxConfiguration().withholding()).isNull();
+            assertThat(dto.totals().taxableBase()).isEqualByComparingTo("40.00");
+            assertThat(dto.totals().taxAmount()).isEqualByComparingTo("8.40");
+            assertThat(dto.totals().withholdingAmount()).isEqualByComparingTo("0.00");
+            assertThat(dto.totals().total()).isEqualByComparingTo("48.40");
+            assertThat(dto.totals().breakdown()).hasSize(1);
+            assertThat(dto.totals().breakdown().get(0).vatType()).isEqualTo("N");
+            assertThat(dto.totals().breakdown().get(0).percentage()).isEqualByComparingTo("21.00");
+            assertThat(dto.totals().breakdown().get(0).taxableBase()).isEqualByComparingTo("40.00");
+            assertThat(dto.totals().breakdown().get(0).taxAmount()).isEqualByComparingTo("8.40");
+            assertThat(dto.totals().breakdown().get(0).totalAmount()).isEqualByComparingTo("48.40");
+            assertThat(dto.shippingDetails().transportType()).isEqualTo("PAID");
+            assertThat(dto.shippingDetails().deliveryAddress().city()).isEqualTo("A Coruña");
+            assertThat(dto.shippingDetails().deliveryAddress().country().countryCode()).isEqualTo("ES");
+            assertThat(dto.shippingDetails().carrier().code()).isEqualTo(7);
+            assertThat(dto.shippingDetails().carrier().name()).isEqualTo("Transportista Rápido");
+            assertThat(dto.shippingDetails().packageCount()).isEqualTo(3);
+            assertThat(dto.shippingDetails().weight()).isEqualByComparingTo("12.500");
+            assertThat(dto.shippingDetails().tracking().code()).isEqualTo("TRK-001");
+            assertThat(dto.shippingDetails().tracking().url()).isEqualTo("https://tracking.example/TRK-001");
+            assertThat(dto.shippingDetails().freightCost()).isNull();
+            assertThat(dto.observations().publicObservations()).isEqualTo("Observación visible");
+            assertThat(dto.observations().internalObservations()).isEqualTo("Observación interna");
+            assertThat(dto.currency().currency()).isEqualTo("EUR");
+            assertThat(dto.currency().exchangeRate()).isEqualByComparingTo("1");
+            assertThat(dto.lines()).hasSize(1);
+        }
+
+        @Test
+        @DisplayName("maps every field of a line back into the DTO")
+        void toDto_maps_every_field_of_a_line() {
+            SalesNoteDto dto = mapper.toDto(mapper.toDomain(happyPathDto()));
+
+            SalesNoteLineDto line = dto.lines().get(0);
+            assertThat(line.hierarchy().lineNumber()).isEqualTo(1);
+            assertThat(line.hierarchy().role()).isEqualTo("STANDALONE");
+            assertThat(line.hierarchy().parentLineNumber()).isNull();
+            assertThat(line.hierarchy().mainComponent()).isFalse();
+            assertThat(line.sku()).isEqualTo("SKU-0001");
+            assertThat(line.description()).isEqualTo("Producto A");
+            assertThat(line.weight()).isEqualByComparingTo("1.500");
+            assertThat(line.intrastatCode()).isEqualTo("8471");
+            assertThat(line.quantity()).isEqualByComparingTo("2.000");
+            assertThat(line.warranty().type()).isEqualTo("STANDARD");
+            assertThat(line.warranty().days()).isEqualTo(365);
+            assertThat(line.pricing().unitCost()).isEqualByComparingTo("10.00");
+            assertThat(line.pricing().unitPrice()).isEqualByComparingTo("20.00");
+            assertThat(line.pricing().discount().kind()).isEqualTo("NONE");
+            assertThat(line.taxInfo().vatType()).isEqualTo("N");
+            assertThat(line.taxInfo().vatRate()).isEqualByComparingTo("21.00");
+            assertThat(line.serialNumbers()).isEmpty();
+            assertThat(line.batches()).isEmpty();
+        }
+
+        @Test
+        @DisplayName("maps the hierarchy of a pack with its parent line and its main component")
+        void toDto_maps_the_hierarchy_of_a_pack() {
+            SalesNoteDto dto = mapper.toDto(mapper.toDomain(packDto()));
+
+            assertThat(dto.lines().get(0).hierarchy().role()).isEqualTo("PACK_HEADER");
+            assertThat(dto.lines().get(0).hierarchy().parentLineNumber()).isNull();
+            assertThat(dto.lines().get(1).hierarchy().role()).isEqualTo("PACK_COMPONENT");
+            assertThat(dto.lines().get(1).hierarchy().parentLineNumber()).isEqualTo(1);
+            assertThat(dto.lines().get(1).hierarchy().mainComponent()).isTrue();
+            assertThat(dto.lines().get(2).hierarchy().mainComponent()).isFalse();
+        }
+
+        @Test
+        @DisplayName("maps the traceability of a line")
+        void toDto_maps_the_traceability_of_a_line() {
+            SalesNoteDto serialNumbers = mapper.toDto(mapper.toDomain(serialNumbersDto()));
+            SalesNoteDto batches = mapper.toDto(mapper.toDomain(batchesDto()));
+
+            assertThat(serialNumbers.lines().get(0).serialNumbers()).containsExactly("SN-1", "SN-2");
+            assertThat(batches.lines().get(0).batches()).hasSize(2);
+            assertThat(batches.lines().get(0).batches().get(0).batchNumber()).isEqualTo("BATCH-1");
+            assertThat(batches.lines().get(0).batches().get(0).quantity()).isEqualByComparingTo("1.000");
+        }
+
+        @Test
+        @DisplayName("maps the absent values to null instead of throwing")
+        void toDto_maps_the_absent_values_to_null() {
+            SalesNote relaxed = new SalesNote(null, null, null, null, null, null, null, null, null, null,
+                    null, null, null, null, List.of());
+
+            SalesNoteDto dto = mapper.toDto(relaxed);
+
+            assertThat(dto.exercise()).isNull();
+            assertThat(dto.series()).isNull();
+            assertThat(dto.number()).isNull();
+            assertThat(dto.dates()).isNull();
+            assertThat(dto.references()).isNull();
+            assertThat(dto.customer()).isNull();
+            assertThat(dto.commercialAgent()).isNull();
+            assertThat(dto.paymentMethod()).isNull();
+            assertThat(dto.billingType()).isNull();
+            assertThat(dto.taxConfiguration()).isNull();
+            assertThat(dto.totals()).isNull();
+            assertThat(dto.shippingDetails()).isNull();
+            assertThat(dto.observations()).isNull();
+            assertThat(dto.currency()).isNull();
+            assertThat(dto.lines()).isEmpty();
+        }
+
+        @Test
+        @DisplayName("maps the absent values of a line to null instead of throwing")
+        void toDto_maps_the_absent_values_of_a_line_to_null() {
+            SalesNoteLine relaxed = new SalesNoteLine(null, null, null, null, null, null, null, null, null,
+                    List.of(), List.of());
+            SalesNote note = new SalesNote(null, null, null, null, null, null, null, null, null, null, null,
+                    null, null, null, List.of(relaxed));
+
+            SalesNoteDto dto = mapper.toDto(note);
+
+            assertThat(dto.lines()).hasSize(1);
+            assertThat(dto.lines().get(0).hierarchy()).isNull();
+            assertThat(dto.lines().get(0).sku()).isNull();
+            assertThat(dto.lines().get(0).intrastatCode()).isNull();
+            assertThat(dto.lines().get(0).warranty()).isNull();
+            assertThat(dto.lines().get(0).pricing()).isNull();
+            assertThat(dto.lines().get(0).taxInfo()).isNull();
+            assertThat(dto.lines().get(0).serialNumbers()).isEmpty();
+            assertThat(dto.lines().get(0).batches()).isEmpty();
+        }
+    }
+
     private static SalesNoteDto happyPathDto() {
         return noteDto(List.of(standaloneLine("10.00", "20.00", "2.000")), totals("40.00", "8.40", "48.40"));
     }

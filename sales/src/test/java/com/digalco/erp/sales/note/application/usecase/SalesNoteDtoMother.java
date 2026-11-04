@@ -15,6 +15,7 @@ import com.digalco.erp.sales.note.application.dto.SalesNoteReferencesDto;
 import com.digalco.erp.sales.note.application.dto.SalesNoteTaxConfigurationDto;
 import com.digalco.erp.sales.note.application.dto.SalesNoteTotalsDto;
 import com.digalco.erp.sales.note.application.dto.SalesNoteVatBreakdownLineDto;
+import com.digalco.erp.sales.note.application.dto.SalesNoteVatRateDto;
 import com.digalco.erp.sales.note.application.dto.SalesNoteWarrantyDto;
 
 import java.math.BigDecimal;
@@ -80,6 +81,31 @@ final class SalesNoteDtoMother {
                 new SalesNotePaymentMethodDto(PAYMENT_METHOD_NAME, List.of(10, 20), 30, 2),
                 null,
                 new SalesNoteTaxConfigurationDto("R1", "NONE", List.of(), null),
+                new SalesNoteTotalsDto(new BigDecimal("100.00"), new BigDecimal("21.00"),
+                        new BigDecimal("0.00"), new BigDecimal("121.00"),
+                        List.of(new SalesNoteVatBreakdownLineDto("N", new BigDecimal("21.00"),
+                                new BigDecimal("100.00"), new BigDecimal("21.00"), new BigDecimal("121.00")))),
+                null,
+                new SalesNoteObservationsDto(null, null),
+                currency(),
+                List.of(aLineDtoWithSku(1, ProductEntityMother.CANONICAL_SKU)));
+    }
+
+    // A note with one line and the VAT rate of the category declared in the document, so the
+    // rehydrated line carries the rate of its category.
+    static SalesNoteDto aNoteDtoWithOneLineAndVatRates(int customerCode) {
+        return new SalesNoteDto(
+                EXERCISE,
+                SERIES,
+                NUMBER,
+                new SalesNoteDatesDto(LocalDate.of(2026, 1, 15), null, LocalDate.of(2026, 1, 10)),
+                new SalesNoteReferencesDto(null, null, null),
+                new SalesNoteCustomerDto(customerCode, "Cliente Uno S.L."),
+                null,
+                new SalesNotePaymentMethodDto(PAYMENT_METHOD_NAME, List.of(10, 20), 30, 2),
+                null,
+                new SalesNoteTaxConfigurationDto("R1", "NONE",
+                        List.of(new SalesNoteVatRateDto("N", new BigDecimal("21.00"))), null),
                 new SalesNoteTotalsDto(new BigDecimal("100.00"), new BigDecimal("21.00"),
                         new BigDecimal("0.00"), new BigDecimal("121.00"),
                         List.of(new SalesNoteVatBreakdownLineDto("N", new BigDecimal("21.00"),

@@ -43,10 +43,11 @@ public class SalesNoteSyncController {
 
     @Operation(
             summary = "Sincronizar albarán de venta",
-            description = "Recibe los datos de un albarán de venta desde Datom y delega su creación o actualización en el ERP Externo."
+            description = "Recibe los datos de un albarán de venta desde Datom y delega su creación o actualización en el ERP Externo. "
+                    + "La respuesta es el propio albarán rehidratado desde el ERP Externo, con el estado realmente persistido."
     )
     @ApiResponses({
-            @ApiResponse(responseCode = "200", description = "Albarán sincronizado"),
+            @ApiResponse(responseCode = "200", description = "Albarán sincronizado: el documento rehidratado desde el ERP Externo, con el estado persistido"),
             @ApiResponse(responseCode = "400", description = "Payload inválido o incompleto"),
             @ApiResponse(responseCode = "401", description = "Token Bearer ausente o inválido"),
             @ApiResponse(responseCode = "409", description = "Albarán ya facturado en el ERP Externo"),

@@ -6,6 +6,7 @@ import com.digalco.erp.catalog.infrastructure.erp.wingest.testutil.ProductEntity
 import com.digalco.erp.customer.application.usecase.LocateCustomerUseCaseImpl;
 import com.digalco.erp.customer.infrastructure.erp.wingest.adapter.WingestCustomerGateway;
 import com.digalco.erp.customer.infrastructure.erp.wingest.entity.CustomerEntityMother;
+import com.digalco.erp.sales.note.application.dto.SalesNoteDto;
 import com.digalco.erp.sales.note.application.mapper.SalesNoteDtoMapper;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.SalesNoteDefaults;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.gateway.WingestSalesNoteGateway;
@@ -141,6 +142,33 @@ class SyncSalesNoteUseCaseIT extends AbstractMssqlIT {
         assertThat(lines.get(0).getHeaderData().getCodcli())
                 .as("the line carries the code of the canonical customer")
                 .isEqualTo(CANONICAL_CUSTOMER_CODE);
+    }
+
+    @Test
+    @DisplayName("the sync returns the note rehydrated from the persisted rows")
+    void executeReturnsTheNoteRehydratedFromThePersistedRows() {
+        SalesNoteDto result = useCase.execute(
+                SalesNoteDtoMother.aNoteDtoWithOneLineAndVatRates(CANONICAL_CUSTOMER_CODE));
+
+        assertThat(result.exercise()).isEqualTo(SalesNoteDtoMother.EXERCISE);
+        assertThat(result.series()).isEqualTo(SalesNoteDtoMother.SERIES);
+        assertThat(result.number()).isEqualTo(SalesNoteDtoMother.NUMBER);
+        assertThat(result.customer().code()).isEqualTo(CANONICAL_CUSTOMER_CODE);
+        assertThat(result.totals().total()).isEqualByComparingTo("121.00");
+        assertThat(result.totals().taxableBase()).isEqualByComparingTo("100.00");
+        assertThat(result.totals().taxAmount()).isEqualByComparingTo("21.00");
+        assertThat(result.taxConfiguration().vatRegime()).isEqualTo("R1");
+        assertThat(result.taxConfiguration().vatRates())
+                .as("the VAT rate of the category survives the round trip")
+                .hasSize(1);
+        assertThat(result.taxConfiguration().vatRates().get(0).vatType()).isEqualTo("N");
+        assertThat(result.taxConfiguration().vatRates().get(0).rate()).isEqualByComparingTo("21.00");
+        assertThat(result.lines()).hasSize(1);
+        assertThat(result.lines().get(0).sku()).isEqualTo(ProductEntityMother.CANONICAL_SKU);
+        assertThat(result.lines().get(0).quantity()).isEqualByComparingTo("1.000");
+        assertThat(result.lines().get(0).pricing().unitPrice()).isEqualByComparingTo("100.00");
+        assertThat(result.lines().get(0).taxInfo().vatType()).isEqualTo("N");
+        assertThat(result.lines().get(0).taxInfo().vatRate()).isEqualByComparingTo("21.00");
     }
 
     @Test

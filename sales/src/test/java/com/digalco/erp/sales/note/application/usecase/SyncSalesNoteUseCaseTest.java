@@ -60,11 +60,18 @@ class SyncSalesNoteUseCaseTest {
             new SyncSalesNoteUseCase(gateway, mapper, locateCustomerUseCase, locatePaymentMethodUseCase,
                     locateProductUseCase);
 
+    // The note the gateway hands back after the write: it is the state the external ERP holds.
+    private static final SalesNote REHYDRATED_NOTE =
+            new SalesNoteDtoMapper().toDomain(SalesNoteDtoMother.aNoteDto(CUSTOMER_CODE));
+
     @BeforeEach
     void resolveThePaymentMethodByDefault() {
         when(locatePaymentMethodUseCase.locate(any()))
                 .thenReturn(new Result.Ok<>(new PaymentMethodProjection(PAYMENT_METHOD_CODE, PAYMENT_METHOD_NAME, false)));
         when(locateProductUseCase.existsBySku(any())).thenReturn(true);
+        // The gateway hands back the note rehydrated from the persisted rows.
+        when(gateway.create(any(), any())).thenReturn(REHYDRATED_NOTE);
+        when(gateway.update(any(), any())).thenReturn(REHYDRATED_NOTE);
     }
 
     @Nested
@@ -103,13 +110,13 @@ class SyncSalesNoteUseCaseTest {
     class ExistingNotInvoiced {
 
         @Test
-        @DisplayName("updates the note and reports the UPDATED action")
+        @DisplayName("updates the note and returns the rehydrated note")
         void execute_updates_an_existing_note() {
             when(gateway.findNoteStatus(any(), any(), any()))
                     .thenReturn(Optional.of(new ExternalSalesNoteStatus(true, false, new BigDecimal("48.40"))));
             givenAnExistingCustomer();
 
-            SalesNoteSyncResult result = useCase.execute(minimalValidNoteDto());
+            SalesNoteDto result = useCase.execute(minimalValidNoteDto());
 
             ArgumentCaptor<SalesNote> captor = ArgumentCaptor.forClass(SalesNote.class);
             verify(gateway).update(captor.capture(), any());
@@ -117,11 +124,9 @@ class SyncSalesNoteUseCaseTest {
             assertThat(captor.getValue().exercise().value()).isEqualTo(2026);
             assertThat(captor.getValue().series().code()).isEqualTo(1);
             assertThat(captor.getValue().number().value()).isEqualTo(42);
-            assertThat(result.action()).isEqualTo(SalesNoteSyncResult.Action.UPDATED);
             assertThat(result.exercise()).isEqualTo(2026);
             assertThat(result.series()).isEqualTo(1);
             assertThat(result.number()).isEqualTo(42);
-            assertThat(result.timestamp()).isNotNull();
         }
 
         @Test
@@ -142,12 +147,12 @@ class SyncSalesNoteUseCaseTest {
     class NotFound {
 
         @Test
-        @DisplayName("creates the note and reports the CREATED action")
+        @DisplayName("creates the note and returns the rehydrated note")
         void execute_creates_a_note_that_does_not_exist() {
             when(gateway.findNoteStatus(any(), any(), any())).thenReturn(Optional.empty());
             givenAnExistingCustomer();
 
-            SalesNoteSyncResult result = useCase.execute(minimalValidNoteDto());
+            SalesNoteDto result = useCase.execute(minimalValidNoteDto());
 
             ArgumentCaptor<SalesNote> captor = ArgumentCaptor.forClass(SalesNote.class);
             verify(gateway).create(captor.capture(), any());
@@ -155,11 +160,20 @@ class SyncSalesNoteUseCaseTest {
             assertThat(captor.getValue().exercise().value()).isEqualTo(2026);
             assertThat(captor.getValue().series().code()).isEqualTo(1);
             assertThat(captor.getValue().number().value()).isEqualTo(42);
-            assertThat(result.action()).isEqualTo(SalesNoteSyncResult.Action.CREATED);
             assertThat(result.exercise()).isEqualTo(2026);
             assertThat(result.series()).isEqualTo(1);
             assertThat(result.number()).isEqualTo(42);
-            assertThat(result.timestamp()).isNotNull();
+        }
+
+        @Test
+        @DisplayName("returns the note the gateway rehydrated, not the note that was sent")
+        void execute_returns_the_rehydrated_note_of_the_gateway() {
+            when(gateway.findNoteStatus(any(), any(), any())).thenReturn(Optional.empty());
+            givenAnExistingCustomer();
+
+            SalesNoteDto result = useCase.execute(minimalValidNoteDto());
+
+            assertThat(result).isEqualTo(new SalesNoteDtoMapper().toDto(REHYDRATED_NOTE));
         }
     }
 
