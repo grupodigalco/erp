@@ -141,6 +141,34 @@ class WingestSalesNoteGatewayTest {
     }
 
     @Test
+    @DisplayName("The creation returns the note rehydrated from the persisted rows")
+    void create_returns_the_rehydrated_note() {
+        stubHeaderRoundTrip();
+        stubPersistedLines(List.of());
+
+        SalesNote rehydrated = gateway.create(SalesNoteMother.aNote(), projection());
+
+        assertThat(rehydrated).isNotNull();
+        assertThat(rehydrated.number().value()).isEqualTo(SalesNoteMother.NOTE_NUMBER);
+        assertThat(rehydrated.lines()).hasSize(2);
+        assertThat(rehydrated.lines().get(0).sku().value()).isEqualTo("SKU-1");
+        assertThat(rehydrated.totals().total().value()).isEqualByComparingTo("231.00");
+    }
+
+    @Test
+    @DisplayName("The update returns the note rehydrated from the persisted rows")
+    void update_returns_the_rehydrated_note() {
+        when(headerRepository.findByIdCanAndIdEjealbAndIdNumalb(CHANNEL, 2026, 100))
+                .thenReturn(Optional.of(aStoredNote()));
+        stubPersistedLines(List.of());
+
+        SalesNote rehydrated = gateway.update(SalesNoteMother.aNote(), projection());
+
+        assertThat(rehydrated).isNotNull();
+        assertThat(rehydrated.lines()).hasSize(2);
+    }
+
+    @Test
     @DisplayName("The creation writes the payment method code of the projection into the header")
     void create_writes_the_payment_method_code_of_the_projection() {
         stubHeaderRoundTrip();
@@ -339,6 +367,10 @@ class WingestSalesNoteGatewayTest {
         id.setEjealb(2026);
         id.setNumalb(100);
         entity.setId(id);
+        // The customer code and the series belong to the persisted row, so the rehydration of
+        // the header finds them there.
+        entity.getIdentification().setCodcli(42);
+        entity.getIdentification().setSerfac(BillingSeries.MAIN.code());
         entity.getCommercialConditions().setForpag(FORPAG_CODE);
         return entity;
     }

@@ -14,7 +14,9 @@ public interface ErpSalesNoteGateway {
     // Empty means the note does not exist in the external ERP yet.
     Optional<ExternalSalesNoteStatus> findNoteStatus(Exercise exercise, BillingSeries series, NoteNumber number);
 
-    void create(SalesNote note, PaymentMethodProjection paymentMethod);
+    // The mutators return the note rehydrated from the persisted rows: the caller needs the
+    // state that the external ERP really holds, not the state it sent.
+    SalesNote create(SalesNote note, PaymentMethodProjection paymentMethod);
 
-    void update(SalesNote note, PaymentMethodProjection paymentMethod);
+    SalesNote update(SalesNote note, PaymentMethodProjection paymentMethod);
 }

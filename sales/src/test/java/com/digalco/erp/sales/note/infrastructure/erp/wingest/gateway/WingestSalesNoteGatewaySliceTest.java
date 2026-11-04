@@ -1,10 +1,15 @@
 package com.digalco.erp.sales.note.infrastructure.erp.wingest.gateway;
 
+import com.digalco.erp.sales.note.domain.entities.SalesNote;
+import com.digalco.erp.sales.note.domain.entities.SalesNoteLine;
+import com.digalco.erp.sales.note.domain.valueobjects.LineRole;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.entity.SalesNoteEntity;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.entity.SalesNoteLineEntity;
+import com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.SalesNoteLineEntityMapper;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.repository.WingestSalesNoteJpaRepository;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.repository.WingestSalesNoteLineJpaRepository;
 import com.digalco.erp.shared.application.projection.PaymentMethodProjection;
+import com.digalco.erp.shared.domain.valueobjects.money.Currency;
 import com.digalco.erp.shared.infrastructure.erp.wingest.counter.service.WingestCounterService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -14,6 +19,7 @@ import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.boot.jpa.test.autoconfigure.TestEntityManager;
 import org.springframework.test.context.ActiveProfiles;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -87,6 +93,44 @@ class WingestSalesNoteGatewaySliceTest {
         assertThat(lines.get(0).getNote().getId().getCan()).isEqualTo("B");
         assertThat(lines.get(0).getNote().getId().getEjealb()).isEqualTo(2026);
         assertThat(lines.get(0).getNote().getId().getNumalb()).isEqualTo(100);
+    }
+
+    @Test
+    @DisplayName("The creation returns the note rehydrated from the persisted rows")
+    void create_returns_the_rehydrated_note() {
+        SalesNote rehydrated = gateway.create(SalesNoteMother.aNote(), projection());
+
+        assertThat(rehydrated.lines()).hasSize(2);
+        assertThat(rehydrated.lines().get(0).sku().value()).isEqualTo("SKU-1");
+        assertThat(rehydrated.lines().get(0).quantity().value()).isEqualByComparingTo("1.000");
+        assertThat(rehydrated.totals().total().value()).isEqualByComparingTo("231.00");
+        assertThat(rehydrated.totals().taxableBase().value()).isEqualByComparingTo("200.00");
+    }
+
+    @Test
+    @DisplayName("The read path of a legacy row without the envelope degrades to standalone lines")
+    void the_read_path_of_a_legacy_row_degrades_to_standalone_lines() {
+        gateway.create(SalesNoteMother.aNoteWithAHierarchicalEquipment(), projection());
+        entityManager.flush();
+        entityManager.clear();
+        // A row written before the envelope existed carries no hierarchy metadata at all.
+        List<SalesNoteLineEntity> stored = lineRepository
+                .findByIdentificationCanAndIdentificationEjealbAndIdentificationNumalbOrderByIdentificationNumlinAsc(
+                        "B", 2026, SalesNoteMother.HIERARCHICAL_NOTE_NUMBER);
+        stored.forEach(line -> line.getItem().setComentar(""));
+        entityManager.flush();
+        entityManager.clear();
+
+        List<SalesNoteLineEntity> reread = lineRepository
+                .findByIdentificationCanAndIdentificationEjealbAndIdentificationNumalbOrderByIdentificationNumlinAsc(
+                        "B", 2026, SalesNoteMother.HIERARCHICAL_NOTE_NUMBER);
+        List<SalesNoteLine> lines = SalesNoteLineEntityMapper.toDomain(reread, Currency.EUR,
+                BigDecimal.ONE, null);
+
+        assertThat(lines).hasSize(3);
+        assertThat(lines)
+                .as("a row without the envelope degrades to standalone, it never throws")
+                .allMatch(line -> line.role() == LineRole.STANDALONE);
     }
 
     @Test

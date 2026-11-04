@@ -4,6 +4,7 @@ import com.digalco.erp.customer.infrastructure.erp.wingest.entity.CustomerEntity
 import com.digalco.erp.sales.note.application.ports.ErpSalesNoteGateway;
 import com.digalco.erp.sales.note.application.usecase.ExternalSalesNoteStatus;
 import com.digalco.erp.sales.note.application.usecase.SalesNoteAlreadyInvoicedException;
+import com.digalco.erp.sales.note.domain.entities.SalesNote;
 import com.digalco.erp.sales.note.domain.valueobjects.BillingSeries;
 import com.digalco.erp.sales.note.domain.valueobjects.NoteNumber;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.entity.SalesNoteEntity;
@@ -146,6 +147,22 @@ class WingestSalesNoteGatewayIT extends AbstractMssqlIT {
             assertThat(lines.get(0).getNote().getId().getCan()).isEqualTo(CHANNEL);
             assertThat(lines.get(0).getNote().getId().getEjealb()).isEqualTo(EXERCISE);
             assertThat(lines.get(0).getNote().getId().getNumalb()).isEqualTo(NOTE_NUMBER);
+        }
+
+        @Test
+        @DisplayName("create returns the note rehydrated from the persisted rows")
+        void createReturnsTheNoteRehydratedFromThePersistedRows() {
+            SalesNote rehydrated = gateway.create(SalesNoteMother.aNote(), projection());
+
+            assertThat(rehydrated.lines())
+                    .as("the returned note carries the persisted lines")
+                    .hasSize(2);
+            assertThat(rehydrated.lines().get(0).sku().value()).isEqualTo("SKU-1");
+            assertThat(rehydrated.lines().get(1).sku().value()).isEqualTo("SKU-2");
+            assertThat(rehydrated.totals().total().value()).isEqualByComparingTo("231.00");
+            assertThat(rehydrated.totals().taxableBase().value()).isEqualByComparingTo("200.00");
+            assertThat(rehydrated.customer().code().value())
+                    .isEqualTo(CustomerEntityMother.CANONICAL_CUSTOMER_CODE);
         }
 
         @Test
@@ -426,6 +443,28 @@ class WingestSalesNoteGatewayIT extends AbstractMssqlIT {
             assertThat(reloaded.getBilling().getNumfac()).isZero();
             assertThat(reloaded.getBilling().getEjefac()).isEqualTo(2026);
             assertThat(reloaded.getReferences().getUltlin()).isEqualTo(2L);
+        }
+
+        @Test
+        @DisplayName("update returns the note with the reconciled lines")
+        void updateReturnsTheNoteWithTheReconciledLines() {
+            gateway.create(SalesNoteMother.aNote(), projection());
+            em.flush();
+            em.clear();
+
+            SalesNote rehydrated = gateway.update(
+                    SalesNoteMother.aNoteWithTheSecondLineReplacedByAThirdOne(), projection());
+
+            assertThat(rehydrated.lines())
+                    .as("the returned note carries the reconciled lines")
+                    .hasSize(2);
+            assertThat(rehydrated.lines().get(0).lineNumber().value())
+                    .as("the line that survives the reconciliation keeps its identity")
+                    .isEqualTo(1);
+            assertThat(rehydrated.lines().get(1).lineNumber().value())
+                    .as("the added line is present and the dropped one is gone")
+                    .isEqualTo(3);
+            assertThat(rehydrated.totals().total().value()).isEqualByComparingTo("231.00");
         }
 
         @Test

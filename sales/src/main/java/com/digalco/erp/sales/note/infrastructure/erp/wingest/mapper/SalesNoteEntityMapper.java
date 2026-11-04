@@ -1,6 +1,7 @@
 package com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper;
 
 import com.digalco.erp.sales.note.domain.entities.SalesNote;
+import com.digalco.erp.sales.note.domain.entities.SalesNoteLine;
 import com.digalco.erp.sales.note.domain.valueobjects.DocumentCurrency;
 import com.digalco.erp.sales.note.domain.valueobjects.Withholding;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.entity.SalesNoteEntity;
@@ -119,5 +120,27 @@ public final class SalesNoteEntityMapper {
                 currency,
                 // The lines are rehydrated one by one and composed by the gateway, not here.
                 List.of());
+    }
+
+    // The header is rehydrated without its lines and the lines are rehydrated from their own rows:
+    // the composition is the gateway's job, and the bypass constructor is the ADR-007 path for a
+    // relaxed snapshot that may not satisfy the validating factory.
+    public static SalesNote withLines(SalesNote header, List<SalesNoteLine> lines) {
+        return new SalesNote(
+                header.exercise(),
+                header.series(),
+                header.number(),
+                header.dates(),
+                header.references(),
+                header.customer(),
+                header.commercialAgent(),
+                header.paymentMethod(),
+                header.billingType(),
+                header.taxConfiguration(),
+                header.totals(),
+                header.shippingDetails(),
+                header.observations(),
+                header.currency(),
+                lines);
     }
 }

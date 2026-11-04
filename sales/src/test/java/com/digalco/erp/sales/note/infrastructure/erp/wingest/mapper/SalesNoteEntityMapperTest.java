@@ -1142,6 +1142,61 @@ class SalesNoteEntityMapperTest {
     }
 
     // ====================================================================
+    // withLines: the composition of the header and the lines
+    // ====================================================================
+
+    @Nested
+    @DisplayName("withLines: the composition of the header and the lines")
+    class WithLines {
+
+        @Test
+        @DisplayName("the composed note carries the lines of the argument")
+        void with_lines_composes_the_header_and_the_lines() {
+            SalesNote header = SalesNoteEntityMapper.toDomain(
+                    SalesNoteEntityMapper.toEntity(aEuroNote(), ID_VENTA));
+            SalesNoteLine line = aLine(1, "100.00", "60.00", "1", ProductVatType.NORMAL, "21.00",
+                    Currency.EUR);
+
+            SalesNote composed = SalesNoteEntityMapper.withLines(header, List.of(line));
+
+            assertThat(composed.lines()).hasSize(1);
+            assertThat(composed.lines().get(0).sku().value()).isEqualTo("SKU-1");
+        }
+
+        @Test
+        @DisplayName("the composed note keeps every field of the header")
+        void with_lines_keeps_every_field_of_the_header() {
+            SalesNote header = SalesNoteEntityMapper.toDomain(
+                    SalesNoteEntityMapper.toEntity(aEuroNote(), ID_VENTA));
+
+            SalesNote composed = SalesNoteEntityMapper.withLines(header, List.of());
+
+            assertThat(composed.exercise().value()).isEqualTo(EXERCISE);
+            assertThat(composed.series()).isEqualTo(BillingSeries.MAIN);
+            assertThat(composed.number().value()).isEqualTo(NOTE_NUMBER);
+            assertThat(composed.customer().code().value()).isEqualTo(CUSTOMER_CODE);
+            assertThat(composed.totals().total().value()).isEqualByComparingTo("231.00");
+            assertThat(composed.taxConfiguration().vatRegime().code()).isEqualTo("RE");
+            assertThat(composed.currency().currency()).isEqualTo(Currency.EUR);
+        }
+
+        @Test
+        @DisplayName("the composed note accepts a relaxed snapshot that the validating factory rejects")
+        void with_lines_accepts_a_relaxed_snapshot() {
+            SalesNote header = SalesNoteEntityMapper.toDomain(
+                    SalesNoteEntityMapper.toEntity(aEuroNote(), ID_VENTA));
+            // A line without hierarchy and without amounts is a legacy row, never a valid note.
+            SalesNoteLine relaxed = new SalesNoteLine(null, null, null, null, null, null, null, null, null,
+                    List.of(), List.of());
+
+            SalesNote composed = SalesNoteEntityMapper.withLines(header, List.of(relaxed));
+
+            assertThat(composed.lines()).hasSize(1);
+            assertThat(composed.lines().get(0).hierarchy()).isNull();
+        }
+    }
+
+    // ====================================================================
     // Fixtures
     // ====================================================================
 
