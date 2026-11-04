@@ -8,7 +8,7 @@
 | **Paquete** | `com.digalco.erp.sales.note.infrastructure.http.controller` |
 | **Estado** | Payloads **verificados en vivo** contra la aplicación con perfil `test` (H2 + `data.sql`), 2026-11-04 |
 | **Idioma** | prosa en castellano; identificadores, literales y mensajes en inglés (ADR-024) |
-| **Alcance** | Catálogo de payloads JSON que cubren los cinco `LineRole` (`STANDALONE`, `PACK_HEADER`, `PACK_COMPONENT`, `WORKSHOP_EXTENSION`, `WARRANTY_EXTENSION`) con **datos reales del seed**, las reglas de Datom sobre los artículos `AMP*` (§0.2) y las invariantes de jerarquía y trazabilidad que el agregado rechaza (casos X) |
+| **Alcance** | Catálogo de payloads JSON que cubren los cinco `LineRole` (`STANDALONE`, `PACK_HEADER`, `PACK_COMPONENT`, `WORKSHOP_EXTENSION`, `WARRANTY_EXTENSION`) con **datos reales del seed**, las reglas de Datom sobre los artículos `AMP*` (§0.2), el **descuento de línea** (caso I) y las invariantes de jerarquía y trazabilidad que el agregado rechaza (casos X) |
 | **Decisiones cerradas** | ADR-031 (existencia del cliente), ADR-032 (existencia de la forma de pago), ADR-033 (existencia de los artículos), ADR-034 (jerarquía de líneas en `albfacli.COMENTAR`) |
 
 ---
@@ -293,6 +293,8 @@ literal:
 | **F** | 9106 | `PACK_HEADER`, `PACK_COMPONENT`, `WORKSHOP_EXTENSION` | **200** |
 | **G** | 9107 | `STANDALONE`, `WARRANTY_EXTENSION` | **200** |
 | **H** | 9108 | `STANDALONE`, `WARRANTY_EXTENSION` | **200** |
+| **I** | 9116 | `STANDALONE` | **200** |
+| **J** | 9117 | `STANDALONE` | **200** |
 | **X1** | 9109 | `PACK_HEADER` | **422 `validation` — `a pack header requires at least one pack component`** |
 | **X2** | 9110 | `STANDALONE`, `PACK_COMPONENT` | **422 `validation` — `the parent of a pack component must be a pack header`** |
 | **X3** | 9111 | `PACK_HEADER`, `PACK_COMPONENT` | **422 `validation` — `a pack header requires exactly one main component`** |
@@ -300,6 +302,9 @@ literal:
 | **X5** | 9113 | `PACK_HEADER`, `PACK_COMPONENT`, `WORKSHOP_EXTENSION` | **422 `validation` — `the parent of an extension must be a standalone line or a pack component`** |
 | **X6** | 9114 | `STANDALONE`, `WORKSHOP_EXTENSION` | **422 `validation` — `a WORKSHOP_EXTENSION line must not carry serial numbers`** |
 | **X7** | 9115 | `STANDALONE` | **422 `validation` — `must contain exactly one serial number per unit of the line quantity`** |
+
+> El caso **I** usa el albarán `9116` y el caso **J** el `9117` —los siguientes de la serie— para
+> **no renumerar** los casos de error `X1..X7` (`9109..9115`), que ya están verificados tal cual.
 
 ### 3.1 Reglas de la jerarquía que el agregado aplica
 
@@ -340,6 +345,14 @@ Además, `mainComponent` sólo puede ser `true` en un `PACK_COMPONENT`: un `STAN
 ### 3.3 Lo que este catálogo hace con los importes
 
 - El **importe de una línea** es `unitPrice × quantity − discount` (`LineCommercialPricing`).
+- El **descuento de una línea** no es un importe: es un *bloque* (`pricing.discount`) con `kind`
+  `NONE` · `PERCENTAGE_CASCADE` · `FIXED_AMOUNT`. En porcentaje son **pasos** (`percentageSteps`),
+  y cada paso descuenta del importe que queda tras el anterior: `10 %` sobre `100.00` deja `90.00`.
+  El importe de la línea **no viaja en el payload**: lo calcula el dominio, y los totales
+  declarados deben cuadrar con la suma de los importes de línea (§3.1).
+- Wingest guarda **un solo porcentaje** por línea (`TANDTO`), así que una cascada de varios pasos
+  se **consolida al porcentaje efectivo** al persistir: `10 % + 5 %` se guardan como `14.50 %`
+  (caso J).
 - La **cabecera de un pack** vale `0.00`: el kit se liquida por sus componentes.
 - La **base imponible** del albarán es la suma de los importes de línea (cabeceras de pack
   incluidas, a cero) y debe coincidir con el desglose de IVA.
@@ -2170,6 +2183,443 @@ Dos cosas que este caso deja claras:
 
 ---
 
+## I · descuento porcentual en la línea
+
+Dos líneas sueltas: la primera **sin descuento** y la segunda con un **descuento porcentual del
+10 %**. Los precios son valores redondos de prueba: el bridge **transcribe** lo que Datom manda, así
+que el precio de venta no sale del catálogo.
+
+```
+1 HP00156  Ordenador HP 8000 Elite USDT     (sin descuento)
+2 HP01624  Portátil HP EliteBook 840 G4      (10 % de descuento)
+```
+
+### El bloque de descuento del contrato
+
+El descuento **no** es un campo suelto de la línea (`discount`, `discountPercent`, `discountRate`…):
+vive dentro de `pricing.discount` (`SalesNoteLineDiscountDto`) y es un bloque con tres campos.
+
+| Campo | Tipo | Cuándo se usa |
+|---|---|---|
+| `kind` | `String` (`NONE` · `PERCENTAGE_CASCADE` · `FIXED_AMOUNT`) | siempre |
+| `percentageSteps` | `List<BigDecimal>` | sólo con `PERCENTAGE_CASCADE`: **porcentajes**, no importes (0 < p ≤ 100, máx. 2 decimales) |
+| `fixedAmount` | `BigDecimal` | sólo con `FIXED_AMOUNT`: el **importe** del descuento |
+
+Los dos pasos de la cascada son acumulativos sobre lo que queda: `10 %` + `5 %` sobre `100.00`
+descuentan `14.50` y dejan `85.50`. Con un solo paso (`[10.00]`) el descuento es
+`100.00 × 10 % = 10.00` y la línea vale `90.00`.
+
+### Importes del caso
+
+| # | SKU | Cantidad | Precio | Descuento | Importe de línea |
+|---|---|---|---|---|---|
+| 1 | `HP00156` | 1.000 | 100.00 | — (`NONE`) | 100.00 |
+| 2 | `HP01624` | 1.000 | 100.00 | 10 % (`PERCENTAGE_CASCADE`) | 90.00 |
+
+| Concepto | Cálculo | Valor |
+|---|---|---|
+| Base imponible | `100.00 + 90.00` | 190.00 |
+| Cuota de IVA | `190.00 × 21 %` | 39.90 |
+| Total | `190.00 + 39.90` | 229.90 |
+
+Los totales **deben** cuadrar con la suma de los importes de línea: `SalesNote.requireTotalsCoherence`
+compara la base imponible del desglose con la suma de las líneas y devuelve
+`422 validation — does not match the sum of the line totals '190.00'` si no coinciden.
+
+### Qué valida este caso en Postman
+
+- **Que el descuento porcentual se aplica al importe de la línea**: el subtotal de la línea 2 es
+  `90.00`, no `100.00`.
+- **Que el descuento se persiste y vuelve**: en Wingest el descuento porcentual va a `TANDTO` y el
+  importe de la línea a `SUBTOT` (`90.00`); la lectura rehidrata el descuento como
+  `PERCENTAGE_CASCADE` con el paso `10.00`, de modo que el round-trip es simétrico.
+- **Que los totales liquidados por Datom son los que el agregado espera**: base, cuota y total
+  cuadran al céntimo, así que el albarán se acepta y se guarda.
+
+> **Por qué un descuento porcentual y no uno de importe fijo:** `TANDTO` es una **columna de
+> porcentaje**, así que un `FIXED_AMOUNT` se persiste como `0.00` y vuelve como `NONE` (§1.3). Con
+> `PERCENTAGE_CASCADE` el descuento sobrevive al round-trip.
+
+**Resultado observado:** `200` (el cuerpo es el albarán rehidratado)
+
+### Payload — `number` 9116
+
+```json
+{
+  "exercise": 2026,
+  "series": 1,
+  "number": 9116,
+  "dates": {
+    "issueDate": "03-11-2026",
+    "deliveryDate": "05-11-2026",
+    "orderDate": "02-11-2026"
+  },
+  "references": {
+    "orderReference": "ORD-2026-9116",
+    "customerOrderReference": "CUST-9116",
+    "webOrderReference": "WEB-9116"
+  },
+  "customer": {
+    "code": 205,
+    "tradeName": "GRUPO DIGALCO"
+  },
+  "commercialAgent": null,
+  "paymentMethod": {
+    "paymentMethod": "Recibo a la Vista",
+    "paymentDays": [
+      10,
+      20
+    ],
+    "intervalDays": 30,
+    "numberOfPayments": 2
+  },
+  "billingType": "MONTHLY",
+  "taxConfiguration": {
+    "vatRegime": "RE",
+    "vatExemption": "NONE",
+    "vatRates": [
+      {
+        "vatType": "N",
+        "rate": 21.00
+      }
+    ]
+  },
+  "totals": {
+    "taxableBase": 190.00,
+    "taxAmount": 39.90,
+    "withholdingAmount": 0.00,
+    "total": 229.90,
+    "breakdown": [
+      {
+        "vatType": "N",
+        "percentage": 21.00,
+        "taxableBase": 190.00,
+        "taxAmount": 39.90,
+        "totalAmount": 229.90
+      }
+    ]
+  },
+  "shippingDetails": {
+    "transportType": "PAID",
+    "deliveryAddress": {
+      "streetType": "PZ",
+      "streetName": "ALCALDE JOSÉ NAYA",
+      "streetNumber": "7",
+      "floor": "4º",
+      "apartment": "E",
+      "city": "ARTEIXO",
+      "postalCode": "15690",
+      "province": "CORUÑA, A",
+      "country": {
+        "countryCode": "ES",
+        "name": "España"
+      }
+    },
+    "carrier": {
+      "code": 7,
+      "name": "SEUR"
+    },
+    "packageCount": 2,
+    "weight": 8.100,
+    "tracking": {
+      "code": "TRK-9116",
+      "url": "https://tracking.example.com/9116"
+    },
+    "freightCost": null
+  },
+  "observations": {
+    "publicObservations": "Albarán con una línea con descuento porcentual del 10%",
+    "internalObservations": "I · descuento porcentual"
+  },
+  "currency": {
+    "currency": "EUR",
+    "exchangeRate": 1.000000
+  },
+  "lines": [
+    {
+      "hierarchy": {
+        "lineNumber": 1,
+        "role": "STANDALONE"
+      },
+      "sku": "HP00156",
+      "description": "Ordenador HP 8000 Elite USDT Reacondicionado",
+      "weight": 6.500,
+      "quantity": 1.000,
+      "warranty": {
+        "type": "STANDARD",
+        "days": 365
+      },
+      "pricing": {
+        "unitCost": 80.00,
+        "unitPrice": 100.00,
+        "discount": {
+          "kind": "NONE"
+        }
+      },
+      "taxInfo": {
+        "vatType": "N",
+        "vatRate": 21.00
+      },
+      "serialNumbers": [
+        "HP8000ELITE-8X2R51"
+      ]
+    },
+    {
+      "hierarchy": {
+        "lineNumber": 2,
+        "role": "STANDALONE"
+      },
+      "sku": "HP01624",
+      "description": "Portátil HP EliteBook 840 G4-Bateria Nueva Reacondicionado",
+      "weight": 1.600,
+      "quantity": 1.000,
+      "warranty": {
+        "type": "STANDARD",
+        "days": 365
+      },
+      "pricing": {
+        "unitCost": 70.00,
+        "unitPrice": 100.00,
+        "discount": {
+          "kind": "PERCENTAGE_CASCADE",
+          "percentageSteps": [
+            10.00
+          ]
+        }
+      },
+      "taxInfo": {
+        "vatType": "N",
+        "vatRate": 21.00
+      },
+      "serialNumbers": [
+        "ELITE840G4-7FV19D"
+      ]
+    }
+  ]
+}
+```
+
+---
+
+## J · descuento en cascada de múltiples pasos (10 % + 5 %)
+
+El caso **I** con un **paso** de descuento; este caso con **dos**. La línea 2 lleva un descuento en
+cascada `PERCENTAGE_CASCADE` con los pasos `[10.00, 5.00]`: cada paso descuenta del importe que
+queda tras el anterior.
+
+```
+1 HP00156  Ordenador HP 8000 Elite USDT     (sin descuento)
+2 HP01624  Portátil HP EliteBook 840 G4      (cascada 10 % + 5 %)
+```
+
+### Aritmética de la cascada
+
+| Paso | Base del paso | Descuento del paso | Importe restante |
+|---|---|---|---|
+| — | 100.00 | — | 100.00 |
+| 1 · 10 % | 100.00 | 10.00 | 90.00 |
+| 2 · 5 % | 90.00 | 4.50 | 85.50 |
+
+Descuento acumulado: `10.00 + 4.50 = 14.50`. Importe de la línea: `100.00 − 14.50 = 85.50`.
+
+Un 10 % y un 5 % **no** son un 15 %: el segundo paso se aplica al `90.00` que queda, no al
+`100.00` original. La suma de los pasos (`15 %`) daría `85.00` — un céntimo por debajo del valor
+correcto.
+
+### Importes del caso
+
+| # | SKU | Cantidad | Precio | Descuento | Importe de línea |
+|---|---|---|---|---|---|
+| 1 | `HP00156` | 1.000 | 100.00 | — (`NONE`) | 100.00 |
+| 2 | `HP01624` | 1.000 | 100.00 | cascada 10 % + 5 % (`PERCENTAGE_CASCADE`) | 85.50 |
+
+| Concepto | Cálculo | Valor |
+|---|---|---|
+| Base imponible | `100.00 + 85.50` | 185.50 |
+| Cuota de IVA | `185.50 × 21 %` = `38.955` | 38.96 |
+| Total | `185.50 + 38.96` | 224.46 |
+
+| Desglose de IVA | `taxableBase` | `taxAmount` | `totalAmount` |
+|---|---|---|---|
+| `N` · 21 % | 185.50 | 38.96 | 224.46 |
+
+### Qué valida este caso en Postman
+
+- **Que la cascada es acumulativa sobre el resto**: el importe de la línea 2 es `85.50`, no `85.00`
+  (la suma simple de los pasos) ni `90.00` (un solo paso).
+- **Que la cascada se consolida al porcentaje efectivo en `TANDTO`**: Wingest tiene **una sola
+  columna escalar** para el descuento (`albfacli.TANDTO`), así que el bridge guarda el porcentaje
+  efectivo `14.50` y el importe de la línea en `SUBTOT = 85.50`. El porcentaje efectivo es
+  independiente de la base (`1 − (1 − 0.10) × (1 − 0.05) = 14.50 %`), de modo que la consolidación
+  conserva el importe.
+- **Que el round-trip de la cascada pierde los pasos, no el importe**: la lectura rehidrata
+  `PERCENTAGE_CASCADE` con **un único paso `[14.50]`** — el consolidado—, no con `[10.00, 5.00]`. El
+  importe de la línea sigue siendo `85.50`, pero la cascada original no se puede reconstruir desde
+  el ERP: quien lea el albarán ve el porcentaje efectivo, no los pasos.
+
+**Resultado observado:** `200` (el cuerpo es el albarán rehidratado; el descuento vuelve como
+`PERCENTAGE_CASCADE [14.50]`)
+
+### Payload — `number` 9117
+
+```json
+{
+  "exercise": 2026,
+  "series": 1,
+  "number": 9117,
+  "dates": {
+    "issueDate": "03-11-2026",
+    "deliveryDate": "05-11-2026",
+    "orderDate": "02-11-2026"
+  },
+  "references": {
+    "orderReference": "ORD-2026-9117",
+    "customerOrderReference": "CUST-9117",
+    "webOrderReference": "WEB-9117"
+  },
+  "customer": {
+    "code": 205,
+    "tradeName": "GRUPO DIGALCO"
+  },
+  "commercialAgent": null,
+  "paymentMethod": {
+    "paymentMethod": "Recibo a la Vista",
+    "paymentDays": [
+      10,
+      20
+    ],
+    "intervalDays": 30,
+    "numberOfPayments": 2
+  },
+  "billingType": "MONTHLY",
+  "taxConfiguration": {
+    "vatRegime": "RE",
+    "vatExemption": "NONE",
+    "vatRates": [
+      {
+        "vatType": "N",
+        "rate": 21.00
+      }
+    ]
+  },
+  "totals": {
+    "taxableBase": 185.50,
+    "taxAmount": 38.96,
+    "withholdingAmount": 0.00,
+    "total": 224.46,
+    "breakdown": [
+      {
+        "vatType": "N",
+        "percentage": 21.00,
+        "taxableBase": 185.50,
+        "taxAmount": 38.96,
+        "totalAmount": 224.46
+      }
+    ]
+  },
+  "shippingDetails": {
+    "transportType": "PAID",
+    "deliveryAddress": {
+      "streetType": "PZ",
+      "streetName": "ALCALDE JOSÉ NAYA",
+      "streetNumber": "7",
+      "floor": "4º",
+      "apartment": "E",
+      "city": "ARTEIXO",
+      "postalCode": "15690",
+      "province": "CORUÑA, A",
+      "country": {
+        "countryCode": "ES",
+        "name": "España"
+      }
+    },
+    "carrier": {
+      "code": 7,
+      "name": "SEUR"
+    },
+    "packageCount": 2,
+    "weight": 8.100,
+    "tracking": {
+      "code": "TRK-9117",
+      "url": "https://tracking.example.com/9117"
+    },
+    "freightCost": null
+  },
+  "observations": {
+    "publicObservations": "Albarán con una línea con descuento en cascada 10% + 5%",
+    "internalObservations": "J · cascada 10 % + 5 %"
+  },
+  "currency": {
+    "currency": "EUR",
+    "exchangeRate": 1.000000
+  },
+  "lines": [
+    {
+      "hierarchy": {
+        "lineNumber": 1,
+        "role": "STANDALONE"
+      },
+      "sku": "HP00156",
+      "description": "Ordenador HP 8000 Elite USDT Reacondicionado",
+      "weight": 6.500,
+      "quantity": 1.000,
+      "warranty": {
+        "type": "STANDARD",
+        "days": 365
+      },
+      "pricing": {
+        "unitCost": 80.00,
+        "unitPrice": 100.00,
+        "discount": {
+          "kind": "NONE"
+        }
+      },
+      "taxInfo": {
+        "vatType": "N",
+        "vatRate": 21.00
+      },
+      "serialNumbers": [
+        "HP8000ELITE-8X2R51"
+      ]
+    },
+    {
+      "hierarchy": {
+        "lineNumber": 2,
+        "role": "STANDALONE"
+      },
+      "sku": "HP01624",
+      "description": "Portátil HP EliteBook 840 G4-Bateria Nueva Reacondicionado",
+      "weight": 1.600,
+      "quantity": 1.000,
+      "warranty": {
+        "type": "STANDARD",
+        "days": 365
+      },
+      "pricing": {
+        "unitCost": 70.00,
+        "unitPrice": 100.00,
+        "discount": {
+          "kind": "PERCENTAGE_CASCADE",
+          "percentageSteps": [
+            10.00,
+            5.00
+          ]
+        }
+      },
+      "taxInfo": {
+        "vatType": "N",
+        "vatRate": 21.00
+      },
+      "serialNumbers": [
+        "ELITE840G4-7FV19D"
+      ]
+    }
+  ]
+}
+```
+
+---
+
 ## X1 · cabecera de pack sin componentes
 
 Una cabecera de pack **sin ningún componente**. El desglose de IVA se declara con base no nula a propósito: si fuese cero, el rechazo lo produciría la validación del desglose y no la regla del pack.
@@ -3376,6 +3826,8 @@ La línea de extensión queda con la `SERIE` **vacía**: es el efecto de la regl
 | Payload F (kit ordenador + monitor + teclado + ratón con `AMP00014` dentro) | **200** |
 | Payload G (extensión de garantía sobre una impresora) | **200** |
 | Payload H (dos unidades de impresora con dos números de serie) | **200** |
+| Payload I (descuento porcentual 10 %) | **200** |
+| Payload J (descuento en cascada 10 % + 5 %) | **200** |
 | Payload X1 (cabecera de pack sin componentes) | **422** `a pack header requires at least one pack component` |
 | Payload X2 (componente de pack con padre standalone) | **422** `the parent of a pack component must be a pack header` |
 | Payload X3 (dos componentes principales) | **422** `a pack header requires exactly one main component` |
