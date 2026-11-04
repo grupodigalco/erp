@@ -127,13 +127,35 @@ curl -s -i -X POST "http://localhost:8086/api/sales-notes/sync" \
 
 ### 1.3 Respuesta
 
+El controller responde **200** (nunca 201) con el **mismo `SalesNoteDto`** de la request, pero
+**rehidratado desde la base de datos**: es el albarán tal y como quedó asentado en el ERP externo,
+no la request devuelta tal cual.
+
 ```json
-{"exercise":2026,"series":1,"number":9105,"timestamp":"2026-11-04T08:25:16.457257Z","action":"CREATED"}
+{
+  "exercise": 2026,
+  "series": 1,
+  "number": 9105,
+  "customer": { "code": 205, "tradeName": null },
+  "totals": { "taxableBase": 1375.00, "taxAmount": 288.75, "withholdingAmount": 0.00, "total": 1663.75 },
+  "lines": [ { "hierarchy": { "lineNumber": 1, "role": "STANDALONE" }, "sku": "HP00156" } ]
+}
 ```
 
-El controller responde **200** (nunca 201). `action` es `CREATED` la primera vez y `UPDATED` en
-cualquier POST posterior del mismo albarán (el UPSERT va por clave natural `(ejercicio, serie,
-número)`, ADR-012).
+El patrón es el canónico de los módulos hermanos (`customer`, `provider`, `catalog`):
+`save → findById → toDomain(reloaded) → toDto → 200`.
+
+> **El cuerpo no es idéntico a la request.** El ERP externo no conserva algunos campos, así que
+> vuelven como ausentes: `customer.tradeName`, `references.customerOrderReference`,
+> `references.webOrderReference`, `shippingDetails.deliveryAddress`, `shippingDetails.packageCount`,
+> `taxConfiguration.vatExemption` (siempre `NONE`), `lines[].intrastatCode`, `lines[].batches`,
+> `lines[].warranty.type` (`NONE` o `STANDARD`) y el tipo de descuento de línea (`TANDTO` colapsa el
+> importe fijo). La tabla completa está en
+> [`odd/tasks/sales-note-sync-response-dto.md`](../../../odd/tasks/sales-note-sync-response-dto.md).
+>
+> **El cuerpo tampoco lleva la acción** (`CREATED` / `UPDATED`): la respuesta es el documento,
+> no un record técnico. Si Datom necesita distinguir el alta de la actualización, lo deduce del
+> estado del albarán, no de un campo de la respuesta.
 
 ### 1.4 Errores
 
@@ -263,14 +285,14 @@ literal:
 
 | # | `number` | Roles | Resultado observado |
 |---|---|---|---|
-| **A** | 9101 | `STANDALONE` | **200 `CREATED`** |
-| **B** | 9102 | `PACK_HEADER`, `PACK_COMPONENT` | **200 `CREATED`** |
-| **C** | 9103 | `PACK_HEADER`, `PACK_COMPONENT`, `WORKSHOP_EXTENSION` | **200 `CREATED`** |
-| **D** | 9104 | `PACK_HEADER`, `PACK_COMPONENT`, `WARRANTY_EXTENSION` | **200 `CREATED`** |
-| **E** | 9105 | `STANDALONE`, `WORKSHOP_EXTENSION`, `WARRANTY_EXTENSION`, `PACK_HEADER`, `PACK_COMPONENT` | **200 `CREATED`** |
-| **F** | 9106 | `PACK_HEADER`, `PACK_COMPONENT`, `WORKSHOP_EXTENSION` | **200 `CREATED`** |
-| **G** | 9107 | `STANDALONE`, `WARRANTY_EXTENSION` | **200 `CREATED`** |
-| **H** | 9108 | `STANDALONE`, `WARRANTY_EXTENSION` | **200 `CREATED`** |
+| **A** | 9101 | `STANDALONE` | **200** |
+| **B** | 9102 | `PACK_HEADER`, `PACK_COMPONENT` | **200** |
+| **C** | 9103 | `PACK_HEADER`, `PACK_COMPONENT`, `WORKSHOP_EXTENSION` | **200** |
+| **D** | 9104 | `PACK_HEADER`, `PACK_COMPONENT`, `WARRANTY_EXTENSION` | **200** |
+| **E** | 9105 | `STANDALONE`, `WORKSHOP_EXTENSION`, `WARRANTY_EXTENSION`, `PACK_HEADER`, `PACK_COMPONENT` | **200** |
+| **F** | 9106 | `PACK_HEADER`, `PACK_COMPONENT`, `WORKSHOP_EXTENSION` | **200** |
+| **G** | 9107 | `STANDALONE`, `WARRANTY_EXTENSION` | **200** |
+| **H** | 9108 | `STANDALONE`, `WARRANTY_EXTENSION` | **200** |
 | **X1** | 9109 | `PACK_HEADER` | **422 `validation` — `a pack header requires at least one pack component`** |
 | **X2** | 9110 | `STANDALONE`, `PACK_COMPONENT` | **422 `validation` — `the parent of a pack component must be a pack header`** |
 | **X3** | 9111 | `PACK_HEADER`, `PACK_COMPONENT` | **422 `validation` — `a pack header requires exactly one main component`** |
@@ -332,7 +354,7 @@ Además, `mainComponent` sólo puede ser `true` en un `PACK_COMPONENT`: un `STAN
 Dos líneas **independientes**: un equipo base y un ratón. Ninguna línea cuelga de otra y
 ninguna es una ampliación.
 
-**Resultado observado:** `200 `CREATED``
+**Resultado observado:** `200` (el cuerpo es el albarán rehidratado)`
 
 ### Payload — `number` 9101
 
@@ -497,7 +519,7 @@ precio `0.00`, es un contenedor) y las líneas 2, 3 y 4 son sus componentes. La 
 **componente principal** (`mainComponent: true`) y por tanto debe ser la de número de línea más
 bajo del pack.
 
-**Resultado observado:** `200 `CREATED``
+**Resultado observado:** `200` (el cuerpo es el albarán rehidratado)`
 
 ### Payload — `number` 9102
 
@@ -720,7 +742,7 @@ Una **ampliación de taller** (`AMP00014`, cambio de disco) colgando del **compo
 del pack** —el ordenador—, no de la cabecera. Ésta es la forma real del artículo `AMP*`: hijo del
 producto al que amplía.
 
-**Resultado observado:** `200 `CREATED``
+**Resultado observado:** `200` (el cuerpo es el albarán rehidratado)`
 
 ### Payload — `number` 9103
 
@@ -968,7 +990,7 @@ producto al que amplía.
 Una **extensión de garantía** (`AMP00025`) colgando del **componente principal del pack**. La
 extensión es un artículo `AMP*` con padre: nunca una línea suelta.
 
-**Resultado observado:** `200 `CREATED``
+**Resultado observado:** `200` (el cuerpo es el albarán rehidratado)`
 
 ### Payload — `number` 9104
 
@@ -1226,7 +1248,7 @@ garantía, y un kit cuyo ordenador lleva dentro su ampliación de taller.
   1 RATUSB  Ratón USB
 ```
 
-**Resultado observado:** `200 `CREATED``
+**Resultado observado:** `200` (el cuerpo es el albarán rehidratado)`
 
 ### Payload — `number` 9105
 
@@ -1538,7 +1560,7 @@ taller (`AMP00014`), y el monitor, el teclado y el ratón son el resto de compon
   1 RATUSB  Ratón USB
 ```
 
-**Resultado observado:** `200 `CREATED``
+**Resultado observado:** `200` (el cuerpo es el albarán rehidratado)`
 
 ### Payload — `number` 9106
 
@@ -1817,7 +1839,7 @@ taller (`AMP00014`), y el monitor, el teclado y el ratón son el resto de compon
 impresora. Demuestra que la compatibilidad de una ampliación es una regla de Datom, no del
 bridge: el payload sólo tiene que respectar la forma del árbol.
 
-**Resultado observado:** `200 `CREATED``
+**Resultado observado:** `200` (el cuerpo es el albarán rehidratado)`
 
 ### Payload — `number` 9107
 
@@ -1991,7 +2013,7 @@ Dos cosas que este caso deja claras:
 - Los seriales de una misma línea se guardan **en una sola columna**, separados por `;`
   (§4.1). El round-trip es simétrico: la lectura parte el texto por `;`.
 
-**Resultado observado:** `200 `CREATED``
+**Resultado observado:** `200` (el cuerpo es el albarán rehidratado)`
 
 ### Payload — `number` 9108
 
@@ -3346,14 +3368,14 @@ La línea de extensión queda con la `SERIE` **vacía**: es el efecto de la regl
 
 | Check | Resultado |
 |---|---|
-| Payload A (`STANDALONE` ×2) | **200** `CREATED` |
-| Payload B (kit ordenador + teclado + ratón) | **200** `CREATED` |
-| Payload C (kit con ampliación de taller en el ordenador) | **200** `CREATED` |
-| Payload D (kit con extensión de garantía en el ordenador) | **200** `CREATED` |
-| Payload E (los cinco roles) | **200** `CREATED` |
-| Payload F (kit ordenador + monitor + teclado + ratón con `AMP00014` dentro) | **200** `CREATED` |
-| Payload G (extensión de garantía sobre una impresora) | **200** `CREATED` |
-| Payload H (dos unidades de impresora con dos números de serie) | **200** `CREATED` |
+| Payload A (`STANDALONE` ×2) | **200** |
+| Payload B (kit ordenador + teclado + ratón) | **200** |
+| Payload C (kit con ampliación de taller en el ordenador) | **200** |
+| Payload D (kit con extensión de garantía en el ordenador) | **200** |
+| Payload E (los cinco roles) | **200** |
+| Payload F (kit ordenador + monitor + teclado + ratón con `AMP00014` dentro) | **200** |
+| Payload G (extensión de garantía sobre una impresora) | **200** |
+| Payload H (dos unidades de impresora con dos números de serie) | **200** |
 | Payload X1 (cabecera de pack sin componentes) | **422** `a pack header requires at least one pack component` |
 | Payload X2 (componente de pack con padre standalone) | **422** `the parent of a pack component must be a pack header` |
 | Payload X3 (dos componentes principales) | **422** `a pack header requires exactly one main component` |

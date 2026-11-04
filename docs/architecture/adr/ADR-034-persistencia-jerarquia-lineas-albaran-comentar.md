@@ -202,19 +202,24 @@ Dos límites de fidelidad que el formato de columna impone, y que quedan
   escribe como `0.00` (el bridge no inventa una cifra) y vuelve como "sin
   descuento". **El importe real de la línea sí se conserva**.
 
-### 2.5 D5 — El read path es infraestructura relajada, a la espera del consumidor
+### 2.5 D5 — El read path es infraestructura relajada
 
 El read path se gobierna por **ADR-007 §3.7**: la rehidratación es un
 snapshot, no un dato en el que Datom confíe, y por eso es **deliberadamente
 relajada**. Ninguna fila corrupta, heredada, vacía o malformada puede
 provocar una excepción: todo degrada a `STANDALONE`.
 
-Y el read path **todavía no tiene consumidor en producción**: `WingestSalesNoteGateway`
-expone `findNoteStatus`, `create` y `update`, y ninguno mapea las líneas de
-vuelta al dominio. Lo que se entrega aquí es la **infraestructura preparada**
-—el `Strategy`, el selector y el mapeo de lista en
-`SalesNoteLineEntityMapper.toDomain(List<SalesNoteLineEntity>, ...)`— para
-el caso de uso de facturación/impresión que consumirá la jerarquía.
+> **Actualización 2026-11-04 (ADR-035).** El read path **ya tiene un consumidor en
+> producción**: `WingestSalesNoteGateway.create` y `update` releen el albarán
+> persistido (cabecera + líneas) y lo devuelven rehidratado, y
+> `POST /api/sales-notes/sync` responde con el `SalesNoteDto` de ese snapshot.
+> La composición de las líneas vive en `SalesNoteEntityMapper.withLines(...)`, que
+> usa el constructor *bypass* del agregado porque el snapshot relajado puede no
+> cumplir los invariantes del camino validado. La infraestructura entregada aquí
+> —el `Strategy`, el selector y el mapeo de lista en
+> `SalesNoteLineEntityMapper.toDomain(List<SalesNoteLineEntity>, ...)`— sigue siendo
+> la base, y el caso de uso de facturación/impresión seguirá siendo su segundo
+> consumidor.
 
 ### 2.6 D6 — El dominio no se toca
 
