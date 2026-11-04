@@ -70,12 +70,11 @@ class WingestSalesNoteGatewayTest {
     @Test
     @DisplayName("The status of an invoiced note reports the invoice state and the total")
     void findNoteStatus_reports_an_invoiced_note() {
-        when(headerRepository.findBillingStatusByIdCanAndIdEjealbAndIdNumalbAndIdentificationSerfac(
-                CHANNEL, 2026, 100, BillingSeries.MAIN.code()))
+        when(headerRepository.findBillingStatusByIdCanAndIdEjealbAndIdNumalb(CHANNEL, 2026, 100))
                 .thenReturn(Optional.of(new SalesNoteBillingStatus(987, 2026, new BigDecimal("231.00"))));
 
         Optional<ExternalSalesNoteStatus> status = gateway.findNoteStatus(Exercise.create(2026),
-                BillingSeries.MAIN, NoteNumber.create(100));
+                NoteNumber.create(100));
 
         assertThat(status).isPresent();
         assertThat(status.get().exists()).isTrue();
@@ -86,12 +85,11 @@ class WingestSalesNoteGatewayTest {
     @Test
     @DisplayName("The status of a note without an invoice number reports the note as not invoiced")
     void findNoteStatus_reports_a_note_that_is_not_invoiced() {
-        when(headerRepository.findBillingStatusByIdCanAndIdEjealbAndIdNumalbAndIdentificationSerfac(
-                CHANNEL, 2026, 100, BillingSeries.MAIN.code()))
+        when(headerRepository.findBillingStatusByIdCanAndIdEjealbAndIdNumalb(CHANNEL, 2026, 100))
                 .thenReturn(Optional.of(new SalesNoteBillingStatus(0, 0, new BigDecimal("231.00"))));
 
         Optional<ExternalSalesNoteStatus> status = gateway.findNoteStatus(Exercise.create(2026),
-                BillingSeries.MAIN, NoteNumber.create(100));
+                NoteNumber.create(100));
 
         assertThat(status).isPresent();
         assertThat(status.get().exists()).isTrue();
@@ -101,27 +99,24 @@ class WingestSalesNoteGatewayTest {
     @Test
     @DisplayName("The status of an unknown note is absent")
     void findNoteStatus_reports_an_absent_note() {
-        when(headerRepository.findBillingStatusByIdCanAndIdEjealbAndIdNumalbAndIdentificationSerfac(
-                CHANNEL, 2026, 100, BillingSeries.MAIN.code()))
+        when(headerRepository.findBillingStatusByIdCanAndIdEjealbAndIdNumalb(CHANNEL, 2026, 100))
                 .thenReturn(Optional.empty());
 
         Optional<ExternalSalesNoteStatus> status = gateway.findNoteStatus(Exercise.create(2026),
-                BillingSeries.MAIN, NoteNumber.create(100));
+                NoteNumber.create(100));
 
         assertThat(status).isEmpty();
     }
 
     @Test
-    @DisplayName("The status is queried by the full natural key: exercise, series and number")
-    void findNoteStatus_queries_the_full_natural_key() {
-        when(headerRepository.findBillingStatusByIdCanAndIdEjealbAndIdNumalbAndIdentificationSerfac(
-                CHANNEL, 2026, 100, BillingSeries.MAIN.code()))
+    @DisplayName("The status is queried by the natural key of the row: channel, exercise and number")
+    void findNoteStatus_queries_the_natural_key() {
+        when(headerRepository.findBillingStatusByIdCanAndIdEjealbAndIdNumalb(CHANNEL, 2026, 100))
                 .thenReturn(Optional.empty());
 
-        gateway.findNoteStatus(Exercise.create(2026), BillingSeries.MAIN, NoteNumber.create(100));
+        gateway.findNoteStatus(Exercise.create(2026), NoteNumber.create(100));
 
-        verify(headerRepository).findBillingStatusByIdCanAndIdEjealbAndIdNumalbAndIdentificationSerfac(
-                CHANNEL, 2026, 100, BillingSeries.MAIN.code());
+        verify(headerRepository).findBillingStatusByIdCanAndIdEjealbAndIdNumalb(CHANNEL, 2026, 100);
     }
 
     @Test

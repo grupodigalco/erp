@@ -113,12 +113,12 @@ class WingestSalesNoteJpaRepositoryTest {
     }
 
     @Test
-    @DisplayName("The billing status is found by the full natural key, series included")
-    void findsTheBillingStatusByTheFullNaturalKey() {
+    @DisplayName("The billing status is found by the natural key of the row, whatever series it carries")
+    void findsTheBillingStatusWhateverSeriesTheRowCarries() {
         persistNote(2026, 42, 2);
 
         Optional<SalesNoteBillingStatus> status =
-                repository.findBillingStatusByIdCanAndIdEjealbAndIdNumalbAndIdentificationSerfac("B", 2026, 42, 2);
+                repository.findBillingStatusByIdCanAndIdEjealbAndIdNumalb("B", 2026, 42);
 
         assertThat(status).isPresent();
         assertThat(status.get().invoiceNumber()).isZero();
@@ -126,19 +126,8 @@ class WingestSalesNoteJpaRepositoryTest {
     }
 
     @Test
-    @DisplayName("A note of another series does not appear in the billing status projection")
-    void aNoteOfAnotherSeriesIsNotProjected() {
-        persistNote(2026, 42, 1);
-
-        Optional<SalesNoteBillingStatus> status =
-                repository.findBillingStatusByIdCanAndIdEjealbAndIdNumalbAndIdentificationSerfac("B", 2026, 42, 2);
-
-        assertThat(status).isEmpty();
-    }
-
-    @Test
-    @DisplayName("The billing status of the full natural key is invoiced only when the invoice number is positive")
-    void theBillingStatusOfTheFullNaturalKeyIsInvoicedWithAPositiveInvoiceNumber() {
+    @DisplayName("The billing status of the natural key is invoiced only when the invoice number is positive")
+    void theBillingStatusOfTheNaturalKeyIsInvoicedWithAPositiveInvoiceNumber() {
         SalesNoteEntity note = persistNote(2026, 42, 1);
         note.getBilling().setEjefac(2026);
         note.getBilling().setNumfac(987);
@@ -146,7 +135,7 @@ class WingestSalesNoteJpaRepositoryTest {
         entityManager.clear();
 
         Optional<SalesNoteBillingStatus> status =
-                repository.findBillingStatusByIdCanAndIdEjealbAndIdNumalbAndIdentificationSerfac("B", 2026, 42, 1);
+                repository.findBillingStatusByIdCanAndIdEjealbAndIdNumalb("B", 2026, 42);
 
         assertThat(status).isPresent();
         assertThat(status.get().invoiced()).isTrue();

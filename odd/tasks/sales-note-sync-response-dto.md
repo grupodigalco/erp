@@ -66,8 +66,6 @@ de los datos, pero hoy el bridge le devuelve una confirmación ciega.
 
 - `shared/`, `customer/`, `provider/`, `catalog/` — no se tocan.
 - El esquema relacional de Wingest (ningún `ALTER TABLE`).
-- Corregir la divergencia serie/clave natural (`findNoteStatus` filtra por `SERFAC`, el write path no) —
-  es un defecto **preexistente** y fuera de alcance.
 - Cualquier concepto de Wingest en el contrato HTTP.
 
 ## Tareas
@@ -198,11 +196,11 @@ Documentación (5): este documento, `odd/README.md`, `AGENTS.md` §7, ADR-035 (n
 
 ## Notas y desviaciones
 
-- **Divergencia serie / clave natural (preexistente, no corregida)**: `findNoteStatus` filtra por
+- **Divergencia serie / clave natural (corregida en un commit posterior)**: `findNoteStatus` filtraba por
   `SERFAC` (`findBillingStatusByIdCanAndIdEjealbAndIdNumalbAndIdentificationSerfac`) mientras que el
   write path localiza la fila **sin** serie. El read path usa la misma clave que la escritura, que
   es lo correcto para recargar lo que se acaba de escribir. La divergencia está documentada en
-  ADR-035 §2.3 y queda fuera de alcance.
+  ADR-035 §2.3, que ya refleja la corrección: `findNoteStatus` filtra por `(CAN, EJEALB, NUMALB)`.
 - **`SalesNoteSyncResult` eliminado**: era código muerto tras T3. **Pierde información**: la
   respuesta ya no distingue `CREATED` de `UPDATED`. Es la consecuencia directa del patrón canónico
   (`customer` y `provider` tampoco exponen la acción) y está documentada en ADR-035 §4.

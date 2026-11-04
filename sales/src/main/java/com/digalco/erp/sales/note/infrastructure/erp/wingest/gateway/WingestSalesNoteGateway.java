@@ -5,7 +5,6 @@ import com.digalco.erp.sales.note.application.usecase.ExternalSalesNoteStatus;
 import com.digalco.erp.sales.note.application.usecase.SalesNoteAlreadyInvoicedException;
 import com.digalco.erp.sales.note.domain.entities.SalesNote;
 import com.digalco.erp.sales.note.domain.entities.SalesNoteLine;
-import com.digalco.erp.sales.note.domain.valueobjects.BillingSeries;
 import com.digalco.erp.sales.note.domain.valueobjects.NoteNumber;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.entity.SalesNoteEntity;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.entity.SalesNoteLineEntity;
@@ -56,12 +55,13 @@ public class WingestSalesNoteGateway implements ErpSalesNoteGateway {
 
     @Override
     @Transactional(readOnly = true)
-    public Optional<ExternalSalesNoteStatus> findNoteStatus(Exercise exercise, BillingSeries series,
-                                                             NoteNumber number) {
-        log.debug("findNoteStatus exercise={} series={} number={}", exercise.value(), series.code(), number.value());
+    public Optional<ExternalSalesNoteStatus> findNoteStatus(Exercise exercise, NoteNumber number) {
+        log.debug("findNoteStatus exercise={} number={}", exercise.value(), number.value());
+        // The natural key of the row is the channel, the exercise and the number: the billing
+        // series is an attribute of the row, never part of its identity, so it does not filter.
         return headerRepository
-                .findBillingStatusByIdCanAndIdEjealbAndIdNumalbAndIdentificationSerfac(
-                        SalesNoteDefaults.CHANNEL, exercise.value(), number.value(), series.code())
+                .findBillingStatusByIdCanAndIdEjealbAndIdNumalb(
+                        SalesNoteDefaults.CHANNEL, exercise.value(), number.value())
                 .map(status -> new ExternalSalesNoteStatus(true, status.invoiced(), status.total()));
     }
 

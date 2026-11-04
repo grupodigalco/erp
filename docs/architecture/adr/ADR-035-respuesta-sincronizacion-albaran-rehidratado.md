@@ -81,8 +81,13 @@ La clave natural de la fila en `albfacca` es `(CAN, EJEALB, NUMALB)`; la serie (
 `@EmbeddedId`). El write path localiza la fila sin la serie, así que la recarga **también**: usar
 un finder con serie recargaría una fila distinta de la escrita.
 
-> La divergencia entre `findNoteStatus` (que filtra por `SERFAC`) y el write path (que no) es un
-> defecto **preexistente**, fuera del alcance de este ADR.
+> `findNoteStatus` queda **alineado** con esta decisión: la proyección del estado de facturación
+> filtra por `(CAN, EJEALB, NUMALB)` y **no** por `SERFAC`. En Wingest la numeración de albaranes
+> es correlativa y única dentro del canal y el ejercicio, de modo que esa terna identifica la fila
+> de forma unívoca; la serie de factura (`SERFAC`) sólo va ligada a `NUMFAC` cuando el albarán se
+> factura, y nunca forma parte de su clave. El filtro por `SERFAC` era redundante y podía
+> describir una fila que no existe. Por eso `findNoteStatus(exercise, number)` ya **no** recibe la
+> serie: el puerto hace exactamente lo que la clave permite.
 
 ### 2.4 D4 — La cabecera es el único contexto de las líneas
 

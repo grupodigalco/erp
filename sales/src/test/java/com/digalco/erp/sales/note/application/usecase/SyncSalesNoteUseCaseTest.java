@@ -17,7 +17,6 @@ import com.digalco.erp.sales.note.application.mapper.SalesNoteDtoMapper;
 import com.digalco.erp.sales.note.application.ports.ErpSalesNoteGateway;
 import com.digalco.erp.sales.note.domain.entities.SalesNote;
 import com.digalco.erp.sales.note.domain.exception.InvalidSalesNoteException;
-import com.digalco.erp.sales.note.domain.valueobjects.BillingSeries;
 import com.digalco.erp.sales.note.domain.valueobjects.NoteNumber;
 import com.digalco.erp.shared.application.projection.PaymentMethodProjection;
 import com.digalco.erp.shared.application.usecase.LocatePaymentMethodUseCase;
@@ -81,7 +80,7 @@ class SyncSalesNoteUseCaseTest {
         @Test
         @DisplayName("aborts with SalesNoteAlreadyInvoicedException when the note is invoiced in the external ERP")
         void execute_rejects_a_note_that_is_already_invoiced() {
-            when(gateway.findNoteStatus(any(), any(), any()))
+            when(gateway.findNoteStatus(any(), any()))
                     .thenReturn(Optional.of(new ExternalSalesNoteStatus(true, true, new BigDecimal("48.40"))));
             givenAnExistingCustomer();
 
@@ -93,7 +92,7 @@ class SyncSalesNoteUseCaseTest {
         @Test
         @DisplayName("never writes to the external ERP when the note is invoiced")
         void execute_never_writes_when_the_note_is_invoiced() {
-            when(gateway.findNoteStatus(any(), any(), any()))
+            when(gateway.findNoteStatus(any(), any()))
                     .thenReturn(Optional.of(new ExternalSalesNoteStatus(true, true, new BigDecimal("48.40"))));
             givenAnExistingCustomer();
 
@@ -112,7 +111,7 @@ class SyncSalesNoteUseCaseTest {
         @Test
         @DisplayName("updates the note and returns the rehydrated note")
         void execute_updates_an_existing_note() {
-            when(gateway.findNoteStatus(any(), any(), any()))
+            when(gateway.findNoteStatus(any(), any()))
                     .thenReturn(Optional.of(new ExternalSalesNoteStatus(true, false, new BigDecimal("48.40"))));
             givenAnExistingCustomer();
 
@@ -130,15 +129,15 @@ class SyncSalesNoteUseCaseTest {
         }
 
         @Test
-        @DisplayName("looks the note up by its full natural key")
+        @DisplayName("looks the note up by its natural key: exercise and number")
         void execute_looks_the_note_up_by_its_natural_key() {
-            when(gateway.findNoteStatus(any(), any(), any()))
+            when(gateway.findNoteStatus(any(), any()))
                     .thenReturn(Optional.of(new ExternalSalesNoteStatus(true, false, new BigDecimal("48.40"))));
             givenAnExistingCustomer();
 
             useCase.execute(minimalValidNoteDto());
 
-            verify(gateway).findNoteStatus(Exercise.create(2026), BillingSeries.MAIN, NoteNumber.create(42));
+            verify(gateway).findNoteStatus(Exercise.create(2026), NoteNumber.create(42));
         }
     }
 
@@ -149,7 +148,7 @@ class SyncSalesNoteUseCaseTest {
         @Test
         @DisplayName("creates the note and returns the rehydrated note")
         void execute_creates_a_note_that_does_not_exist() {
-            when(gateway.findNoteStatus(any(), any(), any())).thenReturn(Optional.empty());
+            when(gateway.findNoteStatus(any(), any())).thenReturn(Optional.empty());
             givenAnExistingCustomer();
 
             SalesNoteDto result = useCase.execute(minimalValidNoteDto());
@@ -168,7 +167,7 @@ class SyncSalesNoteUseCaseTest {
         @Test
         @DisplayName("returns the note the gateway rehydrated, not the note that was sent")
         void execute_returns_the_rehydrated_note_of_the_gateway() {
-            when(gateway.findNoteStatus(any(), any(), any())).thenReturn(Optional.empty());
+            when(gateway.findNoteStatus(any(), any())).thenReturn(Optional.empty());
             givenAnExistingCustomer();
 
             SalesNoteDto result = useCase.execute(minimalValidNoteDto());
@@ -184,7 +183,7 @@ class SyncSalesNoteUseCaseTest {
         @Test
         @DisplayName("creates the note when the customer exists in the external ERP")
         void execute_creates_the_note_when_the_customer_exists() {
-            when(gateway.findNoteStatus(any(), any(), any())).thenReturn(Optional.empty());
+            when(gateway.findNoteStatus(any(), any())).thenReturn(Optional.empty());
             givenAnExistingCustomer();
 
             useCase.execute(minimalValidNoteDto());
@@ -195,7 +194,7 @@ class SyncSalesNoteUseCaseTest {
         @Test
         @DisplayName("aborts with SalesNoteCustomerNotFoundException when the customer does not exist")
         void execute_rejects_a_note_whose_customer_does_not_exist() {
-            when(gateway.findNoteStatus(any(), any(), any())).thenReturn(Optional.empty());
+            when(gateway.findNoteStatus(any(), any())).thenReturn(Optional.empty());
             when(locateCustomerUseCase.locate(any())).thenReturn(Optional.empty());
 
             assertThatThrownBy(() -> useCase.execute(minimalValidNoteDto()))
@@ -206,7 +205,7 @@ class SyncSalesNoteUseCaseTest {
         @Test
         @DisplayName("never writes to the external ERP when the customer does not exist")
         void execute_never_writes_when_the_customer_does_not_exist() {
-            when(gateway.findNoteStatus(any(), any(), any())).thenReturn(Optional.empty());
+            when(gateway.findNoteStatus(any(), any())).thenReturn(Optional.empty());
             when(locateCustomerUseCase.locate(any())).thenReturn(Optional.empty());
 
             assertThatThrownBy(() -> useCase.execute(minimalValidNoteDto()))
@@ -219,7 +218,7 @@ class SyncSalesNoteUseCaseTest {
         @Test
         @DisplayName("the already invoiced guard wins over the customer existence check")
         void execute_reports_the_already_invoiced_note_before_the_customer_check() {
-            when(gateway.findNoteStatus(any(), any(), any()))
+            when(gateway.findNoteStatus(any(), any()))
                     .thenReturn(Optional.of(new ExternalSalesNoteStatus(true, true, new BigDecimal("48.40"))));
             when(locateCustomerUseCase.locate(any())).thenReturn(Optional.empty());
 
@@ -235,7 +234,7 @@ class SyncSalesNoteUseCaseTest {
         @Test
         @DisplayName("aborts with SalesNotePaymentMethodNotFoundException when the payment method does not exist")
         void execute_rejects_a_note_whose_payment_method_does_not_exist() {
-            when(gateway.findNoteStatus(any(), any(), any())).thenReturn(Optional.empty());
+            when(gateway.findNoteStatus(any(), any())).thenReturn(Optional.empty());
             givenAnExistingCustomer();
             givenAnUnknownPaymentMethod();
 
@@ -247,7 +246,7 @@ class SyncSalesNoteUseCaseTest {
         @Test
         @DisplayName("never writes to the external ERP when the payment method does not exist")
         void execute_never_writes_when_the_payment_method_does_not_exist() {
-            when(gateway.findNoteStatus(any(), any(), any())).thenReturn(Optional.empty());
+            when(gateway.findNoteStatus(any(), any())).thenReturn(Optional.empty());
             givenAnExistingCustomer();
             givenAnUnknownPaymentMethod();
 
@@ -261,7 +260,7 @@ class SyncSalesNoteUseCaseTest {
         @Test
         @DisplayName("hands the resolved payment method projection to the gateway")
         void execute_hands_the_resolved_projection_to_the_gateway() {
-            when(gateway.findNoteStatus(any(), any(), any())).thenReturn(Optional.empty());
+            when(gateway.findNoteStatus(any(), any())).thenReturn(Optional.empty());
             givenAnExistingCustomer();
 
             useCase.execute(minimalValidNoteDto());
@@ -275,7 +274,7 @@ class SyncSalesNoteUseCaseTest {
         @Test
         @DisplayName("hands the resolved payment method projection to the gateway on an update")
         void execute_hands_the_resolved_projection_to_the_gateway_on_an_update() {
-            when(gateway.findNoteStatus(any(), any(), any()))
+            when(gateway.findNoteStatus(any(), any()))
                     .thenReturn(Optional.of(new ExternalSalesNoteStatus(true, false, new BigDecimal("48.40"))));
             givenAnExistingCustomer();
 
@@ -290,7 +289,7 @@ class SyncSalesNoteUseCaseTest {
         @Test
         @DisplayName("does not look the payment method up when the note carries none")
         void execute_does_not_look_the_payment_method_up_when_the_note_carries_none() {
-            when(gateway.findNoteStatus(any(), any(), any())).thenReturn(Optional.empty());
+            when(gateway.findNoteStatus(any(), any())).thenReturn(Optional.empty());
             givenAnExistingCustomer();
 
             useCase.execute(SalesNoteDtoMother.aNoteDtoWithoutPaymentMethod(CUSTOMER_CODE));
@@ -301,7 +300,7 @@ class SyncSalesNoteUseCaseTest {
         @Test
         @DisplayName("hands an absent projection to the gateway when the note carries no payment method")
         void execute_hands_an_absent_projection_to_the_gateway_when_the_note_carries_none() {
-            when(gateway.findNoteStatus(any(), any(), any())).thenReturn(Optional.empty());
+            when(gateway.findNoteStatus(any(), any())).thenReturn(Optional.empty());
             givenAnExistingCustomer();
 
             useCase.execute(SalesNoteDtoMother.aNoteDtoWithoutPaymentMethod(CUSTOMER_CODE));
@@ -315,7 +314,7 @@ class SyncSalesNoteUseCaseTest {
         @Test
         @DisplayName("the already invoiced guard wins over the payment method existence check")
         void execute_reports_the_already_invoiced_note_before_the_payment_method_check() {
-            when(gateway.findNoteStatus(any(), any(), any()))
+            when(gateway.findNoteStatus(any(), any()))
                     .thenReturn(Optional.of(new ExternalSalesNoteStatus(true, true, new BigDecimal("48.40"))));
             givenAnExistingCustomer();
             givenAnUnknownPaymentMethod();
@@ -327,7 +326,7 @@ class SyncSalesNoteUseCaseTest {
         @Test
         @DisplayName("the customer existence guard wins over the payment method existence check")
         void execute_reports_the_unknown_customer_before_the_payment_method_check() {
-            when(gateway.findNoteStatus(any(), any(), any())).thenReturn(Optional.empty());
+            when(gateway.findNoteStatus(any(), any())).thenReturn(Optional.empty());
             when(locateCustomerUseCase.locate(any())).thenReturn(Optional.empty());
             givenAnUnknownPaymentMethod();
 
@@ -338,7 +337,7 @@ class SyncSalesNoteUseCaseTest {
         @Test
         @DisplayName("aborts with a technical error when the payment method lookup fails")
         void execute_aborts_with_a_technical_error_when_the_payment_method_lookup_fails() {
-            when(gateway.findNoteStatus(any(), any(), any())).thenReturn(Optional.empty());
+            when(gateway.findNoteStatus(any(), any())).thenReturn(Optional.empty());
             givenAnExistingCustomer();
             when(locatePaymentMethodUseCase.locate(any()))
                     .thenReturn(new Result.Error<>(new PaymentMethodError.Technical("the catalogue is unreachable")));
@@ -357,7 +356,7 @@ class SyncSalesNoteUseCaseTest {
         @Test
         @DisplayName("aborts with SalesNoteProductNotFoundException when a line product does not exist")
         void execute_rejects_a_note_whose_product_does_not_exist() {
-            when(gateway.findNoteStatus(any(), any(), any())).thenReturn(Optional.empty());
+            when(gateway.findNoteStatus(any(), any())).thenReturn(Optional.empty());
             givenAnExistingCustomer();
             givenAnUnknownProduct();
 
@@ -369,7 +368,7 @@ class SyncSalesNoteUseCaseTest {
         @Test
         @DisplayName("never writes to the external ERP when a line product does not exist")
         void execute_never_writes_when_a_product_does_not_exist() {
-            when(gateway.findNoteStatus(any(), any(), any())).thenReturn(Optional.empty());
+            when(gateway.findNoteStatus(any(), any())).thenReturn(Optional.empty());
             givenAnExistingCustomer();
             givenAnUnknownProduct();
 
@@ -383,7 +382,7 @@ class SyncSalesNoteUseCaseTest {
         @Test
         @DisplayName("creates the note when every line product exists")
         void execute_creates_the_note_when_every_product_exists() {
-            when(gateway.findNoteStatus(any(), any(), any())).thenReturn(Optional.empty());
+            when(gateway.findNoteStatus(any(), any())).thenReturn(Optional.empty());
             givenAnExistingCustomer();
 
             useCase.execute(noteDtoWithSku(EXISTING_SKU));
@@ -394,7 +393,7 @@ class SyncSalesNoteUseCaseTest {
         @Test
         @DisplayName("the already invoiced guard wins over the product existence check")
         void execute_reports_the_already_invoiced_note_before_the_product_check() {
-            when(gateway.findNoteStatus(any(), any(), any()))
+            when(gateway.findNoteStatus(any(), any()))
                     .thenReturn(Optional.of(new ExternalSalesNoteStatus(true, true, new BigDecimal("48.40"))));
             givenAnExistingCustomer();
             givenAnUnknownProduct();
@@ -406,7 +405,7 @@ class SyncSalesNoteUseCaseTest {
         @Test
         @DisplayName("the customer existence guard wins over the product existence check")
         void execute_reports_the_unknown_customer_before_the_product_check() {
-            when(gateway.findNoteStatus(any(), any(), any())).thenReturn(Optional.empty());
+            when(gateway.findNoteStatus(any(), any())).thenReturn(Optional.empty());
             when(locateCustomerUseCase.locate(any())).thenReturn(Optional.empty());
             givenAnUnknownProduct();
 
@@ -417,7 +416,7 @@ class SyncSalesNoteUseCaseTest {
         @Test
         @DisplayName("the payment method existence guard wins over the product existence check")
         void execute_reports_the_unknown_payment_method_before_the_product_check() {
-            when(gateway.findNoteStatus(any(), any(), any())).thenReturn(Optional.empty());
+            when(gateway.findNoteStatus(any(), any())).thenReturn(Optional.empty());
             givenAnExistingCustomer();
             givenAnUnknownPaymentMethod();
             givenAnUnknownProduct();

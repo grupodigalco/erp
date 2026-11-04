@@ -482,7 +482,7 @@ class WingestSalesNoteGatewayIT extends AbstractMssqlIT {
     }
 
     @Nested
-    @DisplayName("findNoteStatus (read by full natural key)")
+    @DisplayName("findNoteStatus (read by the natural key of the row)")
     class FindNoteStatus {
 
         @Test
@@ -493,7 +493,7 @@ class WingestSalesNoteGatewayIT extends AbstractMssqlIT {
             em.clear();
 
             Optional<ExternalSalesNoteStatus> status =
-                    gateway.findNoteStatus(EXERCISE_KEY, BillingSeries.MAIN, NOTE_NUMBER_KEY);
+                    gateway.findNoteStatus(EXERCISE_KEY, NOTE_NUMBER_KEY);
 
             assertThat(status).isPresent();
             assertThat(status.get().exists()).isTrue();
@@ -511,29 +511,28 @@ class WingestSalesNoteGatewayIT extends AbstractMssqlIT {
             em.clear();
 
             Optional<ExternalSalesNoteStatus> status =
-                    gateway.findNoteStatus(EXERCISE_KEY, BillingSeries.MAIN, NOTE_NUMBER_KEY);
+                    gateway.findNoteStatus(EXERCISE_KEY, NOTE_NUMBER_KEY);
 
             assertThat(status).isPresent();
             assertThat(status.get().invoiced()).isTrue();
         }
 
         @Test
-        @DisplayName("findNoteStatus does not find a note that belongs to another series")
-        void findNoteStatusDoesNotFindANoteOfAnotherSeries() {
+        @DisplayName("findNoteStatus finds the note whatever series the row carries: the series is not part of the key")
+        void findNoteStatusFindsTheNoteWhateverSeriesTheRowCarries() {
             gateway.create(SalesNoteMother.aNote(), projection());
             SalesNoteEntity header = storedHeader();
             header.getIdentification().setSerfac(BillingSeries.RECTIFYING.code());
             em.flush();
             em.clear();
 
-            assertThat(gateway.findNoteStatus(EXERCISE_KEY, BillingSeries.MAIN, NOTE_NUMBER_KEY)).isEmpty();
-            assertThat(gateway.findNoteStatus(EXERCISE_KEY, BillingSeries.RECTIFYING, NOTE_NUMBER_KEY)).isPresent();
+            assertThat(gateway.findNoteStatus(EXERCISE_KEY, NOTE_NUMBER_KEY)).isPresent();
         }
 
         @Test
         @DisplayName("findNoteStatus returns empty for a note that does not exist")
         void findNoteStatusReturnsEmptyForAnUnknownNote() {
-            assertThat(gateway.findNoteStatus(EXERCISE_KEY, BillingSeries.MAIN, NOTE_NUMBER_KEY)).isEmpty();
+            assertThat(gateway.findNoteStatus(EXERCISE_KEY, NOTE_NUMBER_KEY)).isEmpty();
         }
     }
 
