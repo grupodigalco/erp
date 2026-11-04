@@ -23,6 +23,7 @@ import com.digalco.erp.sales.note.domain.valueobjects.Quantity;
 import com.digalco.erp.sales.note.domain.valueobjects.References;
 import com.digalco.erp.sales.note.domain.valueobjects.SalesCustomer;
 import com.digalco.erp.sales.note.domain.valueobjects.ShippingDetails;
+import com.digalco.erp.sales.note.domain.valueobjects.SerialNumber;
 import com.digalco.erp.sales.note.domain.valueobjects.TaxConfiguration;
 import com.digalco.erp.sales.note.domain.valueobjects.Tracking;
 import com.digalco.erp.sales.note.domain.valueobjects.VatBreakdownLine;
@@ -64,6 +65,12 @@ final class SalesNoteMother {
     static final int NOTE_NUMBER = 100;
 
     static final int HIERARCHICAL_NOTE_NUMBER = 101;
+
+    static final int SERIAL_NOTE_NUMBER = 102;
+
+    static final String FIRST_SERIAL_NUMBER = "GM0SBQHB";
+
+    static final String SECOND_SERIAL_NUMBER = "GM0SB3AQ";
 
     static final String BASE_EQUIPMENT_SKU = "HP00156";
 
@@ -156,6 +163,26 @@ final class SalesNoteMother {
                         aBreakdownLine(ProductVatType.NORMAL, "21.00", "100.00", "21.00", currency),
                         aBreakdownLine(ProductVatType.REDUCED, "10.00", "100.00", "10.00", currency)));
         return assemble(BillingSeries.MAIN, totals, List.of(first, third));
+    }
+
+    // The note whose first line carries two serial numbers and whose second line carries none: the
+    // serial numbers of a line travel in the single SERIE column of albfacli.
+    static SalesNote aNoteWithSerialNumbers() {
+        Currency currency = Currency.EUR;
+        SalesNoteLine first = aLineWithSerialNumbers(1, "100.00", "60.00", "2", ProductVatType.NORMAL, "21.00",
+                currency, List.of(SerialNumber.create(FIRST_SERIAL_NUMBER),
+                        SerialNumber.create(SECOND_SERIAL_NUMBER)));
+        SalesNoteLine second = aLine(2, "50.00", "30.00", "2", ProductVatType.REDUCED, "10.00", currency);
+        DocumentTotals totals = DocumentTotals.create(
+                amount("300.00", currency),
+                amount("52.00", currency),
+                amount("0.00", currency),
+                amount("352.00", currency),
+                List.of(
+                        aBreakdownLine(ProductVatType.NORMAL, "21.00", "200.00", "42.00", currency),
+                        aBreakdownLine(ProductVatType.REDUCED, "10.00", "100.00", "10.00", currency)));
+        return assemble(PAYMENT_METHOD_NAME, SERIAL_NOTE_NUMBER, BillingSeries.MAIN, totals,
+                List.of(first, second), DocumentCurrency.euro());
     }
 
     static SalesNote aNoteWithASingleLine() {
@@ -271,6 +298,29 @@ final class SalesNoteMother {
                         LineDiscount.none(), Quantity.create(new BigDecimal(quantity))),
                 LineTaxInfo.create(vatType, VatRate.create(new BigDecimal(vatRate))),
                 List.of(),
+                List.of());
+    }
+
+    private static SalesNoteLine aLineWithSerialNumbers(int lineNumber,
+                                                        String unitPrice,
+                                                        String unitCost,
+                                                        String quantity,
+                                                        ProductVatType vatType,
+                                                        String vatRate,
+                                                        Currency currency,
+                                                        List<SerialNumber> serialNumbers) {
+        return SalesNoteLine.create(
+                LineHierarchy.standalone(LineNumber.create(lineNumber)),
+                ProductSku.create("SKU-" + lineNumber),
+                LineDescription.create("Description " + lineNumber),
+                Weight.create(new BigDecimal("1.000")),
+                null,
+                Quantity.create(new BigDecimal(quantity)),
+                WarrantyCoverage.none(),
+                LineCommercialPricing.create(amount(unitCost, currency), amount(unitPrice, currency),
+                        LineDiscount.none(), Quantity.create(new BigDecimal(quantity))),
+                LineTaxInfo.create(vatType, VatRate.create(new BigDecimal(vatRate))),
+                serialNumbers,
                 List.of());
     }
 

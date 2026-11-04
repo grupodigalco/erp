@@ -390,12 +390,21 @@ class SalesNoteLineEntityMapperTest {
     class ToEntityTraceability {
 
         @Test
-        @DisplayName("SERIE writes the serial numbers separated by a semicolon")
+        @DisplayName("SERIE writes the serial numbers separated by a comma")
         void to_entity_writes_the_serial_numbers() {
             SalesNoteLine line = aLineWithSerialNumbers();
             SalesNoteLineEntity entity = SalesNoteLineEntityMapper.toEntity(line, aEuroNote(), LINE_ID);
 
-            assertThat(entity.getTraceability().getSerie()).isEqualTo("SN-A;SN-B");
+            assertThat(entity.getTraceability().getSerie()).isEqualTo("SN-A,SN-B");
+        }
+
+        @Test
+        @DisplayName("SERIE writes a single serial number alone, without a separator")
+        void to_entity_writes_a_single_serial_number_without_separator() {
+            SalesNoteLine line = aLineWithASingleSerialNumber();
+            SalesNoteLineEntity entity = SalesNoteLineEntityMapper.toEntity(line, aEuroNote(), LINE_ID);
+
+            assertThat(entity.getTraceability().getSerie()).isEqualTo("SN-A");
         }
 
         @Test
@@ -586,10 +595,23 @@ class SalesNoteLineEntityMapperTest {
         }
 
         @Test
-        @DisplayName("the serial numbers are rehydrated from the semicolon separated text")
+        @DisplayName("the serial numbers are rehydrated from the comma separated text")
         void to_domain_rehydrates_the_serial_numbers() {
             SalesNoteLineEntity entity = SalesNoteLineEntityMapper.toEntity(aLineWithSerialNumbers(),
                     aEuroNote(), LINE_ID);
+            SalesNoteLine line = SalesNoteLineEntityMapper.toDomain(entity);
+
+            assertThat(line.serialNumbers()).hasSize(2);
+            assertThat(line.serialNumbers().get(0).value()).isEqualTo("SN-A");
+            assertThat(line.serialNumbers().get(1).value()).isEqualTo("SN-B");
+        }
+
+        @Test
+        @DisplayName("a legacy row written with the semicolon separator still rehydrates its serial numbers")
+        void to_domain_rehydrates_the_serial_numbers_of_a_legacy_semicolon_row() {
+            SalesNoteLineEntity entity = SalesNoteLineEntityMapper.toEntity(aLineWithSerialNumbers(),
+                    aEuroNote(), LINE_ID);
+            entity.getTraceability().setSerie("SN-A;SN-B");
             SalesNoteLine line = SalesNoteLineEntityMapper.toDomain(entity);
 
             assertThat(line.serialNumbers()).hasSize(2);
@@ -852,6 +874,22 @@ class SalesNoteLineEntityMapperTest {
                         LineDiscount.none(), Quantity.create(new BigDecimal("2"))),
                 LineTaxInfo.create(ProductVatType.NORMAL, VatRate.create(new BigDecimal("21.00"))),
                 List.of(SerialNumber.create("SN-A"), SerialNumber.create("SN-B")),
+                List.of());
+    }
+
+    private static SalesNoteLine aLineWithASingleSerialNumber() {
+        return new SalesNoteLine(
+                LineHierarchy.standalone(LineNumber.create(LINE_NUMBER)),
+                ProductSku.create("SKU-1"),
+                LineDescription.create("Description 1"),
+                Weight.create(new BigDecimal("1.000")),
+                Optional.empty(),
+                Quantity.create(new BigDecimal("1")),
+                WarrantyCoverage.none(),
+                LineCommercialPricing.create(amount("60.00", Currency.EUR), amount("100.00", Currency.EUR),
+                        LineDiscount.none(), Quantity.create(new BigDecimal("1"))),
+                LineTaxInfo.create(ProductVatType.NORMAL, VatRate.create(new BigDecimal("21.00"))),
+                List.of(SerialNumber.create("SN-A")),
                 List.of());
     }
 

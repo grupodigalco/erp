@@ -64,4 +64,28 @@ class SerialNumberTest {
                 .isInstanceOf(InvalidSalesNoteValueException.class)
                 .hasMessageContaining("must not contain spaces");
     }
+
+    @Test
+    @DisplayName("create with a comma is rejected")
+    void create_with_a_comma_is_rejected() {
+        assertThatThrownBy(() -> SerialNumber.create("SN-A,SN-B"))
+                .isInstanceOf(InvalidSalesNoteValueException.class)
+                .hasMessageContaining("must not contain a comma or a semicolon");
+    }
+
+    @Test
+    @DisplayName("create with a semicolon is rejected")
+    void create_with_a_semicolon_is_rejected() {
+        assertThatThrownBy(() -> SerialNumber.create("SN-A;SN-B"))
+                .isInstanceOf(InvalidSalesNoteValueException.class)
+                .hasMessageContaining("must not contain a comma or a semicolon");
+    }
+
+    @Test
+    @DisplayName("create with a single comma is rejected")
+    void create_with_a_single_comma_is_rejected() {
+        assertThatThrownBy(() -> SerialNumber.create(","))
+                .isInstanceOf(InvalidSalesNoteValueException.class)
+                .hasMessageContaining("must not contain a comma or a semicolon");
+    }
 }

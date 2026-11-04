@@ -17,7 +17,12 @@ import java.util.List;
 public final class SalesNoteLineTraceabilityMapper {
 
     // The serial numbers of a line travel in a single text column separated by this character.
-    private static final String SERIAL_SEPARATOR = ";";
+    // Wingest stores them comma separated and without spaces (e.g. "GM0SBQHB,GM0SB3AQ,GM0SB36E").
+    private static final String SERIAL_SEPARATOR = ",";
+
+    // The read path tolerates the semicolon the bridge used to write: the rows already stored in
+    // the database keep the legacy separator, so both delimiters are accepted when rehydrating.
+    private static final String SERIAL_SEPARATOR_PATTERN = "[,;]";
 
     private SalesNoteLineTraceabilityMapper() {
     }
@@ -44,7 +49,7 @@ public final class SalesNoteLineTraceabilityMapper {
         if (serie == null || serie.isBlank()) {
             return serialNumbers;
         }
-        for (String part : serie.split(SERIAL_SEPARATOR)) {
+        for (String part : serie.split(SERIAL_SEPARATOR_PATTERN)) {
             String value = part.trim();
             if (value.isEmpty()) {
                 continue;

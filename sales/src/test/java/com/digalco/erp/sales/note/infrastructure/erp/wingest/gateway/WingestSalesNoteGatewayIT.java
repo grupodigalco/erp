@@ -330,6 +330,32 @@ class WingestSalesNoteGatewayIT extends AbstractMssqlIT {
     }
 
     @Nested
+    @DisplayName("the serial numbers of a line (the SERIE column)")
+    class SerialNumbers {
+
+        @Test
+        @DisplayName("create writes the serial numbers of the line comma separated, without spaces")
+        void createWritesTheSerialNumbersCommaSeparated() {
+            gateway.create(SalesNoteMother.aNoteWithSerialNumbers(), projection());
+
+            em.flush();
+            em.clear();
+
+            List<Map<String, Object>> lines = jdbcTemplate.queryForList(
+                    "SELECT NUMLIN AS NUMLIN, SERIE AS SERIE FROM albfacli "
+                            + "WHERE CAN = ? AND EJEALB = ? AND NUMALB = ? ORDER BY NUMLIN",
+                    CHANNEL, EXERCISE, SalesNoteMother.SERIAL_NOTE_NUMBER);
+            assertThat(lines).as("the two lines of the note with serial numbers").hasSize(2);
+            assertThat((String) lines.get(0).get("SERIE"))
+                    .as("Wingest stores the serial numbers of a line comma separated")
+                    .isEqualTo(SalesNoteMother.FIRST_SERIAL_NUMBER + "," + SalesNoteMother.SECOND_SERIAL_NUMBER);
+            assertThat((String) lines.get(1).get("SERIE"))
+                    .as("a line without serial numbers stores an empty text")
+                    .isEmpty();
+        }
+    }
+
+    @Nested
     @DisplayName("update (reconciliation against SQL Server)")
     class Update {
 
