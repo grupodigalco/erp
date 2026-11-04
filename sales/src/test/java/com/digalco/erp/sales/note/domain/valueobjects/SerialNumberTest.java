@@ -46,7 +46,7 @@ class SerialNumberTest {
     void create_with_a_leading_space_is_rejected() {
         assertThatThrownBy(() -> SerialNumber.create(" SN1"))
                 .isInstanceOf(InvalidSalesNoteValueException.class)
-                .hasMessageContaining("must not contain spaces");
+                .hasMessageContaining("must not contain whitespace");
     }
 
     @Test
@@ -54,7 +54,7 @@ class SerialNumberTest {
     void create_with_an_inner_space_is_rejected() {
         assertThatThrownBy(() -> SerialNumber.create("SN 1"))
                 .isInstanceOf(InvalidSalesNoteValueException.class)
-                .hasMessageContaining("must not contain spaces");
+                .hasMessageContaining("must not contain whitespace");
     }
 
     @Test
@@ -62,7 +62,23 @@ class SerialNumberTest {
     void create_with_a_trailing_space_is_rejected() {
         assertThatThrownBy(() -> SerialNumber.create("SN1 "))
                 .isInstanceOf(InvalidSalesNoteValueException.class)
-                .hasMessageContaining("must not contain spaces");
+                .hasMessageContaining("must not contain whitespace");
+    }
+
+    @Test
+    @DisplayName("create with a tabulator is rejected")
+    void create_with_a_tabulator_is_rejected() {
+        assertThatThrownBy(() -> SerialNumber.create("SN\t1"))
+                .isInstanceOf(InvalidSalesNoteValueException.class)
+                .hasMessageContaining("must not contain whitespace");
+    }
+
+    @Test
+    @DisplayName("create with a line feed is rejected")
+    void create_with_a_line_feed_is_rejected() {
+        assertThatThrownBy(() -> SerialNumber.create("SN\n1"))
+                .isInstanceOf(InvalidSalesNoteValueException.class)
+                .hasMessageContaining("must not contain whitespace");
     }
 
     @Test
