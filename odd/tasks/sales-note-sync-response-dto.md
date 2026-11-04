@@ -2,7 +2,7 @@
 id: sales-note-sync-response-dto
 module: sales
 title: "La sincronización de albaranes de venta responde con el albarán rehidratado"
-status: in-progress
+status: closed
 updated: 2026-11-04
 rf: RF-7
 ---
