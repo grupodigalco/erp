@@ -33,7 +33,7 @@ public class SalesNoteLineEntityLogistics {
     private LocalDateTime fecgar;
 
     @Convert(converter = TrimmedStringConverter.class)
-    @Column(name = "UBIKA", nullable = false, length = 20)
+    @Column(name = "UBICA", nullable = false, length = 20)
     private String ubica;
 
     @Column(name = "PESO", nullable = false, precision = 19, scale = 6)

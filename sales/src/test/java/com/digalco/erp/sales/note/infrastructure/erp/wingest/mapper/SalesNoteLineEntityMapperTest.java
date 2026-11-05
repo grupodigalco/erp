@@ -368,7 +368,7 @@ class SalesNoteLineEntityMapperTest {
         }
 
         @Test
-        @DisplayName("UBIKA writes the fixed flag '0' — the domain does not transport a location")
+        @DisplayName("UBICA writes the fixed flag '0' — the domain does not transport a location")
         void to_entity_writes_the_fixed_location_flag() {
             SalesNoteLineEntity entity = SalesNoteLineEntityMapper.toEntity(aLine(), aEuroNote(), LINE_ID);
 

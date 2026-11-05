@@ -255,7 +255,7 @@ gateway; el mapper de línea los recibe como parámetro (no los inventa).
 | `FECENT` | fecha de la cabecera (fecha de emisión) a inicio del día |
 | `FECCAD` | fecha de la cabecera (fecha de emisión) a inicio del día |
 | `FECGAR` | `warranty` → fecha de emisión + días de garantía, a inicio del día |
-| `UBIKA` | `"0"` — el dominio no transporta ubicación |
+| `UBICA` | `"0"` — el dominio no transporta ubicación |
 | `PESO` | `line.weight().kilograms()` |
 | `SERIE` | `line.serialNumbers()` serializados (separados por `;`); `""` si no hay |
 | `PREDIV` | precio unitario en **divisa del documento**; `null` si el documento es en EUR (D8) |

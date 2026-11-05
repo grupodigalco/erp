@@ -93,7 +93,7 @@ Agrupación → clase:
    `precos` numeric(19,6), `tandto` numeric(6,2), `subtot` numeric(19,6),
    `neto` numeric(19,6), `tipivaart` char(1)).
 5. Logística, fechas y garantía → `SalesNoteLineEntityLogistics` (`fecent`, `feccad`,
-   `fecgar` datetime, `ubika` char(20) = "0", `peso` numeric(19,6)).
+   `fecgar` datetime, `ubica` char(20) = "0", `peso` numeric(19,6)).
 6. Trazabilidad y divisa → `SalesNoteLineEntityTraceability` (`serie` varchar(MAX),
    `prediv` numeric(19,6), `subtotdiv` numeric(19,6), `punverdiv` numeric(19,6) — las tres
    últimas nullable).
@@ -107,9 +107,10 @@ columna de clave primaria `IDRECNO` (35 en total).
   Se asume `IDRECNO` identity y FK compuesta `(can, ejealb, numalb)` hacia `albfacca`
   según el mapa de columnas acordado. Si la FK real incluye `serfac` (serie), la
   vinculación con la cabecera debe ampliarse antes de la primera escritura.
-- **R2 — nombres de columna heredados del enunciado.** `CODUSU` y `UBIKA` son los nombres
+- **R2 — nombres de columna heredados del enunciado.** `CODUSU` y `UBICA` son los nombres
   reales de la tabla; el enunciado los describía de otra forma. Se reproduce el nombre
-  físico, no la descripción.
+  físico, no la descripción. *(Corrección 2026-11-05: `UBIKA` era una errata; la columna
+  física se llama `UBICA`.)*
 - **R3 — columnas sin verificar.** Toda `precision`/`scale`/`length` procede del mapa de
   columnas acordado, no de un DDL verificado en este repo.
 - **R4 — estrategia de escritura de las líneas.** Con D4/D5, la asociación es de sólo
