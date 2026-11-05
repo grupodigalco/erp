@@ -6,6 +6,8 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 
 public interface WingestSalesNoteJpaRepository extends JpaRepository<SalesNoteEntity, SalesNoteEntityId> {
@@ -25,4 +27,18 @@ public interface WingestSalesNoteJpaRepository extends JpaRepository<SalesNoteEn
     Optional<SalesNoteBillingStatus> findBillingStatusByIdCanAndIdEjealbAndIdNumalb(@Param("can") String can,
                                                                                     @Param("ejealb") Integer ejealb,
                                                                                     @Param("numalb") Integer numalb);
+
+    // The range of the audit is a window of issue dates, not of exercises: a window that crosses
+    // the year boundary is resolved by the date of the row. The issue date is a datetime, so the
+    // window is half open and the caller makes the last day inclusive.
+    @Query("""
+            select e from SalesNoteEntity e
+            where e.id.can = :can
+              and e.dates.fecalb >= :from
+              and e.dates.fecalb < :toExclusive
+            order by e.dates.fecalb asc
+            """)
+    List<SalesNoteEntity> findByIssueDateRange(@Param("can") String can,
+                                               @Param("from") LocalDateTime from,
+                                               @Param("toExclusive") LocalDateTime toExclusive);
 }

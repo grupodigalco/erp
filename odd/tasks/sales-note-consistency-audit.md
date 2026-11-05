@@ -135,17 +135,26 @@ Decisión de arquitectura: **[ADR-040](../../docs/architecture/adr/ADR-040-audit
 
 ## Tasks
 
-- [ ] **T1 — Extracción del conjunto comparable** (análisis, con evidencia)
-  - [ ] T1.1 Enumerar, mapper a mapper, las columnas **escritas**
+- [x] **T1 — Extracción del conjunto comparable** (análisis, con evidencia)
+  - [x] T1.1 Enumerar, mapper a mapper, las columnas **escritas**
         (`toEntity` / `updateEntity` / `writeXxx`) y las **releídas**
         (`toDomain*`) de `albfacca` y de `albfacli`
-  - [ ] T1.2 Declarar el conjunto **simétrico**: 58 columnas de cabecera y
+  - [x] T1.2 Declarar el conjunto **simétrico**: 58 columnas de cabecera y
         19 de línea (de 103 y 31 mapeadas)
-  - [ ] T1.3 Aplicar las exclusiones de ADR-040 §2.6 → **56 + 17**, y
+  - [x] T1.3 Aplicar las exclusiones de ADR-040 §2.6 → **56 + 17**, y
         documentar cada exclusión con su razón
-  - [ ] T1.4 Contrastar el resultado con la lista de calibración: los 42
+  - [x] T1.4 Contrastar el resultado con la lista de calibración: los 42
         nombres explícitos de cabecera + las 14 columnas `*DIV` = 56, y las 17
         de línea coinciden exactamente
+
+  **Evidencia (2026-11-05)**: el test del productor
+  (`SalesNoteAuditSnapshotMapperTest`) fija **exactamente** las 56 columnas
+  de cabecera y las 17 de línea, en el orden de ADR-040 §2.6, con su
+  getter, su escala y su `AuditColumnKind`. Las cuatro exclusiones de §2.6
+  (`NUMALB`, `CODREP` de cabecera, `CODREP` y `NUMPEDCLI` de línea) están
+  ausentes. La verificación independiente cotejó cada columna contra las
+  entidades y contra el DDL real: ni una columna ausente, de más, duplicada
+  ni leída del getter equivocado.
 
 - [x] **T2 — Contrato de la instantánea** (capa de aplicación)
   - [x] T2.1 `SalesNoteAuditSnapshot` (cabecera) y `SalesNoteLineAuditSnapshot`
@@ -157,29 +166,85 @@ Decisión de arquitectura: **[ADR-040](../../docs/architecture/adr/ADR-040-audit
         infraestructura (ADR-023)
   - [x] T2.3 La instantánea **no** importa nada de `infrastructure`
 
-- [ ] **T3 — Puerto de auditoría** (capa de aplicación)
-  - [ ] T3.1 `ErpSalesNoteAuditGateway` en
+- [x] **T3 — Puerto de auditoría** (capa de aplicación)
+  - [x] T3.1 `ErpSalesNoteAuditGateway` en
         `sales/note/application/ports/`: leer la instantánea de una nota y
         listar las notas del rango
-  - [ ] T3.2 **No** se extiende `ErpSalesNoteGateway`
+  - [x] T3.2 **No** se extiende `ErpSalesNoteGateway`
         (`sales/.../application/ports/ErpSalesNoteGateway.java`): una
         capacidad de diagnóstico de sólo lectura no engorda el puerto CRUD
 
-- [ ] **T4 — Adaptador Wingest** (infraestructura)
-  - [ ] T4.1 `WingestSalesNoteAuditGateway` con
+  El puerto tiene tres operaciones: `expectedSnapshot(note, paymentMethod)`,
+  `findSnapshot(exercise, number)` y `findSnapshotsBetween(from, to)`. La
+  primera devuelve la instantánea **esperada**, construida por el adaptador
+  con las reglas de escritura del ERP externo: la comparación sólo es exacta
+  si ambas caras se normalizan igual, y esas reglas son del ERP, no de la
+  capa de aplicación.
+
+- [x] **T4 — Adaptador Wingest** (infraestructura)
+  - [x] T4.1 `WingestSalesNoteAuditGateway` con
         `@ConditionalOnProperty(name = "erp.adapter", havingValue = "wingest")`
-  - [ ] T4.2 **Consulta de rango nueva** en `WingestSalesNoteJpaRepository`:
+  - [x] T4.2 **Consulta de rango nueva** en `WingestSalesNoteJpaRepository`:
         `FECALB` en `[from, to]` **inclusive** y canal fijo `CAN = 'B'`
         (hoy el repositorio sólo expone
         `findByIdCanAndIdEjealbAndIdNumalb` (`WingestSalesNoteJpaRepository.java:13`)
         y `findBillingStatusByIdCanAndIdEjealbAndIdNumalb` (`:25`))
-  - [ ] T4.3 Lectura de la instantánea de cabecera y de líneas (filas en
+  - [x] T4.3 Lectura de la instantánea de cabecera y de líneas (filas en
         crudo, sin rehidratar el agregado)
-  - [ ] T4.4 El lado esperado se construye **reutilizando** los escritores
+  - [x] T4.4 El lado esperado se construye **reutilizando** los escritores
         existentes: `SalesNoteEntityMapper.toEntity(...)`
         (`sales/.../wingest/mapper/SalesNoteEntityMapper.java:30-55`) y
         `SalesNoteLineEntityMapper`, para no duplicar las reglas de
         truncado, escala y divisa
+
+  **Decisiones tomadas al implementar T4** (2026-11-05):
+
+  - **Un solo productor, dos entradas**:
+    `SalesNoteAuditSnapshotMapper.toSnapshot(entity, lines)` construye la
+    instantánea **tanto del lado esperado como del real**. El lado esperado
+    se obtiene construyendo la entidad con los escritores existentes
+    (`SalesNoteEntityMapper.toEntity` / `SalesNoteLineEntityMapper.toEntity`)
+    y pasándola por el mismo productor. Así las dos caras se normalizan
+    igual y la comparación es **exacta**, no aproximada.
+  - **El productor es el único punto de normalización**: escala 6 para
+    importes, 3 para los tipos de IVA, 2 para el tipo de retención, 8 para
+    el tipo de cambio, `LocalDate` para las fechas, conjunto ordenado para
+    `SERIE` y envoltorio decodificado para `COMENTAR`.
+  - **T1 queda cerrada con evidencia**: el test del productor fija
+    **exactamente** las 56 columnas de cabecera y las 17 de línea, en el
+    orden de ADR-040 §2.6, con su getter, su escala y su
+    `AuditColumnKind`. Las cuatro exclusiones de §2.6 (`NUMALB`, `CODREP`
+    de cabecera, `CODREP` y `NUMPEDCLI` de línea) están ausentes.
+  - **Clave de documento**: `%02d/%06d` con el ejercicio **almacenado**
+    (dos dígitos, ADR-037), p. ej. `26/000123`. Es la única forma que
+    ambas caras y la resta de claves del lote pueden compartir.
+  - **La auditoría no reserva contadores**: `IDVENTA` e `IDLINEA` son
+    columnas de sólo escritura y técnicos, así que el lado esperado usa
+    valores de relleno (`0` / `0L`). El adaptador no depende del servicio
+    de contadores.
+  - **La consulta de rango es semiabierta**: `fecalb >= from` y
+    `fecalb < to + 1 día`, que hace inclusivo **todo** el último día. Filtra
+    por **fecha**, no por ejercicio, así que un rango que cruza la frontera
+    de año funciona (ADR-040 §2.9).
+  - **Beans protegidos**: `salesNoteAuditor` y `auditSalesNoteUseCase` se
+    declaran con `@ConditionalOnBean(ErpSalesNoteAuditGateway.class)`, de
+    modo que un despliegue sin ese adaptador sigue arrancando.
+
+  **`COMENTAR` y las filas heredadas — resuelto (2026-11-05).** Una fila
+  escrita antes de la jerarquía (ADR-034) guarda en `COMENTAR` la
+  referencia `CODART` del padre, no el envoltorio moderno. El productor
+  decodifica el envoltorio cuando lo hay y, si no, cae al texto bruto: una
+  fila heredada comparada con una jerarquía moderna produce un
+  `LINE_FIELD_MISMATCH` que es un **falso positivo** (la jerarquía sí está,
+  en otro formato). La estrategia heredada de ADR-034 resuelve la jerarquía
+  **entre líneas**, y el productor trabaja por línea.
+
+  **Decisión del owner**: `COMENTAR` se degrada a `TRUNCATABLE`, de modo que
+  la diferencia se informa como `WARNING` y no como `ERROR`. Se conserva la
+  detección —el envoltorio decodificado sigue comparándose, y dos
+  codificaciones de la misma jerarquía siguen dando igual— y se elimina el
+  ruido de nivel error. La columna es, con las de tope de longitud, una de
+  las cinco `TRUNCATABLE` del conjunto comparable.
 
 - [x] **T5 — Modelo de discrepancias** (capa de aplicación)
   - [x] T5.1 `SalesNoteDiscrepancyDto` en `application/dto/`: `documentKey`,
@@ -243,14 +308,49 @@ Decisión de arquitectura: **[ADR-040](../../docs/architecture/adr/ADR-040-audit
     comparador: son las comprobaciones estructurales de nivel nota, que
     pertenecen a los casos de uso (T7 y T8).
 
-- [ ] **T7 — Caso de uso unitario** (capa de aplicación)
-  - [ ] T7.1 `AuditSalesNoteUseCase`: compara una nota de Datom contra la
+- [x] **T7 — Caso de uso unitario** (capa de aplicación)
+  - [x] T7.1 `AuditSalesNoteUseCase`: compara una nota de Datom contra la
         instantánea de Wingest y devuelve el informe
-  - [ ] T7.2 Detecta `NOTE_MISSING_IN_ERP` (`ERROR`) cuando la nota no está
+  - [x] T7.2 Detecta `NOTE_MISSING_IN_ERP` (`ERROR`) cuando la nota no está
         en Wingest
-  - [ ] T7.3 Detecta `HEADER_FIELD_MISMATCH` y las tres clases de
+  - [x] T7.3 Detecta `HEADER_FIELD_MISMATCH` y las tres clases de
         discrepancia de línea (`LINE_MISSING_IN_ERP`, `LINE_UNEXPECTED_IN_ERP`,
         `LINE_FIELD_MISMATCH`)
+
+  **Decisiones tomadas al implementar T3/T7** (2026-11-05):
+
+  - **Componente por nota**: `SalesNoteAuditor` (ADR-040 §2.11 D11) es el
+    único sitio que sabe auditar una nota. Lo usan tanto el caso de uso
+    unitario como el por lotes (T8). `AuditSalesNoteUseCase` sólo mapea el
+    DTO y delega.
+  - **El auditor nunca construye una clave de documento**: la toma siempre
+    de la instantánea esperada, que construye el adaptador. La capa de
+    aplicación **no puede** normalizar el ejercicio a la forma de dos
+    dígitos que Wingest almacena: ese punto de normalización es único y
+    vive en la infraestructura (ADR-037).
+  - **La instantánea esperada se construye ANTES de consultar la real**,
+    porque la clave vive en ella. Consecuencia asumida: el auditor resuelve
+    la forma de pago antes de saber si la nota existe, así que una nota
+    **ausente** en Wingest con una forma de pago desconocida produce el
+    error de catálogo en lugar del informe `NOTE_MISSING_IN_ERP`. Es
+    coherente con el sync (misma regla de precedencia de errores) y queda
+    anotado como NIT en la verificación.
+  - **`SalesNoteAuditResultDto` no lleva un flag `consistent`**: una lista
+    de discrepancias vacía **es** la respuesta, y un booleano derivado sería
+    estado redundante.
+  - **Extracción DRY de la forma de pago**: la resolución del método de
+    pago que vivía en dos métodos privados de `SyncSalesNoteUseCase` pasa a
+    `SalesNotePaymentMethodResolver`, compartido por el sync y la auditoría.
+    La extracción es **conservadora**: mismo `switch`, mismos tres tipos de
+    excepción, mismos argumentos y **el mismo punto de la secuencia** de
+    validación (guarda de facturación → cliente → forma de pago →
+    productos), con lo que la precedencia de errores no cambia. Los 26 tests
+    existentes del sync siguen verdes sin tocar una sola aserción.
+  - **Cableado**: `SalesNoteConfiguration` declara el bean del resolver
+    únicamente. Los beans de `SalesNoteAuditor` y `AuditSalesNoteUseCase`
+    **no** se declaran todavía: su puerto no tiene adaptador, y declararlos
+    rompería el contexto de Spring por falta de un bean calificador. Ese
+    cableado pertenece a T4.
 
 - [ ] **T8 — Caso de uso por lotes** (capa de aplicación)
   - [ ] T8.1 `AuditSalesNoteBatchUseCase`: **itera** el componente de nota
@@ -452,19 +552,153 @@ Decisión de arquitectura: **[ADR-040](../../docs/architecture/adr/ADR-040-audit
   "columna ausente en el lado real" informaba el valor **crudo** en vez del
   normalizado.
 
-- **Pendiente de evidencia**: T1 (extracción del conjunto comparable con
-  evidencia) y T3, T4, T7..T11 siguen sin marcar.
+- **T3 y T7 implementadas** (2026-11-05), ruta delegada (**delegated
+  direct**). Ocho ficheros nuevos y tres modificados: el puerto de auditoría,
+  el modelo de resultado, el resolver compartido de forma de pago, el
+  componente de auditoría por nota, el caso de uso unitario y sus tres
+  tests; más el `SyncSalesNoteUseCase`, su test y el cableado.
+
+  **Línea base**: `sales` con **707** casos en verde. **GREEN**: **724**
+  casos en verde (`707` → `721` con la implementación, `721` → `724` con
+  las correcciones de la verificación). `app` con **23** casos en verde: el
+  contexto de Spring sigue arrancando.
+
+  **RED observado** por clase (fase de compilación: el test se escribió
+  antes que el tipo de producción):
+
+  ```
+  $ ./mvnw -pl sales -am test -Dtest=SalesNotePaymentMethodResolverTest ...
+  [ERROR] .../SalesNotePaymentMethodResolverTest.java:[32,19] cannot find symbol
+    symbol:   class SalesNotePaymentMethodResolver
+  [INFO] BUILD FAILURE
+
+  $ ./mvnw -pl sales -am test -Dtest=SalesNoteAuditorTest ...
+  [ERROR] .../SalesNoteAuditorTest.java:[15,52] cannot find symbol
+    symbol:   class ErpSalesNoteAuditGateway
+    location: package com.digalco.erp.sales.note.application.ports
+  [INFO] BUILD FAILURE
+
+  $ ./mvnw -pl sales -am test -Dtest=AuditSalesNoteUseCaseTest ...
+  [ERROR] .../AuditSalesNoteUseCaseTest.java:[31,19] cannot find symbol
+    symbol:   class AuditSalesNoteUseCase
+  [INFO] BUILD FAILURE
+  ```
+
+  **Verificación independiente** (2026-11-05, `gentle-ai-verify`, sólo
+  lectura): veredicto **PASS WITH FINDINGS**. Sin defecto de producción: la
+  extracción del sync es **conservadora** (mismo `switch`, mismas
+  excepciones, mismo punto en la secuencia de validación; 26 tests del sync
+  antes y después, sin una sola aserción alterada) y el contexto de `app`
+  sigue verde.
+
+  Dos hallazgos, ambos cerrados:
+
+  - **MAJOR-1**: `AuditSalesNoteUseCaseTest` mockeaba el colaborador final
+    `SalesNoteAuditor`, lo que viola `tdd-strict` §4 (los mocks son para
+    puertos y colaboradores externos) y dejaba **estructuralmente
+    inobservables** las dos filas de aceptación que ADR-040 §5 asigna a ese
+    test. Rehecho con un `SalesNoteAuditor` **real** sobre el puerto
+    `ErpSalesNoteAuditGateway` mockeado: el test ahora recorre el camino
+    unitario completo y las dos filas de la ADR son observables.
+  - **MINOR-1**: el invariante "`expectedValue` y `actualValue` son `null`"
+    en `NOTE_MISSING_IN_ERP` no estaba fijado (una mutación que los
+    poblaba dejaba la suite verde). Los dos extractores añadidos al tuple.
+
+  **RED de las correcciones** (mutaciones reintroducidas a propósito,
+  revertidas byte a byte con `sha256` + `cmp`):
+
+  ```
+  [ERROR] Tests run: 6, Failures: 1, Errors: 0, Skipped: 0
+  Expecting actual:
+    [("2026/000042", NOTE_MISSING_IN_ERP, HEADER, null, null, "PROBE", "PROBE", ERROR)]
+  and others were not expected:
+  [INFO] BUILD FAILURE
+
+  AuditSalesNoteUseCaseTest.execute_reports_a_note_absent_from_the_external_erp -- <<< FAILURE!
+  Expecting actual:
+    []
+  to contain exactly (and in same order):
+    [("2026/000042", NOTE_MISSING_IN_ERP, HEADER, null, null, null, null, ERROR)]
+  [INFO] BUILD FAILURE
+  ```
+
+  `SalesNoteAuditor.java` restaurado con `sha256`
+  `8f7c0dcfc2f8e28386c04d6cb807ee2695f54a1672697eb22fa3773bb387837c`, el
+  mismo valor previo a las mutaciones.
+
+- **T4 implementada** (2026-11-05), ruta delegada (**delegated direct**).
+  Cuatro ficheros nuevos (el productor de instantáneas, el adaptador Wingest
+  y sus dos tests) y dos modificados (la consulta de rango y el cableado).
+
+  **Línea base**: `sales` con **724** casos. **GREEN**: **748** casos
+  (`724` → `748`, +24). `app` con **23** casos. `verify` con **36** ITs
+  contra SQL Server real.
+
+  **Verificación independiente** (2026-11-05, `gentle-ai-verify`, sólo
+  lectura): veredicto **PASS WITH FINDINGS**. **Ningún defecto en el
+  productor**: las 56 + 17 columnas están presentes, en el orden de
+  ADR-040 §2.6, con el getter correcto (cotejado con las entidades y con el
+  DDL real), la escala correcta y el `kind` correcto; las cuatro exclusiones
+  están ausentes; el lado esperado pasa por los escritores; no se reserva
+  ningún contador; `findSnapshot` nunca filtra por `SERFAC`; la consulta
+  filtra por fecha y canal. Diez mutaciones dirigidas del fichero de
+  producción, cada una revertida y verificada por `sha256` + `cmp`.
+
+  - **BLOCKER-1 — resuelto**: `./mvnw -pl sales -am verify` fallaba con 8
+    errores de IT: `SyncSalesNoteUseCaseIT` importaba `SyncSalesNoteUseCase`
+    pero **no** el bean `SalesNotePaymentMethodResolver` que el caso de uso
+    exige desde la extracción DRY de T7 → `NoSuchBeanDefinitionException`.
+    Corregido añadiendo el resolver al `@Import` de la IT. `verify` queda
+    en **36 ITs / 0 fallos** contra SQL Server real.
+  - **MINOR-1**: el límite inclusivo por día de la **consulta** JPQL no está
+    fijado por ningún test unitario (el repositorio se mockea): cambiar
+    `< :toExclusive` por `<= :toExclusive` deja la suite verde. El lado
+    **quien llama** sí está fijado. Lo cubre la IT de T10, que sigue
+    pendiente.
+  - **MINOR-2**: nada afirma que los beans de auditoría se publiquen
+    cuando el adaptador **sí** está. El guard se verificó fuera del
+    repositorio (el contexto publica los tres beans), pero queda sin test
+    en la suite.
+  - **MINOR-3**: el falso positivo de `COMENTAR` con filas heredadas, queda
+    documentado como limitación conocida más arriba.
+
+  **Pendiente de evidencia**: T8 (caso de uso por lotes), T9 (contrato
+  HTTP), T10 (IT contra SQL Server de la consulta de rango y de la lectura
+  de instantáneas) y T11 (cableado y documentación) siguen sin marcar.
+
+- **Nota sobre la clave de documento**: ADR-040 §2.7 ilustra la clave con
+  `"2026/000123"` (ejercicio de cuatro dígitos). La forma que pueden
+  compartir **ambas** caras de una comparación es la que el ERP almacena
+  (ejercicio de dos dígitos, ADR-037), porque la resta de conjuntos del
+  endpoint por lotes (T8) compara claves construidas por el adaptador. La
+  forma implementada es **`%02d/%06d`** (p. ej. `26/000123`): el adaptador
+  la construye desde la identidad de la fila y **ni el auditor ni el
+  comparador la construyen nunca**. Es una errata menor del ejemplo de
+  ADR-040 §2.7, cuya *forma* (`<ejercicio>/<número>`) sí se respeta.
 
 ## Next step
 
-Núcleo puro implementado y verificado (T2, T5, T6). La implementación
-continúa por **T3 y T4** —el puerto `ErpSalesNoteAuditGateway` y el adaptador
-Wingest con la consulta de rango por `FECALB`— y después por T7 y T8 (los
-casos de uso unitario y por lotes), que son quienes emiten
-`NOTE_MISSING_IN_ERP` y `NOTE_UNEXPECTED_IN_ERP`. T1 (extracción del conjunto
-comparable con evidencia) queda como tarea de análisis pendiente de cerrar
-con su evidencia.
+Núcleo puro, capa de aplicación y productor de infraestructura implementados
+y verificados (T1, T2, T3, T4, T5, T6, T7). `sales` con **748** casos en
+verde, `app` con **23**, y `verify` con **36** ITs contra SQL Server real.
 
-`status: draft`: la feature sigue abierta hasta que el conjunto comparable
-esté extraído con evidencia (T1) y los dos endpoints estén verificados
-(T9, T10).
+La implementación continúa por **T8** (caso de uso por lotes: itera el
+componente de nota y resta el conjunto de claves naturales de Datom del
+resultado de la consulta de rango para emitir `NOTE_UNEXPECTED_IN_ERP`),
+**T9** (contrato HTTP con los dos endpoints y su contrato Swagger) y
+**T10** (IT contra SQL Server de la consulta de rango, de la lectura de
+instantáneas y del round-trip completo: escribir una nota por el sync y
+auditarla debe dar **cero** discrepancias).
+
+Quedan dos decisiones del owner antes de cerrar la feature:
+
+1. **`COMENTAR` y las filas heredadas**: el falso positivo de severidad
+   `ERROR` documentado en T4. Opciones: documentarlo y asumirlo, degradar
+   `COMENTAR` a `TRUNCATABLE` (`WARNING`), o excluirlo del conjunto
+   comparable.
+2. **La errata del ejemplo de la clave** en ADR-040 §2.7 (`"2026/000123"`
+   frente a la forma implementada `26/000123`): o se acepta como errata
+   menor documentada en la feature, o se enmienda el ADR.
+
+`status: draft`: la feature sigue abierta hasta que los dos endpoints estén
+verificados (T9, T10) y se cierren esas dos decisiones.
