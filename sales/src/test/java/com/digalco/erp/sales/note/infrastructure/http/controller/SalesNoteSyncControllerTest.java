@@ -21,6 +21,8 @@ import com.digalco.erp.sales.note.application.usecase.SalesNoteProductNotFoundEx
 import com.digalco.erp.sales.note.application.usecase.SyncSalesNoteUseCase;
 import com.digalco.erp.sales.note.domain.exception.InvalidSalesNoteException;
 import com.digalco.erp.sales.note.domain.exception.InvalidSalesNoteValueException;
+import com.digalco.erp.sales.note.domain.valueobjects.NoteNumber;
+import com.digalco.erp.shared.domain.valueobjects.fiscal.Exercise;
 import com.digalco.erp.shared.infrastructure.security.ApplicationSecurityProperties;
 import com.digalco.erp.shared.infrastructure.security.SecurityConfig;
 import com.digalco.erp.shared.infrastructure.security.SwaggerUserDetailsService;
@@ -185,7 +187,8 @@ class SalesNoteSyncControllerTest {
         @DisplayName("an already invoiced note returns 409 with {error,message}")
         void alreadyInvoiced_returns409() throws Exception {
             when(useCase.execute(any(SalesNoteDto.class)))
-                    .thenThrow(new SalesNoteAlreadyInvoicedException(2026, 1, 42));
+                    .thenThrow(new SalesNoteAlreadyInvoicedException(Exercise.create(2026),
+                            NoteNumber.create(42)));
 
             mvc.perform(post("/api/sales-notes/sync")
                             .header("Authorization", "Bearer " + TOKEN)

@@ -86,7 +86,7 @@ class SyncSalesNoteUseCaseTest {
 
             assertThatThrownBy(() -> useCase.execute(minimalValidNoteDto()))
                     .isInstanceOf(SalesNoteAlreadyInvoicedException.class)
-                    .hasMessageContaining("2026/1/42");
+                    .hasMessageContaining("2026/42");
         }
 
         @Test

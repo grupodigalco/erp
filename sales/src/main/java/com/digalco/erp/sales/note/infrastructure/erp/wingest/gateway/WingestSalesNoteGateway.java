@@ -106,7 +106,7 @@ public class WingestSalesNoteGateway implements ErpSalesNoteGateway {
                         + " does not exist in the external ERP"));
         Integer invoiceNumber = entity.getBilling() == null ? null : entity.getBilling().getNumfac();
         if (invoiceNumber != null && invoiceNumber > 0) {
-            throw new SalesNoteAlreadyInvoicedException(exercise, note.series().code(), number);
+            throw new SalesNoteAlreadyInvoicedException(note.exercise(), note.number());
         }
         // The loaded row is mutated, so its invoice state and internal identifiers survive.
         SalesNoteEntityMapper.updateEntity(entity, note, paymentMethod);
@@ -137,7 +137,7 @@ public class WingestSalesNoteGateway implements ErpSalesNoteGateway {
         // validation of the use case must not be deleted.
         Integer invoiceNumber = entity.getBilling() == null ? null : entity.getBilling().getNumfac();
         if (invoiceNumber != null && invoiceNumber > 0) {
-            throw SalesNoteAlreadyInvoicedException.forNoteWithoutSeries(exercise.value(), number.value());
+            throw new SalesNoteAlreadyInvoicedException(exercise, number);
         }
         // The lines go first: the line table holds a foreign key to the header table. They are
         // looked up with the same exercise as the header, because the ERP stores the exercise

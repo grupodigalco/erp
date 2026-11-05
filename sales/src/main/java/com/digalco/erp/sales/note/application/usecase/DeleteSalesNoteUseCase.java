@@ -22,7 +22,7 @@ public final class DeleteSalesNoteUseCase {
             throw new SalesNoteNotFoundException(exercise.value(), number.value());
         }
         if (status.get().invoiced()) {
-            throw SalesNoteAlreadyInvoicedException.forNoteWithoutSeries(exercise.value(), number.value());
+            throw new SalesNoteAlreadyInvoicedException(exercise, number);
         }
         gateway.delete(exercise, number);
     }

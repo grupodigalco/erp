@@ -101,7 +101,7 @@ class SalesNoteDeleteControllerTest {
         @Test
         @DisplayName("an already invoiced note returns 409 with {error,message}")
         void alreadyInvoiced_returns409() throws Exception {
-            doThrow(SalesNoteAlreadyInvoicedException.forNoteWithoutSeries(2026, 42))
+            doThrow(new SalesNoteAlreadyInvoicedException(Exercise.create(2026), NoteNumber.create(42)))
                     .when(useCase).execute(any(), any());
 
             mvc.perform(delete("/api/sales-notes/2026/42")

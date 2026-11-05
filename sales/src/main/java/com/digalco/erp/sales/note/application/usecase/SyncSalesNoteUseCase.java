@@ -44,8 +44,7 @@ public final class SyncSalesNoteUseCase {
         Optional<ExternalSalesNoteStatus> status =
                 gateway.findNoteStatus(note.exercise(), note.number());
         if (status.isPresent() && status.get().invoiced()) {
-            throw new SalesNoteAlreadyInvoicedException(note.exercise().value(), note.series().code(),
-                    note.number().value());
+            throw new SalesNoteAlreadyInvoicedException(note.exercise(), note.number());
         }
         if (locateCustomerUseCase.locate(note.customer().code()).isEmpty()) {
             throw new SalesNoteCustomerNotFoundException(note.customer().code().value());
