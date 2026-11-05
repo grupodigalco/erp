@@ -30,6 +30,11 @@ propio. Ninguno de los tres duplica a los otros: entre los cubren completo.
 > `Exercise` + `BillingSeries` + `NoteNumber`, y la clasificación del producto son
 > cuatro value objects independientes (`ProductSku`, `LineDescription`, `Weight`,
 > `IntrastatCode`). Los rótulos son agrupadores visuales, no tipos.
+>
+> **Identidad frente a atributos.** Los tres value objects de la identificación están
+> en la cabecera, pero **sólo `Exercise` + `NoteNumber` son la identidad** del
+> documento (§1.7, ADR-039): `BillingSeries` es un atributo ordinario de la fila,
+> nunca parte de su identidad.
 
 ---
 
@@ -56,7 +61,7 @@ renombrar al llegar las líneas").
 
 | Motivo | Consecuencia en el código |
 |---|---|
-| La **identidad** del albarán es la clave natural `(exercise, series, number)` y vive en la cabecera. | `SalesNote.equals`/`hashCode` se apoyan **sólo** en ese trío (§1.7). |
+| La **identidad** del albarán es la clave natural `(exercise, number)` y vive en la cabecera. | `SalesNote.equals`/`hashCode` se apoyan **sólo** en esa pareja (§1.7). |
 | La **integridad fiscal** sólo puede evaluarse con la cabecera y las líneas a la vez: la base imponible del desglose debe explicar la suma de los `lineTotal` agrupados por tipo de IVA (A12). | La comprobación vive en `SalesNote.requireTotalsCoherence`, no en `DocumentTotals`. |
 | La **integridad de la jerarquía de packs** es una regla *entre* líneas (cabecera de pack ↔ componentes ↔ padre). | Las invariantes A1–A9 viven en `SalesNote.requireLineHierarchy` / `requirePacks`. |
 | La **coherencia de divisa** es transversal: la divisa de la cabecera debe ser la de *todos* los importes, incluidos los de las líneas. | `SalesNote.requireLineCurrencies` + `requireTotalsCurrency` + `requireDocumentCurrency`. |
@@ -149,29 +154,32 @@ canónico, **no** la viola (el VO `LineHierarchy.create` sí la viola). Ver §5.
 
 ### 1.7 Identidad natural
 
-La identidad del agregado es el trío:
+La identidad del agregado es la pareja:
 
 ```
-(Exercise exercise, BillingSeries series, NoteNumber number)
+(Exercise exercise, NoteNumber number)
 ```
 
-equivalente al "Year + Number" de RF-7, ampliado con la serie para distinguir albaranes
-normales de rectificativos y de factura con inversión del sujeto pasivo.
+equivalente al "Year + Number" de RF-7 y, a la vez, la clave real del ERP externo
+`(CAN, EJEALB, NUMALB)`: canal fijo, ejercicio y número. La serie de facturación
+(`SERFAC`) es un atributo ordinario de la fila, nunca parte de su identidad. En
+consecuencia, un albarán rectificativo que comparte ejercicio y número con otro
+existente es **el mismo documento** y lo sustituye, tal y como ya ocurría en la capa
+de persistencia, cuya clave tampoco incluye la serie.
 
-`equals` y `hashCode` se apoyan **exclusivamente** en ese trío:
+`equals` y `hashCode` se apoyan **exclusivamente** en esa pareja:
 
 ```java
 @Override
 public boolean equals(Object o) {
     return o instanceof SalesNote other
             && Objects.equals(exercise, other.exercise)
-            && Objects.equals(series, other.series)
             && Objects.equals(number, other.number);
 }
 
 @Override
 public int hashCode() {
-    return Objects.hash(exercise, series, number);
+    return Objects.hash(exercise, number);
 }
 ```
 
@@ -329,9 +337,9 @@ public enum BillingSeries {
 
 `NoteNumber` es un `record` simple con un único invariante (`value > 0`).
 
-**Consecuencia para la identidad**: `equals`/`hashCode` de `SalesNote` usan este trío y
-sólo este trío (§1.7). Una diferencia en `dates`, `customer`, `totals` o `lines` no
-altera la identidad del albarán.
+**Consecuencia para la identidad**: `equals`/`hashCode` de `SalesNote` usan la pareja
+`(exercise, number)` y sólo esa pareja (§1.7). Una diferencia en `dates`, `customer`,
+`totals` o `lines` no altera la identidad del albarán.
 
 ### 2.2 Fechas — `DocumentDates`
 
@@ -1372,7 +1380,7 @@ Ficheros de test en
 | Cabecera: coherencia de la retención | `entities/SalesNoteTest.java` | `create_rejects_a_withholding_amount_that_does_not_match_the_tax_configuration`, `create_rejects_a_withholding_amount_when_the_tax_configuration_applies_no_withholding`, `create_accepts_a_withholding_amount_matching_the_tax_configuration` |
 | Cabecera: agente comercial | `entities/SalesNoteTest.java` | `create_with_a_commercial_agent_exposes_it_through_the_accessor`, `create_without_a_commercial_agent_exposes_an_empty_commercial_agent`, `create_with_a_commercial_agent_without_a_value_exposes_an_empty_commercial_agent` |
 | Cabecera: moneda y tipo de cambio | `entities/SalesNoteTest.java` | `create_with_the_euro_document_currency_exposes_the_euro_and_the_unit_exchange_rate`, `create_with_a_foreign_document_currency_exposes_the_currency_and_the_informed_exchange_rate` |
-| Cabecera: identidad y `toString` | `entities/SalesNoteTest.java` | `two_notes_with_same_business_key_are_equal`, `note_with_different_number_is_not_equal`, `toString_of_bypass_built_note_does_not_fail_on_null_fields` |
+| Cabecera: identidad y `toString` | `entities/SalesNoteTest.java` | `two_notes_with_same_business_key_are_equal`, `two_notes_with_same_exercise_and_number_but_different_series_are_equal`, `note_with_different_number_is_not_equal`, `note_with_different_exercise_is_not_equal`, `toString_of_bypass_built_note_does_not_fail_on_null_fields` |
 | Immutabilidad de las líneas | `entities/SalesNoteLinesIntegrityTest.java` | `the_lines_of_a_note_are_immutable` |
 | Línea: obligatorios | `entities/SalesNoteLineTest.java` | `create_with_a_null_hierarchy_is_rejected`, `create_with_a_null_sku_is_rejected`, `create_with_a_null_description_is_rejected`, `create_with_a_null_weight_is_rejected`, `create_with_a_null_quantity_is_rejected`, `create_with_a_null_warranty_is_rejected`, `create_with_a_null_pricing_is_rejected`, `create_with_a_null_tax_info_is_rejected` |
 | Línea: bypass | `entities/SalesNoteLineTest.java` | `the_canonical_constructor_accepts_nulls_without_validating`, `the_canonical_constructor_keeps_a_null_intrastat_code_as_an_empty_optional` |

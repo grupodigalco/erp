@@ -35,7 +35,7 @@ Las siguientes decisiones están **cerradas** y son parte del contrato del agreg
 | **D-R15** | **El ciclo de vida del documento NO es dominio de este agregado.** Datom gobierna el estado local (borrador / emitido / sincronizado / anulado) y Wingest el estado remoto (facturado / no facturado). `SalesNote` es **stateless** en ese sentido: no replica estado de integración. | **No** se introducen VOs de estado (`SalesNoteStatus`, `SyncStatus`) ni metadatos de sincronización (`lastSyncedAt`) en el agregado. Lo que el dominio sí gobierna es la **serie** (`BillingSeries`), que es *tipo de documento*, no *estado*. Ver §3.2 y §6.4. |
 | **D-R16** | **La dirección de facturación NO viaja en el albarán.** `ShippingDetails.deliveryAddress` es la dirección de la expedición física y es lo único que acompaña al documento. La facturación permanece en el agregado `Customer`. | `sales/note` **no** modela dirección de facturación. `sales` **no** depende de `erp-bridge-customer`; la referencia al cliente es el VO compartido `Code`. Ver §2.5 y §2.9. |
 
-> **Consecuencia operativa de D-R15**: un albarán sincronizado que cambia en Wingest es **otro documento**, no el mismo documento mutado. La regla "crear o actualizar" de RF-7 se resuelve por la **clave natural** `(ejercicio, serie, número)`, no por mutación — coherente con ADR-012 (UPSERT por clave natural).
+> **Consecuencia operativa de D-R15**: un albarán sincronizado que cambia en Wingest es **otro documento**, no el mismo documento mutado. La regla "crear o actualizar" de RF-7 se resuelve por la **clave natural** `(ejercicio, número)`, no por mutación — coherente con ADR-012 (UPSERT por clave natural).
 
 ### 0.3 Elementos del encargo que el código **no** contiene
 
@@ -43,7 +43,7 @@ Un documento de diseño que inventa tipos es documentación muerta. Estos seis e
 
 | Pedido | Realidad verificada | Consecuencia en esta especificación |
 |---|---|---|
-| `SalesNoteId` (VO de identidad) | **NO EXISTE** en ningún `.java` | La identidad es el trío `Exercise` + `BillingSeries` + `NoteNumber` (§3.1) |
+| `SalesNoteId` (VO de identidad) | **NO EXISTE** en ningún `.java` | La identidad es la pareja `Exercise` + `NoteNumber` (§3.1) |
 | Estado del documento | **NO EXISTE** (ni enum ni campo) | Fuera del dominio por D-R15 (§3.2) |
 | `PaymentMethodId` | **NO EXISTE**. Equivalente real: `shared/.../payment/PaymentMethodName` (texto) | §2.7 |
 | Referencia a cliente por `CustomerId` / código fiscal | **NO EXISTE**. `shared/.../identity/Code` es el código; `sales/pom.xml` sólo depende de `erp-bridge-shared` → `CustomerIdentification` **no es importable** | §2.5 |
@@ -66,7 +66,7 @@ En el modelo de dominio, el albarán **es** el agregado `SalesNote`. No existe u
 
 | Motivo | Consecuencia en el código |
 |---|---|
-| La **identidad** es la clave natural `(exercise, series, number)` y vive en la cabecera | `equals`/`hashCode` se apoyan **sólo** en ese trío (§3.1) |
+| La **identidad** es la clave natural `(exercise, number)` y vive en la cabecera | `equals`/`hashCode` se apoyan **sólo** en esa pareja (§3.1) |
 | La **integridad fiscal** sólo se evalúa con cabecera + líneas a la vez (A12) | Vive en `SalesNote.requireTotalsCoherence`, no en `DocumentTotals` |
 | La **integridad de la jerarquía de packs** es una regla *entre* líneas | A1–A9 viven en `requireLineHierarchy` / `requirePacks` |
 | La **coherencia de divisa** es transversal (cabecera ↔ líneas ↔ portes ↔ retención) | `requireLineCurrencies` + `requireTotalsCurrency` + `requireDocumentCurrency` |
@@ -408,25 +408,24 @@ public record TaxConfiguration(VatRegime vatRegime,
 ### 3.1 Identidad natural
 
 ```
-(Exercise exercise, BillingSeries series, NoteNumber number)
+(Exercise exercise, NoteNumber number)
 ```
 
-equivalente al "Year + Number" de RF-7, ampliado con la serie para distinguir albaranes normales de rectificativos y de factura con inversión del sujeto pasivo.
+equivalente al "Year + Number" de RF-7 y, a la vez, la clave real del ERP externo `(CAN, EJEALB, NUMALB)`: canal fijo, ejercicio y número. La serie de facturación (`SERFAC`) es un atributo ordinario de la fila, nunca parte de su identidad. En consecuencia, un albarán rectificativo que comparte ejercicio y número con otro existente es **el mismo documento** y lo sustituye, tal y como ya ocurría en la capa de persistencia, cuya clave tampoco incluye la serie.
 
-`equals` y `hashCode` se apoyan **exclusivamente** en ese trío:
+`equals` y `hashCode` se apoyan **exclusivamente** en esa pareja:
 
 ```java
 @Override
 public boolean equals(Object o) {
     return o instanceof SalesNote other
             && Objects.equals(exercise, other.exercise)
-            && Objects.equals(series, other.series)
             && Objects.equals(number, other.number);
 }
 
 @Override
 public int hashCode() {
-    return Objects.hash(exercise, series, number);
+    return Objects.hash(exercise, number);
 }
 ```
 
@@ -511,7 +510,7 @@ El puente es **stateless** (ADR-001 §2.2). Si `SalesNote` modelara su propio es
 
 **Regla estructural**: el agregado es **inmutable** (`public final class`, todos los campos `final`). No hay setters, no hay métodos `emit()`, `markAsSynced()` ni `void()`. Cualquier cambio de estado del documento en el ERP externo produce **otro `SalesNote`**, construido de nuevo.
 
-**Por qué es la decisión correcta** (y no una carencia): un albarán sincronizado que cambia en Wingest es **otro documento**, no el mismo documento mutado. El patrón "crear o actualizar" de RF-7 se resuelve por la **clave natural**, no por mutación. Esto además encaja con ADR-012 (UPSERT por clave natural): el `save()` del repositorio decide insertar o actualizar por `(ejercicio, serie, número)`.
+**Por qué es la decisión correcta** (y no una carencia): un albarán sincronizado que cambia en Wingest es **otro documento**, no el mismo documento mutado. El patrón "crear o actualizar" de RF-7 se resuelve por la **clave natural**, no por mutación. Esto además encaja con ADR-012 (UPSERT por clave natural): el `save()` del repositorio decide insertar o actualizar por `(ejercicio, número)`.
 
 ---
 
@@ -832,7 +831,7 @@ El ERP externo guarda el albarán como **una cabecera y N líneas** en dos tabla
 
 **La versión no es dominio — es infraestructura (ADR-012).** El modelo de concurrencia que el proyecto ya tiene establecido es el **UPSERT por clave natural**:
 
-- La clave natural del albarán es `(ejercicio, serie, número)`.
+- La clave natural del albarán es `(ejercicio, número)`.
 - `JpaRepository.save()` = UPSERT; **no** hay `@Version` ni `@Lock` — el **invariante de caller único** (ADR-001 §2.2, el puente es stateless y Datom es el único escritor) hace innecesario el versionado optimista.
 - Patrón de escritura: `save()` → **reload** → entidad/proyección (ADR-007 §3.8).
 
@@ -1101,7 +1100,7 @@ El camino de bypass (constructor canónico) **no ejecuta ninguna** invariante. E
 | Cabecera: coherencia de la retención | `create_rejects_a_withholding_amount_that_does_not_match_the_tax_configuration`, `create_rejects_a_withholding_amount_when_the_tax_configuration_applies_no_withholding`, `create_accepts_a_withholding_amount_matching_the_tax_configuration` | `SalesNoteTest` |
 | Cabecera: agente comercial | `create_with_a_commercial_agent_exposes_it_through_the_accessor`, `create_without_a_commercial_agent_exposes_an_empty_commercial_agent`, `create_with_a_commercial_agent_without_a_value_exposes_an_empty_commercial_agent` | `SalesNoteTest` |
 | Cabecera: moneda y tipo de cambio | `create_with_the_euro_document_currency_exposes_the_euro_and_the_unit_exchange_rate`, `create_with_a_foreign_document_currency_exposes_the_currency_and_the_informed_exchange_rate` | `SalesNoteTest` |
-| Cabecera: identidad y `toString` | `two_notes_with_same_business_key_are_equal`, `note_with_different_number_is_not_equal`, `toString_of_bypass_built_note_does_not_fail_on_null_fields` | `SalesNoteTest` |
+| Cabecera: identidad y `toString` | `two_notes_with_same_business_key_are_equal`, `two_notes_with_same_exercise_and_number_but_different_series_are_equal`, `note_with_different_number_is_not_equal`, `note_with_different_exercise_is_not_equal`, `toString_of_bypass_built_note_does_not_fail_on_null_fields` | `SalesNoteTest` |
 | Immutabilidad de las líneas | `the_lines_of_a_note_are_immutable` | `SalesNoteLinesIntegrityTest` |
 
 ### 7.6 Comando de verificación

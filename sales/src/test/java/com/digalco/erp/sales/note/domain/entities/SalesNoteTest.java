@@ -415,6 +415,30 @@ class SalesNoteTest {
     }
 
     @Test
+    @DisplayName("two notes with the same exercise and number but a different series are equal")
+    void two_notes_with_same_exercise_and_number_but_different_series_are_equal() {
+        SalesNote first = create(exercise(), BillingSeries.MAIN, number(),
+                dates(LocalDate.of(2024, 1, 15)), references(), observations(), customer(), taxConfiguration());
+        SalesNote second = create(exercise(), BillingSeries.RECTIFYING, number(),
+                dates(LocalDate.of(2024, 2, 20)), references(), observations(), customer(), taxConfiguration());
+
+        assertThat(first).isEqualTo(second);
+        assertThat(first.hashCode()).isEqualTo(second.hashCode());
+        assertThat(first.series()).isEqualTo(BillingSeries.MAIN);
+        assertThat(second.series()).isEqualTo(BillingSeries.RECTIFYING);
+    }
+
+    @Test
+    @DisplayName("a note with a different exercise is not equal")
+    void note_with_different_exercise_is_not_equal() {
+        SalesNote first = validNote(LocalDate.of(2024, 1, 15));
+        SalesNote second = create(Exercise.create(2025), BillingSeries.MAIN, number(),
+                dates(LocalDate.of(2024, 1, 15)), references(), observations(), customer(), taxConfiguration());
+
+        assertThat(first).isNotEqualTo(second);
+    }
+
+    @Test
     @DisplayName("the toString of a bypass built note does not fail on null fields")
     void toString_of_bypass_built_note_does_not_fail_on_null_fields() {
         SalesNote note = new SalesNote(null, null, null, null, null, null, null, null, null, null, null,

@@ -407,17 +407,18 @@ public final class SalesNote {
         return lines;
     }
 
+    // The billing series is an attribute of the row, never part of its identity: the ERP key is
+    // (CAN, EJEALB, NUMALB), so the identity rests only on the exercise and the number.
     @Override
     public boolean equals(Object o) {
         return o instanceof SalesNote other
                 && Objects.equals(exercise, other.exercise)
-                && Objects.equals(series, other.series)
                 && Objects.equals(number, other.number);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(exercise, series, number);
+        return Objects.hash(exercise, number);
     }
 
     @Override
