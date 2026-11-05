@@ -3,6 +3,7 @@ package com.digalco.erp.app;
 import com.digalco.erp.catalog.application.usecase.LocateProductUseCase;
 import com.digalco.erp.customer.application.usecase.LocateCustomerUseCase;
 import com.digalco.erp.sales.note.application.ports.ErpSalesNoteGateway;
+import com.digalco.erp.sales.note.application.usecase.DeleteSalesNoteUseCase;
 import com.digalco.erp.sales.note.application.usecase.SyncSalesNoteUseCase;
 import com.digalco.erp.sales.note.infrastructure.config.SalesNoteConfiguration;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.gateway.WingestSalesNoteGateway;
@@ -68,6 +69,17 @@ class ErpSalesNoteAdapterWiringTest {
                 .run(context -> {
                     assertThat(context).hasNotFailed();
                     assertThat(context).hasSingleBean(SyncSalesNoteUseCase.class);
+                });
+    }
+
+    @Test
+    @DisplayName("The sales note delete use case is published once the adapter is a bean")
+    void theSalesNoteDeleteUseCaseIsPublishedOnceTheAdapterIsABean() {
+        contextRunner
+                .withPropertyValues(SELECTOR_PROPERTY + "=" + WINGEST)
+                .run(context -> {
+                    assertThat(context).hasNotFailed();
+                    assertThat(context).hasSingleBean(DeleteSalesNoteUseCase.class);
                 });
     }
 }

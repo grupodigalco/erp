@@ -76,6 +76,10 @@ class SalesNoteEntityMapperTest {
     private static final LocalDate ORDER_DATE = LocalDate.of(2026, 3, 1);
 
     private static final int EXERCISE = 2026;
+
+    // Wingest stores the fiscal year in a two digit column, so the persisted exercise is the
+    // two digit form of the domain exercise (ADR-037).
+    private static final int STORED_EXERCISE = 26;
     private static final int NOTE_NUMBER = 100;
     private static final int CUSTOMER_CODE = 42;
     private static final int CARRIER_CODE = 7;
@@ -116,7 +120,7 @@ class SalesNoteEntityMapperTest {
             SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(aEuroNote(), ID_VENTA);
 
             assertThat(entity.getId().getCan()).isEqualTo(CHANNEL);
-            assertThat(entity.getId().getEjealb()).isEqualTo(EXERCISE);
+            assertThat(entity.getId().getEjealb()).isEqualTo(STORED_EXERCISE);
             assertThat(entity.getId().getNumalb()).isEqualTo(NOTE_NUMBER);
         }
 
@@ -735,7 +739,7 @@ class SalesNoteEntityMapperTest {
         void to_domain_rehydrates_the_identification() {
             SalesNote note = SalesNoteEntityMapper.toDomain(SalesNoteEntityMapper.toEntity(aEuroNote(), ID_VENTA));
 
-            assertThat(note.exercise().value()).isEqualTo(EXERCISE);
+            assertThat(note.exercise().value()).isEqualTo(STORED_EXERCISE);
             assertThat(note.series()).isEqualTo(BillingSeries.MAIN);
             assertThat(note.number().value()).isEqualTo(NOTE_NUMBER);
         }
@@ -936,7 +940,7 @@ class SalesNoteEntityMapperTest {
 
             assertThat(entity.getId()).isSameAs(naturalKey);
             assertThat(entity.getId().getCan()).isEqualTo(CHANNEL);
-            assertThat(entity.getId().getEjealb()).isEqualTo(EXERCISE);
+            assertThat(entity.getId().getEjealb()).isEqualTo(STORED_EXERCISE);
             assertThat(entity.getId().getNumalb()).isEqualTo(NOTE_NUMBER);
         }
 
@@ -1171,7 +1175,7 @@ class SalesNoteEntityMapperTest {
 
             SalesNote composed = SalesNoteEntityMapper.withLines(header, List.of());
 
-            assertThat(composed.exercise().value()).isEqualTo(EXERCISE);
+            assertThat(composed.exercise().value()).isEqualTo(STORED_EXERCISE);
             assertThat(composed.series()).isEqualTo(BillingSeries.MAIN);
             assertThat(composed.number().value()).isEqualTo(NOTE_NUMBER);
             assertThat(composed.customer().code().value()).isEqualTo(CUSTOMER_CODE);

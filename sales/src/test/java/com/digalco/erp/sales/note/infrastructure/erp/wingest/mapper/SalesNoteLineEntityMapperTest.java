@@ -77,6 +77,10 @@ class SalesNoteLineEntityMapperTest {
     private static final LocalDate ORDER_DATE = LocalDate.of(2026, 3, 1);
 
     private static final int EXERCISE = 2026;
+
+    // Wingest stores the fiscal year in a two digit column, so the persisted exercise is the
+    // two digit form of the domain exercise (ADR-037).
+    private static final int STORED_EXERCISE = 26;
     private static final int NOTE_NUMBER = 100;
     private static final int CUSTOMER_CODE = 42;
     private static final int LINE_NUMBER = 1;
@@ -109,7 +113,7 @@ class SalesNoteLineEntityMapperTest {
         void to_entity_writes_the_natural_key_of_the_header() {
             SalesNoteLineEntity entity = SalesNoteLineEntityMapper.toEntity(aLine(), aEuroNote(), LINE_ID);
 
-            assertThat(entity.getIdentification().getEjealb()).isEqualTo(EXERCISE);
+            assertThat(entity.getIdentification().getEjealb()).isEqualTo(STORED_EXERCISE);
             assertThat(entity.getIdentification().getNumalb()).isEqualTo(NOTE_NUMBER);
         }
 

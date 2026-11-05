@@ -154,8 +154,10 @@ class ErpBridgeApplicationSmokeTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body))
                 .andExpect(status().isOk())
-                // The body is the note rehydrated from the persistence layer, not the request echoed back.
-                .andExpect(jsonPath("$.exercise").value(2026))
+                // The body is the note rehydrated from the persistence layer, not the request echoed
+                // back: Wingest stores the fiscal year with two digits, so the answer carries the
+                // two digit exercise of the persisted row (ADR-037).
+                .andExpect(jsonPath("$.exercise").value(26))
                 .andExpect(jsonPath("$.series").value(1))
                 .andExpect(jsonPath("$.number").value(9001))
                 .andExpect(jsonPath("$.customer.code").value(CANONICAL_CUSTOMER_CODE))

@@ -20,13 +20,20 @@ public final class SalesNoteIdentificationMapper {
     public static void toEntity(SalesNoteEntity entity, SalesNote note) {
         SalesNoteEntityId id = new SalesNoteEntityId();
         id.setCan(SalesNoteDefaults.CHANNEL);
-        id.setEjealb(note.exercise().value());
+        id.setEjealb(toStoredExercise(note.exercise()));
         id.setNumalb(note.number().value());
         entity.setId(id);
 
         SalesNoteEntityIdentification identification = entity.getIdentification();
         identification.setCodcli(note.customer().code().value());
         identification.setSerfac(note.series().code());
+    }
+
+    // The exercise as Wingest stores it: the fiscal year of the ERP lives in a two digit column,
+    // so every read and every write of a sales note uses the two digit form of the exercise.
+    // This is the only place in the bridge that knows how Wingest writes a fiscal year (ADR-037).
+    public static int toStoredExercise(Exercise exercise) {
+        return exercise.value() % 100;
     }
 
     public static Exercise toDomainExercise(SalesNoteEntity entity) {

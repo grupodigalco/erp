@@ -1,0 +1,79 @@
+package com.digalco.erp.sales.note.infrastructure.http.controller;
+
+import com.digalco.erp.sales.note.application.ports.ErpSalesNoteGateway;
+import com.digalco.erp.sales.note.application.usecase.DeleteSalesNoteUseCase;
+import com.digalco.erp.sales.note.application.usecase.SalesNoteAlreadyInvoicedException;
+import com.digalco.erp.sales.note.application.usecase.SalesNoteNotFoundException;
+import com.digalco.erp.sales.note.domain.exception.InvalidSalesNoteValueException;
+import com.digalco.erp.sales.note.domain.valueobjects.NoteNumber;
+import com.digalco.erp.shared.domain.exception.DomainException;
+import com.digalco.erp.shared.domain.valueobjects.fiscal.Exercise;
+import com.digalco.erp.shared.domain.valueobjects.fiscal.InvalidExerciseException;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+@Tag(name = "sales", description = "Eliminación de albaranes de venta en el ERP Externo")
+@RestController
+@RequestMapping("/api/sales-notes")
+@ConditionalOnBean(ErpSalesNoteGateway.class)
+public class SalesNoteDeleteController {
+
+    private static final Logger log = LoggerFactory.getLogger(SalesNoteDeleteController.class);
+
+    private final DeleteSalesNoteUseCase deleteSalesNoteUseCase;
+
+    public SalesNoteDeleteController(DeleteSalesNoteUseCase deleteSalesNoteUseCase) {
+        this.deleteSalesNoteUseCase = deleteSalesNoteUseCase;
+    }
+
+    @Operation(
+            summary = "Eliminar albarán de venta",
+            description = "Elimina del ERP Externo el albarán de venta identificado por su ejercicio y número. "
+                    + "La operación revalida el estado de facturación antes de borrar: un albarán ya facturado no se puede eliminar."
+    )
+    @ApiResponses({
+            @ApiResponse(responseCode = "204", description = "Albarán eliminado del ERP Externo"),
+            @ApiResponse(responseCode = "400", description = "Ejercicio o número inválido"),
+            @ApiResponse(responseCode = "401", description = "Token Bearer ausente o inválido"),
+            @ApiResponse(responseCode = "404", description = "El albarán no existe en el ERP Externo"),
+            @ApiResponse(responseCode = "409", description = "Albarán ya facturado en el ERP Externo"),
+            @ApiResponse(responseCode = "422", description = "Error de validación de regla de negocio: el albarán no puede eliminarse por un dato inválido en el ERP Externo")
+    })
+    @DeleteMapping("/{exercise}/{number}")
+    public ResponseEntity<?> delete(@PathVariable("exercise") int exercise, @PathVariable("number") int number) {
+        log.info("delete exercise={} number={}", exercise, number);
+        try {
+            deleteSalesNoteUseCase.execute(Exercise.create(exercise), NoteNumber.create(number));
+            return ResponseEntity.noContent().build();
+        } catch (SalesNoteAlreadyInvoicedException e) {
+            return errorResponse(HttpStatus.CONFLICT, "already_invoiced", e.getMessage());
+        } catch (SalesNoteNotFoundException e) {
+            return errorResponse(HttpStatus.NOT_FOUND, "not_found", e.getMessage());
+        } catch (InvalidExerciseException | InvalidSalesNoteValueException e) {
+            return errorResponse(HttpStatus.BAD_REQUEST, "validation", e.getMessage());
+        } catch (DomainException e) {
+            return errorResponse(HttpStatus.UNPROCESSABLE_CONTENT, "validation", e.getMessage());
+        }
+    }
+
+    private static ResponseEntity<Map<String, Object>> errorResponse(HttpStatus status, String error, String message) {
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("error", error);
+        body.put("message", message);
+        return ResponseEntity.status(status).body(body);
+    }
+}

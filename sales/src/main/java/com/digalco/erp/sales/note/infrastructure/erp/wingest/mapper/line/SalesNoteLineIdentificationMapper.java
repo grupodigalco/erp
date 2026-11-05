@@ -6,6 +6,7 @@ import com.digalco.erp.sales.note.domain.valueobjects.LineNumber;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.entity.SalesNoteLineEntity;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.entity.SalesNoteLineEntityIdentification;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.SalesNoteDefaults;
+import com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.identification.SalesNoteIdentificationMapper;
 
 public final class SalesNoteLineIdentificationMapper {
 
@@ -17,7 +18,7 @@ public final class SalesNoteLineIdentificationMapper {
     public static void toEntity(SalesNoteLineEntity entity, SalesNoteLine line, SalesNote note, int idlinea) {
         SalesNoteLineEntityIdentification target = entity.getIdentification();
         target.setCan(SalesNoteDefaults.CHANNEL);
-        target.setEjealb(note.exercise().value());
+        target.setEjealb(SalesNoteIdentificationMapper.toStoredExercise(note.exercise()));
         target.setNumalb(note.number().value());
         target.setNumlin(lineNumber(line));
         target.setIdlinea(idlinea);

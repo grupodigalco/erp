@@ -151,6 +151,18 @@ class NewContadorEntityMappingIT extends AbstractMssqlIT {
                 .isZero();
     }
 
+    @Test
+    @DisplayName("the note counter keys store the fiscal exercise in its two digit form")
+    void noteCounterKeysStoreTheFiscalExerciseInItsTwoDigitForm() {
+        assertThat(NewContadorEntityId.forSalesNote(2024).getEje())
+                .as("the counter key carries the exercise the way Wingest stores it")
+                .isEqualTo(24);
+        assertThat(NewContadorEntityId.forPurchaseNote(2077).getEje()).isEqualTo(77);
+        assertThat(NewContadorEntityId.forSalesNote(26).getEje())
+                .as("an exercise that is already two digits is left untouched")
+                .isEqualTo(26);
+    }
+
     @ParameterizedTest(name = "{0} resolves to CAN={1}, EJE={2}, ELEMENTO={3}")
     @MethodSource("counterKeyFactories")
     @DisplayName("each static factory resolves to its expected CAN/EJE/ELEMENTO triple")
@@ -158,8 +170,8 @@ class NewContadorEntityMappingIT extends AbstractMssqlIT {
             String factory, String expectedCan, int expectedEje, String expectedElemento) {
 
         NewContadorEntityId id = switch (factory) {
-            case "forSalesNote" -> NewContadorEntityId.forSalesNote(7);
-            case "forPurchaseNote" -> NewContadorEntityId.forPurchaseNote(7);
+            case "forSalesNote" -> NewContadorEntityId.forSalesNote(2024);
+            case "forPurchaseNote" -> NewContadorEntityId.forPurchaseNote(2024);
             case "forCustomer" -> NewContadorEntityId.forCustomer();
             case "forProvider" -> NewContadorEntityId.forProvider();
             case "forSalesId" -> NewContadorEntityId.forSalesId();
@@ -176,8 +188,8 @@ class NewContadorEntityMappingIT extends AbstractMssqlIT {
 
     static Stream<Arguments> counterKeyFactories() {
         return Stream.of(
-                Arguments.of("forSalesNote", "B", 7, "NUMALBCLI"),
-                Arguments.of("forPurchaseNote", "B", 7, "NUMALBPRO"),
+                Arguments.of("forSalesNote", "B", 24, "NUMALBCLI"),
+                Arguments.of("forPurchaseNote", "B", 24, "NUMALBPRO"),
                 Arguments.of("forCustomer", "ZZ", 99, "CODCLI"),
                 Arguments.of("forProvider", "ZZ", 99, "CODPRO"),
                 Arguments.of("forSalesId", "ZZ", 99, "IDVENTA"),

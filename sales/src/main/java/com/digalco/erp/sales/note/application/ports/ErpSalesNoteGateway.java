@@ -20,4 +20,7 @@ public interface ErpSalesNoteGateway {
     SalesNote create(SalesNote note, PaymentMethodProjection paymentMethod);
 
     SalesNote update(SalesNote note, PaymentMethodProjection paymentMethod);
+
+    // Removes the note from the external ERP: its lines first, then its header.
+    void delete(Exercise exercise, NoteNumber number);
 }

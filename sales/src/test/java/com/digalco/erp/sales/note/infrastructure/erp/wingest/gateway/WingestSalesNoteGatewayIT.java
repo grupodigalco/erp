@@ -2,6 +2,7 @@ package com.digalco.erp.sales.note.infrastructure.erp.wingest.gateway;
 
 import com.digalco.erp.customer.infrastructure.erp.wingest.entity.CustomerEntityMother;
 import com.digalco.erp.sales.note.application.ports.ErpSalesNoteGateway;
+import com.digalco.erp.sales.note.application.usecase.DeleteSalesNoteUseCase;
 import com.digalco.erp.sales.note.application.usecase.ExternalSalesNoteStatus;
 import com.digalco.erp.sales.note.application.usecase.SalesNoteAlreadyInvoicedException;
 import com.digalco.erp.sales.note.domain.entities.SalesNote;
@@ -42,6 +43,7 @@ import java.util.Map;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @DataJpaTest
@@ -71,6 +73,10 @@ class WingestSalesNoteGatewayIT extends AbstractMssqlIT {
 
     private static final int EXERCISE = SalesNoteMother.EXERCISE;
 
+    // Wingest stores the fiscal year in a two digit column, so every row of the ERP carries the
+    // two digit form of the domain exercise (ADR-037).
+    private static final int STORED_EXERCISE = 26;
+
     private static final int NOTE_NUMBER = SalesNoteMother.NOTE_NUMBER;
 
     private static final Exercise EXERCISE_KEY = Exercise.create(EXERCISE);
@@ -80,7 +86,8 @@ class WingestSalesNoteGatewayIT extends AbstractMssqlIT {
     // The natural key of the hierarchical note: the channel of a delivery note, the exercise and
     // the number Datom sent.
     private static final String HIERARCHICAL_KEY =
-            "CAN = 'B' AND EJEALB = 2026 AND NUMALB = " + SalesNoteMother.HIERARCHICAL_NOTE_NUMBER;
+            "CAN = 'B' AND EJEALB = " + STORED_EXERCISE + " AND NUMALB = "
+                    + SalesNoteMother.HIERARCHICAL_NOTE_NUMBER;
 
     @Autowired
     private ErpSalesNoteGateway gateway;
@@ -137,7 +144,7 @@ class WingestSalesNoteGatewayIT extends AbstractMssqlIT {
             em.flush();
             em.clear();
 
-            assertThat(headerRepository.findByIdCanAndIdEjealbAndIdNumalb(CHANNEL, EXERCISE, NOTE_NUMBER))
+            assertThat(headerRepository.findByIdCanAndIdEjealbAndIdNumalb(CHANNEL, STORED_EXERCISE, NOTE_NUMBER))
                     .isPresent();
             List<SalesNoteLineEntity> lines = storedLines();
             assertThat(lines).hasSize(2);
@@ -145,7 +152,7 @@ class WingestSalesNoteGatewayIT extends AbstractMssqlIT {
             assertThat(lines.get(1).getIdentification().getNumlin()).isEqualTo(2);
             assertThat(lines.get(0).getNote()).isNotNull();
             assertThat(lines.get(0).getNote().getId().getCan()).isEqualTo(CHANNEL);
-            assertThat(lines.get(0).getNote().getId().getEjealb()).isEqualTo(EXERCISE);
+            assertThat(lines.get(0).getNote().getId().getEjealb()).isEqualTo(STORED_EXERCISE);
             assertThat(lines.get(0).getNote().getId().getNumalb()).isEqualTo(NOTE_NUMBER);
         }
 
@@ -182,7 +189,7 @@ class WingestSalesNoteGatewayIT extends AbstractMssqlIT {
             assertThat(counterRepository.findById(NewContadorEntityId.forLineId()).orElseThrow().getNumero())
                     .as("the two lines reserve a block of two line identifiers")
                     .isEqualTo(2L);
-            assertThat(counterRepository.findById(NewContadorEntityId.forSalesNote(EXERCISE))
+            assertThat(counterRepository.findById(NewContadorEntityId.forSalesNote(STORED_EXERCISE))
                     .orElseThrow().getNumero())
                     .as("the note number sent by Datom advances the note counter")
                     .isEqualTo((long) NOTE_NUMBER);
@@ -319,7 +326,7 @@ class WingestSalesNoteGatewayIT extends AbstractMssqlIT {
             assertThat(counterNumber("ZZ", 99, "IDLINEA"))
                     .as("the three line identifiers are reserved in one block")
                     .isEqualTo(3L);
-            assertThat(counterNumber("B", 2026, "NUMALBCLI"))
+            assertThat(counterNumber("B", STORED_EXERCISE, "NUMALBCLI"))
                     .as("the Datom-owned counter only advances with the number Datom sent")
                     .isEqualTo((long) SalesNoteMother.HIERARCHICAL_NOTE_NUMBER);
         }
@@ -361,7 +368,7 @@ class WingestSalesNoteGatewayIT extends AbstractMssqlIT {
             List<Map<String, Object>> lines = jdbcTemplate.queryForList(
                     "SELECT NUMLIN AS NUMLIN, SERIE AS SERIE FROM albfacli "
                             + "WHERE CAN = ? AND EJEALB = ? AND NUMALB = ? ORDER BY NUMLIN",
-                    CHANNEL, EXERCISE, SalesNoteMother.SERIAL_NOTE_NUMBER);
+                    CHANNEL, STORED_EXERCISE, SalesNoteMother.SERIAL_NOTE_NUMBER);
             assertThat(lines).as("the two lines of the note with serial numbers").hasSize(2);
             assertThat((String) lines.get(0).get("SERIE"))
                     .as("Wingest stores the serial numbers of a line comma separated")
@@ -537,6 +544,171 @@ class WingestSalesNoteGatewayIT extends AbstractMssqlIT {
     }
 
     @Nested
+    @DisplayName("delete (the cascade against SQL Server)")
+    class Delete {
+
+        @Test
+        @DisplayName("delete removes the header and every line of the note")
+        void deleteRemovesTheHeaderAndEveryLine() {
+            gateway.create(SalesNoteMother.aNote(), projection());
+            em.flush();
+            em.clear();
+
+            gateway.delete(EXERCISE_KEY, NOTE_NUMBER_KEY);
+            em.flush();
+            em.clear();
+
+            assertThat(rowCount("albfacca", STORED_EXERCISE, NOTE_NUMBER))
+                    .as("the header of the note is gone")
+                    .isZero();
+            assertThat(rowCount("albfacli", STORED_EXERCISE, NOTE_NUMBER))
+                    .as("the lines of the note are gone")
+                    .isZero();
+        }
+
+        @Test
+        @DisplayName("delete of a note that does not exist touches nothing and does not fail")
+        void deleteOfAnUnknownNoteTouchesNothing() {
+            assertThatCode(() -> gateway.delete(EXERCISE_KEY, NOTE_NUMBER_KEY)).doesNotThrowAnyException();
+
+            em.flush();
+            em.clear();
+
+            assertThat(rowCount("albfacca", STORED_EXERCISE, NOTE_NUMBER)).isZero();
+            assertThat(rowCount("albfacli", STORED_EXERCISE, NOTE_NUMBER)).isZero();
+        }
+
+        @Test
+        @DisplayName("delete removes the note and leaves the sibling note untouched")
+        void deleteRemovesOnlyTheNote() {
+            gateway.create(SalesNoteMother.aNote(), projection());
+            gateway.create(SalesNoteMother.aNoteWithSerialNumbers(), projection());
+            em.flush();
+            em.clear();
+
+            gateway.delete(EXERCISE_KEY, NOTE_NUMBER_KEY);
+            em.flush();
+            em.clear();
+
+            assertThat(rowCount("albfacca", STORED_EXERCISE, NOTE_NUMBER))
+                    .as("the header of the deleted note is gone")
+                    .isZero();
+            assertThat(rowCount("albfacli", STORED_EXERCISE, NOTE_NUMBER))
+                    .as("the lines of the deleted note are gone")
+                    .isZero();
+            assertThat(rowCount("albfacca", STORED_EXERCISE, SalesNoteMother.SERIAL_NOTE_NUMBER))
+                    .as("the header of the sibling note survives")
+                    .isEqualTo(1);
+            assertThat(rowCount("albfacli", STORED_EXERCISE, SalesNoteMother.SERIAL_NOTE_NUMBER))
+                    .as("the lines of the sibling note survive")
+                    .isEqualTo(2);
+        }
+
+        @Test
+        @DisplayName("an invoiced note is never deleted: the guard rejects it before the erase")
+        void anInvoicedNoteIsNeverDeleted() {
+            gateway.create(SalesNoteMother.aNote(), projection());
+            SalesNoteEntity header = storedHeader();
+            header.getBilling().setNumfac(987);
+            em.flush();
+            em.clear();
+
+            DeleteSalesNoteUseCase useCase = new DeleteSalesNoteUseCase(gateway);
+
+            assertThatThrownBy(() -> useCase.execute(EXERCISE_KEY, NOTE_NUMBER_KEY))
+                    .isInstanceOf(SalesNoteAlreadyInvoicedException.class);
+
+            // The adapter carries its own defensive gate: a note invoiced after the validation
+            // is not erased either.
+            assertThatThrownBy(() -> gateway.delete(EXERCISE_KEY, NOTE_NUMBER_KEY))
+                    .isInstanceOf(SalesNoteAlreadyInvoicedException.class);
+
+            em.flush();
+            em.clear();
+
+            assertThat(rowCount("albfacca", STORED_EXERCISE, NOTE_NUMBER))
+                    .as("the header of the invoiced note survives")
+                    .isEqualTo(1);
+            assertThat(rowCount("albfacli", STORED_EXERCISE, NOTE_NUMBER))
+                    .as("the lines of the invoiced note survive")
+                    .isEqualTo(2);
+        }
+    }
+
+    @Nested
+    @DisplayName("the physical exercise of Wingest (two digits)")
+    class StoredExercise {
+
+        // The sibling note of the note under test: it shares the exercise and differs in the
+        // number, so the deletion of one of them never touches the other.
+        private static final int SIBLING_NOTE_NUMBER = 103;
+
+        @Test
+        @DisplayName("the persisted header and lines carry the two digit exercise")
+        void thePersistedRowsCarryTheTwoDigitExercise() {
+            gateway.create(SalesNoteMother.aNote(), projection());
+            em.flush();
+            em.clear();
+
+            Integer headerExercise = jdbcTemplate.queryForObject(
+                    "SELECT EJEALB AS EJEALB FROM albfacca WHERE CAN = ? AND NUMALB = ?",
+                    Integer.class, CHANNEL, NOTE_NUMBER);
+            List<Integer> lineExercises = jdbcTemplate.queryForList(
+                    "SELECT EJEALB AS EJEALB FROM albfacli WHERE CAN = ? AND NUMALB = ?",
+                    Integer.class, CHANNEL, NOTE_NUMBER);
+
+            assertThat(headerExercise)
+                    .as("Wingest stores the fiscal year in a two digit column")
+                    .isEqualTo(STORED_EXERCISE);
+            assertThat(lineExercises)
+                    .as("the lines carry the same two digit exercise as the header")
+                    .isNotEmpty()
+                    .containsOnly(STORED_EXERCISE);
+        }
+
+        @Test
+        @DisplayName("the note is found with the four digit and with the two digit domain exercise")
+        void theNoteIsFoundWithBothDomainExercises() {
+            gateway.create(SalesNoteMother.aNote(), projection());
+            em.flush();
+            em.clear();
+
+            assertThat(gateway.findNoteStatus(EXERCISE_KEY, NOTE_NUMBER_KEY))
+                    .as("the note is found with the four digit exercise Datom sent")
+                    .isPresent();
+            assertThat(gateway.findNoteStatus(Exercise.create(STORED_EXERCISE), NOTE_NUMBER_KEY))
+                    .as("the note is found with the two digit exercise too")
+                    .isPresent();
+        }
+
+        @Test
+        @DisplayName("delete removes the header and the lines of the note and leaves the sibling untouched")
+        void deleteRemovesTheHeaderAndTheLinesOfTheNote() {
+            gateway.create(SalesNoteMother.aNote(), projection());
+            gateway.create(SalesNoteMother.aNoteFor(EXERCISE, SIBLING_NOTE_NUMBER), projection());
+            em.flush();
+            em.clear();
+
+            gateway.delete(Exercise.create(STORED_EXERCISE), NOTE_NUMBER_KEY);
+            em.flush();
+            em.clear();
+
+            assertThat(rowCount("albfacca", STORED_EXERCISE, NOTE_NUMBER))
+                    .as("the header of the deleted note is gone")
+                    .isZero();
+            assertThat(rowCount("albfacli", STORED_EXERCISE, NOTE_NUMBER))
+                    .as("the lines of the deleted note are gone")
+                    .isZero();
+            assertThat(rowCount("albfacca", STORED_EXERCISE, SIBLING_NOTE_NUMBER))
+                    .as("the header of the sibling note survives")
+                    .isEqualTo(1);
+            assertThat(rowCount("albfacli", STORED_EXERCISE, SIBLING_NOTE_NUMBER))
+                    .as("the lines of the sibling note survive")
+                    .isEqualTo(2);
+        }
+    }
+
+    @Nested
     @DisplayName("schema (the Wingest tables on SQL Server)")
     class Schema {
 
@@ -648,12 +820,21 @@ class WingestSalesNoteGatewayIT extends AbstractMssqlIT {
     }
 
     private SalesNoteEntity storedHeader() {
-        return headerRepository.findByIdCanAndIdEjealbAndIdNumalb(CHANNEL, EXERCISE, NOTE_NUMBER).orElseThrow();
+        return headerRepository.findByIdCanAndIdEjealbAndIdNumalb(CHANNEL, STORED_EXERCISE, NOTE_NUMBER)
+                .orElseThrow();
     }
 
     private List<SalesNoteLineEntity> storedLines() {
         return lineRepository
                 .findByIdentificationCanAndIdentificationEjealbAndIdentificationNumalbOrderByIdentificationNumlinAsc(
-                        CHANNEL, EXERCISE, NOTE_NUMBER);
+                        CHANNEL, STORED_EXERCISE, NOTE_NUMBER);
+    }
+
+    // The rows of a table that carry the natural key of the note.
+    private int rowCount(String table, int exercise, int number) {
+        Integer count = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) AS ROWS FROM " + table + " WHERE CAN = ? AND EJEALB = ? AND NUMALB = ?",
+                Integer.class, CHANNEL, exercise, number);
+        return count == null ? 0 : count;
     }
 }

@@ -12,6 +12,7 @@ import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabas
 import org.springframework.boot.persistence.autoconfigure.EntityScan;
 import org.springframework.context.annotation.Import;
 import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 
 import java.util.List;
@@ -33,6 +34,9 @@ class WingestCounterServiceIT extends AbstractMssqlIT {
     @Autowired
     private WingestNewContadorJpaRepository repository;
 
+    @Autowired
+    private JdbcTemplate jdbcTemplate;
+
     @Test
     @DisplayName("advanceSalesNote() creates the missing row and ends holding the candidate number")
     void advanceSalesNoteCreatesTheMissingRowHoldingTheCandidateNumber() {
@@ -41,6 +45,20 @@ class WingestCounterServiceIT extends AbstractMssqlIT {
         service.advanceSalesNote(2024, 100L, "datom");
 
         assertThat(repository.findById(id).orElseThrow().getNumero()).isEqualTo(100L);
+    }
+
+    @Test
+    @DisplayName("advanceSalesNote() stores the row under the two digit fiscal exercise")
+    void advanceSalesNoteStoresTheRowUnderTheTwoDigitFiscalExercise() {
+        service.advanceSalesNote(2024, 100L, "datom");
+
+        Integer eje = jdbcTemplate.queryForObject(
+                "SELECT EJE AS EJE FROM newcontador WHERE CAN = 'B' AND ELEMENTO = 'NUMALBCLI'",
+                Integer.class);
+
+        assertThat(eje)
+                .as("the counter row is keyed by the exercise the way Wingest stores it")
+                .isEqualTo(24);
     }
 
     @Test

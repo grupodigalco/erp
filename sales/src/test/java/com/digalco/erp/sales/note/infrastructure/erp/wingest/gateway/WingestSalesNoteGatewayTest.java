@@ -17,6 +17,7 @@ import com.digalco.erp.shared.domain.valueobjects.fiscal.Exercise;
 import com.digalco.erp.shared.infrastructure.erp.wingest.counter.service.WingestCounterService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InOrder;
@@ -34,7 +35,9 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -44,6 +47,10 @@ import static org.mockito.Mockito.when;
 class WingestSalesNoteGatewayTest {
 
     private static final String CHANNEL = "B";
+
+    // Wingest stores the fiscal year in a two digit column, so every access to the ERP uses the
+    // two digit form of the domain exercise (ADR-037).
+    private static final int STORED_EXERCISE = 26;
 
     private static final String FORPAG_CODE = "30";
 
@@ -70,7 +77,7 @@ class WingestSalesNoteGatewayTest {
     @Test
     @DisplayName("The status of an invoiced note reports the invoice state and the total")
     void findNoteStatus_reports_an_invoiced_note() {
-        when(headerRepository.findBillingStatusByIdCanAndIdEjealbAndIdNumalb(CHANNEL, 2026, 100))
+        when(headerRepository.findBillingStatusByIdCanAndIdEjealbAndIdNumalb(CHANNEL, STORED_EXERCISE, 100))
                 .thenReturn(Optional.of(new SalesNoteBillingStatus(987, 2026, new BigDecimal("231.00"))));
 
         Optional<ExternalSalesNoteStatus> status = gateway.findNoteStatus(Exercise.create(2026),
@@ -85,7 +92,7 @@ class WingestSalesNoteGatewayTest {
     @Test
     @DisplayName("The status of a note without an invoice number reports the note as not invoiced")
     void findNoteStatus_reports_a_note_that_is_not_invoiced() {
-        when(headerRepository.findBillingStatusByIdCanAndIdEjealbAndIdNumalb(CHANNEL, 2026, 100))
+        when(headerRepository.findBillingStatusByIdCanAndIdEjealbAndIdNumalb(CHANNEL, STORED_EXERCISE, 100))
                 .thenReturn(Optional.of(new SalesNoteBillingStatus(0, 0, new BigDecimal("231.00"))));
 
         Optional<ExternalSalesNoteStatus> status = gateway.findNoteStatus(Exercise.create(2026),
@@ -99,7 +106,7 @@ class WingestSalesNoteGatewayTest {
     @Test
     @DisplayName("The status of an unknown note is absent")
     void findNoteStatus_reports_an_absent_note() {
-        when(headerRepository.findBillingStatusByIdCanAndIdEjealbAndIdNumalb(CHANNEL, 2026, 100))
+        when(headerRepository.findBillingStatusByIdCanAndIdEjealbAndIdNumalb(CHANNEL, STORED_EXERCISE, 100))
                 .thenReturn(Optional.empty());
 
         Optional<ExternalSalesNoteStatus> status = gateway.findNoteStatus(Exercise.create(2026),
@@ -111,12 +118,12 @@ class WingestSalesNoteGatewayTest {
     @Test
     @DisplayName("The status is queried by the natural key of the row: channel, exercise and number")
     void findNoteStatus_queries_the_natural_key() {
-        when(headerRepository.findBillingStatusByIdCanAndIdEjealbAndIdNumalb(CHANNEL, 2026, 100))
+        when(headerRepository.findBillingStatusByIdCanAndIdEjealbAndIdNumalb(CHANNEL, STORED_EXERCISE, 100))
                 .thenReturn(Optional.empty());
 
         gateway.findNoteStatus(Exercise.create(2026), NoteNumber.create(100));
 
-        verify(headerRepository).findBillingStatusByIdCanAndIdEjealbAndIdNumalb(CHANNEL, 2026, 100);
+        verify(headerRepository).findBillingStatusByIdCanAndIdEjealbAndIdNumalb(CHANNEL, STORED_EXERCISE, 100);
     }
 
     @Test
@@ -130,7 +137,7 @@ class WingestSalesNoteGatewayTest {
         ArgumentCaptor<SalesNoteEntity> header = ArgumentCaptor.forClass(SalesNoteEntity.class);
         verify(headerRepository).saveAndFlush(header.capture());
         assertThat(header.getValue().getId().getCan()).isEqualTo(CHANNEL);
-        assertThat(header.getValue().getId().getEjealb()).isEqualTo(2026);
+        assertThat(header.getValue().getId().getEjealb()).isEqualTo(STORED_EXERCISE);
         assertThat(header.getValue().getId().getNumalb()).isEqualTo(100);
         assertThat(savedLines()).hasSize(2);
     }
@@ -153,7 +160,7 @@ class WingestSalesNoteGatewayTest {
     @Test
     @DisplayName("The update returns the note rehydrated from the persisted rows")
     void update_returns_the_rehydrated_note() {
-        when(headerRepository.findByIdCanAndIdEjealbAndIdNumalb(CHANNEL, 2026, 100))
+        when(headerRepository.findByIdCanAndIdEjealbAndIdNumalb(CHANNEL, STORED_EXERCISE, 100))
                 .thenReturn(Optional.of(aStoredNote()));
         stubPersistedLines(List.of());
 
@@ -220,7 +227,7 @@ class WingestSalesNoteGatewayTest {
 
         gateway.create(SalesNoteMother.aNote(), projection());
 
-        verify(counterService).advanceSalesNote(SalesNoteMother.EXERCISE, SalesNoteMother.NOTE_NUMBER,
+        verify(counterService).advanceSalesNote(STORED_EXERCISE, SalesNoteMother.NOTE_NUMBER,
                 SalesNoteDefaults.USER_CODE);
     }
 
@@ -229,7 +236,7 @@ class WingestSalesNoteGatewayTest {
     void update_fails_on_an_invoiced_note_and_writes_nothing() {
         SalesNoteEntity stored = aStoredNote();
         stored.getBilling().setNumfac(987);
-        when(headerRepository.findByIdCanAndIdEjealbAndIdNumalb(CHANNEL, 2026, 100)).thenReturn(Optional.of(stored));
+        when(headerRepository.findByIdCanAndIdEjealbAndIdNumalb(CHANNEL, STORED_EXERCISE, 100)).thenReturn(Optional.of(stored));
 
         assertThatThrownBy(() -> gateway.update(SalesNoteMother.aNote(), projection()))
                 .isInstanceOf(SalesNoteAlreadyInvoicedException.class);
@@ -241,7 +248,7 @@ class WingestSalesNoteGatewayTest {
     @Test
     @DisplayName("The update reserves a single block of line identifiers for the lines the note adds")
     void update_reserves_a_single_block_for_the_added_lines() {
-        when(headerRepository.findByIdCanAndIdEjealbAndIdNumalb(CHANNEL, 2026, 100))
+        when(headerRepository.findByIdCanAndIdEjealbAndIdNumalb(CHANNEL, STORED_EXERCISE, 100))
                 .thenReturn(Optional.of(aStoredNote()));
         stubPersistedLines(List.of(aStoredLine(1, 10, 5)));
         when(counterService.nextLineIds(SalesNoteDefaults.USER_CODE, 1)).thenReturn(List.of(77L));
@@ -255,7 +262,7 @@ class WingestSalesNoteGatewayTest {
     @Test
     @DisplayName("The update keeps the row identity and the line identifier of the lines that survive")
     void update_keeps_the_identity_of_the_lines_that_survive() {
-        when(headerRepository.findByIdCanAndIdEjealbAndIdNumalb(CHANNEL, 2026, 100))
+        when(headerRepository.findByIdCanAndIdEjealbAndIdNumalb(CHANNEL, STORED_EXERCISE, 100))
                 .thenReturn(Optional.of(aStoredNote()));
         stubPersistedLines(List.of(aStoredLine(1, 10, 5)));
 
@@ -268,7 +275,7 @@ class WingestSalesNoteGatewayTest {
     @Test
     @DisplayName("The update deletes only the lines the note no longer carries")
     void update_deletes_only_the_lines_the_note_no_longer_carries() {
-        when(headerRepository.findByIdCanAndIdEjealbAndIdNumalb(CHANNEL, 2026, 100))
+        when(headerRepository.findByIdCanAndIdEjealbAndIdNumalb(CHANNEL, STORED_EXERCISE, 100))
                 .thenReturn(Optional.of(aStoredNote()));
         stubPersistedLines(List.of(aStoredLine(1, 10, 5), aStoredLine(2, 11, 6)));
 
@@ -286,7 +293,7 @@ class WingestSalesNoteGatewayTest {
     @Test
     @DisplayName("The update of a note without added lines does not reserve any line identifier")
     void update_without_added_lines_reserves_no_line_identifier() {
-        when(headerRepository.findByIdCanAndIdEjealbAndIdNumalb(CHANNEL, 2026, 100))
+        when(headerRepository.findByIdCanAndIdEjealbAndIdNumalb(CHANNEL, STORED_EXERCISE, 100))
                 .thenReturn(Optional.of(aStoredNote()));
         stubPersistedLines(List.of(aStoredLine(1, 10, 5), aStoredLine(2, 11, 6)));
 
@@ -299,7 +306,7 @@ class WingestSalesNoteGatewayTest {
     @Test
     @DisplayName("The update inserts exactly the lines of the note")
     void update_inserts_exactly_the_lines_of_the_note() {
-        when(headerRepository.findByIdCanAndIdEjealbAndIdNumalb(CHANNEL, 2026, 100))
+        when(headerRepository.findByIdCanAndIdEjealbAndIdNumalb(CHANNEL, STORED_EXERCISE, 100))
                 .thenReturn(Optional.of(aStoredNote()));
         stubPersistedLines(List.of());
         SalesNote note = SalesNoteMother.aNote();
@@ -315,7 +322,7 @@ class WingestSalesNoteGatewayTest {
     @DisplayName("The update keeps the stored payment method code when the note carries no payment method")
     void update_keeps_the_stored_payment_method_code_when_the_note_carries_no_payment_method() {
         SalesNoteEntity stored = aStoredNote();
-        when(headerRepository.findByIdCanAndIdEjealbAndIdNumalb(CHANNEL, 2026, 100)).thenReturn(Optional.of(stored));
+        when(headerRepository.findByIdCanAndIdEjealbAndIdNumalb(CHANNEL, STORED_EXERCISE, 100)).thenReturn(Optional.of(stored));
         stubPersistedLines(List.of());
 
         gateway.update(SalesNoteMother.aNote(), null);
@@ -326,7 +333,7 @@ class WingestSalesNoteGatewayTest {
     @Test
     @DisplayName("The update does not request a new sale identifier nor advances the counter")
     void update_does_not_touch_the_counters() {
-        when(headerRepository.findByIdCanAndIdEjealbAndIdNumalb(CHANNEL, 2026, 100))
+        when(headerRepository.findByIdCanAndIdEjealbAndIdNumalb(CHANNEL, STORED_EXERCISE, 100))
                 .thenReturn(Optional.of(aStoredNote()));
         stubPersistedLines(List.of());
 
@@ -341,12 +348,185 @@ class WingestSalesNoteGatewayTest {
     void update_keeps_the_stored_sale_identifier() {
         SalesNoteEntity stored = aStoredNote();
         stored.getAudit().setIdventa(555L);
-        when(headerRepository.findByIdCanAndIdEjealbAndIdNumalb(CHANNEL, 2026, 100)).thenReturn(Optional.of(stored));
+        when(headerRepository.findByIdCanAndIdEjealbAndIdNumalb(CHANNEL, STORED_EXERCISE, 100)).thenReturn(Optional.of(stored));
         stubPersistedLines(List.of());
 
         gateway.update(SalesNoteMother.aNote(), projection());
 
         assertThat(stored.getAudit().getIdventa()).isEqualTo(555L);
+    }
+
+    @Nested
+    @DisplayName("the physical exercise of Wingest (two digits)")
+    class StoredExercise {
+
+        @Test
+        @DisplayName("The status is queried with the two digit exercise of a four digit domain exercise")
+        void findNoteStatus_queries_the_two_digit_exercise() {
+            when(headerRepository.findBillingStatusByIdCanAndIdEjealbAndIdNumalb(CHANNEL, STORED_EXERCISE, 100))
+                    .thenReturn(Optional.empty());
+
+            gateway.findNoteStatus(Exercise.create(2026), NoteNumber.create(100));
+
+            verify(headerRepository).findBillingStatusByIdCanAndIdEjealbAndIdNumalb(CHANNEL, STORED_EXERCISE, 100);
+            verify(headerRepository, never())
+                    .findBillingStatusByIdCanAndIdEjealbAndIdNumalb(CHANNEL, 2026, 100);
+        }
+
+        @Test
+        @DisplayName("The status of a two digit domain exercise is queried with the same two digits")
+        void findNoteStatus_queries_the_two_digit_exercise_of_a_two_digit_domain_exercise() {
+            when(headerRepository.findBillingStatusByIdCanAndIdEjealbAndIdNumalb(CHANNEL, STORED_EXERCISE, 100))
+                    .thenReturn(Optional.of(new SalesNoteBillingStatus(0, 0, new BigDecimal("231.00"))));
+
+            Optional<ExternalSalesNoteStatus> status = gateway.findNoteStatus(Exercise.create(26),
+                    NoteNumber.create(100));
+
+            assertThat(status).isPresent();
+            verify(headerRepository).findBillingStatusByIdCanAndIdEjealbAndIdNumalb(CHANNEL, STORED_EXERCISE, 100);
+        }
+
+        @Test
+        @DisplayName("The persisted header carries the two digit exercise")
+        void create_persists_the_two_digit_exercise() {
+            stubHeaderRoundTrip();
+            stubPersistedLines(List.of());
+
+            gateway.create(SalesNoteMother.aNote(), projection());
+
+            assertThat(savedHeader().getId().getEjealb()).isEqualTo(STORED_EXERCISE);
+        }
+
+        @Test
+        @DisplayName("The persisted lines carry the two digit exercise")
+        void create_persists_the_two_digit_exercise_in_the_lines() {
+            stubHeaderRoundTrip();
+            stubPersistedLines(List.of());
+
+            gateway.create(SalesNoteMother.aNote(), projection());
+
+            assertThat(savedLines().get(0).getIdentification().getEjealb()).isEqualTo(STORED_EXERCISE);
+        }
+
+        @Test
+        @DisplayName("The counter is advanced with the two digit exercise")
+        void create_advances_the_counter_with_the_two_digit_exercise() {
+            stubHeaderRoundTrip();
+            stubPersistedLines(List.of());
+
+            gateway.create(SalesNoteMother.aNote(), projection());
+
+            verify(counterService).advanceSalesNote(STORED_EXERCISE, SalesNoteMother.NOTE_NUMBER,
+                    SalesNoteDefaults.USER_CODE);
+        }
+
+        @Test
+        @DisplayName("The update reconciles the lines of the row under the two digit exercise")
+        void update_reconciles_the_lines_under_the_two_digit_exercise() {
+            when(headerRepository.findByIdCanAndIdEjealbAndIdNumalb(CHANNEL, STORED_EXERCISE, 100))
+                    .thenReturn(Optional.of(aStoredNote()));
+            stubPersistedLines(List.of());
+
+            gateway.update(SalesNoteMother.aNote(), projection());
+
+            verify(lineRepository, atLeastOnce())
+                    .findByIdentificationCanAndIdentificationEjealbAndIdentificationNumalbOrderByIdentificationNumlinAsc(
+                            CHANNEL, STORED_EXERCISE, 100);
+        }
+
+        @Test
+        @DisplayName("The deletion reads the lines under the two digit exercise")
+        void delete_reads_the_lines_under_the_two_digit_exercise() {
+            when(headerRepository.findByIdCanAndIdEjealbAndIdNumalb(CHANNEL, STORED_EXERCISE, 100))
+                    .thenReturn(Optional.of(aStoredNote()));
+
+            gateway.delete(Exercise.create(2026), NoteNumber.create(100));
+
+            verify(lineRepository)
+                    .findByIdentificationCanAndIdentificationEjealbAndIdentificationNumalbOrderByIdentificationNumlinAsc(
+                            CHANNEL, STORED_EXERCISE, 100);
+            verify(headerRepository).findByIdCanAndIdEjealbAndIdNumalb(CHANNEL, STORED_EXERCISE, 100);
+        }
+    }
+
+    @Nested
+    @DisplayName("delete (the cascade of the note)")
+    class Delete {
+
+        @Test
+        @DisplayName("The deletion removes the lines of the note and then its header")
+        void delete_removes_the_lines_and_then_the_header() {
+            when(lineRepository.findByIdentificationCanAndIdentificationEjealbAndIdentificationNumalbOrderByIdentificationNumlinAsc(
+                    CHANNEL, STORED_EXERCISE, 100))
+                    .thenReturn(List.of(aStoredLine(1, 10, 5), aStoredLine(2, 11, 6)));
+            when(headerRepository.findByIdCanAndIdEjealbAndIdNumalb(CHANNEL, STORED_EXERCISE, 100))
+                    .thenReturn(Optional.of(aStoredNote()));
+
+            gateway.delete(Exercise.create(2026), NoteNumber.create(100));
+
+            InOrder inOrder = inOrder(lineRepository, headerRepository);
+            inOrder.verify(lineRepository).deleteAll(any());
+            inOrder.verify(lineRepository).flush();
+            inOrder.verify(headerRepository).delete(any(SalesNoteEntity.class));
+        }
+
+        @Test
+        @DisplayName("The deletion removes exactly the lines of the note")
+        void delete_removes_exactly_the_lines_of_the_note() {
+            List<SalesNoteLineEntity> stored = List.of(aStoredLine(1, 10, 5), aStoredLine(2, 11, 6));
+            when(lineRepository.findByIdentificationCanAndIdentificationEjealbAndIdentificationNumalbOrderByIdentificationNumlinAsc(
+                    CHANNEL, STORED_EXERCISE, 100))
+                    .thenReturn(stored);
+            when(headerRepository.findByIdCanAndIdEjealbAndIdNumalb(CHANNEL, STORED_EXERCISE, 100))
+                    .thenReturn(Optional.of(aStoredNote()));
+
+            gateway.delete(Exercise.create(2026), NoteNumber.create(100));
+
+            ArgumentCaptor<Iterable<SalesNoteLineEntity>> deleted = ArgumentCaptor.forClass(Iterable.class);
+            verify(lineRepository).deleteAll(deleted.capture());
+            List<SalesNoteLineEntity> removed = new ArrayList<>();
+            deleted.getValue().forEach(removed::add);
+            assertThat(removed).containsExactlyElementsOf(stored);
+        }
+
+        @Test
+        @DisplayName("The deletion refuses an invoiced note and deletes nothing")
+        void delete_refuses_an_invoiced_note_and_deletes_nothing() {
+            SalesNoteEntity stored = aStoredNote();
+            stored.getBilling().setNumfac(987);
+            when(headerRepository.findByIdCanAndIdEjealbAndIdNumalb(CHANNEL, STORED_EXERCISE, 100))
+                    .thenReturn(Optional.of(stored));
+
+            assertThatThrownBy(() -> gateway.delete(Exercise.create(2026), NoteNumber.create(100)))
+                    .isInstanceOf(SalesNoteAlreadyInvoicedException.class);
+
+            verify(lineRepository, never()).deleteAll(any());
+            verify(headerRepository, never()).delete(any(SalesNoteEntity.class));
+        }
+
+        @Test
+        @DisplayName("The deletion of a note that does not exist touches nothing")
+        void delete_of_a_note_that_does_not_exist_touches_nothing() {
+            gateway.delete(Exercise.create(2026), NoteNumber.create(100));
+
+            verify(lineRepository, never()).deleteAll(any());
+            verify(lineRepository, never()).flush();
+            verify(headerRepository, never()).delete(any(SalesNoteEntity.class));
+        }
+
+        @Test
+        @DisplayName("The deletion looks the note up by its natural key: channel, exercise and number")
+        void delete_looks_the_note_up_by_its_natural_key() {
+            when(headerRepository.findByIdCanAndIdEjealbAndIdNumalb(CHANNEL, STORED_EXERCISE, 100))
+                    .thenReturn(Optional.of(aStoredNote()));
+
+            gateway.delete(Exercise.create(2026), NoteNumber.create(100));
+
+            verify(lineRepository)
+                    .findByIdentificationCanAndIdentificationEjealbAndIdentificationNumalbOrderByIdentificationNumlinAsc(
+                            CHANNEL, STORED_EXERCISE, 100);
+            verify(headerRepository).findByIdCanAndIdEjealbAndIdNumalb(CHANNEL, STORED_EXERCISE, 100);
+        }
     }
 
     // The projection the application layer hands to the adapter: the code of the projection is
@@ -359,7 +539,7 @@ class WingestSalesNoteGatewayTest {
         SalesNoteEntity entity = new SalesNoteEntity();
         SalesNoteEntityId id = new SalesNoteEntityId();
         id.setCan(CHANNEL);
-        id.setEjealb(2026);
+        id.setEjealb(STORED_EXERCISE);
         id.setNumalb(100);
         entity.setId(id);
         // The customer code and the series belong to the persisted row, so the rehydration of
@@ -376,7 +556,7 @@ class WingestSalesNoteGatewayTest {
         SalesNoteLineEntity entity = new SalesNoteLineEntity();
         entity.setIdrecno(idrecno);
         entity.getIdentification().setCan(CHANNEL);
-        entity.getIdentification().setEjealb(2026);
+        entity.getIdentification().setEjealb(STORED_EXERCISE);
         entity.getIdentification().setNumalb(100);
         entity.getIdentification().setNumlin(lineNumber);
         entity.getIdentification().setIdlinea(idlinea);
@@ -390,7 +570,7 @@ class WingestSalesNoteGatewayTest {
             saved.set(entity);
             return entity;
         });
-        when(headerRepository.findByIdCanAndIdEjealbAndIdNumalb(CHANNEL, 2026, 100))
+        when(headerRepository.findByIdCanAndIdEjealbAndIdNumalb(CHANNEL, STORED_EXERCISE, 100))
                 .thenAnswer(invocation -> Optional.ofNullable(saved.get()));
     }
 

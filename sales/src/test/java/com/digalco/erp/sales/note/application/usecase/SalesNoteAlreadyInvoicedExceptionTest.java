@@ -20,4 +20,17 @@ class SalesNoteAlreadyInvoicedExceptionTest {
         assertThat(exception.number()).isEqualTo(42);
         assertThat(exception).isInstanceOf(DomainException.class);
     }
+
+    @Test
+    @DisplayName("The exception without a series exposes only the exercise and the number")
+    void the_exception_without_a_series_exposes_the_exercise_and_the_number() {
+        SalesNoteAlreadyInvoicedException exception =
+                SalesNoteAlreadyInvoicedException.forNoteWithoutSeries(2026, 42);
+
+        assertThat(exception.getMessage())
+                .isEqualTo("Sales note '2026/42' is already invoiced in the external ERP");
+        assertThat(exception.exercise()).isEqualTo(2026);
+        assertThat(exception.number()).isEqualTo(42);
+        assertThat(exception).isInstanceOf(DomainException.class);
+    }
 }

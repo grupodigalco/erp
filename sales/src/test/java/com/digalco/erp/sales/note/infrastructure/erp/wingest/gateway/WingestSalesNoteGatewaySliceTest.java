@@ -83,15 +83,15 @@ class WingestSalesNoteGatewaySliceTest {
         entityManager.flush();
         entityManager.clear();
 
-        Optional<SalesNoteEntity> header = headerRepository.findByIdCanAndIdEjealbAndIdNumalb("B", 2026, 100);
+        Optional<SalesNoteEntity> header = headerRepository.findByIdCanAndIdEjealbAndIdNumalb("B", 26, 100);
         assertThat(header).isPresent();
         List<SalesNoteLineEntity> lines = lineRepository
                 .findByIdentificationCanAndIdentificationEjealbAndIdentificationNumalbOrderByIdentificationNumlinAsc(
-                        "B", 2026, 100);
+                        "B", 26, 100);
         assertThat(lines).hasSize(2);
         assertThat(lines.get(0).getNote()).isNotNull();
         assertThat(lines.get(0).getNote().getId().getCan()).isEqualTo("B");
-        assertThat(lines.get(0).getNote().getId().getEjealb()).isEqualTo(2026);
+        assertThat(lines.get(0).getNote().getId().getEjealb()).isEqualTo(26);
         assertThat(lines.get(0).getNote().getId().getNumalb()).isEqualTo(100);
     }
 
@@ -116,14 +116,14 @@ class WingestSalesNoteGatewaySliceTest {
         // A row written before the envelope existed carries no hierarchy metadata at all.
         List<SalesNoteLineEntity> stored = lineRepository
                 .findByIdentificationCanAndIdentificationEjealbAndIdentificationNumalbOrderByIdentificationNumlinAsc(
-                        "B", 2026, SalesNoteMother.HIERARCHICAL_NOTE_NUMBER);
+                        "B", 26, SalesNoteMother.HIERARCHICAL_NOTE_NUMBER);
         stored.forEach(line -> line.getItem().setComentar(""));
         entityManager.flush();
         entityManager.clear();
 
         List<SalesNoteLineEntity> reread = lineRepository
                 .findByIdentificationCanAndIdentificationEjealbAndIdentificationNumalbOrderByIdentificationNumlinAsc(
-                        "B", 2026, SalesNoteMother.HIERARCHICAL_NOTE_NUMBER);
+                        "B", 26, SalesNoteMother.HIERARCHICAL_NOTE_NUMBER);
         List<SalesNoteLine> lines = SalesNoteLineEntityMapper.toDomain(reread, Currency.EUR,
                 BigDecimal.ONE, null);
 
@@ -140,7 +140,7 @@ class WingestSalesNoteGatewaySliceTest {
         entityManager.flush();
         entityManager.clear();
 
-        SalesNoteEntity reloaded = headerRepository.findByIdCanAndIdEjealbAndIdNumalb("B", 2026, 100).orElseThrow();
+        SalesNoteEntity reloaded = headerRepository.findByIdCanAndIdEjealbAndIdNumalb("B", 26, 100).orElseThrow();
         assertThat(reloaded.getAudit().getIdventa()).isEqualTo(ALLOCATED_ID_VENTA);
     }
 
@@ -155,7 +155,7 @@ class WingestSalesNoteGatewaySliceTest {
         entityManager.flush();
         entityManager.clear();
 
-        SalesNoteEntity reloaded = headerRepository.findByIdCanAndIdEjealbAndIdNumalb("B", 2026, 100).orElseThrow();
+        SalesNoteEntity reloaded = headerRepository.findByIdCanAndIdEjealbAndIdNumalb("B", 26, 100).orElseThrow();
         assertThat(reloaded.getAudit().getIdventa()).isEqualTo(ALLOCATED_ID_VENTA);
     }
 
@@ -163,7 +163,7 @@ class WingestSalesNoteGatewaySliceTest {
     @DisplayName("The update rewrites the lines and keeps the billing state of the stored row")
     void update_rewrites_the_lines_and_keeps_the_billing_state() {
         gateway.create(SalesNoteMother.aNote(), projection());
-        SalesNoteEntity stored = headerRepository.findByIdCanAndIdEjealbAndIdNumalb("B", 2026, 100).orElseThrow();
+        SalesNoteEntity stored = headerRepository.findByIdCanAndIdEjealbAndIdNumalb("B", 26, 100).orElseThrow();
         stored.getBilling().setEjefac(2026);
         stored.getAudit().setIdventa(555L);
         entityManager.flush();
@@ -175,10 +175,10 @@ class WingestSalesNoteGatewaySliceTest {
 
         List<SalesNoteLineEntity> lines = lineRepository
                 .findByIdentificationCanAndIdentificationEjealbAndIdentificationNumalbOrderByIdentificationNumlinAsc(
-                        "B", 2026, 100);
+                        "B", 26, 100);
         assertThat(lines).hasSize(1);
         assertThat(lines.get(0).getIdentification().getNumlin()).isEqualTo(1);
-        SalesNoteEntity reloaded = headerRepository.findByIdCanAndIdEjealbAndIdNumalb("B", 2026, 100).orElseThrow();
+        SalesNoteEntity reloaded = headerRepository.findByIdCanAndIdEjealbAndIdNumalb("B", 26, 100).orElseThrow();
         assertThat(reloaded.getReferences().getUltlin()).isEqualTo(1L);
         assertThat(reloaded.getBilling().getNumfac()).isZero();
         assertThat(reloaded.getBilling().getEjefac()).isEqualTo(2026);
@@ -193,7 +193,7 @@ class WingestSalesNoteGatewaySliceTest {
         entityManager.clear();
         SalesNoteLineEntity stored = lineRepository
                 .findByIdentificationCanAndIdentificationEjealbAndIdentificationNumalbOrderByIdentificationNumlinAsc(
-                        "B", 2026, 100).get(0);
+                        "B", 26, 100).get(0);
         Integer idrecno = stored.getIdrecno();
         Integer idlinea = stored.getIdentification().getIdlinea();
 
@@ -203,7 +203,7 @@ class WingestSalesNoteGatewaySliceTest {
 
         List<SalesNoteLineEntity> lines = lineRepository
                 .findByIdentificationCanAndIdentificationEjealbAndIdentificationNumalbOrderByIdentificationNumlinAsc(
-                        "B", 2026, 100);
+                        "B", 26, 100);
         assertThat(lines).hasSize(1);
         assertThat(lines.get(0).getIdrecno()).isEqualTo(idrecno);
         assertThat(lines.get(0).getIdentification().getIdlinea()).isEqualTo(idlinea);
@@ -222,7 +222,7 @@ class WingestSalesNoteGatewaySliceTest {
 
         SalesNoteLineEntity line = lineRepository
                 .findByIdentificationCanAndIdentificationEjealbAndIdentificationNumalbOrderByIdentificationNumlinAsc(
-                        "B", 2026, 100).get(0);
+                        "B", 26, 100).get(0);
         assertThat(line.getItem().getDesmod()).isEqualTo("Description 1");
         assertThat(line.getPricing().getPreven()).isEqualByComparingTo("100.000000");
     }
@@ -235,7 +235,7 @@ class WingestSalesNoteGatewaySliceTest {
         entityManager.clear();
         Integer storedIdlinea = lineRepository
                 .findByIdentificationCanAndIdentificationEjealbAndIdentificationNumalbOrderByIdentificationNumlinAsc(
-                        "B", 2026, 100).get(0).getIdentification().getIdlinea();
+                        "B", 26, 100).get(0).getIdentification().getIdlinea();
 
         gateway.update(SalesNoteMother.aNote(), projection());
         entityManager.flush();
@@ -243,7 +243,7 @@ class WingestSalesNoteGatewaySliceTest {
 
         List<SalesNoteLineEntity> lines = lineRepository
                 .findByIdentificationCanAndIdentificationEjealbAndIdentificationNumalbOrderByIdentificationNumlinAsc(
-                        "B", 2026, 100);
+                        "B", 26, 100);
         assertThat(lines).hasSize(2);
         assertThat(lines.get(0).getIdentification().getIdlinea()).isEqualTo(storedIdlinea);
         assertThat(lines.get(1).getIdentification().getIdlinea()).isNotEqualTo(storedIdlinea);
@@ -257,7 +257,7 @@ class WingestSalesNoteGatewaySliceTest {
         entityManager.flush();
         entityManager.clear();
 
-        SalesNoteEntity reloaded = headerRepository.findByIdCanAndIdEjealbAndIdNumalb("B", 2026, 100).orElseThrow();
+        SalesNoteEntity reloaded = headerRepository.findByIdCanAndIdEjealbAndIdNumalb("B", 26, 100).orElseThrow();
         assertThat(reloaded.getForeignCurrency()).isNotNull();
         assertThat(reloaded.getForeignCurrency().getTotdiv()).isEqualByComparingTo("0.000000");
         assertThat(reloaded.getForeignCurrency().getGasfindiv()).isEqualByComparingTo("0.000000");
@@ -274,7 +274,7 @@ class WingestSalesNoteGatewaySliceTest {
         entityManager.flush();
         entityManager.clear();
 
-        SalesNoteEntity reloaded = headerRepository.findByIdCanAndIdEjealbAndIdNumalb("B", 2026, 100).orElseThrow();
+        SalesNoteEntity reloaded = headerRepository.findByIdCanAndIdEjealbAndIdNumalb("B", 26, 100).orElseThrow();
         assertThat(reloaded.getForeignCurrency()).isNotNull();
         assertThat(reloaded.getForeignCurrency().getTotdiv()).isEqualByComparingTo("233.750000");
         assertThat(reloaded.getForeignCurrency().getImpbas1div()).isEqualByComparingTo("125.000000");
@@ -294,7 +294,7 @@ class WingestSalesNoteGatewaySliceTest {
         entityManager.flush();
         entityManager.clear();
 
-        SalesNoteEntity reloaded = headerRepository.findByIdCanAndIdEjealbAndIdNumalb("B", 2026, 100).orElseThrow();
+        SalesNoteEntity reloaded = headerRepository.findByIdCanAndIdEjealbAndIdNumalb("B", 26, 100).orElseThrow();
         assertThat(reloaded.getForeignCurrency()).isNotNull();
         assertThat(reloaded.getForeignCurrency().getTotdiv()).isEqualByComparingTo("0.000000");
         assertThat(reloaded.getForeignCurrency().getGasfindiv()).isEqualByComparingTo("0.000000");

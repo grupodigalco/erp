@@ -143,7 +143,7 @@ El `fieldName` no es decorativo: es lo que permite al mapper y al caso de uso sa
 SalesNote  ── aggregate root (public final class, 15 campos, inmutable)
 │
 ├── [IDENTIFICACIÓN]
-│   ├── Exercise              exercise            (shared/fiscal)   int 1900–2100   OBLIGATORIO
+│   ├── Exercise              exercise            (shared/fiscal)   int 2-4 díg.   OBLIGATORIO
 │   ├── BillingSeries         series              (enum propio)    MAIN(1)|RECTIFYING(2)|REVERSE_CHARGE(3)  OBLIG.
 │   └── NoteNumber            number              (propio)         int > 0        OBLIGATORIO
 │
@@ -239,7 +239,7 @@ SalesNote  ── aggregate root (public final class, 15 campos, inmutable)
 
 | Campo | Tipo | En `create(...)` | Regla |
 |---|---|---|---|
-| `exercise` | `Exercise` | **obligatorio** | 1900–2100 |
+| `exercise` | `Exercise` | **obligatorio** | 2 o 4 dígitos (persistido con 2) |
 | `series` | `BillingSeries` | **obligatorio** | código 1/2/3 |
 | `number` | `NoteNumber` | **obligatorio** | > 0 |
 | `dates` | `DocumentDates` | **obligatorio** | `orderDate` no nulo |
@@ -261,7 +261,7 @@ SalesNote  ── aggregate root (public final class, 15 campos, inmutable)
 
 | Pieza | Tipo | Regla | Validada por |
 |---|---|---|---|
-| `Exercise` | `shared/.../fiscal/Exercise` | `int` 1900–2100 | `Exercise.create` (`InvalidExerciseException`) |
+| `Exercise` | `shared/.../fiscal/Exercise` | `int` con 2 o 4 dígitos (la forma de 2 dígitos la normaliza la infraestructura) | `Exercise.create` (`InvalidExerciseException`) |
 | `BillingSeries` | enum propio `note` | código 1/2/3 | `BillingSeries.fromCode` |
 | `NoteNumber` | `note` | `int` > 0 | `NoteNumber.create` |
 

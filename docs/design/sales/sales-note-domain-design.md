@@ -230,7 +230,7 @@ contenido difiera; ése es precisamente el caso que la sincronización debe reso
 
 | VO | Componentes | Rol en el albarán |
 |---|---|---|
-| `fiscal/Exercise` | `value` (`int`) | Ejercicio fiscal (1900–2100) |
+| `fiscal/Exercise` | `value` (`int`) | Ejercicio fiscal escrito con 2 o 4 dígitos; Wingest lo almacena con dos dígitos (ADR-037) |
 | `money/Amount` | `value` (`BigDecimal`), `currency` (`Currency`) | Importe monetario, escala 2, **no negativo** |
 | `money/Currency` | — enum (`EUR`, `GBP`, `USD`) | Divisa |
 | `money/ExchangeRate` | `rate` (`BigDecimal`) | Tipo de cambio oficial frente al euro |
@@ -302,7 +302,7 @@ objects independientes:
 
 | Pieza | Tipo | Regla | Validada por |
 |---|---|---|---|
-| `Exercise` | `shared/.../fiscal/Exercise` | `int` entre 1900 y 2100 | `Exercise.create` (`InvalidExerciseException`) |
+| `Exercise` | `shared/.../fiscal/Exercise` | `int` con 2 o 4 dígitos (la forma de 2 dígitos la normaliza la infraestructura) | `Exercise.create` (`InvalidExerciseException`) |
 | `BillingSeries` | enum propio `note` | código `1`, `2` o `3` | `BillingSeries.fromCode` |
 | `NoteNumber` | `note` | `int` > 0 | `NoteNumber.create` |
 
@@ -1025,7 +1025,7 @@ mismo criterio que el caso "no hay retención", y por eso la rama del código cu
 
 Todas en la factoría `create(...)` de cada VO, con el patrón ADR-007:
 
-- **Identidad**: `Exercise` (1900–2100), `NoteNumber` (> 0), `LineNumber` (> 0),
+- **Identidad**: `Exercise` (2 o 4 dígitos; persistido con 2), `NoteNumber` (> 0), `LineNumber` (> 0),
   `Code` (> 0), `PackageCount` (> 0).
 - **Series**: `BillingSeries.fromCode` (código conocido), `ProductVatType.fromCode`.
 - **Texto**: `NoteReference`, `ObservationText`, `Tracking.code` (no vacíos);

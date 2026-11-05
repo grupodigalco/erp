@@ -68,6 +68,10 @@ class SyncSalesNoteUseCaseIT extends AbstractMssqlIT {
 
     private static final int CANONICAL_CUSTOMER_CODE = CustomerEntityMother.CANONICAL_CUSTOMER_CODE;
 
+    // Wingest stores the fiscal year in a two digit column, so the persisted rows carry the two
+    // digit form of the exercise Datom sent (ADR-037).
+    private static final int STORED_EXERCISE = 26;
+
     private static final int UNKNOWN_CUSTOMER_CODE = 999999;
 
     private static final String UNKNOWN_PAYMENT_METHOD_NAME = "Cash on delivery";
@@ -127,7 +131,7 @@ class SyncSalesNoteUseCaseIT extends AbstractMssqlIT {
         em.clear();
 
         var stored = headerRepository.findByIdCanAndIdEjealbAndIdNumalb(
-                SalesNoteDefaults.CHANNEL, SalesNoteDtoMother.EXERCISE, SalesNoteDtoMother.NUMBER);
+                SalesNoteDefaults.CHANNEL, STORED_EXERCISE, SalesNoteDtoMother.NUMBER);
         assertThat(stored).isPresent();
         assertThat(stored.orElseThrow().getIdentification().getCodcli())
                 .as("the note points to the canonical customer")
@@ -135,7 +139,7 @@ class SyncSalesNoteUseCaseIT extends AbstractMssqlIT {
 
         var lines = lineRepository
                 .findByIdentificationCanAndIdentificationEjealbAndIdentificationNumalbOrderByIdentificationNumlinAsc(
-                        SalesNoteDefaults.CHANNEL, SalesNoteDtoMother.EXERCISE, SalesNoteDtoMother.NUMBER);
+                        SalesNoteDefaults.CHANNEL, STORED_EXERCISE, SalesNoteDtoMother.NUMBER);
         assertThat(lines)
                 .as("the line of the note is persisted in the line table")
                 .hasSize(1);
@@ -150,7 +154,7 @@ class SyncSalesNoteUseCaseIT extends AbstractMssqlIT {
         SalesNoteDto result = useCase.execute(
                 SalesNoteDtoMother.aNoteDtoWithOneLineAndVatRates(CANONICAL_CUSTOMER_CODE));
 
-        assertThat(result.exercise()).isEqualTo(SalesNoteDtoMother.EXERCISE);
+        assertThat(result.exercise()).isEqualTo(STORED_EXERCISE);
         assertThat(result.series()).isEqualTo(SalesNoteDtoMother.SERIES);
         assertThat(result.number()).isEqualTo(SalesNoteDtoMother.NUMBER);
         assertThat(result.customer().code()).isEqualTo(CANONICAL_CUSTOMER_CODE);
@@ -182,7 +186,7 @@ class SyncSalesNoteUseCaseIT extends AbstractMssqlIT {
         em.clear();
 
         assertThat(headerRepository.findByIdCanAndIdEjealbAndIdNumalb(
-                SalesNoteDefaults.CHANNEL, SalesNoteDtoMother.EXERCISE, SalesNoteDtoMother.NUMBER))
+                SalesNoteDefaults.CHANNEL, STORED_EXERCISE, SalesNoteDtoMother.NUMBER))
                 .isEmpty();
         assertThat(countHeaders())
                 .as("no orphan note is left in the header table")
@@ -201,7 +205,7 @@ class SyncSalesNoteUseCaseIT extends AbstractMssqlIT {
         em.clear();
 
         var stored = headerRepository.findByIdCanAndIdEjealbAndIdNumalb(
-                SalesNoteDefaults.CHANNEL, SalesNoteDtoMother.EXERCISE, SalesNoteDtoMother.NUMBER);
+                SalesNoteDefaults.CHANNEL, STORED_EXERCISE, SalesNoteDtoMother.NUMBER);
         assertThat(stored).isPresent();
         assertThat(stored.orElseThrow().getCommercialConditions().getForpag())
                 .as("the payment method of the catalogue is the code of the row")
@@ -235,13 +239,13 @@ class SyncSalesNoteUseCaseIT extends AbstractMssqlIT {
         em.clear();
 
         assertThat(headerRepository.findByIdCanAndIdEjealbAndIdNumalb(
-                SalesNoteDefaults.CHANNEL, SalesNoteDtoMother.EXERCISE, SalesNoteDtoMother.NUMBER))
+                SalesNoteDefaults.CHANNEL, STORED_EXERCISE, SalesNoteDtoMother.NUMBER))
                 .as("the header of the note is persisted")
                 .isPresent();
 
         var lines = lineRepository
                 .findByIdentificationCanAndIdentificationEjealbAndIdentificationNumalbOrderByIdentificationNumlinAsc(
-                        SalesNoteDefaults.CHANNEL, SalesNoteDtoMother.EXERCISE, SalesNoteDtoMother.NUMBER);
+                        SalesNoteDefaults.CHANNEL, STORED_EXERCISE, SalesNoteDtoMother.NUMBER);
         assertThat(lines)
                 .as("the line of the note is persisted in the line table")
                 .hasSize(1);
@@ -260,13 +264,13 @@ class SyncSalesNoteUseCaseIT extends AbstractMssqlIT {
         em.clear();
 
         assertThat(headerRepository.findByIdCanAndIdEjealbAndIdNumalb(
-                SalesNoteDefaults.CHANNEL, SalesNoteDtoMother.EXERCISE, SalesNoteDtoMother.NUMBER))
+                SalesNoteDefaults.CHANNEL, STORED_EXERCISE, SalesNoteDtoMother.NUMBER))
                 .as("the header of the note is persisted")
                 .isPresent();
 
         var lines = lineRepository
                 .findByIdentificationCanAndIdentificationEjealbAndIdentificationNumalbOrderByIdentificationNumlinAsc(
-                        SalesNoteDefaults.CHANNEL, SalesNoteDtoMother.EXERCISE, SalesNoteDtoMother.NUMBER);
+                        SalesNoteDefaults.CHANNEL, STORED_EXERCISE, SalesNoteDtoMother.NUMBER);
         assertThat(lines)
                 .as("the line of the note is persisted in the line table")
                 .hasSize(1);

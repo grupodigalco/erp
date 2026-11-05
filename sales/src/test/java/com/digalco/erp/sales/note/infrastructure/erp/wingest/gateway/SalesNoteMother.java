@@ -102,6 +102,16 @@ final class SalesNoteMother {
     }
 
     static SalesNote aNote(BillingSeries series) {
+        return aNoteFor(EXERCISE, NOTE_NUMBER, series);
+    }
+
+    // The note of an exercise written with a given notation and a given number: the adapter
+    // resolves the row whatever notation it was stored with.
+    static SalesNote aNoteFor(int exercise, int noteNumber) {
+        return aNoteFor(exercise, noteNumber, BillingSeries.MAIN);
+    }
+
+    static SalesNote aNoteFor(int exercise, int noteNumber, BillingSeries series) {
         Currency currency = Currency.EUR;
         SalesNoteLine first = aLine(1, "100.00", "60.00", "1", ProductVatType.NORMAL, "21.00", currency);
         SalesNoteLine second = aLine(2, "50.00", "30.00", "2", ProductVatType.REDUCED, "10.00", currency);
@@ -113,7 +123,7 @@ final class SalesNoteMother {
                 List.of(
                         aBreakdownLine(ProductVatType.NORMAL, "21.00", "100.00", "21.00", currency),
                         aBreakdownLine(ProductVatType.REDUCED, "10.00", "100.00", "10.00", currency)));
-        return assemble(series, totals, List.of(first, second));
+        return assemble(exercise, noteNumber, series, totals, List.of(first, second));
     }
 
     static SalesNote aUsdNote() {
@@ -128,7 +138,8 @@ final class SalesNoteMother {
                 List.of(
                         aBreakdownLine(ProductVatType.NORMAL, "21.00", "125.00", "26.25", currency),
                         aBreakdownLine(ProductVatType.REDUCED, "10.00", "75.00", "7.50", currency)));
-        return assemble(BillingSeries.MAIN, totals, List.of(first, second), DocumentCurrency.create(currency, new BigDecimal("1.25")));
+        return assemble(EXERCISE, BillingSeries.MAIN, totals, List.of(first, second),
+                DocumentCurrency.create(currency, new BigDecimal("1.25")));
     }
 
     // The note that keeps the two lines of aNote() but raises the price of the first one, so the
@@ -145,7 +156,7 @@ final class SalesNoteMother {
                 List.of(
                         aBreakdownLine(ProductVatType.NORMAL, "21.00", "120.00", "25.20", currency),
                         aBreakdownLine(ProductVatType.REDUCED, "10.00", "100.00", "10.00", currency)));
-        return assemble(BillingSeries.MAIN, totals, List.of(first, second));
+        return assemble(EXERCISE, BillingSeries.MAIN, totals, List.of(first, second));
     }
 
     // The note that drops the second line of aNote() and adds a third one, so the reconciliation
@@ -162,7 +173,7 @@ final class SalesNoteMother {
                 List.of(
                         aBreakdownLine(ProductVatType.NORMAL, "21.00", "100.00", "21.00", currency),
                         aBreakdownLine(ProductVatType.REDUCED, "10.00", "100.00", "10.00", currency)));
-        return assemble(BillingSeries.MAIN, totals, List.of(first, third));
+        return assemble(EXERCISE, BillingSeries.MAIN, totals, List.of(first, third));
     }
 
     // The note whose first line carries two serial numbers and whose second line carries none: the
@@ -181,7 +192,7 @@ final class SalesNoteMother {
                 List.of(
                         aBreakdownLine(ProductVatType.NORMAL, "21.00", "200.00", "42.00", currency),
                         aBreakdownLine(ProductVatType.REDUCED, "10.00", "100.00", "10.00", currency)));
-        return assemble(PAYMENT_METHOD_NAME, SERIAL_NOTE_NUMBER, BillingSeries.MAIN, totals,
+        return assemble(EXERCISE, PAYMENT_METHOD_NAME, SERIAL_NOTE_NUMBER, BillingSeries.MAIN, totals,
                 List.of(first, second), DocumentCurrency.euro());
     }
 
@@ -194,7 +205,7 @@ final class SalesNoteMother {
                 amount("0.00", currency),
                 amount("121.00", currency),
                 List.of(aBreakdownLine(ProductVatType.NORMAL, "21.00", "100.00", "21.00", currency)));
-        return assemble(BillingSeries.MAIN, totals, List.of(only));
+        return assemble(EXERCISE, BillingSeries.MAIN, totals, List.of(only));
     }
 
     // The hierarchical note of the bridge: a base equipment with a workshop extension (the disk
@@ -218,22 +229,35 @@ final class SalesNoteMother {
                 amount("0.00", currency),
                 amount("1633.50", currency),
                 List.of(aBreakdownLine(ProductVatType.NORMAL, "21.00", "1350.00", "283.50", currency)));
-        return assemble(CANONICAL_PAYMENT_METHOD_NAME, HIERARCHICAL_NOTE_NUMBER, BillingSeries.MAIN, totals,
+        return assemble(EXERCISE, CANONICAL_PAYMENT_METHOD_NAME, HIERARCHICAL_NOTE_NUMBER, BillingSeries.MAIN, totals,
                 List.of(baseEquipment, workshopExtension, warrantyExtension), DocumentCurrency.euro());
     }
 
-    private static SalesNote assemble(BillingSeries series, DocumentTotals totals, List<SalesNoteLine> lines) {
-        return assemble(series, totals, lines, DocumentCurrency.euro());
+    private static SalesNote assemble(int exercise,
+                                      int noteNumber,
+                                      BillingSeries series,
+                                      DocumentTotals totals,
+                                      List<SalesNoteLine> lines) {
+        return assemble(exercise, PAYMENT_METHOD_NAME, noteNumber, series, totals, lines, DocumentCurrency.euro());
     }
 
-    private static SalesNote assemble(BillingSeries series,
+    private static SalesNote assemble(int exercise,
+                                      BillingSeries series,
+                                      DocumentTotals totals,
+                                      List<SalesNoteLine> lines) {
+        return assemble(exercise, series, totals, lines, DocumentCurrency.euro());
+    }
+
+    private static SalesNote assemble(int exercise,
+                                      BillingSeries series,
                                       DocumentTotals totals,
                                       List<SalesNoteLine> lines,
                                       DocumentCurrency currency) {
-        return assemble(PAYMENT_METHOD_NAME, NOTE_NUMBER, series, totals, lines, currency);
+        return assemble(exercise, PAYMENT_METHOD_NAME, NOTE_NUMBER, series, totals, lines, currency);
     }
 
-    private static SalesNote assemble(String paymentMethodName,
+    private static SalesNote assemble(int exercise,
+                                      String paymentMethodName,
                                       int noteNumber,
                                       BillingSeries series,
                                       DocumentTotals totals,
@@ -242,7 +266,7 @@ final class SalesNoteMother {
         TaxConfiguration taxConfiguration = TaxConfiguration.create(VatRegime.of("RE"), VatExemption.NONE,
                 aVatRates(), null);
         return SalesNote.create(
-                Exercise.create(EXERCISE),
+                Exercise.create(exercise),
                 series,
                 NoteNumber.create(noteNumber),
                 DocumentDates.create(Date.of(ISSUE_DATE), Date.of(DELIVERY_DATE), Date.of(ORDER_DATE)),
