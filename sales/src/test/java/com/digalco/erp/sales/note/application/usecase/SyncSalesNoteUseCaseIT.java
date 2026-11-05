@@ -61,6 +61,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
         WingestProductReferenceGateway.class,
         LocateProductUseCaseImpl.class,
         SalesNoteDtoMapper.class,
+        SalesNotePaymentMethodResolver.class,
         SyncSalesNoteUseCase.class
 })
 @DisplayName("SyncSalesNoteUseCase (the customer, payment method and product existence rules against SQL Server)")

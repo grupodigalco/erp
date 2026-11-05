@@ -55,8 +55,11 @@ class SyncSalesNoteUseCaseTest {
 
     private final LocateProductUseCase locateProductUseCase = mock(LocateProductUseCase.class);
 
+    private final SalesNotePaymentMethodResolver paymentMethodResolver =
+            new SalesNotePaymentMethodResolver(locatePaymentMethodUseCase);
+
     private final SyncSalesNoteUseCase useCase =
-            new SyncSalesNoteUseCase(gateway, mapper, locateCustomerUseCase, locatePaymentMethodUseCase,
+            new SyncSalesNoteUseCase(gateway, mapper, locateCustomerUseCase, paymentMethodResolver,
                     locateProductUseCase);
 
     // The note the gateway hands back after the write: it is the state the external ERP holds.

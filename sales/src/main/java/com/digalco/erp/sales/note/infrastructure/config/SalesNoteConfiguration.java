@@ -3,8 +3,12 @@ package com.digalco.erp.sales.note.infrastructure.config;
 import com.digalco.erp.catalog.application.usecase.LocateProductUseCase;
 import com.digalco.erp.customer.application.usecase.LocateCustomerUseCase;
 import com.digalco.erp.sales.note.application.mapper.SalesNoteDtoMapper;
+import com.digalco.erp.sales.note.application.ports.ErpSalesNoteAuditGateway;
 import com.digalco.erp.sales.note.application.ports.ErpSalesNoteGateway;
+import com.digalco.erp.sales.note.application.usecase.AuditSalesNoteUseCase;
 import com.digalco.erp.sales.note.application.usecase.DeleteSalesNoteUseCase;
+import com.digalco.erp.sales.note.application.usecase.SalesNoteAuditor;
+import com.digalco.erp.sales.note.application.usecase.SalesNotePaymentMethodResolver;
 import com.digalco.erp.sales.note.application.usecase.SyncSalesNoteUseCase;
 import com.digalco.erp.shared.application.usecase.LocatePaymentMethodUseCase;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
@@ -21,16 +25,37 @@ public class SalesNoteConfiguration {
     }
 
     @Bean
+    public SalesNotePaymentMethodResolver salesNotePaymentMethodResolver(
+            LocatePaymentMethodUseCase locatePaymentMethodUseCase) {
+        return new SalesNotePaymentMethodResolver(locatePaymentMethodUseCase);
+    }
+
+    @Bean
     public SyncSalesNoteUseCase syncSalesNoteUseCase(ErpSalesNoteGateway gateway, SalesNoteDtoMapper mapper,
                                                       LocateCustomerUseCase locateCustomerUseCase,
-                                                      LocatePaymentMethodUseCase locatePaymentMethodUseCase,
+                                                      SalesNotePaymentMethodResolver paymentMethodResolver,
                                                       LocateProductUseCase locateProductUseCase) {
-        return new SyncSalesNoteUseCase(gateway, mapper, locateCustomerUseCase, locatePaymentMethodUseCase,
+        return new SyncSalesNoteUseCase(gateway, mapper, locateCustomerUseCase, paymentMethodResolver,
                 locateProductUseCase);
     }
 
     @Bean
     public DeleteSalesNoteUseCase deleteSalesNoteUseCase(ErpSalesNoteGateway gateway) {
         return new DeleteSalesNoteUseCase(gateway);
+    }
+
+    // The audit beans exist only when the adapter of the ERP implements the audit port, so a
+    // deployment without that adapter still starts.
+    @Bean
+    @ConditionalOnBean(ErpSalesNoteAuditGateway.class)
+    public SalesNoteAuditor salesNoteAuditor(ErpSalesNoteAuditGateway gateway,
+                                              SalesNotePaymentMethodResolver paymentMethodResolver) {
+        return new SalesNoteAuditor(gateway, paymentMethodResolver);
+    }
+
+    @Bean
+    @ConditionalOnBean(ErpSalesNoteAuditGateway.class)
+    public AuditSalesNoteUseCase auditSalesNoteUseCase(SalesNoteAuditor auditor, SalesNoteDtoMapper mapper) {
+        return new AuditSalesNoteUseCase(auditor, mapper);
     }
 }
