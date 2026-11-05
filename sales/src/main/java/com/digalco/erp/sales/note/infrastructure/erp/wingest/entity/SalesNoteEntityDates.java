@@ -12,13 +12,13 @@ public class SalesNoteEntityDates {
         // Interpretation B: the bridge always sets explicit timestamps;
         // the DDL DEFAULT getdate() only serves native Wingest clients.
         LocalDateTime now = LocalDateTime.now();
-        this.fiscalb = now;
+        this.fecalb = now;
         this.fecent = now;
         this.fecped = now;
     }
 
-    @Column(name = "FISCALB", nullable = false)
-    private LocalDateTime fiscalb;
+    @Column(name = "FECALB", nullable = false)
+    private LocalDateTime fecalb;
 
     @Column(name = "FECENT", nullable = false)
     private LocalDateTime fecent;
@@ -26,8 +26,8 @@ public class SalesNoteEntityDates {
     @Column(name = "FECPED", nullable = false)
     private LocalDateTime fecped;
 
-    public LocalDateTime getFiscalb() { return fiscalb; }
-    public void setFiscalb(LocalDateTime fiscalb) { this.fiscalb = fiscalb; }
+    public LocalDateTime getFecalb() { return fecalb; }
+    public void setFecalb(LocalDateTime fecalb) { this.fecalb = fecalb; }
 
     public LocalDateTime getFecent() { return fecent; }
     public void setFecent(LocalDateTime fecent) { this.fecent = fecent; }

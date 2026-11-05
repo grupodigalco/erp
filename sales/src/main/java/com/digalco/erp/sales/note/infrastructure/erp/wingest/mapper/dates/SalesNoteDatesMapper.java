@@ -31,7 +31,7 @@ public final class SalesNoteDatesMapper {
         LocalDate deliveryDate = deliveryDate(dates);
         LocalDate orderDate = orderDate(dates);
         if (issueDate != null) {
-            target.setFiscalb(issueDate.atStartOfDay());
+            target.setFecalb(issueDate.atStartOfDay());
         }
         if (deliveryDate != null) {
             target.setFecent(deliveryDate.atStartOfDay());
@@ -44,7 +44,7 @@ public final class SalesNoteDatesMapper {
     public static DocumentDates toDomain(SalesNoteEntity entity) {
         SalesNoteEntityDates dates = entity.getDates();
         return new DocumentDates(
-                Date.of(localDate(dates.getFiscalb())),
+                Date.of(localDate(dates.getFecalb())),
                 Date.of(localDate(dates.getFecent())),
                 Date.of(localDate(dates.getFecped())));
     }

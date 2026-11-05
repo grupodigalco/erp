@@ -87,7 +87,7 @@ Agrupación → clase:
    [ADR-025](../../docs/architecture/adr/ADR-025-estado-facturacion-albaranes-wingest.md).
 4. Auditoría / operador / flags de sistema → `SalesNoteEntityAudit` (`codusu`, `usuario`,
    `codope`, `semana`, `comunica`, `idventa`, `impporman`, `webnum`).
-5. Fechas del documento → `SalesNoteEntityDates` (`fiscalb`, `fecent`, `fecped`).
+5. Fechas del documento → `SalesNoteEntityDates` (`fecalb`, `fecent`, `fecped`).
 6. Condiciones comerciales / pago / tienda → `SalesNoteEntityCommercialConditions`
    (`forpag`, `tipfac`, `numpag`, `pripag`, `entpag`, `diapag1`, `diapag2`,
    `tarcli`, `codrep`).
@@ -111,13 +111,12 @@ Total: **103 columnas mapeadas** en 12 ficheros.
 
 ## Open risks
 
-- **R1 — forma de la clave primaria.** El DDL de `albfacca` no está en este repo. Se
-  asume la clave `(can, ejealb, numalb)` según el mapa de columnas acordado. Si la clave
-  real incluye la serie (`serfac`), el `@EmbeddedId` debe ampliarse antes de la primera
-  escritura, porque un albarán rectificativo que comparta número con uno normal
-  colisionaría. Verificar contra el DDL real. Verificado a fecha 2026-10-30 sólo el
-  subconjunto de columnas de facturación (`EJEFAC`, `NUMFAC`) y la clave sigue sin
-  verificar contra el DDL completo.
+- **R1 — forma de la clave primaria. CERRADO (2026-11-05).** El DDL real declara
+  `CONSTRAINT PK_albfacca PRIMARY KEY (CAN,EJEALB,NUMALB)`: la clave es exactamente la
+  clave natural que el `@EmbeddedId` ya declaraba, **sin** la serie (`serfac`). El
+  albarán rectificativo que comparte número con uno normal no colisiona. La serie es una
+  columna normal y participa en `FK_albfacca_serfac (CAN,EJEALB,SERFAC)`. Verificado por
+  `SalesNoteHeaderColumnContractTest`.
 - **R2 — defaults de auditoría.** `codusu`/`usuario` = `"TML"`, `comunica` = `"0"`,
   `impporman` = `true`, `codope` = `21` y `codrep` = `4` proceden del enunciado, no de un
   documento de este repo. Se siembran en el constructor y son el único sitio donde están
@@ -128,10 +127,12 @@ Total: **103 columnas mapeadas** en 12 ficheros.
 - **R4 — fallback de `codope`.** `21` es el valor por defecto cuando falta el código de
   operador; el dominio del albarán todavía no transporta ese concepto, así que el mapper
   tendrá que obtenerlo fuera del agregado.
-- **R5 — tipos de columna sin verificar.** Toda `precision`/`scale`/`length` procede del
-  mapa de columnas acordado, no de un DDL verificado en este repo. Excepción a fecha
-  2026-10-30: `EJEFAC numeric(2,0)` y `NUMFAC numeric(7,0)` están verificados contra el
-  DDL real de `albfacca`.
+- **R5 — tipos de columna sin verificar. CERRADO para `albfacca` (2026-11-05).** El DDL
+  real está disponible como fixture (`sales/src/test/resources/ddl/albfacca.sql`) y
+  `SalesNoteHeaderColumnContractTest` contrasta el mapeo JPA contra él (nombre,
+  nullability, tipo, longitud, precisión y escala, clave primaria e identidad). La
+  verificación detectó y corrigió tres discrepancias: `FISCALB` no existe (es `FECALB`),
+  y `TPCIVA5`/`TPCREC5` son `numeric(5,3)`, no `numeric(6,3)`.
 
 ## Task checklist
 

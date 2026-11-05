@@ -142,7 +142,7 @@ escala 3 (`numeric(6,3)`), salvo `TANIRPF` (escala 2).
 
 | Columna | Origen |
 |---|---|
-| `FISCALB` | `dates.issueDate()`, fallback `dates.orderDate()` |
+| `FECALB` | `dates.issueDate()`, fallback `dates.orderDate()` |
 | `FECENT` | `dates.deliveryDate()`, fallback `dates.orderDate()` |
 | `FECPED` | `dates.orderDate()` |
 

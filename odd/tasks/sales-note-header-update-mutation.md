@@ -100,7 +100,7 @@ Ninguna de esas tres cosas es una actualización: son pérdida de datos.
 | Identificación | — | `CODCLI`, `SERFAC` (D3) |
 | Facturación | — | `EJEFAC`, `NUMFAC` (D2) |
 | Auditoría | `SEMANA`, `WEBNUM` | `IDVENTA`, `CODUSU`, `USUARIO`, `CODOPE`, `COMUNICA`, `IMPPORMAN` (D2, D5) |
-| Fechas | `FISCALB`, `FECENT`, `FECPED` | — |
+| Fechas | `FECALB`, `FECENT`, `FECPED` | — |
 | Condiciones comerciales | `FORPAG` (sólo si se resuelve), `TIPFAC`, `NUMPAG`, `PRIPAG`, `ENTPAG`, `DIAPAG1`, `DIAPAG2`, `TARCLI`, `CODREP` | — |
 | Envío | `CODPOSENV`, `CODZONENV`, `USUPROP`, `FIRCLI4`, `CODTRA`, `TIPPOR`, `IMPPOR`, `TRACKING`, `WEBTRACKING`, `PESO` | — |
 | Referencias | `SUPED`, `OBSERVA`, `OBSINT`, `ULTLIN` | — |

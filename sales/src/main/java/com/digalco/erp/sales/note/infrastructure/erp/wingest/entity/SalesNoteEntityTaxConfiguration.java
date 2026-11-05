@@ -53,7 +53,7 @@ public class SalesNoteEntityTaxConfiguration {
     @Column(name = "TPCIVA4", nullable = false, precision = 6, scale = 3)
     private BigDecimal tpciva4;
 
-    @Column(name = "TPCIVA5", nullable = false, precision = 6, scale = 3)
+    @Column(name = "TPCIVA5", nullable = false, precision = 5, scale = 3)
     private BigDecimal tpciva5;
 
     @Column(name = "TPCREC1", nullable = false, precision = 6, scale = 3)
@@ -68,7 +68,7 @@ public class SalesNoteEntityTaxConfiguration {
     @Column(name = "TPCREC4", nullable = false, precision = 6, scale = 3)
     private BigDecimal tpcrec4;
 
-    @Column(name = "TPCREC5", nullable = false, precision = 6, scale = 3)
+    @Column(name = "TPCREC5", nullable = false, precision = 5, scale = 3)
     private BigDecimal tpcrec5;
 
     @Column(name = "ESIMPBAS1", nullable = false)

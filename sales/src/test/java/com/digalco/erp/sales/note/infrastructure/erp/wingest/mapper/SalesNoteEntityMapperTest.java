@@ -289,17 +289,17 @@ class SalesNoteEntityMapperTest {
         void toEntity_widens_the_dates_to_start_of_day() {
             SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(aEuroNote(), ID_VENTA);
 
-            assertThat(entity.getDates().getFiscalb()).isEqualTo(ISSUE_DATE.atStartOfDay());
+            assertThat(entity.getDates().getFecalb()).isEqualTo(ISSUE_DATE.atStartOfDay());
             assertThat(entity.getDates().getFecent()).isEqualTo(DELIVERY_DATE.atStartOfDay());
             assertThat(entity.getDates().getFecped()).isEqualTo(ORDER_DATE.atStartOfDay());
         }
 
         @Test
-        @DisplayName("FISCALB falls back to the order date when there is no issue date")
+        @DisplayName("FECALB falls back to the order date when there is no issue date")
         void toEntity_falls_back_to_the_order_date_for_the_issue_date() {
             SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(aEuroNoteWithoutIssueDate(), ID_VENTA);
 
-            assertThat(entity.getDates().getFiscalb()).isEqualTo(ORDER_DATE.atStartOfDay());
+            assertThat(entity.getDates().getFecalb()).isEqualTo(ORDER_DATE.atStartOfDay());
         }
 
         @Test
@@ -962,7 +962,7 @@ class SalesNoteEntityMapperTest {
 
             SalesNoteEntityMapper.updateEntity(entity, anUpdatedEuroNote(), FORPAG_CODE);
 
-            assertThat(entity.getDates().getFiscalb())
+            assertThat(entity.getDates().getFecalb())
                     .isEqualTo(UPDATED_ISSUE_DATE.atStartOfDay());
             assertThat(entity.getDates().getFecent())
                     .isEqualTo(UPDATED_DELIVERY_DATE.atStartOfDay());
