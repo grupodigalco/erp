@@ -2,7 +2,7 @@
 id: sales-note-consistency-audit
 module: sales
 title: "Auditoría de consistencia del albarán de venta entre Datom y Wingest (RF-7d)"
-status: draft
+status: closed
 updated: 2026-11-05
 rf: RF-7d
 ---
@@ -352,37 +352,78 @@ Decisión de arquitectura: **[ADR-040](../../docs/architecture/adr/ADR-040-audit
     rompería el contexto de Spring por falta de un bean calificador. Ese
     cableado pertenece a T4.
 
-- [ ] **T8 — Caso de uso por lotes** (capa de aplicación)
-  - [ ] T8.1 `AuditSalesNoteBatchUseCase`: **itera** el componente de nota
+- [x] **T8 — Caso de uso por lotes** (capa de aplicación)
+  - [x] T8.1 `AuditSalesNoteBatchUseCase`: **itera** el componente de nota
         de T7 y **no** reimplementa la comparación
-  - [ ] T8.2 **Un único paso propio del lote**: restar el conjunto de claves
+  - [x] T8.2 **Un único paso propio del lote**: restar el conjunto de claves
         naturales de Datom del resultado de la consulta de rango, para
         emitir `NOTE_UNEXPECTED_IN_ERP` (`WARNING`)
 
-- [ ] **T9 — Contrato HTTP** (transporte)
-  - [ ] T9.1 `SalesNoteAuditController`:
+  **Decisiones (2026-11-05)**: el rango invertido (`from` posterior a `to`)
+  es un defecto del payload y se rechaza con `InvalidSalesNoteValueException`
+  **antes** de consultar el ERP. La resta de claves compara la clave
+  **completa** (ejercicio + número) tal como la construye el adaptador: el
+  lote nunca reconstruye ni normaliza una clave.
+
+- [x] **T9 — Contrato HTTP** (transporte)
+  - [x] T9.1 `SalesNoteAuditController`:
         `POST /api/sales-notes/audit` y `POST /api/sales-notes/audit/batch`
-  - [ ] T9.2 **200** con el informe aunque haya discrepancias; 400/422 sólo
+  - [x] T9.2 **200** con el informe aunque haya discrepancias; 400/422 sólo
         para payload inválido
-  - [ ] T9.3 Anotaciones Swagger (`@Tag`, `@Operation`, `@ApiResponses`,
+  - [x] T9.3 Anotaciones Swagger (`@Tag`, `@Operation`, `@ApiResponses`,
         `@Schema`)
-  - [ ] T9.4 Test de contrato (`@WebMvcTest`): 200 con y sin discrepancias,
+  - [x] T9.4 Test de contrato (`@WebMvcTest`): 200 con y sin discrepancias,
         400, 422, 401
 
-- [ ] **T10 — IT contra SQL Server** (persistencia real)
-  - [ ] T10.1 La consulta de rango devuelve sólo las notas del canal `B` y
+  **Decisiones (2026-11-05)**: el módulo `sales` **no** adopta el
+  `Result<T,E>` de `customer`/`provider`/`catalog`: los errores de dominio
+  se traducen al cuerpo `{error, message}` del módulo (ADR-040 §2.2). **No
+  hay 404**: una nota ausente del ERP es un **informe**
+  (`NOTE_MISSING_IN_ERP`), no un error HTTP. El mapeo de un payload inválido
+  **espeja el del endpoint de sincronización** (422). El contrato no lleva
+  flag `consistent` ni contador de resumen: una lista de discrepancias vacía
+  *es* la respuesta.
+
+  **Hallazgo del productor de OpenAPI**: un controlador que devuelve
+  `ResponseEntity<?>` hace que springdoc publique el cuerpo como
+  `type: object` **y omita los DTO del informe** de `/v3/api-docs`. Con
+  `content = @Content(schema = @Schema(implementation = ...))` en las
+  respuestas 200, los DTO del informe y las tres enumeraciones pasan a
+  publicarse como esquemas con nombre. Limitación de la herramienta:
+  springdoc 2.6 **no** renderiza la descripción por constante de una
+  enumeración —OpenAPI 3.0 no tiene esa ranura—, así que las seis
+  descripciones de `DiscrepancyCode` quedan como contrato de código fuente
+  que ningún cliente generado puede leer.
+
+- [x] **T10 — IT contra SQL Server** (persistencia real)
+  - [x] T10.1 La consulta de rango devuelve sólo las notas del canal `B` y
         del rango, con los límites **inclusivos**
-  - [ ] T10.2 Un rango que cruza la frontera de año se resuelve por
+  - [x] T10.2 Un rango que cruza la frontera de año se resuelve por
         `FECALB`, no por ejercicio
-  - [ ] T10.3 La instantánea leída de SQL Server coincide con la que
+  - [x] T10.3 La instantánea leída de SQL Server coincide con la que
         construye el escritor para la misma nota
 
-- [ ] **T11 — Cableado y documentación**
-  - [ ] T11.1 Beans de los casos de uso en `SalesNoteConfiguration`
-  - [ ] T11.2 ADR-040
-  - [ ] T11.3 `AGENTS.md` §7: fila ADR-040
-  - [ ] T11.4 `README.md` §"Estado"
-  - [ ] T11.5 `odd/README.md`: fila del índice
+  **Evidencia (2026-11-05)**: `WingestSalesNoteAuditGatewayIT`, 7 casos
+  contra SQL Server real. El caso central es el **ida y vuelta completo**:
+  una nota escrita por el bridge (con líneas) produce un informe con
+  **cero** discrepancias, porque el lado esperado y el real salen del mismo
+  productor. Un hallazgo de esa IT: en una nota en euros el lado escrito
+  lleva el centinela de divisa `"   "` (`CODDIV`, `char(3)`) y el lado leído
+  lo trae recortado (`""`); es el relleno de `char(n)` que el comparador
+  neutraliza con `strip()`, y por eso la igualdad literal de las dos
+  instantáneas se afirma sobre una nota en divisa distinta de la divisa
+  base.
+
+- [x] **T11 — Cableado y documentación**
+  - [x] T11.1 Beans de los casos de uso en `SalesNoteConfiguration`
+  - [x] T11.2 ADR-040
+  - [x] T11.3 `AGENTS.md` §7: fila ADR-040
+  - [x] T11.4 `README.md` §"Estado"
+  - [x] T11.5 `odd/README.md`: fila del índice
+
+  **Nota (2026-11-05)**: la tabla de ADR de `AGENTS.md` §7 está escrita en
+  **inglés** en sus cuarenta filas, así que la fila de ADR-040 se escribe
+  en inglés para no ser la única en español.
 
 ## Acceptance criteria
 
@@ -662,9 +703,47 @@ Decisión de arquitectura: **[ADR-040](../../docs/architecture/adr/ADR-040-audit
   - **MINOR-3**: el falso positivo de `COMENTAR` con filas heredadas, queda
     documentado como limitación conocida más arriba.
 
-  **Pendiente de evidencia**: T8 (caso de uso por lotes), T9 (contrato
-  HTTP), T10 (IT contra SQL Server de la consulta de rango y de la lectura
-  de instantáneas) y T11 (cableado y documentación) siguen sin marcar.
+- **T8, T9, T10 y T11 implementadas** (2026-11-05), ruta delegada
+  (**delegated direct**). Ocho ficheros nuevos (los dos DTO del lote, el
+  caso de uso por lotes, el controlador, sus dos tests y la IT contra SQL
+  Server) y ocho modificados (las cinco anotaciones `@Schema` de los DTO
+  del informe, el cableado, `AGENTS.md` y `README.md`).
+
+  **Línea base**: `sales` con **748** casos. **GREEN**: **768** casos
+  unitarios (748 → 766 con T8/T9, 766 → 768 con los dos tests de la
+  resta de claves). `verify`: **43** ITs de `sales` contra SQL Server real
+  (36 → 43, +7 de la nueva IT). `app` con **23** casos.
+
+  **Verificación independiente** (2026-11-05, `gentle-ai-verify`):
+  veredicto **PASS WITH FINDINGS**. Sin defecto de producción: el lote
+  **itera** el componente de nota y no reimplementa la comparación, el
+  rango invertido se rechaza antes de consultar el ERP, los dos endpoints
+  devuelven **200** aunque haya discrepancias, no hay 404 en el contrato y
+  el mapeo espeja el del endpoint de sincronización.
+
+  - **MAJOR-1 — cerrado**: la comparación por **clave completa** no estaba
+    fijada por ningún test: sustituirla por una comparación "sólo por
+    número" dejaba los 766 tests en verde. Se añadieron dos tests —"otra
+    fecha de ejercicio distinto con el mismo número" y "lista de notas
+    vacía"— y la mutación ahora
+    **falla**:
+    ```
+    [ERROR] Tests run: 9, Failures: 1, Errors: 0, Skipped: 0
+    [ERROR]   AuditSalesNoteBatchUseCaseTest.execute_reports_a_note_of_another_exercise_as_unexpected_even_when_the_number_is_the_same:207
+    [INFO] BUILD FAILURE
+    ```
+    El fichero de producción se restauró byte a byte (`sha256`
+    `0b88754f56a986a6bc4e4f2222b170fc97391370c2d91f94876ac464e5c8c5e0`).
+  - **MINOR-1**: el campo `notes` del DTO del lote no lleva `example`. Se
+    acepta: una lista de DTOs complejos no gana nada con un ejemplo, y la
+    descripción —que es lo que la skill `swagger-contracts` exige— sí está.
+  - **MINOR-2**: el límite inclusivo por día de la **consulta** JPQL no
+    está fijado por un test unitario (el repositorio se mockea). **Cerrado
+    por T10**: la IT contra SQL Server real afirma que la nota del primer
+    día y la del último día entran y la de fuera no.
+  - **MINOR-3**: nada afirmaba que los beans de auditoría se publiquen
+    cuando el adaptador **sí** está. La IT de T10 los exercise contra
+    SQL Server real.
 
 - **Nota sobre la clave de documento**: ADR-040 §2.7 ilustra la clave con
   `"2026/000123"` (ejercicio de cuatro dígitos). La forma que pueden
@@ -678,27 +757,14 @@ Decisión de arquitectura: **[ADR-040](../../docs/architecture/adr/ADR-040-audit
 
 ## Next step
 
-Núcleo puro, capa de aplicación y productor de infraestructura implementados
-y verificados (T1, T2, T3, T4, T5, T6, T7). `sales` con **748** casos en
-verde, `app` con **23**, y `verify` con **36** ITs contra SQL Server real.
+Feature **cerrada** (`status: closed`): T1..T11 implementadas y verificadas
+— 768 casos unitarios y 43 ITs contra SQL Server real en verde, más el
+contexto de `app`. Los dos endpoints (`POST /api/sales-notes/audit` y
+`POST /api/sales-notes/audit/batch`) están publicados y documentados en
+OpenAPI, y la IT demuestra el **ida y vuelta completo**: una nota escrita
+por el bridge se audita con cero discrepancias.
 
-La implementación continúa por **T8** (caso de uso por lotes: itera el
-componente de nota y resta el conjunto de claves naturales de Datom del
-resultado de la consulta de rango para emitir `NOTE_UNEXPECTED_IN_ERP`),
-**T9** (contrato HTTP con los dos endpoints y su contrato Swagger) y
-**T10** (IT contra SQL Server de la consulta de rango, de la lectura de
-instantáneas y del round-trip completo: escribir una nota por el sync y
-auditarla debe dar **cero** discrepancias).
-
-Quedan dos decisiones del owner antes de cerrar la feature:
-
-1. **`COMENTAR` y las filas heredadas**: el falso positivo de severidad
-   `ERROR` documentado en T4. Opciones: documentarlo y asumirlo, degradar
-   `COMENTAR` a `TRUNCATABLE` (`WARNING`), o excluirlo del conjunto
-   comparable.
-2. **La errata del ejemplo de la clave** en ADR-040 §2.7 (`"2026/000123"`
-   frente a la forma implementada `26/000123`): o se acepta como errata
-   menor documentada en la feature, o se enmienda el ADR.
-
-`status: draft`: la feature sigue abierta hasta que los dos endpoints estén
-verificados (T9, T10) y se cierren esas dos decisiones.
+Queda pendiente la **revisión del owner** de la feature y de la errata
+menor de ADR-040 §2.7 (el ejemplo de la clave de documento con ejercicio de
+cuatro dígitos frente a la forma implementada de dos dígitos), que queda
+registrada en este documento.

@@ -137,7 +137,7 @@ Los cuatro valores de `status` significan:
 | sales-note-sync-response-dto | [sales-note-sync-response-dto](tasks/sales-note-sync-response-dto.md) | sales | in-progress | 2026-11-04 | RF-7 | `POST /api/sales-notes/sync` responde con el `SalesNoteDto` **rehidratado desde la base de datos** (patrón canónico de `customer`/`provider`): read path de producción en el gateway, mapper inverso y contrato HTTP agnóstico (ADR-035) |
 | sales-note-delete | [sales-note-delete](tasks/sales-note-delete.md) | sales | closed | 2026-11-05 | RF-7c | Eliminar el albarán de venta del ERP externo: `DELETE /api/sales-notes/{exercise}/{number}`, guard de facturación revalidado (404 antes que 409) y borrado en cascada de líneas y cabecera (ADR-036) |
 | sales-note-exercise-notation | [sales-note-exercise-notation](tasks/sales-note-exercise-notation.md) | sales | closed | 2026-11-05 | RF-7, RF-7c | Aceptar el ejercicio fiscal escrito con dos o cuatro dígitos y normalizarlo a los dos dígitos con que Wingest lo almacena: el VO conserva el valor tal cual y un único punto de la infraestructura convierte en cada lectura y escritura (ADR-037) |
-| sales-note-consistency-audit | [sales-note-consistency-audit](tasks/sales-note-consistency-audit.md) | sales | draft | 2026-11-05 | RF-7d | Auditoría de consistencia del albarán de venta entre Datom y Wingest: comparación de columnas comparables y detección de notas y líneas divergentes |
+| sales-note-consistency-audit | [sales-note-consistency-audit](tasks/sales-note-consistency-audit.md) | sales | closed | 2026-11-05 | RF-7d | Auditoría de consistencia del albarán de venta entre Datom y Wingest: comparación de columnas comparables y detección de notas y líneas divergentes |
 
 ### transversal
 

@@ -5,6 +5,7 @@ import com.digalco.erp.customer.application.usecase.LocateCustomerUseCase;
 import com.digalco.erp.sales.note.application.mapper.SalesNoteDtoMapper;
 import com.digalco.erp.sales.note.application.ports.ErpSalesNoteAuditGateway;
 import com.digalco.erp.sales.note.application.ports.ErpSalesNoteGateway;
+import com.digalco.erp.sales.note.application.usecase.AuditSalesNoteBatchUseCase;
 import com.digalco.erp.sales.note.application.usecase.AuditSalesNoteUseCase;
 import com.digalco.erp.sales.note.application.usecase.DeleteSalesNoteUseCase;
 import com.digalco.erp.sales.note.application.usecase.SalesNoteAuditor;
@@ -57,5 +58,12 @@ public class SalesNoteConfiguration {
     @ConditionalOnBean(ErpSalesNoteAuditGateway.class)
     public AuditSalesNoteUseCase auditSalesNoteUseCase(SalesNoteAuditor auditor, SalesNoteDtoMapper mapper) {
         return new AuditSalesNoteUseCase(auditor, mapper);
+    }
+
+    @Bean
+    @ConditionalOnBean(ErpSalesNoteAuditGateway.class)
+    public AuditSalesNoteBatchUseCase auditSalesNoteBatchUseCase(SalesNoteAuditor auditor, SalesNoteDtoMapper mapper,
+                                                                 ErpSalesNoteAuditGateway gateway) {
+        return new AuditSalesNoteBatchUseCase(auditor, mapper, gateway);
     }
 }
