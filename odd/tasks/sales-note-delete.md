@@ -18,7 +18,7 @@ eliminación debe revalidar el estado de facturación en el ERP externo
 inexistente (**404 `not_found`**) y borrar las líneas (`albfacli`) antes que
 la cabecera (`albfacca`).
 
-Decisión de arquitectura: **[ADR-036](../../../docs/architecture/adr/ADR-036-eliminacion-albaran-venta-wingest.md)**.
+Decisión de arquitectura: **[ADR-036](../../docs/architecture/adr/ADR-036-eliminacion-albaran-venta-wingest.md)**.
 
 ## Problem
 
