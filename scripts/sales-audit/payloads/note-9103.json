@@ -1,0 +1,234 @@
+{
+  "exercise": 2026,
+  "series": 1,
+  "number": 9103,
+  "dates": {
+    "issueDate": "03-11-2026",
+    "deliveryDate": "05-11-2026",
+    "orderDate": "02-11-2026"
+  },
+  "references": {
+    "orderReference": "ORD-2026-9103",
+    "customerOrderReference": "CUST-9103",
+    "webOrderReference": "WEB-9103"
+  },
+  "customer": {
+    "code": 205,
+    "tradeName": "GRUPO DIGALCO"
+  },
+  "commercialAgent": null,
+  "paymentMethod": {
+    "paymentMethod": "Recibo a la Vista",
+    "paymentDays": [
+      10,
+      20
+    ],
+    "intervalDays": 30,
+    "numberOfPayments": 2
+  },
+  "billingType": "MONTHLY",
+  "taxConfiguration": {
+    "vatRegime": "RE",
+    "vatExemption": "NONE",
+    "vatRates": [
+      {
+        "vatType": "N",
+        "rate": 21.00
+      }
+    ]
+  },
+  "totals": {
+    "taxableBase": 1300.00,
+    "taxAmount": 273.00,
+    "withholdingAmount": 0.00,
+    "total": 1573.00,
+    "breakdown": [
+      {
+        "vatType": "N",
+        "percentage": 21.00,
+        "taxableBase": 1300.00,
+        "taxAmount": 273.00,
+        "totalAmount": 1573.00
+      }
+    ]
+  },
+  "shippingDetails": {
+    "transportType": "PAID",
+    "deliveryAddress": {
+      "streetType": "PZ",
+      "streetName": "ALCALDE JOSÉ NAYA",
+      "streetNumber": "7",
+      "floor": "4º",
+      "apartment": "E",
+      "city": "ARTEIXO",
+      "postalCode": "15690",
+      "province": "CORUÑA, A",
+      "country": {
+        "countryCode": "ES",
+        "name": "España"
+      }
+    },
+    "carrier": {
+      "code": 7,
+      "name": "SEUR"
+    },
+    "packageCount": 1,
+    "weight": 7.070,
+    "tracking": {
+      "code": "TRK-9103",
+      "url": "https://tracking.example.com/9103"
+    },
+    "freightCost": null
+  },
+  "observations": {
+    "publicObservations": "Kit con cambio de disco en el ordenador",
+    "internalObservations": "C · PACK + WORKSHOP_EXTENSION"
+  },
+  "currency": {
+    "currency": "EUR",
+    "exchangeRate": 1.000000
+  },
+  "lines": [
+    {
+      "hierarchy": {
+        "lineNumber": 1,
+        "role": "PACK_HEADER"
+      },
+      "sku": "HP00124",
+      "description": "KIT ORDENADOR HP 8300 + TECLADO Y RATÓN USB",
+      "weight": 7.070,
+      "quantity": 1.000,
+      "warranty": {
+        "type": "NONE",
+        "days": 0
+      },
+      "pricing": {
+        "unitCost": 0.00,
+        "unitPrice": 0.00,
+        "discount": {
+          "kind": "NONE"
+        }
+      },
+      "taxInfo": {
+        "vatType": "N",
+        "vatRate": 21.00
+      }
+    },
+    {
+      "hierarchy": {
+        "lineNumber": 2,
+        "role": "PACK_COMPONENT",
+        "parentLineNumber": 1,
+        "mainComponent": true
+      },
+      "sku": "HP00156",
+      "description": "Ordenador HP 8000 Elite USDT Reacondicionado",
+      "weight": 6.500,
+      "quantity": 1.000,
+      "warranty": {
+        "type": "STANDARD",
+        "days": 365
+      },
+      "pricing": {
+        "unitCost": 800.00,
+        "unitPrice": 1200.00,
+        "discount": {
+          "kind": "NONE"
+        }
+      },
+      "taxInfo": {
+        "vatType": "N",
+        "vatRate": 21.00
+      },
+      "serialNumbers": [
+        "HP8000ELITE-8X2R51"
+      ]
+    },
+    {
+      "hierarchy": {
+        "lineNumber": 3,
+        "role": "WORKSHOP_EXTENSION",
+        "parentLineNumber": 2
+      },
+      "sku": "AMP00014",
+      "description": "Cambio a Disco SSD 480 Gb. Reacondicionado",
+      "weight": 0.000,
+      "quantity": 1.000,
+      "warranty": {
+        "type": "NONE",
+        "days": 0
+      },
+      "pricing": {
+        "unitCost": 20.00,
+        "unitPrice": 60.00,
+        "discount": {
+          "kind": "NONE"
+        }
+      },
+      "taxInfo": {
+        "vatType": "N",
+        "vatRate": 21.00
+      }
+    },
+    {
+      "hierarchy": {
+        "lineNumber": 4,
+        "role": "PACK_COMPONENT",
+        "parentLineNumber": 1,
+        "mainComponent": false
+      },
+      "sku": "TECUSB",
+      "description": "Teclado USB Reacondicionado",
+      "weight": 0.450,
+      "quantity": 1.000,
+      "warranty": {
+        "type": "STANDARD",
+        "days": 365
+      },
+      "pricing": {
+        "unitCost": 8.00,
+        "unitPrice": 25.00,
+        "discount": {
+          "kind": "NONE"
+        }
+      },
+      "taxInfo": {
+        "vatType": "N",
+        "vatRate": 21.00
+      },
+      "serialNumbers": [
+        "TEC-9WQ22Z"
+      ]
+    },
+    {
+      "hierarchy": {
+        "lineNumber": 5,
+        "role": "PACK_COMPONENT",
+        "parentLineNumber": 1,
+        "mainComponent": false
+      },
+      "sku": "RATUSB",
+      "description": "Ratón USB Reacondicionado",
+      "weight": 0.120,
+      "quantity": 1.000,
+      "warranty": {
+        "type": "STANDARD",
+        "days": 365
+      },
+      "pricing": {
+        "unitCost": 5.00,
+        "unitPrice": 15.00,
+        "discount": {
+          "kind": "NONE"
+        }
+      },
+      "taxInfo": {
+        "vatType": "N",
+        "vatRate": 21.00
+      },
+      "serialNumbers": [
+        "RAT-5LD73M"
+      ]
+    }
+  ]
+}

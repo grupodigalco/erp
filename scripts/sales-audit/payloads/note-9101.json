@@ -1,0 +1,149 @@
+{
+  "exercise": 2026,
+  "series": 1,
+  "number": 9101,
+  "dates": {
+    "issueDate": "03-11-2026",
+    "deliveryDate": "05-11-2026",
+    "orderDate": "02-11-2026"
+  },
+  "references": {
+    "orderReference": "ORD-2026-9101",
+    "customerOrderReference": "CUST-9101",
+    "webOrderReference": "WEB-9101"
+  },
+  "customer": {
+    "code": 205,
+    "tradeName": "GRUPO DIGALCO"
+  },
+  "commercialAgent": null,
+  "paymentMethod": {
+    "paymentMethod": "Recibo a la Vista",
+    "paymentDays": [
+      10,
+      20
+    ],
+    "intervalDays": 30,
+    "numberOfPayments": 2
+  },
+  "billingType": "MONTHLY",
+  "taxConfiguration": {
+    "vatRegime": "RE",
+    "vatExemption": "NONE",
+    "vatRates": [
+      {
+        "vatType": "N",
+        "rate": 21.00
+      }
+    ]
+  },
+  "totals": {
+    "taxableBase": 1215.00,
+    "taxAmount": 255.15,
+    "withholdingAmount": 0.00,
+    "total": 1470.15,
+    "breakdown": [
+      {
+        "vatType": "N",
+        "percentage": 21.00,
+        "taxableBase": 1215.00,
+        "taxAmount": 255.15,
+        "totalAmount": 1470.15
+      }
+    ]
+  },
+  "shippingDetails": {
+    "transportType": "PAID",
+    "deliveryAddress": {
+      "streetType": "PZ",
+      "streetName": "ALCALDE JOSÉ NAYA",
+      "streetNumber": "7",
+      "floor": "4º",
+      "apartment": "E",
+      "city": "ARTEIXO",
+      "postalCode": "15690",
+      "province": "CORUÑA, A",
+      "country": {
+        "countryCode": "ES",
+        "name": "España"
+      }
+    },
+    "carrier": {
+      "code": 7,
+      "name": "SEUR"
+    },
+    "packageCount": 1,
+    "weight": 6.620,
+    "tracking": {
+      "code": "TRK-9101",
+      "url": "https://tracking.example.com/9101"
+    },
+    "freightCost": null
+  },
+  "observations": {
+    "publicObservations": "Albarán con líneas independientes, sin jerarquía",
+    "internalObservations": "A · STANDALONE"
+  },
+  "currency": {
+    "currency": "EUR",
+    "exchangeRate": 1.000000
+  },
+  "lines": [
+    {
+      "hierarchy": {
+        "lineNumber": 1,
+        "role": "STANDALONE"
+      },
+      "sku": "HP00156",
+      "description": "Ordenador HP 8000 Elite USDT Reacondicionado",
+      "weight": 6.500,
+      "quantity": 1.000,
+      "warranty": {
+        "type": "STANDARD",
+        "days": 365
+      },
+      "pricing": {
+        "unitCost": 800.00,
+        "unitPrice": 1200.00,
+        "discount": {
+          "kind": "NONE"
+        }
+      },
+      "taxInfo": {
+        "vatType": "N",
+        "vatRate": 21.00
+      },
+      "serialNumbers": [
+        "HP8000ELITE-8X2R51"
+      ]
+    },
+    {
+      "hierarchy": {
+        "lineNumber": 2,
+        "role": "STANDALONE"
+      },
+      "sku": "RATUSB",
+      "description": "Ratón USB Reacondicionado",
+      "weight": 0.120,
+      "quantity": 1.000,
+      "warranty": {
+        "type": "STANDARD",
+        "days": 365
+      },
+      "pricing": {
+        "unitCost": 5.00,
+        "unitPrice": 15.00,
+        "discount": {
+          "kind": "NONE"
+        }
+      },
+      "taxInfo": {
+        "vatType": "N",
+        "vatRate": 21.00
+      },
+      "serialNumbers": [
+        "RAT-5LD73M"
+      ]
+    }
+  ]
+}

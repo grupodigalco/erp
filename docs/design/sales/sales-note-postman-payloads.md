@@ -36,6 +36,7 @@ Los datos que el endpoint exige y que este documento usa **sólo** del seed
 | [`sales-note-domain-design.md`](sales-note-domain-design.md) | Documento **integral** del subdominio: aggregate root, entidad de línea, 30 VOs, liquidación fiscal, invariantes A1..A12 | Lectura completa del subdominio |
 | [`sales-note-aggregate-root-spec.md`](sales-note-aggregate-root-spec.md) | **Especificación técnica normativa de la raíz**: identidad, ciclo de vida, consolidación fiscal, invariantes de agregación | Cuando el cambio afecta a la cabecera o a las reglas entre cabecera y líneas |
 | **`sales-note-postman-payloads.md`** (este fichero) | **Catálogo de payloads JSON** verificados contra el endpoint: los cinco `LineRole` y las invariantes de jerarquía | Pruebas manuales (Postman / `curl`) y referencia de qué se persiste en `COMENTAR` |
+| [`sales-note-audit-postman-payloads.md`](sales-note-audit-postman-payloads.md) | **Catálogo de payloads de la auditoría de consistencia** (RF-7d): unitario y por lotes, con sus respuestas observadas | Contrastar lo que Datom envía con lo que el ERP tiene almacenado |
 | [`sales-note-overview.svg`](sales-note-overview.svg) | Forma del agregado sin ruido | Orientación en 30 segundos |
 | [`sales-note-header.svg`](sales-note-header.svg) | Detalle de cabecera y totales | Modificar un VO de cabecera |
 | [`sales-note-lines.svg`](sales-note-lines.svg) | Detalle de `SalesNoteLine`: jerarquía, producto, valoración, fiscalidad y trazabilidad | Modificar una línea |

@@ -1,0 +1,288 @@
+{
+  "exercise": 2026,
+  "series": 1,
+  "number": 9105,
+  "dates": {
+    "issueDate": "03-11-2026",
+    "deliveryDate": "05-11-2026",
+    "orderDate": "02-11-2026"
+  },
+  "references": {
+    "orderReference": "ORD-2026-9105",
+    "customerOrderReference": "CUST-9105",
+    "webOrderReference": "WEB-9105"
+  },
+  "customer": {
+    "code": 205,
+    "tradeName": "GRUPO DIGALCO"
+  },
+  "commercialAgent": null,
+  "paymentMethod": {
+    "paymentMethod": "Recibo a la Vista",
+    "paymentDays": [
+      10,
+      20
+    ],
+    "intervalDays": 30,
+    "numberOfPayments": 2
+  },
+  "billingType": "MONTHLY",
+  "taxConfiguration": {
+    "vatRegime": "RE",
+    "vatExemption": "NONE",
+    "vatRates": [
+      {
+        "vatType": "N",
+        "rate": 21.00
+      }
+    ]
+  },
+  "totals": {
+    "taxableBase": 2240.00,
+    "taxAmount": 470.40,
+    "withholdingAmount": 0.00,
+    "total": 2710.40,
+    "breakdown": [
+      {
+        "vatType": "N",
+        "percentage": 21.00,
+        "taxableBase": 2240.00,
+        "taxAmount": 470.40,
+        "totalAmount": 2710.40
+      }
+    ]
+  },
+  "shippingDetails": {
+    "transportType": "PAID",
+    "deliveryAddress": {
+      "streetType": "PZ",
+      "streetName": "ALCALDE JOSÉ NAYA",
+      "streetNumber": "7",
+      "floor": "4º",
+      "apartment": "E",
+      "city": "ARTEIXO",
+      "postalCode": "15690",
+      "province": "CORUÑA, A",
+      "country": {
+        "countryCode": "ES",
+        "name": "España"
+      }
+    },
+    "carrier": {
+      "code": 7,
+      "name": "SEUR"
+    },
+    "packageCount": 2,
+    "weight": 8.670,
+    "tracking": {
+      "code": "TRK-9105",
+      "url": "https://tracking.example.com/9105"
+    },
+    "freightCost": null
+  },
+  "observations": {
+    "publicObservations": "Portátil con garantía extendida y kit con cambio de disco",
+    "internalObservations": "E · los cinco roles"
+  },
+  "currency": {
+    "currency": "EUR",
+    "exchangeRate": 1.000000
+  },
+  "lines": [
+    {
+      "hierarchy": {
+        "lineNumber": 1,
+        "role": "STANDALONE"
+      },
+      "sku": "HP01624",
+      "description": "Portátil HP EliteBook 840 G4-Bateria Nueva Reacondicionado",
+      "weight": 1.600,
+      "quantity": 1.000,
+      "warranty": {
+        "type": "STANDARD",
+        "days": 365
+      },
+      "pricing": {
+        "unitCost": 600.00,
+        "unitPrice": 850.00,
+        "discount": {
+          "kind": "NONE"
+        }
+      },
+      "taxInfo": {
+        "vatType": "N",
+        "vatRate": 21.00
+      },
+      "serialNumbers": [
+        "ELITE840G4-7FV19D"
+      ]
+    },
+    {
+      "hierarchy": {
+        "lineNumber": 2,
+        "role": "WARRANTY_EXTENSION",
+        "parentLineNumber": 1
+      },
+      "sku": "AMP00025",
+      "description": "Extensión Garantía a 2 años",
+      "weight": 0.000,
+      "quantity": 1.000,
+      "warranty": {
+        "type": "EXTENDED",
+        "days": 730
+      },
+      "pricing": {
+        "unitCost": 10.00,
+        "unitPrice": 90.00,
+        "discount": {
+          "kind": "NONE"
+        }
+      },
+      "taxInfo": {
+        "vatType": "N",
+        "vatRate": 21.00
+      }
+    },
+    {
+      "hierarchy": {
+        "lineNumber": 3,
+        "role": "PACK_HEADER"
+      },
+      "sku": "HP00124",
+      "description": "KIT ORDENADOR HP 8300 + TECLADO Y RATÓN USB",
+      "weight": 7.070,
+      "quantity": 1.000,
+      "warranty": {
+        "type": "NONE",
+        "days": 0
+      },
+      "pricing": {
+        "unitCost": 0.00,
+        "unitPrice": 0.00,
+        "discount": {
+          "kind": "NONE"
+        }
+      },
+      "taxInfo": {
+        "vatType": "N",
+        "vatRate": 21.00
+      }
+    },
+    {
+      "hierarchy": {
+        "lineNumber": 4,
+        "role": "PACK_COMPONENT",
+        "parentLineNumber": 3,
+        "mainComponent": true
+      },
+      "sku": "HP00156",
+      "description": "Ordenador HP 8000 Elite USDT Reacondicionado",
+      "weight": 6.500,
+      "quantity": 1.000,
+      "warranty": {
+        "type": "STANDARD",
+        "days": 365
+      },
+      "pricing": {
+        "unitCost": 800.00,
+        "unitPrice": 1200.00,
+        "discount": {
+          "kind": "NONE"
+        }
+      },
+      "taxInfo": {
+        "vatType": "N",
+        "vatRate": 21.00
+      },
+      "serialNumbers": [
+        "HP8000ELITE-8X2R51"
+      ]
+    },
+    {
+      "hierarchy": {
+        "lineNumber": 5,
+        "role": "WORKSHOP_EXTENSION",
+        "parentLineNumber": 4
+      },
+      "sku": "AMP00014",
+      "description": "Cambio a Disco SSD 480 Gb. Reacondicionado",
+      "weight": 0.000,
+      "quantity": 1.000,
+      "warranty": {
+        "type": "NONE",
+        "days": 0
+      },
+      "pricing": {
+        "unitCost": 20.00,
+        "unitPrice": 60.00,
+        "discount": {
+          "kind": "NONE"
+        }
+      },
+      "taxInfo": {
+        "vatType": "N",
+        "vatRate": 21.00
+      }
+    },
+    {
+      "hierarchy": {
+        "lineNumber": 6,
+        "role": "PACK_COMPONENT",
+        "parentLineNumber": 3,
+        "mainComponent": false
+      },
+      "sku": "TECUSB",
+      "description": "Teclado USB Reacondicionado",
+      "weight": 0.450,
+      "quantity": 1.000,
+      "warranty": {
+        "type": "STANDARD",
+        "days": 365
+      },
+      "pricing": {
+        "unitCost": 8.00,
+        "unitPrice": 25.00,
+        "discount": {
+          "kind": "NONE"
+        }
+      },
+      "taxInfo": {
+        "vatType": "N",
+        "vatRate": 21.00
+      },
+      "serialNumbers": [
+        "TEC-9WQ22Z"
+      ]
+    },
+    {
+      "hierarchy": {
+        "lineNumber": 7,
+        "role": "PACK_COMPONENT",
+        "parentLineNumber": 3,
+        "mainComponent": false
+      },
+      "sku": "RATUSB",
+      "description": "Ratón USB Reacondicionado",
+      "weight": 0.120,
+      "quantity": 1.000,
+      "warranty": {
+        "type": "STANDARD",
+        "days": 365
+      },
+      "pricing": {
+        "unitCost": 5.00,
+        "unitPrice": 15.00,
+        "discount": {
+          "kind": "NONE"
+        }
+      },
+      "taxInfo": {
+        "vatType": "N",
+        "vatRate": 21.00
+      },
+      "serialNumbers": [
+        "RAT-5LD73M"
+      ]
+    }
+  ]
+}
