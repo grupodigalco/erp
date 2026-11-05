@@ -147,15 +147,15 @@ Decisión de arquitectura: **[ADR-040](../../docs/architecture/adr/ADR-040-audit
         nombres explícitos de cabecera + las 14 columnas `*DIV` = 56, y las 17
         de línea coinciden exactamente
 
-- [ ] **T2 — Contrato de la instantánea** (capa de aplicación)
-  - [ ] T2.1 `SalesNoteAuditSnapshot` (cabecera) y `SalesNoteLineAuditSnapshot`
+- [x] **T2 — Contrato de la instantánea** (capa de aplicación)
+  - [x] T2.1 `SalesNoteAuditSnapshot` (cabecera) y `SalesNoteLineAuditSnapshot`
         (línea): `record` vendor-neutral, con el valor de cada columna
         comparable como `String`
-  - [ ] T2.2 Sigue el precedente de `ExternalSalesNoteStatus`
+  - [x] T2.2 Sigue el precedente de `ExternalSalesNoteStatus`
         (`sales/.../application/usecase/ExternalSalesNoteStatus.java`): es un
         **contrato de salida de una capacidad**, no un artefacto de
         infraestructura (ADR-023)
-  - [ ] T2.3 La instantánea **no** importa nada de `infrastructure`
+  - [x] T2.3 La instantánea **no** importa nada de `infrastructure`
 
 - [ ] **T3 — Puerto de auditoría** (capa de aplicación)
   - [ ] T3.1 `ErpSalesNoteAuditGateway` en
@@ -181,30 +181,30 @@ Decisión de arquitectura: **[ADR-040](../../docs/architecture/adr/ADR-040-audit
         `SalesNoteLineEntityMapper`, para no duplicar las reglas de
         truncado, escala y divisa
 
-- [ ] **T5 — Modelo de discrepancias** (capa de aplicación)
-  - [ ] T5.1 `SalesNoteDiscrepancyDto` en `application/dto/`: `documentKey`,
+- [x] **T5 — Modelo de discrepancias** (capa de aplicación)
+  - [x] T5.1 `SalesNoteDiscrepancyDto` en `application/dto/`: `documentKey`,
         `scope` (HEADER | LINE), `lineNumber`, `code`, `field`,
         `expectedValue`, `actualValue`, `severity`
-  - [ ] T5.2 `DiscrepancyCode` (vocabulario cerrado): `NOTE_MISSING_IN_ERP`,
+  - [x] T5.2 `DiscrepancyCode` (vocabulario cerrado): `NOTE_MISSING_IN_ERP`,
         `NOTE_UNEXPECTED_IN_ERP`, `LINE_MISSING_IN_ERP`,
         `LINE_UNEXPECTED_IN_ERP`, `HEADER_FIELD_MISMATCH`,
         `LINE_FIELD_MISMATCH`
-  - [ ] T5.3 `Severity`: `ERROR` para documentos y líneas ausentes y para
+  - [x] T5.3 `Severity`: `ERROR` para documentos y líneas ausentes y para
         importes y clientes discrepantes; `WARNING` para diferencias
         derivadas del truncado y para notas de más en el ERP
         (`NOTE_UNEXPECTED_IN_ERP` es `WARNING`)
-  - [ ] T5.4 `expectedValue` y `actualValue` son `String`
-  - [ ] T5.5 **No** es un `Result<T,E>`: un informe con discrepancias es un
+  - [x] T5.4 `expectedValue` y `actualValue` son `String`
+  - [x] T5.5 **No** es un `Result<T,E>`: un informe con discrepancias es un
         informe correcto
 
-- [ ] **T6 — Comparador puro** (capa de aplicación)
-  - [ ] T6.1 `SalesNoteSnapshotComparator`: función pura sobre dos
+- [x] **T6 — Comparador puro** (capa de aplicación)
+  - [x] T6.1 `SalesNoteSnapshotComparator`: función pura sobre dos
         instantáneas, **agnóstico de ERP**, sin Spring ni base de datos
-  - [ ] T6.2 Emparejamiento de líneas por **`NUMLIN`** (la regla de ADR-029,
+  - [x] T6.2 Emparejamiento de líneas por **`NUMLIN`** (la regla de ADR-029,
         la misma que usa `reconcileLines`); **`IDLINEA` e `IDRECNO` nunca
         son claves de comparación** (`IDLINEA` es una secuencia técnica global
         reservada en bloque, ADR-029)
-  - [ ] T6.3 Reglas anti-falso-positivo: texto ya truncado por el escritor,
+  - [x] T6.3 Reglas anti-falso-positivo: texto ya truncado por el escritor,
         importes a escala 6 en divisa base, fechas como `LocalDate`, `SERIE`
         como **conjunto**, `COMENTAR` como **envoltorio decodificado**
         (ADR-034), `FORPAG` por **código** (ADR-028); `NETO` y `TOTCOS` de
@@ -213,7 +213,35 @@ Decisión de arquitectura: **[ADR-040](../../docs/architecture/adr/ADR-040-audit
         un `FIXED_AMOUNT` colapsa a 0 en ambos lados y la comparación es
         exacta — lo que no se recupera es el descuento de Datom, no el valor
         (ADR-040 §2.10)
-  - [ ] T6.4 Test unitario exhaustivo del comparador (sin contenedor)
+  - [x] T6.4 Test unitario exhaustivo del comparador (sin contenedor)
+
+  **Decisiones tomadas al implementar T2/T5/T6** (2026-11-05):
+
+  - **Ubicación**: la instantánea (`SalesNoteAuditSnapshot`,
+    `SalesNoteLineAuditSnapshot`, `SalesNoteAuditColumn`, `AuditColumnKind`) y
+    el comparador viven en `sales/note/application/usecase/`, junto a
+    `ExternalSalesNoteStatus`, el precedente que cita ADR-040 §2.5. No se crea
+    una hoja nueva: el árbol `note` / `invoice` debe seguir simétrico.
+  - **Severidad por columna**: la instantánea lleva el `AuditColumnKind` de
+    cada columna (`EXACT` / `TRUNCATABLE`) y el comparador lo traduce a
+    severidad (`EXACT` → `ERROR`, `TRUNCATABLE` → `WARNING`). El comparador
+    no conoce ningún nombre de columna de Wingest: sigue siendo agnóstico.
+    Una columna **ausente** en el lado real es `ERROR` en cualquier caso
+    (ausencia estructural, no artefacto de truncado).
+  - **`LINE_UNEXPECTED_IN_ERP` es `WARNING`**, por el mismo motivo que
+    `NOTE_UNEXPECTED_IN_ERP` (ADR-040 §2.7): una línea que Datom no envió
+    puede ser una edición legítima en Wingest, no un error del bridge.
+  - **`compare` es `static`**: un constructor privado —el estilo de la casa
+    para una utilidad pura— hace inalcanzable un método de instancia.
+  - **Los valores se normalizan en el productor**, no en el comparador
+    (importes a escala 6, fechas como `LocalDate`, `SERIE` como conjunto,
+    `COMENTAR` decodificado, texto ya truncado). El comparador sólo aplica
+    `strip()`, porque SQL Server rellena con espacios las columnas `char(n)`
+    y el lado real viene de la base de datos mientras el esperado viene del
+    escritor en memoria.
+  - `NOTE_MISSING_IN_ERP` y `NOTE_UNEXPECTED_IN_ERP` **no** los emite el
+    comparador: son las comprobaciones estructurales de nivel nota, que
+    pertenecen a los casos de uso (T7 y T8).
 
 - [ ] **T7 — Caso de uso unitario** (capa de aplicación)
   - [ ] T7.1 `AuditSalesNoteUseCase`: compara una nota de Datom contra la
@@ -310,12 +338,133 @@ Decisión de arquitectura: **[ADR-040](../../docs/architecture/adr/ADR-040-audit
   cuatro columnas de diferencia están excluidas de forma explícita por
   ADR-040 §2.6 (`NUMALB` y `CODREP` de cabecera; `CODREP` y `NUMPEDCLI` de
   línea).
-- **Sin evidencia de implementación**: `status: draft`, todas las tareas
-  están sin marcar.
+- **T2, T5 y T6 implementadas** (2026-11-05), ruta delegada
+  (**delegated direct**, un escritor para el núcleo puro). Diez ficheros
+  nuevos: el contrato de la instantánea, el modelo de discrepancias y el
+  comparador, más su test unitario. Sin tocar infraestructura, puertos, casos
+  de uso ni controladores.
+
+  **Línea base antes de los cambios**
+
+  ```
+  $ ./mvnw -pl sales -am test
+  [INFO] Tests run: 689, Failures: 0, Errors: 0, Skipped: 0
+  [INFO] BUILD SUCCESS
+  ```
+
+  **RED observado** (fase de compilación: el test se escribió antes que los
+  tipos de producción)
+
+  ```
+  $ ./mvnw -pl sales -am test -Dtest=SalesNoteSnapshotComparatorTest \
+        -DfailIfNoTests=false -Dsurefire.failIfNoSpecifiedTests=false
+  [ERROR] COMPILATION ERROR :
+  [ERROR] .../SalesNoteSnapshotComparatorTest.java:[6,50] cannot find symbol
+    symbol:   class DiscrepancyCode
+    location: package com.digalco.erp.sales.note.application.dto
+  [ERROR] .../SalesNoteSnapshotComparatorTest.java:[21,19] cannot find symbol
+    symbol:   class SalesNoteSnapshotComparator
+  [ERROR] .../SalesNoteSnapshotComparatorTest.java:[238,32] cannot find symbol
+    symbol:   class SalesNoteAuditColumn
+  ```
+
+  **GREEN observado**
+
+  ```
+  $ ./mvnw -pl sales -am test -Dtest=SalesNoteSnapshotComparatorTest \
+        -DfailIfNoTests=false -Dsurefire.failIfNoSpecifiedTests=false
+  [INFO] Tests run: 13, Failures: 0, Errors: 0, Skipped: 0
+  [INFO] BUILD SUCCESS
+
+  $ ./mvnw -pl sales -am test
+  [INFO] Running com.digalco.erp.sales.architecture.ApplicationLayerDependencyTest
+  [INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0
+  [INFO] Tests run: 702, Failures: 0, Errors: 0, Skipped: 0
+  [INFO] BUILD SUCCESS
+  ```
+
+  `sales` pasa de **689** a **702** casos: exactamente los 13 tests nuevos.
+  El guard de arquitectura sigue en verde.
+
+  **Verificación independiente** (2026-11-05, `gentle-ai-verify`, sólo
+  lectura): veredicto **PASS WITH FINDINGS**. Sin BLOCKER ni MAJOR. Se
+  comprobó la conformidad con la especificación (los 13 comportamientos, el
+  orden de emisión, el emparejamiento por `NUMLIN`, la neutralidad de
+  proveedor — cero nombres de columna de Wingest en el comparador — y el
+  guard de arquitectura) mediante 11 mutaciones dirigidas del fichero de
+  producción, cada una revertida y verificada por `sha256` y `cmp`.
+
+  Dos hallazgos MINOR de cobertura, ya cerrados:
+
+  - **MINOR-1**: el invariante "los valores informados van normalizados"
+    estaba implementado pero **sin ningún test que lo fijara**: la mutación
+    que reintroducía el valor crudo dejaba la suite en verde. Es
+    precisamente el defecto que el propio escritor había corregido en
+    REFACTOR, así que podía regresar en silencio.
+  - **MINOR-2**: las reglas de columna a nivel de línea (ausente, sólo en
+    el lado real y `TRUNCATABLE` → `WARNING`) estaban implementadas pero
+    tampoco fijadas.
+
+  Cinco tests nuevos cierran ambos huecos: `sales` pasa de **702** a
+  **707**.
+
+  **RED de los tests de cobertura** (mutación reintroducida a propósito en
+  la rama de "columna ausente en el lado real", que informed el valor crudo):
+
+  ```
+  [ERROR] Tests run: 18, Failures: 1, Errors: 0, Skipped: 0
+  [ERROR]   SalesNoteSnapshotComparatorTest.absent_header_column_reports_the_normalized_expected_value:247
+  [INFO] BUILD FAILURE
+  ```
+
+  El fichero de producción se restauró byte a byte (`sha256`
+  `4aafadc642b86c15904dfa3fbd5fea95ae7e5a605309e587eaa04c43d59bc605`, el
+  mismo que antes de la mutación) y la suite quedó en **707 / 0 / 0 / 0**,
+  `BUILD SUCCESS`.
+
+  **Pendiente para T4** (anotado por la verificación): la severidad se
+  deriva **sólo** del `AuditColumnKind` de la columna **esperada**, así que
+  el productor debe marcar `EXACT` los importes y el cliente y `TRUNCATABLE`
+  sólo las columnas con tope de longitud; el comparador confía además en que
+  el productor ya normalizó escala, fechas, `SERIE` y `COMENTAR`. Esa es la
+  lista de producers-side que T4 debe respetar.
+
+  **Comprobación de mordida**: se invirtió temporalmente el valor esperado en
+  el test `exact_header_column_difference_is_reported_as_an_error`
+  (`ERROR` → `WARNING`) y se observó el fallo real
+
+  ```
+  [ERROR] Tests run: 13, Failures: 1, Errors: 0, Skipped: 0
+  [ERROR]   SalesNoteSnapshotComparatorTest.exact_header_column_difference_is_reported_as_an_error:109
+  Expecting actual:
+    [ERROR]
+  to contain exactly (and in same order):
+    [WARNING]
+  but some elements were not found:
+    [WARNING]
+  and others were not expected:
+    [ERROR]
+  ```
+
+  restaurando después el fichero de test. La aserción muerde.
+
+  En la fase REFACTOR se detectó y corrigió un defecto propio: la rama de
+  "columna ausente en el lado real" informaba el valor **crudo** en vez del
+  normalizado.
+
+- **Pendiente de evidencia**: T1 (extracción del conjunto comparable con
+  evidencia) y T3, T4, T7..T11 siguen sin marcar.
 
 ## Next step
 
-Revisión del owner del ADR-040 y de este documento **antes** de escribir
-código. Tras la aprobación, la implementación arranca por T1 (extracción
-del conjunto comparable con evidencia) y continúa en orden estricto
-RED → GREEN → REFACTOR.
+Núcleo puro implementado y verificado (T2, T5, T6). La implementación
+continúa por **T3 y T4** —el puerto `ErpSalesNoteAuditGateway` y el adaptador
+Wingest con la consulta de rango por `FECALB`— y después por T7 y T8 (los
+casos de uso unitario y por lotes), que son quienes emiten
+`NOTE_MISSING_IN_ERP` y `NOTE_UNEXPECTED_IN_ERP`. T1 (extracción del conjunto
+comparable con evidencia) queda como tarea de análisis pendiente de cerrar
+con su evidencia.
+
+`status: draft`: la feature sigue abierta hasta que el conjunto comparable
+esté extraído con evidencia (T1) y los dos endpoints estén verificados
+(T9, T10).
