@@ -31,7 +31,11 @@ public final class SalesNoteLineTraceabilityMapper {
         SalesNoteLineEntityTraceability target = entity.getTraceability();
         target.setSerie(serialNumbers(line));
         if (!isForeignCurrency(note)) {
-            // A note in euros has no foreign currency, so the *div columns stay empty.
+            // The Wingest DDL forbids null in these columns, so a line without foreign currency
+            // persists zero. An update reuses the entity loaded from the database, so the columns
+            // are cleared explicitly: a line that went from a foreign currency to euros would
+            // otherwise keep the old amounts.
+            clearForeignCurrency(target);
             return;
         }
         LineCommercialPricing pricing = line == null ? null : line.pricing();
@@ -41,6 +45,13 @@ public final class SalesNoteLineTraceabilityMapper {
         // value is zero. The exchange rate travels in ULTVAL of the header and in
         // DocumentCurrency, so nobody should turn this column back into a rate.
         target.setPunverdiv(SalesNoteDefaults.zero(SalesNoteDefaults.AMOUNT_SCALE));
+    }
+
+    private static void clearForeignCurrency(SalesNoteLineEntityTraceability target) {
+        BigDecimal zero = SalesNoteDefaults.zero(SalesNoteDefaults.AMOUNT_SCALE);
+        target.setPrediv(zero);
+        target.setSubtotdiv(zero);
+        target.setPunverdiv(zero);
     }
 
     public static List<SerialNumber> toDomainSerialNumbers(SalesNoteLineEntity entity) {

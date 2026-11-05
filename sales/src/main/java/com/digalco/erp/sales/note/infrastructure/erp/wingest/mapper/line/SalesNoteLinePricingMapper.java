@@ -11,6 +11,7 @@ import com.digalco.erp.sales.note.infrastructure.erp.wingest.entity.SalesNoteLin
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.entity.SalesNoteLineEntityPricing;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.SalesNoteCurrencyConversion;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.SalesNoteDefaults;
+import com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.currency.SalesNoteForeignCurrencyMapper;
 import com.digalco.erp.shared.domain.valueobjects.money.Amount;
 import com.digalco.erp.shared.domain.valueobjects.money.Currency;
 import com.digalco.erp.shared.domain.valueobjects.tax.ProductVatType;
@@ -46,15 +47,19 @@ public final class SalesNoteLinePricingMapper {
     public static LineCommercialPricing toDomainPricing(SalesNoteLineEntity entity, Currency currency,
                                                         BigDecimal exchangeRate) {
         SalesNoteLineEntityPricing pricing = entity.getPricing();
-        // The amounts of the document currency live in the traceability group: when they are
-        // present they are the authoritative amounts of the line, because the base columns carry
-        // the amounts of the base currency.
-        BigDecimal unitPrice = firstPresent(entity.getTraceability().getPrediv(),
-                documentAmount(pricing.getPreven(), exchangeRate));
-        BigDecimal unitCost = documentAmount(pricing.getPrecos(), exchangeRate);
-        BigDecimal lineTotal = firstPresent(entity.getTraceability().getSubtotdiv(),
-                documentAmount(pricing.getSubtot(), exchangeRate),
+        Currency documentCurrency = currency == null ? Currency.EUR : currency;
+        // The columns without the "div" suffix hold the amounts of the base currency and the "div"
+        // columns hold the amounts of the document currency. The currency of the document decides
+        // which group owns the amounts, exactly like the header does.
+        BigDecimal baseUnitPrice = documentAmount(pricing.getPreven(), exchangeRate);
+        BigDecimal baseLineTotal = firstPresent(documentAmount(pricing.getSubtot(), exchangeRate),
                 documentAmount(pricing.getNeto(), exchangeRate));
+        // The unit cost has no counterpart in the "div" group, so the base column owns it.
+        BigDecimal unitCost = documentAmount(pricing.getPrecos(), exchangeRate);
+        BigDecimal unitPrice = SalesNoteForeignCurrencyMapper.toDomainAmount(documentCurrency, baseUnitPrice,
+                legacyAmount(baseUnitPrice, entity.getTraceability().getPrediv()));
+        BigDecimal lineTotal = SalesNoteForeignCurrencyMapper.toDomainAmount(documentCurrency, baseLineTotal,
+                legacyAmount(baseLineTotal, entity.getTraceability().getSubtotdiv()));
         BigDecimal total = lineTotal == null ? BigDecimal.ZERO : lineTotal;
         BigDecimal cost = unitCost == null ? BigDecimal.ZERO : unitCost;
         BigDecimal price = unitPrice == null ? BigDecimal.ZERO : unitPrice;
@@ -65,6 +70,12 @@ public final class SalesNoteLinePricingMapper {
                 new Amount(price.setScale(DISCOUNT_SCALE, RoundingMode.HALF_UP), currency),
                 toDomainDiscount(pricing.getTandto()),
                 new Amount(total.setScale(DISCOUNT_SCALE, RoundingMode.HALF_UP), currency));
+    }
+
+    // A legacy row written by an older bridge version holds no amount in the "div" columns, so the
+    // base column is the fallback of the foreign currency amount.
+    private static BigDecimal legacyAmount(BigDecimal baseAmount, BigDecimal foreignAmount) {
+        return foreignAmount == null ? baseAmount : foreignAmount;
     }
 
     private static BigDecimal firstPresent(BigDecimal... candidates) {

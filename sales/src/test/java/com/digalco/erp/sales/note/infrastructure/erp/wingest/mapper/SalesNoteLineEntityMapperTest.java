@@ -35,6 +35,7 @@ import com.digalco.erp.sales.note.domain.valueobjects.Weight;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.entity.SalesNoteEntityTaxConfiguration;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.entity.SalesNoteLineEntity;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.line.SalesNoteLineHeaderDataMapper;
+import com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.line.SalesNoteLineTraceabilityMapper;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.tax.SalesNoteTaxConfigurationMapper;
 import com.digalco.erp.shared.domain.valueobjects.address.Address;
 import com.digalco.erp.shared.domain.valueobjects.fiscal.Exercise;
@@ -319,7 +320,7 @@ class SalesNoteLineEntityMapperTest {
         }
 
         @Test
-        @DisplayName("a EUR note writes the document amounts in the non-div columns and leaves the div columns null")
+        @DisplayName("a EUR note writes the document amounts in the non-div columns and writes zero in the div columns")
         void to_entity_writes_the_document_amounts_for_a_euro_note() {
             SalesNoteLineEntity entity = SalesNoteLineEntityMapper.toEntity(aLine(), aEuroNote(), LINE_ID);
 
@@ -327,8 +328,8 @@ class SalesNoteLineEntityMapperTest {
             assertThat(entity.getPricing().getPrecos()).isEqualByComparingTo("60.000000");
             assertThat(entity.getPricing().getSubtot()).isEqualByComparingTo("200.000000");
             assertThat(entity.getPricing().getNeto()).isEqualByComparingTo("200.000000");
-            assertThat(entity.getTraceability().getPrediv()).isNull();
-            assertThat(entity.getTraceability().getSubtotdiv()).isNull();
+            assertThat(entity.getTraceability().getPrediv()).isEqualByComparingTo("0.000000");
+            assertThat(entity.getTraceability().getSubtotdiv()).isEqualByComparingTo("0.000000");
         }
 
         @Test
@@ -420,13 +421,26 @@ class SalesNoteLineEntityMapperTest {
         }
 
         @Test
-        @DisplayName("a EUR note leaves the three *div amounts null")
-        void to_entity_leaves_the_div_amounts_null_for_a_euro_note() {
+        @DisplayName("a EUR note writes zero in the three *div amounts — the DDL forbids null")
+        void to_entity_writes_zero_in_the_div_amounts_for_a_euro_note() {
             SalesNoteLineEntity entity = SalesNoteLineEntityMapper.toEntity(aLine(), aEuroNote(), LINE_ID);
 
-            assertThat(entity.getTraceability().getPrediv()).isNull();
-            assertThat(entity.getTraceability().getSubtotdiv()).isNull();
-            assertThat(entity.getTraceability().getPunverdiv()).isNull();
+            assertThat(entity.getTraceability().getPrediv()).isEqualByComparingTo("0.000000");
+            assertThat(entity.getTraceability().getSubtotdiv()).isEqualByComparingTo("0.000000");
+            assertThat(entity.getTraceability().getPunverdiv()).isEqualByComparingTo("0.000000");
+        }
+
+        @Test
+        @DisplayName("a line that had a foreign currency is written back with the three *div amounts cleared")
+        void to_entity_clears_the_div_amounts_when_the_note_has_no_foreign_currency() {
+            SalesNoteLineEntity entity = SalesNoteLineEntityMapper.toEntity(aUsdLine(), aUsdNote(), LINE_ID);
+            assertThat(entity.getTraceability().getPrediv()).isEqualByComparingTo("125.000000");
+
+            SalesNoteLineTraceabilityMapper.toEntity(entity, aLine(), aEuroNote());
+
+            assertThat(entity.getTraceability().getPrediv()).isEqualByComparingTo("0.000000");
+            assertThat(entity.getTraceability().getSubtotdiv()).isEqualByComparingTo("0.000000");
+            assertThat(entity.getTraceability().getPunverdiv()).isEqualByComparingTo("0.000000");
         }
 
         @Test

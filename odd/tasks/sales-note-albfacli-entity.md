@@ -96,23 +96,27 @@ Agrupación → clase:
    `fecgar` datetime, `ubica` char(20) = "0", `peso` numeric(19,6)).
 6. Trazabilidad y divisa → `SalesNoteLineEntityTraceability` (`serie` varchar(MAX),
    `prediv` numeric(19,6), `subtotdiv` numeric(19,6), `punverdiv` numeric(19,6) — las tres
-   últimas nullable).
+   últimas `NOT NULL DEFAULT 0` en el DDL real).
 
-Total: **34 columnas mapeadas** en 7 ficheros (1 entidad + 6 embeddables), más la
-columna de clave primaria `IDRECNO` (35 en total).
+Total: **30 columnas mapeadas** en 7 ficheros (1 entidad + 6 embeddables), más la
+columna de clave primaria `IDRECNO` (31 en total). Verificado contra el DDL real en
+[`albfacli-ddl-contract`](albfacli-ddl-contract.md).
 
 ## Open risks
 
-- **R1 — forma real de la clave y de la FK.** El DDL de `albfacli` no está en este repo.
-  Se asume `IDRECNO` identity y FK compuesta `(can, ejealb, numalb)` hacia `albfacca`
-  según el mapa de columnas acordado. Si la FK real incluye `serfac` (serie), la
-  vinculación con la cabecera debe ampliarse antes de la primera escritura.
-- **R2 — nombres de columna heredados del enunciado.** `CODUSU` y `UBICA` son los nombres
-  reales de la tabla; el enunciado los describía de otra forma. Se reproduce el nombre
-  físico, no la descripción. *(Corrección 2026-11-05: `UBIKA` era una errata; la columna
-  física se llama `UBICA`.)*
-- **R3 — columnas sin verificar.** Toda `precision`/`scale`/`length` procede del mapa de
-  columnas acordado, no de un DDL verificado en este repo.
+- **R1 — forma real de la clave y de la FK. CERRADO (2026-11-05).** El DDL real confirma
+  `PK_albfacli PRIMARY KEY (IDRECNO)` con `IDRECNO int IDENTITY(1,1)` y
+  `FK_albfacli_albfacca FOREIGN KEY (CAN,EJEALB,NUMALB) REFERENCES albfacca(CAN,EJEALB,NUMALB)`.
+  La FK **no** incluye `serfac`: la vinculación con la cabecera es exactamente la que el
+  `@ManyToOne` ya declara.
+- **R2 — nombres de columna heredados del enunciado. CERRADO (2026-11-05).** `CODUSU` y
+  `UBICA` son los nombres reales de la tabla; `UBIKA` era una errata del enunciado que el
+  código había reproducido fielmente. Corregido en el commit `449ca7e`.
+- **R3 — columnas sin verificar. CERRADO para `albfacli` (2026-11-05).** El DDL real está
+  disponible como fixture (`sales/src/test/resources/ddl/albfacli.sql`) y un test de
+  contrato contrasta el mapeo JPA contra él (nombre, nullability, tipo, longitud,
+  precisión y escala). Las ≈70 columnas no mapeadas tienen todas `DEFAULT` en el DDL, así
+  que el servidor las rellena y el puente no escribe lo que no necesita.
 - **R4 — estrategia de escritura de las líneas.** Con D4/D5, la asociación es de sólo
   lectura: el mapper debe escribir `can`/`ejealb`/`numalb` en la propia línea. El
   `SalesNoteLineEntityMapper` que lo haga todavía no existe.
