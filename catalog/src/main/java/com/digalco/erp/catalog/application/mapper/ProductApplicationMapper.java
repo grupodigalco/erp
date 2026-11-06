@@ -29,7 +29,7 @@ public final class ProductApplicationMapper {
                 ProductType.parse(dto.type()),
                 dto.serialTracked(),
                 intrastatCode(dto.intrastatCode()),
-                ProductVatType.fromCode(dto.vatType()));
+                ProductVatType.parse(dto.vatType()));
     }
 
     // The "no customs" default is a mapper policy and not a value object invariant (ADR-007
@@ -54,6 +54,6 @@ public final class ProductApplicationMapper {
                 product.type().name(),
                 product.serialTracked(),
                 product.intrastatCode().value(),
-                product.vatType().code());
+                product.vatType().name());
     }
 }

@@ -545,7 +545,7 @@ class WingestSalesNoteGatewayTest {
         // The customer code and the series belong to the persisted row, so the rehydration of
         // the header finds them there.
         entity.getIdentification().setCodcli(42);
-        entity.getIdentification().setSerfac(BillingSeries.MAIN.code());
+        entity.getIdentification().setSerfac(1);
         entity.getCommercialConditions().setForpag(FORPAG_CODE);
         return entity;
     }

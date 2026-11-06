@@ -54,7 +54,7 @@ class SalesNoteAuditControllerTest {
     private static final String NOTE_PAYLOAD = """
             {
               "exercise": 2026,
-              "series": 1,
+              "series": "MAIN",
               "number": 42,
               "dates": {
                 "orderDate": "10-01-2026"

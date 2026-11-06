@@ -46,7 +46,7 @@ class SalesNoteLineTest {
             Amount.create(new BigDecimal("50.00"), Currency.EUR),
             LineDiscount.none(), QUANTITY);
 
-    private static final LineTaxInfo TAX_INFO = LineTaxInfo.create(ProductVatType.NORMAL,
+    private static final LineTaxInfo TAX_INFO = LineTaxInfo.create(ProductVatType.STANDARD,
             VatRate.create(new BigDecimal("21.00")));
 
     private static SalesNoteLine create(LineHierarchy hierarchy, ProductSku sku, LineDescription description,
@@ -79,7 +79,7 @@ class SalesNoteLineTest {
         SalesNoteLine line = validLine();
 
         assertThat(line.lineTotal()).isEqualTo(Amount.create(new BigDecimal("100.00"), Currency.EUR));
-        assertThat(line.vatType()).isEqualTo(ProductVatType.NORMAL);
+        assertThat(line.vatType()).isEqualTo(ProductVatType.STANDARD);
     }
 
     @Test

@@ -135,7 +135,7 @@ no la request devuelta tal cual.
 ```json
 {
   "exercise": 2026,
-  "series": 1,
+  "series": "MAIN",
   "number": 9105,
   "customer": { "code": 205, "tradeName": null },
   "totals": { "taxableBase": 1375.00, "taxAmount": 288.75, "withholdingAmount": 0.00, "total": 1663.75 },
@@ -207,7 +207,7 @@ literal:
 ```json
 {
   "exercise": 2026,
-  "series": 1,
+  "series": "MAIN",
   "number": 9101,
   "dates": {
     "issueDate": "03-11-2026",
@@ -236,7 +236,7 @@ literal:
     "vatExemption": "NONE",
     "vatRates": [
       {
-        "vatType": "N",
+        "vatType": "STANDARD",
         "rate": 21.00
       }
     ]
@@ -375,7 +375,7 @@ ninguna es una ampliación.
 ```json
 {
   "exercise": 2026,
-  "series": 1,
+  "series": "MAIN",
   "number": 9101,
   "dates": {
     "issueDate": "03-11-2026",
@@ -407,7 +407,7 @@ ninguna es una ampliación.
     "vatExemption": "NONE",
     "vatRates": [
       {
-        "vatType": "N",
+        "vatType": "STANDARD",
         "rate": 21.00
       }
     ]
@@ -419,7 +419,7 @@ ninguna es una ampliación.
     "total": 1470.15,
     "breakdown": [
       {
-        "vatType": "N",
+        "vatType": "STANDARD",
         "percentage": 21.00,
         "taxableBase": 1215.00,
         "taxAmount": 255.15,
@@ -485,7 +485,7 @@ ninguna es una ampliación.
         }
       },
       "taxInfo": {
-        "vatType": "N",
+        "vatType": "STANDARD",
         "vatRate": 21.00
       },
       "serialNumbers": [
@@ -513,7 +513,7 @@ ninguna es una ampliación.
         }
       },
       "taxInfo": {
-        "vatType": "N",
+        "vatType": "STANDARD",
         "vatRate": 21.00
       },
       "serialNumbers": [
@@ -540,7 +540,7 @@ bajo del pack.
 ```json
 {
   "exercise": 2026,
-  "series": 1,
+  "series": "MAIN",
   "number": 9102,
   "dates": {
     "issueDate": "03-11-2026",
@@ -572,7 +572,7 @@ bajo del pack.
     "vatExemption": "NONE",
     "vatRates": [
       {
-        "vatType": "N",
+        "vatType": "STANDARD",
         "rate": 21.00
       }
     ]
@@ -584,7 +584,7 @@ bajo del pack.
     "total": 1500.40,
     "breakdown": [
       {
-        "vatType": "N",
+        "vatType": "STANDARD",
         "percentage": 21.00,
         "taxableBase": 1240.00,
         "taxAmount": 260.40,
@@ -650,7 +650,7 @@ bajo del pack.
         }
       },
       "taxInfo": {
-        "vatType": "N",
+        "vatType": "STANDARD",
         "vatRate": 21.00
       }
     },
@@ -677,7 +677,7 @@ bajo del pack.
         }
       },
       "taxInfo": {
-        "vatType": "N",
+        "vatType": "STANDARD",
         "vatRate": 21.00
       },
       "serialNumbers": [
@@ -707,7 +707,7 @@ bajo del pack.
         }
       },
       "taxInfo": {
-        "vatType": "N",
+        "vatType": "STANDARD",
         "vatRate": 21.00
       },
       "serialNumbers": [
@@ -737,7 +737,7 @@ bajo del pack.
         }
       },
       "taxInfo": {
-        "vatType": "N",
+        "vatType": "STANDARD",
         "vatRate": 21.00
       },
       "serialNumbers": [
@@ -763,7 +763,7 @@ producto al que amplía.
 ```json
 {
   "exercise": 2026,
-  "series": 1,
+  "series": "MAIN",
   "number": 9103,
   "dates": {
     "issueDate": "03-11-2026",
@@ -795,7 +795,7 @@ producto al que amplía.
     "vatExemption": "NONE",
     "vatRates": [
       {
-        "vatType": "N",
+        "vatType": "STANDARD",
         "rate": 21.00
       }
     ]
@@ -807,7 +807,7 @@ producto al que amplía.
     "total": 1573.00,
     "breakdown": [
       {
-        "vatType": "N",
+        "vatType": "STANDARD",
         "percentage": 21.00,
         "taxableBase": 1300.00,
         "taxAmount": 273.00,
@@ -873,7 +873,7 @@ producto al que amplía.
         }
       },
       "taxInfo": {
-        "vatType": "N",
+        "vatType": "STANDARD",
         "vatRate": 21.00
       }
     },
@@ -900,7 +900,7 @@ producto al que amplía.
         }
       },
       "taxInfo": {
-        "vatType": "N",
+        "vatType": "STANDARD",
         "vatRate": 21.00
       },
       "serialNumbers": [
@@ -929,7 +929,7 @@ producto al que amplía.
         }
       },
       "taxInfo": {
-        "vatType": "N",
+        "vatType": "STANDARD",
         "vatRate": 21.00
       }
     },
@@ -956,7 +956,7 @@ producto al que amplía.
         }
       },
       "taxInfo": {
-        "vatType": "N",
+        "vatType": "STANDARD",
         "vatRate": 21.00
       },
       "serialNumbers": [
@@ -986,7 +986,7 @@ producto al que amplía.
         }
       },
       "taxInfo": {
-        "vatType": "N",
+        "vatType": "STANDARD",
         "vatRate": 21.00
       },
       "serialNumbers": [
@@ -1011,7 +1011,7 @@ extensión es un artículo `AMP*` con padre: nunca una línea suelta.
 ```json
 {
   "exercise": 2026,
-  "series": 1,
+  "series": "MAIN",
   "number": 9104,
   "dates": {
     "issueDate": "03-11-2026",
@@ -1043,7 +1043,7 @@ extensión es un artículo `AMP*` con padre: nunca una línea suelta.
     "vatExemption": "NONE",
     "vatRates": [
       {
-        "vatType": "N",
+        "vatType": "STANDARD",
         "rate": 21.00
       }
     ]
@@ -1055,7 +1055,7 @@ extensión es un artículo `AMP*` con padre: nunca una línea suelta.
     "total": 1609.30,
     "breakdown": [
       {
-        "vatType": "N",
+        "vatType": "STANDARD",
         "percentage": 21.00,
         "taxableBase": 1330.00,
         "taxAmount": 279.30,
@@ -1121,7 +1121,7 @@ extensión es un artículo `AMP*` con padre: nunca una línea suelta.
         }
       },
       "taxInfo": {
-        "vatType": "N",
+        "vatType": "STANDARD",
         "vatRate": 21.00
       }
     },
@@ -1148,7 +1148,7 @@ extensión es un artículo `AMP*` con padre: nunca una línea suelta.
         }
       },
       "taxInfo": {
-        "vatType": "N",
+        "vatType": "STANDARD",
         "vatRate": 21.00
       },
       "serialNumbers": [
@@ -1177,7 +1177,7 @@ extensión es un artículo `AMP*` con padre: nunca una línea suelta.
         }
       },
       "taxInfo": {
-        "vatType": "N",
+        "vatType": "STANDARD",
         "vatRate": 21.00
       }
     },
@@ -1204,7 +1204,7 @@ extensión es un artículo `AMP*` con padre: nunca una línea suelta.
         }
       },
       "taxInfo": {
-        "vatType": "N",
+        "vatType": "STANDARD",
         "vatRate": 21.00
       },
       "serialNumbers": [
@@ -1234,7 +1234,7 @@ extensión es un artículo `AMP*` con padre: nunca una línea suelta.
         }
       },
       "taxInfo": {
-        "vatType": "N",
+        "vatType": "STANDARD",
         "vatRate": 21.00
       },
       "serialNumbers": [
@@ -1269,7 +1269,7 @@ garantía, y un kit cuyo ordenador lleva dentro su ampliación de taller.
 ```json
 {
   "exercise": 2026,
-  "series": 1,
+  "series": "MAIN",
   "number": 9105,
   "dates": {
     "issueDate": "03-11-2026",
@@ -1301,7 +1301,7 @@ garantía, y un kit cuyo ordenador lleva dentro su ampliación de taller.
     "vatExemption": "NONE",
     "vatRates": [
       {
-        "vatType": "N",
+        "vatType": "STANDARD",
         "rate": 21.00
       }
     ]
@@ -1313,7 +1313,7 @@ garantía, y un kit cuyo ordenador lleva dentro su ampliación de taller.
     "total": 2710.40,
     "breakdown": [
       {
-        "vatType": "N",
+        "vatType": "STANDARD",
         "percentage": 21.00,
         "taxableBase": 2240.00,
         "taxAmount": 470.40,
@@ -1379,7 +1379,7 @@ garantía, y un kit cuyo ordenador lleva dentro su ampliación de taller.
         }
       },
       "taxInfo": {
-        "vatType": "N",
+        "vatType": "STANDARD",
         "vatRate": 21.00
       },
       "serialNumbers": [
@@ -1408,7 +1408,7 @@ garantía, y un kit cuyo ordenador lleva dentro su ampliación de taller.
         }
       },
       "taxInfo": {
-        "vatType": "N",
+        "vatType": "STANDARD",
         "vatRate": 21.00
       }
     },
@@ -1433,7 +1433,7 @@ garantía, y un kit cuyo ordenador lleva dentro su ampliación de taller.
         }
       },
       "taxInfo": {
-        "vatType": "N",
+        "vatType": "STANDARD",
         "vatRate": 21.00
       }
     },
@@ -1460,7 +1460,7 @@ garantía, y un kit cuyo ordenador lleva dentro su ampliación de taller.
         }
       },
       "taxInfo": {
-        "vatType": "N",
+        "vatType": "STANDARD",
         "vatRate": 21.00
       },
       "serialNumbers": [
@@ -1489,7 +1489,7 @@ garantía, y un kit cuyo ordenador lleva dentro su ampliación de taller.
         }
       },
       "taxInfo": {
-        "vatType": "N",
+        "vatType": "STANDARD",
         "vatRate": 21.00
       }
     },
@@ -1516,7 +1516,7 @@ garantía, y un kit cuyo ordenador lleva dentro su ampliación de taller.
         }
       },
       "taxInfo": {
-        "vatType": "N",
+        "vatType": "STANDARD",
         "vatRate": 21.00
       },
       "serialNumbers": [
@@ -1546,7 +1546,7 @@ garantía, y un kit cuyo ordenador lleva dentro su ampliación de taller.
         }
       },
       "taxInfo": {
-        "vatType": "N",
+        "vatType": "STANDARD",
         "vatRate": 21.00
       },
       "serialNumbers": [
@@ -1581,7 +1581,7 @@ taller (`AMP00014`), y el monitor, el teclado y el ratón son el resto de compon
 ```json
 {
   "exercise": 2026,
-  "series": 1,
+  "series": "MAIN",
   "number": 9106,
   "dates": {
     "issueDate": "03-11-2026",
@@ -1613,7 +1613,7 @@ taller (`AMP00014`), y el monitor, el teclado y el ratón son el resto de compon
     "vatExemption": "NONE",
     "vatRates": [
       {
-        "vatType": "N",
+        "vatType": "STANDARD",
         "rate": 21.00
       }
     ]
@@ -1625,7 +1625,7 @@ taller (`AMP00014`), y el monitor, el teclado y el ratón son el resto de compon
     "total": 1790.80,
     "breakdown": [
       {
-        "vatType": "N",
+        "vatType": "STANDARD",
         "percentage": 21.00,
         "taxableBase": 1480.00,
         "taxAmount": 310.80,
@@ -1691,7 +1691,7 @@ taller (`AMP00014`), y el monitor, el teclado y el ratón son el resto de compon
         }
       },
       "taxInfo": {
-        "vatType": "N",
+        "vatType": "STANDARD",
         "vatRate": 21.00
       }
     },
@@ -1718,7 +1718,7 @@ taller (`AMP00014`), y el monitor, el teclado y el ratón son el resto de compon
         }
       },
       "taxInfo": {
-        "vatType": "N",
+        "vatType": "STANDARD",
         "vatRate": 21.00
       },
       "serialNumbers": [
@@ -1747,7 +1747,7 @@ taller (`AMP00014`), y el monitor, el teclado y el ratón son el resto de compon
         }
       },
       "taxInfo": {
-        "vatType": "N",
+        "vatType": "STANDARD",
         "vatRate": 21.00
       }
     },
@@ -1774,7 +1774,7 @@ taller (`AMP00014`), y el monitor, el teclado y el ratón son el resto de compon
         }
       },
       "taxInfo": {
-        "vatType": "N",
+        "vatType": "STANDARD",
         "vatRate": 21.00
       },
       "serialNumbers": [
@@ -1804,7 +1804,7 @@ taller (`AMP00014`), y el monitor, el teclado y el ratón son el resto de compon
         }
       },
       "taxInfo": {
-        "vatType": "N",
+        "vatType": "STANDARD",
         "vatRate": 21.00
       },
       "serialNumbers": [
@@ -1834,7 +1834,7 @@ taller (`AMP00014`), y el monitor, el teclado y el ratón son el resto de compon
         }
       },
       "taxInfo": {
-        "vatType": "N",
+        "vatType": "STANDARD",
         "vatRate": 21.00
       },
       "serialNumbers": [
@@ -1860,7 +1860,7 @@ bridge: el payload sólo tiene que respectar la forma del árbol.
 ```json
 {
   "exercise": 2026,
-  "series": 1,
+  "series": "MAIN",
   "number": 9107,
   "dates": {
     "issueDate": "03-11-2026",
@@ -1892,7 +1892,7 @@ bridge: el payload sólo tiene que respectar la forma del árbol.
     "vatExemption": "NONE",
     "vatRates": [
       {
-        "vatType": "N",
+        "vatType": "STANDARD",
         "rate": 21.00
       }
     ]
@@ -1904,7 +1904,7 @@ bridge: el payload sólo tiene que respectar la forma del árbol.
     "total": 254.10,
     "breakdown": [
       {
-        "vatType": "N",
+        "vatType": "STANDARD",
         "percentage": 21.00,
         "taxableBase": 210.00,
         "taxAmount": 44.10,
@@ -1970,7 +1970,7 @@ bridge: el payload sólo tiene que respectar la forma del árbol.
         }
       },
       "taxInfo": {
-        "vatType": "N",
+        "vatType": "STANDARD",
         "vatRate": 21.00
       },
       "serialNumbers": [
@@ -1999,7 +1999,7 @@ bridge: el payload sólo tiene que respectar la forma del árbol.
         }
       },
       "taxInfo": {
-        "vatType": "N",
+        "vatType": "STANDARD",
         "vatRate": 21.00
       }
     }
@@ -2034,7 +2034,7 @@ Dos cosas que este caso deja claras:
 ```json
 {
   "exercise": 2026,
-  "series": 1,
+  "series": "MAIN",
   "number": 9108,
   "dates": {
     "issueDate": "03-11-2026",
@@ -2066,7 +2066,7 @@ Dos cosas que este caso deja claras:
     "vatExemption": "NONE",
     "vatRates": [
       {
-        "vatType": "N",
+        "vatType": "STANDARD",
         "rate": 21.00
       }
     ]
@@ -2078,7 +2078,7 @@ Dos cosas que este caso deja claras:
     "total": 508.20,
     "breakdown": [
       {
-        "vatType": "N",
+        "vatType": "STANDARD",
         "percentage": 21.00,
         "taxableBase": 420.00,
         "taxAmount": 88.20,
@@ -2144,7 +2144,7 @@ Dos cosas que este caso deja claras:
         }
       },
       "taxInfo": {
-        "vatType": "N",
+        "vatType": "STANDARD",
         "vatRate": 21.00
       },
       "serialNumbers": [
@@ -2174,7 +2174,7 @@ Dos cosas que este caso deja claras:
         }
       },
       "taxInfo": {
-        "vatType": "N",
+        "vatType": "STANDARD",
         "vatRate": 21.00
       }
     }
@@ -2248,7 +2248,7 @@ compara la base imponible del desglose con la suma de las líneas y devuelve
 ```json
 {
   "exercise": 2026,
-  "series": 1,
+  "series": "MAIN",
   "number": 9116,
   "dates": {
     "issueDate": "03-11-2026",
@@ -2280,7 +2280,7 @@ compara la base imponible del desglose con la suma de las líneas y devuelve
     "vatExemption": "NONE",
     "vatRates": [
       {
-        "vatType": "N",
+        "vatType": "STANDARD",
         "rate": 21.00
       }
     ]
@@ -2292,7 +2292,7 @@ compara la base imponible del desglose con la suma de las líneas y devuelve
     "total": 229.90,
     "breakdown": [
       {
-        "vatType": "N",
+        "vatType": "STANDARD",
         "percentage": 21.00,
         "taxableBase": 190.00,
         "taxAmount": 39.90,
@@ -2358,7 +2358,7 @@ compara la base imponible del desglose con la suma de las líneas y devuelve
         }
       },
       "taxInfo": {
-        "vatType": "N",
+        "vatType": "STANDARD",
         "vatRate": 21.00
       },
       "serialNumbers": [
@@ -2389,7 +2389,7 @@ compara la base imponible del desglose con la suma de las líneas y devuelve
         }
       },
       "taxInfo": {
-        "vatType": "N",
+        "vatType": "STANDARD",
         "vatRate": 21.00
       },
       "serialNumbers": [
@@ -2466,7 +2466,7 @@ correcto.
 ```json
 {
   "exercise": 2026,
-  "series": 1,
+  "series": "MAIN",
   "number": 9117,
   "dates": {
     "issueDate": "03-11-2026",
@@ -2498,7 +2498,7 @@ correcto.
     "vatExemption": "NONE",
     "vatRates": [
       {
-        "vatType": "N",
+        "vatType": "STANDARD",
         "rate": 21.00
       }
     ]
@@ -2510,7 +2510,7 @@ correcto.
     "total": 224.46,
     "breakdown": [
       {
-        "vatType": "N",
+        "vatType": "STANDARD",
         "percentage": 21.00,
         "taxableBase": 185.50,
         "taxAmount": 38.96,
@@ -2576,7 +2576,7 @@ correcto.
         }
       },
       "taxInfo": {
-        "vatType": "N",
+        "vatType": "STANDARD",
         "vatRate": 21.00
       },
       "serialNumbers": [
@@ -2608,7 +2608,7 @@ correcto.
         }
       },
       "taxInfo": {
-        "vatType": "N",
+        "vatType": "STANDARD",
         "vatRate": 21.00
       },
       "serialNumbers": [
@@ -2632,7 +2632,7 @@ Una cabecera de pack **sin ningún componente**. El desglose de IVA se declara c
 ```json
 {
   "exercise": 2026,
-  "series": 1,
+  "series": "MAIN",
   "number": 9109,
   "dates": {
     "issueDate": "03-11-2026",
@@ -2664,7 +2664,7 @@ Una cabecera de pack **sin ningún componente**. El desglose de IVA se declara c
     "vatExemption": "NONE",
     "vatRates": [
       {
-        "vatType": "N",
+        "vatType": "STANDARD",
         "rate": 21.00
       }
     ]
@@ -2676,7 +2676,7 @@ Una cabecera de pack **sin ningún componente**. El desglose de IVA se declara c
     "total": 72.60,
     "breakdown": [
       {
-        "vatType": "N",
+        "vatType": "STANDARD",
         "percentage": 21.00,
         "taxableBase": 60.00,
         "taxAmount": 12.60,
@@ -2742,7 +2742,7 @@ Una cabecera de pack **sin ningún componente**. El desglose de IVA se declara c
         }
       },
       "taxInfo": {
-        "vatType": "N",
+        "vatType": "STANDARD",
         "vatRate": 21.00
       }
     }
@@ -2763,7 +2763,7 @@ Un `PACK_COMPONENT` cuyo padre es una línea `STANDALONE`. El padre de un compon
 ```json
 {
   "exercise": 2026,
-  "series": 1,
+  "series": "MAIN",
   "number": 9110,
   "dates": {
     "issueDate": "03-11-2026",
@@ -2795,7 +2795,7 @@ Un `PACK_COMPONENT` cuyo padre es una línea `STANDALONE`. El padre de un compon
     "vatExemption": "NONE",
     "vatRates": [
       {
-        "vatType": "N",
+        "vatType": "STANDARD",
         "rate": 21.00
       }
     ]
@@ -2807,7 +2807,7 @@ Un `PACK_COMPONENT` cuyo padre es una línea `STANDALONE`. El padre de un compon
     "total": 1482.25,
     "breakdown": [
       {
-        "vatType": "N",
+        "vatType": "STANDARD",
         "percentage": 21.00,
         "taxableBase": 1225.00,
         "taxAmount": 257.25,
@@ -2873,7 +2873,7 @@ Un `PACK_COMPONENT` cuyo padre es una línea `STANDALONE`. El padre de un compon
         }
       },
       "taxInfo": {
-        "vatType": "N",
+        "vatType": "STANDARD",
         "vatRate": 21.00
       },
       "serialNumbers": [
@@ -2903,7 +2903,7 @@ Un `PACK_COMPONENT` cuyo padre es una línea `STANDALONE`. El padre de un compon
         }
       },
       "taxInfo": {
-        "vatType": "N",
+        "vatType": "STANDARD",
         "vatRate": 21.00
       },
       "serialNumbers": [
@@ -2927,7 +2927,7 @@ Dos `PACK_COMPONENT` con `mainComponent: true` en el mismo pack. Un pack admite 
 ```json
 {
   "exercise": 2026,
-  "series": 1,
+  "series": "MAIN",
   "number": 9111,
   "dates": {
     "issueDate": "03-11-2026",
@@ -2959,7 +2959,7 @@ Dos `PACK_COMPONENT` con `mainComponent: true` en el mismo pack. Un pack admite 
     "vatExemption": "NONE",
     "vatRates": [
       {
-        "vatType": "N",
+        "vatType": "STANDARD",
         "rate": 21.00
       }
     ]
@@ -2971,7 +2971,7 @@ Dos `PACK_COMPONENT` con `mainComponent: true` en el mismo pack. Un pack admite 
     "total": 1482.25,
     "breakdown": [
       {
-        "vatType": "N",
+        "vatType": "STANDARD",
         "percentage": 21.00,
         "taxableBase": 1225.00,
         "taxAmount": 257.25,
@@ -3037,7 +3037,7 @@ Dos `PACK_COMPONENT` con `mainComponent: true` en el mismo pack. Un pack admite 
         }
       },
       "taxInfo": {
-        "vatType": "N",
+        "vatType": "STANDARD",
         "vatRate": 21.00
       }
     },
@@ -3064,7 +3064,7 @@ Dos `PACK_COMPONENT` con `mainComponent: true` en el mismo pack. Un pack admite 
         }
       },
       "taxInfo": {
-        "vatType": "N",
+        "vatType": "STANDARD",
         "vatRate": 21.00
       },
       "serialNumbers": [
@@ -3094,7 +3094,7 @@ Dos `PACK_COMPONENT` con `mainComponent: true` en el mismo pack. Un pack admite 
         }
       },
       "taxInfo": {
-        "vatType": "N",
+        "vatType": "STANDARD",
         "vatRate": 21.00
       },
       "serialNumbers": [
@@ -3118,7 +3118,7 @@ Una `WORKSHOP_EXTENSION` que apunta a una línea 9 que **no existe** en el albar
 ```json
 {
   "exercise": 2026,
-  "series": 1,
+  "series": "MAIN",
   "number": 9112,
   "dates": {
     "issueDate": "03-11-2026",
@@ -3150,7 +3150,7 @@ Una `WORKSHOP_EXTENSION` que apunta a una línea 9 que **no existe** en el albar
     "vatExemption": "NONE",
     "vatRates": [
       {
-        "vatType": "N",
+        "vatType": "STANDARD",
         "rate": 21.00
       }
     ]
@@ -3162,7 +3162,7 @@ Una `WORKSHOP_EXTENSION` que apunta a una línea 9 que **no existe** en el albar
     "total": 1524.60,
     "breakdown": [
       {
-        "vatType": "N",
+        "vatType": "STANDARD",
         "percentage": 21.00,
         "taxableBase": 1260.00,
         "taxAmount": 264.60,
@@ -3228,7 +3228,7 @@ Una `WORKSHOP_EXTENSION` que apunta a una línea 9 que **no existe** en el albar
         }
       },
       "taxInfo": {
-        "vatType": "N",
+        "vatType": "STANDARD",
         "vatRate": 21.00
       },
       "serialNumbers": [
@@ -3257,7 +3257,7 @@ Una `WORKSHOP_EXTENSION` que apunta a una línea 9 que **no existe** en el albar
         }
       },
       "taxInfo": {
-        "vatType": "N",
+        "vatType": "STANDARD",
         "vatRate": 21.00
       }
     }
@@ -3278,7 +3278,7 @@ Una `WORKSHOP_EXTENSION` que cuelga de la **cabecera** del pack. Una extensión 
 ```json
 {
   "exercise": 2026,
-  "series": 1,
+  "series": "MAIN",
   "number": 9113,
   "dates": {
     "issueDate": "03-11-2026",
@@ -3310,7 +3310,7 @@ Una `WORKSHOP_EXTENSION` que cuelga de la **cabecera** del pack. Una extensión 
     "vatExemption": "NONE",
     "vatRates": [
       {
-        "vatType": "N",
+        "vatType": "STANDARD",
         "rate": 21.00
       }
     ]
@@ -3322,7 +3322,7 @@ Una `WORKSHOP_EXTENSION` que cuelga de la **cabecera** del pack. Una extensión 
     "total": 1524.60,
     "breakdown": [
       {
-        "vatType": "N",
+        "vatType": "STANDARD",
         "percentage": 21.00,
         "taxableBase": 1260.00,
         "taxAmount": 264.60,
@@ -3388,7 +3388,7 @@ Una `WORKSHOP_EXTENSION` que cuelga de la **cabecera** del pack. Una extensión 
         }
       },
       "taxInfo": {
-        "vatType": "N",
+        "vatType": "STANDARD",
         "vatRate": 21.00
       }
     },
@@ -3415,7 +3415,7 @@ Una `WORKSHOP_EXTENSION` que cuelga de la **cabecera** del pack. Una extensión 
         }
       },
       "taxInfo": {
-        "vatType": "N",
+        "vatType": "STANDARD",
         "vatRate": 21.00
       },
       "serialNumbers": [
@@ -3444,7 +3444,7 @@ Una `WORKSHOP_EXTENSION` que cuelga de la **cabecera** del pack. Una extensión 
         }
       },
       "taxInfo": {
-        "vatType": "N",
+        "vatType": "STANDARD",
         "vatRate": 21.00
       }
     }
@@ -3466,7 +3466,7 @@ cobertura, **no unidades físicas**: no puede ser trazable.
 ```json
 {
   "exercise": 2026,
-  "series": 1,
+  "series": "MAIN",
   "number": 9114,
   "dates": {
     "issueDate": "03-11-2026",
@@ -3498,7 +3498,7 @@ cobertura, **no unidades físicas**: no puede ser trazable.
     "vatExemption": "NONE",
     "vatRates": [
       {
-        "vatType": "N",
+        "vatType": "STANDARD",
         "rate": 21.00
       }
     ]
@@ -3510,7 +3510,7 @@ cobertura, **no unidades físicas**: no puede ser trazable.
     "total": 1524.60,
     "breakdown": [
       {
-        "vatType": "N",
+        "vatType": "STANDARD",
         "percentage": 21.00,
         "taxableBase": 1260.00,
         "taxAmount": 264.60,
@@ -3576,7 +3576,7 @@ cobertura, **no unidades físicas**: no puede ser trazable.
         }
       },
       "taxInfo": {
-        "vatType": "N",
+        "vatType": "STANDARD",
         "vatRate": 21.00
       },
       "serialNumbers": [
@@ -3605,7 +3605,7 @@ cobertura, **no unidades físicas**: no puede ser trazable.
         }
       },
       "taxInfo": {
-        "vatType": "N",
+        "vatType": "STANDARD",
         "vatRate": 21.00
       },
       "serialNumbers": [
@@ -3630,7 +3630,7 @@ números de serie lleva exactamente uno por unidad.
 ```json
 {
   "exercise": 2026,
-  "series": 1,
+  "series": "MAIN",
   "number": 9115,
   "dates": {
     "issueDate": "03-11-2026",
@@ -3662,7 +3662,7 @@ números de serie lleva exactamente uno por unidad.
     "vatExemption": "NONE",
     "vatRates": [
       {
-        "vatType": "N",
+        "vatType": "STANDARD",
         "rate": 21.00
       }
     ]
@@ -3674,7 +3674,7 @@ números de serie lleva exactamente uno por unidad.
     "total": 2904.00,
     "breakdown": [
       {
-        "vatType": "N",
+        "vatType": "STANDARD",
         "percentage": 21.00,
         "taxableBase": 2400.00,
         "taxAmount": 504.00,
@@ -3740,7 +3740,7 @@ números de serie lleva exactamente uno por unidad.
         }
       },
       "taxInfo": {
-        "vatType": "N",
+        "vatType": "STANDARD",
         "vatRate": 21.00
       },
       "serialNumbers": [

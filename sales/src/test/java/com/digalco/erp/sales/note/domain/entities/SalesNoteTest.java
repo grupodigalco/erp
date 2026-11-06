@@ -147,7 +147,7 @@ class SalesNoteTest {
                 WarrantyCoverage.none(),
                 LineCommercialPricing.create(Amount.create(new BigDecimal("0.00"), currency),
                         Amount.create(new BigDecimal(total), currency), LineDiscount.none(), quantity),
-                LineTaxInfo.create(ProductVatType.NORMAL, VatRate.create(new BigDecimal("21.00"))),
+                LineTaxInfo.create(ProductVatType.STANDARD, VatRate.create(new BigDecimal("21.00"))),
                 List.of(), List.of());
         return List.of(line);
     }
@@ -177,7 +177,7 @@ class SalesNoteTest {
 
     private static DocumentTotals totalsFor(Currency currency, BigDecimal withholding, BigDecimal base) {
         BigDecimal tax = base.multiply(new BigDecimal("0.21")).setScale(2, java.math.RoundingMode.HALF_UP);
-        VatBreakdownLine line = VatBreakdownLine.create(ProductVatType.NORMAL,
+        VatBreakdownLine line = VatBreakdownLine.create(ProductVatType.STANDARD,
                 VatRate.create(new BigDecimal("21.00")),
                 Amount.create(base, currency),
                 Amount.create(tax, currency),

@@ -38,6 +38,6 @@ public record ShippingDetails(
     }
 
     public ProductVatType freightVatType() {
-        return ProductVatType.NORMAL;
+        return ProductVatType.STANDARD;
     }
 }

@@ -8,8 +8,8 @@ public final class InvalidProductVatTypeException extends DomainException {
 
     public InvalidProductVatTypeException(String value) {
         super("Invalid product vat type '" + value
-                + "': must be one of N (Normal), R (Reducido), S (Super-Reducido),"
-                + " L (Especial), T (Super-Reducido-Especial)");
+                + "': must be one of STANDARD, REDUCED, SUPER_REDUCED, SPECIAL,"
+                + " SUPER_REDUCED_SPECIAL");
         this.value = value;
     }
 

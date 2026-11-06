@@ -44,7 +44,7 @@ class SalesNoteLineTraceabilityTest {
             Amount.create(new BigDecimal("50.00"), Currency.EUR),
             LineDiscount.none(), Quantity.create(new BigDecimal("1")));
 
-    private static final LineTaxInfo TAX_INFO = LineTaxInfo.create(ProductVatType.NORMAL,
+    private static final LineTaxInfo TAX_INFO = LineTaxInfo.create(ProductVatType.STANDARD,
             VatRate.create(new BigDecimal("21.00")));
 
     private static SalesNoteLine line(LineHierarchy hierarchy, Quantity quantity,

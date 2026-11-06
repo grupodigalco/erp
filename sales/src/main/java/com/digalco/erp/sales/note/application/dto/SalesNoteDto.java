@@ -13,8 +13,8 @@ public record SalesNoteDto(
         Integer exercise,
 
         @NotNull
-        @Schema(description = "Serie de facturación: 1 = MAIN, 2 = RECTIFYING, 3 = REVERSE_CHARGE", example = "1")
-        Integer series,
+        @Schema(description = "Serie de facturación: MAIN | RECTIFYING | REVERSE_CHARGE", example = "MAIN")
+        String series,
 
         @NotNull
         @Schema(description = "Número del albarán", example = "42")

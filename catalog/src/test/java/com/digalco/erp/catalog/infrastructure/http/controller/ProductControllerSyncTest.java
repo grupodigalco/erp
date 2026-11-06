@@ -58,7 +58,7 @@ class ProductControllerSyncTest {
               "type": "CATALOG",
               "serialTracked": true,
               "intrastatCode": "1",
-              "vatType": "N"
+              "vatType": "STANDARD"
             }
             """;
 
@@ -87,7 +87,7 @@ class ProductControllerSyncTest {
                     .andExpect(jsonPath("$.type").value("CATALOG"))
                     .andExpect(jsonPath("$.serialTracked").value(true))
                     .andExpect(jsonPath("$.intrastatCode").value("1"))
-                    .andExpect(jsonPath("$.vatType").value("N"));
+                    .andExpect(jsonPath("$.vatType").value("STANDARD"));
         }
     }
 
@@ -161,7 +161,7 @@ class ProductControllerSyncTest {
                       "type": %s,
                       "serialTracked": true,
                       "intrastatCode": "1",
-                      "vatType": "N"
+                      "vatType": "STANDARD"
                     }
                     """.formatted(jsonOrNull(sku), jsonOrNull(name), jsonOrNull(category), jsonOrNull(type));
         }
@@ -305,7 +305,7 @@ class ProductControllerSyncTest {
             mvc.perform(post("/api/products/sync")
                             .header("Authorization", "Bearer " + TOKEN)
                             .contentType(MediaType.APPLICATION_JSON)
-                            .content(VALID_PAYLOAD.replace("\"vatType\": \"N\"", "\"vatType\": null")))
+                            .content(VALID_PAYLOAD.replace("\"vatType\": \"STANDARD\"", "\"vatType\": null")))
                     .andExpect(status().isBadRequest());
 
             verify(useCase, never()).execute(any(ProductDto.class));
@@ -319,7 +319,7 @@ class ProductControllerSyncTest {
             mvc.perform(post("/api/products/sync")
                             .header("Authorization", "Bearer " + TOKEN)
                             .contentType(MediaType.APPLICATION_JSON)
-                            .content(VALID_PAYLOAD.replace("\"vatType\": \"N\"", "\"vatType\": \"\"")))
+                            .content(VALID_PAYLOAD.replace("\"vatType\": \"STANDARD\"", "\"vatType\": \"\"")))
                     .andExpect(status().isBadRequest());
 
             verify(useCase, never()).execute(any(ProductDto.class));
@@ -405,7 +405,7 @@ class ProductControllerSyncTest {
                     .contains("\"name\":\"Taladro percutor 800W\"")
                     .contains("\"warrantyDays\":24")
                     .contains("\"type\":\"CATALOG\"")
-                    .contains("\"vatType\":\"N\"");
+                    .contains("\"vatType\":\"STANDARD\"");
         }
     }
 }

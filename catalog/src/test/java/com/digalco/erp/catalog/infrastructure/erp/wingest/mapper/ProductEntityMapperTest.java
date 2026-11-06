@@ -135,7 +135,7 @@ class ProductEntityMapperTest {
     @DisplayName("toDomainRebuildsTheVatTypeFromThePersistedColumn")
     void toDomainRebuildsTheVatTypeFromThePersistedColumn() {
         Product source = ProductMother.aValidProduct()
-                .withVatType(ProductVatType.NORMAL).build();
+                .withVatType(ProductVatType.STANDARD).build();
         ProductEntity reloaded = ProductEntityMapper.toEntity(source, "00007");
         reloaded.setTipivaart("S");
 
@@ -178,7 +178,7 @@ class ProductEntityMapperTest {
         assertThat(rebuilt.intrastatCode().value()).isEqualTo("87654321");
         assertThat(rebuilt.description()).isEqualTo("descripcion persistida");
         assertThat(rebuilt.notes()).isEqualTo("notas persistidas");
-        assertThat(rebuilt.vatType()).isEqualTo(ProductVatType.NORMAL);
+        assertThat(rebuilt.vatType()).isEqualTo(ProductVatType.STANDARD);
     }
 
     @Test

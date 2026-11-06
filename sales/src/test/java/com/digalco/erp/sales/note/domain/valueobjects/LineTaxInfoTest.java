@@ -17,9 +17,9 @@ class LineTaxInfoTest {
     void create_keeps_the_vat_type_and_the_vat_rate() {
         VatRate rate = VatRate.create(new BigDecimal("21.00"));
 
-        LineTaxInfo taxInfo = LineTaxInfo.create(ProductVatType.NORMAL, rate);
+        LineTaxInfo taxInfo = LineTaxInfo.create(ProductVatType.STANDARD, rate);
 
-        assertThat(taxInfo.vatType()).isEqualTo(ProductVatType.NORMAL);
+        assertThat(taxInfo.vatType()).isEqualTo(ProductVatType.STANDARD);
         assertThat(taxInfo.vatRate()).isEqualTo(rate);
     }
 
@@ -34,7 +34,7 @@ class LineTaxInfoTest {
     @Test
     @DisplayName("create with a null vat rate is rejected")
     void create_with_a_null_vat_rate_is_rejected() {
-        assertThatThrownBy(() -> LineTaxInfo.create(ProductVatType.NORMAL, null))
+        assertThatThrownBy(() -> LineTaxInfo.create(ProductVatType.STANDARD, null))
                 .isInstanceOf(InvalidSalesNoteException.class)
                 .hasMessageContaining("vatRate");
     }

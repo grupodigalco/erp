@@ -308,7 +308,7 @@ class SalesNoteAuditSnapshotMapperTest {
                 WarrantyCoverage.none(),
                 LineCommercialPricing.create(amount("60.00", currency), amount("100.00", currency),
                         LineDiscount.none(), Quantity.create(BigDecimal.ONE)),
-                LineTaxInfo.create(ProductVatType.NORMAL, VatRate.create(new BigDecimal("21.00"))),
+                LineTaxInfo.create(ProductVatType.STANDARD, VatRate.create(new BigDecimal("21.00"))),
                 List.of(),
                 List.of());
         DocumentTotals totals = DocumentTotals.create(
@@ -316,10 +316,10 @@ class SalesNoteAuditSnapshotMapperTest {
                 amount("21.00", currency),
                 amount("0.00", currency),
                 amount("121.00", currency),
-                List.of(VatBreakdownLine.create(ProductVatType.NORMAL, VatRate.create(new BigDecimal("21.00")),
+                List.of(VatBreakdownLine.create(ProductVatType.STANDARD, VatRate.create(new BigDecimal("21.00")),
                         amount("100.00", currency), amount("21.00", currency), amount("121.00", currency))));
         TaxConfiguration taxConfiguration = TaxConfiguration.create(VatRegime.of("RE"), VatExemption.NONE,
-                DocumentVatRates.create(Map.of(ProductVatType.NORMAL, VatRate.create(new BigDecimal("21.00")))),
+                DocumentVatRates.create(Map.of(ProductVatType.STANDARD, VatRate.create(new BigDecimal("21.00")))),
                 null);
         return SalesNote.create(
                 Exercise.create(EXERCISE),

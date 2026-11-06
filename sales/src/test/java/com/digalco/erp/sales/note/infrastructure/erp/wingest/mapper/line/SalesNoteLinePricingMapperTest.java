@@ -22,10 +22,10 @@ class SalesNoteLinePricingMapperTest {
     @DisplayName("a NORMAL line rehydrates the rate of the NORMAL tramo of the header")
     void line_with_normal_category_rehydrates_the_rate_of_the_normal_tramo() {
         LineTaxInfo taxInfo = SalesNoteLinePricingMapper.toDomainTaxInfo(
-                aLineWithVatCategory(ProductVatType.NORMAL.code()),
+                aLineWithVatCategory("N"),
                 aTaxConfigurationWithNormalRate(new BigDecimal("21.000")));
 
-        assertThat(taxInfo.vatType()).isEqualTo(ProductVatType.NORMAL);
+        assertThat(taxInfo.vatType()).isEqualTo(ProductVatType.STANDARD);
         assertThat(taxInfo.vatRate().value()).isEqualByComparingTo("21.00");
     }
 
@@ -33,7 +33,7 @@ class SalesNoteLinePricingMapperTest {
     @DisplayName("a REDUCED line rehydrates the zero rate when the header has no rate for the REDUCED tramo")
     void line_with_reduced_category_rehydrates_the_zero_rate_without_a_rate_of_the_tramo() {
         LineTaxInfo taxInfo = SalesNoteLinePricingMapper.toDomainTaxInfo(
-                aLineWithVatCategory(ProductVatType.REDUCED.code()),
+                aLineWithVatCategory("R"),
                 aTaxConfigurationWithNormalRate(new BigDecimal("21.000")));
 
         assertThat(taxInfo.vatType()).isEqualTo(ProductVatType.REDUCED);
@@ -55,9 +55,9 @@ class SalesNoteLinePricingMapperTest {
     @DisplayName("a line rehydrated without a tax configuration rehydrates the zero rate")
     void line_rehydrated_without_a_tax_configuration_rehydrates_the_zero_rate() {
         LineTaxInfo taxInfo = SalesNoteLinePricingMapper.toDomainTaxInfo(
-                aLineWithVatCategory(ProductVatType.NORMAL.code()), null);
+                aLineWithVatCategory("N"), null);
 
-        assertThat(taxInfo.vatType()).isEqualTo(ProductVatType.NORMAL);
+        assertThat(taxInfo.vatType()).isEqualTo(ProductVatType.STANDARD);
         assertThat(taxInfo.vatRate().value()).isEqualByComparingTo("0.00");
     }
 

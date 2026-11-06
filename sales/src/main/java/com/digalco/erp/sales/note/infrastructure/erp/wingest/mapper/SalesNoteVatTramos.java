@@ -16,14 +16,14 @@ public final class SalesNoteVatTramos {
     public static final int TRAMO_COUNT = 5;
 
     private static final Map<ProductVatType, Integer> TRAMO_BY_TYPE = Map.of(
-            ProductVatType.NORMAL, 1,
+            ProductVatType.STANDARD, 1,
             ProductVatType.REDUCED, 2,
             ProductVatType.SUPER_REDUCED, 3,
             ProductVatType.SPECIAL, 4,
             ProductVatType.SUPER_REDUCED_SPECIAL, 5);
 
     private static final Map<Integer, ProductVatType> TYPE_BY_TRAMO = Map.of(
-            1, ProductVatType.NORMAL,
+            1, ProductVatType.STANDARD,
             2, ProductVatType.REDUCED,
             3, ProductVatType.SUPER_REDUCED,
             4, ProductVatType.SPECIAL,

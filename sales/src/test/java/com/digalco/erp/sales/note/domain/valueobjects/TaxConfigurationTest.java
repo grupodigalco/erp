@@ -50,16 +50,16 @@ class TaxConfigurationTest {
     @DisplayName("rateFor returns the rate mapped to the category")
     void rateFor_returns_mapped_rate() {
         TaxConfiguration configuration = TaxConfiguration.create(VatRegime.of("ES"), VatExemption.NONE,
-                ratesWith(ProductVatType.NORMAL, "21.00"), null);
+                ratesWith(ProductVatType.STANDARD, "21.00"), null);
 
-        assertThat(configuration.rateFor(ProductVatType.NORMAL).value()).isEqualByComparingTo("21.00");
+        assertThat(configuration.rateFor(ProductVatType.STANDARD).value()).isEqualByComparingTo("21.00");
     }
 
     @Test
     @DisplayName("rateFor for an absent category returns the zero rate")
     void rateFor_for_absent_category_returns_zero_rate() {
         TaxConfiguration configuration = TaxConfiguration.create(VatRegime.of("ES"), VatExemption.NONE,
-                ratesWith(ProductVatType.NORMAL, "21.00"), null);
+                ratesWith(ProductVatType.STANDARD, "21.00"), null);
 
         assertThat(configuration.rateFor(ProductVatType.REDUCED).value()).isEqualByComparingTo("0.00");
     }
@@ -68,8 +68,8 @@ class TaxConfigurationTest {
     @DisplayName("rateFor returns the zero rate when the exemption is EXEMPT")
     void rateFor_returns_zero_rate_when_exempt() {
         TaxConfiguration configuration = TaxConfiguration.create(VatRegime.of("ES"), VatExemption.EXEMPT,
-                ratesWith(ProductVatType.NORMAL, "21.00"), null);
+                ratesWith(ProductVatType.STANDARD, "21.00"), null);
 
-        assertThat(configuration.rateFor(ProductVatType.NORMAL).value()).isEqualByComparingTo("0.00");
+        assertThat(configuration.rateFor(ProductVatType.STANDARD).value()).isEqualByComparingTo("0.00");
     }
 }

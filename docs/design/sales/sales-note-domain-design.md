@@ -194,7 +194,7 @@ contenido difiera; ése es precisamente el caso que la sincronización debe reso
 
 | VO | Componentes | Rol |
 |---|---|---|
-| `BillingSeries` | `code` (`int`), `description` (`String`) — enum | Serie de facturación: `MAIN(1)`, `RECTIFYING(2)`, `REVERSE_CHARGE(3)` |
+| `BillingSeries` | enum sin miembros — el token de wire es el nombre de la constante | Serie de facturación: `MAIN`, `RECTIFYING`, `REVERSE_CHARGE` |
 | `NoteNumber` | `value` (`int`) | Número de albarán, > 0 |
 | `DocumentDates` | `issueDate`, `deliveryDate`, `orderDate` (`Date`) | Fechas del documento; sólo `orderDate` es obligatoria |
 | `References` | `orderReference`, `customerOrderReference`, `webOrderReference` (`NoteReference`) | Referencias externas; las tres opcionales |
@@ -242,7 +242,7 @@ contenido difiera; ése es precisamente el caso que la sincronización debe reso
 | `money/Amount` | `value` (`BigDecimal`), `currency` (`Currency`) | Importe monetario, escala 2, **no negativo** |
 | `money/Currency` | — enum (`EUR`, `GBP`, `USD`) | Divisa |
 | `money/ExchangeRate` | `rate` (`BigDecimal`) | Tipo de cambio oficial frente al euro |
-| `tax/ProductVatType` | `code`, `description` — enum | Categoría de IVA: `NORMAL(N)`, `REDUCED(R)`, `SUPER_REDUCED(S)`, `SPECIAL(L)`, `SUPER_REDUCED_SPECIAL(T)` |
+| `tax/ProductVatType` | enum sin miembros — el token de wire es el nombre de la constante | Categoría de IVA: `STANDARD`, `REDUCED`, `SUPER_REDUCED`, `SPECIAL`, `SUPER_REDUCED_SPECIAL` |
 | `tax/VatRegime` | `code` (`String`) | Régimen fiscal (`[A-Z0-9]{2}`) |
 | `tax/WithholdingRate` | `value` (`BigDecimal`) | Tipo de retención de IRPF |
 | `name/AgentName` | `value` (`String`) | Nombre del agente comercial |
@@ -311,29 +311,27 @@ objects independientes:
 | Pieza | Tipo | Regla | Validada por |
 |---|---|---|---|
 | `Exercise` | `shared/.../fiscal/Exercise` | `int` con 2 o 4 dígitos (la forma de 2 dígitos la normaliza la infraestructura) | `Exercise.create` (`InvalidExerciseException`) |
-| `BillingSeries` | enum propio `note` | código `1`, `2` o `3` | `BillingSeries.fromCode` |
+| `BillingSeries` | enum propio `note` | token de wire `MAIN`, `RECTIFYING` o `REVERSE_CHARGE` | `SalesNoteDtoMapper.enumValue` |
 | `NoteNumber` | `note` | `int` > 0 | `NoteNumber.create` |
 
-`BillingSeries` sigue el patrón de `ProductVatType`: código entero estable + descripción
-+ dos vías de resolución.
+`BillingSeries` sigue el patrón de `ProductVatType` tras ADR-042: el token de wire es el
+nombre de la constante y el enum no lleva ningún código físico.
 
 ```java
 public enum BillingSeries {
 
-    MAIN(1, "Main"),
-    RECTIFYING(2, "Rectifying"),
-    REVERSE_CHARGE(3, "Reverse charge");
-
-    public int code() { ... }
-    public String description() { ... }
-
-    public static Optional<BillingSeries> findByCode(int code) { ... }   // tolerante
-    public static BillingSeries fromCode(int code) { ... }                // estricta
+    MAIN,
+    RECTIFYING,
+    REVERSE_CHARGE
 }
 ```
 
-- `findByCode(int)` devuelve `Optional.empty()` para un código desconocido.
-- `fromCode(int)` lanza `InvalidSalesNoteValueException("billingSeries", …, "unknown billing series code")`.
+El entero físico de la columna `SERFAC` (`1`, `2`, `3`) lo traduce
+`BillingSeriesColumnTranslator` (`sales/.../infrastructure/erp/wingest/mapper/billing/`),
+que es su único propietario.
+
+- `BillingSeriesColumnTranslator.toDomain(Integer)` devuelve `Optional.empty()` para un código desconocido.
+- Un token de wire desconocido lanza `InvalidSalesNoteValueException("series", …, "unknown value")`.
 
 `NoteNumber` es un `record` simple con un único invariante (`value > 0`).
 
@@ -644,19 +642,25 @@ del desglose usan esa divisa.
 
 ### 3.6 `ProductVatType`
 
-Enum compartido (`shared/.../tax/ProductVatType`):
+Enum compartido (`shared/.../tax/ProductVatType`). Desde ADR-042 el token de wire **es**
+el nombre de la constante y el enum no conoce ningún código físico:
 
-| Constante | `code()` | `description()` |
+| Constante | Token de wire | `TIPIVAART` |
 |---|---|---|
-| `NORMAL` | `N` | `Normal` |
-| `REDUCED` | `R` | `Reducido` |
-| `SUPER_REDUCED` | `S` | `Super-Reducido` |
-| `SPECIAL` | `L` | `Especial` |
-| `SUPER_REDUCED_SPECIAL` | `T` | `Super-Reducido-Especial` |
+| `STANDARD` | `STANDARD` | `N` |
+| `REDUCED` | `REDUCED` | `R` |
+| `SUPER_REDUCED` | `SUPER_REDUCED` | `S` |
+| `SPECIAL` | `SPECIAL` | `L` |
+| `SUPER_REDUCED_SPECIAL` | `SUPER_REDUCED_SPECIAL` | `T` |
 
-Expone `fromCode(String)` (estricta, lanza `InvalidProductVatTypeException`) y
-`findByCode(String)` (tolerante, devuelve `Optional.empty()` para un código
-desconocido — la ruta de lectura hidrata filas escritas antes de que existiera el tipo).
+Expone `parse(String)` (estricta, lanza `InvalidProductVatTypeException`; resuelve sin
+distinguir mayúsculas) y `findByValue(String)` (tolerante, devuelve `Optional.empty()`
+para un token desconocido).
+
+La columna `TIPIVAART` la traduce `ProductVatTypeColumnTranslator`
+(`shared/.../infrastructure/erp/wingest/tax/`), que es el único propietario de los
+códigos físicos: `toColumn(...)` escribe y `toDomain(...)` lee de forma tolerante (la
+columna tiene `DEFAULT ''`, así que una fila antigua puede traer un valor en blanco).
 
 ---
 
@@ -1035,7 +1039,7 @@ Todas en la factoría `create(...)` de cada VO, con el patrón ADR-007:
 
 - **Identidad**: `Exercise` (2 o 4 dígitos; persistido con 2), `NoteNumber` (> 0), `LineNumber` (> 0),
   `Code` (> 0), `PackageCount` (> 0).
-- **Series**: `BillingSeries.fromCode` (código conocido), `ProductVatType.fromCode`.
+- **Series**: `BillingSeries` (token conocido, resuelto en el borde REST), `ProductVatType.parse` (token conocido).
 - **Texto**: `NoteReference`, `ObservationText`, `Tracking.code` (no vacíos);
   `LineDescription` (no vacía, ≤ 250).
 - **Dinero**: `Amount` (no nulo, ≥ 0, escala ≤ 2), `ExchangeRate` (> 0), `VatRate`
@@ -1210,7 +1214,7 @@ columna ha sido verificada contra el esquema de Wingest.
 | Concepto de dominio | Columna física / convención (propuesta) | Notas |
 |---|---|---|
 | `Exercise` | Ejercicio del albarán | Parte de la clave de búsqueda "Ejercicio + Número" |
-| `BillingSeries` | Código de serie (`1`, `2`, `3`) | `BillingSeries.code()` |
+| `BillingSeries` | Código de serie (`1`, `2`, `3`) | `BillingSeriesColumnTranslator.toColumn(...)` |
 | `NoteNumber` | Número del albarán | Parte de la clave de búsqueda |
 | `DocumentDates.orderDate` | Fecha del pedido | Única fecha obligatoria |
 | `DocumentDates.issueDate` | Fecha de emisión | Opcional |
@@ -1255,7 +1259,7 @@ columna ha sido verificada contra el esquema de Wingest.
 | `SalesNoteLine.pricing.unitPrice` | Precio unitario | `Amount` |
 | `SalesNoteLine.pricing.discount` | Descuento | `LineDiscountKind` + pasos / importe fijo |
 | `SalesNoteLine.pricing.lineTotal` | Importe de la línea | Calculado; `PACK_HEADER` → 0 |
-| `SalesNoteLine.taxInfo.vatType` | Categoría de IVA de la línea | `ProductVatType.code()` |
+| `SalesNoteLine.taxInfo.vatType` | Categoría de IVA de la línea | `ProductVatTypeColumnTranslator.toColumn(...)` |
 | `SalesNoteLine.taxInfo.vatRate` | Tipo impositivo de la línea | `VatRate` |
 | `SalesNoteLine.serialNumbers` | Números de serie | Trazabilidad unitaria |
 | `SalesNoteLine.batches` | Asignaciones de lote | Trazabilidad por lote |

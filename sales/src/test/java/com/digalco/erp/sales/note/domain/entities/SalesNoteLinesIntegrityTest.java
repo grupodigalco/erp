@@ -64,7 +64,7 @@ class SalesNoteLinesIntegrityTest {
                         Amount.create(new BigDecimal(total), currency),
                         LineDiscount.none(),
                         Quantity.create(new BigDecimal("1"))),
-                LineTaxInfo.create(ProductVatType.NORMAL, VatRate.create(new BigDecimal("21.00"))),
+                LineTaxInfo.create(ProductVatType.STANDARD, VatRate.create(new BigDecimal("21.00"))),
                 List.of(), List.of());
     }
 
@@ -97,7 +97,7 @@ class SalesNoteLinesIntegrityTest {
         BigDecimal baseValue = new BigDecimal(base);
         BigDecimal taxValue = baseValue.multiply(new BigDecimal("0.21")).setScale(2,
                 java.math.RoundingMode.HALF_UP);
-        VatBreakdownLine breakdown = VatBreakdownLine.create(ProductVatType.NORMAL,
+        VatBreakdownLine breakdown = VatBreakdownLine.create(ProductVatType.STANDARD,
                 VatRate.create(new BigDecimal("21.00")),
                 Amount.create(baseValue, currency),
                 Amount.create(taxValue, currency),
@@ -237,7 +237,7 @@ class SalesNoteLinesIntegrityTest {
                 LineCommercialPricing.create(Amount.create(new BigDecimal("0.00"), Currency.EUR),
                         Amount.create(new BigDecimal("0.00"), Currency.EUR), LineDiscount.none(),
                         Quantity.create(new BigDecimal("1"))),
-                LineTaxInfo.create(ProductVatType.NORMAL, VatRate.create(new BigDecimal("21.00"))),
+                LineTaxInfo.create(ProductVatType.STANDARD, VatRate.create(new BigDecimal("21.00"))),
                 List.of(), List.of());
 
         assertThatThrownBy(() -> create(List.of(standalone(1, "100.00", Currency.EUR), nested),

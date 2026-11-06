@@ -337,7 +337,7 @@ class SalesNoteLineEntityMapperTest {
         void to_entity_writes_the_vat_category_code() {
             SalesNoteLineEntity entity = SalesNoteLineEntityMapper.toEntity(aLine(), aEuroNote(), LINE_ID);
 
-            assertThat(entity.getPricing().getTipivaart()).isEqualTo(ProductVatType.NORMAL.code());
+            assertThat(entity.getPricing().getTipivaart()).isEqualTo("N");
         }
     }
 
@@ -599,7 +599,7 @@ class SalesNoteLineEntityMapperTest {
         void to_domain_rehydrates_the_vat_information() {
             SalesNoteLine line = SalesNoteLineEntityMapper.toDomain(aMappedLine());
 
-            assertThat(line.taxInfo().vatType()).isEqualTo(ProductVatType.NORMAL);
+            assertThat(line.taxInfo().vatType()).isEqualTo(ProductVatType.STANDARD);
         }
 
         @Test
@@ -608,7 +608,7 @@ class SalesNoteLineEntityMapperTest {
             SalesNoteLine line = SalesNoteLineEntityMapper.toDomain(aMappedLine(), Currency.EUR,
                     BigDecimal.ONE, aHeaderTaxConfiguration());
 
-            assertThat(line.taxInfo().vatType()).isEqualTo(ProductVatType.NORMAL);
+            assertThat(line.taxInfo().vatType()).isEqualTo(ProductVatType.STANDARD);
             assertThat(line.taxInfo().vatRate().value()).isEqualByComparingTo("21.00");
         }
 
@@ -788,7 +788,7 @@ class SalesNoteLineEntityMapperTest {
                 WarrantyCoverage.none(),
                 LineCommercialPricing.create(amount("60.00", Currency.EUR), amount("100.00", Currency.EUR),
                         LineDiscount.none(), Quantity.create(new BigDecimal("2"))),
-                LineTaxInfo.create(ProductVatType.NORMAL, VatRate.create(new BigDecimal("21.00"))),
+                LineTaxInfo.create(ProductVatType.STANDARD, VatRate.create(new BigDecimal("21.00"))),
                 List.of(),
                 List.of());
     }
@@ -809,7 +809,7 @@ class SalesNoteLineEntityMapperTest {
                 LineCommercialPricing.create(amount("60.00", Currency.EUR), amount("100.00", Currency.EUR),
                         LineDiscount.percentageCascade(List.of(new BigDecimal("10.00"))),
                         Quantity.create(new BigDecimal("2"))),
-                LineTaxInfo.create(ProductVatType.NORMAL, VatRate.create(new BigDecimal("21.00"))),
+                LineTaxInfo.create(ProductVatType.STANDARD, VatRate.create(new BigDecimal("21.00"))),
                 List.of(),
                 List.of());
     }
@@ -825,7 +825,7 @@ class SalesNoteLineEntityMapperTest {
                 WarrantyCoverage.none(),
                 LineCommercialPricing.create(amount("0.00", Currency.EUR), amount("0.00", Currency.EUR),
                         LineDiscount.none(), Quantity.create(new BigDecimal("1"))),
-                LineTaxInfo.create(ProductVatType.NORMAL, VatRate.create(new BigDecimal("21.00"))),
+                LineTaxInfo.create(ProductVatType.STANDARD, VatRate.create(new BigDecimal("21.00"))),
                 List.of(),
                 List.of());
     }
@@ -842,7 +842,7 @@ class SalesNoteLineEntityMapperTest {
                 LineCommercialPricing.create(amount("60.00", Currency.EUR), amount("100.00", Currency.EUR),
                         LineDiscount.fixedAmount(amount("12.50", Currency.EUR)),
                         Quantity.create(new BigDecimal("2"))),
-                LineTaxInfo.create(ProductVatType.NORMAL, VatRate.create(new BigDecimal("21.00"))),
+                LineTaxInfo.create(ProductVatType.STANDARD, VatRate.create(new BigDecimal("21.00"))),
                 List.of(),
                 List.of());
     }
@@ -858,7 +858,7 @@ class SalesNoteLineEntityMapperTest {
                 WarrantyCoverage.standard(30),
                 LineCommercialPricing.create(amount("60.00", Currency.EUR), amount("100.00", Currency.EUR),
                         LineDiscount.none(), Quantity.create(new BigDecimal("2"))),
-                LineTaxInfo.create(ProductVatType.NORMAL, VatRate.create(new BigDecimal("21.00"))),
+                LineTaxInfo.create(ProductVatType.STANDARD, VatRate.create(new BigDecimal("21.00"))),
                 List.of(),
                 List.of());
     }
@@ -874,7 +874,7 @@ class SalesNoteLineEntityMapperTest {
                 WarrantyCoverage.none(),
                 LineCommercialPricing.create(amount("60.00", Currency.EUR), amount("100.00", Currency.EUR),
                         LineDiscount.none(), Quantity.create(new BigDecimal("2"))),
-                LineTaxInfo.create(ProductVatType.NORMAL, VatRate.create(new BigDecimal("21.00"))),
+                LineTaxInfo.create(ProductVatType.STANDARD, VatRate.create(new BigDecimal("21.00"))),
                 List.of(),
                 List.of());
     }
@@ -890,7 +890,7 @@ class SalesNoteLineEntityMapperTest {
                 WarrantyCoverage.none(),
                 LineCommercialPricing.create(amount("60.00", Currency.EUR), amount("100.00", Currency.EUR),
                         LineDiscount.none(), Quantity.create(new BigDecimal("2"))),
-                LineTaxInfo.create(ProductVatType.NORMAL, VatRate.create(new BigDecimal("21.00"))),
+                LineTaxInfo.create(ProductVatType.STANDARD, VatRate.create(new BigDecimal("21.00"))),
                 List.of(SerialNumber.create("SN-A"), SerialNumber.create("SN-B")),
                 List.of());
     }
@@ -906,7 +906,7 @@ class SalesNoteLineEntityMapperTest {
                 WarrantyCoverage.none(),
                 LineCommercialPricing.create(amount("60.00", Currency.EUR), amount("100.00", Currency.EUR),
                         LineDiscount.none(), Quantity.create(new BigDecimal("1"))),
-                LineTaxInfo.create(ProductVatType.NORMAL, VatRate.create(new BigDecimal("21.00"))),
+                LineTaxInfo.create(ProductVatType.STANDARD, VatRate.create(new BigDecimal("21.00"))),
                 List.of(SerialNumber.create("SN-A")),
                 List.of());
     }
@@ -922,7 +922,7 @@ class SalesNoteLineEntityMapperTest {
                 WarrantyCoverage.none(),
                 LineCommercialPricing.create(amount("75.00", Currency.USD), amount("125.00", Currency.USD),
                         LineDiscount.none(), Quantity.create(new BigDecimal("1"))),
-                LineTaxInfo.create(ProductVatType.NORMAL, VatRate.create(new BigDecimal("21.00"))),
+                LineTaxInfo.create(ProductVatType.STANDARD, VatRate.create(new BigDecimal("21.00"))),
                 List.of(),
                 List.of());
     }
@@ -935,7 +935,7 @@ class SalesNoteLineEntityMapperTest {
         Currency currency = Currency.EUR;
         DocumentTotals totals = DocumentTotals.create(amount("200.00", currency), amount("42.00", currency),
                 amount("0.00", currency), amount("242.00", currency),
-                List.of(new VatBreakdownLine(ProductVatType.NORMAL, VatRate.create(new BigDecimal("21.00")),
+                List.of(new VatBreakdownLine(ProductVatType.STANDARD, VatRate.create(new BigDecimal("21.00")),
                         amount("200.00", currency), amount("42.00", currency), amount("242.00", currency))));
         return assembleNote(currency, BigDecimal.ONE, List.of(aLine()), totals, customerOrderReference);
     }
@@ -944,7 +944,7 @@ class SalesNoteLineEntityMapperTest {
         Currency currency = Currency.EUR;
         DocumentTotals totals = DocumentTotals.create(amount("200.00", currency), amount("42.00", currency),
                 amount("0.00", currency), amount("242.00", currency),
-                List.of(new VatBreakdownLine(ProductVatType.NORMAL, VatRate.create(new BigDecimal("21.00")),
+                List.of(new VatBreakdownLine(ProductVatType.STANDARD, VatRate.create(new BigDecimal("21.00")),
                         amount("200.00", currency), amount("42.00", currency), amount("242.00", currency))));
         return assembleNote(currency, BigDecimal.ONE, List.of(aLine()), totals,
                 CUSTOMER_ORDER_REFERENCE, AgentName.create(agentName));
@@ -954,7 +954,7 @@ class SalesNoteLineEntityMapperTest {
         Currency currency = Currency.EUR;
         DocumentTotals totals = DocumentTotals.create(amount("180.00", currency), amount("37.80", currency),
                 amount("0.00", currency), amount("217.80", currency),
-                List.of(new VatBreakdownLine(ProductVatType.NORMAL, VatRate.create(new BigDecimal("21.00")),
+                List.of(new VatBreakdownLine(ProductVatType.STANDARD, VatRate.create(new BigDecimal("21.00")),
                         amount("180.00", currency), amount("37.80", currency), amount("217.80", currency))));
         return assembleNote(currency, BigDecimal.ONE, List.of(aLineWithDiscount()), totals,
                 CUSTOMER_ORDER_REFERENCE);
@@ -964,7 +964,7 @@ class SalesNoteLineEntityMapperTest {
         Currency currency = Currency.USD;
         DocumentTotals totals = DocumentTotals.create(amount("125.00", currency), amount("26.25", currency),
                 amount("0.00", currency), amount("151.25", currency),
-                List.of(new VatBreakdownLine(ProductVatType.NORMAL, VatRate.create(new BigDecimal("21.00")),
+                List.of(new VatBreakdownLine(ProductVatType.STANDARD, VatRate.create(new BigDecimal("21.00")),
                         amount("125.00", currency), amount("26.25", currency), amount("151.25", currency))));
         return assembleNote(currency, new BigDecimal("1.25"), List.of(aUsdLine()), totals,
                 CUSTOMER_ORDER_REFERENCE);
@@ -1000,7 +1000,7 @@ class SalesNoteLineEntityMapperTest {
                         NumberOfPayments.create(2)),
                 BillingType.MONTHLY,
                 TaxConfiguration.create(VatRegime.of("RE"), VatExemption.NONE,
-                        DocumentVatRates.create(Map.of(ProductVatType.NORMAL,
+                        DocumentVatRates.create(Map.of(ProductVatType.STANDARD,
                                 VatRate.create(new BigDecimal("21.00")))), null),
                 totals,
                 ShippingDetails.create(

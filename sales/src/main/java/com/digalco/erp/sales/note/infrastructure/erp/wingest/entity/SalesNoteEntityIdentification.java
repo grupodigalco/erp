@@ -1,5 +1,7 @@
 package com.digalco.erp.sales.note.infrastructure.erp.wingest.entity;
 
+import com.digalco.erp.sales.note.domain.valueobjects.BillingSeries;
+import com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.billing.BillingSeriesColumnTranslator;
 import jakarta.persistence.Column;
 import jakarta.persistence.Embeddable;
 
@@ -9,7 +11,7 @@ public class SalesNoteEntityIdentification {
     public SalesNoteEntityIdentification() {
         this.codcli = 0;
         // Wingest series default for a new document.
-        this.serfac = 1;
+        this.serfac = BillingSeriesColumnTranslator.toColumn(BillingSeries.MAIN);
     }
 
     @Column(name = "CODCLI", nullable = false, precision = 7, scale = 0)

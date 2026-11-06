@@ -15,6 +15,7 @@ import com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.currency.Sal
 import com.digalco.erp.shared.domain.valueobjects.money.Amount;
 import com.digalco.erp.shared.domain.valueobjects.money.Currency;
 import com.digalco.erp.shared.domain.valueobjects.tax.ProductVatType;
+import com.digalco.erp.shared.infrastructure.erp.wingest.tax.ProductVatTypeColumnTranslator;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -41,7 +42,10 @@ public final class SalesNoteLinePricingMapper {
         target.setTandto(discountPercentage(pricing));
         target.setSubtot(baseAmount(pricing == null ? null : pricing.lineTotal(), exchangeRate));
         target.setNeto(baseAmount(pricing == null ? null : pricing.lineTotal(), exchangeRate));
-        target.setTipivaart(vatCode(line));
+        // A line without a VAT category writes an empty column, exactly like the legacy rows do,
+        // and the translator owns the physical code of the category.
+        ProductVatType vatType = line == null || line.taxInfo() == null ? null : line.taxInfo().vatType();
+        target.setTipivaart(vatType == null ? "" : ProductVatTypeColumnTranslator.toColumn(vatType));
     }
 
     public static LineCommercialPricing toDomainPricing(SalesNoteLineEntity entity, Currency currency,
@@ -91,7 +95,8 @@ public final class SalesNoteLinePricingMapper {
     // header, so the caller passes the tax configuration of the header. Without it the line carries
     // the zero rate.
     public static LineTaxInfo toDomainTaxInfo(SalesNoteLineEntity entity, TaxConfiguration taxConfiguration) {
-        ProductVatType vatType = ProductVatType.findByCode(entity.getPricing().getTipivaart()).orElse(null);
+        ProductVatType vatType = ProductVatTypeColumnTranslator.toDomain(entity.getPricing().getTipivaart())
+                .orElse(null);
         VatRate vatRate = taxConfiguration == null ? VatRate.zero() : taxConfiguration.rateFor(vatType);
         // The read path uses the bypass constructor: a legacy row without a VAT category must not
         // break the rehydration (ADR-007).
@@ -145,13 +150,5 @@ public final class SalesNoteLinePricingMapper {
         }
         return new LineDiscount(LineDiscount.LineDiscountKind.PERCENTAGE_CASCADE,
                 List.of(percentage), null);
-    }
-
-    private static String vatCode(SalesNoteLine line) {
-        if (line == null || line.taxInfo() == null || line.taxInfo().vatType() == null) {
-            return "";
-        }
-        String code = line.taxInfo().vatType().code();
-        return code == null ? "" : code;
     }
 }

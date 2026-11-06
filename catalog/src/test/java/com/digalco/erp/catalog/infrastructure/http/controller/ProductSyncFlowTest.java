@@ -50,7 +50,7 @@ class ProductSyncFlowTest {
               "type": "CATALOG",
               "serialTracked": true,
               "intrastatCode": "1",
-              "vatType": "N"
+              "vatType": "STANDARD"
             }
             """;
 
@@ -75,7 +75,7 @@ class ProductSyncFlowTest {
                 .andExpect(jsonPath("$.type").value("CATALOG"))
                 .andExpect(jsonPath("$.category").value("HERRAMIENTAS"))
                 .andExpect(jsonPath("$.intrastatCode").value("1"))
-                .andExpect(jsonPath("$.vatType").value("N"));
+                .andExpect(jsonPath("$.vatType").value("STANDARD"));
     }
 
     @Test
@@ -95,7 +95,7 @@ class ProductSyncFlowTest {
     @Test
     @DisplayName("invalid VAT type → 422 (real value object invariant)")
     void invalidProductVatType_returns422FromDomainInvariant() throws Exception {
-        String invalidVatTypePayload = VALID_PAYLOAD.replace("\"vatType\": \"N\"", "\"vatType\": \"X\"");
+        String invalidVatTypePayload = VALID_PAYLOAD.replace("\"vatType\": \"STANDARD\"", "\"vatType\": \"X\"");
 
         mvc.perform(post("/api/products/sync")
                         .header("Authorization", "Bearer " + TOKEN)
@@ -104,6 +104,22 @@ class ProductSyncFlowTest {
                 .andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.error").value("validation"))
                 .andExpect(jsonPath("$.message").value(containsString("X")));
+
+        verify(gateway, never()).syncProduct(any(Product.class));
+    }
+
+    @Test
+    @DisplayName("legacy physical VAT code → 422 (the wire contract speaks English tokens)")
+    void legacyPhysicalVatType_returns422FromDomainInvariant() throws Exception {
+        String legacyVatTypePayload = VALID_PAYLOAD.replace("\"vatType\": \"STANDARD\"", "\"vatType\": \"N\"");
+
+        mvc.perform(post("/api/products/sync")
+                        .header("Authorization", "Bearer " + TOKEN)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(legacyVatTypePayload))
+                .andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.error").value("validation"))
+                .andExpect(jsonPath("$.message").value(containsString("Invalid product vat type 'N'")));
 
         verify(gateway, never()).syncProduct(any(Product.class));
     }

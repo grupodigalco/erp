@@ -20,11 +20,11 @@ class VatBreakdownLineTest {
     @Test
     @DisplayName("create with consistent amounts exposes every component of the line")
     void create_with_consistent_amounts_exposes_every_component() {
-        VatBreakdownLine line = VatBreakdownLine.create(ProductVatType.NORMAL,
+        VatBreakdownLine line = VatBreakdownLine.create(ProductVatType.STANDARD,
                 VatRate.create(new BigDecimal("21.00")), amount("100.00", Currency.EUR),
                 amount("21.00", Currency.EUR), amount("121.00", Currency.EUR));
 
-        assertThat(line.vatType()).isEqualTo(ProductVatType.NORMAL);
+        assertThat(line.vatType()).isEqualTo(ProductVatType.STANDARD);
         assertThat(line.percentage().value()).isEqualByComparingTo("21.00");
         assertThat(line.taxableBase().value()).isEqualByComparingTo("100.00");
         assertThat(line.taxAmount().value()).isEqualByComparingTo("21.00");
@@ -34,7 +34,7 @@ class VatBreakdownLineTest {
     @Test
     @DisplayName("create with amounts in mixed currencies is rejected")
     void create_with_mixed_currencies_is_rejected() {
-        assertThatThrownBy(() -> VatBreakdownLine.create(ProductVatType.NORMAL,
+        assertThatThrownBy(() -> VatBreakdownLine.create(ProductVatType.STANDARD,
                 VatRate.create(new BigDecimal("21.00")), amount("100.00", Currency.EUR),
                 amount("21.00", Currency.USD), amount("121.00", Currency.EUR)))
                 .isInstanceOf(InvalidSalesNoteValueException.class)
@@ -44,7 +44,7 @@ class VatBreakdownLineTest {
     @Test
     @DisplayName("create with a total amount different from the base plus the tax is rejected")
     void create_with_a_total_amount_different_from_base_plus_tax_is_rejected() {
-        assertThatThrownBy(() -> VatBreakdownLine.create(ProductVatType.NORMAL,
+        assertThatThrownBy(() -> VatBreakdownLine.create(ProductVatType.STANDARD,
                 VatRate.create(new BigDecimal("21.00")), amount("100.00", Currency.EUR),
                 amount("21.00", Currency.EUR), amount("120.00", Currency.EUR)))
                 .isInstanceOf(InvalidSalesNoteValueException.class)
@@ -55,7 +55,7 @@ class VatBreakdownLineTest {
     @Test
     @DisplayName("create with no taxable base and no tax amount is rejected")
     void create_with_no_taxable_base_and_no_tax_amount_is_rejected() {
-        assertThatThrownBy(() -> VatBreakdownLine.create(ProductVatType.NORMAL,
+        assertThatThrownBy(() -> VatBreakdownLine.create(ProductVatType.STANDARD,
                 VatRate.create(new BigDecimal("21.00")), amount("0.00", Currency.EUR),
                 amount("0.00", Currency.EUR), amount("0.00", Currency.EUR)))
                 .isInstanceOf(InvalidSalesNoteValueException.class)
@@ -67,7 +67,7 @@ class VatBreakdownLineTest {
     void create_with_a_negative_taxable_base_is_rejected() {
         Amount negativeBase = new Amount(new BigDecimal("-1.00"), Currency.EUR);
 
-        assertThatThrownBy(() -> VatBreakdownLine.create(ProductVatType.NORMAL,
+        assertThatThrownBy(() -> VatBreakdownLine.create(ProductVatType.STANDARD,
                 VatRate.create(new BigDecimal("21.00")), negativeBase,
                 amount("21.00", Currency.EUR), amount("20.00", Currency.EUR)))
                 .isInstanceOf(InvalidSalesNoteValueException.class)
@@ -89,9 +89,9 @@ class VatBreakdownLineTest {
     void the_bypass_constructor_keeps_the_raw_values_untouched() {
         Amount base = new Amount(new BigDecimal("100.00"), Currency.EUR);
 
-        VatBreakdownLine line = new VatBreakdownLine(ProductVatType.NORMAL, null, base, null, null);
+        VatBreakdownLine line = new VatBreakdownLine(ProductVatType.STANDARD, null, base, null, null);
 
-        assertThat(line.vatType()).isEqualTo(ProductVatType.NORMAL);
+        assertThat(line.vatType()).isEqualTo(ProductVatType.STANDARD);
         assertThat(line.percentage()).isNull();
         assertThat(line.taxableBase()).isSameAs(base);
         assertThat(line.taxAmount()).isNull();

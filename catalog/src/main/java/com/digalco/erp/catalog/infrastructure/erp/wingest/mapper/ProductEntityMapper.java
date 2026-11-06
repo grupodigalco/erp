@@ -8,6 +8,7 @@ import com.digalco.erp.shared.domain.valueobjects.identity.ProductSku;
 import com.digalco.erp.shared.domain.valueobjects.tax.ProductVatType;
 import com.digalco.erp.shared.domain.valueobjects.temporal.WarrantyDays;
 import com.digalco.erp.shared.infrastructure.erp.mapping.MappingUtils;
+import com.digalco.erp.shared.infrastructure.erp.wingest.tax.ProductVatTypeColumnTranslator;
 
 import java.math.BigDecimal;
 
@@ -38,8 +39,8 @@ public final class ProductEntityMapper {
         entity.setMatprim(flags.rawMaterial());
 
         entity.setCodfam(codfam);
-        // TIPIVAART is a char(1): the code goes in, not the enum name.
-        entity.setTipivaart(product.vatType().code());
+        // TIPIVAART is a char(1): the physical code goes in, not the enum name.
+        entity.setTipivaart(ProductVatTypeColumnTranslator.toColumn(product.vatType()));
         return entity;
     }
 
@@ -75,7 +76,7 @@ public final class ProductEntityMapper {
         // TIPIVAART has DEFAULT '' in Wingest, so rows written before the VAT
         // type existed carry a blank value that is not a valid code: the type
         // Datom sent is kept instead of failing the read path.
-        return ProductVatType.findByCode(entity.getTipivaart())
+        return ProductVatTypeColumnTranslator.toDomain(entity.getTipivaart())
                 .orElse(source.vatType());
     }
 }

@@ -144,7 +144,7 @@ SalesNote  ── aggregate root (public final class, 15 campos, inmutable)
 │
 ├── [IDENTIFICACIÓN]
 │   ├── Exercise              exercise            (shared/fiscal)   int 2-4 díg.   OBLIGATORIO
-│   ├── BillingSeries         series              (enum propio)    MAIN(1)|RECTIFYING(2)|REVERSE_CHARGE(3)  OBLIG.
+│   ├── BillingSeries         series              (enum propio)    MAIN|RECTIFYING|REVERSE_CHARGE      OBLIG.
 │   └── NoteNumber            number              (propio)         int > 0        OBLIGATORIO
 │
 ├── [FECHAS]
@@ -240,7 +240,7 @@ SalesNote  ── aggregate root (public final class, 15 campos, inmutable)
 | Campo | Tipo | En `create(...)` | Regla |
 |---|---|---|---|
 | `exercise` | `Exercise` | **obligatorio** | 2 o 4 dígitos (persistido con 2) |
-| `series` | `BillingSeries` | **obligatorio** | código 1/2/3 |
+| `series` | `BillingSeries` | **obligatorio** | token `MAIN`/`RECTIFYING`/`REVERSE_CHARGE` |
 | `number` | `NoteNumber` | **obligatorio** | > 0 |
 | `dates` | `DocumentDates` | **obligatorio** | `orderDate` no nulo |
 | `references` | `References` | **obligatorio** | sin validación propia; las 3 referencias opcionales |
@@ -262,26 +262,20 @@ SalesNote  ── aggregate root (public final class, 15 campos, inmutable)
 | Pieza | Tipo | Regla | Validada por |
 |---|---|---|---|
 | `Exercise` | `shared/.../fiscal/Exercise` | `int` con 2 o 4 dígitos (la forma de 2 dígitos la normaliza la infraestructura) | `Exercise.create` (`InvalidExerciseException`) |
-| `BillingSeries` | enum propio `note` | código 1/2/3 | `BillingSeries.fromCode` |
+| `BillingSeries` | enum propio `note` | token `MAIN`/`RECTIFYING`/`REVERSE_CHARGE` | `SalesNoteDtoMapper.enumValue` |
 | `NoteNumber` | `note` | `int` > 0 | `NoteNumber.create` |
 
-`BillingSeries` sigue el patrón de `ProductVatType` (código entero estable + descripción + dos vías de resolución):
+`BillingSeries` sigue el patrón de `ProductVatType` tras ADR-042: el token de wire es el nombre de la constante y el enum no lleva ningún código físico.
 
 ```java
 public enum BillingSeries {
-    MAIN(1, "Main"),
-    RECTIFYING(2, "Rectifying"),
-    REVERSE_CHARGE(3, "Reverse charge");
-
-    public int code();
-    public String description();
-
-    public static Optional<BillingSeries> findByCode(int code);  // tolerante → Optional.empty()
-    public static BillingSeries fromCode(int code);               // estricta → lanza
+    MAIN,
+    RECTIFYING,
+    REVERSE_CHARGE
 }
 ```
 
-`fromCode` lanza `InvalidSalesNoteValueException("billingSeries", "<code>", "unknown billing series code")`.
+El entero físico de la columna `SERFAC` (`1`, `2`, `3`) lo traduce `BillingSeriesColumnTranslator` (`sales/.../infrastructure/erp/wingest/mapper/billing/`), que es su único propietario. Un token desconocido lanza `InvalidSalesNoteValueException("series", "<token>", "unknown value")`.
 
 ### 2.4 Fechas — `DocumentDates`
 
@@ -449,7 +443,7 @@ El puente es **stateless** (ADR-001 §2.2). Si `SalesNote` modelara su propio es
 
 **Lo que sí gobierna el dominio** es `BillingSeries`, que es el **tipo de documento**, no su ciclo de vida:
 
-| `BillingSeries` | Código | Semántica de negocio |
+| `BillingSeries` | `SERFAC` | Semántica de negocio |
 |---|---|---|
 | `MAIN` | 1 | Albarán normal |
 | `RECTIFYING` | 2 | Albarán rectificativo (devolución / abono) — **documento nuevo e íntegro** |
@@ -635,15 +629,15 @@ Compara la foto fija enviada por Datom con la releída de Wingest:
 
 Enum compartido (`shared/.../tax/ProductVatType`):
 
-| Constante | `code()` | `description()` |
+| Constante | Token de wire | `TIPIVAART` |
 |---|---|---|
-| `NORMAL` | `N` | `Normal` |
-| `REDUCED` | `R` | `Reducido` |
-| `SUPER_REDUCED` | `S` | `Super-Reducido` |
-| `SPECIAL` | `L` | `Especial` |
-| `SUPER_REDUCED_SPECIAL` | `T` | `Super-Reducido-Especial` |
+| `STANDARD` | `STANDARD` | `N` |
+| `REDUCED` | `REDUCED` | `R` |
+| `SUPER_REDUCED` | `SUPER_REDUCED` | `S` |
+| `SPECIAL` | `SPECIAL` | `L` |
+| `SUPER_REDUCED_SPECIAL` | `SUPER_REDUCED_SPECIAL` | `T` |
 
-Expone `fromCode(String)` (estricta, lanza `InvalidProductVatTypeException`) y `findByCode(String)` (tolerante, `Optional.empty()` para código desconocido — la ruta de lectura hidrata filas escritas antes de que existiera el tipo).
+Expone `parse(String)` (estricta, lanza `InvalidProductVatTypeException`; resuelve sin distinguir mayúsculas) y `findByValue(String)` (tolerante, `Optional.empty()` para un token desconocido). Desde ADR-042 el enum no lleva ningún código físico: la columna `TIPIVAART` la traduce `ProductVatTypeColumnTranslator` (`shared/.../infrastructure/erp/wingest/tax/`).
 
 ---
 
@@ -852,7 +846,7 @@ El ERP externo guarda el albarán como **una cabecera y N líneas** en dos tabla
 | Concepto de dominio | Columna física / convención (propuesta) | Notas |
 |---|---|---|
 | `Exercise` | Ejercicio del albarán | Parte de la clave de búsqueda "Ejercicio + Número" |
-| `BillingSeries` | Código de serie (`1`, `2`, `3`) | `BillingSeries.code()` |
+| `BillingSeries` | Código de serie (`1`, `2`, `3`) | `BillingSeriesColumnTranslator.toColumn(...)` |
 | `NoteNumber` | Número del albarán | Parte de la clave de búsqueda |
 | `DocumentDates.orderDate` | Fecha del pedido | Única fecha obligatoria |
 | `DocumentDates.issueDate` | Fecha de emisión | Opcional |
@@ -897,7 +891,7 @@ El ERP externo guarda el albarán como **una cabecera y N líneas** en dos tabla
 | `SalesNoteLine.pricing.unitPrice` | Precio unitario | `Amount` |
 | `SalesNoteLine.pricing.discount` | Descuento | `LineDiscountKind` + pasos / importe fijo |
 | `SalesNoteLine.pricing.lineTotal` | Importe de la línea | Calculado; `PACK_HEADER` → 0 |
-| `SalesNoteLine.taxInfo.vatType` | Categoría de IVA de la línea | `ProductVatType.code()` |
+| `SalesNoteLine.taxInfo.vatType` | Categoría de IVA de la línea | `ProductVatTypeColumnTranslator.toColumn(...)` |
 | `SalesNoteLine.taxInfo.vatRate` | Tipo impositivo de la línea | `VatRate` |
 | `SalesNoteLine.serialNumbers` | Números de serie | Trazabilidad unitaria |
 | `SalesNoteLine.batches` | Asignaciones de lote | Trazabilidad por lote |

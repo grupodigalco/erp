@@ -124,10 +124,10 @@ class SyncSalesNoteUseCaseTest {
             verify(gateway).update(captor.capture(), any());
             verify(gateway, never()).create(any(), any());
             assertThat(captor.getValue().exercise().value()).isEqualTo(2026);
-            assertThat(captor.getValue().series().code()).isEqualTo(1);
+            assertThat(captor.getValue().series().name()).isEqualTo("MAIN");
             assertThat(captor.getValue().number().value()).isEqualTo(42);
             assertThat(result.exercise()).isEqualTo(2026);
-            assertThat(result.series()).isEqualTo(1);
+            assertThat(result.series()).isEqualTo("MAIN");
             assertThat(result.number()).isEqualTo(42);
         }
 
@@ -160,10 +160,10 @@ class SyncSalesNoteUseCaseTest {
             verify(gateway).create(captor.capture(), any());
             verify(gateway, never()).update(any(), any());
             assertThat(captor.getValue().exercise().value()).isEqualTo(2026);
-            assertThat(captor.getValue().series().code()).isEqualTo(1);
+            assertThat(captor.getValue().series().name()).isEqualTo("MAIN");
             assertThat(captor.getValue().number().value()).isEqualTo(42);
             assertThat(result.exercise()).isEqualTo(2026);
-            assertThat(result.series()).isEqualTo(1);
+            assertThat(result.series()).isEqualTo("MAIN");
             assertThat(result.number()).isEqualTo(42);
         }
 

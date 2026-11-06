@@ -67,7 +67,7 @@ class SalesNoteSyncControllerTest {
     private static final String VALID_PAYLOAD = """
             {
               "exercise": 2026,
-              "series": 1,
+              "series": "MAIN",
               "number": 42,
               "dates": {
                 "orderDate": "10-01-2026"
@@ -99,7 +99,7 @@ class SalesNoteSyncControllerTest {
     // The note the use case returns: the state that the external ERP really holds.
     private static final SalesNoteDto PERSISTED_NOTE = new SalesNoteDto(
             2026,
-            1,
+            "MAIN",
             42,
             new SalesNoteDatesDto(LocalDate.of(2026, 1, 15), null, LocalDate.of(2026, 1, 10)),
             new SalesNoteReferencesDto(null, null, null),
@@ -122,7 +122,7 @@ class SalesNoteSyncControllerTest {
                     new BigDecimal("2.000"),
                     new SalesNoteWarrantyDto("NONE", 0),
                     new SalesNoteLinePricingDto(new BigDecimal("10.00"), new BigDecimal("20.00"), null),
-                    new SalesNoteLineTaxInfoDto("N", new BigDecimal("21.00")),
+                    new SalesNoteLineTaxInfoDto("STANDARD", new BigDecimal("21.00")),
                     List.of(),
                     List.of())));
 
@@ -156,7 +156,7 @@ class SalesNoteSyncControllerTest {
                             .content(VALID_PAYLOAD))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.exercise").value(2026))
-                    .andExpect(jsonPath("$.series").value(1))
+                    .andExpect(jsonPath("$.series").value("MAIN"))
                     .andExpect(jsonPath("$.number").value(42))
                     .andExpect(jsonPath("$.customer.code").value(1001))
                     .andExpect(jsonPath("$.lines[0].sku").value("SKU-0001"))
@@ -248,7 +248,7 @@ class SalesNoteSyncControllerTest {
         @DisplayName("an invalid field value returns 422 naming the field")
         void invalidValue_returns422NamingTheField() throws Exception {
             when(useCase.execute(any(SalesNoteDto.class)))
-                    .thenThrow(new InvalidSalesNoteValueException("series", "9", "unknown series"));
+                    .thenThrow(new InvalidSalesNoteValueException("series", "UNKNOWN", "unknown series"));
 
             mvc.perform(post("/api/sales-notes/sync")
                             .header("Authorization", "Bearer " + TOKEN)

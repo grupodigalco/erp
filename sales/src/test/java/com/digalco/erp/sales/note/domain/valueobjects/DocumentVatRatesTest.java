@@ -18,12 +18,12 @@ class DocumentVatRatesTest {
     @DisplayName("create with a valid map returns the rates and findRate resolves them")
     void create_with_valid_map_returns_resolvable_rates() {
         Map<ProductVatType, VatRate> source = new LinkedHashMap<>();
-        source.put(ProductVatType.NORMAL, VatRate.create(new BigDecimal("21.00")));
+        source.put(ProductVatType.STANDARD, VatRate.create(new BigDecimal("21.00")));
         source.put(ProductVatType.SPECIAL, VatRate.create(new BigDecimal("4.00")));
 
         DocumentVatRates rates = DocumentVatRates.create(source);
 
-        assertThat(rates.findRate(ProductVatType.NORMAL)).contains(VatRate.create(new BigDecimal("21.00")));
+        assertThat(rates.findRate(ProductVatType.STANDARD)).contains(VatRate.create(new BigDecimal("21.00")));
         assertThat(rates.findRate(ProductVatType.SPECIAL)).contains(VatRate.create(new BigDecimal("4.00")));
     }
 
@@ -39,7 +39,7 @@ class DocumentVatRatesTest {
     @DisplayName("create with a null rate in the map is rejected")
     void create_with_null_rate_in_map_is_rejected() {
         Map<ProductVatType, VatRate> source = new HashMap<>();
-        source.put(ProductVatType.NORMAL, null);
+        source.put(ProductVatType.STANDARD, null);
 
         assertThatThrownBy(() -> DocumentVatRates.create(source))
                 .isInstanceOf(InvalidSalesNoteValueException.class)
@@ -51,7 +51,7 @@ class DocumentVatRatesTest {
     void created_rates_map_is_unmodifiable() {
         DocumentVatRates rates = DocumentVatRates.create(new LinkedHashMap<>());
 
-        assertThatThrownBy(() -> rates.rates().put(ProductVatType.NORMAL, VatRate.zero()))
+        assertThatThrownBy(() -> rates.rates().put(ProductVatType.STANDARD, VatRate.zero()))
                 .isInstanceOf(UnsupportedOperationException.class);
     }
 }

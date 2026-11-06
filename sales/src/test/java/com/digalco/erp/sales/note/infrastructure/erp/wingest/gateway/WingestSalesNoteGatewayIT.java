@@ -529,7 +529,7 @@ class WingestSalesNoteGatewayIT extends AbstractMssqlIT {
         void findNoteStatusFindsTheNoteWhateverSeriesTheRowCarries() {
             gateway.create(SalesNoteMother.aNote(), projection());
             SalesNoteEntity header = storedHeader();
-            header.getIdentification().setSerfac(BillingSeries.RECTIFYING.code());
+            header.getIdentification().setSerfac(2);
             em.flush();
             em.clear();
 

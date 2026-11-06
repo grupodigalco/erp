@@ -150,7 +150,7 @@ El payload es **exactamente** el que se sembró (`note-9101.json`).
 ```json
 {
   "exercise": 2026,
-  "series": 1,
+  "series": "MAIN",
   "number": 9101,
   "dates": {
     "issueDate": "03-11-2026",
@@ -182,7 +182,7 @@ El payload es **exactamente** el que se sembró (`note-9101.json`).
     "vatExemption": "NONE",
     "vatRates": [
       {
-        "vatType": "N",
+        "vatType": "STANDARD",
         "rate": 21.0
       }
     ]
@@ -194,7 +194,7 @@ El payload es **exactamente** el que se sembró (`note-9101.json`).
     "total": 1470.15,
     "breakdown": [
       {
-        "vatType": "N",
+        "vatType": "STANDARD",
         "percentage": 21.0,
         "taxableBase": 1215.0,
         "taxAmount": 255.15,
@@ -260,7 +260,7 @@ El payload es **exactamente** el que se sembró (`note-9101.json`).
         }
       },
       "taxInfo": {
-        "vatType": "N",
+        "vatType": "STANDARD",
         "vatRate": 21.0
       },
       "serialNumbers": [
@@ -288,7 +288,7 @@ El payload es **exactamente** el que se sembró (`note-9101.json`).
         }
       },
       "taxInfo": {
-        "vatType": "N",
+        "vatType": "STANDARD",
         "vatRate": 21.0
       },
       "serialNumbers": [
@@ -319,7 +319,7 @@ La mutación es **de cabecera**: el albarán declara un IVA del **20 %** en luga
 ```json
 {
   "exercise": 2026,
-  "series": 1,
+  "series": "MAIN",
   "number": 9101,
   "dates": {
     "issueDate": "03-11-2026",
@@ -351,7 +351,7 @@ La mutación es **de cabecera**: el albarán declara un IVA del **20 %** en luga
     "vatExemption": "NONE",
     "vatRates": [
       {
-        "vatType": "N",
+        "vatType": "STANDARD",
         "rate": 20.0
       }
     ]
@@ -363,7 +363,7 @@ La mutación es **de cabecera**: el albarán declara un IVA del **20 %** en luga
     "total": 1458.0,
     "breakdown": [
       {
-        "vatType": "N",
+        "vatType": "STANDARD",
         "percentage": 20.0,
         "taxableBase": 1215.0,
         "taxAmount": 243.0,
@@ -429,7 +429,7 @@ La mutación es **de cabecera**: el albarán declara un IVA del **20 %** en luga
         }
       },
       "taxInfo": {
-        "vatType": "N",
+        "vatType": "STANDARD",
         "vatRate": 20.0
       },
       "serialNumbers": [
@@ -457,7 +457,7 @@ La mutación es **de cabecera**: el albarán declara un IVA del **20 %** en luga
         }
       },
       "taxInfo": {
-        "vatType": "N",
+        "vatType": "STANDARD",
         "vatRate": 20.0
       },
       "serialNumbers": [
@@ -575,7 +575,7 @@ los **tres albaranes idénticos** a los sembrados.
   "notes": [
     {
       "exercise": 2026,
-      "series": 1,
+      "series": "MAIN",
       "number": 9101,
       "dates": {
         "issueDate": "03-11-2026",
@@ -607,7 +607,7 @@ los **tres albaranes idénticos** a los sembrados.
         "vatExemption": "NONE",
         "vatRates": [
           {
-            "vatType": "N",
+            "vatType": "STANDARD",
             "rate": 21.0
           }
         ]
@@ -619,7 +619,7 @@ los **tres albaranes idénticos** a los sembrados.
         "total": 1470.15,
         "breakdown": [
           {
-            "vatType": "N",
+            "vatType": "STANDARD",
             "percentage": 21.0,
             "taxableBase": 1215.0,
             "taxAmount": 255.15,
@@ -685,7 +685,7 @@ los **tres albaranes idénticos** a los sembrados.
             }
           },
           "taxInfo": {
-            "vatType": "N",
+            "vatType": "STANDARD",
             "vatRate": 21.0
           },
           "serialNumbers": [
@@ -713,7 +713,7 @@ los **tres albaranes idénticos** a los sembrados.
             }
           },
           "taxInfo": {
-            "vatType": "N",
+            "vatType": "STANDARD",
             "vatRate": 21.0
           },
           "serialNumbers": [
@@ -724,7 +724,7 @@ los **tres albaranes idénticos** a los sembrados.
     },
     {
       "exercise": 2026,
-      "series": 1,
+      "series": "MAIN",
       "number": 9103,
       "dates": {
         "issueDate": "03-11-2026",
@@ -756,7 +756,7 @@ los **tres albaranes idénticos** a los sembrados.
         "vatExemption": "NONE",
         "vatRates": [
           {
-            "vatType": "N",
+            "vatType": "STANDARD",
             "rate": 21.0
           }
         ]
@@ -768,7 +768,7 @@ los **tres albaranes idénticos** a los sembrados.
         "total": 1573.0,
         "breakdown": [
           {
-            "vatType": "N",
+            "vatType": "STANDARD",
             "percentage": 21.0,
             "taxableBase": 1300.0,
             "taxAmount": 273.0,
@@ -834,7 +834,7 @@ los **tres albaranes idénticos** a los sembrados.
             }
           },
           "taxInfo": {
-            "vatType": "N",
+            "vatType": "STANDARD",
             "vatRate": 21.0
           }
         },
@@ -861,7 +861,7 @@ los **tres albaranes idénticos** a los sembrados.
             }
           },
           "taxInfo": {
-            "vatType": "N",
+            "vatType": "STANDARD",
             "vatRate": 21.0
           },
           "serialNumbers": [
@@ -890,7 +890,7 @@ los **tres albaranes idénticos** a los sembrados.
             }
           },
           "taxInfo": {
-            "vatType": "N",
+            "vatType": "STANDARD",
             "vatRate": 21.0
           }
         },
@@ -917,7 +917,7 @@ los **tres albaranes idénticos** a los sembrados.
             }
           },
           "taxInfo": {
-            "vatType": "N",
+            "vatType": "STANDARD",
             "vatRate": 21.0
           },
           "serialNumbers": [
@@ -947,7 +947,7 @@ los **tres albaranes idénticos** a los sembrados.
             }
           },
           "taxInfo": {
-            "vatType": "N",
+            "vatType": "STANDARD",
             "vatRate": 21.0
           },
           "serialNumbers": [
@@ -958,7 +958,7 @@ los **tres albaranes idénticos** a los sembrados.
     },
     {
       "exercise": 2026,
-      "series": 1,
+      "series": "MAIN",
       "number": 9105,
       "dates": {
         "issueDate": "03-11-2026",
@@ -990,7 +990,7 @@ los **tres albaranes idénticos** a los sembrados.
         "vatExemption": "NONE",
         "vatRates": [
           {
-            "vatType": "N",
+            "vatType": "STANDARD",
             "rate": 21.0
           }
         ]
@@ -1002,7 +1002,7 @@ los **tres albaranes idénticos** a los sembrados.
         "total": 2710.4,
         "breakdown": [
           {
-            "vatType": "N",
+            "vatType": "STANDARD",
             "percentage": 21.0,
             "taxableBase": 2240.0,
             "taxAmount": 470.4,
@@ -1068,7 +1068,7 @@ los **tres albaranes idénticos** a los sembrados.
             }
           },
           "taxInfo": {
-            "vatType": "N",
+            "vatType": "STANDARD",
             "vatRate": 21.0
           },
           "serialNumbers": [
@@ -1097,7 +1097,7 @@ los **tres albaranes idénticos** a los sembrados.
             }
           },
           "taxInfo": {
-            "vatType": "N",
+            "vatType": "STANDARD",
             "vatRate": 21.0
           }
         },
@@ -1122,7 +1122,7 @@ los **tres albaranes idénticos** a los sembrados.
             }
           },
           "taxInfo": {
-            "vatType": "N",
+            "vatType": "STANDARD",
             "vatRate": 21.0
           }
         },
@@ -1149,7 +1149,7 @@ los **tres albaranes idénticos** a los sembrados.
             }
           },
           "taxInfo": {
-            "vatType": "N",
+            "vatType": "STANDARD",
             "vatRate": 21.0
           },
           "serialNumbers": [
@@ -1178,7 +1178,7 @@ los **tres albaranes idénticos** a los sembrados.
             }
           },
           "taxInfo": {
-            "vatType": "N",
+            "vatType": "STANDARD",
             "vatRate": 21.0
           }
         },
@@ -1205,7 +1205,7 @@ los **tres albaranes idénticos** a los sembrados.
             }
           },
           "taxInfo": {
-            "vatType": "N",
+            "vatType": "STANDARD",
             "vatRate": 21.0
           },
           "serialNumbers": [
@@ -1235,7 +1235,7 @@ los **tres albaranes idénticos** a los sembrados.
             }
           },
           "taxInfo": {
-            "vatType": "N",
+            "vatType": "STANDARD",
             "vatRate": 21.0
           },
           "serialNumbers": [
@@ -1287,7 +1287,7 @@ línea 3 del `9103` con otro precio y otra cantidad, y **el `9105` omitido** del
   "notes": [
     {
       "exercise": 2026,
-      "series": 1,
+      "series": "MAIN",
       "number": 9101,
       "dates": {
         "issueDate": "03-11-2026",
@@ -1319,7 +1319,7 @@ línea 3 del `9103` con otro precio y otra cantidad, y **el `9105` omitido** del
         "vatExemption": "NONE",
         "vatRates": [
           {
-            "vatType": "N",
+            "vatType": "STANDARD",
             "rate": 20.0
           }
         ]
@@ -1331,7 +1331,7 @@ línea 3 del `9103` con otro precio y otra cantidad, y **el `9105` omitido** del
         "total": 1458.0,
         "breakdown": [
           {
-            "vatType": "N",
+            "vatType": "STANDARD",
             "percentage": 20.0,
             "taxableBase": 1215.0,
             "taxAmount": 243.0,
@@ -1397,7 +1397,7 @@ línea 3 del `9103` con otro precio y otra cantidad, y **el `9105` omitido** del
             }
           },
           "taxInfo": {
-            "vatType": "N",
+            "vatType": "STANDARD",
             "vatRate": 20.0
           },
           "serialNumbers": [
@@ -1425,7 +1425,7 @@ línea 3 del `9103` con otro precio y otra cantidad, y **el `9105` omitido** del
             }
           },
           "taxInfo": {
-            "vatType": "N",
+            "vatType": "STANDARD",
             "vatRate": 20.0
           },
           "serialNumbers": [
@@ -1436,7 +1436,7 @@ línea 3 del `9103` con otro precio y otra cantidad, y **el `9105` omitido** del
     },
     {
       "exercise": 2026,
-      "series": 1,
+      "series": "MAIN",
       "number": 9103,
       "dates": {
         "issueDate": "03-11-2026",
@@ -1468,7 +1468,7 @@ línea 3 del `9103` con otro precio y otra cantidad, y **el `9105` omitido** del
         "vatExemption": "NONE",
         "vatRates": [
           {
-            "vatType": "N",
+            "vatType": "STANDARD",
             "rate": 21.0
           }
         ]
@@ -1480,7 +1480,7 @@ línea 3 del `9103` con otro precio y otra cantidad, y **el `9105` omitido** del
         "total": 1669.8,
         "breakdown": [
           {
-            "vatType": "N",
+            "vatType": "STANDARD",
             "percentage": 21.0,
             "taxableBase": 1380.0,
             "taxAmount": 289.8,
@@ -1546,7 +1546,7 @@ línea 3 del `9103` con otro precio y otra cantidad, y **el `9105` omitido** del
             }
           },
           "taxInfo": {
-            "vatType": "N",
+            "vatType": "STANDARD",
             "vatRate": 21.0
           }
         },
@@ -1573,7 +1573,7 @@ línea 3 del `9103` con otro precio y otra cantidad, y **el `9105` omitido** del
             }
           },
           "taxInfo": {
-            "vatType": "N",
+            "vatType": "STANDARD",
             "vatRate": 21.0
           },
           "serialNumbers": [
@@ -1602,7 +1602,7 @@ línea 3 del `9103` con otro precio y otra cantidad, y **el `9105` omitido** del
             }
           },
           "taxInfo": {
-            "vatType": "N",
+            "vatType": "STANDARD",
             "vatRate": 21.0
           }
         },
@@ -1629,7 +1629,7 @@ línea 3 del `9103` con otro precio y otra cantidad, y **el `9105` omitido** del
             }
           },
           "taxInfo": {
-            "vatType": "N",
+            "vatType": "STANDARD",
             "vatRate": 21.0
           },
           "serialNumbers": [
@@ -1659,7 +1659,7 @@ línea 3 del `9103` con otro precio y otra cantidad, y **el `9105` omitido** del
             }
           },
           "taxInfo": {
-            "vatType": "N",
+            "vatType": "STANDARD",
             "vatRate": 21.0
           },
           "serialNumbers": [

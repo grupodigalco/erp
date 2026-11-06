@@ -28,7 +28,7 @@ final class SalesNoteDtoMother {
 
     static final int EXERCISE = 2026;
 
-    static final int SERIES = 1;
+    static final String SERIES = "MAIN";
 
     static final int NUMBER = 42;
 
@@ -83,7 +83,7 @@ final class SalesNoteDtoMother {
                 new SalesNoteTaxConfigurationDto("R1", "NONE", List.of(), null),
                 new SalesNoteTotalsDto(new BigDecimal("100.00"), new BigDecimal("21.00"),
                         new BigDecimal("0.00"), new BigDecimal("121.00"),
-                        List.of(new SalesNoteVatBreakdownLineDto("N", new BigDecimal("21.00"),
+                        List.of(new SalesNoteVatBreakdownLineDto("STANDARD", new BigDecimal("21.00"),
                                 new BigDecimal("100.00"), new BigDecimal("21.00"), new BigDecimal("121.00")))),
                 null,
                 new SalesNoteObservationsDto(null, null),
@@ -105,10 +105,10 @@ final class SalesNoteDtoMother {
                 new SalesNotePaymentMethodDto(PAYMENT_METHOD_NAME, List.of(10, 20), 30, 2),
                 null,
                 new SalesNoteTaxConfigurationDto("R1", "NONE",
-                        List.of(new SalesNoteVatRateDto("N", new BigDecimal("21.00"))), null),
+                        List.of(new SalesNoteVatRateDto("STANDARD", new BigDecimal("21.00"))), null),
                 new SalesNoteTotalsDto(new BigDecimal("100.00"), new BigDecimal("21.00"),
                         new BigDecimal("0.00"), new BigDecimal("121.00"),
-                        List.of(new SalesNoteVatBreakdownLineDto("N", new BigDecimal("21.00"),
+                        List.of(new SalesNoteVatBreakdownLineDto("STANDARD", new BigDecimal("21.00"),
                                 new BigDecimal("100.00"), new BigDecimal("21.00"), new BigDecimal("121.00")))),
                 null,
                 new SalesNoteObservationsDto(null, null),
@@ -131,7 +131,7 @@ final class SalesNoteDtoMother {
                 new SalesNoteTaxConfigurationDto("R1", "NONE", List.of(), null),
                 new SalesNoteTotalsDto(new BigDecimal("100.00"), new BigDecimal("21.00"),
                         new BigDecimal("0.00"), new BigDecimal("121.00"),
-                        List.of(new SalesNoteVatBreakdownLineDto("N", new BigDecimal("21.00"),
+                        List.of(new SalesNoteVatBreakdownLineDto("STANDARD", new BigDecimal("21.00"),
                                 new BigDecimal("100.00"), new BigDecimal("21.00"), new BigDecimal("121.00")))),
                 null,
                 new SalesNoteObservationsDto(null, null),
@@ -149,7 +149,7 @@ final class SalesNoteDtoMother {
                 new BigDecimal("1"),
                 new SalesNoteWarrantyDto("NONE", 0),
                 new SalesNoteLinePricingDto(new BigDecimal("60.00"), new BigDecimal("100.00"), null),
-                new SalesNoteLineTaxInfoDto("N", new BigDecimal("21.00")),
+                new SalesNoteLineTaxInfoDto("STANDARD", new BigDecimal("21.00")),
                 List.of(),
                 List.of());
     }

@@ -8,6 +8,7 @@ import com.digalco.erp.sales.note.infrastructure.erp.wingest.entity.SalesNoteEnt
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.entity.SalesNoteEntityId;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.entity.SalesNoteEntityIdentification;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.SalesNoteDefaults;
+import com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.billing.BillingSeriesColumnTranslator;
 import com.digalco.erp.shared.domain.valueobjects.fiscal.Exercise;
 import com.digalco.erp.shared.domain.valueobjects.identity.Code;
 import com.digalco.erp.shared.domain.valueobjects.name.TradeName;
@@ -26,7 +27,7 @@ public final class SalesNoteIdentificationMapper {
 
         SalesNoteEntityIdentification identification = entity.getIdentification();
         identification.setCodcli(note.customer().code().value());
-        identification.setSerfac(note.series().code());
+        identification.setSerfac(BillingSeriesColumnTranslator.toColumn(note.series()));
     }
 
     // The exercise as Wingest stores it: the fiscal year of the ERP lives in a two digit column,
@@ -43,7 +44,7 @@ public final class SalesNoteIdentificationMapper {
     }
 
     public static BillingSeries toDomainSeries(SalesNoteEntity entity) {
-        return BillingSeries.findByCode(entity.getIdentification().getSerfac())
+        return BillingSeriesColumnTranslator.toDomain(entity.getIdentification().getSerfac())
                 .orElse(BillingSeries.MAIN);
     }
 

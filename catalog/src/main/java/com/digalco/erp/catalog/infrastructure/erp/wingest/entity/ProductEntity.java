@@ -66,8 +66,9 @@ public class ProductEntity {
     @Column(name = "CODFAM", length = 5, nullable = false)
     private String codfam;
 
-    // Wingest articulo.TIPIVAART is a char(1) NOT NULL DEFAULT '' that holds
-    // the VAT type code (N, R, S, L, T).
+    // Wingest articulo.TIPIVAART is a char(1) NOT NULL DEFAULT '' that holds the physical
+    // VAT type code. Those codes are owned by ProductVatTypeColumnTranslator; the public REST
+    // contract speaks the semantic tokens of ProductVatType.
     @Column(name = "TIPIVAART", length = 1, nullable = false)
     private String tipivaart;
 

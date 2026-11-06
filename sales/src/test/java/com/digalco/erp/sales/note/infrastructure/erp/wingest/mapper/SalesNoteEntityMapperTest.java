@@ -131,7 +131,7 @@ class SalesNoteEntityMapperTest {
 
             assertThat(entity.getIdentification().getCodcli()).isEqualTo(CUSTOMER_CODE);
             assertThat(entity.getIdentification().getSerfac())
-                    .isEqualTo(BillingSeries.MAIN.code());
+                    .isEqualTo(1);
         }
 
         @Test
@@ -141,7 +141,7 @@ class SalesNoteEntityMapperTest {
             SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(note, ID_VENTA);
 
             assertThat(entity.getIdentification().getSerfac())
-                    .isEqualTo(BillingSeries.RECTIFYING.code());
+                    .isEqualTo(2);
         }
     }
 
@@ -790,7 +790,7 @@ class SalesNoteEntityMapperTest {
             SalesNote note = SalesNoteEntityMapper.toDomain(SalesNoteEntityMapper.toEntity(aEuroNote(), ID_VENTA));
 
             assertThat(note.totals().breakdown()).hasSize(2);
-            assertThat(note.totals().breakdown().get(0).vatType()).isEqualTo(ProductVatType.NORMAL);
+            assertThat(note.totals().breakdown().get(0).vatType()).isEqualTo(ProductVatType.STANDARD);
             assertThat(note.totals().breakdown().get(0).percentage().value()).isEqualByComparingTo("21.00");
             assertThat(note.totals().breakdown().get(0).taxableBase().value()).isEqualByComparingTo("100.00");
             assertThat(note.totals().breakdown().get(0).taxAmount().value()).isEqualByComparingTo("21.00");
@@ -806,7 +806,7 @@ class SalesNoteEntityMapperTest {
             SalesNote note = SalesNoteEntityMapper.toDomain(SalesNoteEntityMapper.toEntity(aEuroNote(), ID_VENTA));
 
             assertThat(note.taxConfiguration().vatRegime().code()).isEqualTo("RE");
-            assertThat(note.taxConfiguration().rateFor(ProductVatType.NORMAL).value())
+            assertThat(note.taxConfiguration().rateFor(ProductVatType.STANDARD).value())
                     .isEqualByComparingTo("21.00");
             assertThat(note.taxConfiguration().rateFor(ProductVatType.REDUCED).value())
                     .isEqualByComparingTo("10.00");
@@ -1158,7 +1158,7 @@ class SalesNoteEntityMapperTest {
         void with_lines_composes_the_header_and_the_lines() {
             SalesNote header = SalesNoteEntityMapper.toDomain(
                     SalesNoteEntityMapper.toEntity(aEuroNote(), ID_VENTA));
-            SalesNoteLine line = aLine(1, "100.00", "60.00", "1", ProductVatType.NORMAL, "21.00",
+            SalesNoteLine line = aLine(1, "100.00", "60.00", "1", ProductVatType.STANDARD, "21.00",
                     Currency.EUR);
 
             SalesNote composed = SalesNoteEntityMapper.withLines(header, List.of(line));
@@ -1230,12 +1230,12 @@ class SalesNoteEntityMapperTest {
     private static SalesNote anUpdatedNote(Currency currency,
                                             BigDecimal exchangeRate,
                                             ShippingDetails shippingDetails) {
-        SalesNoteLine line1 = aLine(1, "150.00", "90.00", "1", ProductVatType.NORMAL, "21.00", currency);
+        SalesNoteLine line1 = aLine(1, "150.00", "90.00", "1", ProductVatType.STANDARD, "21.00", currency);
         SalesNoteLine line2 = aLine(2, "75.00", "20.00", "2", ProductVatType.REDUCED, "10.00", currency);
         DocumentTotals totals = DocumentTotals.create(amount("300.00", currency), amount("46.50", currency),
                 amount("0.00", currency), amount("346.50", currency),
                 List.of(
-                        aBreakdownLine(ProductVatType.NORMAL, "21.00", "150.00", "31.50", currency),
+                        aBreakdownLine(ProductVatType.STANDARD, "21.00", "150.00", "31.50", currency),
                         aBreakdownLine(ProductVatType.REDUCED, "10.00", "150.00", "15.00", currency)));
         TaxConfiguration taxConfiguration = TaxConfiguration.create(VatRegime.of("RE"), VatExemption.NONE,
                 aVatRates(), null);
@@ -1268,12 +1268,12 @@ class SalesNoteEntityMapperTest {
 
     private static SalesNote aEuroNote(BillingSeries series) {
         Currency currency = Currency.EUR;
-        SalesNoteLine line1 = aLine(1, "100.00", "60.00", "1", ProductVatType.NORMAL, "21.00", currency);
+        SalesNoteLine line1 = aLine(1, "100.00", "60.00", "1", ProductVatType.STANDARD, "21.00", currency);
         SalesNoteLine line2 = aLine(2, "50.00", "30.00", "2", ProductVatType.REDUCED, "10.00", currency);
         return buildNote(series, currency, BigDecimal.ONE, List.of(line1, line2),
                 new BigDecimal("200.00"), new BigDecimal("31.00"), new BigDecimal("231.00"),
                 List.of(
-                        aBreakdownLine(ProductVatType.NORMAL, "21.00", "100.00", "21.00", currency),
+                        aBreakdownLine(ProductVatType.STANDARD, "21.00", "100.00", "21.00", currency),
                         aBreakdownLine(ProductVatType.REDUCED, "10.00", "100.00", "10.00", currency)),
                 ISSUE_DATE, DELIVERY_DATE, "ORDER-1", "12345", "15010",
                 "TRK-123", "https://tracking.example.com/1", null);
@@ -1281,12 +1281,12 @@ class SalesNoteEntityMapperTest {
 
     private static SalesNote aEuroNoteWithAgent(String agentName) {
         Currency currency = Currency.EUR;
-        SalesNoteLine line1 = aLine(1, "100.00", "60.00", "1", ProductVatType.NORMAL, "21.00", currency);
+        SalesNoteLine line1 = aLine(1, "100.00", "60.00", "1", ProductVatType.STANDARD, "21.00", currency);
         SalesNoteLine line2 = aLine(2, "50.00", "30.00", "2", ProductVatType.REDUCED, "10.00", currency);
         return buildNote(BillingSeries.MAIN, currency, BigDecimal.ONE, List.of(line1, line2),
                 new BigDecimal("200.00"), new BigDecimal("31.00"), new BigDecimal("231.00"),
                 List.of(
-                        aBreakdownLine(ProductVatType.NORMAL, "21.00", "100.00", "21.00", currency),
+                        aBreakdownLine(ProductVatType.STANDARD, "21.00", "100.00", "21.00", currency),
                         aBreakdownLine(ProductVatType.REDUCED, "10.00", "100.00", "10.00", currency)),
                 ISSUE_DATE, DELIVERY_DATE, "ORDER-1", "12345", "15010",
                 "TRK-123", "https://tracking.example.com/1", null, AgentName.create(agentName));
@@ -1294,12 +1294,12 @@ class SalesNoteEntityMapperTest {
 
     private static SalesNote aEuroNoteWithLongValues() {
         Currency currency = Currency.EUR;
-        SalesNoteLine line1 = aLine(1, "100.00", "60.00", "1", ProductVatType.NORMAL, "21.00", currency);
+        SalesNoteLine line1 = aLine(1, "100.00", "60.00", "1", ProductVatType.STANDARD, "21.00", currency);
         SalesNoteLine line2 = aLine(2, "50.00", "30.00", "2", ProductVatType.REDUCED, "10.00", currency);
         return buildNote(BillingSeries.MAIN, currency, BigDecimal.ONE, List.of(line1, line2),
                 new BigDecimal("200.00"), new BigDecimal("31.00"), new BigDecimal("231.00"),
                 List.of(
-                        aBreakdownLine(ProductVatType.NORMAL, "21.00", "100.00", "21.00", currency),
+                        aBreakdownLine(ProductVatType.STANDARD, "21.00", "100.00", "21.00", currency),
                         aBreakdownLine(ProductVatType.REDUCED, "10.00", "100.00", "10.00", currency)),
                 ISSUE_DATE, DELIVERY_DATE, "ORDER-REFERENCE-0123456789ABCDEF", "12345", "15010-1234-5678",
                 "TRACKING-0123456789ABCDEF", "https://tracking.example.com/0123456789012345678901234567890", null);
@@ -1307,12 +1307,12 @@ class SalesNoteEntityMapperTest {
 
     private static SalesNote aUsdNote() {
         Currency currency = Currency.USD;
-        SalesNoteLine line1 = aLine(1, "125.00", "75.00", "1", ProductVatType.NORMAL, "21.00", currency);
+        SalesNoteLine line1 = aLine(1, "125.00", "75.00", "1", ProductVatType.STANDARD, "21.00", currency);
         SalesNoteLine line2 = aLine(2, "37.50", "25.00", "2", ProductVatType.REDUCED, "10.00", currency);
         return buildNote(BillingSeries.MAIN, currency, new BigDecimal("1.25"), List.of(line1, line2),
                 new BigDecimal("200.00"), new BigDecimal("33.75"), new BigDecimal("233.75"),
                 List.of(
-                        aBreakdownLine(ProductVatType.NORMAL, "21.00", "125.00", "26.25", currency),
+                        aBreakdownLine(ProductVatType.STANDARD, "21.00", "125.00", "26.25", currency),
                         aBreakdownLine(ProductVatType.REDUCED, "10.00", "75.00", "7.50", currency)),
                 ISSUE_DATE, DELIVERY_DATE, "ORDER-1", "12345", "15010",
                 "TRK-123", "https://tracking.example.com/1", null);
@@ -1320,7 +1320,7 @@ class SalesNoteEntityMapperTest {
 
     private static SalesNote aEuroNoteWithWithholding() {
         Currency currency = Currency.EUR;
-        SalesNoteLine line1 = aLine(1, "100.00", "60.00", "1", ProductVatType.NORMAL, "21.00", currency);
+        SalesNoteLine line1 = aLine(1, "100.00", "60.00", "1", ProductVatType.STANDARD, "21.00", currency);
         SalesNoteLine line2 = aLine(2, "50.00", "30.00", "2", ProductVatType.REDUCED, "10.00", currency);
         Withholding withholding = Withholding.create(WithholdingRate.of(new BigDecimal("15.00")),
                 amount("200.00", currency), amount("30.00", currency));
@@ -1329,7 +1329,7 @@ class SalesNoteEntityMapperTest {
         DocumentTotals totals = DocumentTotals.create(amount("200.00", currency), amount("31.00", currency),
                 amount("30.00", currency), amount("201.00", currency),
                 List.of(
-                        aBreakdownLine(ProductVatType.NORMAL, "21.00", "100.00", "21.00", currency),
+                        aBreakdownLine(ProductVatType.STANDARD, "21.00", "100.00", "21.00", currency),
                         aBreakdownLine(ProductVatType.REDUCED, "10.00", "100.00", "10.00", currency)));
         return assemble(BillingSeries.MAIN, taxConfiguration, totals, List.of(line1, line2), DocumentCurrency.euro(),
                 aDates(ISSUE_DATE, DELIVERY_DATE), aReferences("ORDER-1", "12345"),
@@ -1338,12 +1338,12 @@ class SalesNoteEntityMapperTest {
 
     private static SalesNote aEuroNoteWithoutIssueDate() {
         Currency currency = Currency.EUR;
-        SalesNoteLine line1 = aLine(1, "100.00", "60.00", "1", ProductVatType.NORMAL, "21.00", currency);
+        SalesNoteLine line1 = aLine(1, "100.00", "60.00", "1", ProductVatType.STANDARD, "21.00", currency);
         SalesNoteLine line2 = aLine(2, "50.00", "30.00", "2", ProductVatType.REDUCED, "10.00", currency);
         return buildNote(BillingSeries.MAIN, currency, BigDecimal.ONE, List.of(line1, line2),
                 new BigDecimal("200.00"), new BigDecimal("31.00"), new BigDecimal("231.00"),
                 List.of(
-                        aBreakdownLine(ProductVatType.NORMAL, "21.00", "100.00", "21.00", currency),
+                        aBreakdownLine(ProductVatType.STANDARD, "21.00", "100.00", "21.00", currency),
                         aBreakdownLine(ProductVatType.REDUCED, "10.00", "100.00", "10.00", currency)),
                 null, DELIVERY_DATE, "ORDER-1", "12345", "15010",
                 "TRK-123", "https://tracking.example.com/1", null);
@@ -1351,12 +1351,12 @@ class SalesNoteEntityMapperTest {
 
     private static SalesNote aEuroNoteWithoutDeliveryDate() {
         Currency currency = Currency.EUR;
-        SalesNoteLine line1 = aLine(1, "100.00", "60.00", "1", ProductVatType.NORMAL, "21.00", currency);
+        SalesNoteLine line1 = aLine(1, "100.00", "60.00", "1", ProductVatType.STANDARD, "21.00", currency);
         SalesNoteLine line2 = aLine(2, "50.00", "30.00", "2", ProductVatType.REDUCED, "10.00", currency);
         return buildNote(BillingSeries.MAIN, currency, BigDecimal.ONE, List.of(line1, line2),
                 new BigDecimal("200.00"), new BigDecimal("31.00"), new BigDecimal("231.00"),
                 List.of(
-                        aBreakdownLine(ProductVatType.NORMAL, "21.00", "100.00", "21.00", currency),
+                        aBreakdownLine(ProductVatType.STANDARD, "21.00", "100.00", "21.00", currency),
                         aBreakdownLine(ProductVatType.REDUCED, "10.00", "100.00", "10.00", currency)),
                 ISSUE_DATE, null, "ORDER-1", "12345", "15010",
                 "TRK-123", "https://tracking.example.com/1", null);
@@ -1364,12 +1364,12 @@ class SalesNoteEntityMapperTest {
 
     private static SalesNote aEuroNoteWithoutWebReference() {
         Currency currency = Currency.EUR;
-        SalesNoteLine line1 = aLine(1, "100.00", "60.00", "1", ProductVatType.NORMAL, "21.00", currency);
+        SalesNoteLine line1 = aLine(1, "100.00", "60.00", "1", ProductVatType.STANDARD, "21.00", currency);
         SalesNoteLine line2 = aLine(2, "50.00", "30.00", "2", ProductVatType.REDUCED, "10.00", currency);
         return buildNote(BillingSeries.MAIN, currency, BigDecimal.ONE, List.of(line1, line2),
                 new BigDecimal("200.00"), new BigDecimal("31.00"), new BigDecimal("231.00"),
                 List.of(
-                        aBreakdownLine(ProductVatType.NORMAL, "21.00", "100.00", "21.00", currency),
+                        aBreakdownLine(ProductVatType.STANDARD, "21.00", "100.00", "21.00", currency),
                         aBreakdownLine(ProductVatType.REDUCED, "10.00", "100.00", "10.00", currency)),
                 ISSUE_DATE, DELIVERY_DATE, "ORDER-1", null, "15010",
                 "TRK-123", "https://tracking.example.com/1", null);
@@ -1377,12 +1377,12 @@ class SalesNoteEntityMapperTest {
 
     private static SalesNote aEuroNoteWithWebReference(String webReference) {
         Currency currency = Currency.EUR;
-        SalesNoteLine line1 = aLine(1, "100.00", "60.00", "1", ProductVatType.NORMAL, "21.00", currency);
+        SalesNoteLine line1 = aLine(1, "100.00", "60.00", "1", ProductVatType.STANDARD, "21.00", currency);
         SalesNoteLine line2 = aLine(2, "50.00", "30.00", "2", ProductVatType.REDUCED, "10.00", currency);
         return buildNote(BillingSeries.MAIN, currency, BigDecimal.ONE, List.of(line1, line2),
                 new BigDecimal("200.00"), new BigDecimal("31.00"), new BigDecimal("231.00"),
                 List.of(
-                        aBreakdownLine(ProductVatType.NORMAL, "21.00", "100.00", "21.00", currency),
+                        aBreakdownLine(ProductVatType.STANDARD, "21.00", "100.00", "21.00", currency),
                         aBreakdownLine(ProductVatType.REDUCED, "10.00", "100.00", "10.00", currency)),
                 ISSUE_DATE, DELIVERY_DATE, "ORDER-1", webReference, "15010",
                 "TRK-123", "https://tracking.example.com/1", null);
@@ -1527,7 +1527,7 @@ class SalesNoteEntityMapperTest {
 
     private static DocumentVatRates aVatRates() {
         return DocumentVatRates.create(Map.of(
-                ProductVatType.NORMAL, VatRate.create(new BigDecimal("21.00")),
+                ProductVatType.STANDARD, VatRate.create(new BigDecimal("21.00")),
                 ProductVatType.REDUCED, VatRate.create(new BigDecimal("10.00"))));
     }
 

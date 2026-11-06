@@ -11,6 +11,7 @@ import com.digalco.erp.sales.note.infrastructure.erp.wingest.entity.SalesNoteLin
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.SalesNoteDefaults;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.SalesNoteEntityMapper;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.SalesNoteLineEntityMapper;
+import com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.billing.BillingSeriesColumnTranslator;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.identification.SalesNoteIdentificationMapper;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.line.SalesNoteLineIdentificationMapper;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.repository.WingestSalesNoteJpaRepository;
@@ -69,7 +70,8 @@ public class WingestSalesNoteGateway implements ErpSalesNoteGateway {
     @Override
     @Transactional
     public SalesNote create(SalesNote note, PaymentMethodProjection paymentMethod) {
-        log.debug("create exercise={} series={} number={}", note.exercise().value(), note.series().code(),
+        log.debug("create exercise={} series={} number={}", note.exercise().value(),
+                BillingSeriesColumnTranslator.toColumn(note.series()),
                 note.number().value());
         // The counters are consumed before the header is built: the advance is a bulk UPDATE
         // that clears the persistence context, so nothing may be pending in it (ADR-026).
@@ -95,7 +97,8 @@ public class WingestSalesNoteGateway implements ErpSalesNoteGateway {
     @Override
     @Transactional
     public SalesNote update(SalesNote note, PaymentMethodProjection paymentMethod) {
-        log.debug("update exercise={} series={} number={}", note.exercise().value(), note.series().code(),
+        log.debug("update exercise={} series={} number={}", note.exercise().value(),
+                BillingSeriesColumnTranslator.toColumn(note.series()),
                 note.number().value());
         Integer exercise = note.exercise().value();
         Integer number = note.number().value();

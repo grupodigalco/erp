@@ -48,9 +48,9 @@ public record ProductDto(
         String intrastatCode,
 
         @NotBlank
-        @Schema(description = "Tipo impositivo de IVA del producto: N (Normal), R (Reducido), S (Super-Reducido),"
-                + " L (Especial), T (Super-Reducido-Especial) (obligatorio: el bridge rechaza nulls y vacíos con 400)",
-                example = "N", requiredMode = Schema.RequiredMode.REQUIRED)
+        @Schema(description = "Tipo impositivo de IVA del producto (obligatorio: el bridge rechaza nulls y vacíos con 400). "
+                + "Valores admitidos: STANDARD | REDUCED | SUPER_REDUCED | SPECIAL | SUPER_REDUCED_SPECIAL",
+                example = "STANDARD", requiredMode = Schema.RequiredMode.REQUIRED)
         String vatType
 ) {
 }

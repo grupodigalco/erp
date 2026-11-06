@@ -19,7 +19,7 @@ class DocumentTotalsTest {
     }
 
     private static VatBreakdownLine normalLine(String base, String tax, String total, Currency currency) {
-        return VatBreakdownLine.create(ProductVatType.NORMAL, VatRate.create(new BigDecimal("21.00")),
+        return VatBreakdownLine.create(ProductVatType.STANDARD, VatRate.create(new BigDecimal("21.00")),
                 amount(base, currency), amount(tax, currency), amount(total, currency));
     }
 

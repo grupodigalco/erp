@@ -328,7 +328,7 @@ class WingestSalesNoteAuditGatewayIT extends AbstractMssqlIT {
                 WarrantyCoverage.none(),
                 LineCommercialPricing.create(amount("60.00", currency), amount("100.00", currency),
                         LineDiscount.none(), one),
-                LineTaxInfo.create(ProductVatType.NORMAL, VatRate.create(new BigDecimal("21.00"))),
+                LineTaxInfo.create(ProductVatType.STANDARD, VatRate.create(new BigDecimal("21.00"))),
                 List.of(),
                 List.of());
         DocumentTotals totals = DocumentTotals.create(
@@ -336,7 +336,7 @@ class WingestSalesNoteAuditGatewayIT extends AbstractMssqlIT {
                 amount("21.00", currency),
                 amount("0.00", currency),
                 amount("121.00", currency),
-                List.of(VatBreakdownLine.create(ProductVatType.NORMAL, VatRate.create(new BigDecimal("21.00")),
+                List.of(VatBreakdownLine.create(ProductVatType.STANDARD, VatRate.create(new BigDecimal("21.00")),
                         amount("100.00", currency), amount("21.00", currency), amount("121.00", currency))));
         return SalesNote.create(
                 Exercise.create(exercise),
@@ -352,7 +352,7 @@ class WingestSalesNoteAuditGatewayIT extends AbstractMssqlIT {
                         PaymentDays.of(List.of(10, 20)), PaymentIntervalDays.create(30), NumberOfPayments.create(2)),
                 BillingType.MONTHLY,
                 TaxConfiguration.create(VatRegime.of("RE"), VatExemption.NONE,
-                        DocumentVatRates.create(Map.of(ProductVatType.NORMAL,
+                        DocumentVatRates.create(Map.of(ProductVatType.STANDARD,
                                 VatRate.create(new BigDecimal("21.00")))), null),
                 totals,
                 ShippingDetails.create(

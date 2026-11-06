@@ -21,7 +21,7 @@ public final class ProductMother {
     private ProductType type = ProductType.CATALOG;
     private boolean serialTracked = true;
     private String intrastatCode = IntrastatCode.NO_CUSTOMS;
-    private ProductVatType vatType = ProductVatType.NORMAL;
+    private ProductVatType vatType = ProductVatType.STANDARD;
 
     private ProductMother() {
     }

@@ -26,7 +26,7 @@ public record DocumentVatRates(Map<ProductVatType, VatRate> rates) {
                         "vat category must not be null");
             }
             if (entry.getValue() == null) {
-                throw new InvalidSalesNoteValueException("documentVatRates", entry.getKey().code(),
+                throw new InvalidSalesNoteValueException("documentVatRates", entry.getKey().name(),
                         "rate must not be null");
             }
             copy.put(entry.getKey(), entry.getValue());

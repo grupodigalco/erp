@@ -80,7 +80,7 @@ class SalesNoteDtoMapperTest {
             assertThat(note.billingType()).isEqualTo(BillingType.MONTHLY);
             assertThat(note.taxConfiguration().vatRegime().code()).isEqualTo("R1");
             assertThat(note.taxConfiguration().vatExemption()).isEqualTo(VatExemption.NONE);
-            assertThat(note.taxConfiguration().documentVatRates().rates().get(ProductVatType.NORMAL).value())
+            assertThat(note.taxConfiguration().documentVatRates().rates().get(ProductVatType.STANDARD).value())
                     .isEqualByComparingTo("21.00");
             assertThat(note.taxConfiguration().withholding()).isNull();
             assertThat(note.totals().taxableBase().value()).isEqualByComparingTo("40.00");
@@ -148,7 +148,7 @@ class SalesNoteDtoMapperTest {
             assertThat(line.pricing().unitPrice().value()).isEqualByComparingTo("20.00");
             assertThat(line.pricing().lineTotal().value()).isEqualByComparingTo("40.00");
             assertThat(line.pricing().discount().kind().name()).isEqualTo("NONE");
-            assertThat(line.taxInfo().vatType()).isEqualTo(ProductVatType.NORMAL);
+            assertThat(line.taxInfo().vatType()).isEqualTo(ProductVatType.STANDARD);
             assertThat(line.taxInfo().vatRate().value()).isEqualByComparingTo("21.00");
             assertThat(line.serialNumbers()).isEmpty();
             assertThat(line.batches()).isEmpty();
@@ -309,7 +309,7 @@ class SalesNoteDtoMapperTest {
         @Test
         @DisplayName("rejects an unknown billing series")
         void toDomain_rejects_an_unknown_billing_series() {
-            SalesNoteDto dto = noteDto(9, List.of(standaloneLine("10.00", "20.00", "2.000")),
+            SalesNoteDto dto = noteDto("UNKNOWN", List.of(standaloneLine("10.00", "20.00", "2.000")),
                     totals("40.00", "8.40", "48.40"));
 
             assertThatThrownBy(() -> mapper.toDomain(dto))
@@ -432,7 +432,7 @@ class SalesNoteDtoMapperTest {
             SalesNoteDto dto = mapper.toDto(mapper.toDomain(happyPathDto()));
 
             assertThat(dto.exercise()).isEqualTo(2026);
-            assertThat(dto.series()).isEqualTo(1);
+            assertThat(dto.series()).isEqualTo("MAIN");
             assertThat(dto.number()).isEqualTo(42);
             assertThat(dto.dates().issueDate()).isEqualTo(LocalDate.of(2026, 1, 15));
             assertThat(dto.dates().deliveryDate()).isEqualTo(LocalDate.of(2026, 1, 20));
@@ -449,7 +449,7 @@ class SalesNoteDtoMapperTest {
             assertThat(dto.taxConfiguration().vatRegime()).isEqualTo("R1");
             assertThat(dto.taxConfiguration().vatExemption()).isEqualTo("NONE");
             assertThat(dto.taxConfiguration().vatRates()).hasSize(1);
-            assertThat(dto.taxConfiguration().vatRates().get(0).vatType()).isEqualTo("N");
+            assertThat(dto.taxConfiguration().vatRates().get(0).vatType()).isEqualTo("STANDARD");
             assertThat(dto.taxConfiguration().vatRates().get(0).rate()).isEqualByComparingTo("21.00");
             assertThat(dto.taxConfiguration().withholding()).isNull();
             assertThat(dto.totals().taxableBase()).isEqualByComparingTo("40.00");
@@ -457,7 +457,7 @@ class SalesNoteDtoMapperTest {
             assertThat(dto.totals().withholdingAmount()).isEqualByComparingTo("0.00");
             assertThat(dto.totals().total()).isEqualByComparingTo("48.40");
             assertThat(dto.totals().breakdown()).hasSize(1);
-            assertThat(dto.totals().breakdown().get(0).vatType()).isEqualTo("N");
+            assertThat(dto.totals().breakdown().get(0).vatType()).isEqualTo("STANDARD");
             assertThat(dto.totals().breakdown().get(0).percentage()).isEqualByComparingTo("21.00");
             assertThat(dto.totals().breakdown().get(0).taxableBase()).isEqualByComparingTo("40.00");
             assertThat(dto.totals().breakdown().get(0).taxAmount()).isEqualByComparingTo("8.40");
@@ -499,7 +499,7 @@ class SalesNoteDtoMapperTest {
             assertThat(line.pricing().unitCost()).isEqualByComparingTo("10.00");
             assertThat(line.pricing().unitPrice()).isEqualByComparingTo("20.00");
             assertThat(line.pricing().discount().kind()).isEqualTo("NONE");
-            assertThat(line.taxInfo().vatType()).isEqualTo("N");
+            assertThat(line.taxInfo().vatType()).isEqualTo("STANDARD");
             assertThat(line.taxInfo().vatRate()).isEqualByComparingTo("21.00");
             assertThat(line.serialNumbers()).isEmpty();
             assertThat(line.batches()).isEmpty();
@@ -584,7 +584,7 @@ class SalesNoteDtoMapperTest {
     private static SalesNoteDto emptyNoteDto() {
         return new SalesNoteDto(
                 2026,
-                1,
+                "MAIN",
                 42,
                 dates(),
                 new SalesNoteReferencesDto(null, null, null),
@@ -624,15 +624,15 @@ class SalesNoteDtoMapperTest {
     }
 
     private static SalesNoteDto noteDto(List<SalesNoteLineDto> lines, SalesNoteTotalsDto totals) {
-        return noteDto(1, lines, totals);
+        return noteDto("MAIN", lines, totals);
     }
 
-    private static SalesNoteDto noteDto(int series, List<SalesNoteLineDto> lines, SalesNoteTotalsDto totals) {
+    private static SalesNoteDto noteDto(String series, List<SalesNoteLineDto> lines, SalesNoteTotalsDto totals) {
         return noteDto(series, "MONTHLY", lines, totals);
     }
 
     private static SalesNoteDto noteDtoWithBillingType(String billingType) {
-        return noteDto(1, billingType, List.of(standaloneLine("10.00", "20.00", "2.000")),
+        return noteDto("MAIN", billingType, List.of(standaloneLine("10.00", "20.00", "2.000")),
                 totals("40.00", "8.40", "48.40"));
     }
 
@@ -641,7 +641,7 @@ class SalesNoteDtoMapperTest {
     }
 
     private static SalesNoteDto noteDtoWithVatExemption(String vatExemption) {
-        return noteDto(1, "MONTHLY", vatExemption, shippingDetails(),
+        return noteDto("MAIN", "MONTHLY", vatExemption, shippingDetails(),
                 List.of(standaloneLine("10.00", "20.00", "2.000")), totals("40.00", "8.40", "48.40"));
     }
 
@@ -654,7 +654,7 @@ class SalesNoteDtoMapperTest {
     }
 
     private static SalesNoteDto noteDtoWithTransportType(String transportType) {
-        return noteDto(1, "MONTHLY", "NONE", shippingDetails(transportType),
+        return noteDto("MAIN", "MONTHLY", "NONE", shippingDetails(transportType),
                 List.of(standaloneLine("10.00", "20.00", "2.000")), totals("40.00", "8.40", "48.40"));
     }
 
@@ -666,12 +666,12 @@ class SalesNoteDtoMapperTest {
                 totals("50.00", "10.50", "60.50"));
     }
 
-    private static SalesNoteDto noteDto(int series, String billingType, List<SalesNoteLineDto> lines,
+    private static SalesNoteDto noteDto(String series, String billingType, List<SalesNoteLineDto> lines,
                                         SalesNoteTotalsDto totals) {
         return noteDto(series, billingType, "NONE", shippingDetails(), lines, totals);
     }
 
-    private static SalesNoteDto noteDto(int series, String billingType, String vatExemption,
+    private static SalesNoteDto noteDto(String series, String billingType, String vatExemption,
                                         SalesNoteShippingDetailsDto shippingDetails,
                                         List<SalesNoteLineDto> lines, SalesNoteTotalsDto totals) {
         return new SalesNoteDto(
@@ -685,7 +685,7 @@ class SalesNoteDtoMapperTest {
                 new SalesNotePaymentMethodDto("Transferencia Bancaria", List.of(10, 20), 30, 2),
                 billingType,
                 new SalesNoteTaxConfigurationDto("R1", vatExemption,
-                        List.of(new SalesNoteVatRateDto("N", new BigDecimal("21.00"))), null),
+                        List.of(new SalesNoteVatRateDto("STANDARD", new BigDecimal("21.00"))), null),
                 totals,
                 shippingDetails,
                 new SalesNoteObservationsDto("Observación visible", "Observación interna"),
@@ -696,7 +696,7 @@ class SalesNoteDtoMapperTest {
     private static SalesNoteTotalsDto totals(String taxableBase, String taxAmount, String total) {
         return new SalesNoteTotalsDto(new BigDecimal(taxableBase), new BigDecimal(taxAmount),
                 new BigDecimal("0.00"), new BigDecimal(total),
-                List.of(new SalesNoteVatBreakdownLineDto("N", new BigDecimal("21.00"),
+                List.of(new SalesNoteVatBreakdownLineDto("STANDARD", new BigDecimal("21.00"),
                         new BigDecimal(taxableBase), new BigDecimal(taxAmount), new BigDecimal(total))));
     }
 
@@ -746,7 +746,7 @@ class SalesNoteDtoMapperTest {
                 new BigDecimal(quantity),
                 new SalesNoteWarrantyDto("STANDARD", 365),
                 pricing(unitCost, unitPrice),
-                new SalesNoteLineTaxInfoDto("N", new BigDecimal("21.00")),
+                new SalesNoteLineTaxInfoDto("STANDARD", new BigDecimal("21.00")),
                 serialNumbers,
                 batches);
     }
@@ -791,7 +791,7 @@ class SalesNoteDtoMapperTest {
                 new BigDecimal("2.000"),
                 new SalesNoteWarrantyDto("STANDARD", 365),
                 pricing("10.00", "20.00"),
-                new SalesNoteLineTaxInfoDto("N", new BigDecimal("21.00")),
+                new SalesNoteLineTaxInfoDto("STANDARD", new BigDecimal("21.00")),
                 null,
                 null);
     }
@@ -806,7 +806,7 @@ class SalesNoteDtoMapperTest {
                 new BigDecimal("2.000"),
                 new SalesNoteWarrantyDto(warrantyType, 365),
                 pricing("10.00", "20.00"),
-                new SalesNoteLineTaxInfoDto("N", new BigDecimal("21.00")),
+                new SalesNoteLineTaxInfoDto("STANDARD", new BigDecimal("21.00")),
                 null,
                 null);
     }
@@ -822,7 +822,7 @@ class SalesNoteDtoMapperTest {
                 new SalesNoteWarrantyDto("STANDARD", 365),
                 new SalesNoteLinePricingDto(new BigDecimal("10.00"), new BigDecimal("20.00"),
                         new SalesNoteLineDiscountDto(discountKind, null, null)),
-                new SalesNoteLineTaxInfoDto("N", new BigDecimal("21.00")),
+                new SalesNoteLineTaxInfoDto("STANDARD", new BigDecimal("21.00")),
                 null,
                 null);
     }
@@ -841,7 +841,7 @@ class SalesNoteDtoMapperTest {
                 new BigDecimal("1.000"),
                 new SalesNoteWarrantyDto("NONE", 0),
                 pricing("0.00", "0.00"),
-                new SalesNoteLineTaxInfoDto("N", new BigDecimal("21.00")),
+                new SalesNoteLineTaxInfoDto("STANDARD", new BigDecimal("21.00")),
                 null,
                 null);
     }
@@ -862,7 +862,7 @@ class SalesNoteDtoMapperTest {
                 new BigDecimal("1.000"),
                 new SalesNoteWarrantyDto("NONE", 0),
                 pricing(unitCost, unitPrice),
-                new SalesNoteLineTaxInfoDto("N", new BigDecimal("21.00")),
+                new SalesNoteLineTaxInfoDto("STANDARD", new BigDecimal("21.00")),
                 null,
                 null);
     }
@@ -877,7 +877,7 @@ class SalesNoteDtoMapperTest {
                 new BigDecimal("1.000"),
                 new SalesNoteWarrantyDto("NONE", 0),
                 pricing("20.00", "40.00"),
-                new SalesNoteLineTaxInfoDto("N", new BigDecimal("21.00")),
+                new SalesNoteLineTaxInfoDto("STANDARD", new BigDecimal("21.00")),
                 null,
                 null);
     }

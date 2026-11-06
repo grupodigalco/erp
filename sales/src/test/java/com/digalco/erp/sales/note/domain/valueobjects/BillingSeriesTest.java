@@ -1,42 +1,24 @@
 package com.digalco.erp.sales.note.domain.valueobjects;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.digalco.erp.sales.note.domain.exception.InvalidSalesNoteValueException;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 class BillingSeriesTest {
 
     @Test
-    @DisplayName("each constant exposes its code and description")
-    void constants_expose_code_and_description() {
-        assertThat(BillingSeries.MAIN.code()).isEqualTo(1);
-        assertThat(BillingSeries.MAIN.description()).isEqualTo("Main");
-        assertThat(BillingSeries.RECTIFYING.code()).isEqualTo(2);
-        assertThat(BillingSeries.RECTIFYING.description()).isEqualTo("Rectifying");
-        assertThat(BillingSeries.REVERSE_CHARGE.code()).isEqualTo(3);
-        assertThat(BillingSeries.REVERSE_CHARGE.description()).isEqualTo("Reverse charge");
+    @DisplayName("the enum declares the three billing series of a sales note")
+    void the_enum_declares_the_three_billing_series() {
+        assertThat(BillingSeries.values())
+                .containsExactly(BillingSeries.MAIN, BillingSeries.RECTIFYING, BillingSeries.REVERSE_CHARGE);
     }
 
     @Test
-    @DisplayName("fromCode with a known code returns the matching series")
-    void fromCode_with_known_code_returns_series() {
-        assertThat(BillingSeries.fromCode(2)).isEqualTo(BillingSeries.RECTIFYING);
-    }
-
-    @Test
-    @DisplayName("fromCode with an unknown code is rejected")
-    void fromCode_with_unknown_code_is_rejected() {
-        assertThatThrownBy(() -> BillingSeries.fromCode(99))
-                .isInstanceOf(InvalidSalesNoteValueException.class)
-                .hasMessageContaining("unknown billing series code");
-    }
-
-    @Test
-    @DisplayName("findByCode with an unknown code returns an empty optional")
-    void findByCode_with_unknown_code_returns_empty() {
-        assertThat(BillingSeries.findByCode(99)).isEmpty();
+    @DisplayName("the wire token of a series is the name of its constant")
+    void the_wire_token_of_a_series_is_the_name_of_its_constant() {
+        assertThat(BillingSeries.MAIN.name()).isEqualTo("MAIN");
+        assertThat(BillingSeries.RECTIFYING.name()).isEqualTo("RECTIFYING");
+        assertThat(BillingSeries.REVERSE_CHARGE.name()).isEqualTo("REVERSE_CHARGE");
     }
 }

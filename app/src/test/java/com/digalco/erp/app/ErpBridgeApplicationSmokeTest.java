@@ -122,7 +122,7 @@ class ErpBridgeApplicationSmokeTest {
             throws Exception {
         SalesNoteDto dto = new SalesNoteDto(
                 2026,
-                1,
+                "MAIN",
                 9001,
                 new SalesNoteDatesDto(LocalDate.of(2026, 1, 15), LocalDate.of(2026, 1, 20),
                         LocalDate.of(2026, 1, 10)),
@@ -132,10 +132,10 @@ class ErpBridgeApplicationSmokeTest {
                 new SalesNotePaymentMethodDto("Recibo a la Vista", List.of(10, 20), 30, 2),
                 null,
                 new SalesNoteTaxConfigurationDto("RE", "NONE",
-                        List.of(new SalesNoteVatRateDto("N", new BigDecimal("21.00"))), null),
+                        List.of(new SalesNoteVatRateDto("STANDARD", new BigDecimal("21.00"))), null),
                 new SalesNoteTotalsDto(new BigDecimal("1375.00"), new BigDecimal("288.75"),
                         new BigDecimal("0.00"), new BigDecimal("1663.75"),
-                        List.of(new SalesNoteVatBreakdownLineDto("N", new BigDecimal("21.00"),
+                        List.of(new SalesNoteVatBreakdownLineDto("STANDARD", new BigDecimal("21.00"),
                                 new BigDecimal("1375.00"), new BigDecimal("288.75"),
                                 new BigDecimal("1663.75")))),
                 null,
@@ -158,7 +158,7 @@ class ErpBridgeApplicationSmokeTest {
                 // back: Wingest stores the fiscal year with two digits, so the answer carries the
                 // two digit exercise of the persisted row (ADR-037).
                 .andExpect(jsonPath("$.exercise").value(26))
-                .andExpect(jsonPath("$.series").value(1))
+                .andExpect(jsonPath("$.series").value("MAIN"))
                 .andExpect(jsonPath("$.number").value(9001))
                 .andExpect(jsonPath("$.customer.code").value(CANONICAL_CUSTOMER_CODE))
                 .andExpect(jsonPath("$.currency.currency").value("EUR"))
@@ -183,7 +183,7 @@ class ErpBridgeApplicationSmokeTest {
                 new BigDecimal("1.000"),
                 new SalesNoteWarrantyDto("NONE", 0),
                 new SalesNoteLinePricingDto(new BigDecimal(unitCost), new BigDecimal(unitPrice), null),
-                new SalesNoteLineTaxInfoDto("N", new BigDecimal("21.00")),
+                new SalesNoteLineTaxInfoDto("STANDARD", new BigDecimal("21.00")),
                 List.of(),
                 List.of());
     }

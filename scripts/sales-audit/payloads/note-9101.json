@@ -1,6 +1,6 @@
 {
   "exercise": 2026,
-  "series": 1,
+  "series": "MAIN",
   "number": 9101,
   "dates": {
     "issueDate": "03-11-2026",
@@ -32,7 +32,7 @@
     "vatExemption": "NONE",
     "vatRates": [
       {
-        "vatType": "N",
+        "vatType": "STANDARD",
         "rate": 21.00
       }
     ]
@@ -44,7 +44,7 @@
     "total": 1470.15,
     "breakdown": [
       {
-        "vatType": "N",
+        "vatType": "STANDARD",
         "percentage": 21.00,
         "taxableBase": 1215.00,
         "taxAmount": 255.15,
@@ -110,7 +110,7 @@
         }
       },
       "taxInfo": {
-        "vatType": "N",
+        "vatType": "STANDARD",
         "vatRate": 21.00
       },
       "serialNumbers": [
@@ -138,7 +138,7 @@
         }
       },
       "taxInfo": {
-        "vatType": "N",
+        "vatType": "STANDARD",
         "vatRate": 21.00
       },
       "serialNumbers": [

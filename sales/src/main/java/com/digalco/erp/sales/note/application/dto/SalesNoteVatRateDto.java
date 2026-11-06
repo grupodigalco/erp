@@ -10,7 +10,8 @@ import java.math.BigDecimal;
 public record SalesNoteVatRateDto(
 
         @NotBlank
-        @Schema(description = "Categoría de IVA del producto: N | R | S | L | T", example = "N")
+        @Schema(description = "Categoría de IVA del producto: STANDARD | REDUCED | SUPER_REDUCED | SPECIAL "
+                + "| SUPER_REDUCED_SPECIAL", example = "STANDARD")
         String vatType,
 
         @NotNull

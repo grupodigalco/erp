@@ -63,6 +63,6 @@ class ShippingDetailsTest {
         ShippingDetails details = ShippingDetails.create(TransportType.PAID, address(), null, null,
                 null, null, null);
 
-        assertThat(details.freightVatType()).isEqualTo(ProductVatType.NORMAL);
+        assertThat(details.freightVatType()).isEqualTo(ProductVatType.STANDARD);
     }
 }

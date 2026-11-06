@@ -35,7 +35,7 @@ class ProductDtoTest {
     }
 
     private static ProductDto dtoWithRequiredFields(String sku, String name, String category, String type) {
-        return dtoWithRequiredFields(sku, name, category, type, "N");
+        return dtoWithRequiredFields(sku, name, category, type, "STANDARD");
     }
 
     private static ProductDto dtoWithRequiredFields(String sku, String name, String category, String type,
@@ -225,7 +225,7 @@ class ProductDtoTest {
         @DisplayName("valid vatType → no violation on the vatType property")
         void validVatType_hasNoViolation() {
             assertThat(violatedPaths(dtoWithRequiredFields("PROD-0001", "Taladro percutor 800W", "HERRAMIENTAS",
-                    "CATALOG", "N")))
+                    "CATALOG", "STANDARD")))
                     .doesNotContain("vatType");
         }
 
@@ -256,7 +256,7 @@ class ProductDtoTest {
                     "CATALOG",
                     false,
                     null,
-                    "N");
+                    "STANDARD");
 
             assertThat(violatedPaths(dto)).isEmpty();
         }
@@ -275,7 +275,7 @@ class ProductDtoTest {
                     "CATALOG",
                     false,
                     null,
-                    "N");
+                    "STANDARD");
 
             assertThat(violatedPaths(dto)).isEmpty();
         }
@@ -294,7 +294,7 @@ class ProductDtoTest {
                     "CATALOG",
                     false,
                     "ABC",
-                    "N");
+                    "STANDARD");
 
             assertThat(violatedPaths(dto)).isEmpty();
         }

@@ -261,7 +261,7 @@ class WingestCatalogGatewayIT extends AbstractMssqlIT {
             Product persisted = ((Result.Ok<Product, TechnicalError>) result).value();
             assertThat(persisted.sku().value()).isEqualTo("SKU-55");
             assertThat(persisted.name().value()).hasSize(100);
-            assertThat(persisted.vatType()).isEqualTo(ProductVatType.NORMAL);
+            assertThat(persisted.vatType()).isEqualTo(ProductVatType.STANDARD);
         }
     }
 

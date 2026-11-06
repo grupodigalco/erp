@@ -206,11 +206,11 @@ class SalesNoteForeignCurrencyMapperTest {
         Currency currency = Currency.EUR;
         return buildNote(currency, BigDecimal.ONE,
                 List.of(
-                        aLine(1, "100.00", "60.00", "1", ProductVatType.NORMAL, "21.00", currency),
+                        aLine(1, "100.00", "60.00", "1", ProductVatType.STANDARD, "21.00", currency),
                         aLine(2, "50.00", "30.00", "2", ProductVatType.REDUCED, "10.00", currency)),
                 new BigDecimal("200.00"), new BigDecimal("31.00"), new BigDecimal("231.00"),
                 List.of(
-                        aBreakdownLine(ProductVatType.NORMAL, "21.00", "100.00", "21.00", currency),
+                        aBreakdownLine(ProductVatType.STANDARD, "21.00", "100.00", "21.00", currency),
                         aBreakdownLine(ProductVatType.REDUCED, "10.00", "100.00", "10.00", currency)));
     }
 
@@ -218,11 +218,11 @@ class SalesNoteForeignCurrencyMapperTest {
         Currency currency = Currency.USD;
         return buildNote(currency, new BigDecimal("1.25"),
                 List.of(
-                        aLine(1, "125.00", "75.00", "1", ProductVatType.NORMAL, "21.00", currency),
+                        aLine(1, "125.00", "75.00", "1", ProductVatType.STANDARD, "21.00", currency),
                         aLine(2, "37.50", "25.00", "2", ProductVatType.REDUCED, "10.00", currency)),
                 new BigDecimal("200.00"), new BigDecimal("33.75"), new BigDecimal("233.75"),
                 List.of(
-                        aBreakdownLine(ProductVatType.NORMAL, "21.00", "125.00", "26.25", currency),
+                        aBreakdownLine(ProductVatType.STANDARD, "21.00", "125.00", "26.25", currency),
                         aBreakdownLine(ProductVatType.REDUCED, "10.00", "75.00", "7.50", currency)));
     }
 
@@ -260,7 +260,7 @@ class SalesNoteForeignCurrencyMapperTest {
 
     private static DocumentVatRates aVatRates() {
         return DocumentVatRates.create(Map.of(
-                ProductVatType.NORMAL, VatRate.create(new BigDecimal("21.00")),
+                ProductVatType.STANDARD, VatRate.create(new BigDecimal("21.00")),
                 ProductVatType.REDUCED, VatRate.create(new BigDecimal("10.00"))));
     }
 

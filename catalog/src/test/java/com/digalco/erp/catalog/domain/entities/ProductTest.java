@@ -22,7 +22,7 @@ class ProductTest {
     private static final WarrantyDays WARRANTY = WarrantyDays.create(365);
     private static final Category CATEGORY = Category.create("Electrónica");
     private static final ProductType TYPE = ProductType.CATALOG;
-    private static final ProductVatType VAT_TYPE = ProductVatType.NORMAL;
+    private static final ProductVatType VAT_TYPE = ProductVatType.STANDARD;
 
     @Test
     @DisplayName("create with a complete set of components builds the product")

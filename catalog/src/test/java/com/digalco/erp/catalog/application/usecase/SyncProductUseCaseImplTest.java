@@ -34,7 +34,7 @@ class SyncProductUseCaseImplTest {
     private static ProductDto validDto() {
         return new ProductDto(
                 "PROD-0001", "Taladro percutor 800W", "Taladro profesional",
-                24, false, "Stock en almacén", "HERRAMIENTAS", "CATALOG", true, "1", "N");
+                24, false, "Stock en almacén", "HERRAMIENTAS", "CATALOG", true, "1", "STANDARD");
     }
 
     private static ProductDto dtoWithUnknownVatType() {
@@ -46,7 +46,7 @@ class SyncProductUseCaseImplTest {
     private static ProductDto dtoWithUnknownType() {
         return new ProductDto(
                 "PROD-0001", "Taladro percutor 800W", "Taladro profesional",
-                24, false, "Stock en almacén", "HERRAMIENTAS", "NO_EXISTE", true, "1", "N");
+                24, false, "Stock en almacén", "HERRAMIENTAS", "NO_EXISTE", true, "1", "STANDARD");
     }
 
     private void stubGatewayOk() {
@@ -71,7 +71,7 @@ class SyncProductUseCaseImplTest {
             assertThat(returned.name()).isEqualTo("Taladro percutor 800W");
             assertThat(returned.warrantyDays()).isEqualTo(24);
             assertThat(returned.type()).isEqualTo("CATALOG");
-            assertThat(returned.vatType()).isEqualTo("N");
+            assertThat(returned.vatType()).isEqualTo("STANDARD");
         }
 
         @Test

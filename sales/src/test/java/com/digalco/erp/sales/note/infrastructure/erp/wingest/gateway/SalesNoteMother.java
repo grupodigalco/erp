@@ -113,7 +113,7 @@ final class SalesNoteMother {
 
     static SalesNote aNoteFor(int exercise, int noteNumber, BillingSeries series) {
         Currency currency = Currency.EUR;
-        SalesNoteLine first = aLine(1, "100.00", "60.00", "1", ProductVatType.NORMAL, "21.00", currency);
+        SalesNoteLine first = aLine(1, "100.00", "60.00", "1", ProductVatType.STANDARD, "21.00", currency);
         SalesNoteLine second = aLine(2, "50.00", "30.00", "2", ProductVatType.REDUCED, "10.00", currency);
         DocumentTotals totals = DocumentTotals.create(
                 amount("200.00", currency),
@@ -121,14 +121,14 @@ final class SalesNoteMother {
                 amount("0.00", currency),
                 amount("231.00", currency),
                 List.of(
-                        aBreakdownLine(ProductVatType.NORMAL, "21.00", "100.00", "21.00", currency),
+                        aBreakdownLine(ProductVatType.STANDARD, "21.00", "100.00", "21.00", currency),
                         aBreakdownLine(ProductVatType.REDUCED, "10.00", "100.00", "10.00", currency)));
         return assemble(exercise, noteNumber, series, totals, List.of(first, second));
     }
 
     static SalesNote aUsdNote() {
         Currency currency = Currency.USD;
-        SalesNoteLine first = aLine(1, "125.00", "75.00", "1", ProductVatType.NORMAL, "21.00", currency);
+        SalesNoteLine first = aLine(1, "125.00", "75.00", "1", ProductVatType.STANDARD, "21.00", currency);
         SalesNoteLine second = aLine(2, "37.50", "25.00", "2", ProductVatType.REDUCED, "10.00", currency);
         DocumentTotals totals = DocumentTotals.create(
                 amount("200.00", currency),
@@ -136,7 +136,7 @@ final class SalesNoteMother {
                 amount("0.00", currency),
                 amount("233.75", currency),
                 List.of(
-                        aBreakdownLine(ProductVatType.NORMAL, "21.00", "125.00", "26.25", currency),
+                        aBreakdownLine(ProductVatType.STANDARD, "21.00", "125.00", "26.25", currency),
                         aBreakdownLine(ProductVatType.REDUCED, "10.00", "75.00", "7.50", currency)));
         return assemble(EXERCISE, BillingSeries.MAIN, totals, List.of(first, second),
                 DocumentCurrency.create(currency, new BigDecimal("1.25")));
@@ -146,7 +146,7 @@ final class SalesNoteMother {
     // reconciliation has to rewrite the data of a line that survives.
     static SalesNote aNoteWithAMutatedFirstLine() {
         Currency currency = Currency.EUR;
-        SalesNoteLine first = aLine(1, "120.00", "60.00", "1", ProductVatType.NORMAL, "21.00", currency);
+        SalesNoteLine first = aLine(1, "120.00", "60.00", "1", ProductVatType.STANDARD, "21.00", currency);
         SalesNoteLine second = aLine(2, "50.00", "30.00", "2", ProductVatType.REDUCED, "10.00", currency);
         DocumentTotals totals = DocumentTotals.create(
                 amount("220.00", currency),
@@ -154,7 +154,7 @@ final class SalesNoteMother {
                 amount("0.00", currency),
                 amount("255.20", currency),
                 List.of(
-                        aBreakdownLine(ProductVatType.NORMAL, "21.00", "120.00", "25.20", currency),
+                        aBreakdownLine(ProductVatType.STANDARD, "21.00", "120.00", "25.20", currency),
                         aBreakdownLine(ProductVatType.REDUCED, "10.00", "100.00", "10.00", currency)));
         return assemble(EXERCISE, BillingSeries.MAIN, totals, List.of(first, second));
     }
@@ -163,7 +163,7 @@ final class SalesNoteMother {
     // has to remove an absent line and reserve an identifier for the added one.
     static SalesNote aNoteWithTheSecondLineReplacedByAThirdOne() {
         Currency currency = Currency.EUR;
-        SalesNoteLine first = aLine(1, "100.00", "60.00", "1", ProductVatType.NORMAL, "21.00", currency);
+        SalesNoteLine first = aLine(1, "100.00", "60.00", "1", ProductVatType.STANDARD, "21.00", currency);
         SalesNoteLine third = aLine(3, "50.00", "30.00", "2", ProductVatType.REDUCED, "10.00", currency);
         DocumentTotals totals = DocumentTotals.create(
                 amount("200.00", currency),
@@ -171,7 +171,7 @@ final class SalesNoteMother {
                 amount("0.00", currency),
                 amount("231.00", currency),
                 List.of(
-                        aBreakdownLine(ProductVatType.NORMAL, "21.00", "100.00", "21.00", currency),
+                        aBreakdownLine(ProductVatType.STANDARD, "21.00", "100.00", "21.00", currency),
                         aBreakdownLine(ProductVatType.REDUCED, "10.00", "100.00", "10.00", currency)));
         return assemble(EXERCISE, BillingSeries.MAIN, totals, List.of(first, third));
     }
@@ -180,7 +180,7 @@ final class SalesNoteMother {
     // serial numbers of a line travel in the single SERIE column of albfacli.
     static SalesNote aNoteWithSerialNumbers() {
         Currency currency = Currency.EUR;
-        SalesNoteLine first = aLineWithSerialNumbers(1, "100.00", "60.00", "2", ProductVatType.NORMAL, "21.00",
+        SalesNoteLine first = aLineWithSerialNumbers(1, "100.00", "60.00", "2", ProductVatType.STANDARD, "21.00",
                 currency, List.of(SerialNumber.create(FIRST_SERIAL_NUMBER),
                         SerialNumber.create(SECOND_SERIAL_NUMBER)));
         SalesNoteLine second = aLine(2, "50.00", "30.00", "2", ProductVatType.REDUCED, "10.00", currency);
@@ -190,7 +190,7 @@ final class SalesNoteMother {
                 amount("0.00", currency),
                 amount("352.00", currency),
                 List.of(
-                        aBreakdownLine(ProductVatType.NORMAL, "21.00", "200.00", "42.00", currency),
+                        aBreakdownLine(ProductVatType.STANDARD, "21.00", "200.00", "42.00", currency),
                         aBreakdownLine(ProductVatType.REDUCED, "10.00", "100.00", "10.00", currency)));
         return assemble(EXERCISE, PAYMENT_METHOD_NAME, SERIAL_NOTE_NUMBER, BillingSeries.MAIN, totals,
                 List.of(first, second), DocumentCurrency.euro());
@@ -198,13 +198,13 @@ final class SalesNoteMother {
 
     static SalesNote aNoteWithASingleLine() {
         Currency currency = Currency.EUR;
-        SalesNoteLine only = aLine(1, "100.00", "60.00", "1", ProductVatType.NORMAL, "21.00", currency);
+        SalesNoteLine only = aLine(1, "100.00", "60.00", "1", ProductVatType.STANDARD, "21.00", currency);
         DocumentTotals totals = DocumentTotals.create(
                 amount("100.00", currency),
                 amount("21.00", currency),
                 amount("0.00", currency),
                 amount("121.00", currency),
-                List.of(aBreakdownLine(ProductVatType.NORMAL, "21.00", "100.00", "21.00", currency)));
+                List.of(aBreakdownLine(ProductVatType.STANDARD, "21.00", "100.00", "21.00", currency)));
         return assemble(EXERCISE, BillingSeries.MAIN, totals, List.of(only));
     }
 
@@ -228,7 +228,7 @@ final class SalesNoteMother {
                 amount("283.50", currency),
                 amount("0.00", currency),
                 amount("1633.50", currency),
-                List.of(aBreakdownLine(ProductVatType.NORMAL, "21.00", "1350.00", "283.50", currency)));
+                List.of(aBreakdownLine(ProductVatType.STANDARD, "21.00", "1350.00", "283.50", currency)));
         return assemble(EXERCISE, CANONICAL_PAYMENT_METHOD_NAME, HIERARCHICAL_NOTE_NUMBER, BillingSeries.MAIN, totals,
                 List.of(baseEquipment, workshopExtension, warrantyExtension), DocumentCurrency.euro());
     }
@@ -288,7 +288,7 @@ final class SalesNoteMother {
 
     private static DocumentVatRates aVatRates() {
         return DocumentVatRates.create(Map.of(
-                ProductVatType.NORMAL, VatRate.create(new BigDecimal("21.00")),
+                ProductVatType.STANDARD, VatRate.create(new BigDecimal("21.00")),
                 ProductVatType.REDUCED, VatRate.create(new BigDecimal("10.00"))));
     }
 
@@ -364,7 +364,7 @@ final class SalesNoteMother {
                 WarrantyCoverage.none(),
                 LineCommercialPricing.create(amount(unitCost, currency), amount(unitPrice, currency),
                         LineDiscount.none(), Quantity.create(BigDecimal.ONE)),
-                LineTaxInfo.create(ProductVatType.NORMAL, VatRate.create(new BigDecimal("21.00"))),
+                LineTaxInfo.create(ProductVatType.STANDARD, VatRate.create(new BigDecimal("21.00"))),
                 List.of(),
                 List.of());
     }

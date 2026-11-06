@@ -236,7 +236,7 @@ class AuditSalesNoteBatchUseCaseTest {
     private static SalesNoteDto noteDto(int number) {
         return new SalesNoteDto(
                 2026,
-                1,
+                "MAIN",
                 number,
                 new SalesNoteDatesDto(LocalDate.of(2026, 1, 15), null, LocalDate.of(2026, 1, 10)),
                 new SalesNoteReferencesDto(null, null, null),

@@ -5,36 +5,27 @@ import java.util.Optional;
 
 public enum ProductVatType {
 
-    NORMAL("N"),
-    REDUCED("R"),
-    SUPER_REDUCED("S"),
-    SPECIAL("L"),
-    SUPER_REDUCED_SPECIAL("T");
+    STANDARD,
+    REDUCED,
+    SUPER_REDUCED,
+    SPECIAL,
+    SUPER_REDUCED_SPECIAL;
 
-    private final String code;
-
-    ProductVatType(String code) {
-        this.code = code;
+    public static ProductVatType parse(String raw) {
+        return findByValue(raw)
+                .orElseThrow(() -> new InvalidProductVatTypeException(raw));
     }
 
-    public String code() {
-        return code;
-    }
-
-    public static ProductVatType fromCode(String code) {
-        return findByCode(code)
-                .orElseThrow(() -> new InvalidProductVatTypeException(code));
-    }
-
-    // Lenient path (ADR-007): the read path hydrates rows written before the
-    // type existed, so an unusable code is "absent", never an exception.
-    public static Optional<ProductVatType> findByCode(String code) {
-        if (code == null) {
+    // The wire value is the constant name: the REST contract with Datom is English-only, so
+    // there is nothing to translate. Lookups are case-insensitive because Datom may send either
+    // case.
+    public static Optional<ProductVatType> findByValue(String value) {
+        if (value == null) {
             return Optional.empty();
         }
-        String normalized = code.trim().toUpperCase(Locale.ROOT);
+        String normalized = value.trim().toUpperCase(Locale.ROOT);
         for (ProductVatType type : values()) {
-            if (type.code.equals(normalized)) {
+            if (type.name().equals(normalized)) {
                 return Optional.of(type);
             }
         }

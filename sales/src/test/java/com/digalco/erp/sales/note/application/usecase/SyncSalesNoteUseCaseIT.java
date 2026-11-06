@@ -166,13 +166,13 @@ class SyncSalesNoteUseCaseIT extends AbstractMssqlIT {
         assertThat(result.taxConfiguration().vatRates())
                 .as("the VAT rate of the category survives the round trip")
                 .hasSize(1);
-        assertThat(result.taxConfiguration().vatRates().get(0).vatType()).isEqualTo("N");
+        assertThat(result.taxConfiguration().vatRates().get(0).vatType()).isEqualTo("STANDARD");
         assertThat(result.taxConfiguration().vatRates().get(0).rate()).isEqualByComparingTo("21.00");
         assertThat(result.lines()).hasSize(1);
         assertThat(result.lines().get(0).sku()).isEqualTo(ProductEntityMother.CANONICAL_SKU);
         assertThat(result.lines().get(0).quantity()).isEqualByComparingTo("1.000");
         assertThat(result.lines().get(0).pricing().unitPrice()).isEqualByComparingTo("100.00");
-        assertThat(result.lines().get(0).taxInfo().vatType()).isEqualTo("N");
+        assertThat(result.lines().get(0).taxInfo().vatType()).isEqualTo("STANDARD");
         assertThat(result.lines().get(0).taxInfo().vatRate()).isEqualByComparingTo("21.00");
     }
 

@@ -26,7 +26,7 @@ class SalesNoteDtoTest {
         String json = """
                 {
                   "exercise": 2026,
-                  "series": 1,
+                  "series": "MAIN",
                   "number": 42,
                   "dates": {
                     "issueDate": "15-01-2026",
@@ -54,8 +54,8 @@ class SalesNoteDtoTest {
                     "vatRegime": "R1",
                     "vatExemption": "NONE",
                     "vatRates": [
-                      { "vatType": "N", "rate": 21.00 },
-                      { "vatType": "R", "rate": 10.00 }
+                      { "vatType": "STANDARD", "rate": 21.00 },
+                      { "vatType": "REDUCED", "rate": 10.00 }
                     ],
                     "withholding": {
                       "rate": 15.00,
@@ -70,14 +70,14 @@ class SalesNoteDtoTest {
                     "total": 1210.00,
                     "breakdown": [
                       {
-                        "vatType": "N",
+                        "vatType": "STANDARD",
                         "percentage": 21.00,
                         "taxableBase": 800.00,
                         "taxAmount": 168.00,
                         "totalAmount": 968.00
                       },
                       {
-                        "vatType": "R",
+                        "vatType": "REDUCED",
                         "percentage": 10.00,
                         "taxableBase": 200.00,
                         "taxAmount": 20.00,
@@ -132,7 +132,7 @@ class SalesNoteDtoTest {
                           "fixedAmount": null
                         }
                       },
-                      "taxInfo": { "vatType": "N", "vatRate": 21.00 },
+                      "taxInfo": { "vatType": "STANDARD", "vatRate": 21.00 },
                       "serialNumbers": ["SN-1", "SN-2"],
                       "batches": []
                     },
@@ -154,7 +154,7 @@ class SalesNoteDtoTest {
                         "unitPrice": 2.00,
                         "discount": null
                       },
-                      "taxInfo": { "vatType": "R", "vatRate": 10.00 },
+                      "taxInfo": { "vatType": "REDUCED", "vatRate": 10.00 },
                       "serialNumbers": [],
                       "batches": [
                         { "batchNumber": "BATCH-1", "quantity": 1.000 }
@@ -167,7 +167,7 @@ class SalesNoteDtoTest {
         SalesNoteDto dto = objectMapper.readValue(json, SalesNoteDto.class);
 
         assertThat(dto.exercise()).isEqualTo(2026);
-        assertThat(dto.series()).isEqualTo(1);
+        assertThat(dto.series()).isEqualTo("MAIN");
         assertThat(dto.number()).isEqualTo(42);
         assertThat(dto.commercialAgent()).isEqualTo("Agente Comercial");
         assertThat(dto.billingType()).isEqualTo("MONTHLY");
@@ -191,7 +191,7 @@ class SalesNoteDtoTest {
         assertThat(dto.taxConfiguration().vatRegime()).isEqualTo("R1");
         assertThat(dto.taxConfiguration().vatExemption()).isEqualTo("NONE");
         assertThat(dto.taxConfiguration().vatRates()).hasSize(2);
-        assertThat(dto.taxConfiguration().vatRates().get(0).vatType()).isEqualTo("N");
+        assertThat(dto.taxConfiguration().vatRates().get(0).vatType()).isEqualTo("STANDARD");
         assertThat(dto.taxConfiguration().vatRates().get(0).rate()).isEqualByComparingTo("21.00");
         assertThat(dto.taxConfiguration().withholding().rate()).isEqualByComparingTo("15.00");
         assertThat(dto.taxConfiguration().withholding().base()).isEqualByComparingTo("1000.00");
@@ -202,7 +202,7 @@ class SalesNoteDtoTest {
         assertThat(dto.totals().withholdingAmount()).isEqualByComparingTo("0.00");
         assertThat(dto.totals().total()).isEqualByComparingTo("1210.00");
         assertThat(dto.totals().breakdown()).hasSize(2);
-        assertThat(dto.totals().breakdown().get(1).vatType()).isEqualTo("R");
+        assertThat(dto.totals().breakdown().get(1).vatType()).isEqualTo("REDUCED");
         assertThat(dto.totals().breakdown().get(1).percentage()).isEqualByComparingTo("10.00");
         assertThat(dto.totals().breakdown().get(1).totalAmount()).isEqualByComparingTo("220.00");
 
@@ -240,7 +240,7 @@ class SalesNoteDtoTest {
         assertThat(dto.lines().get(0).pricing().discount().percentageSteps())
                 .containsExactly(new BigDecimal("10.00"), new BigDecimal("5.00"));
         assertThat(dto.lines().get(0).pricing().discount().fixedAmount()).isNull();
-        assertThat(dto.lines().get(0).taxInfo().vatType()).isEqualTo("N");
+        assertThat(dto.lines().get(0).taxInfo().vatType()).isEqualTo("STANDARD");
         assertThat(dto.lines().get(0).taxInfo().vatRate()).isEqualByComparingTo("21.00");
         assertThat(dto.lines().get(0).serialNumbers()).containsExactly("SN-1", "SN-2");
         assertThat(dto.lines().get(0).batches()).isEmpty();
@@ -262,7 +262,7 @@ class SalesNoteDtoTest {
         String json = """
                 {
                   "exercise": 2026,
-                  "series": 2,
+                  "series": "RECTIFYING",
                   "number": 7,
                   "dates": { "orderDate": "05-03-2026" },
                   "references": {},
@@ -287,7 +287,7 @@ class SalesNoteDtoTest {
         SalesNoteDto dto = objectMapper.readValue(json, SalesNoteDto.class);
 
         assertThat(dto.exercise()).isEqualTo(2026);
-        assertThat(dto.series()).isEqualTo(2);
+        assertThat(dto.series()).isEqualTo("RECTIFYING");
         assertThat(dto.number()).isEqualTo(7);
 
         assertThat(dto.dates()).isNotNull();
@@ -333,7 +333,7 @@ class SalesNoteDtoTest {
         String json = """
                 {
                   "exercise": 2026,
-                  "series": 1,
+                  "series": "MAIN",
                   "number": 42,
                   "dates": { "orderDate": "2026-01-10" }
                 }
@@ -349,7 +349,7 @@ class SalesNoteDtoTest {
         String json = """
                 {
                   "exercise": 2026,
-                  "series": 1,
+                  "series": "MAIN",
                   "number": 42,
                   "dates": { "issueDate": "15-01-2026" }
                 }

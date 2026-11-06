@@ -589,7 +589,7 @@ class LineHierarchyRoundTripTest {
                 WarrantyCoverage.none(),
                 LineCommercialPricing.create(amount("60.00", Currency.EUR), amount("100.00", Currency.EUR),
                         LineDiscount.none(), Quantity.create(new BigDecimal("2"))),
-                LineTaxInfo.create(ProductVatType.NORMAL, VatRate.create(new BigDecimal("21.00"))),
+                LineTaxInfo.create(ProductVatType.STANDARD, VatRate.create(new BigDecimal("21.00"))),
                 List.of(),
                 List.of());
     }
@@ -598,7 +598,7 @@ class LineHierarchyRoundTripTest {
         Currency currency = Currency.EUR;
         DocumentTotals totals = DocumentTotals.create(amount("200.00", currency), amount("42.00", currency),
                 amount("0.00", currency), amount("242.00", currency),
-                List.of(new VatBreakdownLine(ProductVatType.NORMAL, VatRate.create(new BigDecimal("21.00")),
+                List.of(new VatBreakdownLine(ProductVatType.STANDARD, VatRate.create(new BigDecimal("21.00")),
                         amount("200.00", currency), amount("42.00", currency), amount("242.00", currency))));
         return SalesNote.create(
                 Exercise.create(EXERCISE),
@@ -616,7 +616,7 @@ class LineHierarchyRoundTripTest {
                         NumberOfPayments.create(2)),
                 BillingType.MONTHLY,
                 TaxConfiguration.create(VatRegime.of("RE"), VatExemption.NONE,
-                        DocumentVatRates.create(Map.of(ProductVatType.NORMAL,
+                        DocumentVatRates.create(Map.of(ProductVatType.STANDARD,
                                 VatRate.create(new BigDecimal("21.00")))), null),
                 totals,
                 ShippingDetails.create(

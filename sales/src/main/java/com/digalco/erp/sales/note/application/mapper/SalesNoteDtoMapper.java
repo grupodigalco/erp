@@ -107,7 +107,7 @@ public final class SalesNoteDtoMapper {
         Currency currency = Currency.fromCode(currencyDto.currency());
         return SalesNote.create(
                 Exercise.create(requireInt(dto.exercise(), "exercise")),
-                BillingSeries.fromCode(requireInt(dto.series(), "series")),
+                enumValue(BillingSeries.class, dto.series(), "series"),
                 NoteNumber.create(requireInt(dto.number(), "number")),
                 dates(dto.dates()),
                 references(dto.references()),
@@ -152,8 +152,8 @@ public final class SalesNoteDtoMapper {
         return exercise == null ? null : exercise.value();
     }
 
-    private static Integer series(BillingSeries series) {
-        return series == null ? null : series.code();
+    private static String series(BillingSeries series) {
+        return series == null ? null : series.name();
     }
 
     private static Integer number(NoteNumber number) {
@@ -243,7 +243,7 @@ public final class SalesNoteDtoMapper {
         }
         List<SalesNoteVatRateDto> dtos = new ArrayList<>(rates.size());
         for (Map.Entry<ProductVatType, VatRate> entry : rates.entrySet()) {
-            dtos.add(new SalesNoteVatRateDto(entry.getKey() == null ? null : entry.getKey().code(),
+            dtos.add(new SalesNoteVatRateDto(entry.getKey() == null ? null : entry.getKey().name(),
                     entry.getValue() == null ? null : entry.getValue().value()));
         }
         return dtos;
@@ -281,7 +281,7 @@ public final class SalesNoteDtoMapper {
                 continue;
             }
             dtos.add(new SalesNoteVatBreakdownLineDto(
-                    line.vatType() == null ? null : line.vatType().code(),
+                    line.vatType() == null ? null : line.vatType().name(),
                     line.percentage() == null ? null : line.percentage().value(),
                     amount(line.taxableBase()),
                     amount(line.taxAmount()),
@@ -435,7 +435,7 @@ public final class SalesNoteDtoMapper {
             return null;
         }
         return new SalesNoteLineTaxInfoDto(
-                taxInfo.vatType() == null ? null : taxInfo.vatType().code(),
+                taxInfo.vatType() == null ? null : taxInfo.vatType().name(),
                 taxInfo.vatRate() == null ? null : taxInfo.vatRate().value());
     }
 
@@ -540,7 +540,7 @@ public final class SalesNoteDtoMapper {
             return rates;
         }
         for (SalesNoteVatRateDto dto : dtos) {
-            rates.put(ProductVatType.fromCode(dto.vatType()), VatRate.create(dto.rate()));
+            rates.put(ProductVatType.parse(dto.vatType()), VatRate.create(dto.rate()));
         }
         return rates;
     }
@@ -573,7 +573,7 @@ public final class SalesNoteDtoMapper {
         }
         return dtos.stream()
                 .map(dto -> VatBreakdownLine.create(
-                        ProductVatType.fromCode(dto.vatType()),
+                        ProductVatType.parse(dto.vatType()),
                         VatRate.create(dto.percentage()),
                         Amount.create(dto.taxableBase(), currency),
                         Amount.create(dto.taxAmount(), currency),
@@ -713,7 +713,7 @@ public final class SalesNoteDtoMapper {
             // it would hide a missing fiscal classification.
             throw new InvalidSalesNoteException("lines.taxInfo");
         }
-        return LineTaxInfo.create(ProductVatType.fromCode(dto.vatType()), VatRate.create(dto.vatRate()));
+        return LineTaxInfo.create(ProductVatType.parse(dto.vatType()), VatRate.create(dto.vatRate()));
     }
 
     private static List<SerialNumber> serialNumbers(List<String> dtos) {
@@ -743,7 +743,7 @@ public final class SalesNoteDtoMapper {
     }
 
     // A code or a name that the domain cannot resolve is a payload defect too, reported with the
-    // same error shape as the factories that resolve a code (BillingSeries.fromCode), so the HTTP
+    // same error shape as the factories that resolve a code (BillingSeries), so the HTTP
     // edge never has to deal with a raw IllegalArgumentException.
     // The wire token of an enum is the name of its constant (ADR-041), and Datom may send it in
     // any case, so the token is normalized before it is resolved. The tolerance lives here, at the

@@ -424,7 +424,7 @@ public final class SalesNote {
     @Override
     public String toString() {
         return "SalesNote{exercise=" + (exercise == null ? null : exercise.value())
-                + ", series=" + (series == null ? null : series.code())
+                + ", series=" + (series == null ? null : series.name())
                 + ", number=" + (number == null ? null : number.value())
                 + ", customerCode=" + (customer == null || customer.code() == null ? null : customer.code().value())
                 + ", orderDate=" + (dates == null || dates.orderDate() == null ? null : dates.orderDate().formatted())
