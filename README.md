@@ -189,6 +189,139 @@ Swagger es el **contrato vivo** que consume Datom: cada endpoint lleva
 `@Tag`, `@Operation` y `@ApiResponse` (ver RNF-3 en
 [`docs/requirements/SPEC.md`](docs/requirements/SPEC.md)).
 
+## Pruebas manuales de la auditoría de albaranes de venta (RF-7d)
+
+### Objetivo del flujo
+
+El entorno de desarrollo permite ejercitar de forma **interactiva** el endpoint
+de auditoría por lotes `POST /api/sales-notes/audit/batch` (ADR-040) contra un
+**SQL Server real** levantado con Docker. La cadena completa —Docker, script de
+siembra y Postman— valida dos objetivos:
+
+1. **Camino correcto**: cuando el albarán enviado por Datom coincide con el
+   almacenado en el ERP Externo, la auditoría responde `200 OK` con un informe
+   **sin discrepancias**.
+2. **Detección de discrepancias**: cuando el documento enviado se desvía del
+   almacenado, el motor de auditoría detecta y reporta **cada tipo de
+   discrepancia** prevista (cabecera, línea, nota ausente y nota de más).
+
+La auditoría es **de sólo lectura**: no escribe, no borra y no avanza contadores
+(ADR-040). Por eso es segura de repetir tantas veces como haga falta durante la
+exposición.
+
+> **Nota sobre la cabecera de autenticación.** El token viaja en la cabecera
+> `Authorization` con el esquema Bearer (`Authorization: Bearer <token>`), que es
+> lo que verifica `TokenAuthFilter`; **no** en una cabecera `X-API-Key`. Con la
+> cabecera equivocada la respuesta es `401`.
+
+### Paso 1 · Arranque del entorno Docker (perfil `dev`)
+
+```bash
+docker compose down -v
+docker compose up -d --build
+```
+
+- `docker compose down -v` desmonta el entorno anterior **y borra el volumen
+  nombrado `mssql_data`**, con lo que la base de datos arranca vacía.
+- `docker compose up -d --build` construye la imagen del bridge y levanta el
+  stack en segundo plano.
+
+El stack publica **SQL Server en el puerto `1433`** y el **bridge en el puerto
+`8085`** con el perfil `dev` (`SPRING_PROFILES_ACTIVE=dev`, configurado en
+`app/src/main/resources/application-dev.yml`): servidor en `8085`, `DataSource`
+contra el SQL Server del contenedor, `ddl-auto: update` y carga del seed
+`data.sql` (cliente, formas de pago, artículos y datos de referencia).
+
+Prerrequisito: el fichero `.env` en la raíz del repositorio, con `ACCEPT_EULA`,
+`DB_PASSWORD`, `DB_NAME` y `DB_USER` (plantilla en `.env.example`). El servicio
+`db-init` crea la base de datos y el servicio `app` no arranca hasta que SQL
+Server está listo.
+
+### Paso 2 · Siembra de datos iniciales con el script
+
+```bash
+./scripts/seed-and-test-sales-audit.sh
+```
+
+El script tiene un **doble propósito**:
+
+1. **Comprobar la disponibilidad del servicio** en `http://localhost:8085`
+   (sonda de `actuator/health`); si el bridge no responde, el script lo dice y
+   termina sin tocar nada.
+2. **Sembrar los albaranes y líneas base** en la base de datos de Docker, vía
+   `POST /api/sales-notes/sync`, con los tres documentos del catálogo
+   (`9101`, `9103`, `9105`). Se quedan almacenados en el ERP Externo y son
+   **la referencia contra la que contrastar** después, desde Postman.
+3. **Ejecutar una comprobación inicial de humo**: auditoría unitaria de un
+   albarán idéntico (informe vacío), auditoría por lotes del camino feliz
+   (`200` sin discrepancias) y los dos casos con discrepancias deliberadas
+   (cabecera mutada y lote mutado).
+
+El script **no borra nada**: los albaranes `9101`, `9103` y `9105` siguen
+vivos en la base de datos al terminar, listos para la validación interactiva.
+
+### Paso 3 · Validación interactiva desde Postman
+
+| Elemento | Valor |
+|---|---|
+| URL base | `http://localhost:8085` |
+| Método y endpoint | `POST /api/sales-notes/audit/batch` |
+| Cabecera `Content-Type` | `application/json` |
+| Cabecera `Authorization` | `Bearer local-dev-token-change-me` |
+
+#### Dinámica de prueba
+
+**a) Respuesta limpia.** Enviar el JSON base —el rango `2026-11-01` ..
+`2026-11-30` y los tres albaranes tal como fueron sembrados— y comprobar que
+la respuesta es `200 OK` con `discrepancies: []` en cada informe y
+`unexpectedInErp: []`: el lote es consistente con lo almacenado. El cuerpo
+completo está en
+[`docs/design/sales/sales-note-audit-postman-payloads.md`](docs/design/sales/sales-note-audit-postman-payloads.md)
+(§4.1) y los albaranes sueltos, en JSON, en
+[`scripts/sales-audit/payloads/`](scripts/sales-audit/payloads/).
+
+**b) Detección de discrepancias.** Modificar deliberadamente el JSON desde
+Postman y observar cómo el motor de auditoría detecta y reporta cada tipo de
+discrepancia esperada:
+
+| Mutación sobre el JSON | Discrepancia esperada |
+|---|---|
+| Alterar un importe de cabecera (base imponible, IVA o total) | `HEADER_FIELD_MISMATCH` |
+| Alterar el precio o la cantidad de una línea | `LINE_FIELD_MISMATCH` |
+| Eliminar una línea del array `lines` | `LINE_UNEXPECTED_IN_ERP` |
+| Enviar un albarán que no existe en el ERP (p. ej. `number: 9999`) | `NOTE_MISSING_IN_ERP` |
+| Omitir del lote un albarán que sí está sembrado (p. ej. el `9105`) | `NOTE_UNEXPECTED_IN_ERP`, en `unexpectedInErp` |
+
+> **Al mutar un importe de línea hay que recalcular los totales.** El dominio
+> rechaza un albarán cuya base imponible no coincide con la suma de sus líneas:
+> si sólo se cambia el precio de una línea, la respuesta será `422` (payload
+> inválido) y no un informe de discrepancias. El script
+> [`scripts/sales-audit/build-payloads.py`](scripts/sales-audit/build-payloads.py)
+> hace ese recálculo por los dos casos mutados.
+
+En ambos casos la respuesta es `200`: un informe con diferencias es un informe
+correcto. `400`/`422` sólo indican un payload inválido, nunca un documento
+incoherente.
+
+### Persistencia de los datos y reinicio del entorno
+
+Los datos sembrados **se conservan en el volumen de Docker** (`mssql_data`)
+mientras el contenedor esté activo: los albaranes que la siembra dejó
+persistidos siguen ahí para las siguientes pruebas, sin necesidad de volver a
+sembrar.
+
+Para **reiniciar las pruebas desde un estado completamente limpio**, basta con
+volver a ejecutar `docker compose down -v` (elimina contenedores y volumen) y
+repetir la siembra del Paso 2.
+
+### Referencia
+
+[`docs/design/sales/sales-note-audit-postman-payloads.md`](docs/design/sales/sales-note-audit-postman-payloads.md)
+— catálogo completo de payloads de ejemplo (unitario y por lotes, con las
+respuestas observadas en vivo) y **catálogo de códigos de discrepancia**
+(`NOTE_MISSING_IN_ERP`, `NOTE_UNEXPECTED_IN_ERP`, `LINE_MISSING_IN_ERP`,
+`LINE_UNEXPECTED_IN_ERP`, `HEADER_FIELD_MISMATCH`, `LINE_FIELD_MISMATCH`).
+
 ## Convenciones
 
 - **Java**: Java 25, sin Lombok. Records para DTOs y value objects. Sealed
