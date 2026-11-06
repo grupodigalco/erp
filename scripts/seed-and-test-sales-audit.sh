@@ -18,8 +18,8 @@
 #
 # Environment:
 #   BASE_URL  base URL of the bridge. When it is not set the script probes
-#             http://localhost:8086 (the port of the `test` profile) and then
-#             http://localhost:8080, and falls back to http://localhost:8086.
+#             http://localhost:8085 (the port of the `test` profile) and then
+#             http://localhost:8080, and falls back to http://localhost:8085.
 #   ERP_TOKEN bearer token of the API (erp.security.token of the `test` profile
 #             is `local-dev-token-change-me`).
 
@@ -73,13 +73,13 @@ resolve_base_url() {
     printf '%s' "${BASE_URL}"
     return
   fi
-  for candidate in http://localhost:8086 http://localhost:8080; do
+  for candidate in http://localhost:8085 http://localhost:8080; do
     if curl -fsS -m 3 "${candidate}/actuator/health" > /dev/null 2>&1; then
       printf '%s' "${candidate}"
       return
     fi
   done
-  printf '%s' "http://localhost:8086"
+  printf '%s' "http://localhost:8085"
 }
 
 BASE_URL_RESOLVED="$(resolve_base_url)"

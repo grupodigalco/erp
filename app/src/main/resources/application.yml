@@ -3,7 +3,7 @@ erp:
 
 spring:
   profiles:
-    active: test
+    active: dev
 
 springdoc:
   swagger-ui:
