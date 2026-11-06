@@ -6,26 +6,16 @@ import java.util.Locale;
 import java.util.Optional;
 
 public enum ProductType {
-    CATALOG("CATALOGO"),
-    SHOWCASE("ESCAPARATE"),
-    KIT("KIT"),
-    PACK("PACK"),
-    PAVA("PAVA"),
-    PROST("PROST"),
-    RESIDUE("RESIDUO"),
-    SERVICE("SERVICIO"),
-    EXTENSION("AMPLIACION"),
-    WARRANTY("GARANTIA");
-
-    private final String code;
-
-    ProductType(String code) {
-        this.code = code;
-    }
-
-    public String code() {
-        return code;
-    }
+    CATALOG,
+    SHOWCASE,
+    KIT,
+    PACK,
+    PAVA,
+    PROST,
+    RESIDUE,
+    SERVICE,
+    EXTENSION,
+    WARRANTY;
 
     public static ProductType parse(String raw) {
         if (raw == null) {
@@ -34,20 +24,20 @@ public enum ProductType {
         if (raw.isBlank()) {
             throw new InvalidProductTypeException(raw, "must not be blank");
         }
-        return findByCode(raw)
+        return findByValue(raw)
                 .orElseThrow(() -> new InvalidProductTypeException(raw, "unknown product type"));
     }
 
-    // The code is the Datom wire value, not the constant name: the two are
-    // decoupled so the Java side stays in English without touching the REST
-    // contract. Lookups are case-insensitive because Datom may send either.
-    public static Optional<ProductType> findByCode(String code) {
-        if (code == null) {
+    // The wire value is the constant name: the REST contract with Datom is English-only,
+    // so there is nothing to translate. Lookups are case-insensitive because Datom may
+    // send either case.
+    public static Optional<ProductType> findByValue(String value) {
+        if (value == null) {
             return Optional.empty();
         }
-        String normalized = code.trim().toUpperCase(Locale.ROOT);
+        String normalized = value.trim().toUpperCase(Locale.ROOT);
         for (ProductType type : values()) {
-            if (type.code.equals(normalized)) {
+            if (type.name().equals(normalized)) {
                 return Optional.of(type);
             }
         }

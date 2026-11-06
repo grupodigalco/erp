@@ -4,6 +4,8 @@ import com.digalco.erp.catalog.domain.exception.InvalidProductTypeException;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.Arrays;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -27,30 +29,32 @@ class ProductTypeTest {
     }
 
     @Test
-    @DisplayName("every constant exposes the Datom wire code it travels as")
-    void every_constant_exposes_the_datom_wire_code() {
-        assertThat(ProductType.CATALOG.code()).isEqualTo("CATALOGO");
-        assertThat(ProductType.SHOWCASE.code()).isEqualTo("ESCAPARATE");
-        assertThat(ProductType.KIT.code()).isEqualTo("KIT");
-        assertThat(ProductType.PACK.code()).isEqualTo("PACK");
-        assertThat(ProductType.PAVA.code()).isEqualTo("PAVA");
-        assertThat(ProductType.PROST.code()).isEqualTo("PROST");
-        assertThat(ProductType.RESIDUE.code()).isEqualTo("RESIDUO");
-        assertThat(ProductType.SERVICE.code()).isEqualTo("SERVICIO");
-        assertThat(ProductType.EXTENSION.code()).isEqualTo("AMPLIACION");
-        assertThat(ProductType.WARRANTY.code()).isEqualTo("GARANTIA");
+    @DisplayName("every constant travels as its own English name")
+    void every_constant_travels_as_its_own_english_name() {
+        assertThat(Arrays.stream(ProductType.values()).map(Enum::name))
+                .containsExactly(
+                        "CATALOG",
+                        "SHOWCASE",
+                        "KIT",
+                        "PACK",
+                        "PAVA",
+                        "PROST",
+                        "RESIDUE",
+                        "SERVICE",
+                        "EXTENSION",
+                        "WARRANTY");
     }
 
     @Test
     @DisplayName("parse with an upper case value resolves the matching constant")
     void parse_with_upper_case_value_resolves_the_matching_constant() {
-        assertThat(ProductType.parse("CATALOGO")).isEqualTo(ProductType.CATALOG);
+        assertThat(ProductType.parse("CATALOG")).isEqualTo(ProductType.CATALOG);
     }
 
     @Test
     @DisplayName("parse with a lower case value resolves the matching constant")
     void parse_with_lower_case_value_resolves_the_matching_constant() {
-        assertThat(ProductType.parse("escaparate")).isEqualTo(ProductType.SHOWCASE);
+        assertThat(ProductType.parse("showcase")).isEqualTo(ProductType.SHOWCASE);
     }
 
     @Test
@@ -78,18 +82,18 @@ class ProductTypeTest {
     }
 
     @Test
-    @DisplayName("parse resolves against the wire code, not the constant name")
-    void parse_resolves_against_the_wire_code_not_the_constant_name() {
-        assertThatThrownBy(() -> ProductType.parse("CATALOG"))
+    @DisplayName("parse with a legacy Spanish token throws InvalidProductTypeException")
+    void parse_with_a_legacy_spanish_token_throws_invalid_product_type_exception() {
+        assertThatThrownBy(() -> ProductType.parse("CATALOGO"))
                 .isInstanceOf(InvalidProductTypeException.class)
-                .hasMessage("Invalid product type 'CATALOG': unknown product type");
+                .hasMessage("Invalid product type 'CATALOGO': unknown product type");
     }
 
     @Test
-    @DisplayName("every constant round-trips through parse and back to its code")
+    @DisplayName("every constant round-trips through parse and back to its name")
     void every_constant_round_trips_through_parse() {
         for (ProductType type : ProductType.values()) {
-            assertThat(ProductType.parse(type.code())).isEqualTo(type);
+            assertThat(ProductType.parse(type.name())).isEqualTo(type);
         }
     }
 }

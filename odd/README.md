@@ -100,6 +100,7 @@ Los cuatro valores de `status` significan:
 | rf6-product-dto-validation | [rf6-product-dto-validation](tasks/rf6-product-dto-validation.md) | catalog | closed | 2026-10-26 | RF-6 | Bean Validation en `ProductDto`: campos obligatorios ausentes → 400, invariantes de dominio → 422 (paridad con `customer`) |
 | rf6-product-infrastructure | [rf6-product-infrastructure](tasks/rf6-product-infrastructure.md) | catalog | closed | 2026-10-26 | RF-6 | Capa de infraestructura de RF-6: entidad JPA de `articulo`, resolución de familias en `shared/` y adaptador Wingest de productos |
 | rf6-product-web | [rf6-product-web](tasks/rf6-product-web.md) | catalog | closed | 2026-10-26 | RF-6 | Capa HTTP/Web de RF-6: `ProductController`, contrato Swagger y tests de slice para productos |
+| product-type-english-contract | [product-type-english-contract](tasks/product-type-english-contract.md) | catalog | closed | 2026-11-06 | RF-6 | Contrato de wire del tipo de producto íntegramente en inglés: el token de wire es el nombre de la constante (ADR-041) |
 
 ### sales
 

@@ -35,8 +35,9 @@ public record ProductDto(
         String category,
 
         @NotBlank
-        @Schema(description = "Tipo de producto en el catálogo (obligatorio: el bridge rechaza nulls y vacíos con 400)",
-                example = "CATALOGO", requiredMode = Schema.RequiredMode.REQUIRED)
+        @Schema(description = "Tipo de producto en el catálogo (obligatorio: el bridge rechaza nulls y vacíos con 400). "
+                + "Valores admitidos: CATALOG, SHOWCASE, KIT, PACK, PAVA, PROST, RESIDUE, SERVICE, EXTENSION, WARRANTY",
+                example = "CATALOG", requiredMode = Schema.RequiredMode.REQUIRED)
         String type,
 
         @Schema(description = "Indica si el producto se gestiona por número de serie (true) o no (false)", example = "true")

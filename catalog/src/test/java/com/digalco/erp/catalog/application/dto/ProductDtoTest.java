@@ -68,28 +68,28 @@ class ProductDtoTest {
         @Test
         @DisplayName("sku absent (null) → violation on the sku property")
         void nullSku_isRejected() {
-            assertThat(violatedPaths(dtoWithRequiredFields(null, "Taladro percutor 800W", "HERRAMIENTAS", "CATALOGO")))
+            assertThat(violatedPaths(dtoWithRequiredFields(null, "Taladro percutor 800W", "HERRAMIENTAS", "CATALOG")))
                     .contains("sku");
         }
 
         @Test
         @DisplayName("blank sku → violation on the sku property")
         void blankSku_isRejected() {
-            assertThat(violatedPaths(dtoWithRequiredFields("", "Taladro percutor 800W", "HERRAMIENTAS", "CATALOGO")))
+            assertThat(violatedPaths(dtoWithRequiredFields("", "Taladro percutor 800W", "HERRAMIENTAS", "CATALOG")))
                     .contains("sku");
         }
 
         @Test
         @DisplayName("sku with only spaces → violation on the sku property")
         void whitespaceOnlySku_isRejected() {
-            assertThat(violatedPaths(dtoWithRequiredFields("   ", "Taladro percutor 800W", "HERRAMIENTAS", "CATALOGO")))
+            assertThat(violatedPaths(dtoWithRequiredFields("   ", "Taladro percutor 800W", "HERRAMIENTAS", "CATALOG")))
                     .contains("sku");
         }
 
         @Test
         @DisplayName("valid sku → no violation on the sku property")
         void validSku_hasNoViolation() {
-            assertThat(violatedPaths(dtoWithRequiredFields("PROD-0001", "Taladro percutor 800W", "HERRAMIENTAS", "CATALOGO")))
+            assertThat(violatedPaths(dtoWithRequiredFields("PROD-0001", "Taladro percutor 800W", "HERRAMIENTAS", "CATALOG")))
                     .doesNotContain("sku");
         }
     }
@@ -101,28 +101,28 @@ class ProductDtoTest {
         @Test
         @DisplayName("name absent (null) → violation on the name property")
         void nullName_isRejected() {
-            assertThat(violatedPaths(dtoWithRequiredFields("PROD-0001", null, "HERRAMIENTAS", "CATALOGO")))
+            assertThat(violatedPaths(dtoWithRequiredFields("PROD-0001", null, "HERRAMIENTAS", "CATALOG")))
                     .contains("name");
         }
 
         @Test
         @DisplayName("blank name → violation on the name property")
         void blankName_isRejected() {
-            assertThat(violatedPaths(dtoWithRequiredFields("PROD-0001", "", "HERRAMIENTAS", "CATALOGO")))
+            assertThat(violatedPaths(dtoWithRequiredFields("PROD-0001", "", "HERRAMIENTAS", "CATALOG")))
                     .contains("name");
         }
 
         @Test
         @DisplayName("name with only spaces → violation on the name property")
         void whitespaceOnlyName_isRejected() {
-            assertThat(violatedPaths(dtoWithRequiredFields("PROD-0001", "   ", "HERRAMIENTAS", "CATALOGO")))
+            assertThat(violatedPaths(dtoWithRequiredFields("PROD-0001", "   ", "HERRAMIENTAS", "CATALOG")))
                     .contains("name");
         }
 
         @Test
         @DisplayName("valid name → no violation on the name property")
         void validName_hasNoViolation() {
-            assertThat(violatedPaths(dtoWithRequiredFields("PROD-0001", "Taladro percutor 800W", "HERRAMIENTAS", "CATALOGO")))
+            assertThat(violatedPaths(dtoWithRequiredFields("PROD-0001", "Taladro percutor 800W", "HERRAMIENTAS", "CATALOG")))
                     .doesNotContain("name");
         }
     }
@@ -134,28 +134,28 @@ class ProductDtoTest {
         @Test
         @DisplayName("category absent (null) → violation on the category property")
         void nullCategory_isRejected() {
-            assertThat(violatedPaths(dtoWithRequiredFields("PROD-0001", "Taladro percutor 800W", null, "CATALOGO")))
+            assertThat(violatedPaths(dtoWithRequiredFields("PROD-0001", "Taladro percutor 800W", null, "CATALOG")))
                     .contains("category");
         }
 
         @Test
         @DisplayName("blank category → violation on the category property")
         void blankCategory_isRejected() {
-            assertThat(violatedPaths(dtoWithRequiredFields("PROD-0001", "Taladro percutor 800W", "", "CATALOGO")))
+            assertThat(violatedPaths(dtoWithRequiredFields("PROD-0001", "Taladro percutor 800W", "", "CATALOG")))
                     .contains("category");
         }
 
         @Test
         @DisplayName("category with only spaces → violation on the category property")
         void whitespaceOnlyCategory_isRejected() {
-            assertThat(violatedPaths(dtoWithRequiredFields("PROD-0001", "Taladro percutor 800W", "   ", "CATALOGO")))
+            assertThat(violatedPaths(dtoWithRequiredFields("PROD-0001", "Taladro percutor 800W", "   ", "CATALOG")))
                     .contains("category");
         }
 
         @Test
         @DisplayName("valid category → no violation on the category property")
         void validCategory_hasNoViolation() {
-            assertThat(violatedPaths(dtoWithRequiredFields("PROD-0001", "Taladro percutor 800W", "HERRAMIENTAS", "CATALOGO")))
+            assertThat(violatedPaths(dtoWithRequiredFields("PROD-0001", "Taladro percutor 800W", "HERRAMIENTAS", "CATALOG")))
                     .doesNotContain("category");
         }
     }
@@ -188,7 +188,7 @@ class ProductDtoTest {
         @Test
         @DisplayName("valid type → no violation on the type property")
         void validType_hasNoViolation() {
-            assertThat(violatedPaths(dtoWithRequiredFields("PROD-0001", "Taladro percutor 800W", "HERRAMIENTAS", "CATALOGO")))
+            assertThat(violatedPaths(dtoWithRequiredFields("PROD-0001", "Taladro percutor 800W", "HERRAMIENTAS", "CATALOG")))
                     .doesNotContain("type");
         }
     }
@@ -201,7 +201,7 @@ class ProductDtoTest {
         @DisplayName("vatType absent (null) → violation on the vatType property")
         void nullVatType_isRejected() {
             assertThat(violatedPaths(dtoWithRequiredFields("PROD-0001", "Taladro percutor 800W", "HERRAMIENTAS",
-                    "CATALOGO", null)))
+                    "CATALOG", null)))
                     .contains("vatType");
         }
 
@@ -209,7 +209,7 @@ class ProductDtoTest {
         @DisplayName("blank vatType → violation on the vatType property")
         void blankVatType_isRejected() {
             assertThat(violatedPaths(dtoWithRequiredFields("PROD-0001", "Taladro percutor 800W", "HERRAMIENTAS",
-                    "CATALOGO", "")))
+                    "CATALOG", "")))
                     .contains("vatType");
         }
 
@@ -217,7 +217,7 @@ class ProductDtoTest {
         @DisplayName("vatType with only spaces → violation on the vatType property")
         void whitespaceOnlyVatType_isRejected() {
             assertThat(violatedPaths(dtoWithRequiredFields("PROD-0001", "Taladro percutor 800W", "HERRAMIENTAS",
-                    "CATALOGO", "   ")))
+                    "CATALOG", "   ")))
                     .contains("vatType");
         }
 
@@ -225,7 +225,7 @@ class ProductDtoTest {
         @DisplayName("valid vatType → no violation on the vatType property")
         void validVatType_hasNoViolation() {
             assertThat(violatedPaths(dtoWithRequiredFields("PROD-0001", "Taladro percutor 800W", "HERRAMIENTAS",
-                    "CATALOGO", "N")))
+                    "CATALOG", "N")))
                     .doesNotContain("vatType");
         }
 
@@ -233,7 +233,7 @@ class ProductDtoTest {
         @DisplayName("vatType with an unknown code → no DTO violation (the invariant lives in the value object)")
         void unknownVatType_producesNoDtoViolation() {
             assertThat(violatedPaths(dtoWithRequiredFields("PROD-0001", "Taladro percutor 800W", "HERRAMIENTAS",
-                    "CATALOGO", "X")))
+                    "CATALOG", "X")))
                     .isEmpty();
         }
     }
@@ -253,7 +253,7 @@ class ProductDtoTest {
                     false,
                     null,
                     "HERRAMIENTAS",
-                    "CATALOGO",
+                    "CATALOG",
                     false,
                     null,
                     "N");
@@ -272,7 +272,7 @@ class ProductDtoTest {
                     false,
                     null,
                     "HERRAMIENTAS",
-                    "CATALOGO",
+                    "CATALOG",
                     false,
                     null,
                     "N");
@@ -291,7 +291,7 @@ class ProductDtoTest {
                     false,
                     null,
                     "HERRAMIENTAS",
-                    "CATALOGO",
+                    "CATALOG",
                     false,
                     "ABC",
                     "N");
@@ -302,7 +302,7 @@ class ProductDtoTest {
         @Test
         @DisplayName("type outside the enum catalog → no DTO violation (the invariant lives in the value object)")
         void unknownType_producesNoDtoViolation() {
-            ProductDto dto = dtoWithRequiredFields("PROD-0001", "Taladro percutor 800W", "HERRAMIENTAS", "INVALIDO");
+            ProductDto dto = dtoWithRequiredFields("PROD-0001", "Taladro percutor 800W", "HERRAMIENTAS", "INVALID");
 
             assertThat(violatedPaths(dto)).isEmpty();
         }
@@ -310,7 +310,7 @@ class ProductDtoTest {
         @Test
         @DisplayName("sku above the External ERP maximum → no DTO violation (the invariant lives in the value object)")
         void tooLongSku_producesNoDtoViolation() {
-            ProductDto dto = dtoWithRequiredFields("P".repeat(21), "Taladro percutor 800W", "HERRAMIENTAS", "CATALOGO");
+            ProductDto dto = dtoWithRequiredFields("P".repeat(21), "Taladro percutor 800W", "HERRAMIENTAS", "CATALOG");
 
             assertThat(violatedPaths(dto)).isEmpty();
         }

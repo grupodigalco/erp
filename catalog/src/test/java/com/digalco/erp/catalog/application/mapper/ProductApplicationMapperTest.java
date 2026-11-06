@@ -33,7 +33,7 @@ class ProductApplicationMapperTest {
 
     private static ProductDto validDto() {
         return dtoOf("PROD-0001", "Taladro percutor 800W", "Taladro profesional",
-                24, false, "Stock en almacén", "HERRAMIENTAS", "CATALOGO", true, "1", "N");
+                24, false, "Stock en almacén", "HERRAMIENTAS", "CATALOG", true, "1", "N");
     }
 
     @Nested
@@ -62,7 +62,7 @@ class ProductApplicationMapperTest {
         @DisplayName("absent warrantyDays → domain sentinel -1 (no warranty)")
         void nullWarrantyDays_mapsToNoWarrantySentinel() {
             ProductDto dto = dtoOf("PROD-0002", "Cinta métrica", null, null,
-                    false, null, "HERRAMIENTAS", "CATALOGO", false, "1", "N");
+                    false, null, "HERRAMIENTAS", "CATALOG", false, "1", "N");
 
             Product product = ProductApplicationMapper.toDomain(dto);
 
@@ -107,7 +107,7 @@ class ProductApplicationMapperTest {
         @DisplayName("invalid intrastatCode → the domain value object rejects it")
         void invalidIntrastatCode_isRejectedByTheDomain() {
             ProductDto dto = dtoOf("PROD-0010", "Producto inválido", null, 0,
-                    false, null, "HERRAMIENTAS", "CATALOGO", false, "ABC", "N");
+                    false, null, "HERRAMIENTAS", "CATALOG", false, "ABC", "N");
 
             assertThatThrownBy(() -> ProductApplicationMapper.toDomain(dto))
                     .isInstanceOf(InvalidIntrastatCodeException.class);
@@ -117,7 +117,7 @@ class ProductApplicationMapperTest {
         @DisplayName("lower case vatType resolves to the domain enum")
         void lowercaseVatType_isParsedCaseInsensitively() {
             ProductDto dto = dtoOf("PROD-0006", "Cable USB-C", null, 0,
-                    false, null, "HERRAMIENTAS", "CATALOGO", false, "1", "r");
+                    false, null, "HERRAMIENTAS", "CATALOG", false, "1", "r");
 
             Product product = ProductApplicationMapper.toDomain(dto);
 
@@ -128,7 +128,7 @@ class ProductApplicationMapperTest {
         @DisplayName("unknown VAT type → the domain value object rejects it")
         void unknownVatType_isRejectedByDomain() {
             ProductDto dto = dtoOf("PROD-0007", "Producto inválido", null, 0,
-                    false, null, "HERRAMIENTAS", "CATALOGO", false, "1", "X");
+                    false, null, "HERRAMIENTAS", "CATALOG", false, "1", "X");
 
             assertThatThrownBy(() -> ProductApplicationMapper.toDomain(dto))
                     .isInstanceOf(InvalidProductVatTypeException.class);
@@ -138,7 +138,7 @@ class ProductApplicationMapperTest {
         @DisplayName("absent vatType → the domain value object rejects it")
         void absentVatType_isRejectedByDomain() {
             ProductDto dto = dtoOf("PROD-0008", "Producto sin tipo de IVA", null, 0,
-                    false, null, "HERRAMIENTAS", "CATALOGO", false, "1", null);
+                    false, null, "HERRAMIENTAS", "CATALOG", false, "1", null);
 
             assertThatThrownBy(() -> ProductApplicationMapper.toDomain(dto))
                     .isInstanceOf(InvalidProductVatTypeException.class);
@@ -173,7 +173,7 @@ class ProductApplicationMapperTest {
             assertThat(dto.obsolete()).isFalse();
             assertThat(dto.notes()).isEqualTo("Stock en almacén");
             assertThat(dto.category()).isEqualTo("HERRAMIENTAS");
-            assertThat(dto.type()).isEqualTo("CATALOGO");
+            assertThat(dto.type()).isEqualTo("CATALOG");
             assertThat(dto.serialTracked()).isTrue();
             assertThat(dto.intrastatCode()).isEqualTo("1");
             assertThat(dto.vatType()).isEqualTo("N");

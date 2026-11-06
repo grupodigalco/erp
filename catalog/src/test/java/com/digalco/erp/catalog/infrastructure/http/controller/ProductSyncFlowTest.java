@@ -47,7 +47,7 @@ class ProductSyncFlowTest {
               "obsolete": false,
               "notes": "",
               "category": "HERRAMIENTAS",
-              "type": "CATALOGO",
+              "type": "CATALOG",
               "serialTracked": true,
               "intrastatCode": "1",
               "vatType": "N"
@@ -72,7 +72,7 @@ class ProductSyncFlowTest {
                 .andExpect(jsonPath("$.sku").value("PROD-0001"))
                 .andExpect(jsonPath("$.name").value("Taladro percutor 800W"))
                 .andExpect(jsonPath("$.warrantyDays").value(24))
-                .andExpect(jsonPath("$.type").value("CATALOGO"))
+                .andExpect(jsonPath("$.type").value("CATALOG"))
                 .andExpect(jsonPath("$.category").value("HERRAMIENTAS"))
                 .andExpect(jsonPath("$.intrastatCode").value("1"))
                 .andExpect(jsonPath("$.vatType").value("N"));
@@ -81,7 +81,7 @@ class ProductSyncFlowTest {
     @Test
     @DisplayName("invalid product type → 422 (real value object invariant)")
     void invalidProductType_returns422FromDomainInvariant() throws Exception {
-        String invalidTypePayload = VALID_PAYLOAD.replace("\"CATALOGO\"", "\"INVALIDO\"");
+        String invalidTypePayload = VALID_PAYLOAD.replace("\"CATALOG\"", "\"INVALID\"");
 
         mvc.perform(post("/api/products/sync")
                         .header("Authorization", "Bearer " + TOKEN)
@@ -89,7 +89,7 @@ class ProductSyncFlowTest {
                         .content(invalidTypePayload))
                 .andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.error").value("validation"))
-                .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.containsString("INVALIDO")));
+                .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.containsString("INVALID")));
     }
 
     @Test

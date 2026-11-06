@@ -55,7 +55,7 @@ class ProductControllerSyncTest {
               "obsolete": false,
               "notes": "",
               "category": "HERRAMIENTAS",
-              "type": "CATALOGO",
+              "type": "CATALOG",
               "serialTracked": true,
               "intrastatCode": "1",
               "vatType": "N"
@@ -84,7 +84,7 @@ class ProductControllerSyncTest {
                     .andExpect(jsonPath("$.obsolete").value(false))
                     .andExpect(jsonPath("$.notes").value(""))
                     .andExpect(jsonPath("$.category").value("HERRAMIENTAS"))
-                    .andExpect(jsonPath("$.type").value("CATALOGO"))
+                    .andExpect(jsonPath("$.type").value("CATALOG"))
                     .andExpect(jsonPath("$.serialTracked").value(true))
                     .andExpect(jsonPath("$.intrastatCode").value("1"))
                     .andExpect(jsonPath("$.vatType").value("N"));
@@ -193,7 +193,7 @@ class ProductControllerSyncTest {
             mvc.perform(post("/api/products/sync")
                             .header("Authorization", "Bearer " + TOKEN)
                             .contentType(MediaType.APPLICATION_JSON)
-                            .content(payloadWith(null, "Taladro percutor 800W", "HERRAMIENTAS", "CATALOGO")))
+                            .content(payloadWith(null, "Taladro percutor 800W", "HERRAMIENTAS", "CATALOG")))
                     .andExpect(status().isBadRequest());
 
             verify(useCase, never()).execute(any(ProductDto.class));
@@ -207,7 +207,7 @@ class ProductControllerSyncTest {
             mvc.perform(post("/api/products/sync")
                             .header("Authorization", "Bearer " + TOKEN)
                             .contentType(MediaType.APPLICATION_JSON)
-                            .content(payloadWith("", "Taladro percutor 800W", "HERRAMIENTAS", "CATALOGO")))
+                            .content(payloadWith("", "Taladro percutor 800W", "HERRAMIENTAS", "CATALOG")))
                     .andExpect(status().isBadRequest());
 
             verify(useCase, never()).execute(any(ProductDto.class));
@@ -221,7 +221,7 @@ class ProductControllerSyncTest {
             mvc.perform(post("/api/products/sync")
                             .header("Authorization", "Bearer " + TOKEN)
                             .contentType(MediaType.APPLICATION_JSON)
-                            .content(payloadWith("PROD-0001", null, "HERRAMIENTAS", "CATALOGO")))
+                            .content(payloadWith("PROD-0001", null, "HERRAMIENTAS", "CATALOG")))
                     .andExpect(status().isBadRequest());
 
             verify(useCase, never()).execute(any(ProductDto.class));
@@ -235,7 +235,7 @@ class ProductControllerSyncTest {
             mvc.perform(post("/api/products/sync")
                             .header("Authorization", "Bearer " + TOKEN)
                             .contentType(MediaType.APPLICATION_JSON)
-                            .content(payloadWith("PROD-0001", "", "HERRAMIENTAS", "CATALOGO")))
+                            .content(payloadWith("PROD-0001", "", "HERRAMIENTAS", "CATALOG")))
                     .andExpect(status().isBadRequest());
 
             verify(useCase, never()).execute(any(ProductDto.class));
@@ -249,7 +249,7 @@ class ProductControllerSyncTest {
             mvc.perform(post("/api/products/sync")
                             .header("Authorization", "Bearer " + TOKEN)
                             .contentType(MediaType.APPLICATION_JSON)
-                            .content(payloadWith("PROD-0001", "Taladro percutor 800W", null, "CATALOGO")))
+                            .content(payloadWith("PROD-0001", "Taladro percutor 800W", null, "CATALOG")))
                     .andExpect(status().isBadRequest());
 
             verify(useCase, never()).execute(any(ProductDto.class));
@@ -263,7 +263,7 @@ class ProductControllerSyncTest {
             mvc.perform(post("/api/products/sync")
                             .header("Authorization", "Bearer " + TOKEN)
                             .contentType(MediaType.APPLICATION_JSON)
-                            .content(payloadWith("PROD-0001", "Taladro percutor 800W", "", "CATALOGO")))
+                            .content(payloadWith("PROD-0001", "Taladro percutor 800W", "", "CATALOG")))
                     .andExpect(status().isBadRequest());
 
             verify(useCase, never()).execute(any(ProductDto.class));
@@ -404,7 +404,7 @@ class ProductControllerSyncTest {
             assertThat(logged).contains("\"sku\":\"PROD-0001\"")
                     .contains("\"name\":\"Taladro percutor 800W\"")
                     .contains("\"warrantyDays\":24")
-                    .contains("\"type\":\"CATALOGO\"")
+                    .contains("\"type\":\"CATALOG\"")
                     .contains("\"vatType\":\"N\"");
         }
     }

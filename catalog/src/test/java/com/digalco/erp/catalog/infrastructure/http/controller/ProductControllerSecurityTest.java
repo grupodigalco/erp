@@ -41,7 +41,7 @@ class ProductControllerSecurityTest {
                 false,
                 "",
                 "HERRAMIENTAS",
-                "CATALOGO",
+                "CATALOG",
                 true,
                 "1",
                 "N")));
@@ -56,7 +56,7 @@ class ProductControllerSecurityTest {
               "obsolete": false,
               "notes": "",
               "category": "HERRAMIENTAS",
-              "type": "CATALOGO",
+              "type": "CATALOG",
               "serialTracked": true,
               "intrastatCode": "1",
               "vatType": "N"
