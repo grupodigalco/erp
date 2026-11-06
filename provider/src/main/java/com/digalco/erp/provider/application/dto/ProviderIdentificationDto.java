@@ -39,7 +39,7 @@ public record ProviderIdentificationDto(
         @Schema(description = "Tipo de persona del proveedor (PHYSICAL = física, LEGAL = jurídica)", example = "LEGAL")
         PersonType personType,
 
-        @Schema(description = "Régimen de IVA del proveedor (códigos de 2 caracteres)")
+        @Schema(description = "Régimen de IVA del proveedor en Datom: código del catálogo de regímenes (2 caracteres alfanuméricos, p. ej. R1). Se acepta con cualquier combinación de mayúsculas y minúsculas y se normaliza a mayúsculas. El mapeo al ERP Externo se resuelve en el adaptador.", example = "R1")
         String vatRegime,
 
         @Schema(description = "Porcentaje de gastos financieros del proveedor (0.00 a 100.00, 2 decimales)", example = "15.00")

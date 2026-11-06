@@ -11,6 +11,7 @@ import com.digalco.erp.shared.domain.valueobjects.identity.IdentificationType;
 import com.digalco.erp.shared.domain.valueobjects.name.LegalName;
 import com.digalco.erp.shared.domain.valueobjects.name.TradeName;
 import com.digalco.erp.shared.infrastructure.erp.mapping.MappingUtils;
+import com.digalco.erp.shared.infrastructure.erp.wingest.tax.VatRegimeColumnTranslator;
 
 public final class IdentificationMapper {
 
@@ -26,11 +27,11 @@ public final class IdentificationMapper {
         w.setCif(CifColumnTranslator.toColumn(id));
         w.setTipodni(TipodniColumnTranslator.toColumn(id.identificationType()));
         w.setTipivacl2(ResidenceTypeColumnTranslator.toColumn(id.residenceType()));
-        w.setTipivacli(VatRegimeColumnTranslator.toColumn(id.vatRegime()));
+        w.setTipivacli(VatRegimeColumnTranslator.toVatTypeColumn(id.vatRegime()));
         w.setCodter(GroupCodeColumnTranslator.toColumn(id.groupCode()));
         w.setEsvies(id.identificationType() == IdentificationType.NIF_IVA);
         if (id.vatRegime() != null) {
-            w.setRegiva(id.vatRegime().code());
+            w.setRegiva(VatRegimeColumnTranslator.toRegivaColumn(id.vatRegime()));
         }
         if (id.withholdings() != null) {
             w.setTanirpf(id.withholdings().value());

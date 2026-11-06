@@ -43,7 +43,7 @@ public record CustomerIdentificationDto(
         @Schema(description = "Tipo de persona del cliente (PHYSICAL = física, LEGAL = jurídica)", example = "LEGAL")
         PersonType personType,
 
-        @Schema(description = "Régimen de IVA del cliente en Datom (códigos de 2 caracteres: R1-R9, S1-SD, C1-C6, V1-V5). El mapeo al ERP Externo se resuelve en el use case; valores fuera del mapa lanzan error.")
+        @Schema(description = "Régimen de IVA del cliente en Datom: código del catálogo de regímenes (2 caracteres alfanuméricos, p. ej. R1). Se acepta con cualquier combinación de mayúsculas y minúsculas y se normaliza a mayúsculas. El mapeo al ERP Externo se resuelve en el adaptador.", example = "R1")
         String vatRegime,
 
         @Schema(description = "Porcentaje de retención IRPF del cliente (0.00 a 100.00, 2 decimales)", example = "15.00")

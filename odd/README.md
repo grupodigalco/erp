@@ -165,6 +165,7 @@ Los cuatro valores de `status` significan:
 | wire-contract-decouple-wingest-codes | [wire-contract-decouple-wingest-codes](tasks/wire-contract-decouple-wingest-codes.md) | transversal | closed | 2026-11-06 | RF-6, RF-7 | Desacoplar el contrato REST de los códigos físicos de Wingest: `ProductVatType` y `BillingSeries` viajan como tokens de dominio en inglés y `TIPIVAART`/`SERFAC` quedan en los traductores de infraestructura (ADR-042) |
 | truncation-policy-mssql-reframe | [truncation-policy-mssql-reframe](tasks/truncation-policy-mssql-reframe.md) | transversal | draft | 2026-10-21 | none | Reencuadrar la §6 de truncation-policy según SQL Server real (ADR-019) |
 | unified-erp-adapter-selector | [unified-erp-adapter-selector](tasks/unified-erp-adapter-selector.md) | transversal | closed | 2026-10-21 | none | Unificar los cuatro selectores de ERP en la propiedad única erp.adapter |
+| vat-regime-and-iso-status-cleanup | [vat-regime-and-iso-status-cleanup](tasks/vat-regime-and-iso-status-cleanup.md) | transversal | closed | 2026-11-06 | RF-4, RF-5 | H5/H6 de la auditoría de enums: `VatRegime` permanece como Value Object (el enum de dominio se difiere hasta que Datom entregue su taxonomía) con un **único** traductor canónico de `REGIVA` en `shared/`, en los tres módulos que la escriben, y `IsoStatus` sin payload `description()` (ADR-043) |
 
 ### docs
 

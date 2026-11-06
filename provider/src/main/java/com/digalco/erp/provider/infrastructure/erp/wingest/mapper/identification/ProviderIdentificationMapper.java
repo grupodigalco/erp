@@ -10,6 +10,7 @@ import com.digalco.erp.shared.domain.valueobjects.person.PersonType;
 import com.digalco.erp.shared.infrastructure.erp.mapping.CountryProjectionResolver;
 import com.digalco.erp.shared.infrastructure.erp.mapping.MappingUtils;
 import com.digalco.erp.shared.infrastructure.erp.wingest.identification.CountryCodeResolver;
+import com.digalco.erp.shared.infrastructure.erp.wingest.tax.VatRegimeColumnTranslator;
 
 public final class ProviderIdentificationMapper {
 
@@ -25,9 +26,9 @@ public final class ProviderIdentificationMapper {
         w.setCif(ProviderCifColumnTranslator.toColumn(id));
         w.setTipodni(ProviderTipodniColumnTranslator.toColumn(id.identificationType()));
         w.setTipivacl2(ProviderResidenceTypeColumnTranslator.toColumn(id.residenceType()));
-        w.setTipiva(ProviderVatRegimeColumnTranslator.toColumn(id.vatRegime()));
+        w.setTipiva(VatRegimeColumnTranslator.toVatTypeColumn(id.vatRegime()));
         if (id.vatRegime() != null) {
-            w.setRegiva(id.vatRegime().code());
+            w.setRegiva(VatRegimeColumnTranslator.toRegivaColumn(id.vatRegime()));
         }
         if (id.financialExpenseRate() != null) {
             w.setTangasfin(id.financialExpenseRate().value());
@@ -45,7 +46,7 @@ public final class ProviderIdentificationMapper {
                 ProviderCifColumnTranslator.toDomain(id.getCif(), country),
                 ProviderTipodniColumnTranslator.toDomain(id.getTipodni()),
                 PersonType.LEGAL,
-                ProviderVatRegimeColumnTranslator.toDomain(id.getRegiva()),
+                VatRegimeColumnTranslator.toDomain(id.getRegiva()),
                 ProviderFinancialExpenseRateColumnTranslator.toDomain(id.getTangasfin()),
                 false,
                 MappingUtils.valueObjectOrNull(id.getNom(), LegalName::create),

@@ -15,8 +15,8 @@ import com.digalco.erp.shared.domain.valueobjects.money.Currency;
 import com.digalco.erp.shared.domain.valueobjects.money.ExchangeRate;
 import com.digalco.erp.shared.domain.valueobjects.tax.ProductVatType;
 import com.digalco.erp.shared.domain.valueobjects.tax.VatRegime;
-import com.digalco.erp.shared.infrastructure.erp.mapping.MappingUtils;
 import com.digalco.erp.shared.infrastructure.erp.wingest.currency.CurrencyColumnCodes;
+import com.digalco.erp.shared.infrastructure.erp.wingest.tax.VatRegimeColumnTranslator;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -41,7 +41,7 @@ public final class SalesNoteTaxConfigurationMapper {
     private static void writeTaxConfiguration(SalesNoteEntity entity, SalesNote note) {
         SalesNoteEntityTaxConfiguration target = entity.getTaxConfiguration();
         TaxConfiguration configuration = note.taxConfiguration();
-        target.setRegiva(configuration.vatRegime() == null ? "" : configuration.vatRegime().code());
+        target.setRegiva(VatRegimeColumnTranslator.toRegivaColumn(configuration.vatRegime()));
         target.setIvaobs("");
         for (int tramo = 1; tramo <= SalesNoteVatTramos.TRAMO_COUNT; tramo++) {
             ProductVatType vatType = SalesNoteVatTramos.typeOf(tramo);
@@ -80,7 +80,7 @@ public final class SalesNoteTaxConfigurationMapper {
             rates.put(vatType, new VatRate(rate.setScale(2, RoundingMode.HALF_UP)));
         }
         return new TaxConfiguration(
-                toDomainVatRegime(configuration.getRegiva()),
+                VatRegimeColumnTranslator.toDomain(configuration.getRegiva()),
                 // The header does not store the exemption: absence is the documented default.
                 VatExemption.NONE,
                 new DocumentVatRates(rates),
@@ -95,11 +95,6 @@ public final class SalesNoteTaxConfigurationMapper {
                 ? ExchangeRate.ONE
                 : ExchangeRate.create(rate);
         return new DocumentCurrency(currency, exchangeRate);
-    }
-
-    private static VatRegime toDomainVatRegime(String regiva) {
-        String regime = MappingUtils.nullIfBlank(regiva);
-        return regime == null ? null : VatRegime.of(regime);
     }
 
     private static void setTpciva(SalesNoteEntityTaxConfiguration target, int tramo, BigDecimal value) {

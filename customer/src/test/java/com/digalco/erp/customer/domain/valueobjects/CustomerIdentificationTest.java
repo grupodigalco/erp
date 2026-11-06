@@ -180,7 +180,7 @@ class CustomerIdentificationTest {
             assertThatThrownBy(() -> CustomerIdentification.create(
                     code(), country(), ResidenceType.SPAIN,
                     vat(), IdentificationType.NIF_CIF_NIE,
-                    PersonType.LEGAL, VatRegime.of("r1"), null, false,
+                    PersonType.LEGAL, VatRegime.of("R1!"), null, false,
                     legalName(), tradeName(), activity(),
                     null))
                     .isInstanceOf(InvalidVatRegimeException.class);

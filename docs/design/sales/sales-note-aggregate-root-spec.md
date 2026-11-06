@@ -387,7 +387,7 @@ public record TaxConfiguration(VatRegime vatRegime,
 2. Sin tabla de tipos → tipo 0 %.
 3. Tipo no encontrado en la tabla → tipo 0 %.
 
-`VatExemption` es un enum con `NONE` y `EXEMPT`. El **mapeo** régimen → exención (la tabla `R3`, `R4`, `R5`, `R6`, `R8`, `R9`, `S2`, `S7`, `S8`, `S9`, `SB`, `SC`, `SD`, `V2` → `E` que hoy vive en `provider/.../ProviderVatRegimeColumnTranslator`) es responsabilidad de **infraestructura**: el dominio recibe la exención como dato.
+`VatExemption` es un enum con `NONE` y `EXEMPT`. El **mapeo** régimen → exención (la tabla `R3`, `R4`, `R5`, `R6`, `R8`, `R9`, `S2`, `S7`, `S8`, `S9`, `SB`, `SC`, `SD`, `V2` → `E` que hoy vive en `shared/infrastructure/erp/wingest/tax/VatRegimeColumnTranslator`, ADR-043) es responsabilidad de **infraestructura**: el dominio recibe la exención como dato.
 
 `Withholding` (`record Withholding(WithholdingRate rate, Amount base, Amount amount)`): `rate` obligatorio (`InvalidSalesNoteException("withholding.rate")`); **`base` y `amount` son opcionales por diseño** y su consistencia mutua (`amount == base × rate`) **no** es una regla de dominio — el importe redondeado que almacena el ERP puede no coincidir con el cálculo exacto (follow-up 1 de `odd/tasks/sales-note-header-draft.md`).
 

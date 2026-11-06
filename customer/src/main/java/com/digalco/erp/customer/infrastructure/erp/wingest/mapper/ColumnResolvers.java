@@ -9,11 +9,11 @@ import com.digalco.erp.customer.infrastructure.erp.wingest.mapper.commercial.Com
 import com.digalco.erp.customer.infrastructure.erp.wingest.mapper.identification.CifColumnTranslator;
 import com.digalco.erp.customer.infrastructure.erp.wingest.mapper.identification.GroupCodeColumnTranslator;
 import com.digalco.erp.customer.infrastructure.erp.wingest.mapper.identification.IdentificationMapper;
-import com.digalco.erp.customer.infrastructure.erp.wingest.mapper.identification.VatRegimeColumnTranslator;
 import com.digalco.erp.customer.infrastructure.erp.wingest.mapper.identification.WithholdingRateColumnTranslator;
 import com.digalco.erp.customer.infrastructure.erp.wingest.mapper.others.OthersMapper;
 import com.digalco.erp.shared.domain.valueobjects.tax.VatRegime;
 import com.digalco.erp.shared.domain.valueobjects.tax.WithholdingRate;
+import com.digalco.erp.shared.infrastructure.erp.wingest.tax.VatRegimeColumnTranslator;
 
 import java.math.BigDecimal;
 
@@ -33,7 +33,7 @@ public final class ColumnResolvers {
     }
 
     static String resolveTipivacli(VatRegime vatRegime) {
-        return VatRegimeColumnTranslator.toColumn(vatRegime);
+        return VatRegimeColumnTranslator.toVatTypeColumn(vatRegime);
     }
 
     static boolean resolveTaxInvestment(CustomerEntity entity) {

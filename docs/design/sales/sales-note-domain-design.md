@@ -514,7 +514,8 @@ Tres reglas, en este orden:
 
 `VatExemption` es un enum con `NONE` y `EXEMPT`. El **mapeo** régimen → exención (la
 tabla `R3`, `R4`, `R5`, `R6`, `R8`, `R9`, `S2`, `S7`, `S8`, `S9`, `SB`, `SC`, `SD`, `V2`
-→ `E` que hoy vive en `provider/.../ProviderVatRegimeColumnTranslator`) es
+→ `E` que hoy vive en `shared/infrastructure/erp/wingest/tax/VatRegimeColumnTranslator`,
+ADR-043) es
 responsabilidad de **infraestructura**: el dominio recibe la exención como dato.
 
 `Withholding` (`shared/.../tax/WithholdingRate` para el tipo):

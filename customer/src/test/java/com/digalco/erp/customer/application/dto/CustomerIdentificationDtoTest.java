@@ -82,6 +82,25 @@ class CustomerIdentificationDtoTest {
     }
 
     @Nested
+    @DisplayName("vatRegime case normalisation")
+    class VatRegimeCaseNormalisation {
+
+        @Test
+        @DisplayName("a lowercase vatRegime 'r1' is normalised to the canonical code 'R1'")
+        void lowercaseVatRegime_normalisedToUppercase() {
+            CustomerIdentificationDto dto = new CustomerIdentificationDto(
+                    1, new CountryDto("es", "España"), ResidenceType.SPAIN, "12345678E",
+                    IdentificationType.NIF_CIF_NIE, PersonType.LEGAL,
+                    "r1", new BigDecimal("15.00"),
+                    false,
+                    "Acme S.L.", "Acme", List.of("Empresa"),
+                    null);
+
+            assertThat(dto.toDomain().vatRegime().code()).isEqualTo("R1");
+        }
+    }
+
+    @Nested
     @DisplayName("from(domain) null-safe projection")
     class FromDomainNullSafe {
 

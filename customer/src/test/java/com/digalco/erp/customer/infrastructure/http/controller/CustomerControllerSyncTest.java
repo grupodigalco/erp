@@ -10,6 +10,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
@@ -145,6 +146,33 @@ class CustomerControllerSyncTest {
                             .content(VALID_PAYLOAD))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.identification.code").value(1));
+        }
+
+        @Test
+        @DisplayName("lowercase vatRegime 'r1' → 200: the case is tolerated and normalised to 'R1'")
+        void lowercaseVatRegime_r1_isAcceptedAndNormalised() throws Exception {
+            String payload = VALID_PAYLOAD.replace(
+                    "\"vatRegime\": \"R1\"",
+                    "\"vatRegime\": \"r1\"");
+            when(useCase.execute(any(CustomerDto.class)))
+                    .thenAnswer(inv -> new Result.Ok<>(inv.getArgument(0)));
+
+            mvc.perform(post("/api/customers/sync")
+                            .header("Authorization", "Bearer " + TOKEN)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(payload))
+                    .andExpect(status().isOk());
+
+            ArgumentCaptor<CustomerDto> captor = ArgumentCaptor.forClass(CustomerDto.class);
+            verify(useCase).execute(captor.capture());
+            CustomerDto captured = captor.getValue();
+            // The HTTP payload is carried verbatim by the DTO; the canonical
+            // uppercase form is produced by the VatRegime VO on the DTO → domain
+            // boundary.
+            org.assertj.core.api.Assertions.assertThat(captured.identification().vatRegime())
+                    .isEqualTo("r1");
+            org.assertj.core.api.Assertions.assertThat(captured.identification().toDomain().vatRegime().code())
+                    .isEqualTo("R1");
         }
     }
 
@@ -564,14 +592,14 @@ class CustomerControllerSyncTest {
         }
 
         @Test
-        @DisplayName("lowercase vatRegime 'r1' (must be [A-Z0-9]{2}) → 422 from VatRegime VO")
-        void lowercaseVatRegime_r1_returns422() throws Exception {
+        @DisplayName("malformed vatRegime 'R' (not two alphanumeric chars) → 422 from VatRegime VO")
+        void malformedVatRegime_R_returns422() throws Exception {
             String payload = VALID_PAYLOAD.replace(
                     "\"vatRegime\": \"R1\"",
-                    "\"vatRegime\": \"r1\"");
-            // CustomerDtoMapper.toDomain → VatRegime.of("r1")
-            //   → InvalidVatRegimeException("r1")
-            String mapperMessage = "Invalid vatRegime: 'r1' must be null or exactly two uppercase alphanumeric characters";
+                    "\"vatRegime\": \"R\"");
+            // CustomerDtoMapper.toDomain → VatRegime.of("R")
+            //   → InvalidVatRegimeException("R")
+            String mapperMessage = "Invalid vatRegime: 'R' must be null or exactly two alphanumeric characters";
             when(useCase.execute(any(CustomerDto.class)))
                     .thenReturn(new Result.Error<>(
                             new CustomerSyncError.ValidationError(mapperMessage)));
@@ -584,7 +612,7 @@ class CustomerControllerSyncTest {
                     .andExpect(jsonPath("$.error").value("validation"))
                     .andExpect(jsonPath("$.message").value(containsString("Invalid vatRegime")))
                     .andExpect(jsonPath("$.message").value(
-                            containsString("must be null or exactly two uppercase alphanumeric characters")));
+                            containsString("must be null or exactly two alphanumeric characters")));
         }
 
         @Test

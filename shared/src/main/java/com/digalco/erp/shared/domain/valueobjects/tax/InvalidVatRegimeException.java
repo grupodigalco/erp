@@ -8,7 +8,7 @@ public final class InvalidVatRegimeException extends DomainException {
 
     public InvalidVatRegimeException(String value) {
         super("Invalid vatRegime: '" + value
-                + "' must be null or exactly two uppercase alphanumeric characters");
+                + "' must be null or exactly two alphanumeric characters");
         this.value = value;
     }
 

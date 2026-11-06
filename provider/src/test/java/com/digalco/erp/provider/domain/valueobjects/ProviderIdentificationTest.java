@@ -168,7 +168,7 @@ class ProviderIdentificationTest {
             assertThatThrownBy(() -> ProviderIdentification.create(
                     code(), country(), null,
                     vat(), IdentificationType.NIF_CIF_NIE,
-                    PersonType.LEGAL, VatRegime.of("r1"), null, false,
+                    PersonType.LEGAL, VatRegime.of("R1!"), null, false,
                     legalName(), tradeName()))
                     .isInstanceOf(InvalidVatRegimeException.class);
         }
