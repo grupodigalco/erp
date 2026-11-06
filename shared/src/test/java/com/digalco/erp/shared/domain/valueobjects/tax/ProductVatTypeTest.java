@@ -34,17 +34,6 @@ class ProductVatTypeTest {
             assertThat(type.code()).isEqualTo(expectedCode);
             assertThat(type.code()).hasSize(1);
         }
-
-        @Test
-        @DisplayName("description() exposes the functional label of the type")
-        void description_exposesTheFunctionalLabel() {
-            assertThat(ProductVatType.NORMAL.description()).isEqualTo("Normal");
-            assertThat(ProductVatType.REDUCED.description()).isEqualTo("Reducido");
-            assertThat(ProductVatType.SUPER_REDUCED.description()).isEqualTo("Super-Reducido");
-            assertThat(ProductVatType.SPECIAL.description()).isEqualTo("Especial");
-            assertThat(ProductVatType.SUPER_REDUCED_SPECIAL.description())
-                    .isEqualTo("Super-Reducido-Especial");
-        }
     }
 
     @Nested

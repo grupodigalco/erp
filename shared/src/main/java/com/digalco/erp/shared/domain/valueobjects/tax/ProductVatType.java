@@ -5,26 +5,20 @@ import java.util.Optional;
 
 public enum ProductVatType {
 
-    NORMAL("N", "Normal"),
-    REDUCED("R", "Reducido"),
-    SUPER_REDUCED("S", "Super-Reducido"),
-    SPECIAL("L", "Especial"),
-    SUPER_REDUCED_SPECIAL("T", "Super-Reducido-Especial");
+    NORMAL("N"),
+    REDUCED("R"),
+    SUPER_REDUCED("S"),
+    SPECIAL("L"),
+    SUPER_REDUCED_SPECIAL("T");
 
     private final String code;
-    private final String description;
 
-    ProductVatType(String code, String description) {
+    ProductVatType(String code) {
         this.code = code;
-        this.description = description;
     }
 
     public String code() {
         return code;
-    }
-
-    public String description() {
-        return description;
     }
 
     public static ProductVatType fromCode(String code) {
