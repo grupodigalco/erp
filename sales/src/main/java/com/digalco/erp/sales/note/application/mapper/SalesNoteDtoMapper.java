@@ -91,6 +91,7 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 
@@ -744,12 +745,15 @@ public final class SalesNoteDtoMapper {
     // A code or a name that the domain cannot resolve is a payload defect too, reported with the
     // same error shape as the factories that resolve a code (BillingSeries.fromCode), so the HTTP
     // edge never has to deal with a raw IllegalArgumentException.
+    // The wire token of an enum is the name of its constant (ADR-041), and Datom may send it in
+    // any case, so the token is normalized before it is resolved. The tolerance lives here, at the
+    // REST boundary, and not in the domain enums: they know nothing about the wire format.
     private static <E extends Enum<E>> E enumValue(Class<E> type, String raw, String fieldName) {
         if (raw == null) {
             throw new InvalidSalesNoteException(fieldName);
         }
         try {
-            return Enum.valueOf(type, raw);
+            return Enum.valueOf(type, raw.trim().toUpperCase(Locale.ROOT));
         } catch (IllegalArgumentException e) {
             throw new InvalidSalesNoteValueException(fieldName, raw, "unknown value");
         }

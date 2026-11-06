@@ -30,6 +30,7 @@ import com.digalco.erp.sales.note.domain.entities.SalesNoteLine;
 import com.digalco.erp.sales.note.domain.exception.InvalidSalesNoteException;
 import com.digalco.erp.sales.note.domain.exception.InvalidSalesNoteValueException;
 import com.digalco.erp.sales.note.domain.valueobjects.BillingSeries;
+import com.digalco.erp.sales.note.domain.valueobjects.LineDiscount;
 import com.digalco.erp.sales.note.domain.valueobjects.LineRole;
 import com.digalco.erp.sales.note.domain.valueobjects.VatExemption;
 import com.digalco.erp.shared.application.dto.CountryDto;
@@ -177,6 +178,98 @@ class SalesNoteDtoMapperTest {
             assertThat(secondaryComponent.role()).isEqualTo(LineRole.PACK_COMPONENT);
             assertThat(secondaryComponent.parentLineNumber().orElseThrow().value()).isEqualTo(1);
             assertThat(secondaryComponent.isMainComponent()).isFalse();
+        }
+    }
+
+    @Nested
+    @DisplayName("CaseInsensitiveTokens")
+    class CaseInsensitiveTokens {
+
+        @Test
+        @DisplayName("maps a lowercase line role")
+        void toDomain_maps_a_lowercase_line_role() {
+            SalesNote note = mapper.toDomain(noteDtoWithRole("standalone"));
+
+            assertThat(note.lines().get(0).role()).isEqualTo(LineRole.STANDALONE);
+        }
+
+        @Test
+        @DisplayName("maps a mixed case pack header role and its components")
+        void toDomain_maps_a_mixed_case_pack_header_role() {
+            SalesNote note = mapper.toDomain(packDtoWithRoles("Pack_Header", "pack_component"));
+
+            assertThat(note.lines().get(0).role()).isEqualTo(LineRole.PACK_HEADER);
+            assertThat(note.lines().get(1).role()).isEqualTo(LineRole.PACK_COMPONENT);
+            assertThat(note.lines().get(2).role()).isEqualTo(LineRole.PACK_COMPONENT);
+        }
+
+        @Test
+        @DisplayName("maps a lowercase billing type")
+        void toDomain_maps_a_lowercase_billing_type() {
+            SalesNote note = mapper.toDomain(noteDtoWithBillingType("monthly"));
+
+            assertThat(note.billingType()).isEqualTo(BillingType.MONTHLY);
+        }
+
+        @Test
+        @DisplayName("maps a lowercase VAT exemption")
+        void toDomain_maps_a_lowercase_vat_exemption() {
+            SalesNote note = mapper.toDomain(noteDtoWithVatExemption("exempt"));
+
+            assertThat(note.taxConfiguration().vatExemption()).isEqualTo(VatExemption.EXEMPT);
+        }
+
+        @Test
+        @DisplayName("maps a lowercase warranty type")
+        void toDomain_maps_a_lowercase_warranty_type() {
+            SalesNote note = mapper.toDomain(noteDtoWithWarrantyType("standard"));
+
+            assertThat(note.lines().get(0).warranty().type().name()).isEqualTo("STANDARD");
+        }
+
+        @Test
+        @DisplayName("maps a lowercase discount kind")
+        void toDomain_maps_a_lowercase_discount_kind() {
+            SalesNote note = mapper.toDomain(noteDtoWithDiscountKind("none"));
+
+            assertThat(note.lines().get(0).pricing().discount().kind())
+                    .isEqualTo(LineDiscount.LineDiscountKind.NONE);
+        }
+
+        @Test
+        @DisplayName("maps a lowercase transport type")
+        void toDomain_maps_a_lowercase_transport_type() {
+            SalesNote note = mapper.toDomain(noteDtoWithTransportType("paid"));
+
+            assertThat(note.shippingDetails().transportType()).isEqualTo(TransportType.PAID);
+        }
+
+        @Test
+        @DisplayName("maps an enum token padded with whitespace")
+        void toDomain_maps_an_enum_token_padded_with_whitespace() {
+            SalesNote note = mapper.toDomain(noteDtoWithRole("  standalone  "));
+
+            assertThat(note.lines().get(0).role()).isEqualTo(LineRole.STANDALONE);
+        }
+
+        @Test
+        @DisplayName("rejects an unknown lowercase line role")
+        void toDomain_rejects_an_unknown_lowercase_line_role() {
+            SalesNoteDto dto = noteDtoWithRole("bundle");
+
+            assertThatThrownBy(() -> mapper.toDomain(dto))
+                    .isInstanceOf(InvalidSalesNoteValueException.class)
+                    .hasMessageContaining("lines.hierarchy.role");
+        }
+
+        @Test
+        @DisplayName("rejects an unknown lowercase billing type")
+        void toDomain_rejects_an_unknown_lowercase_billing_type() {
+            SalesNoteDto dto = noteDtoWithBillingType("fortnightly");
+
+            assertThatThrownBy(() -> mapper.toDomain(dto))
+                    .isInstanceOf(InvalidSalesNoteValueException.class)
+                    .hasMessageContaining("billingType");
         }
     }
 
@@ -543,8 +636,44 @@ class SalesNoteDtoMapperTest {
                 totals("40.00", "8.40", "48.40"));
     }
 
+    private static SalesNoteDto noteDtoWithRole(String role) {
+        return noteDto(List.of(lineWithRole(role)), totals("40.00", "8.40", "48.40"));
+    }
+
+    private static SalesNoteDto noteDtoWithVatExemption(String vatExemption) {
+        return noteDto(1, "MONTHLY", vatExemption, shippingDetails(),
+                List.of(standaloneLine("10.00", "20.00", "2.000")), totals("40.00", "8.40", "48.40"));
+    }
+
+    private static SalesNoteDto noteDtoWithWarrantyType(String warrantyType) {
+        return noteDto(List.of(lineWithWarrantyType(warrantyType)), totals("40.00", "8.40", "48.40"));
+    }
+
+    private static SalesNoteDto noteDtoWithDiscountKind(String discountKind) {
+        return noteDto(List.of(lineWithDiscountKind(discountKind)), totals("40.00", "8.40", "48.40"));
+    }
+
+    private static SalesNoteDto noteDtoWithTransportType(String transportType) {
+        return noteDto(1, "MONTHLY", "NONE", shippingDetails(transportType),
+                List.of(standaloneLine("10.00", "20.00", "2.000")), totals("40.00", "8.40", "48.40"));
+    }
+
+    private static SalesNoteDto packDtoWithRoles(String headerRole, String componentRole) {
+        return noteDto(List.of(
+                packHeaderLine(headerRole),
+                packComponentLine(2, "SKU-0002", "20.00", "40.00", Boolean.TRUE, componentRole),
+                packComponentLine(3, "SKU-0003", "5.00", "10.00", null, componentRole)),
+                totals("50.00", "10.50", "60.50"));
+    }
+
     private static SalesNoteDto noteDto(int series, String billingType, List<SalesNoteLineDto> lines,
                                         SalesNoteTotalsDto totals) {
+        return noteDto(series, billingType, "NONE", shippingDetails(), lines, totals);
+    }
+
+    private static SalesNoteDto noteDto(int series, String billingType, String vatExemption,
+                                        SalesNoteShippingDetailsDto shippingDetails,
+                                        List<SalesNoteLineDto> lines, SalesNoteTotalsDto totals) {
         return new SalesNoteDto(
                 2026,
                 series,
@@ -555,10 +684,10 @@ class SalesNoteDtoMapperTest {
                 "Agente Comercial",
                 new SalesNotePaymentMethodDto("Transferencia Bancaria", List.of(10, 20), 30, 2),
                 billingType,
-                new SalesNoteTaxConfigurationDto("R1", "NONE",
+                new SalesNoteTaxConfigurationDto("R1", vatExemption,
                         List.of(new SalesNoteVatRateDto("N", new BigDecimal("21.00"))), null),
                 totals,
-                shippingDetails(),
+                shippingDetails,
                 new SalesNoteObservationsDto("Observación visible", "Observación interna"),
                 currency(),
                 lines);
@@ -587,7 +716,11 @@ class SalesNoteDtoMapperTest {
     }
 
     private static SalesNoteShippingDetailsDto shippingDetails() {
-        return new SalesNoteShippingDetailsDto("PAID",
+        return shippingDetails("PAID");
+    }
+
+    private static SalesNoteShippingDetailsDto shippingDetails(String transportType) {
+        return new SalesNoteShippingDetailsDto(transportType,
                 new SalesNoteAddressDto("CL", "Río Condomiñas", "6", "4º", "E", "A Coruña", "15010",
                         "A Coruña", new CountryDto("ES", "España")),
                 new SalesNoteCarrierDto(7, "Transportista Rápido"),
@@ -663,9 +796,44 @@ class SalesNoteDtoMapperTest {
                 null);
     }
 
-    private static SalesNoteLineDto packHeaderLine() {
+    private static SalesNoteLineDto lineWithWarrantyType(String warrantyType) {
         return new SalesNoteLineDto(
-                new SalesNoteLineHierarchyDto(1, "PACK_HEADER", null, null),
+                new SalesNoteLineHierarchyDto(1, "STANDALONE", null, null),
+                "SKU-0001",
+                "Producto A",
+                new BigDecimal("1.500"),
+                "8471",
+                new BigDecimal("2.000"),
+                new SalesNoteWarrantyDto(warrantyType, 365),
+                pricing("10.00", "20.00"),
+                new SalesNoteLineTaxInfoDto("N", new BigDecimal("21.00")),
+                null,
+                null);
+    }
+
+    private static SalesNoteLineDto lineWithDiscountKind(String discountKind) {
+        return new SalesNoteLineDto(
+                new SalesNoteLineHierarchyDto(1, "STANDALONE", null, null),
+                "SKU-0001",
+                "Producto A",
+                new BigDecimal("1.500"),
+                "8471",
+                new BigDecimal("2.000"),
+                new SalesNoteWarrantyDto("STANDARD", 365),
+                new SalesNoteLinePricingDto(new BigDecimal("10.00"), new BigDecimal("20.00"),
+                        new SalesNoteLineDiscountDto(discountKind, null, null)),
+                new SalesNoteLineTaxInfoDto("N", new BigDecimal("21.00")),
+                null,
+                null);
+    }
+
+    private static SalesNoteLineDto packHeaderLine() {
+        return packHeaderLine("PACK_HEADER");
+    }
+
+    private static SalesNoteLineDto packHeaderLine(String role) {
+        return new SalesNoteLineDto(
+                new SalesNoteLineHierarchyDto(1, role, null, null),
                 "PACK-0001",
                 "Pack",
                 new BigDecimal("0.000"),
@@ -680,8 +848,13 @@ class SalesNoteDtoMapperTest {
 
     private static SalesNoteLineDto packComponentLine(int lineNumber, String sku, String unitCost,
                                                       String unitPrice, Boolean mainComponent) {
+        return packComponentLine(lineNumber, sku, unitCost, unitPrice, mainComponent, "PACK_COMPONENT");
+    }
+
+    private static SalesNoteLineDto packComponentLine(int lineNumber, String sku, String unitCost,
+                                                      String unitPrice, Boolean mainComponent, String role) {
         return new SalesNoteLineDto(
-                new SalesNoteLineHierarchyDto(lineNumber, "PACK_COMPONENT", 1, mainComponent),
+                new SalesNoteLineHierarchyDto(lineNumber, role, 1, mainComponent),
                 sku,
                 "Componente",
                 new BigDecimal("1.000"),
