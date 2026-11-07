@@ -12,10 +12,10 @@ import com.digalco.erp.purchase.domain.model.PurchaseNoteLine;
 import com.digalco.erp.purchase.domain.model.vo.Channel;
 import com.digalco.erp.purchase.domain.model.vo.MonetaryAmount;
 import com.digalco.erp.purchase.domain.model.vo.PaymentMethodCode;
-import com.digalco.erp.purchase.domain.model.vo.ProviderCode;
 import com.digalco.erp.purchase.domain.model.vo.PurchaseNoteId;
 import com.digalco.erp.purchase.domain.model.vo.Quantity;
 import com.digalco.erp.shared.domain.exception.DomainException;
+import com.digalco.erp.shared.domain.valueobjects.identity.Code;
 import com.digalco.erp.shared.result.Result;
 
 public final class SyncPurchaseNoteUseCase {
@@ -68,7 +68,7 @@ public final class SyncPurchaseNoteUseCase {
                 PurchaseNoteId.create(command.exercise(), command.noteNumber()),
                 Channel.create(command.channel()),
                 command.issueDate(),
-                ProviderCode.create(command.providerCode()),
+                Code.create(command.providerCode()),
                 PaymentMethodCode.create(command.paymentMethodCode()),
                 MonetaryAmount.create(command.taxableBase()),
                 MonetaryAmount.create(command.vatAmount()),

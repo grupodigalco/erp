@@ -9,7 +9,7 @@ public record SyncPurchaseNoteCommand(
         int noteNumber,
         String channel,
         LocalDate issueDate,
-        String providerCode,
+        int providerCode,
         String paymentMethodCode,
         BigDecimal taxableBase,
         BigDecimal vatAmount,

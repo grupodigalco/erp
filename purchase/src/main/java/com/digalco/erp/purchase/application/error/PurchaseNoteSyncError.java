@@ -1,8 +1,8 @@
 package com.digalco.erp.purchase.application.error;
 
 import com.digalco.erp.purchase.domain.model.vo.PaymentMethodCode;
-import com.digalco.erp.purchase.domain.model.vo.ProviderCode;
 import com.digalco.erp.purchase.domain.model.vo.PurchaseNoteId;
+import com.digalco.erp.shared.domain.valueobjects.identity.Code;
 
 public sealed interface PurchaseNoteSyncError
         permits PurchaseNoteSyncError.AlreadyInvoiced,
@@ -14,7 +14,7 @@ public sealed interface PurchaseNoteSyncError
     record AlreadyInvoiced(PurchaseNoteId id) implements PurchaseNoteSyncError {
     }
 
-    record ProviderNotFound(ProviderCode providerCode) implements PurchaseNoteSyncError {
+    record ProviderNotFound(Code providerCode) implements PurchaseNoteSyncError {
     }
 
     record PaymentMethodNotFound(PaymentMethodCode paymentMethodCode) implements PurchaseNoteSyncError {
