@@ -297,7 +297,7 @@ Los hallazgos que **no** se corrigieron, y por qué:
 
 | Hallazgo | Severidad | Por qué no se corrige |
 |---|---|---|
-| El cableado condicional (`@ConditionalOnBean(ErpPurchaseNoteGateway.class)` en la configuración y en el controller) no lo ejercita ningún test: `purchase/` no tiene `@SpringBootTest` y el slice registra el controller a mano | minor | El módulo `purchase` no tiene capa de test de contexto completo; el mecanismo idéntico funciona en `sales` (lo prueba el smoke test de `app/`). Cierra con la capa de IT |
+| El cableado condicional (`@ConditionalOnBean(ErpPurchaseNoteGateway.class)` en la configuración y en el controller) no lo ejercita ningún test: `purchase/` no tiene `@SpringBootTest` y el slice registra el controller a mano | minor | **Resuelto** por [`purchase-wire-module-into-app`](purchase-wire-module-into-app.md): `app/src/test/java/com/digalco/erp/app/PurchaseModuleWiringTest.java` carga el contexto real de `app` y afirma que `DeletePurchaseNoteUseCase`, `PurchaseNoteAuditor` y los dos controllers de compra están publicados |
 | La atomicidad del borrado ("o se borra todo o no se borra nada") se afirma de forma estructural (`@Transactional`), no conductual | minor | El slice es una única transacción de `@DataJpaTest` y no hay IT: hace falta la capa de IT de `purchase` |
 | El `sales` tiene **la misma** duplicación de la regla de facturación que se acaba de corregir en `purchase` (dos comparaciones `> 0` en línea junto a `SalesNoteBillingStatus.invoiced()`) | minor | `sales/` está fuera del alcance de esta feature; queda como limpieza propia |
 | El escritor afirmó dos veces que el DDL de H2 no genera la FK `albfaclp → albfaccp` | — | **Falso**, y corregido en este documento: ver "La FK sí existe en el slice" |
@@ -330,11 +330,14 @@ Los hallazgos que **no** se corrigieron, y por qué:
 ## Next steps
 
 1. Capa de IT de `purchase` contra SQL Server real, con el borrado en cascada verificado sobre la
-   FK `(CAN, EJEALB, NUMALB)` de `albfaclp` con `ON DELETE CASCADE`, y con un `@SpringBootTest` que
-   ejercite el cableado condicional de `PurchaseNoteDeleteConfiguration`.
+   FK `(CAN, EJEALB, NUMALB)` de `albfaclp` con `ON DELETE CASCADE`. El `@SpringBootTest` que
+   ejercita el cableado condicional de `PurchaseNoteDeleteConfiguration` ya existe en `app/`
+   ([`purchase-wire-module-into-app`](purchase-wire-module-into-app.md)).
 2. Adaptadores de referencia del módulo `purchase`, que despiertan el `POST /api/purchase-notes/sync`.
-3. Cableado de `app/pom.xml`: declara `erp-bridge-purchasing` (línea 45) y el artefacto del módulo
-   `purchase` es `erp-bridge-purchase` (`purchase/pom.xml:13`). Hasta que se corrija, el endpoint no
+3. ~~Cableado de `app/pom.xml`: declara `erp-bridge-purchasing` (línea 45) y el artefacto del módulo
+   `purchase` es `erp-bridge-purchase` (`purchase/pom.xml:13`).~~ **Cerrado** por
+   [`purchase-wire-module-into-app`](purchase-wire-module-into-app.md): la dependencia ya es
+   `erp-bridge-purchase`, el módulo está en `@EntityScan` y `@EnableJpaRepositories`, y el endpoint
    es alcanzable desde la aplicación.
 4. Limpieza de la misma duplicación de la regla de facturación que se corrigió aquí en `purchase`:
    `WingestSalesNoteGateway` compara `NUMFAC > 0` en línea en dos sitios, junto a
