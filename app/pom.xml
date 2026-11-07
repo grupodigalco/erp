@@ -42,7 +42,7 @@
         </dependency>
         <dependency>
             <groupId>com.digalco.erp</groupId>
-            <artifactId>erp-bridge-purchasing</artifactId>
+            <artifactId>erp-bridge-purchase</artifactId>
             <version>${project.version}</version>
         </dependency>
 
