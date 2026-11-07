@@ -98,6 +98,33 @@ class WingestProviderGatewayTest {
     }
 
     @Nested
+    @DisplayName("existsByCode (existence guard)")
+    class ExistsByCode {
+
+        @Test
+        @DisplayName("row present → true")
+        void existsByCodeRowPresent_returnsTrue() {
+            when(repository.existsById(1234567)).thenReturn(true);
+
+            boolean result = gateway.existsByCode(Code.create(1234567));
+
+            assertThat(result).isTrue();
+            verify(repository).existsById(1234567);
+        }
+
+        @Test
+        @DisplayName("row missing → false")
+        void existsByCodeRowMissing_returnsFalse() {
+            when(repository.existsById(9999999)).thenReturn(false);
+
+            boolean result = gateway.existsByCode(Code.create(9999999));
+
+            assertThat(result).isFalse();
+            verify(repository).existsById(9999999);
+        }
+    }
+
+    @Nested
     @DisplayName("save (UPSERT + reload)")
     class Save {
 
