@@ -1,0 +1,491 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg xmlns="http://www.w3.org/2000/svg"
+     viewBox="0 0 1800 1940"
+     width="1800" height="1940"
+     font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+
+  <title>AuditSalesNoteUseCase / AuditSalesNoteBatchUseCase &#8212; Ports &amp; Adapters</title>
+  <desc>Diagrama de Clean Architecture centrado en los casos de uso de auditoria de albaranes de venta
+        (RF-7d / ADR-040) del modulo sales/note.
+        Layout vertical con cajas flotantes por capa:
+          (1) Driving Adapter (SalesNoteAuditController) arriba
+          (2) Application Layer en medio: los dos casos de uso, el auditor, el comparador, el puerto
+              de salida, el resolver de forma de pago y la API publica de shared
+          (3) Dominio (marco punteado) en la columna derecha
+          (4) Driven Adapters (Wingest JPA, solo lectura) abajo
+        Estrategia de maquetacion: crecimiento vertical con multilinea en las firmas largas.
+        La flecha de realizacion va del adaptador hacia el puerto (UML --|&gt;), con el triangulo
+        hueco en el extremo del puerto, y su corredor vertical (x=965) queda despejado.</desc>
+
+  <style type="text/css"><![CDATA[
+    /* --- canvas & floating-box frames --- */
+    .canvas-bg          { fill: #f7f9fc; }
+    .floating-box       { fill: #ffffff; stroke-width: 1.4; }
+    .layer-controller   { stroke: #7e57c2; }
+    .layer-application  { stroke: #2e6a9a; }
+    .layer-domain       { stroke: #b45309; }
+    .layer-infra-wingest{ stroke: #5a6470; }
+    .layer-infra-shared { stroke: #4a8068; }
+
+    .floating-box-fill-ctrl   { fill: #f6f1fb; }
+    .floating-box-fill-app    { fill: #f3f8fc; }
+    .floating-box-fill-domain { fill: #fdf7ed; }
+    .floating-box-fill-wingest{ fill: #fafafa; }
+    .floating-box-fill-shared { fill: #f4f9f5; }
+
+    .layer-title-text   { font-size: 15px; font-weight: 700; letter-spacing: 0.4px; }
+    .layer-title-ctrl   { fill: #5e3aa0; }
+    .layer-title-app    { fill: #1f4f7a; }
+    .layer-title-domain { fill: #8a4008; }
+    .layer-title-wingest{ fill: #3a424c; }
+    .layer-title-shared { fill: #356549; }
+    .layer-subtitle-text{ font-size: 11.5px; fill: #6a737d; font-style: italic; font-family: 'JetBrains Mono', 'Menlo', 'Consolas', 'Courier New', monospace; }
+
+    /* --- class box internals --- */
+    .class-box          { stroke: #aab2bc; stroke-width: 1.2; fill: #ffffff; }
+    .class-header-bg    { fill: #f3f6fa; }
+    .class-hero-header  { fill: #2e6a9a; }
+    .class-hero-box     { stroke: #1f4f7a; stroke-width: 2.2; fill: #ffffff; filter: url(#hero-shadow); }
+    .class-port-header  { fill: #eaf2fb; }
+    .class-controller-header { fill: #ede4f7; }
+    .class-shared-header { fill: #eef6f0; }
+    .class-wingest-header { fill: #eef0f3; }
+    .class-domain-header { fill: #f6e6c8; }
+    .class-aggregate-header { fill: #fde3b8; }
+
+    .class-stereotype     { font-size: 10.5px; font-style: italic; fill: #6a737d; }
+    .class-name           { font-size: 13.5px; font-weight: 700; fill: #1a2330; }
+    .class-name-italic    { font-size: 13.5px; font-weight: 700; font-style: italic; fill: #1a2330; }
+    .class-name-hero      { font-size: 15px; font-weight: 700; fill: #1a2330; }
+    .class-package        { font-size: 9.5px; fill: #6a737d; font-family: 'JetBrains Mono', 'Menlo', 'Consolas', 'Courier New', monospace; }
+    .class-sep            { stroke: #d0d6dc; stroke-width: 1; }
+    .class-section        { font-size: 9px; font-weight: 600; fill: #8a929c; letter-spacing: 0.6px; text-transform: uppercase; }
+    .field-text           { font-size: 11px; fill: #24292e; font-family: 'JetBrains Mono', 'Menlo', 'Consolas', 'Courier New', monospace; }
+    .field-text-hero      { font-size: 11.5px; fill: #1a2330; font-family: 'JetBrains Mono', 'Menlo', 'Consolas', 'Courier New', monospace; }
+    .field-mod            { fill: #2e6a9a; font-weight: 700; }
+    .method-text          { font-size: 11px; fill: #24292e; font-family: 'JetBrains Mono', 'Menlo', 'Consolas', 'Courier New', monospace; }
+    .method-return        { fill: #6a4a9a; font-weight: 700; }
+    .method-name          { font-weight: 700; }
+    .note-text            { font-size: 10.5px; font-style: italic; fill: #5a6470; }
+
+    /* --- group frame (domain) --- */
+    .group-frame          { fill: none; stroke: #b45309; stroke-width: 1.4; stroke-dasharray: 7 4; }
+    .group-title          { font-size: 13px; font-weight: 700; fill: #8a4008; letter-spacing: 0.4px; }
+
+    /* --- titles --- */
+    .title-main     { font-size: 24px; font-weight: 700; fill: #1a2330; }
+    .title-sub      { font-size: 13px; fill: #5a6470; }
+    .title-accent   { font-size: 13px; font-weight: 700; fill: #2e6a9a; letter-spacing: 0.6px; text-transform: uppercase; }
+
+    /* --- arrows --- */
+    .arrow-implement  { stroke: #2e6a9a; stroke-width: 1.6; fill: none; }
+    .arrow-depend     { stroke: #5a6470; stroke-width: 1.4; stroke-dasharray: 6 3; fill: none; }
+    .arrow-invoke     { stroke: #2e6a9a; stroke-width: 1.8; fill: none; }
+    .arrow-label      { font-size: 10px; font-style: italic; fill: #5a6470; }
+    .arrow-label-bg   { fill: #f7f9fc; }
+
+    /* --- legend --- */
+    .legend-box     { fill: #ffffff; stroke: #aab2bc; stroke-width: 1; }
+    .legend-title   { font-size: 12px; font-weight: 700; fill: #1a2330; }
+    .legend-text    { font-size: 11px; fill: #24292e; font-family: 'JetBrains Mono', 'Menlo', 'Consolas', 'Courier New', monospace; }
+    .footer-text    { font-size: 10.5px; fill: #6a737d; font-style: italic; }
+  ]]></style>
+
+  <defs>
+    <marker id="realize" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" orient="auto">
+      <path d="M 1 1 L 11 6 L 1 11 z" fill="#ffffff" stroke="#2e6a9a" stroke-width="1.4"/>
+    </marker>
+    <marker id="depend" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" orient="auto">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#5a6470"/>
+    </marker>
+    <marker id="invoke" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" orient="auto">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#2e6a9a"/>
+    </marker>
+
+    <filter id="hero-shadow" x="-5%" y="-5%" width="110%" height="115%">
+      <feDropShadow dx="2" dy="3" stdDeviation="3" flood-color="#1a2330" flood-opacity="0.18"/>
+    </filter>
+  </defs>
+
+  <!-- ==================== CANVAS ==================== -->
+  <rect class="canvas-bg" x="0" y="0" width="1800" height="1935"/>
+
+  <!-- ==================== TITLE ==================== -->
+  <text class="title-main"   x="900" y="42" text-anchor="middle">AuditSalesNoteUseCase / AuditSalesNoteBatchUseCase &#8212; Ports &amp; Adapters</text>
+  <text class="title-sub"    x="900" y="66" text-anchor="middle">
+    Clean Architecture &#183; module <tspan font-weight="700">sales</tspan> (sub-module <tspan font-weight="700">note</tspan>) &#183; RF-7d &#183; Driven Adapter <tspan font-weight="700">wingest</tspan> (read-only) &#183; direct port &#8594; adapter relation
+  </text>
+  <text class="title-accent" x="900" y="88" text-anchor="middle">Source of truth: AGENTS.md &#167;8 + ADR-001, ADR-002, ADR-005, ADR-008, ADR-017, ADR-035, ADR-037, ADR-040</text>
+
+  <!-- ==================== FLOATING BOX 1 - DRIVING ADAPTER ==================== -->
+  <g id="floating-controller">
+    <rect class="floating-box floating-box-fill-ctrl layer-controller"
+          x="100" y="120" width="1600" height="310" rx="8" ry="8"/>
+    <text class="layer-title-text layer-title-ctrl" x="900" y="148" text-anchor="middle">DRIVING ADAPTER</text>
+    <text class="layer-subtitle-text" x="900" y="166" text-anchor="middle">infrastructure.http.controller (REST transport)</text>
+
+    <g id="controller">
+      <rect class="class-box" x="300" y="180" width="1200" height="230"/>
+      <rect class="class-header-bg class-controller-header" x="300" y="180" width="1200" height="22"/>
+      <text class="class-section" x="900" y="196" text-anchor="middle">DRIVING ADAPTER &#183; REST controller</text>
+
+      <text class="class-stereotype" x="320" y="220">&#171;rest-controller&#187; &#187; &#64;RestController</text>
+      <text class="note-text" x="320" y="234">&#64;RequestMapping("/api/sales-notes")</text>
+      <text class="note-text" x="320" y="248">&#64;ConditionalOnBean(ErpSalesNoteAuditGateway.class)</text>
+      <text class="class-name"   x="320" y="272">SalesNoteAuditController</text>
+      <text class="class-package" x="320" y="288">com.digalco.erp.sales.note.infrastructure.http.controller</text>
+      <line class="class-sep" x1="300" y1="298" x2="1500" y2="298"/>
+
+      <text class="method-text" x="320" y="318" font-size="10">
+        <tspan class="method-return">ResponseEntity&lt;?&gt;</tspan>  <tspan class="method-name">audit</tspan>(<tspan class="field-mod">SalesNoteDto</tspan> dto)
+      </text>
+      <text class="method-text" x="920" y="318" font-size="10">
+        <tspan class="method-return">ResponseEntity&lt;?&gt;</tspan>  <tspan class="method-name">auditBatch</tspan>(<tspan class="field-mod">SalesNoteAuditBatchRequestDto</tspan> request)
+      </text>
+      <text class="note-text" x="320" y="340">&#8226; POST /api/sales-notes/audit &#8594; 200 informe de discrepancias</text>
+      <text class="note-text" x="920" y="340">&#8226; POST /api/sales-notes/audit/batch &#8594; 200 informe agregado</text>
+      <text class="note-text" x="320" y="360">&#8226; 422 payment_method_not_found &#183; 422 validation</text>
+      <text class="note-text" x="920" y="360">&#8226; 422 payment_method_not_found &#183; 422 validation</text>
+      <text class="note-text" x="320" y="380">&#8226; una nota ausente en el ERP Externo NO es un error: es un informe</text>
+      <text class="note-text" x="920" y="380">&#8226; la ventana del lote es inclusiva por dia sobre FECALB</text>
+    </g>
+  </g>
+
+  <!-- ==================== FLOATING BOX 2 - APPLICATION LAYER ==================== -->
+  <g id="floating-application">
+    <rect class="floating-box floating-box-fill-app layer-application"
+          x="100" y="450" width="1600" height="960" rx="10" ry="10"/>
+    <text class="layer-title-text layer-title-app" x="130" y="478">APPLICATION LAYER &#8212; module sales.note</text>
+    <text class="layer-subtitle-text" x="130" y="496">com.digalco.erp.sales.note.application.* &#183; ports declared here, behavior implemented here</text>
+
+    <!-- 2a. HERO 1: single note audit -->
+    <g id="usecase-audit">
+      <rect class="class-hero-box" x="140" y="510" width="520" height="250"/>
+      <rect class="class-hero-header" x="140" y="510" width="520" height="32"/>
+      <text x="156" y="532" font-size="11" font-weight="700" fill="#ffffff" letter-spacing="0.6px">USE CASE &#183; PROTAGONIST &#183; &#171;@Bean&#187;</text>
+
+      <text class="class-name-hero" x="156" y="570">AuditSalesNoteUseCase</text>
+      <text class="class-package"     x="156" y="588">com.digalco.erp.sales.note.application.usecase</text>
+
+      <line class="class-sep" x1="140" y1="602" x2="660" y2="602"/>
+
+      <text class="class-section" x="156" y="620">CONSTRUCTOR-INJECTED DEPENDENCIES (2)</text>
+      <text class="field-text-hero" x="156" y="640">&#8722; <tspan class="field-mod">SalesNoteAuditor</tspan>              auditor</text>
+      <text class="field-text-hero" x="156" y="660">&#8722; <tspan class="field-mod">SalesNoteDtoMapper</tspan>              mapper</text>
+
+      <line class="class-sep" x1="140" y1="676" x2="660" y2="676"/>
+
+      <text class="method-text" x="156" y="698" font-size="10">
+        <tspan class="method-return">SalesNoteAuditResultDto</tspan>  <tspan class="method-name">execute</tspan>(<tspan class="field-mod">SalesNoteDto</tspan> dto)
+      </text>
+      <text class="note-text" x="156" y="720">&#8226; mapper.toDomain(dto) &#8594; auditor.audit(note)</text>
+      <text class="note-text" x="156" y="740">&#8226; una nota ausente en el ERP es un informe NOTE_MISSING_IN_ERP</text>
+    </g>
+
+    <!-- 2b. HERO 2: batch audit -->
+    <g id="usecase-audit-batch">
+      <rect class="class-hero-box" x="680" y="510" width="480" height="250"/>
+      <rect class="class-hero-header" x="680" y="510" width="480" height="32"/>
+      <text x="696" y="532" font-size="11" font-weight="700" fill="#ffffff" letter-spacing="0.6px">USE CASE &#183; PROTAGONIST &#183; &#171;@Bean&#187;</text>
+
+      <text class="class-name-hero" x="696" y="570">AuditSalesNoteBatchUseCase</text>
+      <text class="class-package"     x="696" y="588">com.digalco.erp.sales.note.application.usecase</text>
+
+      <line class="class-sep" x1="680" y1="602" x2="1160" y2="602"/>
+
+      <text class="class-section" x="696" y="620">CONSTRUCTOR-INJECTED DEPENDENCIES (3)</text>
+      <text class="field-text-hero" x="696" y="640">&#8722; <tspan class="field-mod">SalesNoteAuditor</tspan>              auditor</text>
+      <text class="field-text-hero" x="696" y="660">&#8722; <tspan class="field-mod">SalesNoteDtoMapper</tspan>              mapper</text>
+      <text class="field-text-hero" x="696" y="680">&#8722; <tspan class="field-mod">ErpSalesNoteAuditGateway</tspan>       gateway</text>
+
+      <text class="method-text" x="696" y="700" font-size="10">
+        <tspan class="method-return">SalesNoteAuditBatchResultDto</tspan>
+      </text>
+      <text class="method-text" x="696" y="714" font-size="10">
+        <tspan class="method-name">execute</tspan>(<tspan class="field-mod">SalesNoteAuditBatchRequestDto</tspan> request)
+      </text>
+      <text class="note-text" x="696" y="732">&#8226; from &gt; to &#8594; InvalidSalesNoteValueException</text>
+      <text class="note-text" x="696" y="748">&#8226; itera el auditor: el informe es la suma de los informes</text>
+    </g>
+
+    <!-- 2c. Application collaborator: mapper -->
+    <g id="collab-mapper">
+      <rect class="class-box" x="140" y="790" width="230" height="225"/>
+      <rect class="class-header-bg" x="140" y="790" width="230" height="22" fill="#eaf2fb"/>
+      <text class="class-section" x="255" y="806" text-anchor="middle">APPLICATION COLLABORATOR</text>
+      <text class="class-stereotype" x="152" y="830">&#171;class&#187; &#187; final</text>
+      <text class="class-name-italic" x="152" y="850">SalesNoteDtoMapper</text>
+      <text class="class-package" x="152" y="866">com.digalco.erp.sales.note</text>
+      <text class="class-package" x="152" y="878">.application.mapper</text>
+      <line class="class-sep" x1="140" y1="888" x2="370" y2="888"/>
+      <text class="method-text" x="152" y="906" font-size="9.5"><tspan class="method-return">SalesNote</tspan> toDomain(</text>
+      <text class="method-text" x="152" y="919" font-size="9.5">  <tspan class="field-mod">SalesNoteDto</tspan> dto)</text>
+      <text class="method-text" x="152" y="936" font-size="9.5"><tspan class="method-return">SalesNoteDto</tspan> toDto(</text>
+      <text class="method-text" x="152" y="949" font-size="9.5">  <tspan class="field-mod">SalesNote</tspan> note)</text>
+      <text class="note-text" x="152" y="970">&#8226; ADR-035: el DTO devuelto</text>
+      <text class="note-text" x="152" y="984">  es el estado rehidratado</text>
+    </g>
+
+    <!-- 2d. Application collaborator: auditor -->
+    <g id="collab-auditor">
+      <rect class="class-box" x="400" y="790" width="250" height="225"/>
+      <rect class="class-header-bg" x="400" y="790" width="250" height="22" fill="#eaf2fb"/>
+      <text class="class-section" x="525" y="806" text-anchor="middle">APPLICATION COLLABORATOR</text>
+      <text class="class-stereotype" x="412" y="830">&#171;class&#187; &#187; final</text>
+      <text class="class-name-italic" x="412" y="850">SalesNoteAuditor</text>
+      <text class="class-package" x="412" y="866">com.digalco.erp.sales.note</text>
+      <text class="class-package" x="412" y="878">.application.usecase</text>
+      <line class="class-sep" x1="400" y1="888" x2="650" y2="888"/>
+      <text class="method-text" x="412" y="906" font-size="9.5"><tspan class="method-return">SalesNoteAuditResultDto</tspan></text>
+      <text class="method-text" x="412" y="919" font-size="9.5">  audit(<tspan class="field-mod">SalesNote</tspan> note)</text>
+      <text class="method-text" x="412" y="937" font-size="9.5">&#8722; ErpSalesNoteAuditGateway gateway</text>
+      <text class="method-text" x="412" y="951" font-size="9.5">&#8722; SalesNotePaymentMethodResolver</text>
+      <text class="method-text" x="422" y="964" font-size="9.5">  paymentMethodResolver</text>
+      <text class="note-text" x="412" y="982">&#8226; la clave la construye el adaptador</text>
+    </g>
+
+    <!-- 2e. Driven port (firmas en multilinea, altura ampliada) -->
+    <g id="port-erp-sales-note-audit">
+      <rect class="class-box" x="680" y="790" width="470" height="225"/>
+      <rect class="class-header-bg class-port-header" x="680" y="790" width="470" height="22"/>
+      <text class="class-section" x="915" y="806" text-anchor="middle">DRIVEN PORT</text>
+      <text class="class-stereotype" x="692" y="830">&#171;interface&#187;</text>
+      <text class="class-name-italic" x="692" y="850">ErpSalesNoteAuditGateway</text>
+      <text class="class-package" x="692" y="866">com.digalco.erp.sales.note</text>
+      <text class="class-package" x="692" y="878">.application.ports</text>
+      <line class="class-sep" x1="680" y1="888" x2="1150" y2="888"/>
+      <text class="method-text" x="692" y="908" font-size="9"><tspan class="method-return">SalesNoteAuditSnapshot</tspan></text>
+      <text class="method-text" x="702" y="921" font-size="9">  expectedSnapshot(<tspan class="field-mod">SalesNote</tspan> note,</text>
+      <text class="method-text" x="712" y="934" font-size="9">    <tspan class="field-mod">PaymentMethodProjection</tspan> paymentMethod)</text>
+      <text class="method-text" x="692" y="951" font-size="9"><tspan class="method-return">Optional&lt;SalesNoteAuditSnapshot&gt;</tspan></text>
+      <text class="method-text" x="702" y="964" font-size="9">  findSnapshot(<tspan class="field-mod">Exercise</tspan> exercise, <tspan class="field-mod">NoteNumber</tspan> number)</text>
+      <text class="method-text" x="692" y="981" font-size="9"><tspan class="method-return">List&lt;SalesNoteAuditSnapshot&gt;</tspan></text>
+      <text class="method-text" x="702" y="994" font-size="9">  findSnapshotsBetween(<tspan class="field-mod">LocalDate</tspan> from, <tspan class="field-mod">LocalDate</tspan> to)</text>
+    </g>
+
+    <!-- 2f. Comparator -->
+    <g id="collab-comparator">
+      <rect class="class-box" x="140" y="1040" width="260" height="185"/>
+      <rect class="class-header-bg" x="140" y="1040" width="260" height="22" fill="#eaf2fb"/>
+      <text class="class-section" x="270" y="1056" text-anchor="middle">APPLICATION COLLABORATOR</text>
+      <text class="class-stereotype" x="152" y="1080">&#171;class&#187; &#187; final &#183; static</text>
+      <text class="class-name-italic" x="152" y="1100">SalesNoteSnapshotComparator</text>
+      <text class="class-package" x="152" y="1116">...application.usecase</text>
+      <line class="class-sep" x1="140" y1="1126" x2="400" y2="1126"/>
+      <text class="method-text" x="152" y="1144" font-size="9"><tspan class="method-return">static</tspan> List&lt;SalesNoteDiscrepancyDto&gt;</text>
+      <text class="method-text" x="152" y="1157" font-size="9">  compare(<tspan class="field-mod">SalesNoteAuditSnapshot</tspan> expected,</text>
+      <text class="method-text" x="152" y="1170" font-size="9">  <tspan class="field-mod">SalesNoteAuditSnapshot</tspan> actual)</text>
+      <text class="note-text" x="152" y="1193">&#8226; compara columna a columna;</text>
+      <text class="note-text" x="152" y="1207">  no renormaliza</text>
+    </g>
+
+    <!-- 2g. Audit snapshot record -->
+    <g id="audit-snapshot">
+      <rect class="class-box" x="430" y="1040" width="250" height="185"/>
+      <rect class="class-header-bg" x="430" y="1040" width="250" height="22" fill="#eaf2fb"/>
+      <text class="class-section" x="555" y="1056" text-anchor="middle">APPLICATION VALUE OBJECT</text>
+      <text class="class-stereotype" x="442" y="1080">&#171;record&#187;</text>
+      <text class="class-name-italic" x="442" y="1100">SalesNoteAuditSnapshot</text>
+      <text class="class-package" x="442" y="1116">...application.usecase</text>
+      <line class="class-sep" x1="430" y1="1126" x2="680" y2="1126"/>
+      <text class="field-text" x="442" y="1144" font-size="9.5">- documentKey : String</text>
+      <text class="field-text" x="442" y="1158" font-size="9.5">- columns : Map&lt;String,</text>
+      <text class="field-text" x="452" y="1171" font-size="9.5">    SalesNoteAuditColumn&gt;</text>
+      <text class="field-text" x="442" y="1184" font-size="9.5">- lines : List&lt;SalesNoteLine</text>
+      <text class="field-text" x="452" y="1197" font-size="9.5">    AuditSnapshot&gt;</text>
+      <text class="note-text" x="442" y="1209">&#8226; el comparador contrasta ambos</text>
+    </g>
+
+    <!-- 2h. Payment method resolver -->
+    <g id="collab-resolver">
+      <rect class="class-box" x="700" y="1040" width="250" height="185"/>
+      <rect class="class-header-bg" x="700" y="1040" width="250" height="22" fill="#eaf2fb"/>
+      <text class="class-section" x="825" y="1056" text-anchor="middle">APPLICATION COLLABORATOR</text>
+      <text class="class-stereotype" x="712" y="1080">&#171;class&#187; &#187; final</text>
+      <text class="class-name-italic" x="712" y="1100" font-size="12.5">SalesNotePaymentMethodResolver</text>
+      <text class="class-package" x="712" y="1116">...application.usecase</text>
+      <line class="class-sep" x1="700" y1="1126" x2="950" y2="1126"/>
+      <text class="method-text" x="712" y="1144" font-size="9"><tspan class="method-return">PaymentMethodProjection</tspan></text>
+      <text class="method-text" x="712" y="1157" font-size="9">  resolve(<tspan class="field-mod">PaymentMethod</tspan> paymentMethod)</text>
+      <text class="note-text" x="712" y="1179">&#8226; null &#8594; null: el catalogo</text>
+      <text class="note-text" x="712" y="1193">  no se consulta</text>
+    </g>
+
+    <!-- 2i. Shared public API (firma partida en tres lineas) -->
+    <g id="port-locate-payment-method">
+      <rect class="class-box" x="700" y="1245" width="250" height="140"/>
+      <rect class="class-header-bg class-shared-header" x="700" y="1245" width="250" height="22"/>
+      <text class="class-section" x="825" y="1261" text-anchor="middle">DRIVEN PORT &#183; SHARED MODULE</text>
+      <text class="class-stereotype" x="712" y="1283">&#171;interface&#187; &#183; shared API (ADR-023)</text>
+      <text class="class-name-italic" x="712" y="1303">LocatePaymentMethodUseCase</text>
+      <text class="class-package" x="712" y="1317">...shared.application.usecase</text>
+      <line class="class-sep" x1="700" y1="1327" x2="950" y2="1327"/>
+      <text class="method-text" x="712" y="1343" font-size="9"><tspan class="method-return">Result&lt;PaymentMethodProjection,</tspan></text>
+      <text class="method-text" x="712" y="1356" font-size="9">  <tspan class="field-mod">PaymentMethodError</tspan>&gt;</text>
+      <text class="method-text" x="712" y="1369" font-size="9">  locate(<tspan class="field-mod">String</tspan> name)</text>
+    </g>
+
+    <!-- 2j. DOMAIN group frame (dashed) -->
+    <g id="domain-group">
+      <rect class="group-frame" x="1190" y="510" width="490" height="550" rx="8" ry="8"/>
+      <text class="group-title" x="1208" y="534">DOMAIN &#183; com.digalco.erp.sales.note.domain</text>
+      <text class="layer-subtitle-text" x="1208" y="552">entities + valueobjects &#183; sin Spring, sin JPA</text>
+
+      <g id="aggregate-root">
+        <rect class="class-box" x="1210" y="570" width="450" height="200"/>
+        <rect class="class-header-bg class-aggregate-header" x="1210" y="570" width="450" height="22"/>
+        <text class="class-section" x="1435" y="586" text-anchor="middle">AGGREGATE ROOT</text>
+        <text class="class-stereotype" x="1222" y="610">&#171;aggregate-root&#187; &#187; final</text>
+        <text class="class-name" x="1222" y="630">SalesNote</text>
+        <text class="class-package" x="1222" y="645">com.digalco.erp.sales.note.domain.entities</text>
+        <line class="class-sep" x1="1210" y1="655" x2="1660" y2="655"/>
+        <text class="field-text" x="1222" y="672" font-size="9.5">- exercise : Exercise &#183; series : BillingSeries</text>
+        <text class="field-text" x="1222" y="686" font-size="9.5">- number : NoteNumber &#183; customer : SalesCustomer</text>
+        <text class="field-text" x="1222" y="700" font-size="9.5">- paymentMethod : PaymentMethod</text>
+        <text class="field-text" x="1222" y="714" font-size="9.5">- lines : List&lt;SalesNoteLine&gt;</text>
+        <text class="note-text" x="1222" y="734">identidad = (exercise, number) &#8212; ADR-039</text>
+        <text class="note-text" x="1222" y="748">15 atributos en total (3 mostrados)</text>
+      </g>
+
+      <g id="aggregate-entity">
+        <rect class="class-box" x="1210" y="790" width="450" height="200"/>
+        <rect class="class-header-bg class-domain-header" x="1210" y="790" width="450" height="22"/>
+        <text class="class-section" x="1435" y="806" text-anchor="middle">ENTITY</text>
+        <text class="class-stereotype" x="1222" y="830">&#171;entity&#187; &#187; final</text>
+        <text class="class-name-italic" x="1222" y="850">SalesNoteLine</text>
+        <text class="class-package" x="1222" y="865">com.digalco.erp.sales.note.domain.entities</text>
+        <line class="class-sep" x1="1210" y1="875" x2="1660" y2="875"/>
+        <text class="field-text" x="1222" y="892" font-size="9.5">- hierarchy : LineHierarchy</text>
+        <text class="field-text" x="1222" y="906" font-size="9.5">- sku : ProductSku</text>
+        <text class="field-text" x="1222" y="920" font-size="9.5">- quantity : Quantity</text>
+        <text class="field-text" x="1222" y="934" font-size="9.5">- pricing : LineCommercialPricing</text>
+        <text class="field-text" x="1222" y="948" font-size="9.5">- taxInfo : LineTaxInfo</text>
+        <text class="note-text" x="1222" y="968">11 atributos en total (5 mostrados)</text>
+      </g>
+
+      <text class="note-text" x="1208" y="1010">lineNumber(), role(), parentLineNumber() y lineTotal() son accessors</text>
+      <text class="note-text" x="1208" y="1024">derivados de hierarchy (LineHierarchy) y pricing</text>
+      <text class="note-text" x="1208" y="1038">(LineCommercialPricing), no atributos de SalesNoteLine.</text>
+    </g>
+  </g>
+
+  <!-- ==================== FLOATING BOX 3 - DRIVEN ADAPTERS ==================== -->
+  <g id="floating-wingest">
+    <rect class="floating-box floating-box-fill-wingest layer-infra-wingest"
+          x="100" y="1450" width="1600" height="340" rx="8" ry="8"/>
+    <text class="layer-title-text layer-title-wingest" x="130" y="1478">DRIVEN ADAPTERS &#183; package <tspan font-style="italic">wingest</tspan></text>
+    <text class="layer-subtitle-text" x="130" y="1496">com.digalco.erp.sales.note.infrastructure.erp.wingest.gateway / .repository / .mapper.snapshot &#183; SOLO LECTURA</text>
+
+    <g id="adapter-wingest-audit-gw">
+      <rect class="class-box" x="940" y="1530" width="480" height="230"/>
+      <rect class="class-header-bg class-wingest-header" x="940" y="1530" width="480" height="22"/>
+      <text class="class-section" x="1180" y="1546" text-anchor="middle">DRIVEN ADAPTER &#183; WINGEST AUDIT GATEWAY</text>
+      <text class="class-stereotype" x="952" y="1570">&#171;adapter&#187;</text>
+      <text class="class-stereotype" x="952" y="1584">&#64;Component &#187; &#64;ConditionalOnProperty(</text>
+      <text class="class-stereotype" x="962" y="1598">erp.adapter=wingest)</text>
+      <text class="class-name"   x="952" y="1620">WingestSalesNoteAuditGateway</text>
+      <text class="class-package" x="952" y="1636">com.digalco.erp.sales.note.infrastructure</text>
+      <text class="class-package" x="952" y="1648">.erp.wingest.gateway</text>
+      <line class="class-sep" x1="940" y1="1658" x2="1420" y2="1658"/>
+      <text class="method-text" x="952" y="1676" font-size="10">implements ErpSalesNoteAuditGateway</text>
+      <text class="method-text" x="952" y="1694" font-size="10">&#8226; solo lectura: no escribe, no avanza contadores</text>
+      <text class="method-text" x="952" y="1710" font-size="10">&#8226; expectedSnapshot: construye con los writers del ERP</text>
+      <text class="method-text" x="952" y="1726" font-size="10">&#8226; findSnapshot: clave (CAN, EJEALB, NUMALB) 2 digitos (ADR-037)</text>
+      <text class="method-text" x="952" y="1742" font-size="10">&#8226; findSnapshotsBetween: ventana FECALB, canal 'B' (ADR-040)</text>
+    </g>
+
+    <g id="adapter-header-repo">
+      <rect class="class-box" x="120" y="1530" width="460" height="110"/>
+      <rect class="class-header-bg class-wingest-header" x="120" y="1530" width="460" height="22"/>
+      <text class="class-section" x="350" y="1546" text-anchor="middle">DRIVEN ADAPTER &#183; JPA HEADER</text>
+      <text class="class-stereotype" x="132" y="1570">&#171;adapter&#187; &#187; &#64;Entity SalesNoteEntity</text>
+      <text class="class-name" x="132" y="1590">WingestSalesNoteJpaRepository</text>
+      <text class="class-package" x="132" y="1606">...infrastructure.erp.wingest.repository</text>
+      <text class="method-text" x="132" y="1626" font-size="9.5">&#8226; tabla albfacca &#183; findByIdCanAndIdEjealbAndIdNumalb</text>
+    </g>
+
+    <g id="adapter-line-repo">
+      <rect class="class-box" x="120" y="1660" width="460" height="100"/>
+      <rect class="class-header-bg class-wingest-header" x="120" y="1660" width="460" height="22"/>
+      <text class="class-section" x="350" y="1676" text-anchor="middle">DRIVEN ADAPTER &#183; JPA LINES</text>
+      <text class="class-stereotype" x="132" y="1700">&#171;adapter&#187; &#187; &#64;Entity SalesNoteLineEntity</text>
+      <text class="class-name" x="132" y="1720">WingestSalesNoteLineJpaRepository</text>
+      <text class="method-text" x="132" y="1740" font-size="9.5">&#8226; tabla albfacli &#183; findBy...OrderByIdentificationNumlinAsc</text>
+    </g>
+
+    <g id="adapter-snapshot-mapper">
+      <rect class="class-box" x="1440" y="1530" width="240" height="110"/>
+      <rect class="class-header-bg class-wingest-header" x="1440" y="1530" width="240" height="22"/>
+      <text class="class-section" x="1560" y="1546" text-anchor="middle">DRIVEN ADAPTER &#183; MAPPER</text>
+      <text class="class-stereotype" x="1452" y="1570">&#171;adapter&#187; &#187; mapper</text>
+      <text class="class-name" x="1452" y="1590" font-size="12">SalesNoteAuditSnapshotMapper</text>
+      <text class="class-package" x="1452" y="1606">...erp.wingest.mapper.snapshot</text>
+      <text class="method-text" x="1452" y="1626" font-size="9">&#8226; filas del ERP &#8594; columnas</text>
+    </g>
+  </g>
+
+  <!-- ==================== ARROWS ==================== -->
+
+  <!-- Controller invokes both use cases -->
+  <path class="arrow-invoke" d="M 400 410 L 400 506" marker-end="url(#invoke)"/>
+  <path class="arrow-invoke" d="M 920 410 L 920 506" marker-end="url(#invoke)"/>
+  <rect class="arrow-label-bg" x="865" y="446" width="110" height="14"/>
+  <text class="arrow-label" x="920" y="457" text-anchor="middle">invokes</text>
+
+  <!-- Use cases use the auditor, the mapper and the port -->
+  <path class="arrow-depend" d="M 525 760 L 525 786" marker-end="url(#depend)"/>
+  <path class="arrow-depend" d="M 300 760 L 300 786" marker-end="url(#depend)"/>
+  <path class="arrow-depend" d="M 700 760 L 700 775 L 630 775 L 630 786" marker-end="url(#depend)"/>
+  <path class="arrow-depend" d="M 1000 760 L 1000 786" marker-end="url(#depend)"/>
+
+  <!-- Auditor depends on the port, the resolver, the snapshot and the comparator -->
+  <path class="arrow-depend" d="M 650 875 L 676 875" marker-end="url(#depend)"/>
+  <path class="arrow-depend" d="M 560 1015 L 560 1034 L 760 1034 L 760 1036" marker-end="url(#depend)"/>
+  <path class="arrow-depend" d="M 525 1015 L 525 1036" marker-end="url(#depend)"/>
+  <path class="arrow-depend" d="M 300 1015 L 300 1036" marker-end="url(#depend)"/>
+
+  <!-- Comparator compares the two snapshots -->
+  <path class="arrow-depend" d="M 404 1130 L 426 1130" marker-end="url(#depend)"/>
+
+  <!-- Resolver reads the shared catalogue API -->
+  <path class="arrow-depend" d="M 825 1225 L 825 1241" marker-end="url(#depend)"/>
+
+  <!-- Port builds the expected snapshot from the domain -->
+  <path class="arrow-depend" d="M 1154 640 L 1206 640" marker-end="url(#depend)"/>
+
+  <!-- Port realizes its adapter (direct 1:1; realization points at the interface) -->
+  <path class="arrow-implement" d="M 965 1526 L 965 1019" marker-end="url(#realize)"/>
+  <rect class="arrow-label-bg" x="978" y="1180" width="120" height="14"/>
+  <text class="arrow-label" x="1038" y="1191" text-anchor="middle">&#171;realize&#187;</text>
+
+  <!-- The gateway reads through the repositories and the snapshot mapper -->
+  <path class="arrow-depend" d="M 936 1585 L 584 1585" marker-end="url(#depend)"/>
+  <path class="arrow-depend" d="M 936 1710 L 584 1710" marker-end="url(#depend)"/>
+  <path class="arrow-depend" d="M 1424 1585 L 1436 1585" marker-end="url(#depend)"/>
+
+  <!-- ==================== LEGEND ==================== -->
+  <g id="legend">
+    <rect class="legend-box" x="100" y="1830" width="1600" height="70"/>
+    <text class="legend-title" x="120" y="1852">Legend</text>
+
+    <line class="arrow-invoke" x1="210" y1="1848" x2="270" y2="1848" marker-end="url(#invoke)"/>
+    <text class="legend-text" x="280" y="1852">invokes</text>
+
+    <line class="arrow-implement" x1="400" y1="1848" x2="460" y2="1848" marker-end="url(#realize)"/>
+    <text class="legend-text" x="470" y="1852">realize</text>
+
+    <line class="arrow-depend" x1="580" y1="1848" x2="640" y2="1848" marker-end="url(#depend)"/>
+    <text class="legend-text" x="650" y="1852">uses / depends</text>
+
+    <text class="legend-text" x="880" y="1852" font-style="italic">&#171;interface&#187;</text>
+    <text class="legend-text" x="880" y="1874" font-style="italic">&#171;use-case&#187;</text>
+    <text class="legend-text" x="880" y="1888" font-style="italic">&#171;adapter&#187;</text>
+
+    <text class="legend-title" x="1040" y="1852">How to read</text>
+    <text class="footer-text" x="1040" y="1874">Top: who calls. Middle: the two use cases, the auditor, the comparator and the audit port.</text>
+    <text class="footer-text" x="1040" y="1888">Bottom: the read-only Wingest adapter that plugs into the port (one direct arrow per port).</text>
+  </g>
+
+  <text class="footer-text" x="1700" y="1920" text-anchor="end">v1.2 &#183; module sales.note &#183; RF-7d &#183; ADR-001 / 002 / 005 / 008 / 017 / 023 / 028 / 035 / 037 / 039 / 040</text>
+
+</svg>
