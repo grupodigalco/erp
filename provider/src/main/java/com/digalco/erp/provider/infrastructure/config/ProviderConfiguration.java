@@ -3,6 +3,8 @@ package com.digalco.erp.provider.infrastructure.config;
 import com.digalco.erp.provider.application.ports.CifValidatorPort;
 import com.digalco.erp.provider.application.ports.ErpProviderGateway;
 import com.digalco.erp.provider.application.ports.PaymentDaysValidatorPort;
+import com.digalco.erp.provider.application.usecase.LocateProviderUseCase;
+import com.digalco.erp.provider.application.usecase.LocateProviderUseCaseImpl;
 import com.digalco.erp.provider.application.usecase.SyncProviderUseCase;
 import com.digalco.erp.provider.application.usecase.SyncProviderUseCaseImpl;
 import com.digalco.erp.shared.application.usecase.LocatePaymentMethodUseCase;
@@ -28,5 +30,10 @@ public class ProviderConfiguration {
                 paymentDaysValidator,
                 locatePaymentMethodUseCase,
                 locatePostalCodeUseCase);
+    }
+
+    @Bean
+    public LocateProviderUseCase locateProviderUseCase(ErpProviderGateway gateway) {
+        return new LocateProviderUseCaseImpl(gateway);
     }
 }

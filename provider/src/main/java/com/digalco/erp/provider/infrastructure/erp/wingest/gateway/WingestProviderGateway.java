@@ -54,6 +54,13 @@ public class WingestProviderGateway implements ErpProviderGateway {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public boolean existsByCode(Code code) {
+        log.debug("existsByCode code={}", code.value());
+        return jpaRepository.existsById(code.value());
+    }
+
+    @Override
     @Transactional
     public Result<Provider, TechnicalError> save(
             Provider provider,
