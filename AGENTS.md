@@ -39,7 +39,7 @@ erp/
 ├── provider/     RF-5, RF-5b, RF-5c
 ├── catalog/      RF-6, RF-6b, RF-6c  (products)
 ├── sales/        RF-1, RF-3, RF-7, RF-7b, RF-7c
-└── purchasing/   RF-2, RF-8, RF-8b, RF-8c
+└── purchase/     RF-2, RF-8, RF-8b, RF-8c
 ```
 
 Per-module layers, port/adapter rules, dependency direction, and reference-data projection convention live in the **`clean-architecture` skill** (trigger: *module boundary, port, adapter, layer, @Autowired, JPA entity in use case, reference data*). Load it before any layer decision.

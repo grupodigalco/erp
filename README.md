@@ -33,7 +33,7 @@ contra el ERP Externo y expone una API REST síncrona a Datom.
 | RF-4b/4c, RF-5b/5c — Validar y borrar | `customer/`, `provider/` | ⬜ Pendiente — sin código de borrado |
 | RF-6/6b/6c — Catálogo (productos) | `catalog/` | ⬜ Pendiente — módulo vacío |
 | RF-7/7b/7c/7d — Albaranes de venta | `sales/` | ✅ RF-7 end-to-end: `POST /api/sales-notes/sync`, UPSERT JPA contra `albfacca`/`albfacli` de Wingest, con cuatro guards pre-persist (409 `already_invoiced`, 422 `customer_not_found`, 422 `payment_method_not_found`, 422 `product_not_found`); RF-7c ✅ `DELETE /api/sales-notes/{exercise}/{number}`, borrado en cascada de líneas y cabecera con revalidación de facturación (409 `already_invoiced`, 404 `not_found`); el ejercicio fiscal se acepta escrito con dos o cuatro dígitos y se normaliza a los dos dígitos con que Wingest lo almacena, en un único punto de la infraestructura (ADR-037); RF-7d ✅ auditoría de consistencia: `POST /api/sales-notes/audit` (nota unitaria) y `POST /api/sales-notes/audit/batch` (rango por `FECALB`, inclusivo por día y fijo en el canal `B`), comparación a nivel de columna física con el mismo normalizador en ambos lados (ADR-040); RF-7b (validación previa) ⬜ Pendiente |
-| RF-8/8b/8c — Albaranes de compra | `purchasing/` | ⬜ Pendiente — módulo vacío |
+| RF-8/8b/8c — Albaranes de compra | `purchase/` | 🔄 En curso — esqueleto de dominio: agregado `PurchaseNote` plano (sin jerarquía de líneas, ADR-034 no aplica), VOs propios y el VO canónico `Exercise` de `shared` (ADR-007, ADR-037) |
 | RF-9..RF-12 | — | ⬜ Pendiente |
 
 **Pendiente transversal** — adapter SQLpyme del customer (ADR-004). Próximo
@@ -87,7 +87,7 @@ erp/
 ├── provider/         RF-5, RF-5b, RF-5c
 ├── catalog/          RF-6, RF-6b, RF-6c  (productos)
 ├── sales/            RF-1, RF-3, RF-7, RF-7b, RF-7c
-└── purchasing/       RF-2, RF-8, RF-8b, RF-8c
+└── purchase/         RF-2, RF-8, RF-8b, RF-8c
 ```
 
 Cada módulo de negocio y `shared` sigue Clean Architecture:
