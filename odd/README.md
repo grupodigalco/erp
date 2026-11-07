@@ -148,6 +148,7 @@ Los cuatro valores de `status` significan:
 | purchase-sync-usecase-ports | [purchase-sync-usecase-ports](tasks/purchase-sync-usecase-ports.md) | purchase | closed | 2026-11-07 | RF-8 | Capa de aplicación del albarán de compra: comando, error sellado, puertos de salida y caso de uso de sincronización con guards pre-persist |
 | purchase-sync-infrastructure-jpa | [purchase-sync-infrastructure-jpa](tasks/purchase-sync-infrastructure-jpa.md) | purchase | closed | 2026-11-07 | RF-8 | Capa de infraestructura JPA del albarán de compra: `albfaccp`/`albfaclp` mapeadas contra el DDL real, `Code(int)` canónico del proveedor, repositorios, mappers y `WingestPurchaseNoteGateway` |
 | purchase-sync-persistence-jpa | [purchase-sync-persistence-jpa](tasks/purchase-sync-persistence-jpa.md) | purchase | closed | 2026-11-07 | RF-8 | Especificación técnica de la persistencia del albarán de compra: guard de facturación (`NUMFAC > 0`), asignación de `IDCOMPRA`/`IDLINEA`, serie `SERFAC`, líneas planas sin `COMENTAR` y normalización del ejercicio (ADR-037) |
+| purchase-sync-http-endpoint | [purchase-sync-http-endpoint](tasks/purchase-sync-http-endpoint.md) | purchase | in-progress | 2026-11-07 | RF-8 | Adaptador primario HTTP de RF-8: `POST /api/purchase-notes/sync` con contrato Swagger, DTOs web en `infrastructure/http/dto`, mapeo de `PurchaseNoteSyncError` a status HTTP y slice de tests `@WebMvcTest` |
 
 ### transversal
 
