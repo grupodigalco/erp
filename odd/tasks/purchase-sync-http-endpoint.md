@@ -2,7 +2,7 @@
 id: purchase-sync-http-endpoint
 module: purchase
 title: "Adaptador primario HTTP de RF-8: PurchaseNoteSyncController, DTOs web y slice de tests MockMvc"
-status: in-progress
+status: closed
 updated: 2026-11-07
 rf: RF-8
 ---
@@ -75,7 +75,9 @@ Además hay **dos bloqueos conocidos** que este feature debe_sortirar:
 - Rehidratación de la respuesta desde la base de datos (RF-7 lo hace con `SalesNoteDto`; aquí la
   respuesta es la identidad del albarán sincronizado, tal y como pide el enunciado).
 - ADR propio del módulo `purchase` (numeración llega a ADR-043) y diagramas UML.
-- Cualquier `commit`: el owner decide (AGENTS.md §9).
+- Cualquier `commit`: el owner decide (AGENTS.md §9). El work unit quedó commiteado por el owner
+  como `9968a22` (`feat(purchase): expose sync purchase note HTTP endpoint and OpenAPI
+  documentation`).
 
 ## Constraints
 
@@ -159,6 +161,8 @@ Además hay **dos bloqueos conocidos** que este feature debe_sortirar:
 - [x] **T8** — Revisión independiente (tier `high`, RDD apagado) + corrección de sus hallazgos:
       camino de excepción en el controller (409 `already_invoiced` / 422 `validation`), fila del
       índice ODD, decisión de diseño #8 y `JAVA_HOME` del documento.
+- [x] **T9** — Work unit commiteado por el owner: `9968a22` en
+      `feature/purchase-04-sync-http-endpoint`.
 
 ## Acceptance criteria
 
@@ -283,13 +287,14 @@ en ese punto.
 
 ## Next steps
 
-1. Owner: commit de work unit en `feature/purchase-04-sync-http-endpoint` (no se ha hecho ningún
-   commit; AGENTS.md §9).
-2. Adaptadores de referencia (`WingestProviderReferenceGateway`, `WingestPaymentMethodReferenceGateway`,
+1. Adaptadores de referencia (`WingestProviderReferenceGateway`, `WingestPaymentMethodReferenceGateway`,
    `WingestProductReferenceGateway`): despiertan `PurchaseNoteConfiguration` y, con ella, el
    controller.
-3. `app/pom.xml`: `erp-bridge-purchasing` → `erp-bridge-purchase` + `scanBasePackages`/entidades del
+2. `app/pom.xml`: `erp-bridge-purchasing` → `erp-bridge-purchase` + `scanBasePackages`/entidades del
    módulo `purchase`.
+3. Raíz del camino de excepción: `SyncPurchaseNoteUseCase` llama a `save()` fuera de su
+   `try/catch` (desviación 5). Mover el `save()` dentro del bloque convertiría la excepción en un
+   `Result` y dejaría el controller sin necesidad del `catch` de `DomainException`.
 4. ADR propio del módulo `purchase` (numeración llega a ADR-043).
 
 ## Relevant files
