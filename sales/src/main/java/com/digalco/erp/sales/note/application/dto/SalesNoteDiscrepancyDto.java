@@ -1,5 +1,9 @@
 package com.digalco.erp.sales.note.application.dto;
 
+import com.digalco.erp.shared.application.audit.AuditDiscrepancy;
+import com.digalco.erp.shared.application.audit.AuditDiscrepancyCode;
+import com.digalco.erp.shared.application.audit.AuditDiscrepancyScope;
+import com.digalco.erp.shared.application.audit.AuditDiscrepancySeverity;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 @Schema(description = "Diferencia detectada entre el albarán que Datom envió y el que el ERP Externo tiene.")
@@ -9,14 +13,14 @@ public record SalesNoteDiscrepancyDto(
         String documentKey,
 
         @Schema(description = "Ámbito de la discrepancia: cabecera o línea del albarán", example = "HEADER")
-        DiscrepancyScope scope,
+        AuditDiscrepancyScope scope,
 
         @Schema(description = "Número de línea cuando la discrepancia es de línea; nulo en cabecera",
                 example = "3")
         Integer lineNumber,
 
         @Schema(description = "Vocabulario cerrado de discrepancias detectadas", example = "HEADER_FIELD_MISMATCH")
-        DiscrepancyCode code,
+        AuditDiscrepancyCode code,
 
         @Schema(description = "Columna comparada que difiere; nula cuando la ausencia del documento es la discrepancia",
                 example = "CODCLI")
@@ -31,6 +35,20 @@ public record SalesNoteDiscrepancyDto(
         String actualValue,
 
         @Schema(description = "Severidad de la discrepancia: ERROR o WARNING", example = "ERROR")
-        DiscrepancySeverity severity
+        AuditDiscrepancySeverity severity
 ) {
+
+    // The HTTP contract of the sales module is its own: the shared discrepancy is translated into
+    // it, so the shared engine never leaks into the transport of a module.
+    public static SalesNoteDiscrepancyDto from(AuditDiscrepancy discrepancy) {
+        return new SalesNoteDiscrepancyDto(
+                discrepancy.documentKey(),
+                discrepancy.scope(),
+                discrepancy.lineNumber(),
+                discrepancy.code(),
+                discrepancy.field(),
+                discrepancy.expectedValue(),
+                discrepancy.actualValue(),
+                discrepancy.severity());
+    }
 }

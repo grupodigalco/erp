@@ -9,9 +9,6 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.digalco.erp.sales.note.application.dto.DiscrepancyCode;
-import com.digalco.erp.sales.note.application.dto.DiscrepancyScope;
-import com.digalco.erp.sales.note.application.dto.DiscrepancySeverity;
 import com.digalco.erp.sales.note.application.dto.SalesNoteAuditBatchRequestDto;
 import com.digalco.erp.sales.note.application.dto.SalesNoteAuditBatchResultDto;
 import com.digalco.erp.sales.note.application.dto.SalesNoteAuditResultDto;
@@ -21,6 +18,9 @@ import com.digalco.erp.sales.note.application.usecase.AuditSalesNoteBatchUseCase
 import com.digalco.erp.sales.note.application.usecase.AuditSalesNoteUseCase;
 import com.digalco.erp.sales.note.application.usecase.SalesNotePaymentMethodNotFoundException;
 import com.digalco.erp.sales.note.domain.exception.InvalidSalesNoteValueException;
+import com.digalco.erp.shared.application.audit.AuditDiscrepancyCode;
+import com.digalco.erp.shared.application.audit.AuditDiscrepancyScope;
+import com.digalco.erp.shared.application.audit.AuditDiscrepancySeverity;
 import com.digalco.erp.shared.infrastructure.security.ApplicationSecurityProperties;
 import com.digalco.erp.shared.infrastructure.security.SecurityConfig;
 import com.digalco.erp.shared.infrastructure.security.SwaggerUserDetailsService;
@@ -136,9 +136,9 @@ class SalesNoteAuditControllerTest {
         void noteWithDiscrepancies_returns200WithTheReport() throws Exception {
             when(useCase.execute(any(SalesNoteDto.class)))
                     .thenReturn(new SalesNoteAuditResultDto("26/000042", List.of(
-                            new SalesNoteDiscrepancyDto("26/000042", DiscrepancyScope.HEADER, null,
-                                    DiscrepancyCode.HEADER_FIELD_MISMATCH, "CODCLI", "00001", "00002",
-                                    DiscrepancySeverity.ERROR))));
+                            new SalesNoteDiscrepancyDto("26/000042", AuditDiscrepancyScope.HEADER, null,
+                                    AuditDiscrepancyCode.HEADER_FIELD_MISMATCH, "CODCLI", "00001", "00002",
+                                    AuditDiscrepancySeverity.ERROR))));
 
             mvc.perform(post("/api/sales-notes/audit")
                             .header("Authorization", "Bearer " + TOKEN)
@@ -235,12 +235,12 @@ class SalesNoteAuditControllerTest {
                     .thenReturn(new SalesNoteAuditBatchResultDto(
                             LocalDate.of(2026, 1, 1), LocalDate.of(2026, 1, 31),
                             List.of(new SalesNoteAuditResultDto("26/000042", List.of(
-                                    new SalesNoteDiscrepancyDto("26/000042", DiscrepancyScope.HEADER, null,
-                                            DiscrepancyCode.NOTE_MISSING_IN_ERP, null, null, null,
-                                            DiscrepancySeverity.ERROR)))),
-                            List.of(new SalesNoteDiscrepancyDto("26/000099", DiscrepancyScope.HEADER, null,
-                                    DiscrepancyCode.NOTE_UNEXPECTED_IN_ERP, null, null, null,
-                                    DiscrepancySeverity.WARNING))));
+                                    new SalesNoteDiscrepancyDto("26/000042", AuditDiscrepancyScope.HEADER, null,
+                                            AuditDiscrepancyCode.NOTE_MISSING_IN_ERP, null, null, null,
+                                            AuditDiscrepancySeverity.ERROR)))),
+                            List.of(new SalesNoteDiscrepancyDto("26/000099", AuditDiscrepancyScope.HEADER, null,
+                                    AuditDiscrepancyCode.NOTE_UNEXPECTED_IN_ERP, null, null, null,
+                                    AuditDiscrepancySeverity.WARNING))));
 
             mvc.perform(post("/api/sales-notes/audit/batch")
                             .header("Authorization", "Bearer " + TOKEN)

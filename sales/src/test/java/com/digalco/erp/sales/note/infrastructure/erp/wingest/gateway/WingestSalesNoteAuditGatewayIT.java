@@ -3,8 +3,6 @@ package com.digalco.erp.sales.note.infrastructure.erp.wingest.gateway;
 import com.digalco.erp.customer.infrastructure.erp.wingest.entity.CustomerEntityMother;
 import com.digalco.erp.sales.note.application.ports.ErpSalesNoteAuditGateway;
 import com.digalco.erp.sales.note.application.ports.ErpSalesNoteGateway;
-import com.digalco.erp.sales.note.application.usecase.SalesNoteAuditSnapshot;
-import com.digalco.erp.sales.note.application.usecase.SalesNoteSnapshotComparator;
 import com.digalco.erp.sales.note.domain.entities.SalesNote;
 import com.digalco.erp.sales.note.domain.entities.SalesNoteLine;
 import com.digalco.erp.sales.note.domain.valueobjects.BillingSeries;
@@ -35,6 +33,8 @@ import com.digalco.erp.sales.note.domain.valueobjects.VatRate;
 import com.digalco.erp.sales.note.domain.valueobjects.WarrantyCoverage;
 import com.digalco.erp.sales.note.domain.valueobjects.Weight;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.SalesNoteDefaults;
+import com.digalco.erp.shared.application.audit.AuditSnapshot;
+import com.digalco.erp.shared.application.audit.AuditSnapshotComparator;
 import com.digalco.erp.shared.application.projection.PaymentMethodProjection;
 import com.digalco.erp.shared.domain.valueobjects.address.Address;
 import com.digalco.erp.shared.domain.valueobjects.fiscal.Exercise;
@@ -183,11 +183,11 @@ class WingestSalesNoteAuditGatewayIT extends AbstractMssqlIT {
         em.flush();
         em.clear();
 
-        List<SalesNoteAuditSnapshot> snapshots = auditGateway.findSnapshotsBetween(WINDOW_FROM, WINDOW_TO);
+        List<AuditSnapshot> snapshots = auditGateway.findSnapshotsBetween(WINDOW_FROM, WINDOW_TO);
 
         assertThat(snapshots)
                 .as("the note of the first day and the note of the last day are inside the window")
-                .extracting(SalesNoteAuditSnapshot::documentKey)
+                .extracting(AuditSnapshot::documentKey)
                 .containsExactly("26/000201", "26/000202");
     }
 
@@ -203,11 +203,11 @@ class WingestSalesNoteAuditGatewayIT extends AbstractMssqlIT {
         // channel 'B', so the copy never shows up in the window.
         copyTheHeaderToAnotherChannel(STORED_EXERCISE, FIRST_DAY_NOTE_NUMBER, "A", OTHER_CHANNEL_NOTE_NUMBER);
 
-        List<SalesNoteAuditSnapshot> snapshots = auditGateway.findSnapshotsBetween(WINDOW_FROM, WINDOW_TO);
+        List<AuditSnapshot> snapshots = auditGateway.findSnapshotsBetween(WINDOW_FROM, WINDOW_TO);
 
         assertThat(snapshots)
                 .as("the note of another channel is not part of the window")
-                .extracting(SalesNoteAuditSnapshot::documentKey)
+                .extracting(AuditSnapshot::documentKey)
                 .containsExactly("26/000201");
     }
 
@@ -222,12 +222,12 @@ class WingestSalesNoteAuditGatewayIT extends AbstractMssqlIT {
         em.flush();
         em.clear();
 
-        List<SalesNoteAuditSnapshot> snapshots =
+        List<AuditSnapshot> snapshots =
                 auditGateway.findSnapshotsBetween(LocalDate.of(2025, 12, 30), LocalDate.of(2026, 1, 5));
 
         assertThat(snapshots)
                 .as("the window is a window of issue dates, not of exercises")
-                .extracting(SalesNoteAuditSnapshot::documentKey)
+                .extracting(AuditSnapshot::documentKey)
                 .containsExactly("25/000210", "26/000211");
     }
 
@@ -242,8 +242,8 @@ class WingestSalesNoteAuditGatewayIT extends AbstractMssqlIT {
         em.flush();
         em.clear();
 
-        SalesNoteAuditSnapshot expected = auditGateway.expectedSnapshot(SalesNoteMother.aNote(), projection());
-        Optional<SalesNoteAuditSnapshot> actual =
+        AuditSnapshot expected = auditGateway.expectedSnapshot(SalesNoteMother.aNote(), projection());
+        Optional<AuditSnapshot> actual =
                 auditGateway.findSnapshot(Exercise.create(SalesNoteMother.EXERCISE), NoteNumber.create(NOTE_NUMBER));
 
         assertThat(actual).isPresent();
@@ -253,7 +253,7 @@ class WingestSalesNoteAuditGatewayIT extends AbstractMssqlIT {
         assertThat(actual.orElseThrow().lines())
                 .as("the lines of the note are part of the comparison")
                 .hasSize(2);
-        assertThat(SalesNoteSnapshotComparator.compare(expected, actual.orElseThrow()))
+        assertThat(AuditSnapshotComparator.compare(expected, actual.orElseThrow()))
                 .as("a note written by the bridge audits with zero discrepancies")
                 .isEmpty();
     }
@@ -268,15 +268,15 @@ class WingestSalesNoteAuditGatewayIT extends AbstractMssqlIT {
         em.flush();
         em.clear();
 
-        SalesNoteAuditSnapshot expected = auditGateway.expectedSnapshot(SalesNoteMother.aUsdNote(), projection());
-        Optional<SalesNoteAuditSnapshot> actual =
+        AuditSnapshot expected = auditGateway.expectedSnapshot(SalesNoteMother.aUsdNote(), projection());
+        Optional<AuditSnapshot> actual =
                 auditGateway.findSnapshot(Exercise.create(SalesNoteMother.EXERCISE), NoteNumber.create(NOTE_NUMBER));
 
         assertThat(actual).isPresent();
         assertThat(actual.orElseThrow())
                 .as("the snapshot read from SQL Server is the one the writer builds")
                 .isEqualTo(expected);
-        assertThat(SalesNoteSnapshotComparator.compare(expected, actual.orElseThrow()))
+        assertThat(AuditSnapshotComparator.compare(expected, actual.orElseThrow()))
                 .as("a note written by the bridge audits with zero discrepancies")
                 .isEmpty();
     }
@@ -296,7 +296,7 @@ class WingestSalesNoteAuditGatewayIT extends AbstractMssqlIT {
         em.flush();
         em.clear();
 
-        Optional<SalesNoteAuditSnapshot> snapshot =
+        Optional<AuditSnapshot> snapshot =
                 auditGateway.findSnapshot(Exercise.create(SalesNoteMother.EXERCISE), NoteNumber.create(NOTE_NUMBER));
 
         assertThat(snapshot).isPresent();
