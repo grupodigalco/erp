@@ -151,6 +151,7 @@ Los cuatro valores de `status` significan:
 | purchase-sync-http-endpoint | [purchase-sync-http-endpoint](tasks/purchase-sync-http-endpoint.md) | purchase | closed | 2026-11-07 | RF-8 | Adaptador primario HTTP de RF-8: `POST /api/purchase-notes/sync` con contrato Swagger, DTOs web en `infrastructure/http/dto`, mapeo de `PurchaseNoteSyncError` a status HTTP y slice de tests `@WebMvcTest` |
 | purchase-delete-purchase-note | [purchase-delete-purchase-note](tasks/purchase-delete-purchase-note.md) | purchase | closed | 2026-11-07 | RF-8c | Eliminar el albarán de compra del ERP externo: `DELETE /api/purchase-notes/{exercise}/{number}`, guard de facturación revalidado (404 antes que 409) y borrado en cascada de líneas y cabecera (ADR-044) |
 | purchase-audit-single-purchase-note | [purchase-audit-single-purchase-note](tasks/purchase-audit-single-purchase-note.md) | purchase | closed | 2026-11-07 | RF-8d | Auditoría unitaria del albarán de compra entre Datom y Wingest: `POST /api/purchase-notes/audit`, motor de auditoría compartido en `shared/application/audit/` y comparación de columnas comparables (ADR-045) |
+| purchase-audit-batch-purchase-notes | [purchase-audit-batch-purchase-notes](tasks/purchase-audit-batch-purchase-notes.md) | purchase | closed | 2026-11-07 | RF-8d | Auditoría por lotes de albaranes de compra entre Datom y Wingest: `POST /api/purchase-notes/audit/batch`, sección `unexpectedInErp` (`NOTE_UNEXPECTED_IN_ERP`) y lectura por rango de fechas en `albfaccp` (ADR-046) |
 
 ### transversal
 

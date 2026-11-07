@@ -6,6 +6,8 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 
 public interface WingestPurchaseNoteJpaRepository extends JpaRepository<PurchaseNoteEntity, PurchaseNoteEntityId> {
@@ -24,4 +26,20 @@ public interface WingestPurchaseNoteJpaRepository extends JpaRepository<Purchase
     Optional<PurchaseNoteBillingStatus> findBillingStatusByIdCanAndIdEjealbAndIdNumalb(@Param("can") String can,
                                                                                          @Param("ejealb") Integer ejealb,
                                                                                          @Param("numalb") Integer numalb);
+
+    // The headers of the notes the ERP holds inside a window of issue dates. The projection reads
+    // six header columns and no lines: the detection of the unexpected notes does not need them.
+    // The window is half open, so the last day of the range is reached complete.
+    @Query("""
+            select new com.digalco.erp.purchase.infrastructure.erp.wingest.repository.PurchaseNoteHeaderRow(
+                e.id.can, e.id.ejealb, e.id.numalb, e.dates.fecalb, e.identification.codpro, e.totals.totfac)
+            from PurchaseNoteEntity e
+            where e.id.can = :can
+              and e.dates.fecalb >= :from
+              and e.dates.fecalb < :toExclusive
+            order by e.dates.fecalb asc
+            """)
+    List<PurchaseNoteHeaderRow> findByIssueDateRange(@Param("can") String can,
+                                                      @Param("from") LocalDateTime from,
+                                                      @Param("toExclusive") LocalDateTime toExclusive);
 }

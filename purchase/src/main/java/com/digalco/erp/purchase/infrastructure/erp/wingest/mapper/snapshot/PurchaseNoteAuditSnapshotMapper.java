@@ -1,9 +1,9 @@
 package com.digalco.erp.purchase.infrastructure.erp.wingest.mapper.snapshot;
 
 import com.digalco.erp.purchase.infrastructure.erp.wingest.entity.PurchaseNoteEntity;
-import com.digalco.erp.purchase.infrastructure.erp.wingest.entity.PurchaseNoteEntityId;
 import com.digalco.erp.purchase.infrastructure.erp.wingest.entity.PurchaseNoteLineEntity;
 import com.digalco.erp.purchase.infrastructure.erp.wingest.mapper.PurchaseNoteDefaults;
+import com.digalco.erp.purchase.infrastructure.erp.wingest.mapper.identification.PurchaseNoteDocumentKeyMapper;
 import com.digalco.erp.shared.application.audit.AuditColumn;
 import com.digalco.erp.shared.application.audit.AuditColumnKind;
 import com.digalco.erp.shared.application.audit.AuditLineSnapshot;
@@ -14,17 +14,12 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 
 // The builder of the audit snapshot of a purchase note. The expected side and the actual side go
 // through this same builder, so both are normalized in exactly the same way and the comparison
 // is exact instead of approximate.
 public final class PurchaseNoteAuditSnapshotMapper {
-
-    // The document key of the note: the exercise as the ERP stores it and the number of the note.
-    private static final int EXERCISE_DIGITS = 2;
-    private static final int NUMBER_DIGITS = 6;
 
     private PurchaseNoteAuditSnapshotMapper() {
     }
@@ -36,16 +31,13 @@ public final class PurchaseNoteAuditSnapshotMapper {
     }
 
     // The key of the document in the form the ERP stores it: the exercise with two digits and the
-    // number of the note. Both sides of a comparison build it here, so they always agree on it.
+    // number of the note. The rule lives in a single mapper, so the snapshot and the read by
+    // date range always build the very same key.
     private static String documentKey(PurchaseNoteEntity entity) {
-        PurchaseNoteEntityId id = entity == null ? null : entity.getId();
-        String exercise = id == null || id.getEjealb() == null
-                ? "null"
-                : String.format(Locale.ROOT, "%0" + EXERCISE_DIGITS + "d", id.getEjealb());
-        String number = id == null || id.getNumalb() == null
-                ? "null"
-                : String.format(Locale.ROOT, "%0" + NUMBER_DIGITS + "d", id.getNumalb());
-        return exercise + "/" + number;
+        if (entity == null || entity.getId() == null) {
+            return PurchaseNoteDocumentKeyMapper.toDocumentKey(null, null);
+        }
+        return PurchaseNoteDocumentKeyMapper.toDocumentKey(entity.getId().getEjealb(), entity.getId().getNumalb());
     }
 
     // The 6 comparable columns of the header: the ones whose value comes from the payload of

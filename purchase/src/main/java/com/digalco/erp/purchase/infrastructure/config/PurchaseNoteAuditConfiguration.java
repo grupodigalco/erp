@@ -1,6 +1,7 @@
 package com.digalco.erp.purchase.infrastructure.config;
 
 import com.digalco.erp.purchase.application.ports.ErpPurchaseNoteAuditGateway;
+import com.digalco.erp.purchase.application.usecase.AuditPurchaseNoteBatchUseCase;
 import com.digalco.erp.purchase.application.usecase.AuditPurchaseNoteUseCase;
 import com.digalco.erp.purchase.application.usecase.PurchaseNoteAuditor;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
@@ -19,5 +20,11 @@ public class PurchaseNoteAuditConfiguration {
     @Bean
     public AuditPurchaseNoteUseCase auditPurchaseNoteUseCase(PurchaseNoteAuditor auditor) {
         return new AuditPurchaseNoteUseCase(auditor);
+    }
+
+    @Bean
+    public AuditPurchaseNoteBatchUseCase auditPurchaseNoteBatchUseCase(PurchaseNoteAuditor auditor,
+                                                                       ErpPurchaseNoteAuditGateway gateway) {
+        return new AuditPurchaseNoteBatchUseCase(auditor, gateway);
     }
 }

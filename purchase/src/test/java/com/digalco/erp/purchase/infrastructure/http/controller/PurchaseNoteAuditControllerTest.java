@@ -10,9 +10,13 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.digalco.erp.purchase.application.dto.AuditPurchaseNoteBatchCommand;
 import com.digalco.erp.purchase.application.dto.AuditPurchaseNoteCommand;
 import com.digalco.erp.purchase.application.dto.Discrepancy;
 import com.digalco.erp.purchase.application.dto.PurchaseNoteAuditReport;
+import com.digalco.erp.purchase.application.dto.PurchaseNoteBatchAuditReport;
+import com.digalco.erp.purchase.application.dto.UnexpectedPurchaseNote;
+import com.digalco.erp.purchase.application.usecase.AuditPurchaseNoteBatchUseCase;
 import com.digalco.erp.purchase.application.usecase.AuditPurchaseNoteUseCase;
 import com.digalco.erp.shared.application.audit.AuditDiscrepancyCode;
 import com.digalco.erp.shared.application.audit.AuditDiscrepancyScope;
@@ -23,6 +27,7 @@ import com.digalco.erp.shared.domain.valueobjects.identity.InvalidCodeException;
 import com.digalco.erp.shared.infrastructure.security.ApplicationSecurityProperties;
 import com.digalco.erp.shared.infrastructure.security.SecurityConfig;
 import com.digalco.erp.shared.infrastructure.security.SwaggerUserDetailsService;
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
@@ -53,6 +58,35 @@ class PurchaseNoteAuditControllerTest {
 
     private static final String DOCUMENT_KEY = "26/000100";
 
+    private static final String VALID_BATCH_PAYLOAD = """
+            {
+              "startDate": "01-03-2026",
+              "endDate": "31-03-2026",
+              "notes": [
+                {
+                  "exercise": 2026,
+                  "number": 100,
+                  "issueDate": "01-03-2026",
+                  "providerCode": 42,
+                  "paymentMethodCode": "C1",
+                  "taxableBase": 30.00,
+                  "vatAmount": 6.30,
+                  "totalAmount": 36.30,
+                  "lines": [
+                    {
+                      "lineNumber": 1,
+                      "productCode": "ART-1",
+                      "quantity": 2.000000,
+                      "unitPrice": 15.00,
+                      "subtotal": 30.00,
+                      "description": "raw material"
+                    }
+                  ]
+                }
+              ]
+            }
+            """;
+
     private static final String VALID_PAYLOAD = """
             {
               "exercise": 2026,
@@ -82,12 +116,16 @@ class PurchaseNoteAuditControllerTest {
     @MockitoBean
     AuditPurchaseNoteUseCase useCase;
 
+    @MockitoBean
+    AuditPurchaseNoteBatchUseCase batchUseCase;
+
     @TestConfiguration
     static class TestBeans {
 
         @Bean
-        PurchaseNoteAuditController purchaseNoteAuditController(AuditPurchaseNoteUseCase useCase) {
-            return new PurchaseNoteAuditController(useCase);
+        PurchaseNoteAuditController purchaseNoteAuditController(AuditPurchaseNoteUseCase useCase,
+                                                               AuditPurchaseNoteBatchUseCase batchUseCase) {
+            return new PurchaseNoteAuditController(useCase, batchUseCase);
         }
     }
 
@@ -261,6 +299,95 @@ class PurchaseNoteAuditControllerTest {
             mvc.perform(post("/api/purchase-notes/audit")
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(VALID_PAYLOAD))
+                    .andExpect(status().isUnauthorized());
+        }
+    }
+
+    @Nested
+    @DisplayName("batch endpoint")
+    class BatchEndpoint {
+
+        @Test
+        @DisplayName("a batch returns 200 with the aggregated report")
+        void batch_returns200WithTheAggregatedReport() throws Exception {
+            when(batchUseCase.execute(any(AuditPurchaseNoteBatchCommand.class)))
+                    .thenReturn(new PurchaseNoteBatchAuditReport(
+                            LocalDate.of(2026, 3, 1),
+                            LocalDate.of(2026, 3, 31),
+                            List.of(new PurchaseNoteAuditReport(DOCUMENT_KEY, List.of())),
+                            List.of(new UnexpectedPurchaseNote(
+                                    AuditDiscrepancyCode.NOTE_UNEXPECTED_IN_ERP,
+                                    "26/000200",
+                                    "B",
+                                    26,
+                                    200,
+                                    LocalDate.of(2026, 3, 5),
+                                    42,
+                                    new BigDecimal("60.50")))));
+
+            mvc.perform(post("/api/purchase-notes/audit/batch")
+                            .header("Authorization", "Bearer " + TOKEN)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(VALID_BATCH_PAYLOAD))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.startDate").value("2026-03-01"))
+                    .andExpect(jsonPath("$.endDate").value("2026-03-31"))
+                    .andExpect(jsonPath("$.reports.length()").value(1))
+                    .andExpect(jsonPath("$.reports[0].documentKey").value(DOCUMENT_KEY))
+                    .andExpect(jsonPath("$.unexpectedInErp.length()").value(1))
+                    .andExpect(jsonPath("$.unexpectedInErp[0].type").value("NOTE_UNEXPECTED_IN_ERP"))
+                    .andExpect(jsonPath("$.unexpectedInErp[0].documentKey").value("26/000200"))
+                    .andExpect(jsonPath("$.unexpectedInErp[0].CAN").value("B"))
+                    .andExpect(jsonPath("$.unexpectedInErp[0].EJEALB").value(26))
+                    .andExpect(jsonPath("$.unexpectedInErp[0].NUMALB").value(200))
+                    .andExpect(jsonPath("$.unexpectedInErp[0].FECALB").value("2026-03-05"))
+                    .andExpect(jsonPath("$.unexpectedInErp[0].CODPRO").value(42))
+                    .andExpect(jsonPath("$.unexpectedInErp[0].TOTFAC").value(60.50));
+
+            ArgumentCaptor<AuditPurchaseNoteBatchCommand> captor =
+                    ArgumentCaptor.forClass(AuditPurchaseNoteBatchCommand.class);
+            verify(batchUseCase).execute(captor.capture());
+            AuditPurchaseNoteBatchCommand command = captor.getValue();
+            assertThat(command.startDate()).isEqualTo(LocalDate.of(2026, 3, 1));
+            assertThat(command.endDate()).isEqualTo(LocalDate.of(2026, 3, 31));
+            assertThat(command.notes()).hasSize(1);
+            assertThat(command.notes().get(0).noteNumber()).isEqualTo(100);
+        }
+
+        @Test
+        @DisplayName("an inverted range returns 400 with {error,message}")
+        void invertedRange_returns400WithValidation() throws Exception {
+            when(batchUseCase.execute(any(AuditPurchaseNoteBatchCommand.class)))
+                    .thenThrow(new IllegalArgumentException(
+                            "batch audit end date must not be earlier than the start date"));
+
+            mvc.perform(post("/api/purchase-notes/audit/batch")
+                            .header("Authorization", "Bearer " + TOKEN)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(VALID_BATCH_PAYLOAD))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.error").value("validation"))
+                    .andExpect(jsonPath("$.message").value(containsString("batch audit end date")));
+        }
+
+        @Test
+        @DisplayName("malformed JSON returns 400 and never invokes the use case")
+        void malformedJson_returns400WithoutInvokingUseCase() throws Exception {
+            mvc.perform(post("/api/purchase-notes/audit/batch")
+                            .header("Authorization", "Bearer " + TOKEN)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"startDate\": \"01-03-2026\","))
+                    .andExpect(status().isBadRequest());
+
+            verify(batchUseCase, never()).execute(any(AuditPurchaseNoteBatchCommand.class));
+        }
+
+        @Test
+        @DisplayName("a request without a Bearer token returns 401")
+        void missingToken_returns401() throws Exception {
+            mvc.perform(post("/api/purchase-notes/audit/batch")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(VALID_BATCH_PAYLOAD))
                     .andExpect(status().isUnauthorized());
         }
     }

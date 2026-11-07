@@ -6,6 +6,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import com.digalco.erp.purchase.application.dto.PurchaseNoteHeader;
 import com.digalco.erp.purchase.domain.model.PurchaseNote;
 import com.digalco.erp.purchase.domain.model.vo.PurchaseNoteNumber;
 import com.digalco.erp.purchase.infrastructure.erp.wingest.PurchaseNoteMother;
@@ -15,10 +16,14 @@ import com.digalco.erp.purchase.infrastructure.erp.wingest.mapper.PurchaseNoteDe
 import com.digalco.erp.purchase.infrastructure.erp.wingest.mapper.PurchaseNoteEntityMapper;
 import com.digalco.erp.purchase.infrastructure.erp.wingest.mapper.PurchaseNoteLineEntityMapper;
 import com.digalco.erp.purchase.infrastructure.erp.wingest.mapper.snapshot.PurchaseNoteAuditSnapshotMapper;
+import com.digalco.erp.purchase.infrastructure.erp.wingest.repository.PurchaseNoteHeaderRow;
 import com.digalco.erp.purchase.infrastructure.erp.wingest.repository.WingestPurchaseNoteJpaRepository;
 import com.digalco.erp.purchase.infrastructure.erp.wingest.repository.WingestPurchaseNoteLineJpaRepository;
 import com.digalco.erp.shared.application.audit.AuditSnapshot;
 import com.digalco.erp.shared.domain.valueobjects.fiscal.Exercise;
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.DisplayName;
@@ -117,6 +122,47 @@ class WingestPurchaseNoteAuditGatewayTest {
     @DisplayName("The channel of the lookup is the channel of the integration and not a parameter")
     void the_channel_of_the_lookup_is_the_channel_of_the_integration() {
         assertThat(PurchaseNoteDefaults.CHANNEL).isEqualTo(CHANNEL);
+    }
+
+    @Test
+    @DisplayName("The range lookup uses the fixed channel and the half open window of the range")
+    void findByDateRange_uses_the_fixed_channel_and_the_half_open_window() {
+        when(headerRepository.findByIssueDateRange(CHANNEL, LocalDate.of(2026, 3, 1).atStartOfDay(),
+                LocalDate.of(2026, 3, 5).plusDays(1).atStartOfDay()))
+                .thenReturn(List.of());
+
+        gateway.findByDateRange(LocalDate.of(2026, 3, 1), LocalDate.of(2026, 3, 5));
+
+        verify(headerRepository).findByIssueDateRange(CHANNEL, LocalDate.of(2026, 3, 1).atStartOfDay(),
+                LocalDate.of(2026, 3, 5).plusDays(1).atStartOfDay());
+    }
+
+    @Test
+    @DisplayName("The range lookup maps the row into a header with the document key of the note")
+    void findByDateRange_maps_the_row_into_a_header_with_the_document_key() {
+        when(headerRepository.findByIssueDateRange(CHANNEL, LocalDate.of(2026, 3, 1).atStartOfDay(),
+                LocalDate.of(2026, 3, 5).plusDays(1).atStartOfDay()))
+                .thenReturn(List.of(new PurchaseNoteHeaderRow(CHANNEL, STORED_EXERCISE, NOTE_NUMBER,
+                        LocalDateTime.of(2026, 3, 1, 0, 0), 42, new BigDecimal("60.500000"))));
+
+        List<PurchaseNoteHeader> headers = gateway.findByDateRange(LocalDate.of(2026, 3, 1),
+                LocalDate.of(2026, 3, 5));
+
+        assertThat(headers).containsExactly(new PurchaseNoteHeader(
+                "26/000100", CHANNEL, STORED_EXERCISE, NOTE_NUMBER, LocalDate.of(2026, 3, 1), 42,
+                new BigDecimal("60.500000")));
+    }
+
+    @Test
+    @DisplayName("The range lookup reads only the header rows")
+    void findByDateRange_reads_only_the_header_rows() {
+        when(headerRepository.findByIssueDateRange(CHANNEL, LocalDate.of(2026, 3, 1).atStartOfDay(),
+                LocalDate.of(2026, 3, 5).plusDays(1).atStartOfDay()))
+                .thenReturn(List.of());
+
+        gateway.findByDateRange(LocalDate.of(2026, 3, 1), LocalDate.of(2026, 3, 5));
+
+        verifyNoInteractions(lineRepository);
     }
 
     private PurchaseNoteEntity aStoredNote() {
