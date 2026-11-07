@@ -10,7 +10,7 @@ El vocabulario de `status` es cerrado (`draft`, `in-progress`, `closed`, `deferr
 ```yaml
 ---
 id: <slug>                     # identificador único; stem del nombre de fichero
-module: <shared|customer|provider|catalog|sales|transversal|docs>   # módulo al que pertenece el cambio
+module: <shared|customer|provider|catalog|sales|purchase|transversal|docs>   # módulo al que pertenece el cambio
 title: "<título de una línea>"  # título entre comillas dobles, siempre
 status: <draft|in-progress|closed|deferred>           # vocabulario cerrado de estado
 updated: <YYYY-MM-DD>         # última actualización del documento
@@ -140,6 +140,12 @@ Los cuatro valores de `status` significan:
 | sales-note-exercise-notation | [sales-note-exercise-notation](tasks/sales-note-exercise-notation.md) | sales | closed | 2026-11-05 | RF-7, RF-7c | Aceptar el ejercicio fiscal escrito con dos o cuatro dígitos y normalizarlo a los dos dígitos con que Wingest lo almacena: el VO conserva el valor tal cual y un único punto de la infraestructura convierte en cada lectura y escritura (ADR-037) |
 | sales-note-consistency-audit | [sales-note-consistency-audit](tasks/sales-note-consistency-audit.md) | sales | closed | 2026-11-05 | RF-7d | Auditoría de consistencia del albarán de venta entre Datom y Wingest: comparación de columnas comparables y detección de notas y líneas divergentes |
 | sales-note-enums-case-insensitivity | [sales-note-enums-case-insensitivity](tasks/sales-note-enums-case-insensitivity.md) | sales | closed | 2026-11-06 | RF-7 | Tolerancia a mayúsculas/minúsculas en los enums del contrato REST del albarán de venta, con el patrón case-insensitive de `ProductType` (ADR-041) |
+
+### purchase
+
+| Feature | Link | Module | Status | Updated | RF | Objetivo |
+|---|---|---|---|---|---|---|
+| purchase-sync-usecase-ports | [purchase-sync-usecase-ports](tasks/purchase-sync-usecase-ports.md) | purchase | closed | 2026-11-07 | RF-8 | Capa de aplicación del albarán de compra: comando, error sellado, puertos de salida y caso de uso de sincronización con guards pre-persist |
 
 ### transversal
 
