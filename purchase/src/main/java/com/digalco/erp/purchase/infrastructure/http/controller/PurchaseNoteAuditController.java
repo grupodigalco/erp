@@ -2,8 +2,11 @@ package com.digalco.erp.purchase.infrastructure.http.controller;
 
 import com.digalco.erp.purchase.application.dto.PurchaseNoteAuditReport;
 import com.digalco.erp.purchase.application.ports.ErpPurchaseNoteAuditGateway;
+import com.digalco.erp.purchase.application.usecase.AuditPurchaseNoteBatchUseCase;
 import com.digalco.erp.purchase.application.usecase.AuditPurchaseNoteUseCase;
+import com.digalco.erp.purchase.infrastructure.http.dto.AuditPurchaseNoteBatchRequest;
 import com.digalco.erp.purchase.infrastructure.http.dto.AuditPurchaseNoteRequest;
+import com.digalco.erp.purchase.infrastructure.http.dto.BatchAuditResponse;
 import com.digalco.erp.shared.domain.exception.DomainException;
 import com.digalco.erp.shared.domain.valueobjects.fiscal.InvalidExerciseException;
 import com.digalco.erp.shared.infrastructure.util.LogSanitizer;
@@ -37,8 +40,12 @@ public class PurchaseNoteAuditController {
 
     private final AuditPurchaseNoteUseCase auditPurchaseNoteUseCase;
 
-    public PurchaseNoteAuditController(AuditPurchaseNoteUseCase auditPurchaseNoteUseCase) {
+    private final AuditPurchaseNoteBatchUseCase auditPurchaseNoteBatchUseCase;
+
+    public PurchaseNoteAuditController(AuditPurchaseNoteUseCase auditPurchaseNoteUseCase,
+                                       AuditPurchaseNoteBatchUseCase auditPurchaseNoteBatchUseCase) {
         this.auditPurchaseNoteUseCase = auditPurchaseNoteUseCase;
+        this.auditPurchaseNoteBatchUseCase = auditPurchaseNoteBatchUseCase;
     }
 
     @Operation(
@@ -59,6 +66,32 @@ public class PurchaseNoteAuditController {
         log.info("audit {}", LogSanitizer.sanitize(request));
         try {
             return ResponseEntity.ok(auditPurchaseNoteUseCase.execute(request.toCommand()));
+        } catch (InvalidExerciseException | IllegalArgumentException e) {
+            return errorResponse(HttpStatus.BAD_REQUEST, "validation", e.getMessage());
+        } catch (DomainException e) {
+            return errorResponse(HttpStatus.UNPROCESSABLE_CONTENT, "validation", e.getMessage());
+        }
+    }
+
+    @Operation(
+            summary = "Auditar la consistencia de un lote de albaranes de compra",
+            description = "Compara contra el ERP Externo los albaranes de compra que Datom envía dentro de un rango de "
+                    + "fechas de emisión, y además informa de los albaranes que el ERP Externo tiene en el rango y que "
+                    + "Datom no envió. La respuesta es el informe agregado del lote: un albarán ausente en el ERP Externo "
+                    + "es un informe con NOTE_MISSING_IN_ERP, no un error."
+    )
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Informe de discrepancias del lote, con o sin discrepancias",
+                    content = @Content(schema = @Schema(implementation = BatchAuditResponse.class))),
+            @ApiResponse(responseCode = "400", description = "Payload inválido o incompleto, o rango de fechas inválido"),
+            @ApiResponse(responseCode = "401", description = "Token Bearer ausente o inválido"),
+            @ApiResponse(responseCode = "422", description = "Error de validación de regla de negocio: el ejercicio o el número del albarán son inválidos u otro dato del albarán es inválido")
+    })
+    @PostMapping("/audit/batch")
+    public ResponseEntity<?> auditBatch(@Valid @RequestBody AuditPurchaseNoteBatchRequest request) {
+        log.info("auditBatch startDate {} endDate {}", request.startDate(), request.endDate());
+        try {
+            return ResponseEntity.ok(BatchAuditResponse.from(auditPurchaseNoteBatchUseCase.execute(request.toCommand())));
         } catch (InvalidExerciseException | IllegalArgumentException e) {
             return errorResponse(HttpStatus.BAD_REQUEST, "validation", e.getMessage());
         } catch (DomainException e) {

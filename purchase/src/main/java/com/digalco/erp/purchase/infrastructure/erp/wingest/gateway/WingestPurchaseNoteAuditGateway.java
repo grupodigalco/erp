@@ -1,5 +1,6 @@
 package com.digalco.erp.purchase.infrastructure.erp.wingest.gateway;
 
+import com.digalco.erp.purchase.application.dto.PurchaseNoteHeader;
 import com.digalco.erp.purchase.application.ports.ErpPurchaseNoteAuditGateway;
 import com.digalco.erp.purchase.domain.model.PurchaseNote;
 import com.digalco.erp.purchase.domain.model.PurchaseNoteLine;
@@ -9,8 +10,10 @@ import com.digalco.erp.purchase.infrastructure.erp.wingest.entity.PurchaseNoteLi
 import com.digalco.erp.purchase.infrastructure.erp.wingest.mapper.PurchaseNoteDefaults;
 import com.digalco.erp.purchase.infrastructure.erp.wingest.mapper.PurchaseNoteEntityMapper;
 import com.digalco.erp.purchase.infrastructure.erp.wingest.mapper.PurchaseNoteLineEntityMapper;
+import com.digalco.erp.purchase.infrastructure.erp.wingest.mapper.identification.PurchaseNoteDocumentKeyMapper;
 import com.digalco.erp.purchase.infrastructure.erp.wingest.mapper.identification.PurchaseNoteIdentificationMapper;
 import com.digalco.erp.purchase.infrastructure.erp.wingest.mapper.snapshot.PurchaseNoteAuditSnapshotMapper;
+import com.digalco.erp.purchase.infrastructure.erp.wingest.repository.PurchaseNoteHeaderRow;
 import com.digalco.erp.purchase.infrastructure.erp.wingest.repository.WingestPurchaseNoteJpaRepository;
 import com.digalco.erp.purchase.infrastructure.erp.wingest.repository.WingestPurchaseNoteLineJpaRepository;
 import com.digalco.erp.shared.application.audit.AuditSnapshot;
@@ -21,6 +24,7 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -72,6 +76,28 @@ public class WingestPurchaseNoteAuditGateway implements ErpPurchaseNoteAuditGate
         return headerRepository
                 .findByIdCanAndIdEjealbAndIdNumalb(PurchaseNoteDefaults.CHANNEL, storedExercise, number.value())
                 .map(entity -> snapshotOf(entity, storedExercise, number.value()));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<PurchaseNoteHeader> findByDateRange(LocalDate startDate, LocalDate endDate) {
+        log.debug("findByDateRange startDate={} endDate={}", startDate, endDate);
+        // The window is inclusive by day and the issue date is a datetime, so the last day is
+        // reached with the exclusive bound of the following day.
+        List<PurchaseNoteHeaderRow> rows = headerRepository.findByIssueDateRange(PurchaseNoteDefaults.CHANNEL,
+                startDate.atStartOfDay(), endDate.plusDays(1).atStartOfDay());
+        List<PurchaseNoteHeader> headers = new ArrayList<>(rows.size());
+        for (PurchaseNoteHeaderRow row : rows) {
+            headers.add(new PurchaseNoteHeader(
+                    PurchaseNoteDocumentKeyMapper.toDocumentKey(row.ejealb(), row.numalb()),
+                    row.can(),
+                    row.ejealb() == null ? 0 : row.ejealb(),
+                    row.numalb() == null ? 0 : row.numalb(),
+                    row.fecalb() == null ? null : row.fecalb().toLocalDate(),
+                    row.codpro() == null ? 0 : row.codpro(),
+                    row.totfac()));
+        }
+        return headers;
     }
 
     // The snapshot of a row: the header and the lines of the note are read as they are stored.
