@@ -3,8 +3,8 @@ package com.digalco.erp.purchase.domain.model;
 import com.digalco.erp.purchase.domain.model.vo.Channel;
 import com.digalco.erp.purchase.domain.model.vo.MonetaryAmount;
 import com.digalco.erp.purchase.domain.model.vo.PaymentMethodCode;
-import com.digalco.erp.purchase.domain.model.vo.ProviderCode;
 import com.digalco.erp.purchase.domain.model.vo.PurchaseNoteId;
+import com.digalco.erp.shared.domain.valueobjects.identity.Code;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
@@ -14,14 +14,14 @@ public final class PurchaseNote {
     private final PurchaseNoteId id;
     private final Channel channel;
     private final LocalDate issueDate;
-    private final ProviderCode providerCode;
+    private final Code providerCode;
     private final PaymentMethodCode paymentMethodCode;
     private final MonetaryAmount taxableBase;
     private final MonetaryAmount vatAmount;
     private final MonetaryAmount totalAmount;
     private final List<PurchaseNoteLine> lines;
 
-    public PurchaseNote(PurchaseNoteId id, Channel channel, LocalDate issueDate, ProviderCode providerCode,
+    public PurchaseNote(PurchaseNoteId id, Channel channel, LocalDate issueDate, Code providerCode,
                         PaymentMethodCode paymentMethodCode, MonetaryAmount taxableBase, MonetaryAmount vatAmount,
                         MonetaryAmount totalAmount, List<PurchaseNoteLine> lines) {
         this.id = id;
@@ -35,7 +35,7 @@ public final class PurchaseNote {
         this.lines = lines == null ? List.of() : List.copyOf(lines);
     }
 
-    public static PurchaseNote create(PurchaseNoteId id, Channel channel, LocalDate issueDate, ProviderCode providerCode,
+    public static PurchaseNote create(PurchaseNoteId id, Channel channel, LocalDate issueDate, Code providerCode,
                                       PaymentMethodCode paymentMethodCode, MonetaryAmount taxableBase,
                                       MonetaryAmount vatAmount, MonetaryAmount totalAmount,
                                       List<PurchaseNoteLine> lines) {
@@ -89,7 +89,7 @@ public final class PurchaseNote {
         return issueDate;
     }
 
-    public ProviderCode providerCode() {
+    public Code providerCode() {
         return providerCode;
     }
 

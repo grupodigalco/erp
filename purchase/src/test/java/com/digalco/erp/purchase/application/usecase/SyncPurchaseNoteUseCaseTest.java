@@ -11,8 +11,8 @@ import com.digalco.erp.purchase.domain.model.PurchaseNote;
 import com.digalco.erp.purchase.domain.model.vo.Channel;
 import com.digalco.erp.purchase.domain.model.vo.MonetaryAmount;
 import com.digalco.erp.purchase.domain.model.vo.PaymentMethodCode;
-import com.digalco.erp.purchase.domain.model.vo.ProviderCode;
 import com.digalco.erp.purchase.domain.model.vo.PurchaseNoteId;
+import com.digalco.erp.shared.domain.valueobjects.identity.Code;
 import com.digalco.erp.shared.result.Result;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -72,7 +72,7 @@ class SyncPurchaseNoteUseCaseTest {
         assertThat(note.id()).isEqualTo(PurchaseNoteId.create(26, 7));
         assertThat(note.channel()).isEqualTo(Channel.create("B"));
         assertThat(note.issueDate()).isEqualTo(LocalDate.of(2026, 3, 1));
-        assertThat(note.providerCode()).isEqualTo(ProviderCode.create("42"));
+        assertThat(note.providerCode()).isEqualTo(Code.create(42));
         assertThat(note.paymentMethodCode()).isEqualTo(PaymentMethodCode.create("C1"));
         assertThat(note.taxableBase()).isEqualTo(MonetaryAmount.create(new BigDecimal("30.00")));
         assertThat(note.vatAmount()).isEqualTo(MonetaryAmount.create(new BigDecimal("6.30")));
@@ -109,12 +109,12 @@ class SyncPurchaseNoteUseCaseTest {
     @Test
     void sync_with_an_unknown_provider_fails_with_provider_not_found_and_does_not_persist_it() {
         givenEveryGuardPasses();
-        when(providerValidation.existsProvider(ProviderCode.create("42"))).thenReturn(false);
+        when(providerValidation.existsProvider(Code.create(42))).thenReturn(false);
 
         Result<PurchaseNoteId, PurchaseNoteSyncError> result = useCase.execute(validCommand());
 
         assertThat(result).isInstanceOf(Result.Error.class);
-        assertThat(errorCause(result)).isEqualTo(new PurchaseNoteSyncError.ProviderNotFound(ProviderCode.create("42")));
+        assertThat(errorCause(result)).isEqualTo(new PurchaseNoteSyncError.ProviderNotFound(Code.create(42)));
         verify(purchaseNoteRepository, never()).save(any());
         verify(paymentMethodValidation, never()).existsPaymentMethod(any());
     }
@@ -170,6 +170,17 @@ class SyncPurchaseNoteUseCaseTest {
         verify(purchaseNoteRepository, never()).save(any());
     }
 
+    @Test
+    void sync_with_a_non_positive_provider_code_fails_with_a_domain_validation_error_and_does_not_persist_it() {
+        givenEveryGuardPasses();
+
+        Result<PurchaseNoteId, PurchaseNoteSyncError> result = useCase.execute(commandWithProviderCode(0));
+
+        assertThat(result).isInstanceOf(Result.Error.class);
+        assertThat(errorCause(result)).isInstanceOf(PurchaseNoteSyncError.DomainValidationError.class);
+        verify(purchaseNoteRepository, never()).save(any());
+    }
+
     private void givenEveryGuardPasses() {
         when(purchaseNoteRepository.isAlreadyInvoiced(any())).thenReturn(false);
         when(providerValidation.existsProvider(any())).thenReturn(true);
@@ -192,7 +203,7 @@ class SyncPurchaseNoteUseCaseTest {
                 7,
                 "B",
                 LocalDate.of(2026, 3, 1),
-                "42",
+                42,
                 "C1",
                 new BigDecimal("30.00"),
                 new BigDecimal("6.30"),
@@ -210,7 +221,7 @@ class SyncPurchaseNoteUseCaseTest {
                 7,
                 null,
                 LocalDate.of(2026, 3, 1),
-                "42",
+                42,
                 "C1",
                 new BigDecimal("30.00"),
                 new BigDecimal("6.30"),
@@ -224,9 +235,23 @@ class SyncPurchaseNoteUseCaseTest {
                 7,
                 "B",
                 LocalDate.of(2026, 3, 1),
-                "42",
+                42,
                 "C1",
                 taxableBase,
+                new BigDecimal("6.30"),
+                new BigDecimal("36.30"),
+                validCommand().lines());
+    }
+
+    private SyncPurchaseNoteCommand commandWithProviderCode(int providerCode) {
+        return new SyncPurchaseNoteCommand(
+                26,
+                7,
+                "B",
+                LocalDate.of(2026, 3, 1),
+                providerCode,
+                "C1",
+                new BigDecimal("30.00"),
                 new BigDecimal("6.30"),
                 new BigDecimal("36.30"),
                 validCommand().lines());
@@ -238,7 +263,7 @@ class SyncPurchaseNoteUseCaseTest {
                 7,
                 "B",
                 LocalDate.of(2026, 3, 1),
-                "42",
+                42,
                 "C1",
                 new BigDecimal("30.00"),
                 new BigDecimal("6.30"),

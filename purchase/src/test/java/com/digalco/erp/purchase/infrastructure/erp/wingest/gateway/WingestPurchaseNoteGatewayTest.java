@@ -1,0 +1,357 @@
+package com.digalco.erp.purchase.infrastructure.erp.wingest.gateway;
+
+import com.digalco.erp.purchase.application.usecase.PurchaseNoteAlreadyInvoicedException;
+import com.digalco.erp.purchase.domain.model.PurchaseNote;
+import com.digalco.erp.purchase.domain.model.vo.PurchaseNoteId;
+import com.digalco.erp.purchase.domain.model.vo.PurchaseNoteNumber;
+import com.digalco.erp.purchase.infrastructure.erp.wingest.PurchaseNoteMother;
+import com.digalco.erp.purchase.infrastructure.erp.wingest.entity.PurchaseNoteEntity;
+import com.digalco.erp.purchase.infrastructure.erp.wingest.entity.PurchaseNoteEntityId;
+import com.digalco.erp.purchase.infrastructure.erp.wingest.entity.PurchaseNoteLineEntity;
+import com.digalco.erp.purchase.infrastructure.erp.wingest.mapper.PurchaseNoteDefaults;
+import com.digalco.erp.purchase.infrastructure.erp.wingest.repository.PurchaseNoteBillingStatus;
+import com.digalco.erp.purchase.infrastructure.erp.wingest.repository.WingestPurchaseNoteJpaRepository;
+import com.digalco.erp.purchase.infrastructure.erp.wingest.repository.WingestPurchaseNoteLineJpaRepository;
+import com.digalco.erp.shared.domain.valueobjects.fiscal.Exercise;
+import com.digalco.erp.shared.infrastructure.erp.wingest.counter.service.WingestCounterService;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.stream.LongStream;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+@DisplayName("WingestPurchaseNoteGateway — the Wingest adapter of the purchase note port")
+class WingestPurchaseNoteGatewayTest {
+
+    private static final String CHANNEL = "B";
+
+    // Wingest stores the fiscal year in a two digit column, so every access to the ERP uses the
+    // two digit form of the domain exercise (ADR-037).
+    private static final int STORED_EXERCISE = 26;
+
+    // The purchase identifier the counter service hands back on every allocation.
+    private static final long ALLOCATED_ID_COMPRA = 777L;
+
+    private final WingestPurchaseNoteJpaRepository headerRepository = mock(WingestPurchaseNoteJpaRepository.class);
+
+    private final WingestPurchaseNoteLineJpaRepository lineRepository = mock(WingestPurchaseNoteLineJpaRepository.class);
+
+    private final WingestCounterService counterService = mock(WingestCounterService.class);
+
+    private final WingestPurchaseNoteGateway gateway = new WingestPurchaseNoteGateway(headerRepository, lineRepository,
+            counterService);
+
+    @BeforeEach
+    void reserveLineIdentifiersByDefault() {
+        // The counter hands back a consecutive block of the size the adapter asks for.
+        lenient().when(counterService.nextLineIds(anyString(), anyInt()))
+                .thenAnswer(invocation -> LongStream.rangeClosed(1L, invocation.<Integer>getArgument(1))
+                        .boxed().toList());
+    }
+
+    @Test
+    @DisplayName("A note whose invoice number is greater than zero is already invoiced")
+    void isAlreadyInvoiced_reports_an_invoiced_note() {
+        when(headerRepository.findBillingStatusByIdCanAndIdEjealbAndIdNumalb(CHANNEL, STORED_EXERCISE, 100))
+                .thenReturn(Optional.of(new PurchaseNoteBillingStatus(987, 2026, new BigDecimal("60.50"))));
+
+        assertThat(gateway.isAlreadyInvoiced(PurchaseNoteId.create(26, 100))).isTrue();
+    }
+
+    @Test
+    @DisplayName("A note whose invoice number is zero is not invoiced")
+    void isAlreadyInvoiced_reports_a_note_that_is_not_invoiced() {
+        when(headerRepository.findBillingStatusByIdCanAndIdEjealbAndIdNumalb(CHANNEL, STORED_EXERCISE, 100))
+                .thenReturn(Optional.of(new PurchaseNoteBillingStatus(0, 0, new BigDecimal("60.50"))));
+
+        assertThat(gateway.isAlreadyInvoiced(PurchaseNoteId.create(26, 100))).isFalse();
+    }
+
+    @Test
+    @DisplayName("A note that does not exist is not invoiced")
+    void isAlreadyInvoiced_reports_a_note_that_does_not_exist() {
+        when(headerRepository.findBillingStatusByIdCanAndIdEjealbAndIdNumalb(CHANNEL, STORED_EXERCISE, 100))
+                .thenReturn(Optional.empty());
+
+        assertThat(gateway.isAlreadyInvoiced(PurchaseNoteId.create(26, 100))).isFalse();
+    }
+
+    @Test
+    @DisplayName("The invoiced state is queried by the natural key: channel, exercise and number")
+    void isAlreadyInvoiced_queries_the_natural_key() {
+        when(headerRepository.findBillingStatusByIdCanAndIdEjealbAndIdNumalb(CHANNEL, STORED_EXERCISE, 100))
+                .thenReturn(Optional.empty());
+
+        gateway.isAlreadyInvoiced(PurchaseNoteId.create(26, 100));
+
+        verify(headerRepository).findBillingStatusByIdCanAndIdEjealbAndIdNumalb(CHANNEL, STORED_EXERCISE, 100);
+    }
+
+    @Test
+    @DisplayName("The invoiced state is queried with the two digit exercise of a four digit domain exercise")
+    void isAlreadyInvoiced_queries_the_two_digit_exercise() {
+        when(headerRepository.findBillingStatusByIdCanAndIdEjealbAndIdNumalb(CHANNEL, STORED_EXERCISE, 100))
+                .thenReturn(Optional.empty());
+
+        gateway.isAlreadyInvoiced(PurchaseNoteId.create(Exercise.create(2026), PurchaseNoteNumber.create(100)));
+
+        verify(headerRepository).findBillingStatusByIdCanAndIdEjealbAndIdNumalb(CHANNEL, STORED_EXERCISE, 100);
+        verify(headerRepository, never()).findBillingStatusByIdCanAndIdEjealbAndIdNumalb(CHANNEL, 2026, 100);
+    }
+
+    @Test
+    @DisplayName("The creation stores the header with the provider, the payment method, the totals and the issue date")
+    void save_of_a_note_that_does_not_exist_stores_the_header() {
+        givenTheNoteDoesNotExist();
+
+        gateway.save(PurchaseNoteMother.aNote());
+
+        PurchaseNoteEntity header = savedHeader();
+        assertThat(header.getId().getCan()).isEqualTo(CHANNEL);
+        assertThat(header.getId().getEjealb()).isEqualTo(STORED_EXERCISE);
+        assertThat(header.getId().getNumalb()).isEqualTo(PurchaseNoteMother.NOTE_NUMBER);
+        assertThat(header.getIdentification().getCodpro()).isEqualTo(PurchaseNoteMother.PROVIDER_CODE);
+        assertThat(header.getIdentification().getSerfac()).isEqualTo(PurchaseNoteDefaults.SERFAC_MAIN);
+        assertThat(header.getCommercialConditions().getForpag()).isEqualTo(PurchaseNoteMother.PAYMENT_METHOD_CODE);
+        assertThat(header.getTotals().getTotfac()).isEqualByComparingTo("60.50");
+        assertThat(header.getTotals().getImpbas1()).isEqualByComparingTo("50.00");
+        assertThat(header.getTotals().getImpiva1()).isEqualByComparingTo("10.50");
+        assertThat(header.getDates().getFecalb()).isEqualTo(LocalDateTime.of(2026, 3, 1, 0, 0));
+        assertThat(header.getDates().getFecped()).isEqualTo(LocalDateTime.of(2026, 3, 1, 0, 0));
+    }
+
+    @Test
+    @DisplayName("The creation stores every line of the note")
+    void save_of_a_note_that_does_not_exist_stores_every_line() {
+        givenTheNoteDoesNotExist();
+
+        gateway.save(PurchaseNoteMother.aNote());
+
+        assertThat(savedLines()).hasSize(2);
+        assertThat(savedLines().get(0).getIdentification().getNumlin()).isEqualTo(1);
+        assertThat(savedLines().get(0).getItem().getCodart()).isEqualTo("ART-1");
+        assertThat(savedLines().get(0).getItem().getDesmod()).isEqualTo("raw material");
+        assertThat(savedLines().get(0).getPricing().getPre()).isEqualByComparingTo("15.00");
+        assertThat(savedLines().get(0).getPricing().getSubtot()).isEqualByComparingTo("30.00");
+        assertThat(savedLines().get(1).getIdentification().getNumlin()).isEqualTo(2);
+        assertThat(savedLines().get(1).getItem().getDesmod()).isEmpty();
+    }
+
+    @Test
+    @DisplayName("The creation allocates the purchase identifier and writes it into the header")
+    void save_of_a_note_that_does_not_exist_allocates_the_purchase_identifier() {
+        givenTheNoteDoesNotExist();
+        when(counterService.nextPurchaseId(PurchaseNoteDefaults.USER_CODE)).thenReturn(ALLOCATED_ID_COMPRA);
+
+        gateway.save(PurchaseNoteMother.aNote());
+
+        verify(counterService).nextPurchaseId(PurchaseNoteDefaults.USER_CODE);
+        assertThat(savedHeader().getAudit().getIdcompra()).isEqualTo(ALLOCATED_ID_COMPRA);
+    }
+
+    @Test
+    @DisplayName("The creation advances the purchase note counter with the stored exercise and the number")
+    void save_of_a_note_that_does_not_exist_advances_the_purchase_note_counter() {
+        givenTheNoteDoesNotExist();
+
+        gateway.save(PurchaseNoteMother.aNote());
+
+        verify(counterService).advancePurchaseNote(STORED_EXERCISE, PurchaseNoteMother.NOTE_NUMBER,
+                PurchaseNoteDefaults.USER_CODE);
+    }
+
+    @Test
+    @DisplayName("The creation reserves a single block of line identifiers for every line")
+    void save_of_a_note_that_does_not_exist_reserves_a_single_block_of_line_identifiers() {
+        givenTheNoteDoesNotExist();
+        when(counterService.nextLineIds(PurchaseNoteDefaults.USER_CODE, 2)).thenReturn(List.of(11L, 12L));
+
+        gateway.save(PurchaseNoteMother.aNote());
+
+        verify(counterService).nextLineIds(PurchaseNoteDefaults.USER_CODE, 2);
+        assertThat(savedLines().get(0).getIdentification().getIdlinea()).isEqualTo(11);
+        assertThat(savedLines().get(1).getIdentification().getIdlinea()).isEqualTo(12);
+    }
+
+    @Test
+    @DisplayName("The update of an invoiced note fails and writes nothing")
+    void save_of_an_invoiced_note_fails_and_writes_nothing() {
+        PurchaseNoteEntity stored = aStoredNote();
+        stored.getBilling().setNumfac(987);
+        givenTheNoteExists(stored);
+
+        assertThatThrownBy(() -> gateway.save(PurchaseNoteMother.aNote()))
+                .isInstanceOf(PurchaseNoteAlreadyInvoicedException.class);
+        verify(headerRepository, never()).save(any(PurchaseNoteEntity.class));
+        verify(lineRepository, never()).deleteAll(any());
+        verify(lineRepository, never()).saveAll(any());
+    }
+
+    @Test
+    @DisplayName("The update keeps the purchase identifier and the billing state of the stored row")
+    void save_of_an_existing_note_keeps_the_stored_identifiers_and_the_billing_state() {
+        PurchaseNoteEntity stored = aStoredNote();
+        stored.getAudit().setIdcompra(555L);
+        stored.getBilling().setEjefac(2026);
+        givenTheNoteExists(stored);
+        stubPersistedLines(List.of());
+
+        gateway.save(PurchaseNoteMother.aNote());
+
+        assertThat(stored.getAudit().getIdcompra()).isEqualTo(555L);
+        assertThat(stored.getBilling().getEjefac()).isEqualTo(2026);
+        assertThat(stored.getBilling().getNumfac()).isZero();
+    }
+
+    @Test
+    @DisplayName("The update keeps the row identity and the line identifier of a line that survives")
+    void save_of_an_existing_note_keeps_the_identity_of_the_line_that_survives() {
+        givenTheNoteExists(aStoredNote());
+        stubPersistedLines(List.of(aStoredLine(1, 10, 5)));
+
+        gateway.save(PurchaseNoteMother.aNote());
+
+        assertThat(savedLines().get(0).getIdrecno()).isEqualTo(10);
+        assertThat(savedLines().get(0).getIdentification().getIdlinea()).isEqualTo(5);
+    }
+
+    @Test
+    @DisplayName("The update deletes only the lines the note no longer carries")
+    void save_of_an_existing_note_deletes_only_the_removed_lines() {
+        givenTheNoteExists(aStoredNote());
+        stubPersistedLines(List.of(aStoredLine(1, 10, 5), aStoredLine(2, 11, 6)));
+
+        gateway.save(PurchaseNoteMother.aNoteWithASingleLine());
+
+        ArgumentCaptor<Iterable<PurchaseNoteLineEntity>> deleted = ArgumentCaptor.forClass(Iterable.class);
+        verify(lineRepository).deleteAll(deleted.capture());
+        List<PurchaseNoteLineEntity> removed = new ArrayList<>();
+        deleted.getValue().forEach(removed::add);
+        assertThat(removed).hasSize(1);
+        assertThat(removed.get(0).getIdentification().getNumlin()).isEqualTo(2);
+        assertThat(removed.get(0).getIdrecno()).isEqualTo(11);
+    }
+
+    @Test
+    @DisplayName("The update gives the added lines a new line identifier and reserves a single block for them")
+    void save_of_an_existing_note_gives_the_added_lines_a_new_identifier() {
+        givenTheNoteExists(aStoredNote());
+        stubPersistedLines(List.of(aStoredLine(1, 10, 5)));
+        when(counterService.nextLineIds(PurchaseNoteDefaults.USER_CODE, 1)).thenReturn(List.of(77L));
+
+        gateway.save(PurchaseNoteMother.aNote());
+
+        verify(counterService).nextLineIds(PurchaseNoteDefaults.USER_CODE, 1);
+        assertThat(savedLines().get(0).getIdentification().getIdlinea()).isEqualTo(5);
+        assertThat(savedLines().get(1).getIdentification().getIdlinea()).isEqualTo(77);
+    }
+
+    @Test
+    @DisplayName("The update of a note without added lines reserves no line identifier")
+    void save_of_an_existing_note_without_added_lines_reserves_no_line_identifier() {
+        givenTheNoteExists(aStoredNote());
+        stubPersistedLines(List.of(aStoredLine(1, 10, 5), aStoredLine(2, 11, 6)));
+
+        gateway.save(PurchaseNoteMother.aNote());
+
+        verify(counterService, never()).nextLineIds(anyString(), anyInt());
+        verify(lineRepository, never()).deleteAll(any());
+    }
+
+    @Test
+    @DisplayName("The update of an existing note consumes neither the purchase identifier nor the note counter")
+    void save_of_an_existing_note_does_not_touch_the_counters() {
+        givenTheNoteExists(aStoredNote());
+        stubPersistedLines(List.of(aStoredLine(1, 10, 5), aStoredLine(2, 11, 6)));
+
+        gateway.save(PurchaseNoteMother.aNote());
+
+        verify(counterService, never()).nextPurchaseId(anyString());
+        verify(counterService, never()).advancePurchaseNote(anyInt(), anyLong(), anyString());
+    }
+
+    private void givenTheNoteDoesNotExist() {
+        when(headerRepository.findByIdCanAndIdEjealbAndIdNumalb(CHANNEL, STORED_EXERCISE,
+                PurchaseNoteMother.NOTE_NUMBER)).thenReturn(Optional.empty());
+        stubPersistedLines(List.of());
+    }
+
+    private void givenTheNoteExists(PurchaseNoteEntity stored) {
+        when(headerRepository.findByIdCanAndIdEjealbAndIdNumalb(CHANNEL, STORED_EXERCISE,
+                PurchaseNoteMother.NOTE_NUMBER)).thenReturn(Optional.of(stored));
+    }
+
+    private PurchaseNoteEntity aStoredNote() {
+        PurchaseNoteEntity entity = new PurchaseNoteEntity();
+        PurchaseNoteEntityId id = new PurchaseNoteEntityId();
+        id.setCan(CHANNEL);
+        id.setEjealb(STORED_EXERCISE);
+        id.setNumalb(PurchaseNoteMother.NOTE_NUMBER);
+        entity.setId(id);
+        entity.getIdentification().setCodpro(PurchaseNoteMother.PROVIDER_CODE);
+        entity.getIdentification().setSerfac(PurchaseNoteDefaults.SERFAC_MAIN);
+        entity.getCommercialConditions().setForpag(PurchaseNoteMother.PAYMENT_METHOD_CODE);
+        return entity;
+    }
+
+    // A line already stored in Wingest: it carries the row identity and the line identifier
+    // that the reconciliation has to preserve.
+    private PurchaseNoteLineEntity aStoredLine(int lineNumber, int idrecno, int idlinea) {
+        PurchaseNoteLineEntity entity = new PurchaseNoteLineEntity();
+        entity.setIdrecno(idrecno);
+        entity.getIdentification().setCan(CHANNEL);
+        entity.getIdentification().setEjealb(STORED_EXERCISE);
+        entity.getIdentification().setNumalb(PurchaseNoteMother.NOTE_NUMBER);
+        entity.getIdentification().setNumlin(lineNumber);
+        entity.getIdentification().setIdlinea(idlinea);
+        return entity;
+    }
+
+    private void stubPersistedLines(List<PurchaseNoteLineEntity> stored) {
+        AtomicReference<List<PurchaseNoteLineEntity>> saved = new AtomicReference<>();
+        when(lineRepository.saveAll(any())).thenAnswer(invocation -> {
+            Iterable<PurchaseNoteLineEntity> argument = invocation.getArgument(0);
+            List<PurchaseNoteLineEntity> entities = new ArrayList<>();
+            argument.forEach(entities::add);
+            saved.set(entities);
+            return entities;
+        });
+        when(lineRepository.findByIdentificationCanAndIdentificationEjealbAndIdentificationNumalbOrderByIdentificationNumlinAsc(
+                anyString(), anyInt(), anyInt()))
+                .thenAnswer(invocation -> saved.get() == null ? stored : saved.get());
+    }
+
+    private PurchaseNoteEntity savedHeader() {
+        ArgumentCaptor<PurchaseNoteEntity> captor = ArgumentCaptor.forClass(PurchaseNoteEntity.class);
+        verify(headerRepository).saveAndFlush(captor.capture());
+        return captor.getValue();
+    }
+
+    @SuppressWarnings("unchecked")
+    private List<PurchaseNoteLineEntity> savedLines() {
+        ArgumentCaptor<Iterable<PurchaseNoteLineEntity>> captor = ArgumentCaptor.forClass(Iterable.class);
+        verify(lineRepository).saveAll(captor.capture());
+        List<PurchaseNoteLineEntity> entities = new ArrayList<>();
+        captor.getValue().forEach(entities::add);
+        return entities;
+    }
+}

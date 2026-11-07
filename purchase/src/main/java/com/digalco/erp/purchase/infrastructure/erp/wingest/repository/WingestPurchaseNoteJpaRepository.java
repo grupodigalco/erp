@@ -1,0 +1,27 @@
+package com.digalco.erp.purchase.infrastructure.erp.wingest.repository;
+
+import com.digalco.erp.purchase.infrastructure.erp.wingest.entity.PurchaseNoteEntity;
+import com.digalco.erp.purchase.infrastructure.erp.wingest.entity.PurchaseNoteEntityId;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+import java.util.Optional;
+
+public interface WingestPurchaseNoteJpaRepository extends JpaRepository<PurchaseNoteEntity, PurchaseNoteEntityId> {
+
+    Optional<PurchaseNoteEntity> findByIdCanAndIdEjealbAndIdNumalb(String can, Integer ejealb, Integer numalb);
+
+    // The billing columns live inside embedded groups, so the projection
+    // cannot be expressed as a derived query. The projection filters by the
+    // natural key of the row: the channel, the exercise and the number.
+    @Query("""
+            select new com.digalco.erp.purchase.infrastructure.erp.wingest.repository.PurchaseNoteBillingStatus(
+                e.billing.numfac, e.billing.ejefac, e.totals.totfac)
+            from PurchaseNoteEntity e
+            where e.id.can = :can and e.id.ejealb = :ejealb and e.id.numalb = :numalb
+            """)
+    Optional<PurchaseNoteBillingStatus> findBillingStatusByIdCanAndIdEjealbAndIdNumalb(@Param("can") String can,
+                                                                                         @Param("ejealb") Integer ejealb,
+                                                                                         @Param("numalb") Integer numalb);
+}

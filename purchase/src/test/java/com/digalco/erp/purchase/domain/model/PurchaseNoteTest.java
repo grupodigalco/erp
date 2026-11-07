@@ -3,12 +3,13 @@ package com.digalco.erp.purchase.domain.model;
 import com.digalco.erp.purchase.domain.model.vo.Channel;
 import com.digalco.erp.purchase.domain.model.vo.MonetaryAmount;
 import com.digalco.erp.purchase.domain.model.vo.PaymentMethodCode;
-import com.digalco.erp.purchase.domain.model.vo.ProviderCode;
 import com.digalco.erp.purchase.domain.model.vo.PurchaseNoteId;
 import com.digalco.erp.purchase.domain.model.vo.PurchaseNoteNumber;
 import com.digalco.erp.purchase.domain.model.vo.Quantity;
 import com.digalco.erp.shared.domain.valueobjects.fiscal.Exercise;
 import com.digalco.erp.shared.domain.valueobjects.fiscal.InvalidExerciseException;
+import com.digalco.erp.shared.domain.valueobjects.identity.Code;
+import com.digalco.erp.shared.domain.valueobjects.identity.InvalidCodeException;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
@@ -137,7 +138,7 @@ class PurchaseNoteTest {
                         id,
                         Channel.create("B"),
                         LocalDate.of(2026, 3, 1),
-                        ProviderCode.create("42"),
+                        Code.create(42),
                         PaymentMethodCode.create("C1"),
                         MonetaryAmount.create(new BigDecimal("99.00")),
                         MonetaryAmount.create(new BigDecimal("12.00")),
@@ -156,7 +157,7 @@ class PurchaseNoteTest {
                         id,
                         Channel.create("B"),
                         LocalDate.of(2026, 3, 1),
-                        ProviderCode.create("42"),
+                        Code.create(42),
                         PaymentMethodCode.create("C1"),
                         MonetaryAmount.create(new BigDecimal("0.00")),
                         MonetaryAmount.create(new BigDecimal("0.00")),
@@ -174,7 +175,7 @@ class PurchaseNoteTest {
                         id,
                         Channel.create("B"),
                         LocalDate.of(2026, 3, 1),
-                        ProviderCode.create("42"),
+                        Code.create(42),
                         PaymentMethodCode.create("C1"),
                         null,
                         MonetaryAmount.create(new BigDecimal("6.30")),
@@ -192,7 +193,7 @@ class PurchaseNoteTest {
                 id,
                 Channel.create("B"),
                 LocalDate.of(2026, 3, 1),
-                ProviderCode.create("42"),
+                Code.create(42),
                 PaymentMethodCode.create("C1"),
                 MonetaryAmount.create(new BigDecimal("30.00")),
                 MonetaryAmount.create(new BigDecimal("6.30")),
@@ -201,6 +202,11 @@ class PurchaseNoteTest {
         mutable.clear();
 
         assertThat(note.lines()).hasSize(2);
+    }
+
+    @Test
+    void provider_code_with_zero_is_rejected_by_the_canonical_code() {
+        assertThatThrownBy(() -> Code.create(0)).isInstanceOf(InvalidCodeException.class);
     }
 
     @Test
@@ -223,7 +229,7 @@ class PurchaseNoteTest {
                 PurchaseNoteId.create(26, 7),
                 Channel.create("B"),
                 LocalDate.of(2026, 3, 1),
-                ProviderCode.create("42"),
+                Code.create(42),
                 PaymentMethodCode.create("C1"),
                 MonetaryAmount.create(new BigDecimal("30.00")),
                 MonetaryAmount.create(new BigDecimal("6.30")),
