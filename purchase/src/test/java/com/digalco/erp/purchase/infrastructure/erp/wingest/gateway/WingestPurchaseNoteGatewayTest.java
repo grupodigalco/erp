@@ -18,6 +18,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -33,6 +34,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -289,10 +291,123 @@ class WingestPurchaseNoteGatewayTest {
         verify(counterService, never()).advancePurchaseNote(anyInt(), anyLong(), anyString());
     }
 
+    @Test
+    @DisplayName("A note that exists in the ERP exists")
+    void exists_reports_a_note_that_exists() {
+        givenTheNoteExists(aStoredNote());
+
+        assertThat(gateway.exists(PurchaseNoteId.create(26, 100))).isTrue();
+    }
+
+    @Test
+    @DisplayName("A note that does not exist in the ERP does not exist")
+    void exists_reports_a_note_that_does_not_exist() {
+        givenTheNoteDoesNotExist();
+
+        assertThat(gateway.exists(PurchaseNoteId.create(26, 100))).isFalse();
+    }
+
+    @Test
+    @DisplayName("The existence is queried by the natural key: channel, exercise and number")
+    void exists_queries_the_natural_key() {
+        givenTheNoteDoesNotExist();
+
+        gateway.exists(PurchaseNoteId.create(26, 100));
+
+        verify(headerRepository).findByIdCanAndIdEjealbAndIdNumalb(CHANNEL, STORED_EXERCISE, 100);
+    }
+
+    @Test
+    @DisplayName("The existence is queried with the two digit exercise of a four digit domain exercise")
+    void exists_queries_the_two_digit_exercise() {
+        givenTheNoteDoesNotExist();
+
+        gateway.exists(PurchaseNoteId.create(Exercise.create(2026), PurchaseNoteNumber.create(100)));
+
+        verify(headerRepository).findByIdCanAndIdEjealbAndIdNumalb(CHANNEL, STORED_EXERCISE, 100);
+        verify(headerRepository, never()).findByIdCanAndIdEjealbAndIdNumalb(CHANNEL, 2026, 100);
+    }
+
+    @Test
+    @DisplayName("The deletion removes the lines and then the header")
+    void delete_removes_the_lines_and_then_the_header() {
+        PurchaseNoteEntity stored = aStoredNote();
+        List<PurchaseNoteLineEntity> lines = List.of(aStoredLine(1, 10, 5), aStoredLine(2, 11, 6));
+        givenTheNoteExists(stored);
+        givenTheStoredLines(lines);
+        givenTheNoteIsNotInvoiced();
+
+        gateway.delete(PurchaseNoteId.create(26, 100));
+
+        // The order is the contract: the lines go first and reach the database before the header
+        // row is removed, because the line table holds a foreign key to the header table.
+        ArgumentCaptor<Iterable<PurchaseNoteLineEntity>> deleted = ArgumentCaptor.forClass(Iterable.class);
+        InOrder order = inOrder(lineRepository, headerRepository);
+        order.verify(lineRepository).deleteAll(deleted.capture());
+        order.verify(lineRepository).flush();
+        order.verify(headerRepository).delete(stored);
+        List<PurchaseNoteLineEntity> removed = new ArrayList<>();
+        deleted.getValue().forEach(removed::add);
+        assertThat(removed).hasSize(2);
+    }
+
+    @Test
+    @DisplayName("The deletion of a note that does not exist does nothing")
+    void delete_of_a_note_that_does_not_exist_does_nothing() {
+        givenTheNoteDoesNotExist();
+
+        gateway.delete(PurchaseNoteId.create(26, 100));
+
+        verify(lineRepository, never()).deleteAll(any());
+        verify(headerRepository, never()).delete(any(PurchaseNoteEntity.class));
+    }
+
+    @Test
+    @DisplayName("The deletion of an invoiced note fails and deletes nothing")
+    void delete_of_an_invoiced_note_fails_and_deletes_nothing() {
+        PurchaseNoteEntity stored = aStoredNote();
+        givenTheNoteExists(stored);
+        givenTheStoredLines(List.of(aStoredLine(1, 10, 5)));
+        when(headerRepository.findBillingStatusByIdCanAndIdEjealbAndIdNumalb(CHANNEL, STORED_EXERCISE, 100))
+                .thenReturn(Optional.of(new PurchaseNoteBillingStatus(987, 2026, new BigDecimal("60.50"))));
+
+        assertThatThrownBy(() -> gateway.delete(PurchaseNoteId.create(26, 100)))
+                .isInstanceOf(PurchaseNoteAlreadyInvoicedException.class);
+
+        verify(lineRepository, never()).deleteAll(any());
+        verify(headerRepository, never()).delete(any(PurchaseNoteEntity.class));
+    }
+
+    @Test
+    @DisplayName("The deletion consumes neither the purchase identifier nor the note counter")
+    void delete_does_not_touch_the_counters() {
+        PurchaseNoteEntity stored = aStoredNote();
+        givenTheNoteExists(stored);
+        givenTheStoredLines(List.of(aStoredLine(1, 10, 5)));
+        givenTheNoteIsNotInvoiced();
+
+        gateway.delete(PurchaseNoteId.create(26, 100));
+
+        verify(counterService, never()).nextPurchaseId(anyString());
+        verify(counterService, never()).advancePurchaseNote(anyInt(), anyLong(), anyString());
+        // The block of line identifiers is a counter too: the deletion reserves nothing.
+        verify(counterService, never()).nextLineIds(anyString(), anyInt());
+    }
+
     private void givenTheNoteDoesNotExist() {
         when(headerRepository.findByIdCanAndIdEjealbAndIdNumalb(CHANNEL, STORED_EXERCISE,
                 PurchaseNoteMother.NOTE_NUMBER)).thenReturn(Optional.empty());
         stubPersistedLines(List.of());
+    }
+
+    private void givenTheStoredLines(List<PurchaseNoteLineEntity> stored) {
+        when(lineRepository.findByIdentificationCanAndIdentificationEjealbAndIdentificationNumalbOrderByIdentificationNumlinAsc(
+                CHANNEL, STORED_EXERCISE, PurchaseNoteMother.NOTE_NUMBER)).thenReturn(stored);
+    }
+
+    private void givenTheNoteIsNotInvoiced() {
+        when(headerRepository.findBillingStatusByIdCanAndIdEjealbAndIdNumalb(CHANNEL, STORED_EXERCISE, 100))
+                .thenReturn(Optional.of(new PurchaseNoteBillingStatus(0, 0, new BigDecimal("60.50"))));
     }
 
     private void givenTheNoteExists(PurchaseNoteEntity stored) {
