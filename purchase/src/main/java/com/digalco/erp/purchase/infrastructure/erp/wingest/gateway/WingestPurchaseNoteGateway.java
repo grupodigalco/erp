@@ -56,11 +56,60 @@ public class WingestPurchaseNoteGateway implements ErpPurchaseNoteGateway {
         log.debug("isAlreadyInvoiced exercise={} number={}", id.exercise().value(), id.number().value());
         // The natural key of the row is the channel, the exercise and the number. An absent row is
         // not an invoiced note.
-        return headerRepository
-                .findBillingStatusByIdCanAndIdEjealbAndIdNumalb(PurchaseNoteDefaults.CHANNEL,
-                        PurchaseNoteIdentificationMapper.toStoredExercise(id.exercise()), id.number().value())
+        return billingStatus(id)
                 .map(PurchaseNoteBillingStatus::invoiced)
                 .orElse(false);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public boolean exists(PurchaseNoteId id) {
+        log.debug("exists exercise={} number={}", id.exercise().value(), id.number().value());
+        return headerRepository
+                .findByIdCanAndIdEjealbAndIdNumalb(PurchaseNoteDefaults.CHANNEL,
+                        PurchaseNoteIdentificationMapper.toStoredExercise(id.exercise()), id.number().value())
+                .isPresent();
+    }
+
+    @Override
+    @Transactional
+    public void delete(PurchaseNoteId id) {
+        log.debug("delete exercise={} number={}", id.exercise().value(), id.number().value());
+        Integer storedExercise = PurchaseNoteIdentificationMapper.toStoredExercise(id.exercise());
+        Integer number = id.number().value();
+        Optional<PurchaseNoteEntity> header = headerRepository
+                .findByIdCanAndIdEjealbAndIdNumalb(PurchaseNoteDefaults.CHANNEL, storedExercise, number);
+        if (header.isEmpty()) {
+            // The adapter stays idempotent: the policy of the "not found" answer belongs to the
+            // use case, which owns the error contract of the capability.
+            return;
+        }
+        // The billing state is read again inside this transaction: a note invoiced after the
+        // validation of the use case must not be deleted.
+        if (billingStatus(id).map(PurchaseNoteBillingStatus::invoiced).orElse(false)) {
+            throw new PurchaseNoteAlreadyInvoicedException(id.exercise(), id.number());
+        }
+        // The lines go first: the line table holds a foreign key to the header table. They are
+        // looked up with the same exercise as the header, because the ERP stores the exercise
+        // with two digits.
+        List<PurchaseNoteLineEntity> lines = lineRepository
+                .findByIdentificationCanAndIdentificationEjealbAndIdentificationNumalbOrderByIdentificationNumlinAsc(
+                        PurchaseNoteDefaults.CHANNEL, storedExercise, number);
+        if (!lines.isEmpty()) {
+            lineRepository.deleteAll(lines);
+            // The line rows must reach the database before the header row is removed: the schema
+            // cascade is a safety net, the ordered delete is the mechanism.
+            lineRepository.flush();
+        }
+        headerRepository.delete(header.get());
+    }
+
+    // The billing state of a note, read by its natural key. The rule "NUMFAC > 0 means invoiced"
+    // lives in the projection, so it is applied in one place only.
+    private Optional<PurchaseNoteBillingStatus> billingStatus(PurchaseNoteId id) {
+        return headerRepository
+                .findBillingStatusByIdCanAndIdEjealbAndIdNumalb(PurchaseNoteDefaults.CHANNEL,
+                        PurchaseNoteIdentificationMapper.toStoredExercise(id.exercise()), id.number().value());
     }
 
     @Override
@@ -99,7 +148,7 @@ public class WingestPurchaseNoteGateway implements ErpPurchaseNoteGateway {
 
     private void update(PurchaseNote note, PurchaseNoteEntity entity, Integer storedExercise, Integer number) {
         Integer invoiceNumber = entity.getBilling() == null ? null : entity.getBilling().getNumfac();
-        if (invoiceNumber != null && invoiceNumber > 0) {
+        if (PurchaseNoteBillingStatus.isInvoicedNumber(invoiceNumber)) {
             throw new PurchaseNoteAlreadyInvoicedException(note.id().exercise(), note.id().number());
         }
         // The loaded row is mutated, so its invoice state and internal identifiers survive.

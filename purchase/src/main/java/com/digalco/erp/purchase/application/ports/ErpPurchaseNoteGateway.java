@@ -10,4 +10,10 @@ public interface ErpPurchaseNoteGateway {
     boolean isAlreadyInvoiced(PurchaseNoteId id);
 
     void save(PurchaseNote purchaseNote);
+
+    // True when the note already exists in the external ERP.
+    boolean exists(PurchaseNoteId id);
+
+    // Removes the note from the external ERP: its lines first, then its header.
+    void delete(PurchaseNoteId id);
 }

@@ -1,6 +1,7 @@
 package com.digalco.erp.purchase.infrastructure.erp.wingest.gateway;
 
 import com.digalco.erp.purchase.application.usecase.PurchaseNoteAlreadyInvoicedException;
+import com.digalco.erp.purchase.domain.model.vo.PurchaseNoteId;
 import com.digalco.erp.purchase.infrastructure.erp.wingest.PurchaseNoteMother;
 import com.digalco.erp.purchase.infrastructure.erp.wingest.entity.PurchaseNoteEntity;
 import com.digalco.erp.purchase.infrastructure.erp.wingest.entity.PurchaseNoteLineEntity;
@@ -178,6 +179,56 @@ class WingestPurchaseNoteGatewaySliceTest {
                 .isInstanceOf(PurchaseNoteAlreadyInvoicedException.class);
 
         assertThat(reloadedHeader().getBilling().getNumfac()).isEqualTo(987);
+    }
+
+    @Test
+    @DisplayName("A stored note exists in the ERP")
+    void exists_reports_a_stored_note() {
+        gateway.save(PurchaseNoteMother.aNote());
+        entityManager.flush();
+        entityManager.clear();
+
+        assertThat(gateway.exists(PurchaseNoteId.create(26, PurchaseNoteMother.NOTE_NUMBER))).isTrue();
+    }
+
+    @Test
+    @DisplayName("A note that was never stored does not exist in the ERP")
+    void exists_reports_a_note_that_was_never_stored() {
+        assertThat(gateway.exists(PurchaseNoteId.create(26, PurchaseNoteMother.NOTE_NUMBER))).isFalse();
+    }
+
+    @Test
+    @DisplayName("The deletion removes the header row and every line row")
+    void delete_removes_the_header_and_every_line() {
+        gateway.save(PurchaseNoteMother.aNote());
+        entityManager.flush();
+        entityManager.clear();
+
+        gateway.delete(PurchaseNoteId.create(26, PurchaseNoteMother.NOTE_NUMBER));
+        entityManager.flush();
+        entityManager.clear();
+
+        assertThat(headerRepository.findByIdCanAndIdEjealbAndIdNumalb(CHANNEL, STORED_EXERCISE,
+                PurchaseNoteMother.NOTE_NUMBER)).isEmpty();
+        assertThat(storedLines()).isEmpty();
+    }
+
+    @Test
+    @DisplayName("The deletion of an invoiced note fails and leaves the header and the lines in place")
+    void delete_of_an_invoiced_note_leaves_the_header_and_the_lines_in_place() {
+        gateway.save(PurchaseNoteMother.aNote());
+        entityManager.flush();
+        entityManager.clear();
+        PurchaseNoteEntity stored = reloadedHeader();
+        stored.getBilling().setNumfac(987);
+        entityManager.flush();
+        entityManager.clear();
+
+        assertThatThrownBy(() -> gateway.delete(PurchaseNoteId.create(26, PurchaseNoteMother.NOTE_NUMBER)))
+                .isInstanceOf(PurchaseNoteAlreadyInvoicedException.class);
+
+        assertThat(reloadedHeader().getBilling().getNumfac()).isEqualTo(987);
+        assertThat(storedLines()).hasSize(2);
     }
 
     private PurchaseNoteEntity reloadedHeader() {
