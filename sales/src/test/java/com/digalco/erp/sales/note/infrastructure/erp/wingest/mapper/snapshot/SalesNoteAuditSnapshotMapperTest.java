@@ -1,8 +1,5 @@
 package com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.snapshot;
 
-import com.digalco.erp.sales.note.application.usecase.AuditColumnKind;
-import com.digalco.erp.sales.note.application.usecase.SalesNoteAuditSnapshot;
-import com.digalco.erp.sales.note.application.usecase.SalesNoteLineAuditSnapshot;
 import com.digalco.erp.sales.note.domain.entities.SalesNote;
 import com.digalco.erp.sales.note.domain.entities.SalesNoteLine;
 import com.digalco.erp.sales.note.domain.valueobjects.BillingSeries;
@@ -36,6 +33,9 @@ import com.digalco.erp.sales.note.infrastructure.erp.wingest.entity.SalesNoteEnt
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.entity.SalesNoteLineEntity;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.SalesNoteEntityMapper;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.SalesNoteLineEntityMapper;
+import com.digalco.erp.shared.application.audit.AuditColumnKind;
+import com.digalco.erp.shared.application.audit.AuditLineSnapshot;
+import com.digalco.erp.shared.application.audit.AuditSnapshot;
 import com.digalco.erp.shared.domain.valueobjects.address.Address;
 import com.digalco.erp.shared.domain.valueobjects.fiscal.Exercise;
 import com.digalco.erp.shared.domain.valueobjects.identity.Code;
@@ -96,7 +96,7 @@ class SalesNoteAuditSnapshotMapperTest {
     @Test
     @DisplayName("The snapshot carries exactly the 56 comparable columns of the header")
     void snapshot_carries_exactly_the_comparable_columns_of_the_header() {
-        SalesNoteAuditSnapshot snapshot = aSnapshot();
+        AuditSnapshot snapshot = aSnapshot();
 
         assertThat(snapshot.columns().keySet()).containsExactlyElementsOf(HEADER_COLUMNS);
         assertThat(snapshot.columns()).hasSize(56);
@@ -105,10 +105,10 @@ class SalesNoteAuditSnapshotMapperTest {
     @Test
     @DisplayName("The snapshot carries exactly the 17 comparable columns of every line")
     void snapshot_carries_exactly_the_comparable_columns_of_every_line() {
-        SalesNoteAuditSnapshot snapshot = aSnapshot();
+        AuditSnapshot snapshot = aSnapshot();
 
         assertThat(snapshot.lines()).hasSize(1);
-        SalesNoteLineAuditSnapshot line = snapshot.lines().get(0);
+        AuditLineSnapshot line = snapshot.lines().get(0);
         assertThat(line.columns().keySet()).containsExactlyElementsOf(LINE_COLUMNS);
         assertThat(line.columns()).hasSize(17);
         assertThat(line.lineNumber()).isEqualTo(1);
@@ -117,7 +117,7 @@ class SalesNoteAuditSnapshotMapperTest {
     @Test
     @DisplayName("Only the columns whose difference may not mean a divergence are truncatable")
     void only_the_columns_with_an_ambiguous_difference_are_truncatable() {
-        SalesNoteAuditSnapshot snapshot = aSnapshot();
+        AuditSnapshot snapshot = aSnapshot();
 
         assertThat(snapshot.columns().get("SUPED").kind()).isEqualTo(AuditColumnKind.TRUNCATABLE);
         assertThat(snapshot.columns().get("TIPPOR").kind()).isEqualTo(AuditColumnKind.TRUNCATABLE);
@@ -138,7 +138,7 @@ class SalesNoteAuditSnapshotMapperTest {
     @Test
     @DisplayName("The amounts of the header are rendered at scale six")
     void the_amounts_of_the_header_are_rendered_at_scale_six() {
-        SalesNoteAuditSnapshot snapshot = aSnapshot();
+        AuditSnapshot snapshot = aSnapshot();
 
         assertThat(snapshot.columns().get("TOTFAC").value()).matches("-?\\d+\\.\\d{6}");
         assertThat(snapshot.columns().get("IMPBAS1").value()).matches("-?\\d+\\.\\d{6}");
@@ -167,7 +167,7 @@ class SalesNoteAuditSnapshotMapperTest {
     @Test
     @DisplayName("The VAT rates are rendered at scale three")
     void the_vat_rates_are_rendered_at_scale_three() {
-        SalesNoteAuditSnapshot snapshot = aSnapshot();
+        AuditSnapshot snapshot = aSnapshot();
 
         assertThat(snapshot.columns().get("TPCIVA1").value()).matches("-?\\d+\\.\\d{3}");
         assertThat(snapshot.columns().get("TPCIVA2").value()).matches("-?\\d+\\.\\d{3}");
@@ -179,7 +179,7 @@ class SalesNoteAuditSnapshotMapperTest {
     @Test
     @DisplayName("The withholding rate is rendered at scale two")
     void the_withholding_rate_is_rendered_at_scale_two() {
-        SalesNoteAuditSnapshot snapshot = aSnapshot();
+        AuditSnapshot snapshot = aSnapshot();
 
         assertThat(snapshot.columns().get("TANIRPF").value()).matches("-?\\d+\\.\\d{2}");
     }
@@ -187,7 +187,7 @@ class SalesNoteAuditSnapshotMapperTest {
     @Test
     @DisplayName("The exchange rate is rendered at scale eight")
     void the_exchange_rate_is_rendered_at_scale_eight() {
-        SalesNoteAuditSnapshot snapshot = aSnapshot();
+        AuditSnapshot snapshot = aSnapshot();
 
         assertThat(snapshot.columns().get("ULTVAL").value()).matches("-?\\d+\\.\\d{8}");
     }
@@ -195,7 +195,7 @@ class SalesNoteAuditSnapshotMapperTest {
     @Test
     @DisplayName("The discount percentage of a line is rendered at scale two")
     void the_discount_percentage_of_a_line_is_rendered_at_scale_two() {
-        SalesNoteAuditSnapshot snapshot = aSnapshot();
+        AuditSnapshot snapshot = aSnapshot();
 
         assertThat(snapshot.lines().get(0).columns().get("TANDTO").value()).matches("-?\\d+\\.\\d{2}");
     }
@@ -203,7 +203,7 @@ class SalesNoteAuditSnapshotMapperTest {
     @Test
     @DisplayName("The dates are rendered as the day they belong to")
     void the_dates_are_rendered_as_the_day_they_belong_to() {
-        SalesNoteAuditSnapshot snapshot = aSnapshot();
+        AuditSnapshot snapshot = aSnapshot();
 
         assertThat(snapshot.columns().get("FECALB").value()).isEqualTo("2026-03-10");
         assertThat(snapshot.columns().get("FECENT").value()).isEqualTo("2026-03-10");
@@ -255,7 +255,7 @@ class SalesNoteAuditSnapshotMapperTest {
     @Test
     @DisplayName("The document key carries the exercise as the ERP stores it")
     void the_document_key_carries_the_stored_two_digit_exercise() {
-        SalesNoteAuditSnapshot snapshot = aSnapshot();
+        AuditSnapshot snapshot = aSnapshot();
 
         assertThat(snapshot.documentKey()).isEqualTo("26/000100");
     }
@@ -268,14 +268,14 @@ class SalesNoteAuditSnapshotMapperTest {
         entity.getShipping().setTracking(null);
         entity.getTotals().setTotfac(null);
 
-        SalesNoteAuditSnapshot snapshot = SalesNoteAuditSnapshotMapper.toSnapshot(entity, List.of());
+        AuditSnapshot snapshot = SalesNoteAuditSnapshotMapper.toSnapshot(entity, List.of());
 
         assertThat(snapshot.columns().get("SUPED").value()).isEqualTo("null");
         assertThat(snapshot.columns().get("TRACKING").value()).isEqualTo("null");
         assertThat(snapshot.columns().get("TOTFAC").value()).isEqualTo("null");
     }
 
-    private SalesNoteAuditSnapshot aSnapshot() {
+    private AuditSnapshot aSnapshot() {
         SalesNote note = aNote();
         SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(note, FORPAG_CODE, 0L);
         SalesNoteLineEntity line = SalesNoteLineEntityMapper.toEntity(note.lines().get(0), note, 0);

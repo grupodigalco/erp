@@ -9,9 +9,6 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import com.digalco.erp.sales.note.application.dto.DiscrepancyCode;
-import com.digalco.erp.sales.note.application.dto.DiscrepancyScope;
-import com.digalco.erp.sales.note.application.dto.DiscrepancySeverity;
 import com.digalco.erp.sales.note.application.dto.SalesNoteAuditBatchRequestDto;
 import com.digalco.erp.sales.note.application.dto.SalesNoteAuditResultDto;
 import com.digalco.erp.sales.note.application.dto.SalesNoteCurrencyDto;
@@ -28,6 +25,13 @@ import com.digalco.erp.sales.note.application.mapper.SalesNoteDtoMapper;
 import com.digalco.erp.sales.note.application.ports.ErpSalesNoteAuditGateway;
 import com.digalco.erp.sales.note.domain.entities.SalesNote;
 import com.digalco.erp.sales.note.domain.exception.InvalidSalesNoteValueException;
+import com.digalco.erp.shared.application.audit.AuditColumn;
+import com.digalco.erp.shared.application.audit.AuditColumnKind;
+import com.digalco.erp.shared.application.audit.AuditDiscrepancyCode;
+import com.digalco.erp.shared.application.audit.AuditDiscrepancyScope;
+import com.digalco.erp.shared.application.audit.AuditDiscrepancySeverity;
+import com.digalco.erp.shared.application.audit.AuditLineSnapshot;
+import com.digalco.erp.shared.application.audit.AuditSnapshot;
 import com.digalco.erp.shared.application.projection.PaymentMethodProjection;
 import com.digalco.erp.shared.application.usecase.LocatePaymentMethodUseCase;
 import com.digalco.erp.shared.result.Result;
@@ -113,13 +117,13 @@ class AuditSalesNoteBatchUseCaseTest {
                         SalesNoteDiscrepancyDto::severity)
                 .containsExactly(tuple(
                         key(42),
-                        DiscrepancyCode.NOTE_MISSING_IN_ERP,
-                        DiscrepancyScope.HEADER,
+                        AuditDiscrepancyCode.NOTE_MISSING_IN_ERP,
+                        AuditDiscrepancyScope.HEADER,
                         null,
                         null,
                         null,
                         null,
-                        DiscrepancySeverity.ERROR));
+                        AuditDiscrepancySeverity.ERROR));
     }
 
     @Test
@@ -141,13 +145,13 @@ class AuditSalesNoteBatchUseCaseTest {
                         SalesNoteDiscrepancyDto::severity)
                 .containsExactly(tuple(
                         key(99),
-                        DiscrepancyCode.NOTE_UNEXPECTED_IN_ERP,
-                        DiscrepancyScope.HEADER,
+                        AuditDiscrepancyCode.NOTE_UNEXPECTED_IN_ERP,
+                        AuditDiscrepancyScope.HEADER,
                         null,
                         null,
                         null,
                         null,
-                        DiscrepancySeverity.WARNING));
+                        AuditDiscrepancySeverity.WARNING));
     }
 
     @Test
@@ -204,7 +208,7 @@ class AuditSalesNoteBatchUseCaseTest {
                 .extracting(
                         SalesNoteDiscrepancyDto::documentKey,
                         SalesNoteDiscrepancyDto::code)
-                .containsExactly(tuple(key(25, 42), DiscrepancyCode.NOTE_UNEXPECTED_IN_ERP));
+                .containsExactly(tuple(key(25, 42), AuditDiscrepancyCode.NOTE_UNEXPECTED_IN_ERP));
     }
 
     @Test
@@ -218,7 +222,7 @@ class AuditSalesNoteBatchUseCaseTest {
                 .extracting(
                         SalesNoteDiscrepancyDto::documentKey,
                         SalesNoteDiscrepancyDto::code)
-                .containsExactly(tuple(key(99), DiscrepancyCode.NOTE_UNEXPECTED_IN_ERP));
+                .containsExactly(tuple(key(99), AuditDiscrepancyCode.NOTE_UNEXPECTED_IN_ERP));
     }
 
     private static SalesNoteAuditBatchRequestDto request(List<SalesNoteDto> notes) {
@@ -253,15 +257,15 @@ class AuditSalesNoteBatchUseCaseTest {
                 List.of());
     }
 
-    private static Map<String, SalesNoteAuditColumn> columns(String name, String value) {
-        Map<String, SalesNoteAuditColumn> columns = new LinkedHashMap<>();
-        columns.put(name, new SalesNoteAuditColumn(value, AuditColumnKind.EXACT));
+    private static Map<String, AuditColumn> columns(String name, String value) {
+        Map<String, AuditColumn> columns = new LinkedHashMap<>();
+        columns.put(name, new AuditColumn(value, AuditColumnKind.EXACT));
         return columns;
     }
 
-    private static SalesNoteAuditSnapshot snapshot(
-            String documentKey, Map<String, SalesNoteAuditColumn> columns, List<SalesNoteLineAuditSnapshot> lines) {
-        return new SalesNoteAuditSnapshot(documentKey, columns, lines);
+    private static AuditSnapshot snapshot(
+            String documentKey, Map<String, AuditColumn> columns, List<AuditLineSnapshot> lines) {
+        return new AuditSnapshot(documentKey, columns, lines);
     }
 
     private record ErpNote(String documentKey, LocalDate issueDate) {

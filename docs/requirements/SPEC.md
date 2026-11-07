@@ -389,6 +389,20 @@ Technical actor representing the automated logic of the ERP service. The System 
 3. IF the Delivery Note is not invoiced, THE ERP SHALL delete it from the External ERP
 4. IF deletion fails for another reason, THE ERP SHALL return a response with the error reason; Datom SHALL NOT delete the Delivery Note locally
 
+### RF-8d: Purchase Delivery Note Consistency Audit
+
+**User Story:** As System, I need to audit a purchase delivery note against the External ERP, so that Datom can detect when the two diverge.
+
+#### Acceptance Criteria
+
+1. WHEN Datom sends a Purchase Delivery Note for auditing, THE ERP SHALL compare it, column by column, against the Purchase Delivery Note the External ERP holds
+2. IF the Purchase Delivery Note is not in the External ERP, THE ERP SHALL return a report with the discrepancy `NOTE_MISSING_IN_ERP`; the absence of the note is a report, not an error
+3. IF a header column differs, THE ERP SHALL report a `HEADER_FIELD_MISMATCH` for that column with the expected and the actual values
+4. IF a line column differs, THE ERP SHALL report a `LINE_FIELD_MISMATCH` for that line and column; lines SHALL be paired by their line number
+5. IF a line sent by Datom is not in the External ERP, THE ERP SHALL report `LINE_MISSING_IN_ERP`; IF the External ERP holds a line that Datom did not send, THE ERP SHALL report `LINE_UNEXPECTED_IN_ERP`
+6. THE ERP SHALL return the report with a success response, with or without discrepancies; a malformed payload SHALL be rejected with a client error
+7. The audit SHALL be read-only: THE ERP SHALL NOT write, delete or advance any counter in the External ERP
+
 ### RF-9: Sales On-Account Delivery Synchronization
 
 **User Story:** As System, I need to synchronize Datom sales on-account deliveries with the External ERP, so that they are recorded in the accounts.

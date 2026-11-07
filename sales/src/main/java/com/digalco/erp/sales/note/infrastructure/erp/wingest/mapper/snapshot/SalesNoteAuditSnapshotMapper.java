@@ -1,9 +1,5 @@
 package com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.snapshot;
 
-import com.digalco.erp.sales.note.application.usecase.AuditColumnKind;
-import com.digalco.erp.sales.note.application.usecase.SalesNoteAuditColumn;
-import com.digalco.erp.sales.note.application.usecase.SalesNoteAuditSnapshot;
-import com.digalco.erp.sales.note.application.usecase.SalesNoteLineAuditSnapshot;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.entity.SalesNoteEntity;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.entity.SalesNoteEntityId;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.entity.SalesNoteLineEntity;
@@ -11,6 +7,10 @@ import com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.SalesNoteDef
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.metadata.LineCommentCodec;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.metadata.LineCommentPayload;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.metadata.LineHierarchyMetadata;
+import com.digalco.erp.shared.application.audit.AuditColumn;
+import com.digalco.erp.shared.application.audit.AuditColumnKind;
+import com.digalco.erp.shared.application.audit.AuditLineSnapshot;
+import com.digalco.erp.shared.application.audit.AuditSnapshot;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -45,8 +45,8 @@ public final class SalesNoteAuditSnapshotMapper {
 
     // The snapshot of the note as the external ERP holds it. The expected side and the actual
     // side go through this same builder, so both are normalized in exactly the same way.
-    public static SalesNoteAuditSnapshot toSnapshot(SalesNoteEntity entity, List<SalesNoteLineEntity> lines) {
-        return new SalesNoteAuditSnapshot(documentKey(entity), headerColumns(entity), lineSnapshots(lines));
+    public static AuditSnapshot toSnapshot(SalesNoteEntity entity, List<SalesNoteLineEntity> lines) {
+        return new AuditSnapshot(documentKey(entity), headerColumns(entity), lineSnapshots(lines));
     }
 
     // The key of the document in the form the ERP stores it: the exercise with two digits and the
@@ -64,8 +64,8 @@ public final class SalesNoteAuditSnapshotMapper {
     }
 
     // The 56 comparable columns of the header, in the order of ADR-040 section 2.6.
-    private static Map<String, SalesNoteAuditColumn> headerColumns(SalesNoteEntity entity) {
-        Map<String, SalesNoteAuditColumn> columns = new LinkedHashMap<>();
+    private static Map<String, AuditColumn> headerColumns(SalesNoteEntity entity) {
+        Map<String, AuditColumn> columns = new LinkedHashMap<>();
         columns.put("EJEALB", exact(integer(entity.getId() == null ? null : entity.getId().getEjealb())));
         columns.put("CODCLI", exact(integer(entity.getIdentification().getCodcli())));
         columns.put("SERFAC", exact(integer(entity.getIdentification().getSerfac())));
@@ -125,8 +125,8 @@ public final class SalesNoteAuditSnapshotMapper {
         return columns;
     }
 
-    private static List<SalesNoteLineAuditSnapshot> lineSnapshots(List<SalesNoteLineEntity> lines) {
-        List<SalesNoteLineAuditSnapshot> snapshots = new ArrayList<>();
+    private static List<AuditLineSnapshot> lineSnapshots(List<SalesNoteLineEntity> lines) {
+        List<AuditLineSnapshot> snapshots = new ArrayList<>();
         if (lines == null) {
             return snapshots;
         }
@@ -137,8 +137,8 @@ public final class SalesNoteAuditSnapshotMapper {
     }
 
     // The 17 comparable columns of a line, in the order of ADR-040 section 2.6.
-    private static SalesNoteLineAuditSnapshot toLineSnapshot(SalesNoteLineEntity line) {
-        Map<String, SalesNoteAuditColumn> columns = new LinkedHashMap<>();
+    private static AuditLineSnapshot toLineSnapshot(SalesNoteLineEntity line) {
+        Map<String, AuditColumn> columns = new LinkedHashMap<>();
         Integer lineNumber = line.getIdentification().getNumlin();
         columns.put("NUMLIN", exact(integer(lineNumber)));
         columns.put("CODART", exact(text(line.getItem().getCodart())));
@@ -157,7 +157,7 @@ public final class SalesNoteAuditSnapshotMapper {
         columns.put("SERIE", exact(serialNumbers(line.getTraceability().getSerie())));
         columns.put("PREDIV", exact(amount(line.getTraceability().getPrediv())));
         columns.put("SUBTOTDIV", exact(amount(line.getTraceability().getSubtotdiv())));
-        return new SalesNoteLineAuditSnapshot(lineNumber == null ? 0 : lineNumber, columns);
+        return new AuditLineSnapshot(lineNumber == null ? 0 : lineNumber, columns);
     }
 
     // COMENTAR carries the envelope of the hierarchy, so the decoded envelope is compared and not
@@ -253,11 +253,11 @@ public final class SalesNoteAuditSnapshotMapper {
         return value;
     }
 
-    private static SalesNoteAuditColumn exact(String value) {
-        return new SalesNoteAuditColumn(value, AuditColumnKind.EXACT);
+    private static AuditColumn exact(String value) {
+        return new AuditColumn(value, AuditColumnKind.EXACT);
     }
 
-    private static SalesNoteAuditColumn truncatable(String value) {
-        return new SalesNoteAuditColumn(value, AuditColumnKind.TRUNCATABLE);
+    private static AuditColumn truncatable(String value) {
+        return new AuditColumn(value, AuditColumnKind.TRUNCATABLE);
     }
 }
