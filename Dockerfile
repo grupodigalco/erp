@@ -21,13 +21,13 @@ COPY customer/pom.xml     customer/
 COPY provider/pom.xml     provider/
 COPY catalog/pom.xml      catalog/
 COPY sales/pom.xml        sales/
-COPY purchasing/pom.xml   purchasing/
+COPY purchase/pom.xml     purchase/
 
 # Descarga dependencias y plugins offline.
 RUN ./mvnw -B -ntp dependency:go-offline
 
 # Código fuente completo en un solo COPY — evita errores cuando un módulo aún
-# no tiene carpeta src/ (p.ej. sales, purchasing). .dockerignore se encarga
+# no tiene carpeta src/ (p.ej. sales, purchase). .dockerignore se encarga
 # de filtrar target/, .git/, .env, IDEs, docs, etc.
 COPY . .
 
