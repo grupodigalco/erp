@@ -14,6 +14,11 @@
     <name>ERP Bridge Purchase</name>
     <description>RF-8: purchase notes (albaranes de compra) domain model.</description>
 
+    <properties>
+        <!-- One database per module inside the shared MSSQL container (ADR-020). -->
+        <erp.test.mssql.database>erp_bridge_it_purchase</erp.test.mssql.database>
+    </properties>
+
     <dependencies>
         <dependency>
             <groupId>com.digalco.erp</groupId>
