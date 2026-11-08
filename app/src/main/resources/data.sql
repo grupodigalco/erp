@@ -243,6 +243,9 @@ CORUÑA, A(ESPAÑA)', 102, 0, 0.000000, N'DIS', N'DI', N'Portes Pagados', N'tomy
 -- - TIPIVACL2 = 2 (EU residence), TIPIVA = 'M' (the default VAT type of a
 --   provider without a VAT regime) and REGIVA = '' (the absent regime).
 -- - ESTISO = '0' (IsoStatus.NONE) and ACREEDOR = 0 (PROVIDER).
+-- - TIPPOR = 'Portes Pagados' (the label the write path applies when the
+--   shipping service is absent) and CALL2 = 'GROB-GERAU' (the city the write
+--   path projects into CALL2, matching poblacio.pob of DE-64521).
 -- - IRPFBASTOT = GFINBASTOT = 1 (the project rule the bridge always writes).
 -- - CODDIV = '   ' (the EUR sentinel of Wingest).
 -- - USUPROP follows the format of ProviderUsupropFormatter.
@@ -256,10 +259,10 @@ INSERT INTO proveedo
  OBS, AVISO, PAGWEB, CODIDI, CUECON, CUECONSER, ACC, CODEAN, CONDENTR, HORARIOENT, DESOPE,
  BLOQUEAR, NOCONTAB, OBSOLETO, DUAREL, IPNR, SCRAP, PRORRATA, MINCOMPRA, CODPROFIS, TS, COMTS)
 VALUES(3366, N'CHG-Meridian AG', N'DE146349520', 1, 2, N'M', N'', 0, 0, 1, 1, N'',
- N'', 0, 0, 0, N'0', 0, 0, 0, 0, 0,
+ N'Portes Pagados', 0, 0, 0, N'0', 0, 0, 0, 0, 0,
  N'XI', 0, 0, 0, 0, 0, N'   ',
  N'497515030', N'', N'christian.samorey@chg-meridian.com', N'Christian Samorey',
- N'Technologie- und Servicezentrum - Wasserweg 2', N'', 'DE-64521', N'CHG-Meridian AG
+ N'Technologie- und Servicezentrum - Wasserweg 2', N'GROB-GERAU', 'DE-64521', N'CHG-Meridian AG
 Technologie- und Servicezentrum - Wasserweg 2
 DE-64521 GROB-GERAU
 Hessen (ALEMANIA)',

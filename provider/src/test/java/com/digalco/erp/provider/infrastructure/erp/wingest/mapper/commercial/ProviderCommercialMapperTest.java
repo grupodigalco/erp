@@ -9,6 +9,7 @@ import com.digalco.erp.shared.domain.valueobjects.name.AgentName;
 import com.digalco.erp.shared.domain.valueobjects.shipping.ShippingServiceName;
 import com.digalco.erp.shared.domain.valueobjects.shipping.TransportType;
 import com.digalco.erp.shared.infrastructure.erp.wingest.commercial.CommercialReadDefaults;
+import com.digalco.erp.shared.infrastructure.erp.wingest.commercial.TipporColumnLabels;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -40,6 +41,17 @@ class ProviderCommercialMapperTest {
             assertThat(entity.getCommercial().getTippor())
                     .as("tippor must mirror shippingService.value() verbatim — Datom always sends the final string")
                     .isEqualTo("Portes Pagados");
+        }
+
+        @Test
+        @DisplayName("tippor falls back to 'Portes Pagados' when the shipping service is absent")
+        void toEntity_tippor_defaults_to_portes_pagados_when_shipping_service_is_absent() {
+            ProviderEntity entity = applyToEntity(
+                    aCommercial(ProviderType.PROVIDER, IsoStatus.NONE, null));
+
+            assertThat(entity.getCommercial().getTippor())
+                    .as("an absent shipping service must be written as the 'Portes Pagados' default, never null")
+                    .isEqualTo(TipporColumnLabels.PORTES_PAGADOS);
         }
 
         @Test

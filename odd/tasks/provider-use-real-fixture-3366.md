@@ -65,8 +65,10 @@ real ya era la fuente de verdad.
   españoles, pero los construye explícitamente: ya no se apoyan en los defaults de
   la fixture.
 - `ProviderCommercialMapper.toEntity` no admite un servicio de porte `null`, así que
-  el fixture de dominio conserva un valor de catálogo (`Portes Pagados`) aunque la
-  fila real tenga `TIPPOR` vacío.
+  la fixture de dominio conserva un valor de catálogo (`Portes Pagados`) aunque la
+  fila real tenga `TIPPOR` vacío. **Obsoleto**: el `write path` admite hoy el
+  servicio de porte ausente y aplica ese mismo default (ver
+  [`provider-3366-call2-tippor-alignment`](provider-3366-call2-tippor-alignment.md)).
 
 ## Tasks
 
@@ -89,28 +91,44 @@ real ya era la fuente de verdad.
 |---|---|
 | `./mvnw test -pl provider` | **BUILD SUCCESS** — 459 tests, 0 fallos, 0 errores |
 | `./mvnw verify -pl provider "-Dtest=*IT" -DfailIfNoSpecifiedTests=false` | **BUILD SUCCESS** — 35 IT, 0 fallos (10 de `WingestProviderGatewayIT`, 24 de `ProviderEntityMappingIT`, 1 de `MssqlRuntimeIT`) |
-| Fila física real | el IT contrasta por JDBC las columnas de `proveedo` 3366 contra `Provider3366`: `CIF 'DE146349520'`, `TIPODNI 1`, `TIPIVACL2 2`, `TIPIVA 'M'`, `REGIVA ''`, `FORPAG 'XI'`, `TEL1 '497515030'`, `CALL2 ''`, `CODPOS 'DE-64521'`, `USUPROP` de 4 líneas |
+| Fila física real | el IT contrasta por JDBC las columnas de `proveedo` 3366 contra `Provider3366`: `CIF 'DE146349520'`, `TIPODNI 1`, `TIPIVACL2 2`, `TIPIVA 'M'`, `REGIVA ''`, `FORPAG 'XI'`, `TEL1 '497515030'`, `CALL2 'GROB-GERAU'`, `CODPOS 'DE-64521'`, `USUPROP` de 4 líneas. (`CALL2` y `TIPPOR` se alinearon después con el `write path`: ver [`provider-3366-call2-tippor-alignment`](provider-3366-call2-tippor-alignment.md)) |
 | Aislamiento transaccional | los counts se acotan por `codpro`: la fila sembrada (confirmada fuera de la transacción) no contamina el conteo de las filas que el test revierte |
 
 ## Deviations
 
-1. La fila real guarda `CALL2` vacío, así que la ciudad rehidratada es **ausente**
-   (`null`): la ciudad solo vive en la fila maestra de `poblacio`. El IT lo
-   afirma explícitamente con su mensaje de aserción en lugar de "arreglarlo".
-2. La fila real guarda `TIPPOR` y `REGIVA` vacíos: el servicio de porte y el
+1. ~~La fila real guarda `CALL2` vacío, así que la ciudad rehidratada es
+   **ausente** (`null`)~~ — **resuelto**: la fila canónica 3366 guarda ahora la
+   ciudad en `CALL2` (`'GROB-GERAU'`), igual que el `write path` la proyecta, y
+   la ciudad rehidratada es presente. Ver
+   [`provider-3366-call2-tippor-alignment`](provider-3366-call2-tippor-alignment.md).
+2. ~~La fila real guarda `TIPPOR` y `REGIVA` vacíos: el servicio de porte y el
    régimen de IVA rehidratados son ausentes. La fixture de **dominio** no puede
-   reproducir el `TIPPOR` vacío (el write path no admite `null`).
-3. El `write path` proyecta la ciudad en `CALL2` y el servicio de porte en
+   reproducir el `TIPPOR` vacío (el write path no admite `null`).~~ —
+   **resuelto**: `TIPPOR` guarda `'Portes Pagados'` y el write path admite ahora
+   un servicio de porte ausente (aplicando ese mismo default). `REGIVA` sigue
+   vacío — el régimen de IVA sigue siendo **ausente** por diseño (no es una
+   columna con valor por defecto).
+3. ~~El `write path` proyecta la ciudad en `CALL2` y el servicio de porte en
    `TIPPOR`, así que una fila 3366 escrita por el bridge difiere de la fila real
-   sembrada en esas dos columnas. El IT documenta el comportamiento real del
-   código; la diferencia seed ↔ bridge queda como follow-up.
+   sembrada en esas dos columnas.~~ — **resuelto**: el seed canónico se alinea
+   con el `write path` en ambas columnas, de modo que la fila sembrada y la fila
+   que el bridge escribe coinciden.
 
 ## Follow-up
 
-- Decidir si el `write path` debe dejar `CALL2` vacío cuando la ciudad ya está en
-  la fila maestra de `poblacio` (hoy la duplica en la fila de `proveedo`).
-- Evaluar un servicio de porte ausente (`null`) en `ProviderCommercial`, que
-  `ProviderCommercialMapper.toEntity` no admite hoy.
+- ~~Decidir si el `write path` debe dejar `CALL2` vacío cuando la ciudad ya está
+  en la fila maestra de `poblacio` (hoy la duplica en la fila de `proveedo`).~~
+  — **Cerrado**: la duplicación se mantiene. `CALL2` lleva siempre la ciudad
+  (`'GROB-GERAU'`, el mismo `POB` que `poblacio` de `DE-64521`) y el seed
+  canónico deja de contradecir al `write path`.
+- ~~Evaluar un servicio de porte ausente (`null`) en `ProviderCommercial`, que
+  `ProviderCommercialMapper.toEntity` no admite hoy.~~ — **Cerrado**: el
+  `write path` admite el servicio de porte ausente y escribe `'Portes Pagados'`
+  en `TIPPOR` (nunca nulo ni cadena vacía), mediante
+  `ProviderTipporColumnResolver`. El default vive en la capa `infrastructure`
+  (la etiqueta es dato físico de Wingest, con dueño en `shared/`), no en el DTO;
+  el `read path` no cambia (una fila legacy con `TIPPOR` vacío sigue
+  rehidratando `null`).
 
 ## Next step
 

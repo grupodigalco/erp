@@ -77,6 +77,7 @@ Los cuatro valores de `status` significan:
 
 | Feature | Link | Module | Status | Updated | RF | Objetivo |
 |---|---|---|---|---|---|---|
+| provider-3366-call2-tippor-alignment | [provider-3366-call2-tippor-alignment](tasks/provider-3366-call2-tippor-alignment.md) | provider | closed | 2026-11-08 | RF-5 | CALL2 siempre con la ciudad y TIPPOR con default 'Portes Pagados' en el proveedor canónico 3366 |
 | provider-application-style-alignment | [provider-application-style-alignment](tasks/provider-application-style-alignment.md) | provider | closed | 2026-10-15 | RF-5 | provider/application/ — sealed-type idiom alignment (audit finding N1) |
 | provider-controller-422-h3 | [provider-controller-422-h3](tasks/provider-controller-422-h3.md) | provider | closed | 2026-10-15 | RF-5 | Verificar que las excepciones de dominio del mapper devuelven HTTP 422 |
 | provider-domain-skeleton | [provider-domain-skeleton](tasks/provider-domain-skeleton.md) | provider | closed | 2026-10-13 | RF-5 | Crear el esqueleto de dominio de provider/: entidad y VOs, sin DTOs ni tests |

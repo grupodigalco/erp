@@ -250,19 +250,23 @@ class WingestProviderGatewayIT extends AbstractMssqlIT {
         }
 
         @Test
-        @DisplayName("findByCode on the seeded provider → the city, the shipping service and the VAT regime are absent")
-        void findByCodeLeavesAbsentTheColumnsTheRealRowKeepsEmpty() {
+        @DisplayName("findByCode on the seeded provider → the city and the shipping service rehydrate, the VAT regime stays absent")
+        void findByCodeRehydratesTheCityAndTheShippingServiceAndLeavesTheVatRegimeAbsent() {
             Optional<Provider> result = gateway.findByCode(Code.create(Provider3366.CODE));
 
             assertThat(result).isPresent();
             Provider provider = result.get();
 
             assertThat(provider.billingAddress().city())
-                    .as("the real Wingest row stores an empty CALL2 — the city lives only in the poblacio master row")
-                    .isNull();
+                    .as("the seeded Wingest row stores the city in CALL2 — the write path projects it there")
+                    .isNotNull();
+            assertThat(provider.billingAddress().city().value())
+                    .isEqualTo(Provider3366.CITY);
             assertThat(provider.commercial().shippingService())
-                    .as("the real Wingest row stores an empty TIPPOR — there is no shipping service to rehydrate")
-                    .isNull();
+                    .as("the seeded Wingest row stores the 'Portes Pagados' label in TIPPOR")
+                    .isNotNull();
+            assertThat(provider.commercial().shippingService().value())
+                    .isEqualTo(Provider3366.SHIPPING_SERVICE);
             assertThat(provider.identification().vatRegime())
                     .as("the real Wingest row stores an empty REGIVA — the VAT regime is absent, not an empty code")
                     .isNull();
@@ -274,6 +278,7 @@ class WingestProviderGatewayIT extends AbstractMssqlIT {
             Map<String, Object> row = jdbcTemplate.queryForMap(
                     "SELECT CODPRO AS CODPRO, NOM AS NOM, CIF AS CIF, TIPODNI AS TIPODNI, "
                             + "TIPIVACL2 AS TIPIVACL2, TIPIVA AS TIPIVA, REGIVA AS REGIVA, "
+                            + "TIPPOR AS TIPPOR, "
                             + "FORPAG AS FORPAG, TEL1 AS TEL1, TEL2 AS TEL2, EMAIL AS EMAIL, "
                             + "PERCON AS PERCON, CALL1 AS CALL1, CALL2 AS CALL2, CODPOS AS CODPOS, "
                             + "USUPROP AS USUPROP FROM proveedo WHERE CODPRO = ?",
@@ -286,13 +291,14 @@ class WingestProviderGatewayIT extends AbstractMssqlIT {
             assertThat(intOf(row, "TIPIVACL2")).isEqualTo(2);
             assertThat(row.get("TIPIVA")).isEqualTo("M");
             assertThat(row.get("REGIVA")).isEqualTo("");
+            assertThat(row.get("TIPPOR")).isEqualTo(Provider3366.SHIPPING_SERVICE);
             assertThat(row.get("FORPAG")).isEqualTo(Provider3366.PAYMENT_METHOD_CODE);
             assertThat(row.get("TEL1")).isEqualTo(Provider3366.PHONE);
             assertThat(row.get("TEL2")).isEqualTo("");
             assertThat(row.get("EMAIL")).isEqualTo(Provider3366.EMAIL);
             assertThat(row.get("PERCON")).isEqualTo(Provider3366.CONTACT_PERSON);
             assertThat(row.get("CALL1")).isEqualTo(Provider3366.STREET);
-            assertThat(row.get("CALL2")).isEqualTo("");
+            assertThat(row.get("CALL2")).isEqualTo(Provider3366.CITY);
             assertThat(row.get("CODPOS")).isEqualTo(Provider3366.POSTAL_CODE);
             assertThat(row.get("USUPROP")).isEqualTo(Provider3366.USUPROP);
         }
