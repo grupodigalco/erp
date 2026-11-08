@@ -16,6 +16,8 @@ public final class MssqlSeedScripts {
 
     private static final String WINGEST_ARTICLE_SCRIPT = "seed/wingest-articulo.sql";
 
+    private static final String WINGEST_PROVIDER_SCRIPT = "seed/wingest-proveedo.sql";
+
     private MssqlSeedScripts() {
     }
 
@@ -25,6 +27,10 @@ public final class MssqlSeedScripts {
 
     public static void seedWingestArticles() {
         executeScript(WINGEST_ARTICLE_SCRIPT);
+    }
+
+    public static void seedWingestProvider() {
+        executeScript(WINGEST_PROVIDER_SCRIPT);
     }
 
     private static void executeScript(String resourcePath) {

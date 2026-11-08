@@ -32,6 +32,7 @@ INSERT INTO poblacio (CODPOS, POB, PROV, PAIS, CODPAIS) VALUES ('617 00',   N'BR
 INSERT INTO poblacio (CODPOS, POB, PROV, PAIS, CODPAIS) VALUES ('69100',    N'VILLEURBANNE',         N'Villeurbanne',            N'FRANCIA',                'FR');
 INSERT INTO poblacio (CODPOS, POB, PROV, PAIS, CODPAIS) VALUES ('CR-10000', N'ZAGREB',               N'Zabreb',                  N'COSTA RICA',             'CR');
 INSERT INTO poblacio (CODPOS, POB, PROV, PAIS, CODPAIS) VALUES ('DB-EAU',   N'DUBAI',                N'Emirato de Dubai',        N'EMIRATOS ÁRABES UNIDOS', 'AE');
+INSERT INTO poblacio (CODPOS, POB, PROV, PAIS, CODPAIS) VALUES ('DE-64521', N'GROB-GERAU', N'Hessen', N'ALEMANIA', 'DE');
 INSERT INTO poblacio (CODPOS, POB, PROV, PAIS, CODPAIS) VALUES ('E-15008',  N'CORUÑA, A',            N'CORUÑA, A',               N'ESPAÑA',                 'ES');
 INSERT INTO poblacio (CODPOS, POB, PROV, PAIS, CODPAIS) VALUES ('E-38400',  N'PUERTO DE LA CRUZ',    N'SANTA CRUZ DE TENERIFE',  N'ESPAÑA',                 'ES');
 INSERT INTO poblacio (CODPOS, POB, PROV, PAIS, CODPAIS) VALUES ('E-41567',  N'CEÑUELAS, LAS',        N'SEVILLA',                 N'ESPAÑA',                 'ES');
@@ -40,6 +41,9 @@ INSERT INTO poblacio (CODPOS, POB, PROV, PAIS, CODPAIS) VALUES ('M15 8HF',  N'MI
 INSERT INTO poblacio (CODPOS, POB, PROV, PAIS, CODPAIS) VALUES ('SL1 5AN',  N'SLOUGH',               N'Berkshire',               N'Reino Unido',            'GB');
 INSERT INTO poblacio (CODPOS, POB, PROV, PAIS, CODPAIS) VALUES ('TA21 9PZ', N'WELLINGTON',           N'Somerset',                N'REINO UNIDO',            'GB');
 -- forpag — payment-method codes for the LocatePaymentMethodUseCase lookup.
+-- The code XI ("Transferencia Internac. UE") below is the payment method of the
+-- provider 3366 seeded further down: it is registered here, so do not add it
+-- twice.
 -- Both tilde and no-tilde variants seeded because the lookup is
 -- case-insensitive yet accent-sensitive on H2/MSSQLServer.
 --
@@ -220,6 +224,47 @@ VALUES(205, N'PZ ALCALDE JOSÉ NAYA, 7 - 4º E', N'ARTEIXO', 0, N'15690', N'', N
 PZ ALCALDE JOSÉ NAYA, 7 - 4º E(ARTEIXO)
 15690 PONTE DO BA
 CORUÑA, A(ESPAÑA)', 102, 0, 0.000000, N'DIS', N'DI', N'Portes Pagados', N'tomycedeira@gmail.com;tomycar2009@gmail.com', N'MARTÍNEZ, TOMY', N'604038234', N'32659953E', N'', 0, N'MARTÍNEZ LÓPEZ, TOMÁS', N'GRUPO DIGALCO', N'R1', 0.00, 1, N'M', 1, 0, N'', N'0030177246', N'001', N'', N'0007488271', '2026-11-02 11:55:49.997', 0, 0, '1900-01-01 00:00:00.000', N'ES7400301772460007488271', N'', '2018-01-15 00:00:00.000', N'205', N'', N'205', N'Nota', N'{"country":"ESPAÑA","address":"PZ ALCALDE JOSÉ NAYA, 7 - 4º E","iso":"ES","city":"PONTE DO BA","phone":"604038234","postcode":"15690","company":"MARTÍNEZ LÓPEZ, TOMÁS","nif":"32659953E","fullname":"MARTÍNEZ, TOMY","state":"CORUÑA, A","email":"tomycedeira@gmail.com;tomycar2009@gmail.com"}', 1, N'ESPCESMMXXX', 1, '2026-11-02 11:55:49.997', N'   ', 0, 0, 1, N'G0', N'     ', N'     ', 1, 0);
+
+-- proveedo — the canonical provider of the bridge: the real Wingest record
+-- 3366 (CHG-Meridian AG, GROB-GERAU / Hessen, Germany).
+--
+-- No database qualifier: the seed runs against any DataSource (the local H2 in
+-- MODE=MSSQLServer and the SQL Server of the Testcontainers suite). The column
+-- list is exactly the 59 columns mapped by ProviderEntity and its six
+-- embeddables, and every one of them is NOT NULL in the mapping.
+--
+-- Referential integrity: the payment method FORPAG 'XI' is already registered
+-- in the forpag catalogue seeded above ("Transferencia Internac. UE"), and the
+-- population DE-64521 / GROB-GERAU is seeded in the poblacio block above.
+--
+-- The physical values follow the conventions of the bridge itself:
+-- - CIF carries the country prefix for a non-Spanish provider
+--   (ProviderCifColumnTranslator): DE + 146349520.
+-- - TIPIVACL2 = 2 (EU residence), TIPIVA = 'M' (the default VAT type of a
+--   provider without a VAT regime) and REGIVA = '' (the absent regime).
+-- - ESTISO = '0' (IsoStatus.NONE) and ACREEDOR = 0 (PROVIDER).
+-- - IRPFBASTOT = GFINBASTOT = 1 (the project rule the bridge always writes).
+-- - CODDIV = '   ' (the EUR sentinel of Wingest).
+-- - USUPROP follows the format of ProviderUsupropFormatter.
+-- - TS / COMTS are the audit timestamps.
+INSERT INTO proveedo
+(CODPRO, NOM, CIF, TIPODNI, TIPIVACL2, TIPIVA, REGIVA, TANIRPF, TANGASFIN, IRPFBASTOT, GFINBASTOT, CODTER,
+ TIPPOR, TANDESPRO, TANDESCOM, CODPUN, ESTISO, ENVPED, TRANS, ACTCOM, PUNVER, ACREEDOR,
+ FORPAG, DIAPAG1, DIAPAG2, PRIPAG, ENTPAG, NUMPAG, CODDIV,
+ TEL1, TEL2, EMAIL, PERCON,
+ CALL1, CALL2, CODPOS, USUPROP,
+ OBS, AVISO, PAGWEB, CODIDI, CUECON, CUECONSER, ACC, CODEAN, CONDENTR, HORARIOENT, DESOPE,
+ BLOQUEAR, NOCONTAB, OBSOLETO, DUAREL, IPNR, SCRAP, PRORRATA, MINCOMPRA, CODPROFIS, TS, COMTS)
+VALUES(3366, N'CHG-Meridian AG', N'DE146349520', 1, 2, N'M', N'', 0, 0, 1, 1, N'',
+ N'', 0, 0, 0, N'0', 0, 0, 0, 0, 0,
+ N'XI', 0, 0, 0, 0, 0, N'   ',
+ N'497515030', N'', N'christian.samorey@chg-meridian.com', N'Christian Samorey',
+ N'Technologie- und Servicezentrum - Wasserweg 2', N'', 'DE-64521', N'CHG-Meridian AG
+Technologie- und Servicezentrum - Wasserweg 2
+DE-64521 GROB-GERAU
+Hessen (ALEMANIA)',
+ N'', N'', N'', N'', N'', N'', N'', N'', N'', N'', N'',
+ 0, 0, 0, 0, 0, 0, 0, 0, 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
 
 -- articulo — the canonical articles of the bridge: the two real Wingest
 -- records used by the sales-note and product integration tests.
