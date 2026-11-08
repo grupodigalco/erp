@@ -9,6 +9,7 @@ import com.digalco.erp.provider.application.dto.ProviderPaymentMethodDto;
 import com.digalco.erp.provider.domain.entities.Provider;
 import com.digalco.erp.provider.domain.valueobjects.IsoStatus;
 import com.digalco.erp.provider.domain.valueobjects.ProviderType;
+import com.digalco.erp.provider.testutil.Provider3366;
 import com.digalco.erp.shared.application.dto.CountryDto;
 import com.digalco.erp.shared.domain.valueobjects.address.ResidenceType;
 import com.digalco.erp.shared.domain.valueobjects.identity.IdentificationType;
@@ -19,40 +20,43 @@ import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 @DisplayName("ProviderDtoMapper (facade smoke)")
 class ProviderDtoMapperTest {
 
+    // The canonical provider of this file is the real Wingest provider 3366 / CHG-Meridian AG.
     private static ProviderIdentificationDto idDto() {
         return new ProviderIdentificationDto(
-                1, new CountryDto("es", "España"), ResidenceType.SPAIN,
-                "12345678E", IdentificationType.NIF_CIF_NIE, PersonType.LEGAL,
-                "R1", new BigDecimal("15.00"), false,
-                "Acme S.L.", "Acme");
+                Provider3366.CODE,
+                new CountryDto(Provider3366.COUNTRY_CODE, Provider3366.COUNTRY_NAME),
+                ResidenceType.EU,
+                Provider3366.VAT_NUMBER, IdentificationType.NIF_IVA, PersonType.LEGAL,
+                null, BigDecimal.ZERO, false,
+                Provider3366.LEGAL_NAME, Provider3366.TRADE_NAME);
     }
 
     private static ProviderCommercialDto commercialDto() {
         return new ProviderCommercialDto(
-                ProviderType.PROVIDER, IsoStatus.NONE, "Zoca",
-                TransportType.PAID, "Servicio Normal", "EUR");
+                ProviderType.PROVIDER, IsoStatus.NONE, null,
+                TransportType.PAID, null, "EUR");
     }
 
     private static ProviderPaymentMethodDto paymentMethodDto() {
-        return new ProviderPaymentMethodDto("Recibo 30 días", List.of(15, 30), null, null);
+        return new ProviderPaymentMethodDto(Provider3366.PAYMENT_METHOD_NAME, null, null, null);
     }
 
     private static ProviderAddressDto addressDto() {
         return new ProviderAddressDto(
-                "CL", "Río Condomiñas", "6", "4º", "E",
-                "A Coruña", "15010", "A Coruña", new CountryDto("es", "España"));
+                null, Provider3366.STREET, null, null, null,
+                Provider3366.CITY, Provider3366.POSTAL_CODE, Provider3366.PROVINCE,
+                new CountryDto(Provider3366.COUNTRY_CODE, Provider3366.COUNTRY_NAME));
     }
 
     private static ProviderContactDto contactDto() {
-        return new ProviderContactDto("+34", "981123456",
-                "u" + "@" + "example.com", "Juan", "Pérez");
+        return new ProviderContactDto(null, Provider3366.PHONE,
+                Provider3366.EMAIL, Provider3366.CONTACT_FIRST_NAME, Provider3366.CONTACT_LAST_NAME);
     }
 
     private static ProviderDto happyPathDto() {
@@ -68,7 +72,8 @@ class ProviderDtoMapperTest {
     void facadeToDomain_wires() {
         ProviderDto dto = happyPathDto();
         Provider p = ProviderDtoMapper.toDomain(dto);
-        assertThat(p.identification().legalName().value()).isEqualTo("Acme S.L.");
+        assertThat(p.identification().legalName().value()).isEqualTo(Provider3366.LEGAL_NAME);
+        assertThat(p.identification().vatNumber().value()).isEqualTo(Provider3366.VAT_NUMBER);
         assertThat(p.commercial().currency().name()).isEqualTo("EUR");
     }
 

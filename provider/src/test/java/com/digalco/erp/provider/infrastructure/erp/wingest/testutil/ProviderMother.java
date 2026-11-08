@@ -5,6 +5,7 @@ import com.digalco.erp.provider.domain.valueobjects.IsoStatus;
 import com.digalco.erp.provider.domain.valueobjects.ProviderCommercial;
 import com.digalco.erp.provider.domain.valueobjects.ProviderIdentification;
 import com.digalco.erp.provider.domain.valueobjects.ProviderType;
+import com.digalco.erp.provider.testutil.Provider3366;
 import com.digalco.erp.shared.domain.valueobjects.address.Address;
 import com.digalco.erp.shared.domain.valueobjects.money.Currency;
 import com.digalco.erp.shared.domain.valueobjects.payment.NumberOfPayments;
@@ -16,7 +17,6 @@ import com.digalco.erp.shared.domain.valueobjects.contact.Contact;
 import com.digalco.erp.shared.domain.valueobjects.contact.Email;
 import com.digalco.erp.shared.domain.valueobjects.contact.PhoneNumber;
 import com.digalco.erp.shared.domain.valueobjects.geography.Country;
-import com.digalco.erp.shared.domain.valueobjects.geography.CountryCode;
 import com.digalco.erp.shared.domain.valueobjects.temporal.DateTime;
 import com.digalco.erp.shared.domain.valueobjects.temporal.RegistrationDate;
 import com.digalco.erp.shared.domain.valueobjects.identity.Code;
@@ -40,41 +40,52 @@ import java.util.List;
 
 public final class ProviderMother {
 
-    private int code = 1234567;
-    private String legalName = "EMPRESA TEST S.L.";
-    private String tradeName = "EMPRESA TEST";
-    private String vatNumber = "B12345678";
-    private String fiscalCountryCode = "ES";
-    private String fiscalCountryName = "España";
-    private String paymentMethodName = "Recibo 30 días";
-    private List<Integer> paymentDays = List.of(15, 30);
+    private int code = Provider3366.CODE;
+    private String legalName = Provider3366.LEGAL_NAME;
+    private String tradeName = Provider3366.TRADE_NAME;
+    private String vatNumber = Provider3366.VAT_NUMBER;
+    private String fiscalCountryCode = Provider3366.COUNTRY_CODE;
+    private String fiscalCountryName = Provider3366.COUNTRY_NAME;
+    private String paymentMethodName = Provider3366.PAYMENT_METHOD_NAME;
+    private List<Integer> paymentDays = List.of();
     private Integer intervalDays = null;
     private Integer numberOfPayments = null;
-    private String postalCode = "15010";
-    private String billingCountryCode = "ES";
-    private String billingCountryName = "España";
-    private String phonePrefix = "+34";
+    private String postalCode = Provider3366.POSTAL_CODE;
+    private String billingCountryCode = Provider3366.COUNTRY_CODE;
+    private String billingCountryName = Provider3366.COUNTRY_NAME;
+    private String phonePrefix = null;
+    private String phoneNumber = Provider3366.PHONE;
+    private String street = Provider3366.STREET;
+    private String province = Provider3366.PROVINCE;
     private boolean hasBillingAddress = true;
     private boolean hasContact = true;
     private boolean active = true;
     private String notes = null;
-    private String email = "user@example.com";
+    private String email = Provider3366.EMAIL;
     private RegistrationDate registrationDate = null;
     private Currency currency = Currency.EUR;
-    private String contactLastName = "Pérez";
-    private VatRegime vatRegime = VatRegime.of("R1");
-    private IdentificationType identificationType = IdentificationType.NIF_CIF_NIE;
-    private FinancialExpenseRate financialExpenseRate = FinancialExpenseRate.of(new BigDecimal("3.50"));
+    private String contactFirstName = Provider3366.CONTACT_FIRST_NAME;
+    private String contactLastName = Provider3366.CONTACT_LAST_NAME;
+    private VatRegime vatRegime = null;
+    private IdentificationType identificationType = IdentificationType.NIF_IVA;
+    private FinancialExpenseRate financialExpenseRate = FinancialExpenseRate.of(BigDecimal.ZERO);
     private ProviderType providerType = ProviderType.PROVIDER;
     private IsoStatus isoStatus = IsoStatus.NONE;
+    // "Portes Pagados" is a Wingest catalogue value consistent with
+    // TransportType.PAID; the write path (ProviderCommercialMapper.toEntity)
+    // cannot write a null shipping service.
     private String shippingService = "Portes Pagados";
-    private String city = "A Coruña";
+    private String city = Provider3366.CITY;
 
     private ProviderMother() {
     }
 
     public static ProviderMother aValidProvider() {
         return new ProviderMother();
+    }
+
+    public static ProviderMother chgMeridianAg() {
+        return aValidProvider();
     }
 
     public ProviderMother withCode(int code) {
@@ -94,6 +105,11 @@ public final class ProviderMother {
 
     public ProviderMother withFiscalCountryCode(String fiscalCountryCode) {
         this.fiscalCountryCode = fiscalCountryCode;
+        return this;
+    }
+
+    public ProviderMother withFiscalCountryName(String fiscalCountryName) {
+        this.fiscalCountryName = fiscalCountryName;
         return this;
     }
 
@@ -127,8 +143,28 @@ public final class ProviderMother {
         return this;
     }
 
+    public ProviderMother withBillingCountryName(String billingCountryName) {
+        this.billingCountryName = billingCountryName;
+        return this;
+    }
+
     public ProviderMother withPhonePrefix(String phonePrefix) {
         this.phonePrefix = phonePrefix;
+        return this;
+    }
+
+    public ProviderMother withPhoneNumber(String phoneNumber) {
+        this.phoneNumber = phoneNumber;
+        return this;
+    }
+
+    public ProviderMother withStreet(String street) {
+        this.street = street;
+        return this;
+    }
+
+    public ProviderMother withProvince(String province) {
+        this.province = province;
         return this;
     }
 
@@ -174,6 +210,11 @@ public final class ProviderMother {
         return this;
     }
 
+    public ProviderMother withContactFirstName(String contactFirstName) {
+        this.contactFirstName = contactFirstName;
+        return this;
+    }
+
     public ProviderMother withContactLastName(String contactLastName) {
         this.contactLastName = contactLastName;
         return this;
@@ -184,7 +225,7 @@ public final class ProviderMother {
         return this;
     }
 
-    private ResidenceType residenceType = ResidenceType.SPAIN;
+    private ResidenceType residenceType = ResidenceType.EU;
 
     public ProviderMother withVatRegime(VatRegime vatRegime) {
         this.vatRegime = vatRegime;
@@ -274,17 +315,19 @@ public final class ProviderMother {
                 currency);
     }
 
+    // The real address has no street type and no separate street number: the
+    // "2" belongs to the street name, so CALL1 must be reproduced verbatim.
     private Address buildBillingAddress() {
         return Address.create(
-                "CL", "Calle Real", "6", null, null,
-                city, postalCode, city, billingCountryCode, billingCountryName);
+                null, street, null, null, null,
+                city, postalCode, province, billingCountryCode, billingCountryName);
     }
 
     private Contact buildContact() {
         return Contact.create(
-                PhoneNumber.create(phonePrefix, "981123456"),
+                PhoneNumber.create(phonePrefix, phoneNumber),
                 Email.create(email),
-                ContactPersonFirstName.create("Juan"),
-                ContactPersonLastName.create(contactLastName));
+                ContactPersonFirstName.create(contactFirstName),
+                new ContactPersonLastName(contactLastName));
     }
 }

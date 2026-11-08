@@ -66,64 +66,63 @@ class ProviderControllerSyncTest {
 
     // --- Minimal valid payload -------------------------------------------
 
+    // The canonical payload of this file is the real Wingest provider 3366 / CHG-Meridian AG:
+    // no VAT regime, no commercial agent, no shipping service, no street type, no street
+    // number and no international phone prefix — the members the real row does not carry
+    // are simply absent.
     private static final String VALID_PAYLOAD = """
             {
               "identification": {
-                "code": 1,
+                "code": 3366,
                 "country": {
-                  "countryCode": "ES",
-                  "name": "España"
+                  "countryCode": "DE",
+                  "name": "ALEMANIA"
                 },
-                "residenceType": "SPAIN",
-                "vatNumber": "12345678E",
-                "identificationType": "NIF_CIF_NIE",
+                "residenceType": "EU",
+                "vatNumber": "146349520",
+                "identificationType": "NIF_IVA",
                 "personType": "LEGAL",
-                "vatRegime": "R1",
-                "financialExpenseRate": 15.00,
+                "financialExpenseRate": 0.00,
                 "taxInvestment": false,
-                "legalName": "Acme Proveedor S.L.",
-                "tradeName": "Acme"
+                "legalName": "CHG-Meridian AG",
+                "tradeName": "CHG-Meridian"
               },
               "commercial": {
                 "providerType": "PROVIDER",
                 "isoStatus": "NONE",
-                "agent": "Zoca",
                 "transportType": "PAID",
-                "shippingService": "Servicio Normal",
                 "currencyCode": "EUR"
               },
               "paymentMethod": {
-                "paymentMethod": "Recibo 30 dias",
-                "paymentDays": [15, 30],
-                "intervalDays": 30,
-                "numberOfPayments": 2
+                "paymentMethod": "Transferencia Internac. UE"
               },
               "billingAddress": {
-                "streetType": "CL",
-                "streetName": "Rio",
-                "streetNumber": "6",
-                "floor": "4o",
-                "apartment": "E",
-                "city": "A Coruna",
-                "postalCode": "15010",
-                "province": "A Coruña",
+                "streetName": "Technologie- und Servicezentrum - Wasserweg 2",
+                "city": "GROB-GERAU",
+                "postalCode": "DE-64521",
+                "province": "Hessen",
                 "country": {
-                  "countryCode": "ES",
-                  "name": "España"
+                  "countryCode": "DE",
+                  "name": "ALEMANIA"
                 }
               },
               "contact": {
-                "phonePrefix": "+34",
-                "phoneNumber": "981123456",
-                "email": "user@example.com",
-                "contactPersonFirstName": "Juan",
-                "contactPersonLastName": "Perez"
+                "phoneNumber": "497515030",
+                "email": "christian.samorey@chg-meridian.com",
+                "contactPersonFirstName": "Christian",
+                "contactPersonLastName": "Samorey"
               },
               "registrationDate": "15-01-2024 09:30:00",
               "notes": "VIP",
               "active": true
             }
             """;
+
+    // The real provider carries no VAT regime; the payload that exercises the regime
+    // contract adds the member explicitly.
+    private static final String VALID_PAYLOAD_WITH_VAT_REGIME = VALID_PAYLOAD.replace(
+            "\"personType\": \"LEGAL\",",
+            "\"personType\": \"LEGAL\",\n                \"vatRegime\": \"R1\",");
 
     // --- Scenarios ---------------------------------------------------------
 
@@ -142,13 +141,13 @@ class ProviderControllerSyncTest {
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(VALID_PAYLOAD))
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.identification.code").value(1));
+                    .andExpect(jsonPath("$.identification.code").value(3366));
         }
 
         @Test
         @DisplayName("lowercase vatRegime 'r1' → 200: the case is tolerated and normalised to 'R1'")
         void lowercaseVatRegime_r1_isAcceptedAndNormalised() throws Exception {
-            String payload = VALID_PAYLOAD.replace(
+            String payload = VALID_PAYLOAD_WITH_VAT_REGIME.replace(
                     "\"vatRegime\": \"R1\"",
                     "\"vatRegime\": \"r1\"");
             when(useCase.execute(any(ProviderDto.class)))
@@ -258,20 +257,20 @@ class ProviderControllerSyncTest {
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(VALID_PAYLOAD))
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.identification.code").value(1))
-                    .andExpect(jsonPath("$.identification.vatNumber").value("12345678E"));
+                    .andExpect(jsonPath("$.identification.code").value(3366))
+                    .andExpect(jsonPath("$.identification.vatNumber").value("146349520"));
 
             mvc.perform(post("/api/providers/sync")
                             .header("Authorization", "Bearer " + TOKEN)
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(VALID_PAYLOAD))
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.identification.code").value(1))
-                    .andExpect(jsonPath("$.identification.vatNumber").value("12345678E"));
+                    .andExpect(jsonPath("$.identification.code").value(3366))
+                    .andExpect(jsonPath("$.identification.vatNumber").value("146349520"));
 
             verify(useCase, org.mockito.Mockito.times(2))
                     .execute(org.mockito.ArgumentMatchers.argThat(
-                            dto -> dto.identification().code() == 1));
+                            dto -> dto.identification().code() == 3366));
         }
     }
 
@@ -376,9 +375,9 @@ class ProviderControllerSyncTest {
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(VALID_PAYLOAD))
                     .andExpect(content().string(
-                            containsString("12345678E")))
+                            containsString("146349520")))
                     .andExpect(content().string(
-                            not(containsString(LogSanitizer.maskVat("12345678E")))));
+                            not(containsString(LogSanitizer.maskVat("146349520")))));
         }
 
         @Test
@@ -386,8 +385,8 @@ class ProviderControllerSyncTest {
         void sanitizerMasksVat() {
             // Pinned by LogSanitizerTest but repeated here as a guard so
             // this test class fails loud if the contract ever shifts.
-            assertThat(LogSanitizer.maskVat("12345678E"))
-                    .isEqualTo("12****8E");
+            assertThat(LogSanitizer.maskVat("146349520"))
+                    .isEqualTo("14****20");
         }
     }
 
@@ -401,9 +400,9 @@ class ProviderControllerSyncTest {
             // identification.country.countryCode and billingAddress.country.countryCode
             // are both mutated; the mapper fails on identification first.
             String payload = VALID_PAYLOAD.replace(
-                    "\"countryCode\": \"ES\"",
+                    "\"countryCode\": \"DE\"",
                     "\"countryCode\": \"ITA\"");
-            // ProviderDtoMapper.toDomain → Country.create("ITA", "España")
+            // ProviderDtoMapper.toDomain → Country.create("ITA", "ALEMANIA")
             //   → CountryCode.create("ITA")
             //   → InvalidCountryException("ITA",
             //       "must be exactly 2 letters matching [A-Z]{2}")
@@ -481,7 +480,7 @@ class ProviderControllerSyncTest {
             // legalName is @NotNull but not @NotBlank in the DTO, so ""
             // passes the @Valid boundary and the domain rejects it.
             String payload = VALID_PAYLOAD.replace(
-                    "\"legalName\": \"Acme Proveedor S.L.\"",
+                    "\"legalName\": \"CHG-Meridian AG\"",
                     "\"legalName\": \"\"");
             // ProviderIdentificationDto.toDomain → LegalName.create("")
             //   → InvalidNameException("legalName")
@@ -503,7 +502,7 @@ class ProviderControllerSyncTest {
         @Test
         @DisplayName("malformed vatRegime 'R' (not two alphanumeric chars) → 422 from VatRegime VO")
         void malformedVatRegime_R_returns422() throws Exception {
-            String payload = VALID_PAYLOAD.replace(
+            String payload = VALID_PAYLOAD_WITH_VAT_REGIME.replace(
                     "\"vatRegime\": \"R1\"",
                     "\"vatRegime\": \"R\"");
             // ProviderIdentificationDto.toDomain → VatRegime.of("R")

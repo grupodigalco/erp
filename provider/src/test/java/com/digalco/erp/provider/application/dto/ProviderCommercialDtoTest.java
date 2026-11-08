@@ -19,19 +19,21 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @DisplayName("ProviderCommercialDto.toDomain()")
 class ProviderCommercialDtoTest {
 
+    // The canonical commercial of this file is the one of the real provider 3366:
+    // no commercial agent and no shipping service (the physical row keeps both empty).
     private static ProviderCommercialDto baseDto(String agent, String currencyCode) {
         return new ProviderCommercialDto(
                 ProviderType.PROVIDER, IsoStatus.NONE, agent,
-                TransportType.PAID, "Servicio Normal", currencyCode);
+                TransportType.PAID, null, currencyCode);
     }
 
     private static ProviderCommercial domainInstance() {
         return ProviderCommercial.create(
                 ProviderType.PROVIDER,
                 IsoStatus.NONE,
-                AgentName.create("Zoca"),
+                null,
                 TransportType.PAID,
-                ShippingServiceName.create("Servicio Normal"),
+                null,
                 Currency.EUR);
     }
 
@@ -45,12 +47,34 @@ class ProviderCommercialDtoTest {
             ProviderCommercial original = domainInstance();
             ProviderCommercialDto dto = ProviderCommercialDto.from(original);
             ProviderCommercial rebuilt = dto.toDomain();
+            assertThat(rebuilt).isEqualTo(original);
             assertThat(rebuilt.providerType()).isEqualTo(ProviderType.PROVIDER);
             assertThat(rebuilt.isoStatus()).isEqualTo(IsoStatus.NONE);
-            assertThat(rebuilt.agent()).isEqualTo(AgentName.create("Zoca"));
+            assertThat(rebuilt.agent())
+                    .as("the real provider has no commercial agent")
+                    .isNull();
             assertThat(rebuilt.transportType()).isEqualTo(TransportType.PAID);
-            assertThat(rebuilt.shippingService()).isEqualTo(ShippingServiceName.create("Servicio Normal"));
+            assertThat(rebuilt.shippingService())
+                    .as("the real provider keeps an empty shipping service")
+                    .isNull();
             assertThat(rebuilt.currency()).isEqualTo(Currency.EUR);
+        }
+
+        @Test
+        @DisplayName("an agent and a shipping service are carried verbatim (the DTO contract is generic)")
+        void agentAndShippingServiceCarried() {
+            ProviderCommercial original = ProviderCommercial.create(
+                    ProviderType.PROVIDER,
+                    IsoStatus.NONE,
+                    AgentName.create("Zoca"),
+                    TransportType.PAID,
+                    ShippingServiceName.create("Servicio Normal"),
+                    Currency.EUR);
+
+            ProviderCommercial rebuilt = ProviderCommercialDto.from(original).toDomain();
+
+            assertThat(rebuilt.agent()).isEqualTo(AgentName.create("Zoca"));
+            assertThat(rebuilt.shippingService()).isEqualTo(ShippingServiceName.create("Servicio Normal"));
         }
     }
 

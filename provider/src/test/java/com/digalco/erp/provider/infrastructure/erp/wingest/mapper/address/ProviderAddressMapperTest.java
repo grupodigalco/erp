@@ -1,6 +1,9 @@
 package com.digalco.erp.provider.infrastructure.erp.wingest.mapper.address;
 
+import com.digalco.erp.provider.domain.entities.Provider;
 import com.digalco.erp.provider.infrastructure.erp.wingest.entity.ProviderEntity;
+import com.digalco.erp.provider.infrastructure.erp.wingest.testutil.ProviderMother;
+import com.digalco.erp.provider.testutil.Provider3366;
 import com.digalco.erp.shared.application.projection.PostalCodeProjection;
 import com.digalco.erp.shared.domain.valueobjects.address.Address;
 import com.digalco.erp.shared.domain.valueobjects.address.City;
@@ -107,6 +110,24 @@ class ProviderAddressMapperTest {
             assertThat(entity.getAddress().getCall1())
                     .hasSize(CAL1_MAX)
                     .isEqualTo(("CL " + longName + ", 1").substring(0, CAL1_MAX));
+        }
+
+        @Test
+        @DisplayName("The canonical DE provider writes call1 verbatim and the 4-line seeded usuprop")
+        void toEntity_canonical_provider_writes_the_seeded_address_columns() {
+            Provider provider = ProviderMother.chgMeridianAg().build();
+            ProviderEntity entity = new ProviderEntity();
+            // The root mapper sets the identification's nom BEFORE the address,
+            // so the usuprop line 1 can read it. Mirror that ordering here.
+            entity.getIdentification().setNom(Provider3366.LEGAL_NAME);
+
+            ProviderAddressMapper.toEntity(entity, provider.billingAddress(), Provider3366.POPULATION);
+
+            assertThat(entity.getAddress().getCall1())
+                    .as("the real address has no street type and no separate street number")
+                    .isEqualTo(Provider3366.STREET);
+            assertThat(entity.getAddress().getCodpos()).isEqualTo(Provider3366.POSTAL_CODE);
+            assertThat(entity.getAddress().getUsuprop()).isEqualTo(Provider3366.USUPROP);
         }
 
         @Test

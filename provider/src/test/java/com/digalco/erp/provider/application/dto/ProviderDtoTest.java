@@ -3,6 +3,7 @@ package com.digalco.erp.provider.application.dto;
 import com.digalco.erp.provider.domain.entities.Provider;
 import com.digalco.erp.provider.domain.valueobjects.IsoStatus;
 import com.digalco.erp.provider.domain.valueobjects.ProviderType;
+import com.digalco.erp.provider.testutil.Provider3366;
 import com.digalco.erp.shared.application.dto.CountryDto;
 import com.digalco.erp.shared.domain.valueobjects.identity.IdentificationType;
 import com.digalco.erp.shared.domain.valueobjects.name.InvalidNameException;
@@ -15,7 +16,6 @@ import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -23,33 +23,36 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @DisplayName("ProviderDto.toDomain()")
 class ProviderDtoTest {
 
+    // The canonical provider of this file is the real Wingest provider 3366 / CHG-Meridian AG.
     private static ProviderIdentificationDto idDto(String legalName) {
         return new ProviderIdentificationDto(
-                1, new CountryDto("es", "España"), ResidenceType.SPAIN,
-                "12345678E", IdentificationType.NIF_CIF_NIE, PersonType.LEGAL,
-                "R1", new BigDecimal("15.00"), false,
-                legalName, "Acme");
+                Provider3366.CODE, new CountryDto(Provider3366.COUNTRY_CODE, Provider3366.COUNTRY_NAME),
+                ResidenceType.EU,
+                Provider3366.VAT_NUMBER, IdentificationType.NIF_IVA, PersonType.LEGAL,
+                null, BigDecimal.ZERO, false,
+                legalName, Provider3366.TRADE_NAME);
     }
 
     private static ProviderCommercialDto commercialDto() {
         return new ProviderCommercialDto(
-                ProviderType.PROVIDER, IsoStatus.NONE, "Zoca",
-                TransportType.PAID, "Servicio Normal", "EUR");
+                ProviderType.PROVIDER, IsoStatus.NONE, null,
+                TransportType.PAID, null, "EUR");
     }
 
     private static ProviderPaymentMethodDto paymentMethodDto() {
-        return new ProviderPaymentMethodDto("Recibo 30 días", List.of(15, 30), null, null);
+        return new ProviderPaymentMethodDto(Provider3366.PAYMENT_METHOD_NAME, null, null, null);
     }
 
     private static ProviderAddressDto addressDto() {
         return new ProviderAddressDto(
-                "CL", "Río Condomiñas", "6", "4º", "E",
-                "A Coruña", "15010", "A Coruña", new CountryDto("es", "España"));
+                null, Provider3366.STREET, null, null, null,
+                Provider3366.CITY, Provider3366.POSTAL_CODE, Provider3366.PROVINCE,
+                new CountryDto(Provider3366.COUNTRY_CODE, Provider3366.COUNTRY_NAME));
     }
 
     private static ProviderContactDto contactDto() {
-        return new ProviderContactDto("+34", "981123456",
-                "u" + "@" + "example.com", "Juan", "Pérez");
+        return new ProviderContactDto(null, Provider3366.PHONE,
+                Provider3366.EMAIL, Provider3366.CONTACT_FIRST_NAME, Provider3366.CONTACT_LAST_NAME);
     }
 
     private static ProviderDto fullDto(String legalName) {
@@ -67,12 +70,18 @@ class ProviderDtoTest {
         @Test
         @DisplayName("every DTO sub-component is carried into the domain Provider")
         void everyComponentCarried() {
-            Provider p = fullDto("Acme S.L.").toDomain();
-            assertThat(p.identification().legalName().value()).isEqualTo("Acme S.L.");
+            Provider p = fullDto(Provider3366.LEGAL_NAME).toDomain();
+            assertThat(p.identification().legalName().value()).isEqualTo(Provider3366.LEGAL_NAME);
+            assertThat(p.identification().code().value()).isEqualTo(Provider3366.CODE);
             assertThat(p.commercial().providerType()).isEqualTo(ProviderType.PROVIDER);
-            assertThat(p.paymentMethod().paymentMethod().value()).isEqualTo("Recibo 30 días");
+            assertThat(p.paymentMethod().paymentMethod().value()).isEqualTo(Provider3366.PAYMENT_METHOD_NAME);
             assertThat(p.billingAddress()).isNotNull();
-            assertThat(p.contact().phone().subscriberNumber()).isEqualTo("981123456");
+            assertThat(p.billingAddress().streetName().value()).isEqualTo(Provider3366.STREET);
+            assertThat(p.billingAddress().postalCode().value()).isEqualTo(Provider3366.POSTAL_CODE);
+            assertThat(p.contact().phone().subscriberNumber()).isEqualTo(Provider3366.PHONE);
+            assertThat(p.contact().phone().prefix())
+                    .as("the real provider has no international phone prefix")
+                    .isNull();
             assertThat(p.notes()).isEqualTo("VIP");
             assertThat(p.active()).isTrue();
         }
@@ -80,7 +89,7 @@ class ProviderDtoTest {
         @Test
         @DisplayName("scalars (registrationDate, notes) are preserved verbatim")
         void scalarsPreserved() {
-            Provider p = fullDto("Acme S.L.").toDomain();
+            Provider p = fullDto(Provider3366.LEGAL_NAME).toDomain();
             assertThat(p.registrationDate().dateTime().value())
                     .isEqualTo(LocalDateTime.of(2024, 1, 15, 9, 30));
             assertThat(p.notes()).isEqualTo("VIP");
@@ -95,7 +104,7 @@ class ProviderDtoTest {
         @DisplayName("null billingAddress in DTO cascades to the aggregate as null (no NPE)")
         void nullBillingAddress() {
             ProviderDto d = new ProviderDto(
-                    idDto("Acme S.L."), commercialDto(), paymentMethodDto(),
+                    idDto(Provider3366.LEGAL_NAME), commercialDto(), paymentMethodDto(),
                     null, contactDto(),
                     LocalDateTime.of(2024, 1, 15, 9, 30), "VIP", true);
             assertThat(d.toDomain().billingAddress()).isNull();
@@ -106,7 +115,7 @@ class ProviderDtoTest {
         @DisplayName("null contact in DTO cascades to the aggregate as null (no NPE)")
         void nullContact() {
             ProviderDto d = new ProviderDto(
-                    idDto("Acme S.L."), commercialDto(), paymentMethodDto(),
+                    idDto(Provider3366.LEGAL_NAME), commercialDto(), paymentMethodDto(),
                     addressDto(), null,
                     LocalDateTime.of(2024, 1, 15, 9, 30), "VIP", true);
             assertThat(d.toDomain().contact()).isNull();
@@ -117,13 +126,13 @@ class ProviderDtoTest {
         @DisplayName("both nulls simultaneously — aggregate carries both nulls, rest is built")
         void bothNulls() {
             ProviderDto d = new ProviderDto(
-                    idDto("Acme S.L."), commercialDto(), paymentMethodDto(),
+                    idDto(Provider3366.LEGAL_NAME), commercialDto(), paymentMethodDto(),
                     null, null,
                     LocalDateTime.of(2024, 1, 15, 9, 30), "VIP", true);
             Provider p = d.toDomain();
             assertThat(p.billingAddress()).isNull();
             assertThat(p.contact()).isNull();
-            assertThat(p.identification().code().value()).isEqualTo(1);
+            assertThat(p.identification().code().value()).isEqualTo(Provider3366.CODE);
         }
     }
 

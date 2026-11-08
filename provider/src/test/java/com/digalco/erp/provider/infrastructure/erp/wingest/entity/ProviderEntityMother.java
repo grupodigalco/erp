@@ -1,5 +1,7 @@
 package com.digalco.erp.provider.infrastructure.erp.wingest.entity;
 
+import com.digalco.erp.provider.testutil.Provider3366;
+
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.HashMap;
@@ -25,6 +27,10 @@ public final class ProviderEntityMother {
 
     public static ProviderEntityMother aValidProvider() {
         return new ProviderEntityMother();
+    }
+
+    public static ProviderEntityMother chgMeridianAg() {
+        return aValidProvider();
     }
 
     public ProviderEntityMother with(String key, Object value) {
@@ -75,24 +81,26 @@ public final class ProviderEntityMother {
         return e;
     }
 
+    // The defaults reproduce the seeded physical row of the real provider
+    // 3366 / CHG-Meridian AG (test-support/src/main/resources/seed/wingest-proveedo.sql).
     private static Map<String, Object> defaultFieldValues() {
         Map<String, Object> d = new HashMap<>();
 
-        d.put("codpro", 999999);
+        d.put("codpro", Provider3366.CODE);
 
-        d.put("identification.nom", "PROVEEDOR DEFAULT S.L.");
-        d.put("identification.cif", "B00000000");
+        d.put("identification.nom", Provider3366.LEGAL_NAME);
+        d.put("identification.cif", Provider3366.CIF_COLUMN);
         d.put("identification.tipodni", 1);
-        d.put("identification.tipivacl2", 0);
+        d.put("identification.tipivacl2", 2);
         d.put("identification.tipiva", "M");
-        d.put("identification.regiva", "RG1");
+        d.put("identification.regiva", "");
         d.put("identification.tanirpf", BigDecimal.ZERO);
         d.put("identification.tangasfin", BigDecimal.ZERO);
         d.put("identification.irpfbastot", 1);
         d.put("identification.gfinbastot", 1);
         d.put("identification.codter", "");
 
-        d.put("commercial.tippor", "TIPO POR DEFAULT");
+        d.put("commercial.tippor", "");
         d.put("commercial.tandespro", BigDecimal.ZERO);
         d.put("commercial.tandescom", BigDecimal.ZERO);
         d.put("commercial.codpun", 0);
@@ -103,7 +111,7 @@ public final class ProviderEntityMother {
         d.put("commercial.punver", false);
         d.put("commercial.acreedor", false);
 
-        d.put("paymentMethod.forpag", "00");
+        d.put("paymentMethod.forpag", Provider3366.PAYMENT_METHOD_CODE);
         d.put("paymentMethod.diapag1", 0);
         d.put("paymentMethod.diapag2", 0);
         d.put("paymentMethod.pripag", 0);
@@ -111,27 +119,27 @@ public final class ProviderEntityMother {
         d.put("paymentMethod.numpag", 0);
         d.put("paymentMethod.coddiv", "   ");
 
-        d.put("contact.tel1", "+34 900 000 001");
-        d.put("contact.tel2", "+34 900 000 002");
-        d.put("contact.email", "default@proveedor.com");
-        d.put("contact.percon", "PERSONA DE CONTACTO DEFAULT");
+        d.put("contact.tel1", Provider3366.PHONE);
+        d.put("contact.tel2", "");
+        d.put("contact.email", Provider3366.EMAIL);
+        d.put("contact.percon", Provider3366.CONTACT_PERSON);
 
-        d.put("address.call1", "CALLE DEFAULT 1, 1");
-        d.put("address.call2", "CALLE DEFAULT 2, 2");
-        d.put("address.codpos", "28001");
-        d.put("address.usuprop", "DEFAULT USUARIO PROPIETARIO");
+        d.put("address.call1", Provider3366.STREET);
+        d.put("address.call2", "");
+        d.put("address.codpos", Provider3366.POSTAL_CODE);
+        d.put("address.usuprop", Provider3366.USUPROP);
 
-        d.put("othersFields.obs", "DEFAULT OBSERVACIONES");
-        d.put("othersFields.aviso", "DEFAULT AVISO");
-        d.put("othersFields.pagweb", "https://default.example.com");
-        d.put("othersFields.codidi", "ESP");
-        d.put("othersFields.cuecon", "CUECON-DEFAULT");
-        d.put("othersFields.cueconser", "CUECONSER-DEF");
-        d.put("othersFields.acc", "ACC-DEFAULT");
-        d.put("othersFields.codean", "CODEAN-DEF");
-        d.put("othersFields.condentr", "0001");
-        d.put("othersFields.horarioent", "HORARIOENT DEFAULT");
-        d.put("othersFields.desope", "DESOPE DEFAULT");
+        d.put("othersFields.obs", "");
+        d.put("othersFields.aviso", "");
+        d.put("othersFields.pagweb", "");
+        d.put("othersFields.codidi", "");
+        d.put("othersFields.cuecon", "");
+        d.put("othersFields.cueconser", "");
+        d.put("othersFields.acc", "");
+        d.put("othersFields.codean", "");
+        d.put("othersFields.condentr", "");
+        d.put("othersFields.horarioent", "");
+        d.put("othersFields.desope", "");
         d.put("othersFields.bloquear", false);
         d.put("othersFields.nocontab", false);
         d.put("othersFields.obsoleto", false);

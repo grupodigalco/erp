@@ -5,6 +5,7 @@ import com.digalco.erp.provider.domain.valueobjects.IsoStatus;
 import com.digalco.erp.provider.domain.valueobjects.ProviderCommercial;
 import com.digalco.erp.provider.domain.valueobjects.ProviderIdentification;
 import com.digalco.erp.provider.domain.valueobjects.ProviderType;
+import com.digalco.erp.provider.testutil.Provider3366;
 import com.digalco.erp.shared.domain.valueobjects.address.Address;
 import com.digalco.erp.shared.domain.valueobjects.address.ResidenceType;
 import com.digalco.erp.shared.domain.valueobjects.contact.Contact;
@@ -21,9 +22,7 @@ import com.digalco.erp.shared.domain.valueobjects.name.ContactPersonLastName;
 import com.digalco.erp.shared.domain.valueobjects.name.LegalName;
 import com.digalco.erp.shared.domain.valueobjects.name.TradeName;
 import com.digalco.erp.shared.domain.valueobjects.money.Currency;
-import com.digalco.erp.shared.domain.valueobjects.payment.NumberOfPayments;
 import com.digalco.erp.shared.domain.valueobjects.payment.PaymentDays;
-import com.digalco.erp.shared.domain.valueobjects.payment.PaymentIntervalDays;
 import com.digalco.erp.shared.domain.valueobjects.payment.PaymentMethod;
 import com.digalco.erp.shared.domain.valueobjects.payment.PaymentMethodName;
 import com.digalco.erp.shared.domain.valueobjects.person.PersonType;
@@ -47,51 +46,53 @@ class ProviderTest {
 
     // --- Valid inner-VO builders ------------------------------------------
 
+    // The canonical provider of this file is the real Wingest provider 3366 / CHG-Meridian AG.
     private static ProviderIdentification identification() {
         return ProviderIdentification.create(
-                Code.create(1),
-                Country.create("ES", "España"),
-                ResidenceType.SPAIN,
-                VatNumber.create(new CountryCode("ES"), "12345678E"),
-                IdentificationType.NIF_CIF_NIE,
+                Code.create(Provider3366.CODE),
+                Country.create(Provider3366.COUNTRY_CODE, Provider3366.COUNTRY_NAME),
+                ResidenceType.EU,
+                VatNumber.create(new CountryCode(Provider3366.COUNTRY_CODE), Provider3366.VAT_NUMBER),
+                IdentificationType.NIF_IVA,
                 PersonType.LEGAL,
-                VatRegime.of("R1"),
-                FinancialExpenseRate.of(new BigDecimal("15.00")),
+                null,
+                FinancialExpenseRate.of(BigDecimal.ZERO),
                 false,
-                new LegalName("Acme Proveedor S.L."),
-                new TradeName("Acme"));
+                new LegalName(Provider3366.LEGAL_NAME),
+                new TradeName(Provider3366.TRADE_NAME));
     }
 
     private static ProviderCommercial commercial() {
         return ProviderCommercial.create(
                 ProviderType.PROVIDER,
                 IsoStatus.NONE,
-                AgentName.create("Zoca"),
+                null,
                 TransportType.PAID,
-                ShippingServiceName.create("Servicio Normal"),
+                null,
                 Currency.EUR);
     }
 
     private static PaymentMethod paymentMethod() {
         return PaymentMethod.create(
-                PaymentMethodName.create("Recibo 30 días"),
-                PaymentDays.of(java.util.List.of(15, 30)),
-                PaymentIntervalDays.create(30),
-                NumberOfPayments.create(2));
+                PaymentMethodName.create(Provider3366.PAYMENT_METHOD_NAME),
+                PaymentDays.of(java.util.List.of()),
+                null,
+                null);
     }
 
     private static Address address() {
         return Address.create(
-                "CL", "Río Condomiñas", "6", "4º", "E",
-                "A Coruña", "15010", "A Coruña", "ES", "España");
+                null, Provider3366.STREET, null, null, null,
+                Provider3366.CITY, Provider3366.POSTAL_CODE, Provider3366.PROVINCE,
+                Provider3366.COUNTRY_CODE, Provider3366.COUNTRY_NAME);
     }
 
     private static Contact contact() {
         return Contact.create(
-                PhoneNumber.create("+34", "981123456"),
-                Email.create("user" + "@" + "example.com"),
-                ContactPersonFirstName.create("Juan"),
-                ContactPersonLastName.create("Pérez"));
+                PhoneNumber.create((String) null, Provider3366.PHONE),
+                Email.create(Provider3366.EMAIL),
+                ContactPersonFirstName.create(Provider3366.CONTACT_FIRST_NAME),
+                ContactPersonLastName.create(Provider3366.CONTACT_LAST_NAME));
     }
 
     private static RegistrationDate validRegistrationDate() {
@@ -248,13 +249,15 @@ class ProviderTest {
         @DisplayName("two Providers with the same code (in their identification) are equal")
         void equality_byCode() {
             ProviderIdentification aId = ProviderIdentification.create(
-                    Code.create(42), Country.create("ES", "España"), ResidenceType.SPAIN,
-                    VatNumber.create(new CountryCode("ES"), "12345678E"),
-                    IdentificationType.NIF_CIF_NIE, PersonType.LEGAL,
-                    VatRegime.of("R1"), FinancialExpenseRate.of(new BigDecimal("0")), false,
-                    new LegalName("Acme S.A."), new TradeName("Acme"));
+                    Code.create(Provider3366.CODE),
+                    Country.create(Provider3366.COUNTRY_CODE, Provider3366.COUNTRY_NAME),
+                    ResidenceType.EU,
+                    VatNumber.create(new CountryCode(Provider3366.COUNTRY_CODE), Provider3366.VAT_NUMBER),
+                    IdentificationType.NIF_IVA, PersonType.LEGAL,
+                    null, FinancialExpenseRate.of(BigDecimal.ZERO), false,
+                    new LegalName(Provider3366.LEGAL_NAME), new TradeName(Provider3366.TRADE_NAME));
             ProviderIdentification bId = ProviderIdentification.create(
-                    Code.create(42), Country.create("PT", "Portugal"), ResidenceType.EU,
+                    Code.create(Provider3366.CODE), Country.create("PT", "Portugal"), ResidenceType.EU,
                     VatNumber.create(new CountryCode("PT"), "123456789"),
                     IdentificationType.NIF_IVA, PersonType.PHYSICAL,
                     VatRegime.of("S1"), FinancialExpenseRate.of(new BigDecimal("10.00")), false,
@@ -269,17 +272,21 @@ class ProviderTest {
         @DisplayName("two Providers with different codes are not equal")
         void inequality_byDifferentCode() {
             ProviderIdentification idA = ProviderIdentification.create(
-                    Code.create(1), Country.create("ES", "España"), ResidenceType.SPAIN,
-                    VatNumber.create(new CountryCode("ES"), "12345678E"),
-                    IdentificationType.NIF_CIF_NIE, PersonType.LEGAL,
+                    Code.create(Provider3366.CODE),
+                    Country.create(Provider3366.COUNTRY_CODE, Provider3366.COUNTRY_NAME),
+                    ResidenceType.EU,
+                    VatNumber.create(new CountryCode(Provider3366.COUNTRY_CODE), Provider3366.VAT_NUMBER),
+                    IdentificationType.NIF_IVA, PersonType.LEGAL,
                     null, null, false,
-                    new LegalName("Acme S.A."), new TradeName("Acme"));
+                    new LegalName(Provider3366.LEGAL_NAME), new TradeName(Provider3366.TRADE_NAME));
             ProviderIdentification idB = ProviderIdentification.create(
-                    Code.create(2), Country.create("ES", "España"), ResidenceType.SPAIN,
-                    VatNumber.create(new CountryCode("ES"), "12345678E"),
-                    IdentificationType.NIF_CIF_NIE, PersonType.LEGAL,
+                    Code.create(Provider3366.CODE + 1),
+                    Country.create(Provider3366.COUNTRY_CODE, Provider3366.COUNTRY_NAME),
+                    ResidenceType.EU,
+                    VatNumber.create(new CountryCode(Provider3366.COUNTRY_CODE), Provider3366.VAT_NUMBER),
+                    IdentificationType.NIF_IVA, PersonType.LEGAL,
                     null, null, false,
-                    new LegalName("Acme S.A."), new TradeName("Acme"));
+                    new LegalName(Provider3366.LEGAL_NAME), new TradeName(Provider3366.TRADE_NAME));
             Provider a = Provider.create(idA, commercial(), paymentMethod(), address(), contact(), validRegistrationDate(), null, true);
             Provider b = Provider.create(idB, commercial(), paymentMethod(), address(), contact(), validRegistrationDate(), null, true);
             assertThat(a).isNotEqualTo(b);
@@ -302,13 +309,13 @@ class ProviderTest {
             String s = p.toString();
             assertThat(s).startsWith("Provider{");
             assertThat(s).endsWith("}");
-            assertThat(s).contains("code=1");
-            assertThat(s).contains("legalName=Acme Proveedor S.L.");
-            assertThat(s).contains("tradeName=Acme");
-            assertThat(s).contains("vatNumber=12345678E");
+            assertThat(s).contains("code=" + Provider3366.CODE);
+            assertThat(s).contains("legalName=" + Provider3366.LEGAL_NAME);
+            assertThat(s).contains("tradeName=" + Provider3366.TRADE_NAME);
+            assertThat(s).contains("vatNumber=" + Provider3366.VAT_NUMBER);
             assertThat(s).contains("providerType=PROVIDER");
             assertThat(s).contains("isoStatus=NONE");
-            assertThat(s).contains("paymentMethod=Recibo 30 días");
+            assertThat(s).contains("paymentMethod=" + Provider3366.PAYMENT_METHOD_NAME);
             assertThat(s).contains("active=true");
         }
     }
@@ -335,11 +342,13 @@ class ProviderTest {
         @DisplayName("new Provider preserves verbatim — equality still by identification.code()")
         void preservesVerbatimAndEquality() {
             ProviderIdentification id = ProviderIdentification.create(
-                    Code.create(7), Country.create("ES", "España"), ResidenceType.SPAIN,
-                    VatNumber.create(new CountryCode("ES"), "12345678E"),
-                    IdentificationType.NIF_CIF_NIE, PersonType.LEGAL,
+                    Code.create(Provider3366.CODE + 2),
+                    Country.create(Provider3366.COUNTRY_CODE, Provider3366.COUNTRY_NAME),
+                    ResidenceType.EU,
+                    VatNumber.create(new CountryCode(Provider3366.COUNTRY_CODE), Provider3366.VAT_NUMBER),
+                    IdentificationType.NIF_IVA, PersonType.LEGAL,
                     null, null, false,
-                    new LegalName("X"), new TradeName("X"));
+                    new LegalName(Provider3366.LEGAL_NAME), new TradeName(Provider3366.TRADE_NAME));
             Provider a = new Provider(id, null, null, null, null, null, null, true);
             Provider b = new Provider(id, null, null, null, null, null, null, false);
             assertThat(a).isEqualTo(b);
