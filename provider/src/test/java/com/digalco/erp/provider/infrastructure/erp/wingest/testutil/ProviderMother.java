@@ -71,10 +71,10 @@ public final class ProviderMother {
     private FinancialExpenseRate financialExpenseRate = FinancialExpenseRate.of(BigDecimal.ZERO);
     private ProviderType providerType = ProviderType.PROVIDER;
     private IsoStatus isoStatus = IsoStatus.NONE;
-    // "Portes Pagados" is a Wingest catalogue value consistent with
-    // TransportType.PAID; the write path (ProviderCommercialMapper.toEntity)
-    // cannot write a null shipping service.
-    private String shippingService = "Portes Pagados";
+    // The canonical provider stores the Wingest label 'Portes Pagados' in
+    // TIPPOR; the write path (ProviderCommercialMapper.toEntity) defaults an
+    // absent shipping service to that same label.
+    private String shippingService = Provider3366.SHIPPING_SERVICE;
     private String city = Provider3366.CITY;
 
     private ProviderMother() {

@@ -18,7 +18,8 @@ public final class ProviderCommercialMapper {
 
     public static void toEntity(ProviderEntity entity, ProviderCommercial commercial) {
         ProviderEntityCommercial w = entity.getCommercial();
-        w.setTippor(MappingUtils.truncate(commercial.shippingService().value(), TIPPOR_MAX));
+        w.setTippor(MappingUtils.truncate(
+                ProviderTipporColumnResolver.toColumn(commercial.shippingService()), TIPPOR_MAX));
         w.setEstiso(ProviderIsoStatusColumnTranslator.toColumn(commercial.isoStatus()));
         w.setAcreedor(ProviderProviderTypeColumnResolver.toColumn(commercial.providerType()));
     }

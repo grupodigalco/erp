@@ -24,7 +24,7 @@ public record ProviderCommercialDto(
         @Schema(description = "Tipo de portes del proveedor (PAID = pagados, DUE = debidos)", example = "PAID")
         TransportType transportType,
 
-        @Schema(description = "Servicio de envío del proveedor (texto libre). Si es nulo se interpreta como 'Servicio Normal' en el ERP Externo actual.", example = "Servicio Normal")
+        @Schema(description = "Servicio de envío del proveedor (texto libre). Se escribe literalmente en la columna TIPPOR del ERP Externo; si es nulo o está en blanco, el bridge escribe 'Portes Pagados'. Un valor en blanco se rechaza con 422 (InvalidNameException).", example = "Portes Pagados")
         String shippingService,
 
         @Schema(type = "string",

@@ -2,6 +2,7 @@ package com.digalco.erp.provider.testutil;
 
 import com.digalco.erp.shared.application.projection.PaymentMethodProjection;
 import com.digalco.erp.shared.application.projection.PostalCodeProjection;
+import com.digalco.erp.shared.infrastructure.erp.wingest.commercial.TipporColumnLabels;
 
 // Canonical fixture of the real Wingest provider 3366 / CHG-Meridian AG (DE).
 // It mirrors the seed row of
@@ -27,6 +28,10 @@ public final class Provider3366 {
     public static final String CONTACT_LAST_NAME = "Samorey";
     public static final String PAYMENT_METHOD_CODE = "XI";
     public static final String PAYMENT_METHOD_NAME = "Transferencia Internac. UE";
+    // The shipping-service label the canonical row stores in TIPPOR. It is a
+    // Wingest catalogue label, so it is reused from the shared owner instead
+    // of being duplicated here.
+    public static final String SHIPPING_SERVICE = TipporColumnLabels.PORTES_PAGADOS;
     public static final String USUPROP = LEGAL_NAME + "\n"
             + STREET + "\n"
             + POSTAL_CODE + " " + CITY + "\n"

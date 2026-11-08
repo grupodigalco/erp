@@ -100,7 +100,7 @@ public final class ProviderEntityMother {
         d.put("identification.gfinbastot", 1);
         d.put("identification.codter", "");
 
-        d.put("commercial.tippor", "");
+        d.put("commercial.tippor", Provider3366.SHIPPING_SERVICE);
         d.put("commercial.tandespro", BigDecimal.ZERO);
         d.put("commercial.tandescom", BigDecimal.ZERO);
         d.put("commercial.codpun", 0);
@@ -125,7 +125,7 @@ public final class ProviderEntityMother {
         d.put("contact.percon", Provider3366.CONTACT_PERSON);
 
         d.put("address.call1", Provider3366.STREET);
-        d.put("address.call2", "");
+        d.put("address.call2", Provider3366.CITY);
         d.put("address.codpos", Provider3366.POSTAL_CODE);
         d.put("address.usuprop", Provider3366.USUPROP);
 

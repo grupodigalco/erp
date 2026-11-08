@@ -557,7 +557,7 @@ class ProviderEntityMapperTest {
                     .as("the real address has no street type and no separate number")
                     .isEqualTo(Provider3366.STREET);
             assertThat(entity.getAddress().getCall2())
-                    .as("the write path projects the city into call2; the seeded row stores it empty")
+                    .as("the write path projects the city into call2; the seeded row stores the same city")
                     .isEqualTo(Provider3366.CITY);
             assertThat(entity.getAddress().getCodpos()).isEqualTo(Provider3366.POSTAL_CODE);
             assertThat(entity.getAddress().getUsuprop()).isEqualTo(Provider3366.USUPROP);
@@ -611,7 +611,9 @@ class ProviderEntityMapperTest {
             assertThat(entity.getIdentification().getRegiva()).isEqualTo("");
             assertThat(entity.getIdentification().getIrpfbastot()).isEqualTo(1);
             assertThat(entity.getIdentification().getGfinbastot()).isEqualTo(1);
-            assertThat(entity.getCommercial().getTippor()).isEqualTo("");
+            assertThat(entity.getCommercial().getTippor())
+                    .as("the seeded row stores the 'Portes Pagados' label in TIPPOR")
+                    .isEqualTo(Provider3366.SHIPPING_SERVICE);
             assertThat(entity.getCommercial().getEstiso()).isEqualTo("0");
             assertThat(entity.getPaymentMethod().getForpag()).isEqualTo(Provider3366.PAYMENT_METHOD_CODE);
             assertThat(entity.getPaymentMethod().getCoddiv()).isEqualTo("   ");
@@ -620,7 +622,9 @@ class ProviderEntityMapperTest {
             assertThat(entity.getContact().getEmail()).isEqualTo(Provider3366.EMAIL);
             assertThat(entity.getContact().getPercon()).isEqualTo(Provider3366.CONTACT_PERSON);
             assertThat(entity.getAddress().getCall1()).isEqualTo(Provider3366.STREET);
-            assertThat(entity.getAddress().getCall2()).isEqualTo("");
+            assertThat(entity.getAddress().getCall2())
+                    .as("the seeded row stores the city in CALL2")
+                    .isEqualTo(Provider3366.CITY);
             assertThat(entity.getAddress().getCodpos()).isEqualTo(Provider3366.POSTAL_CODE);
             assertThat(entity.getAddress().getUsuprop()).isEqualTo(Provider3366.USUPROP);
             assertThat(entity.getOthersFields().getObs())

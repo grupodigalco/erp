@@ -20,7 +20,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class ProviderCommercialDtoTest {
 
     // The canonical commercial of this file is the one of the real provider 3366:
-    // no commercial agent and no shipping service (the physical row keeps both empty).
+    // no commercial agent (the physical row keeps CODREP empty) and no shipping
+    // service in the payload — the physical row stores 'Portes Pagados' in TIPPOR
+    // because the write path defaults an absent shipping service to that label.
     private static ProviderCommercialDto baseDto(String agent, String currencyCode) {
         return new ProviderCommercialDto(
                 ProviderType.PROVIDER, IsoStatus.NONE, agent,
@@ -55,7 +57,7 @@ class ProviderCommercialDtoTest {
                     .isNull();
             assertThat(rebuilt.transportType()).isEqualTo(TransportType.PAID);
             assertThat(rebuilt.shippingService())
-                    .as("the real provider keeps an empty shipping service")
+                    .as("an absent shipping service stays null in the domain — the 'Portes Pagados' default belongs to the write path")
                     .isNull();
             assertThat(rebuilt.currency()).isEqualTo(Currency.EUR);
         }
