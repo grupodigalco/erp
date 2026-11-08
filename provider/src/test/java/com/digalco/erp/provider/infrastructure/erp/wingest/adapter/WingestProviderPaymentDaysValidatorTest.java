@@ -45,6 +45,16 @@ class WingestProviderPaymentDaysValidatorTest {
 
             assertThat(result).isEmpty();
         }
+
+        @Test
+        @DisplayName("The canonical DE provider carries no payment days → empty")
+        void canonicalProviderWithoutPaymentDays_returnsEmpty() {
+            Provider provider = ProviderMother.chgMeridianAg().build();
+
+            Optional<ValidationError> result = validator.validate(provider);
+
+            assertThat(result).isEmpty();
+        }
     }
 
     @Nested

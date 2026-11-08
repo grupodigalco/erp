@@ -1,6 +1,7 @@
 package com.digalco.erp.provider.domain.valueobjects;
 
 import com.digalco.erp.provider.domain.exception.InvalidProviderException;
+import com.digalco.erp.provider.testutil.Provider3366;
 import com.digalco.erp.shared.domain.valueobjects.geography.Country;
 import com.digalco.erp.shared.domain.valueobjects.geography.CountryCode;
 import com.digalco.erp.shared.domain.valueobjects.identity.Code;
@@ -31,22 +32,27 @@ class ProviderIdentificationTest {
 
     // --- Builders for valid components ------------------------------------
 
-    private static Code code() { return Code.create(1); }
+    // The canonical provider of this file is the real Wingest provider 3366 / CHG-Meridian AG.
+    private static Code code() { return Code.create(Provider3366.CODE); }
 
-    private static Country country() { return Country.create("ES", "España"); }
+    private static Country country() {
+        return Country.create(Provider3366.COUNTRY_CODE, Provider3366.COUNTRY_NAME);
+    }
 
-    private static CountryCode countryCode() { return new CountryCode("ES"); }
+    private static CountryCode countryCode() {
+        return new CountryCode(Provider3366.COUNTRY_CODE);
+    }
 
     private static VatNumber vat() {
-        return VatNumber.create(countryCode(), "12345678E");
+        return VatNumber.create(countryCode(), Provider3366.VAT_NUMBER);
     }
 
     private static LegalName legalName() {
-        return new LegalName("Acme S.L.");
+        return new LegalName(Provider3366.LEGAL_NAME);
     }
 
     private static TradeName tradeName() {
-        return new TradeName("Acme");
+        return new TradeName(Provider3366.TRADE_NAME);
     }
 
     // --- Happy path --------------------------------------------------------
@@ -59,20 +65,22 @@ class ProviderIdentificationTest {
         @DisplayName("create(...) builds a record preserving every component")
         void factory_preservesEveryComponent() {
             ProviderIdentification id = ProviderIdentification.create(
-                    code(), country(), ResidenceType.SPAIN,
-                    vat(), IdentificationType.NIF_CIF_NIE,
-                    PersonType.LEGAL, VatRegime.of("R1"),
-                    FinancialExpenseRate.of(new BigDecimal("15.00")),
+                    code(), country(), ResidenceType.EU,
+                    vat(), IdentificationType.NIF_IVA,
+                    PersonType.LEGAL, null,
+                    FinancialExpenseRate.of(BigDecimal.ZERO),
                     false,
                     legalName(), tradeName());
             assertThat(id.code()).isEqualTo(code());
             assertThat(id.country()).isEqualTo(country());
-            assertThat(id.residenceType()).isEqualTo(ResidenceType.SPAIN);
+            assertThat(id.residenceType()).isEqualTo(ResidenceType.EU);
             assertThat(id.vatNumber()).isEqualTo(vat());
-            assertThat(id.identificationType()).isEqualTo(IdentificationType.NIF_CIF_NIE);
+            assertThat(id.identificationType()).isEqualTo(IdentificationType.NIF_IVA);
             assertThat(id.personType()).isEqualTo(PersonType.LEGAL);
-            assertThat(id.vatRegime()).isEqualTo(VatRegime.of("R1"));
-            assertThat(id.financialExpenseRate()).isEqualTo(FinancialExpenseRate.of(new BigDecimal("15.00")));
+            assertThat(id.vatRegime())
+                    .as("the real provider has no VAT regime")
+                    .isNull();
+            assertThat(id.financialExpenseRate()).isEqualTo(FinancialExpenseRate.of(BigDecimal.ZERO));
             assertThat(id.taxInvestment()).isFalse();
             assertThat(id.legalName()).isEqualTo(legalName());
             assertThat(id.tradeName()).isEqualTo(tradeName());
@@ -82,8 +90,8 @@ class ProviderIdentificationTest {
         @DisplayName("vatRegime may be null (field is optional)")
         void vatRegime_nullable() {
             ProviderIdentification id = ProviderIdentification.create(
-                    code(), country(), ResidenceType.SPAIN,
-                    vat(), IdentificationType.NIF_CIF_NIE,
+                    code(), country(), ResidenceType.EU,
+                    vat(), IdentificationType.NIF_IVA,
                     PersonType.LEGAL, null, null, false,
                     legalName(), tradeName());
             assertThat(id.vatRegime()).isNull();
@@ -94,8 +102,8 @@ class ProviderIdentificationTest {
         @DisplayName("financialExpenseRate may be null (field is optional)")
         void financialExpenseRate_nullable() {
             ProviderIdentification id = ProviderIdentification.create(
-                    code(), country(), ResidenceType.SPAIN,
-                    vat(), IdentificationType.NIF_CIF_NIE,
+                    code(), country(), ResidenceType.EU,
+                    vat(), IdentificationType.NIF_IVA,
                     PersonType.LEGAL, VatRegime.of("R1"), null, false,
                     legalName(), tradeName());
             assertThat(id.financialExpenseRate()).isNull();
@@ -106,15 +114,15 @@ class ProviderIdentificationTest {
         @DisplayName("taxInvestment preserves true (boolean bypasses bypass-construction rules)")
         void taxInvestment_truePreserved() {
             ProviderIdentification id = ProviderIdentification.create(
-                    code(), country(), ResidenceType.SPAIN,
-                    vat(), IdentificationType.NIF_CIF_NIE,
+                    code(), country(), ResidenceType.EU,
+                    vat(), IdentificationType.NIF_IVA,
                     PersonType.LEGAL, null, null, true,
                     legalName(), tradeName());
             assertThat(id.taxInvestment()).isTrue();
         }
 
         @Test
-        @DisplayName("non-Spanish country (IT) is stored as a Country VO")
+        @DisplayName("a second country (IT) is stored as a Country VO, distinct from the canonical DE one")
         void itCountry_accepted() {
             Country itCountry = Country.create("IT", "Italia");
             ProviderIdentification id = ProviderIdentification.create(
@@ -124,6 +132,7 @@ class ProviderIdentificationTest {
                     VatRegime.of("R1"), null, false,
                     legalName(), tradeName());
             assertThat(id.country()).isEqualTo(itCountry);
+            assertThat(id.country()).isNotEqualTo(country());
         }
     }
 
@@ -137,8 +146,8 @@ class ProviderIdentificationTest {
         @DisplayName("InvalidCodeException: code <= 0")
         void invalidCode_propagates() {
             assertThatThrownBy(() -> ProviderIdentification.create(
-                    Code.create(0), country(), ResidenceType.SPAIN,
-                    vat(), IdentificationType.NIF_CIF_NIE,
+                    Code.create(0), country(), ResidenceType.EU,
+                    vat(), IdentificationType.NIF_IVA,
                     PersonType.LEGAL, null, null, false,
                     legalName(), tradeName()))
                     .isInstanceOf(InvalidCodeException.class);
@@ -148,8 +157,8 @@ class ProviderIdentificationTest {
         @DisplayName("InvalidNameException: blank legalName")
         void invalidLegalName_propagates() {
             assertThatThrownBy(() -> ProviderIdentification.create(
-                    code(), country(), ResidenceType.SPAIN,
-                    vat(), IdentificationType.NIF_CIF_NIE,
+                    code(), country(), ResidenceType.EU,
+                    vat(), IdentificationType.NIF_IVA,
                     PersonType.LEGAL, null, null, false,
                     LegalName.create(""), tradeName()))
                     .isInstanceOf(InvalidNameException.class);
@@ -167,7 +176,7 @@ class ProviderIdentificationTest {
         void invalidVatRegime_propagates() {
             assertThatThrownBy(() -> ProviderIdentification.create(
                     code(), country(), null,
-                    vat(), IdentificationType.NIF_CIF_NIE,
+                    vat(), IdentificationType.NIF_IVA,
                     PersonType.LEGAL, VatRegime.of("R1!"), null, false,
                     legalName(), tradeName()))
                     .isInstanceOf(InvalidVatRegimeException.class);
@@ -178,7 +187,7 @@ class ProviderIdentificationTest {
         void invalidFinancialExpenseRate_propagates() {
             assertThatThrownBy(() -> ProviderIdentification.create(
                     code(), country(), null,
-                    vat(), IdentificationType.NIF_CIF_NIE,
+                    vat(), IdentificationType.NIF_IVA,
                     PersonType.LEGAL, null,
                     FinancialExpenseRate.of(new BigDecimal("150.00")), false,
                     legalName(), tradeName()))
@@ -196,8 +205,8 @@ class ProviderIdentificationTest {
         @DisplayName("null code → InvalidProviderException(code)")
         void nullCode_rejected() {
             assertThatThrownBy(() -> ProviderIdentification.create(
-                    null, country(), ResidenceType.SPAIN,
-                    vat(), IdentificationType.NIF_CIF_NIE,
+                    null, country(), ResidenceType.EU,
+                    vat(), IdentificationType.NIF_IVA,
                     PersonType.LEGAL, null, null, false,
                     legalName(), tradeName()))
                     .isInstanceOf(InvalidProviderException.class)
@@ -209,8 +218,8 @@ class ProviderIdentificationTest {
         @DisplayName("null country → InvalidProviderException(country)")
         void nullCountry_rejected() {
             assertThatThrownBy(() -> ProviderIdentification.create(
-                    code(), null, ResidenceType.SPAIN,
-                    vat(), IdentificationType.NIF_CIF_NIE,
+                    code(), null, ResidenceType.EU,
+                    vat(), IdentificationType.NIF_IVA,
                     PersonType.LEGAL, null, null, false,
                     legalName(), tradeName()))
                     .isInstanceOf(InvalidProviderException.class)
@@ -223,7 +232,7 @@ class ProviderIdentificationTest {
         void nullResidenceType_rejected() {
             assertThatThrownBy(() -> ProviderIdentification.create(
                     code(), country(), null,
-                    vat(), IdentificationType.NIF_CIF_NIE,
+                    vat(), IdentificationType.NIF_IVA,
                     PersonType.LEGAL, null, null, false,
                     legalName(), tradeName()))
                     .isInstanceOf(InvalidProviderException.class)
@@ -235,8 +244,8 @@ class ProviderIdentificationTest {
         @DisplayName("null vatNumber → InvalidProviderException(vatNumber)")
         void nullVat_rejected() {
             assertThatThrownBy(() -> ProviderIdentification.create(
-                    code(), country(), ResidenceType.SPAIN,
-                    null, IdentificationType.NIF_CIF_NIE,
+                    code(), country(), ResidenceType.EU,
+                    null, IdentificationType.NIF_IVA,
                     PersonType.LEGAL, null, null, false,
                     legalName(), tradeName()))
                     .isInstanceOf(InvalidProviderException.class)
@@ -248,7 +257,7 @@ class ProviderIdentificationTest {
         @DisplayName("null identificationType → InvalidProviderException(identificationType)")
         void nullIdentificationType_rejected() {
             assertThatThrownBy(() -> ProviderIdentification.create(
-                    code(), country(), ResidenceType.SPAIN,
+                    code(), country(), ResidenceType.EU,
                     vat(), null,
                     PersonType.LEGAL, null, null, false,
                     legalName(), tradeName()))
@@ -261,8 +270,8 @@ class ProviderIdentificationTest {
         @DisplayName("null personType → InvalidProviderException(personType)")
         void nullPersonType_rejected() {
             assertThatThrownBy(() -> ProviderIdentification.create(
-                    code(), country(), ResidenceType.SPAIN,
-                    vat(), IdentificationType.NIF_CIF_NIE,
+                    code(), country(), ResidenceType.EU,
+                    vat(), IdentificationType.NIF_IVA,
                     null, null, null, false,
                     legalName(), tradeName()))
                     .isInstanceOf(InvalidProviderException.class)
@@ -274,8 +283,8 @@ class ProviderIdentificationTest {
         @DisplayName("null legalName → InvalidProviderException(legalName)")
         void nullLegalName_rejected() {
             assertThatThrownBy(() -> ProviderIdentification.create(
-                    code(), country(), ResidenceType.SPAIN,
-                    vat(), IdentificationType.NIF_CIF_NIE,
+                    code(), country(), ResidenceType.EU,
+                    vat(), IdentificationType.NIF_IVA,
                     PersonType.LEGAL, null, null, false,
                     null, tradeName()))
                     .isInstanceOf(InvalidProviderException.class)
@@ -287,8 +296,8 @@ class ProviderIdentificationTest {
         @DisplayName("null tradeName → InvalidProviderException(tradeName)")
         void nullTradeName_rejected() {
             assertThatThrownBy(() -> ProviderIdentification.create(
-                    code(), country(), ResidenceType.SPAIN,
-                    vat(), IdentificationType.NIF_CIF_NIE,
+                    code(), country(), ResidenceType.EU,
+                    vat(), IdentificationType.NIF_IVA,
                     PersonType.LEGAL, null, null, false,
                     legalName(), null))
                     .isInstanceOf(InvalidProviderException.class)

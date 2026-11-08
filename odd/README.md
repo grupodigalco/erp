@@ -85,6 +85,7 @@ Los cuatro valores de `status` significan:
 | provider-mapper-test-organization | [provider-mapper-test-organization](tasks/provider-mapper-test-organization.md) | provider | closed | 2026-10-15 | RF-5 | Un test por clase de producción en el paquete mapper/ de provider/ |
 | provider-sync-use-case-orchestration | [provider-sync-use-case-orchestration](tasks/provider-sync-use-case-orchestration.md) | provider | draft | 2026-10-14 | RF-5 | Mover la orquestación al caso de uso SyncProvider y adelgazar el gateway |
 | provider-test | [provider-test](tasks/provider-test.md) | provider | closed | 2026-10-15 | RF-5 | Añadir el test del agregado Provider con sus invariantes de fábrica |
+| provider-use-real-fixture-3366 | [provider-use-real-fixture-3366](tasks/provider-use-real-fixture-3366.md) | provider | closed | 2026-11-08 | RF-5 | El proveedor real 3366 (CHG-Meridian AG) como fixture canónico de los tests y fixtures del módulo provider |
 | provider-usuprop-line3-null-collapse | [provider-usuprop-line3-null-collapse](tasks/provider-usuprop-line3-null-collapse.md) | provider | closed | 2026-10-15 | RF-5 | Evitar el literal null null en UsupropFormatter.line3 (ADR-015) |
 | rf5-provider-entity | [rf5-provider-entity](tasks/rf5-provider-entity.md) | provider | closed | 2026-10-14 | RF-5 | Generar la capa JPA de ProviderEntity y sus seis @Embeddable |
 | rf5-provider-entity-mapper | [rf5-provider-entity-mapper](tasks/rf5-provider-entity-mapper.md) | provider | draft | 2026-10-14 | RF-5 | Puente Entity–Domain de Provider: fachada más seis sub-mappers |

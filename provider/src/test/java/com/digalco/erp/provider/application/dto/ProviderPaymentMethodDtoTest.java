@@ -1,5 +1,6 @@
 package com.digalco.erp.provider.application.dto;
 
+import com.digalco.erp.provider.testutil.Provider3366;
 import com.digalco.erp.shared.domain.valueobjects.payment.InvalidPaymentIntervalDaysException;
 import com.digalco.erp.shared.domain.valueobjects.payment.NumberOfPayments;
 import com.digalco.erp.shared.domain.valueobjects.payment.PaymentDay;
@@ -25,7 +26,7 @@ class ProviderPaymentMethodDtoTest {
         @DisplayName("unsorted paymentDays in the DTO is sorted ascending by the domain VO")
         void unsortedSortedAscending() {
             ProviderPaymentMethodDto d = new ProviderPaymentMethodDto(
-                    "Recibo 30 días", List.of(30, 5, 15), null, null);
+                    Provider3366.PAYMENT_METHOD_NAME, List.of(30, 5, 15), null, null);
             assertThat(d.toDomain().paymentDays().values())
                     .containsExactly(new PaymentDay(5), new PaymentDay(15), new PaymentDay(30));
         }
@@ -33,7 +34,8 @@ class ProviderPaymentMethodDtoTest {
         @Test
         @DisplayName("null paymentDays is preserved as null (no NPE)")
         void nullPreserved() {
-            assertThat(new ProviderPaymentMethodDto("Contado", null, null, null).toDomain().paymentDays()).isNull();
+            assertThat(new ProviderPaymentMethodDto(
+                    Provider3366.PAYMENT_METHOD_NAME, null, null, null).toDomain().paymentDays()).isNull();
         }
     }
 
@@ -55,7 +57,7 @@ class ProviderPaymentMethodDtoTest {
         @DisplayName("intervalDays out of range → InvalidPaymentIntervalDaysException")
         void intervalDaysOutOfRange() {
             ProviderPaymentMethodDto d = new ProviderPaymentMethodDto(
-                    "Recibo 30 días", null, 0, 2);
+                    Provider3366.PAYMENT_METHOD_NAME, null, 0, 2);
             assertThatThrownBy(d::toDomain)
                     .isInstanceOf(InvalidPaymentIntervalDaysException.class);
         }
@@ -63,7 +65,8 @@ class ProviderPaymentMethodDtoTest {
         @Test
         @DisplayName("intervalDays and numberOfPayments independently optional (both null preserved)")
         void bothNullPreserved() {
-            ProviderPaymentMethodDto d = new ProviderPaymentMethodDto("Contado", null, null, null);
+            ProviderPaymentMethodDto d = new ProviderPaymentMethodDto(
+                    Provider3366.PAYMENT_METHOD_NAME, null, null, null);
             PaymentMethod pm = d.toDomain();
             assertThat(pm.intervalDays()).isNull();
             assertThat(pm.numberOfPayments()).isNull();
@@ -78,10 +81,11 @@ class ProviderPaymentMethodDtoTest {
         @DisplayName("from(domain) followed by toDomain() returns an equivalent PaymentMethod")
         void from_domain_thenToDomain_returnsEquivalent() {
             PaymentMethod original = PaymentMethod.create(
-                    PaymentMethodName.create("Recibo 30 días"), null, null, null);
+                    PaymentMethodName.create(Provider3366.PAYMENT_METHOD_NAME), null, null, null);
             ProviderPaymentMethodDto dto = ProviderPaymentMethodDto.from(original);
             PaymentMethod rebuilt = dto.toDomain();
-            assertThat(rebuilt.paymentMethod()).isEqualTo(PaymentMethodName.create("Recibo 30 días"));
+            assertThat(rebuilt.paymentMethod())
+                    .isEqualTo(PaymentMethodName.create(Provider3366.PAYMENT_METHOD_NAME));
         }
     }
 }

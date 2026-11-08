@@ -1,5 +1,6 @@
 package com.digalco.erp.provider.infrastructure.erp.wingest.mapper.address;
 
+import com.digalco.erp.provider.testutil.Provider3366;
 import com.digalco.erp.shared.application.projection.PostalCodeProjection;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -100,6 +101,21 @@ class ProviderUsupropFormatterTest {
             assertThat(usuprop)
                     .as("null call1 collapses via nz to '' (line 2); postalCode+city still join; projection==null collapses line 4")
                     .isEqualTo("Acme Proveedor S.L.\n\n15010 A Coruña\n");
+        }
+
+        @Test
+        @DisplayName("The canonical DE provider produces the 4-line usuprop of the seeded row")
+        void format_canonical_provider_produces_the_seeded_usuprop() {
+            String usuprop = ProviderUsupropFormatter.format(
+                    Provider3366.LEGAL_NAME,
+                    Provider3366.STREET,
+                    Provider3366.POSTAL_CODE,
+                    Provider3366.CITY,
+                    Provider3366.POPULATION);
+
+            assertThat(usuprop)
+                    .as("the seeded row stores the legal name, the street, 'postalCode city' and 'province (country)'")
+                    .isEqualTo(Provider3366.USUPROP);
         }
 
         @Test

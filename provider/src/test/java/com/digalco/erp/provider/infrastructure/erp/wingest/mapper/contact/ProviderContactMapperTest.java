@@ -1,6 +1,7 @@
 package com.digalco.erp.provider.infrastructure.erp.wingest.mapper.contact;
 
 import com.digalco.erp.provider.infrastructure.erp.wingest.entity.ProviderEntity;
+import com.digalco.erp.provider.testutil.Provider3366;
 import com.digalco.erp.shared.domain.valueobjects.contact.Contact;
 import com.digalco.erp.shared.domain.valueobjects.contact.Email;
 import com.digalco.erp.shared.domain.valueobjects.contact.PhoneNumber;
@@ -77,6 +78,25 @@ class ProviderContactMapperTest {
             assertThat(entity.getContact().getTel2())
                     .as("tel2 stays at '' even when the contact's phone has a long localNumber — there is no second phone number to project")
                     .isEqualTo("");
+        }
+
+        @Test
+        @DisplayName("A phone without a country prefix writes tel1 verbatim (the real DE provider)")
+        void toEntity_tel1_keeps_the_number_verbatim_when_there_is_no_prefix() {
+            Contact contact = aContact(
+                    PhoneNumber.create((String) null, Provider3366.PHONE),
+                    Provider3366.EMAIL,
+                    Provider3366.CONTACT_FIRST_NAME,
+                    Provider3366.CONTACT_LAST_NAME);
+
+            ProviderEntity entity = new ProviderEntity();
+            ProviderContactMapper.toEntity(entity, contact);
+
+            assertThat(entity.getContact().getTel1())
+                    .as("the real Wingest phone has no prefix — TEL1 stores the number verbatim")
+                    .isEqualTo(Provider3366.PHONE);
+            assertThat(entity.getContact().getEmail()).isEqualTo(Provider3366.EMAIL);
+            assertThat(entity.getContact().getPercon()).isEqualTo(Provider3366.CONTACT_PERSON);
         }
 
         @Test

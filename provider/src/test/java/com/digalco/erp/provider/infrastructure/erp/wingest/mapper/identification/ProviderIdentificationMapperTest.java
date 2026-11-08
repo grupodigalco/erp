@@ -2,6 +2,8 @@ package com.digalco.erp.provider.infrastructure.erp.wingest.mapper.identificatio
 
 import com.digalco.erp.provider.domain.valueobjects.ProviderIdentification;
 import com.digalco.erp.provider.infrastructure.erp.wingest.entity.ProviderEntity;
+import com.digalco.erp.provider.infrastructure.erp.wingest.entity.ProviderEntityMother;
+import com.digalco.erp.provider.testutil.Provider3366;
 import com.digalco.erp.shared.application.projection.PostalCodeProjection;
 import com.digalco.erp.shared.domain.valueobjects.identity.Code;
 import com.digalco.erp.shared.domain.valueobjects.geography.Country;
@@ -70,6 +72,39 @@ class ProviderIdentificationMapperTest {
                     .isEqualTo("R1");
             assertThat(w.getTangasfin())
                     .isEqualByComparingTo(new BigDecimal("3.50"));
+        }
+
+        @Test
+        @DisplayName("Canonical DE provider (3366): cif 'DE146349520', tipodni 1, tipivacl2 2, tipiva 'M', regiva ''")
+        void toEntity_canonical_de_provider_writes_the_seeded_identification_columns() {
+            Country de = Country.create(Provider3366.COUNTRY_CODE, Provider3366.COUNTRY_NAME);
+            ProviderIdentification id = identificationBuilder()
+                    .withCountry(de)
+                    .withResidenceType(ResidenceType.EU)
+                    .withVatNumber(VatNumber.create(de.code(), Provider3366.VAT_NUMBER))
+                    .withIdentificationType(IdentificationType.NIF_IVA)
+                    .withVatRegime(null)
+                    .withFinancialExpenseRate(FinancialExpenseRate.of(BigDecimal.ZERO))
+                    .build();
+
+            ProviderEntity entity = new ProviderEntity();
+            ProviderIdentificationMapper.toEntity(entity, id);
+
+            assertThat(entity.getIdentification().getCif()).isEqualTo(Provider3366.CIF_COLUMN);
+            assertThat(entity.getIdentification().getTipodni())
+                    .as("NIF_IVA → tipodni 1")
+                    .isEqualTo(1);
+            assertThat(entity.getIdentification().getTipivacl2())
+                    .as("EU → tipivacl2 2")
+                    .isEqualTo(2);
+            assertThat(entity.getIdentification().getTipiva())
+                    .as("an absent VAT regime → tipiva 'M'")
+                    .isEqualTo("M");
+            assertThat(entity.getIdentification().getRegiva())
+                    .as("an absent VAT regime leaves REGIVA empty")
+                    .isEqualTo("");
+            assertThat(entity.getIdentification().getTangasfin())
+                    .isEqualByComparingTo(BigDecimal.ZERO);
         }
 
         @Test
@@ -367,6 +402,26 @@ class ProviderIdentificationMapperTest {
             assertThat(id.legalName().value()).isEqualTo("DEFAULT NOMBRE S.L.");
             assertThat(id.tradeName())
                     .as("No DDL column for tradeName on provider — absence is null on the read path, never an empty value object")
+                    .isNull();
+        }
+
+        @Test
+        @DisplayName("Canonical DE row: the DE projection yields country DE and the vat without the prefix")
+        void toDomain_canonical_de_row_strips_the_prefix() {
+            ProviderEntity entity = ProviderEntityMother.chgMeridianAg().build();
+
+            ProviderIdentification id = ProviderIdentificationMapper.toDomain(entity, Provider3366.POPULATION);
+
+            assertThat(id.country().code().value()).isEqualTo(Provider3366.COUNTRY_CODE);
+            assertThat(id.country().name()).isEqualTo(Provider3366.COUNTRY_NAME);
+            assertThat(id.vatNumber().value()).isEqualTo(Provider3366.VAT_NUMBER);
+            assertThat(id.residenceType()).isEqualTo(ResidenceType.EU);
+            assertThat(id.identificationType()).isEqualTo(IdentificationType.NIF_IVA);
+            assertThat(id.vatRegime())
+                    .as("an empty REGIVA means no VAT regime assigned")
+                    .isNull();
+            assertThat(id.financialExpenseRate())
+                    .as("a zero TANGASFIN means no financial expense rate assigned")
                     .isNull();
         }
 
