@@ -27,7 +27,6 @@ import com.digalco.erp.purchase.infrastructure.erp.wingest.gateway.WingestPurcha
 import com.digalco.erp.purchase.infrastructure.erp.wingest.gateway.WingestPurchaseNoteGateway;
 import com.digalco.erp.purchase.infrastructure.erp.wingest.mapper.PurchaseNoteDefaults;
 import com.digalco.erp.provider.application.usecase.LocateProviderUseCaseImpl;
-import com.digalco.erp.provider.infrastructure.erp.wingest.entity.ProviderEntity;
 import com.digalco.erp.provider.infrastructure.erp.wingest.gateway.WingestProviderGateway;
 import com.digalco.erp.shared.application.audit.AuditDiscrepancyCode;
 import com.digalco.erp.shared.application.usecase.LocatePaymentMethodUseCaseImpl;
@@ -74,8 +73,8 @@ import static org.assertj.core.api.Assertions.tuple;
 // test-support (ADR-019), one dedicated database per module (ADR-020) and Hibernate `create-drop`
 // over the JPA mapping, so no manual DDL script and no Wingest collation has to be maintained
 // here. The master data the guards resolve against is seeded the same way `sales` seeds it: the
-// real `articulo` catalogue through MssqlSeedScripts, and the `forpag` catalogue and the
-// `proveedo` provider through the JPA layer.
+// real `articulo` catalogue and the real `proveedo` provider through MssqlSeedScripts, and only
+// the `forpag` catalogue of the note through the JPA layer.
 @DataJpaTest
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @ActiveProfiles("test")
@@ -122,7 +121,8 @@ class PurchaseNoteLifecycleIT extends AbstractMssqlIT {
 
     private static final int NOTE_NUMBER = 100;
 
-    private static final int PROVIDER_CODE = 42;
+    // The real Wingest provider 3366 (CHG-Meridian AG), seeded by MssqlSeedScripts.
+    private static final int PROVIDER_CODE = 3366;
 
     private static final String PAYMENT_METHOD_CODE = "C1";
 
@@ -165,20 +165,23 @@ class PurchaseNoteLifecycleIT extends AbstractMssqlIT {
 
     @BeforeEach
     void seedTheMasterDataTheGuardsResolveAgainst() {
+        // The article catalogue is written by a script on its own connection, outside the test
+        // transaction, so its rows survive every test method.
+        MssqlSeedScripts.seedWingestArticles();
+
+        // The provider catalogue is written by a script on its own connection, outside the test
+        // transaction, so its rows survive every test method.
+        MssqlSeedScripts.seedWingestProvider();
+
+        // The payment method of the note is seeded through the JPA layer, inside the test
+        // transaction, and it goes last on purpose: the script above reads the `forpag` table
+        // on its own connection, and that read blocks while this transaction holds an
+        // uncommitted insert on that same table.
         PaymentMethodsEntity forpag = new PaymentMethodsEntity();
         forpag.setForpag(PAYMENT_METHOD_CODE);
         forpag.setDes("Contado");
         forpag.setRecimp(false);
         em.persistAndFlush(forpag);
-
-        ProviderEntity provider = new ProviderEntity();
-        provider.setCodpro(PROVIDER_CODE);
-        provider.getIdentification().setNom("Proveedor de prueba");
-        em.persistAndFlush(provider);
-
-        // The article catalogue is written by a script on its own connection, outside the test
-        // transaction, so its rows survive every test method.
-        MssqlSeedScripts.seedWingestArticles();
 
         em.clear();
     }
