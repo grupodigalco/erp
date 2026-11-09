@@ -1,0 +1,27 @@
+package com.digalco.erp.purchase.application.ports;
+
+import com.digalco.erp.purchase.application.dto.PurchaseNoteHeader;
+import com.digalco.erp.purchase.domain.model.PurchaseNote;
+import com.digalco.erp.purchase.domain.model.vo.PurchaseNoteNumber;
+import com.digalco.erp.shared.application.audit.AuditSnapshot;
+import com.digalco.erp.shared.domain.valueobjects.fiscal.Exercise;
+
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Optional;
+
+public interface ErpPurchaseNoteAuditGateway {
+
+    // The snapshot of the note as the external ERP would hold it, built with the external
+    // ERP's own write rules. The comparison is only exact when both sides are normalized the
+    // same way, and those rules belong to the external ERP, not to the application layer.
+    AuditSnapshot expectedSnapshot(PurchaseNote note);
+
+    // The snapshot of the note as the external ERP holds it. Empty means the note is not there:
+    // it is looked up by its natural key, the channel, the exercise and the number.
+    Optional<AuditSnapshot> findSnapshot(Exercise exercise, PurchaseNoteNumber number);
+
+    // The headers of the purchase notes the external ERP holds inside a date window, ordered by
+    // issue date. Read only: the audit never writes a row and never reserves a counter.
+    List<PurchaseNoteHeader> findByDateRange(LocalDate startDate, LocalDate endDate);
+}

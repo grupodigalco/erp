@@ -1,5 +1,6 @@
 package com.digalco.erp.provider.application.dto;
 
+import com.digalco.erp.provider.testutil.Provider3366;
 import com.digalco.erp.shared.domain.valueobjects.contact.Contact;
 import com.digalco.erp.shared.domain.valueobjects.contact.Email;
 import com.digalco.erp.shared.domain.valueobjects.contact.PhoneNumber;
@@ -42,23 +43,38 @@ class ProviderContactDtoTest {
     @DisplayName("every DTO field is carried into the domain Contact")
     void everyFieldCarried() {
         ProviderContactDto d = new ProviderContactDto(
+                null, Provider3366.PHONE,
+                Provider3366.EMAIL,
+                Provider3366.CONTACT_FIRST_NAME, Provider3366.CONTACT_LAST_NAME);
+        Contact c = d.toDomain();
+        assertThat(c.phone()).isEqualTo(PhoneNumber.create((String) null, Provider3366.PHONE));
+        assertThat(c.phone().prefix())
+                .as("the real provider has no international phone prefix")
+                .isNull();
+        assertThat(c.email()).isEqualTo(Email.create(Provider3366.EMAIL));
+        assertThat(c.contactPersonFirstName())
+                .isEqualTo(ContactPersonFirstName.create(Provider3366.CONTACT_FIRST_NAME));
+        assertThat(c.contactPersonLastName())
+                .isEqualTo(ContactPersonLastName.create(Provider3366.CONTACT_LAST_NAME));
+    }
+
+    @Test
+    @DisplayName("an international phone prefix is carried verbatim")
+    void phonePrefixCarried() {
+        ProviderContactDto d = new ProviderContactDto(
                 "+34", "981123456",
                 "u" + "@" + "example.com",
                 "Juan", "Pérez");
-        Contact c = d.toDomain();
-        assertThat(c.phone()).isEqualTo(PhoneNumber.create("+34", "981123456"));
-        assertThat(c.email()).isEqualTo(Email.create("u" + "@" + "example.com"));
-        assertThat(c.contactPersonFirstName()).isEqualTo(ContactPersonFirstName.create("Juan"));
-        assertThat(c.contactPersonLastName()).isEqualTo(ContactPersonLastName.create("Pérez"));
+        assertThat(d.toDomain().phone()).isEqualTo(PhoneNumber.create("+34", "981123456"));
     }
 
     @Test
     @DisplayName("empty string for contactPersonLastName is accepted ('no surname' wire format)")
     void emptyContactPersonLastNameAccepted() {
         ProviderContactDto d = new ProviderContactDto(
-                "+34", "981123456",
-                "u" + "@" + "example.com",
-                "Juan", "");
+                null, Provider3366.PHONE,
+                Provider3366.EMAIL,
+                Provider3366.CONTACT_FIRST_NAME, "");
         assertThat(d.toDomain().contactPersonLastName().value()).isEqualTo("");
     }
 
@@ -88,9 +104,9 @@ class ProviderContactDtoTest {
         @DisplayName("malformed email in DTO is caught by @Email before reaching the VO layer")
         void malformedEmailRejected() {
             ProviderContactDto d = new ProviderContactDto(
-                    "+34", "981123456",
+                    null, Provider3366.PHONE,
                     "not-an-email",
-                    "Juan", "Pérez");
+                    Provider3366.CONTACT_FIRST_NAME, Provider3366.CONTACT_LAST_NAME);
             Set<ConstraintViolation<ProviderContactDto>> violations = validator.validate(d);
             assertThat(violations)
                     .anySatisfy(v -> assertThat(v.getPropertyPath().toString()).isEqualTo("email"));

@@ -1,8 +1,5 @@
 package com.digalco.erp.sales.note.application.usecase;
 
-import com.digalco.erp.sales.note.application.dto.DiscrepancyCode;
-import com.digalco.erp.sales.note.application.dto.DiscrepancyScope;
-import com.digalco.erp.sales.note.application.dto.DiscrepancySeverity;
 import com.digalco.erp.sales.note.application.dto.SalesNoteAuditBatchRequestDto;
 import com.digalco.erp.sales.note.application.dto.SalesNoteAuditBatchResultDto;
 import com.digalco.erp.sales.note.application.dto.SalesNoteAuditResultDto;
@@ -11,6 +8,10 @@ import com.digalco.erp.sales.note.application.dto.SalesNoteDto;
 import com.digalco.erp.sales.note.application.mapper.SalesNoteDtoMapper;
 import com.digalco.erp.sales.note.application.ports.ErpSalesNoteAuditGateway;
 import com.digalco.erp.sales.note.domain.exception.InvalidSalesNoteValueException;
+import com.digalco.erp.shared.application.audit.AuditDiscrepancyCode;
+import com.digalco.erp.shared.application.audit.AuditDiscrepancyScope;
+import com.digalco.erp.shared.application.audit.AuditDiscrepancySeverity;
+import com.digalco.erp.shared.application.audit.AuditSnapshot;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -67,19 +68,19 @@ public final class AuditSalesNoteBatchUseCase {
         }
 
         List<SalesNoteDiscrepancyDto> unexpected = new ArrayList<>();
-        for (SalesNoteAuditSnapshot snapshot : gateway.findSnapshotsBetween(from, to)) {
+        for (AuditSnapshot snapshot : gateway.findSnapshotsBetween(from, to)) {
             if (auditedKeys.contains(snapshot.documentKey())) {
                 continue;
             }
             unexpected.add(new SalesNoteDiscrepancyDto(
                     snapshot.documentKey(),
-                    DiscrepancyScope.HEADER,
+                    AuditDiscrepancyScope.HEADER,
                     null,
-                    DiscrepancyCode.NOTE_UNEXPECTED_IN_ERP,
+                    AuditDiscrepancyCode.NOTE_UNEXPECTED_IN_ERP,
                     null,
                     null,
                     null,
-                    DiscrepancySeverity.WARNING));
+                    AuditDiscrepancySeverity.WARNING));
         }
         return unexpected;
     }

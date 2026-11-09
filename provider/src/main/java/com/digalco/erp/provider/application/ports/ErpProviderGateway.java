@@ -12,6 +12,8 @@ public interface ErpProviderGateway {
 
     Optional<Provider> findByCode(Code code);
 
+    boolean existsByCode(Code code);
+
     Result<Provider, TechnicalError> save(
             Provider provider,
             PaymentMethodProjection paymentMethodProjection,

@@ -1,0 +1,171 @@
+package com.digalco.erp.purchase.infrastructure.erp.wingest.gateway;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+
+import com.digalco.erp.purchase.application.dto.PurchaseNoteHeader;
+import com.digalco.erp.purchase.domain.model.PurchaseNote;
+import com.digalco.erp.purchase.domain.model.vo.PurchaseNoteNumber;
+import com.digalco.erp.purchase.infrastructure.erp.wingest.PurchaseNoteMother;
+import com.digalco.erp.purchase.infrastructure.erp.wingest.entity.PurchaseNoteEntity;
+import com.digalco.erp.purchase.infrastructure.erp.wingest.entity.PurchaseNoteLineEntity;
+import com.digalco.erp.purchase.infrastructure.erp.wingest.mapper.PurchaseNoteDefaults;
+import com.digalco.erp.purchase.infrastructure.erp.wingest.mapper.PurchaseNoteEntityMapper;
+import com.digalco.erp.purchase.infrastructure.erp.wingest.mapper.PurchaseNoteLineEntityMapper;
+import com.digalco.erp.purchase.infrastructure.erp.wingest.mapper.snapshot.PurchaseNoteAuditSnapshotMapper;
+import com.digalco.erp.purchase.infrastructure.erp.wingest.repository.PurchaseNoteHeaderRow;
+import com.digalco.erp.purchase.infrastructure.erp.wingest.repository.WingestPurchaseNoteJpaRepository;
+import com.digalco.erp.purchase.infrastructure.erp.wingest.repository.WingestPurchaseNoteLineJpaRepository;
+import com.digalco.erp.shared.application.audit.AuditSnapshot;
+import com.digalco.erp.shared.domain.valueobjects.fiscal.Exercise;
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Optional;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+@DisplayName("WingestPurchaseNoteAuditGateway — the read only Wingest adapter of the audit port")
+class WingestPurchaseNoteAuditGatewayTest {
+
+    private static final String CHANNEL = "B";
+
+    // Wingest stores the fiscal year in a two digit column, so every access to the ERP uses the
+    // two digit form of the domain exercise (ADR-037).
+    private static final int STORED_EXERCISE = 26;
+
+    private static final int NOTE_NUMBER = 100;
+
+    private final WingestPurchaseNoteJpaRepository headerRepository = mock(WingestPurchaseNoteJpaRepository.class);
+
+    private final WingestPurchaseNoteLineJpaRepository lineRepository = mock(WingestPurchaseNoteLineJpaRepository.class);
+
+    private final WingestPurchaseNoteAuditGateway gateway =
+            new WingestPurchaseNoteAuditGateway(headerRepository, lineRepository);
+
+    @Test
+    @DisplayName("The lookup uses the stored exercise and the fixed channel")
+    void findSnapshot_looks_the_note_up_by_the_stored_exercise_and_the_fixed_channel() {
+        when(headerRepository.findByIdCanAndIdEjealbAndIdNumalb(CHANNEL, STORED_EXERCISE, NOTE_NUMBER))
+                .thenReturn(Optional.of(aStoredNote()));
+        when(lineRepository
+                .findByIdentificationCanAndIdentificationEjealbAndIdentificationNumalbOrderByIdentificationNumlinAsc(
+                        CHANNEL, STORED_EXERCISE, NOTE_NUMBER))
+                .thenReturn(List.of());
+
+        gateway.findSnapshot(Exercise.create(2026), PurchaseNoteNumber.create(NOTE_NUMBER));
+
+        verify(headerRepository).findByIdCanAndIdEjealbAndIdNumalb(CHANNEL, STORED_EXERCISE, NOTE_NUMBER);
+        verify(lineRepository)
+                .findByIdentificationCanAndIdentificationEjealbAndIdentificationNumalbOrderByIdentificationNumlinAsc(
+                        CHANNEL, STORED_EXERCISE, NOTE_NUMBER);
+    }
+
+    @Test
+    @DisplayName("A note absent from the ERP is an empty result and not an error")
+    void findSnapshot_answers_an_empty_result_for_a_note_absent_from_the_erp() {
+        when(headerRepository.findByIdCanAndIdEjealbAndIdNumalb(CHANNEL, STORED_EXERCISE, NOTE_NUMBER))
+                .thenReturn(Optional.empty());
+
+        assertThat(gateway.findSnapshot(Exercise.create(2026), PurchaseNoteNumber.create(NOTE_NUMBER))).isEmpty();
+    }
+
+    @Test
+    @DisplayName("The expected snapshot is built with the writers of the ERP")
+    void expectedSnapshot_isBuiltWithTheWritersOfThe_erp() {
+        PurchaseNote note = PurchaseNoteMother.aNote();
+
+        AuditSnapshot snapshot = gateway.expectedSnapshot(note);
+
+        PurchaseNoteEntity expectedEntity = PurchaseNoteEntityMapper.toEntity(note, 0L);
+        List<PurchaseNoteLineEntity> expectedLines = note.lines().stream()
+                .map(line -> PurchaseNoteLineEntityMapper.toEntity(line, note, 0))
+                .toList();
+        assertThat(snapshot).isEqualTo(PurchaseNoteAuditSnapshotMapper.toSnapshot(expectedEntity, expectedLines));
+    }
+
+    @Test
+    @DisplayName("The audit never writes a row and never reserves an identifier")
+    void the_audit_never_writes_and_never_reserves_an_identifier() {
+        PurchaseNote note = PurchaseNoteMother.aNote();
+
+        gateway.expectedSnapshot(note);
+
+        verifyNoInteractions(headerRepository);
+        verifyNoInteractions(lineRepository);
+    }
+
+    @Test
+    @DisplayName("The actual snapshot is built from the stored row and its stored lines")
+    void findSnapshot_builds_the_snapshot_from_the_stored_row_and_its_stored_lines() {
+        PurchaseNoteEntity stored = aStoredNote();
+        PurchaseNoteLineEntity storedLine = PurchaseNoteLineEntityMapper.toEntity(
+                PurchaseNoteMother.aNote().lines().get(0), PurchaseNoteMother.aNote(), 0);
+        when(headerRepository.findByIdCanAndIdEjealbAndIdNumalb(CHANNEL, STORED_EXERCISE, NOTE_NUMBER))
+                .thenReturn(Optional.of(stored));
+        when(lineRepository
+                .findByIdentificationCanAndIdentificationEjealbAndIdentificationNumalbOrderByIdentificationNumlinAsc(
+                        CHANNEL, STORED_EXERCISE, NOTE_NUMBER))
+                .thenReturn(List.of(storedLine));
+
+        AuditSnapshot snapshot = gateway.findSnapshot(Exercise.create(2026), PurchaseNoteNumber.create(NOTE_NUMBER))
+                .orElseThrow();
+
+        assertThat(snapshot).isEqualTo(PurchaseNoteAuditSnapshotMapper.toSnapshot(stored, List.of(storedLine)));
+    }
+
+    @Test
+    @DisplayName("The channel of the lookup is the channel of the integration and not a parameter")
+    void the_channel_of_the_lookup_is_the_channel_of_the_integration() {
+        assertThat(PurchaseNoteDefaults.CHANNEL).isEqualTo(CHANNEL);
+    }
+
+    @Test
+    @DisplayName("The range lookup uses the fixed channel and the half open window of the range")
+    void findByDateRange_uses_the_fixed_channel_and_the_half_open_window() {
+        when(headerRepository.findByIssueDateRange(CHANNEL, LocalDate.of(2026, 3, 1).atStartOfDay(),
+                LocalDate.of(2026, 3, 5).plusDays(1).atStartOfDay()))
+                .thenReturn(List.of());
+
+        gateway.findByDateRange(LocalDate.of(2026, 3, 1), LocalDate.of(2026, 3, 5));
+
+        verify(headerRepository).findByIssueDateRange(CHANNEL, LocalDate.of(2026, 3, 1).atStartOfDay(),
+                LocalDate.of(2026, 3, 5).plusDays(1).atStartOfDay());
+    }
+
+    @Test
+    @DisplayName("The range lookup maps the row into a header with the document key of the note")
+    void findByDateRange_maps_the_row_into_a_header_with_the_document_key() {
+        when(headerRepository.findByIssueDateRange(CHANNEL, LocalDate.of(2026, 3, 1).atStartOfDay(),
+                LocalDate.of(2026, 3, 5).plusDays(1).atStartOfDay()))
+                .thenReturn(List.of(new PurchaseNoteHeaderRow(CHANNEL, STORED_EXERCISE, NOTE_NUMBER,
+                        LocalDateTime.of(2026, 3, 1, 0, 0), 42, new BigDecimal("60.500000"))));
+
+        List<PurchaseNoteHeader> headers = gateway.findByDateRange(LocalDate.of(2026, 3, 1),
+                LocalDate.of(2026, 3, 5));
+
+        assertThat(headers).containsExactly(new PurchaseNoteHeader(
+                "26/000100", CHANNEL, STORED_EXERCISE, NOTE_NUMBER, LocalDate.of(2026, 3, 1), 42,
+                new BigDecimal("60.500000")));
+    }
+
+    @Test
+    @DisplayName("The range lookup reads only the header rows")
+    void findByDateRange_reads_only_the_header_rows() {
+        when(headerRepository.findByIssueDateRange(CHANNEL, LocalDate.of(2026, 3, 1).atStartOfDay(),
+                LocalDate.of(2026, 3, 5).plusDays(1).atStartOfDay()))
+                .thenReturn(List.of());
+
+        gateway.findByDateRange(LocalDate.of(2026, 3, 1), LocalDate.of(2026, 3, 5));
+
+        verifyNoInteractions(lineRepository);
+    }
+
+    private PurchaseNoteEntity aStoredNote() {
+        return PurchaseNoteEntityMapper.toEntity(PurchaseNoteMother.aNote(), 0L);
+    }
+}

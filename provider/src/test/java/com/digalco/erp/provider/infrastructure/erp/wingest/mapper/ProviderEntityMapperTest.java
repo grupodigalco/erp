@@ -6,12 +6,17 @@ import com.digalco.erp.provider.domain.valueobjects.ProviderType;
 import com.digalco.erp.provider.infrastructure.erp.wingest.entity.ProviderEntity;
 import com.digalco.erp.provider.infrastructure.erp.wingest.entity.ProviderEntityMother;
 import com.digalco.erp.provider.infrastructure.erp.wingest.testutil.ProviderMother;
+import com.digalco.erp.provider.testutil.Provider3366;
 import com.digalco.erp.shared.application.projection.PaymentMethodProjection;
 import com.digalco.erp.shared.application.projection.PostalCodeProjection;
+import com.digalco.erp.shared.domain.valueobjects.address.ResidenceType;
+import com.digalco.erp.shared.domain.valueobjects.identity.IdentificationType;
 import com.digalco.erp.shared.domain.valueobjects.money.Currency;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+
+import java.math.BigDecimal;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -65,6 +70,9 @@ class ProviderEntityMapperTest {
         void toEntity_identification_cif_receives_ES_vat_verbatim() {
             Provider provider = ProviderMother.aValidProvider()
                     .withFiscalCountryCode("ES")
+                    .withFiscalCountryName("España")
+                    .withResidenceType(ResidenceType.SPAIN)
+                    .withIdentificationType(IdentificationType.NIF_CIF_NIE)
                     .withVatNumber("B12345678")
                     .build();
 
@@ -422,6 +430,9 @@ class ProviderEntityMapperTest {
             Provider original = ProviderMother.aValidProvider()
                     .withCode(1700307)
                     .withFiscalCountryCode("ES")
+                    .withFiscalCountryName("España")
+                    .withResidenceType(ResidenceType.SPAIN)
+                    .withIdentificationType(IdentificationType.NIF_CIF_NIE)
                     .withVatNumber("B12345678")
                     .build();
 
@@ -485,6 +496,141 @@ class ProviderEntityMapperTest {
             assertThat(domain.active())
                     .as("active must round-trip: BLOQUEAR stores !active on write, toDomain applies ! on read")
                     .isEqualTo(original.active());
+        }
+    }
+
+    // ====================================================================
+    // Canonical provider 3366 / CHG-Meridian AG (DE): the real row seeded by
+    // test-support/src/main/resources/seed/wingest-proveedo.sql.
+    // ====================================================================
+
+    @Nested
+    @DisplayName("Canonical provider 3366 (CHG-Meridian AG, DE) reproduces the seeded Wingest row")
+    class CanonicalProvider3366 {
+
+        @Test
+        @DisplayName("toEntity writes the seeded identification columns (cif 'DE146349520', tipodni 1, tipivacl2 2, tipiva 'M', regiva '')")
+        void toEntity_writes_the_seeded_identification_columns() {
+            Provider provider = ProviderMother.chgMeridianAg().build();
+
+            ProviderEntity entity = ProviderEntityMapper.toEntity(
+                    provider, Provider3366.PAYMENT_METHOD_CODE, Provider3366.POPULATION);
+
+            assertThat(entity.getCodpro()).isEqualTo(Provider3366.CODE);
+            assertThat(entity.getIdentification().getNom()).isEqualTo(Provider3366.LEGAL_NAME);
+            assertThat(entity.getIdentification().getCif())
+                    .as("a non-Spanish provider stores the alpha-2 prefix + the vat")
+                    .isEqualTo(Provider3366.CIF_COLUMN);
+            assertThat(entity.getIdentification().getTipodni()).isEqualTo(1);
+            assertThat(entity.getIdentification().getTipivacl2()).isEqualTo(2);
+            assertThat(entity.getIdentification().getTipiva()).isEqualTo("M");
+            assertThat(entity.getIdentification().getRegiva())
+                    .as("an absent VAT regime leaves REGIVA empty")
+                    .isEqualTo("");
+            assertThat(entity.getIdentification().getTangasfin())
+                    .isEqualByComparingTo(BigDecimal.ZERO);
+        }
+
+        @Test
+        @DisplayName("toEntity writes the seeded contact columns (tel1 '497515030', tel2 '', the real email and percon)")
+        void toEntity_writes_the_seeded_contact_columns() {
+            Provider provider = ProviderMother.chgMeridianAg().build();
+
+            ProviderEntity entity = ProviderEntityMapper.toEntity(
+                    provider, Provider3366.PAYMENT_METHOD_CODE, Provider3366.POPULATION);
+
+            assertThat(entity.getContact().getTel1()).isEqualTo(Provider3366.PHONE);
+            assertThat(entity.getContact().getTel2()).isEqualTo("");
+            assertThat(entity.getContact().getEmail()).isEqualTo(Provider3366.EMAIL);
+            assertThat(entity.getContact().getPercon()).isEqualTo(Provider3366.CONTACT_PERSON);
+        }
+
+        @Test
+        @DisplayName("toEntity writes the seeded address columns (call1 verbatim, codpos 'DE-64521', the 4-line usuprop)")
+        void toEntity_writes_the_seeded_address_columns() {
+            Provider provider = ProviderMother.chgMeridianAg().build();
+
+            ProviderEntity entity = ProviderEntityMapper.toEntity(
+                    provider, Provider3366.PAYMENT_METHOD_CODE, Provider3366.POPULATION);
+
+            assertThat(entity.getAddress().getCall1())
+                    .as("the real address has no street type and no separate number")
+                    .isEqualTo(Provider3366.STREET);
+            assertThat(entity.getAddress().getCall2())
+                    .as("the write path projects the city into call2; the seeded row stores the same city")
+                    .isEqualTo(Provider3366.CITY);
+            assertThat(entity.getAddress().getCodpos()).isEqualTo(Provider3366.POSTAL_CODE);
+            assertThat(entity.getAddress().getUsuprop()).isEqualTo(Provider3366.USUPROP);
+        }
+
+        @Test
+        @DisplayName("toEntity writes the seeded payment-method columns (forpag 'XI', coddiv '   ', no payment days)")
+        void toEntity_writes_the_seeded_payment_columns() {
+            Provider provider = ProviderMother.chgMeridianAg().build();
+
+            ProviderEntity entity = ProviderEntityMapper.toEntity(
+                    provider, Provider3366.PAYMENT_METHOD_CODE, Provider3366.POPULATION);
+
+            assertThat(entity.getPaymentMethod().getForpag())
+                    .isEqualTo(Provider3366.PAYMENT_METHOD_CODE);
+            assertThat(entity.getPaymentMethod().getCoddiv()).isEqualTo("   ");
+            assertThat(entity.getPaymentMethod().getDiapag1()).isEqualTo(0);
+            assertThat(entity.getPaymentMethod().getDiapag2()).isEqualTo(0);
+            assertThat(entity.getPaymentMethod().getPripag()).isEqualTo(0);
+            assertThat(entity.getPaymentMethod().getNumpag()).isEqualTo(0);
+        }
+
+        @Test
+        @DisplayName("toDomain strips the 'DE' prefix back — the canonical vat is '146349520'")
+        void toDomain_strips_the_country_prefix_back() {
+            ProviderEntity entity = ProviderEntityMother.chgMeridianAg().build();
+
+            Provider domain = ProviderEntityMapper.toDomain(
+                    entity, Provider3366.PAYMENT_METHOD, Provider3366.POPULATION);
+
+            assertThat(domain.identification().vatNumber().value())
+                    .isEqualTo(Provider3366.VAT_NUMBER);
+            assertThat(domain.identification().country().code().value())
+                    .isEqualTo(Provider3366.COUNTRY_CODE);
+            assertThat(domain.identification().residenceType()).isEqualTo(ResidenceType.EU);
+            assertThat(domain.identification().identificationType())
+                    .isEqualTo(IdentificationType.NIF_IVA);
+        }
+
+        @Test
+        @DisplayName("The entity fixture reproduces the seeded identification, contact and address columns")
+        void entity_fixture_reproduces_the_seeded_row() {
+            ProviderEntity entity = ProviderEntityMother.chgMeridianAg().build();
+
+            assertThat(entity.getCodpro()).isEqualTo(Provider3366.CODE);
+            assertThat(entity.getIdentification().getNom()).isEqualTo(Provider3366.LEGAL_NAME);
+            assertThat(entity.getIdentification().getCif()).isEqualTo(Provider3366.CIF_COLUMN);
+            assertThat(entity.getIdentification().getTipodni()).isEqualTo(1);
+            assertThat(entity.getIdentification().getTipivacl2()).isEqualTo(2);
+            assertThat(entity.getIdentification().getTipiva()).isEqualTo("M");
+            assertThat(entity.getIdentification().getRegiva()).isEqualTo("");
+            assertThat(entity.getIdentification().getIrpfbastot()).isEqualTo(1);
+            assertThat(entity.getIdentification().getGfinbastot()).isEqualTo(1);
+            assertThat(entity.getCommercial().getTippor())
+                    .as("the seeded row stores the 'Portes Pagados' label in TIPPOR")
+                    .isEqualTo(Provider3366.SHIPPING_SERVICE);
+            assertThat(entity.getCommercial().getEstiso()).isEqualTo("0");
+            assertThat(entity.getPaymentMethod().getForpag()).isEqualTo(Provider3366.PAYMENT_METHOD_CODE);
+            assertThat(entity.getPaymentMethod().getCoddiv()).isEqualTo("   ");
+            assertThat(entity.getContact().getTel1()).isEqualTo(Provider3366.PHONE);
+            assertThat(entity.getContact().getTel2()).isEqualTo("");
+            assertThat(entity.getContact().getEmail()).isEqualTo(Provider3366.EMAIL);
+            assertThat(entity.getContact().getPercon()).isEqualTo(Provider3366.CONTACT_PERSON);
+            assertThat(entity.getAddress().getCall1()).isEqualTo(Provider3366.STREET);
+            assertThat(entity.getAddress().getCall2())
+                    .as("the seeded row stores the city in CALL2")
+                    .isEqualTo(Provider3366.CITY);
+            assertThat(entity.getAddress().getCodpos()).isEqualTo(Provider3366.POSTAL_CODE);
+            assertThat(entity.getAddress().getUsuprop()).isEqualTo(Provider3366.USUPROP);
+            assertThat(entity.getOthersFields().getObs())
+                    .as("the seeded row carries no observations")
+                    .isEqualTo("");
+            assertThat(entity.getOthersFields().getCodidi()).isEqualTo("");
         }
     }
 }

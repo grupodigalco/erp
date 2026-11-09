@@ -2,6 +2,7 @@ package com.digalco.erp.provider.infrastructure.erp.wingest.mapper.payment;
 
 import com.digalco.erp.provider.infrastructure.erp.wingest.entity.ProviderEntity;
 import com.digalco.erp.provider.infrastructure.erp.wingest.entity.ProviderEntityMother;
+import com.digalco.erp.provider.testutil.Provider3366;
 import com.digalco.erp.shared.domain.valueobjects.money.Currency;
 import com.digalco.erp.shared.domain.valueobjects.payment.NumberOfPayments;
 import com.digalco.erp.shared.domain.valueobjects.payment.PaymentDays;
@@ -59,6 +60,25 @@ class ProviderPaymentMethodMapperTest {
 
             assertThat(entity.getPaymentMethod().getForpag())
                     .isEqualTo("99");
+        }
+
+        @Test
+        @DisplayName("The canonical DE provider writes forpag 'XI' with no payment days")
+        void toEntity_canonical_provider_writes_forpag_XI_without_payment_days() {
+            PaymentMethod pm = PaymentMethod.create(
+                    PaymentMethodName.create(Provider3366.PAYMENT_METHOD_NAME),
+                    PaymentDays.of(List.of()),
+                    null,
+                    null);
+
+            ProviderEntity entity = new ProviderEntity();
+            ProviderPaymentMethodMapper.toEntity(
+                    entity, pm, Provider3366.PAYMENT_METHOD_CODE, Currency.EUR);
+
+            assertThat(entity.getPaymentMethod().getForpag()).isEqualTo("XI");
+            assertThat(entity.getPaymentMethod().getCoddiv()).isEqualTo("   ");
+            assertThat(entity.getPaymentMethod().getDiapag1()).isEqualTo(0);
+            assertThat(entity.getPaymentMethod().getDiapag2()).isEqualTo(0);
         }
 
         @Test

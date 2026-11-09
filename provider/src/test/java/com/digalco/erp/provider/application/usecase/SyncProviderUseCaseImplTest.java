@@ -16,9 +16,9 @@ import com.digalco.erp.provider.domain.valueobjects.ProviderType;
 import com.digalco.erp.provider.infrastructure.erp.wingest.adapter.WingestProviderCifValidator;
 import com.digalco.erp.provider.infrastructure.erp.wingest.adapter.WingestProviderPaymentDaysValidator;
 import com.digalco.erp.provider.infrastructure.erp.wingest.testutil.ProviderMother;
+import com.digalco.erp.provider.testutil.Provider3366;
 import com.digalco.erp.shared.application.dto.CountryDto;
 import com.digalco.erp.shared.application.projection.PaymentMethodProjection;
-import com.digalco.erp.shared.application.projection.PostalCodeProjection;
 import com.digalco.erp.shared.application.usecase.LocatePaymentMethodUseCase;
 import com.digalco.erp.shared.application.usecase.LocatePostalCodeUseCase;
 import com.digalco.erp.shared.application.usecase.PaymentMethodError;
@@ -77,17 +77,31 @@ class SyncProviderUseCaseImplTest {
 
     // --- DTO fixtures ------------------------------------------------------
 
+    // The canonical provider of this file is the real Wingest provider 3366 / CHG-Meridian AG.
     private static ProviderIdentificationDto identificationOf(String vatNumber) {
         return new ProviderIdentificationDto(
-                1, new CountryDto("ES", "España"), ResidenceType.SPAIN, vatNumber,
+                Provider3366.CODE,
+                new CountryDto(Provider3366.COUNTRY_CODE, Provider3366.COUNTRY_NAME),
+                ResidenceType.EU, vatNumber,
+                IdentificationType.NIF_IVA, PersonType.LEGAL,
+                null, BigDecimal.ZERO, false,
+                Provider3366.LEGAL_NAME, Provider3366.TRADE_NAME);
+    }
+
+    // An explicitly Spanish instance: the subject of the CIF-length rules is the
+    // country prefix of the composed cif, so the country is part of the data.
+    private static ProviderIdentificationDto identificationEs(String vatNumber) {
+        return new ProviderIdentificationDto(
+                Provider3366.CODE, new CountryDto("ES", "España"), ResidenceType.SPAIN, vatNumber,
                 IdentificationType.NIF_CIF_NIE, PersonType.LEGAL,
                 "R1", new BigDecimal("15.00"), false,
                 "Proveedor S.L.", "Proveedor");
     }
 
-    private static ProviderIdentificationDto identificationOf(String countryCode, String vatNumber) {
+    // An explicitly Portuguese instance: the composed cif carries the country prefix.
+    private static ProviderIdentificationDto identificationPt(String vatNumber) {
         return new ProviderIdentificationDto(
-                1, new CountryDto(countryCode, "España"), ResidenceType.EU, vatNumber,
+                Provider3366.CODE, new CountryDto("PT", "Portugal"), ResidenceType.EU, vatNumber,
                 IdentificationType.NIF_IVA, PersonType.LEGAL,
                 "R1", new BigDecimal("15.00"), false,
                 "Proveedor S.L.", "Proveedor");
@@ -95,25 +109,26 @@ class SyncProviderUseCaseImplTest {
 
     private static ProviderCommercialDto commercialOf() {
         return new ProviderCommercialDto(
-                ProviderType.PROVIDER, IsoStatus.NONE, "Zoca",
-                TransportType.PAID, "Servicio Normal", "EUR");
+                ProviderType.PROVIDER, IsoStatus.NONE, null,
+                TransportType.PAID, null, "EUR");
     }
 
     private static ProviderPaymentMethodDto paymentMethodOf(List<Integer> paymentDays) {
-        return new ProviderPaymentMethodDto("Recibo 30 días", paymentDays, null, null);
+        return new ProviderPaymentMethodDto(Provider3366.PAYMENT_METHOD_NAME, paymentDays, null, null);
     }
 
     private static ProviderAddressDto billingAddressOf() {
         return new ProviderAddressDto(
-                "CL", "Río", "6", null, null,
-                "A Coruña", "15010", "A Coruña", new CountryDto("ES", "España"));
+                null, Provider3366.STREET, null, null, null,
+                Provider3366.CITY, Provider3366.POSTAL_CODE, Provider3366.PROVINCE,
+                new CountryDto(Provider3366.COUNTRY_CODE, Provider3366.COUNTRY_NAME));
     }
 
     private static ProviderContactDto contactOf() {
         return new ProviderContactDto(
-                "+34", "981123456",
-                "u" + "@" + "example.com",
-                "Juan", "Pérez");
+                null, Provider3366.PHONE,
+                Provider3366.EMAIL,
+                Provider3366.CONTACT_FIRST_NAME, Provider3366.CONTACT_LAST_NAME);
     }
 
     private static ProviderDto dtoOf(ProviderIdentificationDto identification,
@@ -132,7 +147,7 @@ class SyncProviderUseCaseImplTest {
 
     private static ProviderDto validDto() {
         return dtoOf(
-                identificationOf("12345678E"),
+                identificationOf(Provider3366.VAT_NUMBER),
                 paymentMethodOf(List.of(15, 30)),
                 billingAddressOf());
     }
@@ -140,11 +155,13 @@ class SyncProviderUseCaseImplTest {
     private static ProviderDto dtoWithBlankLegalName() {
         return new ProviderDto(
                 new ProviderIdentificationDto(
-                        1, new CountryDto("ES", "España"), ResidenceType.SPAIN, "12345678E",
-                        IdentificationType.NIF_CIF_NIE, PersonType.LEGAL,
+                        Provider3366.CODE,
+                        new CountryDto(Provider3366.COUNTRY_CODE, Provider3366.COUNTRY_NAME),
+                        ResidenceType.EU, Provider3366.VAT_NUMBER,
+                        IdentificationType.NIF_IVA, PersonType.LEGAL,
                         null, null, false,
                         "",
-                        "Acme"),
+                        Provider3366.TRADE_NAME),
                 commercialOf(),
                 paymentMethodOf(List.of(15, 30)),
                 billingAddressOf(),
@@ -158,13 +175,12 @@ class SyncProviderUseCaseImplTest {
 
     private void stubPaymentMethodOk() {
         when(locatePaymentMethodUseCase.locate(anyString()))
-                .thenReturn(new Result.Ok<>(new PaymentMethodProjection("00", "Recibo 30 días", false)));
+                .thenReturn(new Result.Ok<>(Provider3366.PAYMENT_METHOD));
     }
 
     private void stubPostalCodeOk() {
         when(locatePostalCodeUseCase.locate(any(Country.class), anyString()))
-                .thenReturn(new Result.Ok<>(new PostalCodeProjection(
-                        "15010", "A Coruña", "A Coruña", "España", "ES")));
+                .thenReturn(new Result.Ok<>(Provider3366.POPULATION));
     }
 
     private void stubGatewayOk() {
@@ -190,8 +206,8 @@ class SyncProviderUseCaseImplTest {
 
             assertThat(result).isInstanceOf(Result.Ok.class);
             ProviderDto returned = ((Result.Ok<ProviderDto, ProviderSyncError>) result).value();
-            assertThat(returned.identification().code()).isEqualTo(1);
-            assertThat(returned.identification().legalName()).isEqualTo("Proveedor S.L.");
+            assertThat(returned.identification().code()).isEqualTo(Provider3366.CODE);
+            assertThat(returned.identification().legalName()).isEqualTo(Provider3366.LEGAL_NAME);
         }
 
         @Test
@@ -200,7 +216,7 @@ class SyncProviderUseCaseImplTest {
             stubPaymentMethodOk();
             stubGatewayOk();
             ProviderDto dto = dtoOf(
-                    identificationOf("12345678E"),
+                    identificationOf(Provider3366.VAT_NUMBER),
                     paymentMethodOf(List.of(15, 30)),
                     null);
 
@@ -244,7 +260,7 @@ class SyncProviderUseCaseImplTest {
             stubPaymentMethodOk();
             stubPostalCodeOk();
             ProviderDto dto = dtoOf(
-                    identificationOf("X".repeat(21)),
+                    identificationEs("X".repeat(21)),
                     paymentMethodOf(List.of(15, 30)),
                     billingAddressOf());
 
@@ -271,7 +287,7 @@ class SyncProviderUseCaseImplTest {
             stubPostalCodeOk();
             stubGatewayOk();
             ProviderDto dto = dtoOf(
-                    identificationOf("Z".repeat(20)),
+                    identificationEs("Z".repeat(20)),
                     paymentMethodOf(List.of(15, 30)),
                     billingAddressOf());
 
@@ -286,7 +302,7 @@ class SyncProviderUseCaseImplTest {
             stubPaymentMethodOk();
             stubPostalCodeOk();
             ProviderDto dto = dtoOf(
-                    identificationOf("PT", "Y".repeat(19)),
+                    identificationPt("Y".repeat(19)),
                     paymentMethodOf(List.of(15, 30)),
                     billingAddressOf());
 
@@ -330,7 +346,7 @@ class SyncProviderUseCaseImplTest {
         @DisplayName("paymentDays of 3 → ValidationError 'Wingest sólo soporta hasta 2...'; lookups never dispatched")
         void paymentDays_three_returnsValidationError() {
             ProviderDto dto = dtoOf(
-                    identificationOf("12345678E"),
+                    identificationOf(Provider3366.VAT_NUMBER),
                     paymentMethodOf(List.of(5, 15, 30)),
                     billingAddressOf());
 
@@ -356,7 +372,7 @@ class SyncProviderUseCaseImplTest {
             stubPostalCodeOk();
             stubGatewayOk();
             ProviderDto dto = dtoOf(
-                    identificationOf("12345678E"),
+                    identificationOf(Provider3366.VAT_NUMBER),
                     paymentMethodOf(List.of(15, 30)),
                     billingAddressOf());
 
@@ -372,7 +388,7 @@ class SyncProviderUseCaseImplTest {
             stubPostalCodeOk();
             stubGatewayOk();
             ProviderDto dto = dtoOf(
-                    identificationOf("12345678E"),
+                    identificationOf(Provider3366.VAT_NUMBER),
                     paymentMethodOf(List.of()),
                     billingAddressOf());
 
@@ -501,7 +517,7 @@ class SyncProviderUseCaseImplTest {
             stubPaymentMethodOk();
             stubGatewayOk();
             ProviderDto dto = dtoOf(
-                    identificationOf("12345678E"),
+                    identificationOf(Provider3366.VAT_NUMBER),
                     paymentMethodOf(List.of(15, 30)),
                     null);
 
@@ -515,8 +531,7 @@ class SyncProviderUseCaseImplTest {
     @DisplayName("the resolved ERP payment-method reference travels down to the persistence layer")
     class PaymentMethodProjectionPropagation {
 
-        private static final PaymentMethodProjection PM_PROJECTION =
-                new PaymentMethodProjection("00", "Recibo 30 días", false);
+        private static final PaymentMethodProjection PM_PROJECTION = Provider3366.PAYMENT_METHOD;
 
         @Test
         @DisplayName("the resolved projection reaches gateway.save verbatim (paymentMethodCode + description + recalculatePayments)")

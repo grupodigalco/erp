@@ -1,6 +1,7 @@
 package com.digalco.erp.provider.infrastructure.erp.wingest.mapper.identification;
 
 import com.digalco.erp.provider.domain.valueobjects.ProviderIdentification;
+import com.digalco.erp.provider.testutil.Provider3366;
 import com.digalco.erp.shared.domain.valueobjects.geography.Country;
 import com.digalco.erp.shared.domain.valueobjects.identity.Code;
 import com.digalco.erp.shared.domain.valueobjects.identity.IdentificationType;
@@ -120,6 +121,36 @@ class ProviderCifColumnTranslatorTest {
         assertThat(back.value()).isEqualTo(originalVat);
     }
 
+    @Test
+    @DisplayName("DE provider: cif = 'DE' + vat (alpha-2 prefix)")
+    void de_vat_prefixes_cif_with_DE() {
+        ProviderIdentification id = canonicalIdentification();
+
+        assertThat(ProviderCifColumnTranslator.toColumn(id)).isEqualTo(Provider3366.CIF_COLUMN);
+    }
+
+    @Test
+    @DisplayName("DE cif 'DE146349520' round-trips to VatNumber with value '146349520' (prefix stripped)")
+    void de_cif_with_prefix_strips_to_vat() {
+        VatNumber vat = ProviderCifColumnTranslator.toDomain(
+                Provider3366.CIF_COLUMN, Country.create(Provider3366.COUNTRY_CODE, Provider3366.COUNTRY_NAME));
+
+        assertThat(vat.value()).isEqualTo(Provider3366.VAT_NUMBER);
+    }
+
+    @Test
+    @DisplayName("DE vat round-trips: toColumn (apply) + toDomain (read) reconstructs the original vat value")
+    void de_vat_round_trips_through_cif() {
+        ProviderIdentification id = canonicalIdentification();
+
+        String cif = ProviderCifColumnTranslator.toColumn(id);
+        VatNumber back = ProviderCifColumnTranslator.toDomain(
+                cif, Country.create(Provider3366.COUNTRY_CODE, Provider3366.COUNTRY_NAME));
+
+        assertThat(cif).isEqualTo(Provider3366.CIF_COLUMN);
+        assertThat(back.value()).isEqualTo(Provider3366.VAT_NUMBER);
+    }
+
     // --------------------------------------------------------------------
     // Builder for ProviderIdentification with a custom country + vat.
     // Mirrors the shape used in the customer test files so each translator
@@ -140,5 +171,21 @@ class ProviderCifColumnTranslatorTest {
                 false,
                 LegalName.create("EMPRESA TEST S.L."),
                 TradeName.create("EMPRESA TEST"));
+    }
+
+    private static ProviderIdentification canonicalIdentification() {
+        return ProviderIdentification.create(
+                Code.create(Provider3366.CODE),
+                Country.create(Provider3366.COUNTRY_CODE, Provider3366.COUNTRY_NAME),
+                ResidenceType.EU,
+                VatNumber.create(Country.create(Provider3366.COUNTRY_CODE, Provider3366.COUNTRY_NAME).code(),
+                        Provider3366.VAT_NUMBER),
+                IdentificationType.NIF_IVA,
+                PersonType.LEGAL,
+                null,
+                FinancialExpenseRate.of(BigDecimal.ZERO),
+                false,
+                LegalName.create(Provider3366.LEGAL_NAME),
+                TradeName.create(Provider3366.TRADE_NAME));
     }
 }

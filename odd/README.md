@@ -10,7 +10,7 @@ El vocabulario de `status` es cerrado (`draft`, `in-progress`, `closed`, `deferr
 ```yaml
 ---
 id: <slug>                     # identificador único; stem del nombre de fichero
-module: <shared|customer|provider|catalog|sales|transversal|docs>   # módulo al que pertenece el cambio
+module: <shared|customer|provider|catalog|sales|purchase|transversal|docs>   # módulo al que pertenece el cambio
 title: "<título de una línea>"  # título entre comillas dobles, siempre
 status: <draft|in-progress|closed|deferred>           # vocabulario cerrado de estado
 updated: <YYYY-MM-DD>         # última actualización del documento
@@ -77,6 +77,7 @@ Los cuatro valores de `status` significan:
 
 | Feature | Link | Module | Status | Updated | RF | Objetivo |
 |---|---|---|---|---|---|---|
+| provider-3366-call2-tippor-alignment | [provider-3366-call2-tippor-alignment](tasks/provider-3366-call2-tippor-alignment.md) | provider | closed | 2026-11-08 | RF-5 | CALL2 siempre con la ciudad y TIPPOR con default 'Portes Pagados' en el proveedor canónico 3366 |
 | provider-application-style-alignment | [provider-application-style-alignment](tasks/provider-application-style-alignment.md) | provider | closed | 2026-10-15 | RF-5 | provider/application/ — sealed-type idiom alignment (audit finding N1) |
 | provider-controller-422-h3 | [provider-controller-422-h3](tasks/provider-controller-422-h3.md) | provider | closed | 2026-10-15 | RF-5 | Verificar que las excepciones de dominio del mapper devuelven HTTP 422 |
 | provider-domain-skeleton | [provider-domain-skeleton](tasks/provider-domain-skeleton.md) | provider | closed | 2026-10-13 | RF-5 | Crear el esqueleto de dominio de provider/: entidad y VOs, sin DTOs ni tests |
@@ -85,6 +86,7 @@ Los cuatro valores de `status` significan:
 | provider-mapper-test-organization | [provider-mapper-test-organization](tasks/provider-mapper-test-organization.md) | provider | closed | 2026-10-15 | RF-5 | Un test por clase de producción en el paquete mapper/ de provider/ |
 | provider-sync-use-case-orchestration | [provider-sync-use-case-orchestration](tasks/provider-sync-use-case-orchestration.md) | provider | draft | 2026-10-14 | RF-5 | Mover la orquestación al caso de uso SyncProvider y adelgazar el gateway |
 | provider-test | [provider-test](tasks/provider-test.md) | provider | closed | 2026-10-15 | RF-5 | Añadir el test del agregado Provider con sus invariantes de fábrica |
+| provider-use-real-fixture-3366 | [provider-use-real-fixture-3366](tasks/provider-use-real-fixture-3366.md) | provider | closed | 2026-11-08 | RF-5 | El proveedor real 3366 (CHG-Meridian AG) como fixture canónico de los tests y fixtures del módulo provider |
 | provider-usuprop-line3-null-collapse | [provider-usuprop-line3-null-collapse](tasks/provider-usuprop-line3-null-collapse.md) | provider | closed | 2026-10-15 | RF-5 | Evitar el literal null null en UsupropFormatter.line3 (ADR-015) |
 | rf5-provider-entity | [rf5-provider-entity](tasks/rf5-provider-entity.md) | provider | closed | 2026-10-14 | RF-5 | Generar la capa JPA de ProviderEntity y sus seis @Embeddable |
 | rf5-provider-entity-mapper | [rf5-provider-entity-mapper](tasks/rf5-provider-entity-mapper.md) | provider | draft | 2026-10-14 | RF-5 | Puente Entity–Domain de Provider: fachada más seis sub-mappers |
@@ -141,6 +143,21 @@ Los cuatro valores de `status` significan:
 | sales-note-consistency-audit | [sales-note-consistency-audit](tasks/sales-note-consistency-audit.md) | sales | closed | 2026-11-05 | RF-7d | Auditoría de consistencia del albarán de venta entre Datom y Wingest: comparación de columnas comparables y detección de notas y líneas divergentes |
 | sales-note-enums-case-insensitivity | [sales-note-enums-case-insensitivity](tasks/sales-note-enums-case-insensitivity.md) | sales | closed | 2026-11-06 | RF-7 | Tolerancia a mayúsculas/minúsculas en los enums del contrato REST del albarán de venta, con el patrón case-insensitive de `ProductType` (ADR-041) |
 
+### purchase
+
+| Feature | Link | Module | Status | Updated | RF | Objetivo |
+|---|---|---|---|---|---|---|
+| purchase-sync-usecase-ports | [purchase-sync-usecase-ports](tasks/purchase-sync-usecase-ports.md) | purchase | closed | 2026-11-07 | RF-8 | Capa de aplicación del albarán de compra: comando, error sellado, puertos de salida y caso de uso de sincronización con guards pre-persist |
+| purchase-sync-infrastructure-jpa | [purchase-sync-infrastructure-jpa](tasks/purchase-sync-infrastructure-jpa.md) | purchase | closed | 2026-11-07 | RF-8 | Capa de infraestructura JPA del albarán de compra: `albfaccp`/`albfaclp` mapeadas contra el DDL real, `Code(int)` canónico del proveedor, repositorios, mappers y `WingestPurchaseNoteGateway` |
+| purchase-sync-persistence-jpa | [purchase-sync-persistence-jpa](tasks/purchase-sync-persistence-jpa.md) | purchase | closed | 2026-11-07 | RF-8 | Especificación técnica de la persistencia del albarán de compra: guard de facturación (`NUMFAC > 0`), asignación de `IDCOMPRA`/`IDLINEA`, serie `SERFAC`, líneas planas sin `COMENTAR` y normalización del ejercicio (ADR-037) |
+| purchase-sync-http-endpoint | [purchase-sync-http-endpoint](tasks/purchase-sync-http-endpoint.md) | purchase | closed | 2026-11-07 | RF-8 | Adaptador primario HTTP de RF-8: `POST /api/purchase-notes/sync` con contrato Swagger, DTOs web en `infrastructure/http/dto`, mapeo de `PurchaseNoteSyncError` a status HTTP y slice de tests `@WebMvcTest` |
+| purchase-delete-purchase-note | [purchase-delete-purchase-note](tasks/purchase-delete-purchase-note.md) | purchase | closed | 2026-11-07 | RF-8c | Eliminar el albarán de compra del ERP externo: `DELETE /api/purchase-notes/{exercise}/{number}`, guard de facturación revalidado (404 antes que 409) y borrado en cascada de líneas y cabecera (ADR-044) |
+| purchase-audit-single-purchase-note | [purchase-audit-single-purchase-note](tasks/purchase-audit-single-purchase-note.md) | purchase | closed | 2026-11-07 | RF-8d | Auditoría unitaria del albarán de compra entre Datom y Wingest: `POST /api/purchase-notes/audit`, motor de auditoría compartido en `shared/application/audit/` y comparación de columnas comparables (ADR-045) |
+| purchase-audit-batch-purchase-notes | [purchase-audit-batch-purchase-notes](tasks/purchase-audit-batch-purchase-notes.md) | purchase | closed | 2026-11-07 | RF-8d | Auditoría por lotes de albaranes de compra entre Datom y Wingest: `POST /api/purchase-notes/audit/batch`, sección `unexpectedInErp` (`NOTE_UNEXPECTED_IN_ERP`) y lectura por rango de fechas en `albfaccp` (ADR-046) |
+| purchase-wire-module-into-app | [purchase-wire-module-into-app](tasks/purchase-wire-module-into-app.md) | purchase | closed | 2026-11-07 | RF-8, RF-8c, RF-8d | Cablear `purchase` en el ejecutable `app`: dependencia `erp-bridge-purchase` (en vez del artefacto fantasma `erp-bridge-purchasing`), `@EntityScan` y `@EnableJpaRepositories` con los paquetes de compra, y test de cableado en el contexto real |
+| purchase-08-reference-gateways | [purchase-08-reference-gateways](tasks/purchase-08-reference-gateways.md) | purchase | closed | 2026-11-07 | RF-8 | Adaptadores de referencia de Wingest del albarán de compra (proveedor, forma de pago, artículo): `purchase` consume las APIs públicas de `provider`, `shared` y `catalog` y el endpoint `POST /api/purchase-notes/sync` deja de estar dormido (ADR-047) |
+| purchase-09-sqlserver-integration-tests | [purchase-09-sqlserver-integration-tests](tasks/purchase-09-sqlserver-integration-tests.md) | purchase | closed | 2026-11-08 | RF-8 | Pruebas de integración del ciclo de vida del albarán de compra contra SQL Server real: sync inicial, sync idempotente con reconciliación por `NUMLIN`, guard de facturación, auditoría sin discrepancias falsas y borrado en cascada |
+
 ### transversal
 
 | Feature | Link | Module | Status | Updated | RF | Objetivo |
@@ -159,6 +176,7 @@ Los cuatro valores de `status` significan:
 | phase-5-sentinels-and-business-literals | [phase-5-sentinels-and-business-literals](tasks/phase-5-sentinels-and-business-literals.md) | transversal | in-progress | 2026-10-23 | RF-4, RF-5 | Fase 5 — centinelas del ERP, códigos de agente y literales de negocio (incidencias 38, 41, 47, 48 + deuda nz) |
 | phase-6-contact-vos-and-dtos-null-safety | [phase-6-contact-vos-and-dtos-null-safety](tasks/phase-6-contact-vos-and-dtos-null-safety.md) | transversal | in-progress | 2026-10-23 | RF-4, RF-5 | Fase 6 — Contact VOs y DTOs null-safe en customer y provider (cierra la deuda nz de contactos) |
 | refactor-phase-3-shared-mappers-cleanup | [refactor-phase-3-shared-mappers-cleanup](tasks/refactor-phase-3-shared-mappers-cleanup.md) | transversal | closed | 2026-10-23 | RF-4, RF-5 | Fase 3 — limpieza DRY de mappers Wingest: utilidades canónicas en shared (ADR-021) |
+| seed-real-provider-3366 | [seed-real-provider-3366](tasks/seed-real-provider-3366.md) | transversal | closed | 2026-11-08 | RF-5, RF-8 | Proveedor real 3366 (CHG-Meridian AG) y su población DE-64521 en `data.sql` y en un seed de `test-support` que lo consume el IT de compra |
 | test-seed-families-data | [test-seed-families-data](tasks/test-seed-families-data.md) | transversal | closed | 2026-10-26 | RF-6 | Datos semilla reales de COPEUR02.dbo.familia para los ITs de resolución de categoría |
 | testcontainers-global-container | [testcontainers-global-container](tasks/testcontainers-global-container.md) | transversal | closed | 2026-10-22 | none | Un único contenedor SQL Server para todo el reactor, una BD por módulo |
 | testcontainers-integration-tests | [testcontainers-integration-tests](tasks/testcontainers-integration-tests.md) | transversal | closed | 2026-10-21 | none | Ejecutar los IT contra SQL Server real con Testcontainers (un contenedor) |

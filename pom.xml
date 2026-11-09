@@ -20,7 +20,7 @@
         <module>provider</module>
         <module>catalog</module>
         <module>sales</module>
-        <module>purchasing</module>
+        <module>purchase</module>
     </modules>
 
     <properties>

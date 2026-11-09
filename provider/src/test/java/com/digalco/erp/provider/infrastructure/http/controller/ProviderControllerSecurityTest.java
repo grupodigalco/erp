@@ -9,6 +9,7 @@ import com.digalco.erp.provider.application.dto.ProviderPaymentMethodDto;
 import com.digalco.erp.provider.application.usecase.SyncProviderUseCase;
 import com.digalco.erp.provider.domain.valueobjects.IsoStatus;
 import com.digalco.erp.provider.domain.valueobjects.ProviderType;
+import com.digalco.erp.provider.testutil.Provider3366;
 import com.digalco.erp.shared.application.dto.CountryDto;
 import com.digalco.erp.shared.domain.valueobjects.address.ResidenceType;
 import com.digalco.erp.shared.domain.valueobjects.identity.IdentificationType;
@@ -49,74 +50,71 @@ class ProviderControllerSecurityTest {
 
     @BeforeEach
     void setUp() {
+        // The echoed provider is the real Wingest provider 3366 / CHG-Meridian AG.
         echoedDto = new ProviderDto(
                 new ProviderIdentificationDto(
-                        1, new CountryDto("ES", "España"), ResidenceType.SPAIN, "12345678E",
-                        IdentificationType.NIF_CIF_NIE, PersonType.LEGAL,
-                        "R1", new BigDecimal("15.00"), false,
-                        "Acme Proveedor S.L.", "Acme"),
+                        Provider3366.CODE,
+                        new CountryDto(Provider3366.COUNTRY_CODE, Provider3366.COUNTRY_NAME),
+                        ResidenceType.EU, Provider3366.VAT_NUMBER,
+                        IdentificationType.NIF_IVA, PersonType.LEGAL,
+                        null, BigDecimal.ZERO, false,
+                        Provider3366.LEGAL_NAME, Provider3366.TRADE_NAME),
                 new ProviderCommercialDto(
                         ProviderType.PROVIDER, IsoStatus.NONE,
-                        "Zoca", TransportType.PAID, "Servicio Normal", "EUR"),
-                new ProviderPaymentMethodDto("Recibo 30 dias", null, null, null),
+                        null, TransportType.PAID, null, "EUR"),
+                new ProviderPaymentMethodDto(Provider3366.PAYMENT_METHOD_NAME, null, null, null),
                 new ProviderAddressDto(
-                        "CL", "Rio", "6", null, null,
-                        "A Coruña", "15010", "A Coruña", new CountryDto("ES", "España")),
+                        null, Provider3366.STREET, null, null, null,
+                        Provider3366.CITY, Provider3366.POSTAL_CODE, Provider3366.PROVINCE,
+                        new CountryDto(Provider3366.COUNTRY_CODE, Provider3366.COUNTRY_NAME)),
                 new ProviderContactDto(
-                        "+34", "981123456", null, null, null),
+                        null, Provider3366.PHONE, null, null, null),
                 null, null, true);
         when(useCase.execute(any())).thenReturn(new Result.Ok<>(echoedDto));
     }
 
     @Test
     void validTokenReturns200() throws Exception {
+        // The canonical body is the real Wingest provider 3366 / CHG-Meridian AG.
         String body = """
                 {
                   "identification": {
-                    "code": 1,
+                    "code": 3366,
                     "country": {
-                      "countryCode": "ES",
-                      "name": "España"
+                      "countryCode": "DE",
+                      "name": "ALEMANIA"
                     },
-                    "residenceType": "SPAIN",
-                    "vatNumber": "12345678E",
-                    "identificationType": "NIF_CIF_NIE",
+                    "residenceType": "EU",
+                    "vatNumber": "146349520",
+                    "identificationType": "NIF_IVA",
                     "personType": "LEGAL",
-                    "vatRegime": "R1",
-                    "financialExpenseRate": 15.00,
+                    "financialExpenseRate": 0.00,
                     "taxInvestment": false,
-                    "legalName": "Acme Proveedor S.L.",
-                    "tradeName": "Acme"
+                    "legalName": "CHG-Meridian AG",
+                    "tradeName": "CHG-Meridian"
                   },
                   "commercial": {
                     "providerType": "PROVIDER",
                     "isoStatus": "NONE",
-                    "agent": "Zoca",
                     "transportType": "PAID",
-                    "shippingService": "Servicio Normal",
                     "currencyCode": "EUR"
                   },
                   "paymentMethod": {
-                    "paymentMethod": "Recibo 30 dias",
-                    "paymentDays": [15, 30],
-                    "intervalDays": 30,
-                    "numberOfPayments": 2
+                    "paymentMethod": "Transferencia Internac. UE"
                   },
                   "billingAddress": {
-                    "streetType": "CL",
-                    "streetName": "Rio",
-                    "streetNumber": "6",
-                    "city": "A Coruna",
-                    "postalCode": "15010",
+                    "streetName": "Technologie- und Servicezentrum - Wasserweg 2",
+                    "city": "GROB-GERAU",
+                    "postalCode": "DE-64521",
+                    "province": "Hessen",
                     "country": {
-                      "countryCode": "ES",
-                      "name": "España"
+                      "countryCode": "DE",
+                      "name": "ALEMANIA"
                     }
                   },
                   "contact": {
-                    "phonePrefix": "+34",
-                    "phoneNumber": "981123456",
-                    "contactPersonFirstName": "Juan"
+                    "phoneNumber": "497515030",
+                    "contactPersonFirstName": "Christian"
                   },
                   "registrationDate": "15-01-2024 09:30:00",
                   "active": true
