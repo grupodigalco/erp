@@ -9,6 +9,7 @@ import com.digalco.erp.sales.note.domain.valueobjects.DocumentObservations;
 import com.digalco.erp.sales.note.domain.valueobjects.DocumentTotals;
 import com.digalco.erp.sales.note.domain.valueobjects.LineNumber;
 import com.digalco.erp.sales.note.domain.valueobjects.LineRole;
+import com.digalco.erp.sales.note.domain.valueobjects.Quantity;
 import com.digalco.erp.sales.note.domain.valueobjects.References;
 import com.digalco.erp.sales.note.domain.valueobjects.SalesCustomer;
 import com.digalco.erp.sales.note.domain.valueobjects.SalesNoteId;
@@ -116,6 +117,7 @@ public final class SalesNote {
         requireWithholdingCoherence(totals, withholding);
         List<SalesNoteLine> noteLines = lines == null ? List.of() : List.copyOf(lines);
         requireAtLeastOneLine(noteLines);
+        requireLineQuantitySigns(series, noteLines);
         requireLineHierarchy(noteLines);
         requireLineCurrencies(noteLines, currency);
         requirePackHeaderTotals(noteLines);
@@ -179,6 +181,24 @@ public final class SalesNote {
     private static void requireAtLeastOneLine(List<SalesNoteLine> lines) {
         if (lines.isEmpty()) {
             throw new InvalidSalesNoteValueException("lines", "0", "must contain at least one line");
+        }
+    }
+
+    // The sign of a line quantity is a property of the document, not of the line: only a rectifying
+    // note carries a negative quantity, so the rule belongs to the aggregate and not to the value
+    // object (ADR-054). The bypass constructor does not enforce it, so a legacy row stays loadable.
+    private static void requireLineQuantitySigns(BillingSeries series, List<SalesNoteLine> lines) {
+        if (series == BillingSeries.RECTIFYING) {
+            return;
+        }
+        for (SalesNoteLine line : lines) {
+            Quantity quantity = line.quantity();
+            if (quantity == null || quantity.value() == null || quantity.value().signum() >= 0) {
+                continue;
+            }
+            throw new InvalidSalesNoteValueException("lines", quantity.value().toPlainString(),
+                    "must not be negative because the billing series '" + series.name()
+                            + "' is not a rectifying series");
         }
     }
 

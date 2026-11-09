@@ -1,8 +1,5 @@
 package com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper;
 
-import java.math.BigDecimal;
-import java.math.RoundingMode;
-
 public final class SalesNoteDefaults {
 
     // The channel is the fixed Wingest document-type discriminator of a delivery note. It is a
@@ -25,23 +22,15 @@ public final class SalesNoteDefaults {
     public static final int NUMPEDCLI_MAX = 30;
     public static final int DESMOD_MAX = 50;
 
-    public static final int AMOUNT_SCALE = 6;
+    // The scale of the discount percentage column (TANDTO). It is a rate, not a monetary amount,
+    // so it does not belong to the money scale of ADR-054.
+    public static final int DISCOUNT_PERCENTAGE_SCALE = 2;
+
     public static final int TAX_RATE_SCALE = 3;
     public static final int WITHHOLDING_RATE_SCALE = 2;
     // The exchange rate column of the header is numeric(19,8).
     public static final int EXCHANGE_RATE_SCALE = 8;
 
     private SalesNoteDefaults() {
-    }
-
-    public static BigDecimal scale(BigDecimal value, int scale) {
-        if (value == null) {
-            return null;
-        }
-        return value.setScale(scale, RoundingMode.HALF_UP);
-    }
-
-    public static BigDecimal zero(int scale) {
-        return BigDecimal.ZERO.setScale(scale);
     }
 }

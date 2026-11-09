@@ -22,6 +22,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.TreeSet;
+import com.digalco.erp.shared.domain.valueobjects.money.DecimalScales;
 
 // The builder of the audit snapshot of a sales note. The expected side and the actual side go
 // through this same builder, so both are normalized in exactly the same way and the comparison
@@ -36,10 +37,6 @@ public final class SalesNoteAuditSnapshotMapper {
     // delimiters, so the column is compared as a set.
     private static final String SERIAL_SEPARATOR_PATTERN = "[,;]";
     private static final String SERIAL_SEPARATOR = ",";
-
-    // The discount percentage of a line travels in a numeric(6,2) column, so it is compared with
-    // two decimals, exactly like the writer writes it.
-    private static final int DISCOUNT_SCALE = 2;
 
     private SalesNoteAuditSnapshotMapper() {
     }
@@ -206,7 +203,7 @@ public final class SalesNoteAuditSnapshotMapper {
     // The amounts travel at the scale of the column of the ERP, so both sides of a comparison
     // carry the same number of decimals.
     private static String amount(BigDecimal value) {
-        return scaled(value, SalesNoteDefaults.AMOUNT_SCALE);
+        return scaled(value, DecimalScales.COLUMN_SCALE);
     }
 
     private static String taxRate(BigDecimal value) {
@@ -223,14 +220,14 @@ public final class SalesNoteAuditSnapshotMapper {
 
     // The discount percentage of the line travels with the scale of its column.
     private static String discountPercentage(BigDecimal value) {
-        return scaled(value, DISCOUNT_SCALE);
+        return scaled(value, SalesNoteDefaults.DISCOUNT_PERCENTAGE_SCALE);
     }
 
     private static String scaled(BigDecimal value, int scale) {
         if (value == null) {
             return "null";
         }
-        return SalesNoteDefaults.scale(value, scale).toPlainString();
+        return DecimalScales.scale(value, scale).toPlainString();
     }
 
     // The dates travel as the day they belong to: the writer stores the start of the day and the

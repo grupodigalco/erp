@@ -18,7 +18,7 @@ class QuantityTest {
     }
 
     @Test
-    @DisplayName("create with a negative quantity is accepted")
+    @DisplayName("create with a negative quantity is accepted because the sign belongs to the document")
     void create_with_a_negative_quantity_is_accepted() {
         assertThat(Quantity.create(new BigDecimal("-1")).value()).isEqualByComparingTo("-1.000");
     }

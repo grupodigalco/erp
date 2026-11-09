@@ -1,8 +1,5 @@
 package com.digalco.erp.purchase.infrastructure.erp.wingest.mapper;
 
-import java.math.BigDecimal;
-import java.math.RoundingMode;
-
 public final class PurchaseNoteDefaults {
 
     // The channel is the fixed Wingest document-type discriminator of a purchase note. It is a
@@ -20,21 +17,13 @@ public final class PurchaseNoteDefaults {
     // Truncation cap of the description column of the line.
     public static final int DESMOD_MAX = 100;
 
-    public static final int AMOUNT_SCALE = 6;
+    // The scale of the quantity column of the line (CANPED).
     public static final int QUANTITY_SCALE = 6;
-    public static final int DISCOUNT_SCALE = 2;
+
+    // The scale of the discount percentage column (TANDTO). It is a rate, not a monetary amount,
+    // so it does not belong to the money scale of ADR-054.
+    public static final int DISCOUNT_PERCENTAGE_SCALE = 2;
 
     private PurchaseNoteDefaults() {
-    }
-
-    public static BigDecimal scale(BigDecimal value, int scale) {
-        if (value == null) {
-            return null;
-        }
-        return value.setScale(scale, RoundingMode.HALF_UP);
-    }
-
-    public static BigDecimal zero(int scale) {
-        return BigDecimal.ZERO.setScale(scale);
     }
 }

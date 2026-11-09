@@ -8,6 +8,7 @@ import com.digalco.erp.purchase.infrastructure.erp.wingest.mapper.identification
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import com.digalco.erp.shared.domain.valueobjects.money.DecimalScales;
 
 public final class PurchaseNoteEntityMapper {
 
@@ -66,6 +67,6 @@ public final class PurchaseNoteEntityMapper {
     }
 
     private static BigDecimal amount(BigDecimal value) {
-        return PurchaseNoteDefaults.scale(value, PurchaseNoteDefaults.AMOUNT_SCALE);
+        return DecimalScales.scale(value, DecimalScales.COLUMN_SCALE);
     }
 }

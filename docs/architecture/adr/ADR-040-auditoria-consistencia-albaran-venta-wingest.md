@@ -68,7 +68,7 @@ sistemáticos:
 - la escala de la columna (6 decimales) no es la escala del dominio
   (2 decimales) en la rehidratación
   (`SalesNoteTotalsMapper.scaledAmount`,
-  `sales/.../wingest/mapper/totals/SalesNoteTotalsMapper.java:155-160`).
+  `sales/.../wingest/mapper/totals/SalesNoteTotalsMapper.java:156-161`).
 
 Por eso la comparación es **a nivel de columna física**, y **ambos lados se
 normalizan con las mismas reglas de escritura**.
@@ -298,9 +298,9 @@ dígitos (ADR-037) y la de un rango que abarca varios ejercicios.
 
 | Columna | Regla |
 |---|---|
-| Texto (`SUPED`, `TIPPOR`, `TRACKING`, `WEBTRACKING`, `CODPOSENV`, `NUMPEDCLI`, `DESMOD`) | Se compara el valor **ya truncado por el escritor** contra el almacenado. Los topes están en `SalesNoteDefaults` (`sales/.../wingest/mapper/SalesNoteDefaults.java:18-27`): `SUPED` 30, `TIPPOR` 75, `TRACKING` 15, `WEBTRACKING` 50, `CODPOSENV` 10, `NUMPEDCLI` 30, `DESMOD` 50. |
+| Texto (`SUPED`, `TIPPOR`, `TRACKING`, `WEBTRACKING`, `CODPOSENV`, `NUMPEDCLI`, `DESMOD`) | Se compara el valor **ya truncado por el escritor** contra el almacenado. Los topes están en `SalesNoteDefaults` (`sales/.../wingest/mapper/SalesNoteDefaults.java:14-23`): `SUPED` 30, `TIPPOR` 75, `TRACKING` 15, `WEBTRACKING` 50, `CODPOSENV` 10, `NUMPEDCLI` 30, `DESMOD` 50. |
 | `DESMOD` | **Inconsistencia preexistente que se deja constancia**: el DDL admite `varchar(100)` (`SalesNoteLineEntityItem.desmod`) y el escritor trunca a 50. No se corrige aquí. |
-| Importes | Se comparan a **escala 6 en divisa base**, sin pasar por el viaje del dominio. Escalas: `AMOUNT_SCALE` 6, `TAX_RATE_SCALE` 3, `WITHHOLDING_RATE_SCALE` 2, `EXCHANGE_RATE_SCALE` 8 (`SalesNoteDefaults.java:28-32`). |
+| Importes | Se comparan a **escala 6 en divisa base**, sin pasar por el viaje del dominio. Escalas: `DecimalScales.COLUMN_SCALE` 6 (la escala física de la columna, `shared/.../domain/valueobjects/money/DecimalScales.java`), `TAX_RATE_SCALE` 3, `WITHHOLDING_RATE_SCALE` 2, `EXCHANGE_RATE_SCALE` 8 (`SalesNoteDefaults.java:29-32`). |
 | Fechas (`FECALB`, `FECENT`, `FECPED`, `FECGAR`) | Se comparan como `LocalDate`: el escritor guarda `atStartOfDay()` (`SalesNoteDatesMapper.writeDates`, `sales/.../wingest/mapper/dates/SalesNoteDatesMapper.java:27-42`) y Wingest puede haber tocado la parte de hora. |
 | `SERIE` | Se compara como **conjunto**: la lectura acepta `,` y `;` (`SalesNoteLineTraceabilityMapper.SERIAL_SEPARATOR_PATTERN`, `sales/.../wingest/mapper/line/SalesNoteLineTraceabilityMapper.java:25`). |
 | `COMENTAR` | Se compara el **envoltorio de jerarquía decodificado**, no el texto bruto (ADR-034, `LineCommentCodec.decode`). |

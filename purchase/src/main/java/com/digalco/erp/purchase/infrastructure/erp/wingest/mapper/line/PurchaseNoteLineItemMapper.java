@@ -7,6 +7,7 @@ import com.digalco.erp.purchase.infrastructure.erp.wingest.mapper.PurchaseNoteDe
 import com.digalco.erp.shared.infrastructure.erp.mapping.MappingUtils;
 
 import java.math.BigDecimal;
+import com.digalco.erp.shared.domain.valueobjects.money.DecimalScales;
 
 public final class PurchaseNoteLineItemMapper {
 
@@ -36,8 +37,8 @@ public final class PurchaseNoteLineItemMapper {
 
     private static BigDecimal quantity(PurchaseNoteLine line) {
         if (line == null || line.quantity() == null || line.quantity().value() == null) {
-            return PurchaseNoteDefaults.zero(PurchaseNoteDefaults.QUANTITY_SCALE);
+            return DecimalScales.zero(PurchaseNoteDefaults.QUANTITY_SCALE);
         }
-        return PurchaseNoteDefaults.scale(line.quantity().value(), PurchaseNoteDefaults.QUANTITY_SCALE);
+        return DecimalScales.scale(line.quantity().value(), PurchaseNoteDefaults.QUANTITY_SCALE);
     }
 }

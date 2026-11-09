@@ -3,8 +3,8 @@ package com.digalco.erp.sales.note.domain.valueobjects;
 import com.digalco.erp.sales.note.domain.exception.InvalidSalesNoteValueException;
 import com.digalco.erp.shared.domain.valueobjects.money.Amount;
 import com.digalco.erp.shared.domain.valueobjects.money.Currency;
+import com.digalco.erp.shared.domain.valueobjects.money.DecimalScales;
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.util.List;
 
 public record LineDiscount(LineDiscountKind kind, List<BigDecimal> percentageSteps, Amount fixedAmount) {
@@ -14,8 +14,6 @@ public record LineDiscount(LineDiscountKind kind, List<BigDecimal> percentageSte
         PERCENTAGE_CASCADE,
         FIXED_AMOUNT
     }
-
-    private static final int SCALE = 2;
 
     private static final BigDecimal HUNDRED = new BigDecimal("100");
 
@@ -39,7 +37,7 @@ public record LineDiscount(LineDiscountKind kind, List<BigDecimal> percentageSte
                 throw new InvalidSalesNoteValueException("discount.percentageSteps",
                         percentage.toPlainString(), "must be between 0 and 100");
             }
-            if (percentage.scale() > SCALE) {
+            if (percentage.scale() > DecimalScales.MONEY_SCALE) {
                 throw new InvalidSalesNoteValueException("discount.percentageSteps",
                         percentage.toPlainString(), "more than 2 decimals");
             }
@@ -60,7 +58,7 @@ public record LineDiscount(LineDiscountKind kind, List<BigDecimal> percentageSte
         }
         Currency currency = grossAmount.currency();
         return switch (kind) {
-            case NONE -> Amount.create(BigDecimal.ZERO.setScale(SCALE), currency);
+            case NONE -> Amount.create(BigDecimal.ZERO.setScale(DecimalScales.MONEY_SCALE), currency);
             case FIXED_AMOUNT -> fixedAmountInCurrency(currency);
             case PERCENTAGE_CASCADE -> cascadeAmount(grossAmount);
         };
@@ -87,14 +85,14 @@ public record LineDiscount(LineDiscountKind kind, List<BigDecimal> percentageSte
     // over 100.00 discounts 14.50 and leaves 85.50.
     private Amount cascadeAmount(Amount grossAmount) {
         BigDecimal remaining = grossAmount.value();
-        BigDecimal discounted = BigDecimal.ZERO.setScale(SCALE);
+        BigDecimal discounted = BigDecimal.ZERO.setScale(DecimalScales.MONEY_SCALE);
         for (BigDecimal step : percentageSteps) {
             BigDecimal stepDiscount = remaining.multiply(step)
-                    .divide(HUNDRED, SCALE, RoundingMode.HALF_UP);
+                    .divide(HUNDRED, DecimalScales.MONEY_SCALE, DecimalScales.ROUNDING_MODE);
             remaining = remaining.subtract(stepDiscount);
             discounted = discounted.add(stepDiscount);
         }
-        return Amount.create(discounted.setScale(SCALE, RoundingMode.HALF_UP), grossAmount.currency());
+        return Amount.create(DecimalScales.scale(discounted, DecimalScales.MONEY_SCALE), grossAmount.currency());
     }
 
     private String cascadeExpression() {

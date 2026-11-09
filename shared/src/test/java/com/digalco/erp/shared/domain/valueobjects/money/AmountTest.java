@@ -44,10 +44,19 @@ class AmountTest {
     }
 
     @Test
-    @DisplayName("create with more than two decimals is rejected")
-    void create_with_more_than_two_decimals_is_rejected() {
-        assertThatThrownBy(() -> Amount.create(new BigDecimal("1.234"), Currency.EUR))
-                .isInstanceOf(InvalidAmountException.class)
-                .hasMessageContaining("more than 2 decimals");
+    @DisplayName("create with more than two decimals rounds the value instead of rejecting it")
+    void create_with_more_than_two_decimals_rounds_the_value() {
+        Amount amount = Amount.create(new BigDecimal("1.234"), Currency.EUR);
+
+        assertThat(amount.value()).isEqualByComparingTo("1.23");
+        assertThat(amount.value().scale()).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("create rounds a recurring decimal half up")
+    void create_rounds_a_recurring_decimal_half_up() {
+        assertThat(Amount.create(new BigDecimal("0.125"), Currency.EUR).value()).isEqualByComparingTo("0.13");
+        assertThat(Amount.create(new BigDecimal("2.675"), Currency.EUR).value()).isEqualByComparingTo("2.68");
+        assertThat(Amount.create(new BigDecimal("1.005"), Currency.EUR).value()).isEqualByComparingTo("1.01");
     }
 }

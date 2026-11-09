@@ -16,6 +16,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import com.digalco.erp.shared.domain.valueobjects.money.DecimalScales;
 
 // The builder of the audit snapshot of a purchase note. The expected side and the actual side go
 // through this same builder, so both are normalized in exactly the same way and the comparison
@@ -86,7 +87,7 @@ public final class PurchaseNoteAuditSnapshotMapper {
     // The amounts travel at the scale of the column of the ERP, so both sides of a comparison
     // carry the same number of decimals.
     private static String amount(BigDecimal value) {
-        return scaled(value, PurchaseNoteDefaults.AMOUNT_SCALE);
+        return scaled(value, DecimalScales.COLUMN_SCALE);
     }
 
     private static String quantity(BigDecimal value) {
@@ -97,7 +98,7 @@ public final class PurchaseNoteAuditSnapshotMapper {
         if (value == null) {
             return "null";
         }
-        return PurchaseNoteDefaults.scale(value, scale).toPlainString();
+        return DecimalScales.scale(value, scale).toPlainString();
     }
 
     // The dates travel as the day they belong to: the writer stores the start of the day and the

@@ -2,13 +2,11 @@ package com.digalco.erp.sales.note.domain.valueobjects;
 
 import com.digalco.erp.sales.note.domain.exception.InvalidSalesNoteValueException;
 import com.digalco.erp.shared.domain.valueobjects.money.Amount;
+import com.digalco.erp.shared.domain.valueobjects.money.DecimalScales;
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.util.Objects;
 
 public record LineCommercialPricing(Amount unitCost, Amount unitPrice, LineDiscount discount, Amount lineTotal) {
-
-    private static final int SCALE = 2;
 
     public LineCommercialPricing {
         // Compact constructor intentionally empty. See ADR-007.
@@ -29,7 +27,8 @@ public record LineCommercialPricing(Amount unitCost, Amount unitPrice, LineDisco
             throw new InvalidSalesNoteValueException("pricing.quantity", null, "must not be null");
         }
         requireSameCurrency(unitCost, unitPrice, "pricing.unitCost");
-        BigDecimal grossValue = unitPrice.value().multiply(quantity.value()).setScale(SCALE, RoundingMode.HALF_UP);
+        BigDecimal grossValue = DecimalScales.scale(unitPrice.value().multiply(quantity.value()),
+                DecimalScales.MONEY_SCALE);
         if (grossValue.signum() < 0) {
             throw new InvalidSalesNoteValueException("pricing.lineTotal", grossValue.toPlainString(),
                     "must not be negative because a negative line amount is not representable");

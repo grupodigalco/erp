@@ -22,6 +22,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import com.digalco.erp.shared.domain.valueobjects.money.DecimalScales;
 
 public final class SalesNoteTaxConfigurationMapper {
 
@@ -49,7 +50,7 @@ public final class SalesNoteTaxConfigurationMapper {
             setTpciva(target, tramo, rate == null ? null : rate.value());
             // The domain does not model the equivalence surcharge: it is written as zero instead
             // of an invented amount (D4).
-            setTpcrec(target, tramo, SalesNoteDefaults.zero(SalesNoteDefaults.TAX_RATE_SCALE));
+            setTpcrec(target, tramo, DecimalScales.zero(SalesNoteDefaults.TAX_RATE_SCALE));
         }
         // The exemption is a property of the document, not of a category: no tramo has an exempt
         // base (D5).
@@ -64,7 +65,7 @@ public final class SalesNoteTaxConfigurationMapper {
                 : CurrencyColumnCodes.codeOf(currency.currency()));
         target.setUltval(currency == null
                 ? BigDecimal.ONE
-                : SalesNoteDefaults.scale(currency.exchangeRate().rate(),
+                : DecimalScales.scale(currency.exchangeRate().rate(),
                         SalesNoteDefaults.EXCHANGE_RATE_SCALE));
     }
 
@@ -98,9 +99,9 @@ public final class SalesNoteTaxConfigurationMapper {
     }
 
     private static void setTpciva(SalesNoteEntityTaxConfiguration target, int tramo, BigDecimal value) {
-        BigDecimal rate = SalesNoteDefaults.scale(value, SalesNoteDefaults.TAX_RATE_SCALE);
+        BigDecimal rate = DecimalScales.scale(value, SalesNoteDefaults.TAX_RATE_SCALE);
         if (rate == null) {
-            rate = SalesNoteDefaults.zero(SalesNoteDefaults.TAX_RATE_SCALE);
+            rate = DecimalScales.zero(SalesNoteDefaults.TAX_RATE_SCALE);
         }
         switch (tramo) {
             case 1 -> target.setTpciva1(rate);

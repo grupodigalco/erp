@@ -24,6 +24,7 @@ import com.digalco.erp.shared.infrastructure.erp.wingest.commercial.CommercialRe
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.Locale;
+import com.digalco.erp.shared.domain.valueobjects.money.DecimalScales;
 
 public final class SalesNoteShippingMapper {
 
@@ -64,8 +65,8 @@ public final class SalesNoteShippingMapper {
         target.setWebtracking(MappingUtils.truncate(trackingUrl(shippingDetails),
                 SalesNoteDefaults.WEBTRACKING_MAX));
         target.setPeso(shippingDetails.weight() == null
-                ? SalesNoteDefaults.zero(SalesNoteDefaults.AMOUNT_SCALE)
-                : SalesNoteDefaults.scale(shippingDetails.weight().kilograms(), SalesNoteDefaults.AMOUNT_SCALE));
+                ? DecimalScales.zero(DecimalScales.COLUMN_SCALE)
+                : DecimalScales.scale(shippingDetails.weight().kilograms(), DecimalScales.COLUMN_SCALE));
     }
 
     private static void clearShipping(SalesNoteEntityShipping target) {
@@ -75,10 +76,10 @@ public final class SalesNoteShippingMapper {
         target.setFircli4("");
         target.setCodtra(0);
         target.setTippor("");
-        target.setImppor(SalesNoteDefaults.zero(SalesNoteDefaults.AMOUNT_SCALE));
+        target.setImppor(DecimalScales.zero(DecimalScales.COLUMN_SCALE));
         target.setTracking("");
         target.setWebtracking("");
-        target.setPeso(SalesNoteDefaults.zero(SalesNoteDefaults.AMOUNT_SCALE));
+        target.setPeso(DecimalScales.zero(DecimalScales.COLUMN_SCALE));
     }
 
     public static ShippingDetails toDomain(SalesNoteEntityShipping shipping,
@@ -106,11 +107,11 @@ public final class SalesNoteShippingMapper {
     private static BigDecimal freightCost(ShippingDetails shippingDetails, SalesNote note) {
         Amount freightCost = shippingDetails.freightCost();
         if (freightCost == null) {
-            return SalesNoteDefaults.zero(SalesNoteDefaults.AMOUNT_SCALE);
+            return DecimalScales.zero(DecimalScales.COLUMN_SCALE);
         }
         BigDecimal exchangeRate = note.currency() == null ? null : note.currency().exchangeRate().rate();
         return SalesNoteCurrencyConversion.toBaseCurrency(freightCost.value(), exchangeRate,
-                SalesNoteDefaults.AMOUNT_SCALE);
+                DecimalScales.COLUMN_SCALE);
     }
 
     private static String postalCode(ShippingDetails shippingDetails) {

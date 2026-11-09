@@ -26,6 +26,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.ArrayList;
 import java.util.List;
+import com.digalco.erp.shared.domain.valueobjects.money.DecimalScales;
 
 public final class SalesNoteTotalsMapper {
 
@@ -50,7 +51,7 @@ public final class SalesNoteTotalsMapper {
         target.setNeto(toBaseCurrency(totals.taxableBase().value(), exchangeRate));
         target.setTotcos(toBaseCurrency(totalCost(note), exchangeRate));
         // The domain does not transport a global discount amount.
-        target.setImpdespro(SalesNoteDefaults.zero(SalesNoteDefaults.AMOUNT_SCALE));
+        target.setImpdespro(DecimalScales.zero(DecimalScales.COLUMN_SCALE));
 
         BigDecimal[] bases = SalesNoteVatTramos.taxableBasesByTramo(totals.breakdown());
         BigDecimal[] taxes = SalesNoteVatTramos.taxAmountsByTramo(totals.breakdown());
@@ -58,19 +59,19 @@ public final class SalesNoteTotalsMapper {
             setImpbas(target, tramo, toBaseCurrency(bases[tramo - 1], exchangeRate));
             setImpiva(target, tramo, toBaseCurrency(taxes[tramo - 1], exchangeRate));
             // The domain does not model the equivalence surcharge: it is written as zero (D4).
-            setImprec(target, tramo, SalesNoteDefaults.zero(SalesNoteDefaults.AMOUNT_SCALE));
+            setImprec(target, tramo, DecimalScales.zero(DecimalScales.COLUMN_SCALE));
         }
 
         Withholding withholding = note.taxConfiguration() == null ? null : note.taxConfiguration().withholding();
         target.setTanirpf(withholding == null || withholding.rate() == null || withholding.rate().value() == null
-                ? SalesNoteDefaults.zero(SalesNoteDefaults.WITHHOLDING_RATE_SCALE)
-                : SalesNoteDefaults.scale(withholding.rate().value(),
+                ? DecimalScales.zero(SalesNoteDefaults.WITHHOLDING_RATE_SCALE)
+                : DecimalScales.scale(withholding.rate().value(),
                         SalesNoteDefaults.WITHHOLDING_RATE_SCALE));
         target.setImpbasirpf(withholding == null || withholding.base() == null
-                ? SalesNoteDefaults.zero(SalesNoteDefaults.AMOUNT_SCALE)
+                ? DecimalScales.zero(DecimalScales.COLUMN_SCALE)
                 : toBaseCurrency(withholding.base().value(), exchangeRate));
         target.setImpirpf(withholding == null || withholding.amount() == null
-                ? SalesNoteDefaults.zero(SalesNoteDefaults.AMOUNT_SCALE)
+                ? DecimalScales.zero(DecimalScales.COLUMN_SCALE)
                 : toBaseCurrency(withholding.amount().value(), exchangeRate));
 
         target.setTotfac(toBaseCurrency(totals.total().value(), exchangeRate));
@@ -149,7 +150,7 @@ public final class SalesNoteTotalsMapper {
 
     private static BigDecimal toBaseCurrency(BigDecimal documentAmount, BigDecimal exchangeRate) {
         return SalesNoteCurrencyConversion.toBaseCurrency(documentAmount, exchangeRate,
-                SalesNoteDefaults.AMOUNT_SCALE);
+                DecimalScales.COLUMN_SCALE);
     }
 
     private static BigDecimal scaledAmount(BigDecimal columnValue) {
