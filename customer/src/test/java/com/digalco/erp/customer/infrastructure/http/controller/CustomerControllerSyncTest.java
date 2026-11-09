@@ -13,10 +13,7 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -37,8 +34,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @SpringBootTest(classes = CustomerTestApplication.class)
 @AutoConfigureMockMvc
-@TestPropertySource(properties = "erp.security.token=local-dev-token-change-me")
-@Import(CustomerControllerSyncTest.TestBeans.class)
+@TestPropertySource(properties = {
+        "erp.security.token=local-dev-token-change-me",
+        "erp.adapter=wingest"
+})
 @DisplayName("CustomerController.sync")
 class CustomerControllerSyncTest {
 
@@ -52,14 +51,6 @@ class CustomerControllerSyncTest {
 
     @MockitoBean
     LocatePostalCodeUseCase locatePostalCodeUseCase;
-
-    @TestConfiguration
-    static class TestBeans {
-        @Bean
-        CustomerController customerController(SyncCustomerUseCase useCase) {
-            return new CustomerController(useCase);
-        }
-    }
 
     @BeforeEach
     void resetMocks() {

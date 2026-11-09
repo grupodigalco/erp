@@ -4,7 +4,6 @@ import com.digalco.erp.sales.note.application.dto.SalesNoteAuditBatchRequestDto;
 import com.digalco.erp.sales.note.application.dto.SalesNoteAuditBatchResultDto;
 import com.digalco.erp.sales.note.application.dto.SalesNoteAuditResultDto;
 import com.digalco.erp.sales.note.application.dto.SalesNoteDto;
-import com.digalco.erp.sales.note.application.ports.ErpSalesNoteAuditGateway;
 import com.digalco.erp.sales.note.application.usecase.AuditSalesNoteBatchUseCase;
 import com.digalco.erp.sales.note.application.usecase.AuditSalesNoteUseCase;
 import com.digalco.erp.sales.note.application.usecase.SalesNotePaymentMethodNotFoundException;
@@ -21,7 +20,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -32,7 +31,7 @@ import org.springframework.web.bind.annotation.RestController;
 @Tag(name = "sales", description = "Auditoría de consistencia de albaranes de venta con el ERP Externo")
 @RestController
 @RequestMapping("/api/sales-notes")
-@ConditionalOnBean(ErpSalesNoteAuditGateway.class)
+@ConditionalOnProperty(name = "erp.adapter", havingValue = "wingest")
 public class SalesNoteAuditController {
 
     private static final Logger log = LoggerFactory.getLogger(SalesNoteAuditController.class);

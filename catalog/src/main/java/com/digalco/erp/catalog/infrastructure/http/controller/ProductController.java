@@ -1,7 +1,6 @@
 package com.digalco.erp.catalog.infrastructure.http.controller;
 
 import com.digalco.erp.catalog.application.dto.ProductDto;
-import com.digalco.erp.catalog.application.ports.ErpCatalogGateway;
 import com.digalco.erp.catalog.application.usecase.ProductSyncError;
 import com.digalco.erp.catalog.application.usecase.SyncProductUseCase;
 import com.digalco.erp.shared.infrastructure.http.ErrorResponse;
@@ -16,7 +15,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -27,7 +26,7 @@ import org.springframework.web.bind.annotation.RestController;
 @Tag(name = "catalog", description = "Sincronización de productos con el ERP Externo")
 @RestController
 @RequestMapping("/api/products")
-@ConditionalOnBean(ErpCatalogGateway.class)
+@ConditionalOnProperty(name = "erp.adapter", havingValue = "wingest")
 public class ProductController {
 
     private static final Logger log = LoggerFactory.getLogger(ProductController.class);

@@ -1,6 +1,5 @@
 package com.digalco.erp.sales.note.infrastructure.http.controller;
 
-import com.digalco.erp.sales.note.application.ports.ErpSalesNoteGateway;
 import com.digalco.erp.sales.note.application.usecase.DeleteSalesNoteUseCase;
 import com.digalco.erp.sales.note.application.usecase.SalesNoteAlreadyInvoicedException;
 import com.digalco.erp.sales.note.application.usecase.SalesNoteNotFoundException;
@@ -17,7 +16,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -28,7 +27,7 @@ import org.springframework.web.bind.annotation.RestController;
 @Tag(name = "sales", description = "Eliminación de albaranes de venta en el ERP Externo")
 @RestController
 @RequestMapping("/api/sales-notes")
-@ConditionalOnBean(ErpSalesNoteGateway.class)
+@ConditionalOnProperty(name = "erp.adapter", havingValue = "wingest")
 public class SalesNoteDeleteController {
 
     private static final Logger log = LoggerFactory.getLogger(SalesNoteDeleteController.class);

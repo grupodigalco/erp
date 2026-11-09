@@ -33,7 +33,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @SpringBootTest(classes = CustomerTestApplication.class)
 @AutoConfigureMockMvc
-@TestPropertySource(properties = "erp.security.token=local-dev-token-change-me")
+@TestPropertySource(properties = {
+        "erp.security.token=local-dev-token-change-me",
+        "erp.adapter=wingest"
+})
 class CustomerControllerSecurityTest {
 
     private static final String TOKEN = "local-dev-token-change-me";
