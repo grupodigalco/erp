@@ -282,7 +282,7 @@ class PurchaseNoteLifecycleIT extends AbstractMssqlIT {
         @DisplayName("the note is rejected when the provider does not exist in the ERP")
         void theNoteIsRejectedWhenTheProviderDoesNotExist() {
             SyncPurchaseNoteCommand command = new SyncPurchaseNoteCommand(
-                    EXERCISE, NOTE_NUMBER, CHANNEL, ISSUE_DATE, 999999, PAYMENT_METHOD_CODE,
+                    EXERCISE, NOTE_NUMBER, ISSUE_DATE, 999999, PAYMENT_METHOD_CODE,
                     new BigDecimal("50.00"), new BigDecimal("10.50"), new BigDecimal("60.50"),
                     aSyncCommand().lines());
 
@@ -543,7 +543,6 @@ class PurchaseNoteLifecycleIT extends AbstractMssqlIT {
         return new SyncPurchaseNoteCommand(
                 EXERCISE,
                 NOTE_NUMBER,
-                CHANNEL,
                 ISSUE_DATE,
                 PROVIDER_CODE,
                 PAYMENT_METHOD_CODE,
@@ -563,7 +562,6 @@ class PurchaseNoteLifecycleIT extends AbstractMssqlIT {
         return new SyncPurchaseNoteCommand(
                 EXERCISE,
                 NOTE_NUMBER,
-                CHANNEL,
                 ISSUE_DATE,
                 PROVIDER_CODE,
                 PAYMENT_METHOD_CODE,
@@ -585,7 +583,6 @@ class PurchaseNoteLifecycleIT extends AbstractMssqlIT {
         return new AuditPurchaseNoteCommand(
                 EXERCISE,
                 NOTE_NUMBER,
-                CHANNEL,
                 ISSUE_DATE,
                 PROVIDER_CODE,
                 PAYMENT_METHOD_CODE,

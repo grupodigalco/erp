@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.digalco.erp.purchase.domain.model.PurchaseNote;
 import com.digalco.erp.purchase.domain.model.PurchaseNoteLine;
-import com.digalco.erp.purchase.domain.model.vo.Channel;
 import com.digalco.erp.purchase.domain.model.vo.MonetaryAmount;
 import com.digalco.erp.purchase.domain.model.vo.PaymentMethodCode;
 import com.digalco.erp.purchase.domain.model.vo.PurchaseNoteId;
@@ -35,8 +34,6 @@ class PurchaseNoteAuditSnapshotMapperTest {
     private static final int NOTE_NUMBER = 100;
 
     private static final LocalDate ISSUE_DATE = LocalDate.of(2026, 3, 1);
-
-    private static final String CHANNEL = "B";
 
     private static final String PAYMENT_METHOD_CODE = "C1";
 
@@ -169,7 +166,6 @@ class PurchaseNoteAuditSnapshotMapperTest {
     private static PurchaseNote aNote() {
         return PurchaseNote.create(
                 PurchaseNoteId.create(EXERCISE, NOTE_NUMBER),
-                Channel.create(CHANNEL),
                 ISSUE_DATE,
                 Code.create(PROVIDER_CODE),
                 PaymentMethodCode.create(PAYMENT_METHOD_CODE),

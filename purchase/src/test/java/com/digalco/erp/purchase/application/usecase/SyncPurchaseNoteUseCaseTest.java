@@ -8,7 +8,6 @@ import com.digalco.erp.purchase.application.ports.ErpProductReferenceGateway;
 import com.digalco.erp.purchase.application.ports.ErpProviderReferenceGateway;
 import com.digalco.erp.purchase.application.ports.ErpPurchaseNoteGateway;
 import com.digalco.erp.purchase.domain.model.PurchaseNote;
-import com.digalco.erp.purchase.domain.model.vo.Channel;
 import com.digalco.erp.purchase.domain.model.vo.MonetaryAmount;
 import com.digalco.erp.purchase.domain.model.vo.PaymentMethodCode;
 import com.digalco.erp.purchase.domain.model.vo.PurchaseNoteId;
@@ -70,7 +69,6 @@ class SyncPurchaseNoteUseCaseTest {
         verify(purchaseNoteRepository).save(persisted.capture());
         PurchaseNote note = persisted.getValue();
         assertThat(note.id()).isEqualTo(PurchaseNoteId.create(26, 7));
-        assertThat(note.channel()).isEqualTo(Channel.create("B"));
         assertThat(note.issueDate()).isEqualTo(LocalDate.of(2026, 3, 1));
         assertThat(note.providerCode()).isEqualTo(Code.create(42));
         assertThat(note.paymentMethodCode()).isEqualTo(PaymentMethodCode.create("C1"));
@@ -80,17 +78,6 @@ class SyncPurchaseNoteUseCaseTest {
         assertThat(note.lines()).hasSize(2);
         assertThat(note.lines().get(0).productCode()).isEqualTo("ART-1");
         assertThat(note.lines().get(1).productCode()).isEqualTo("ART-2");
-    }
-
-    @Test
-    void sync_with_a_note_without_channel_synchronizes_it_as_commercial_channel() {
-        givenEveryGuardPasses();
-
-        useCase.execute(validCommandWithoutChannel());
-
-        ArgumentCaptor<PurchaseNote> persisted = ArgumentCaptor.forClass(PurchaseNote.class);
-        verify(purchaseNoteRepository).save(persisted.capture());
-        assertThat(persisted.getValue().channel()).isEqualTo(Channel.create("B"));
     }
 
     @Test
@@ -201,7 +188,6 @@ class SyncPurchaseNoteUseCaseTest {
         return new SyncPurchaseNoteCommand(
                 26,
                 7,
-                "B",
                 LocalDate.of(2026, 3, 1),
                 42,
                 "C1",
@@ -215,25 +201,10 @@ class SyncPurchaseNoteUseCaseTest {
                                 new BigDecimal("20.00"), new BigDecimal("20.00"), null)));
     }
 
-    private SyncPurchaseNoteCommand validCommandWithoutChannel() {
-        return new SyncPurchaseNoteCommand(
-                26,
-                7,
-                null,
-                LocalDate.of(2026, 3, 1),
-                42,
-                "C1",
-                new BigDecimal("30.00"),
-                new BigDecimal("6.30"),
-                new BigDecimal("36.30"),
-                validCommand().lines());
-    }
-
     private SyncPurchaseNoteCommand commandWithTaxableBase(BigDecimal taxableBase) {
         return new SyncPurchaseNoteCommand(
                 26,
                 7,
-                "B",
                 LocalDate.of(2026, 3, 1),
                 42,
                 "C1",
@@ -247,7 +218,6 @@ class SyncPurchaseNoteUseCaseTest {
         return new SyncPurchaseNoteCommand(
                 26,
                 7,
-                "B",
                 LocalDate.of(2026, 3, 1),
                 providerCode,
                 "C1",
@@ -261,7 +231,6 @@ class SyncPurchaseNoteUseCaseTest {
         return new SyncPurchaseNoteCommand(
                 exercise,
                 7,
-                "B",
                 LocalDate.of(2026, 3, 1),
                 42,
                 "C1",

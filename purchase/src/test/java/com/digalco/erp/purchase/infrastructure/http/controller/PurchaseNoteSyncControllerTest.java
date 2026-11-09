@@ -1,6 +1,7 @@
 package com.digalco.erp.purchase.infrastructure.http.controller;
 
 import com.digalco.erp.purchase.application.dto.SyncPurchaseNoteCommand;
+import com.digalco.erp.purchase.application.error.PaymentMethodCodeTooLongException;
 import com.digalco.erp.purchase.application.error.PurchaseNoteSyncError;
 import com.digalco.erp.purchase.application.usecase.PurchaseNoteAlreadyInvoicedException;
 import com.digalco.erp.purchase.application.usecase.SyncPurchaseNoteUseCase;
@@ -131,7 +132,6 @@ class PurchaseNoteSyncControllerTest {
             assertThat(command.lines().get(0).productCode()).isEqualTo("ART-1");
             assertThat(command.lines().get(1).lineNumber()).isEqualTo(2);
             assertThat(command.lines().get(1).productCode()).isEqualTo("ART-2");
-            assertThat(command.channel()).isEqualTo("B");
         }
     }
 
@@ -153,6 +153,22 @@ class PurchaseNoteSyncControllerTest {
                     .andExpect(status().isConflict())
                     .andExpect(jsonPath("$.error").value("already_invoiced"))
                     .andExpect(jsonPath("$.message").value(containsString("already invoiced")));
+        }
+
+        @Test
+        @DisplayName("a payment method code longer than the ERP capacity returns 422 with error validation")
+        void anOversizedPaymentMethodCode_returns422WithValidation() throws Exception {
+            when(useCase.execute(any(SyncPurchaseNoteCommand.class)))
+                    .thenThrow(new PaymentMethodCodeTooLongException(2, 3));
+
+            mvc.perform(post("/api/purchase-notes/sync")
+                            .header("Authorization", "Bearer " + TOKEN)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(VALID_PAYLOAD))
+                    .andExpect(status().isUnprocessableContent())
+                    .andExpect(jsonPath("$.error").value("validation"))
+                    .andExpect(jsonPath("$.message").value(containsString("2")))
+                    .andExpect(jsonPath("$.message").value(containsString("3")));
         }
 
         @Test

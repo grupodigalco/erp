@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.digalco.erp.purchase.domain.model.PurchaseNote;
 import com.digalco.erp.purchase.domain.model.PurchaseNoteLine;
-import com.digalco.erp.purchase.domain.model.vo.Channel;
 import com.digalco.erp.purchase.domain.model.vo.MonetaryAmount;
 import com.digalco.erp.purchase.domain.model.vo.PaymentMethodCode;
 import com.digalco.erp.purchase.domain.model.vo.PurchaseNoteId;
@@ -102,7 +101,6 @@ class WingestPurchaseNoteJpaRepositoryTest {
     private static PurchaseNote aNote(int number, LocalDate issueDate) {
         return PurchaseNote.create(
                 PurchaseNoteId.create(STORED_EXERCISE, number),
-                Channel.create(CHANNEL),
                 issueDate,
                 Code.create(42),
                 PaymentMethodCode.create("C1"),

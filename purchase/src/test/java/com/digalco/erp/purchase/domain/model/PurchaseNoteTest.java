@@ -1,6 +1,5 @@
 package com.digalco.erp.purchase.domain.model;
 
-import com.digalco.erp.purchase.domain.model.vo.Channel;
 import com.digalco.erp.purchase.domain.model.vo.MonetaryAmount;
 import com.digalco.erp.purchase.domain.model.vo.PaymentMethodCode;
 import com.digalco.erp.purchase.domain.model.vo.PurchaseNoteId;
@@ -74,18 +73,13 @@ class PurchaseNoteTest {
     }
 
     @Test
-    void payment_method_code_longer_than_two_characters_is_rejected() {
-        assertThatIllegalArgumentException().isThrownBy(() -> PaymentMethodCode.create("ABC"));
+    void payment_method_code_longer_than_two_characters_is_accepted() {
+        assertThat(PaymentMethodCode.create("ABC").value()).isEqualTo("ABC");
     }
 
     @Test
-    void channel_with_blank_value_is_rejected() {
-        assertThatIllegalArgumentException().isThrownBy(() -> Channel.create(" "));
-    }
-
-    @Test
-    void channel_longer_than_two_characters_is_rejected() {
-        assertThatIllegalArgumentException().isThrownBy(() -> Channel.create("ABC"));
+    void payment_method_code_is_trimmed() {
+        assertThat(PaymentMethodCode.create("  C1  ").value()).isEqualTo("C1");
     }
 
     @Test
@@ -136,7 +130,6 @@ class PurchaseNoteTest {
         assertThatIllegalArgumentException()
                 .isThrownBy(() -> PurchaseNote.create(
                         id,
-                        Channel.create("B"),
                         LocalDate.of(2026, 3, 1),
                         Code.create(42),
                         PaymentMethodCode.create("C1"),
@@ -155,7 +148,6 @@ class PurchaseNoteTest {
         assertThatIllegalArgumentException()
                 .isThrownBy(() -> PurchaseNote.create(
                         id,
-                        Channel.create("B"),
                         LocalDate.of(2026, 3, 1),
                         Code.create(42),
                         PaymentMethodCode.create("C1"),
@@ -173,7 +165,6 @@ class PurchaseNoteTest {
         assertThatIllegalArgumentException()
                 .isThrownBy(() -> PurchaseNote.create(
                         id,
-                        Channel.create("B"),
                         LocalDate.of(2026, 3, 1),
                         Code.create(42),
                         PaymentMethodCode.create("C1"),
@@ -191,7 +182,6 @@ class PurchaseNoteTest {
 
         PurchaseNote note = new PurchaseNote(
                 id,
-                Channel.create("B"),
                 LocalDate.of(2026, 3, 1),
                 Code.create(42),
                 PaymentMethodCode.create("C1"),
@@ -227,7 +217,6 @@ class PurchaseNoteTest {
     private PurchaseNote validNote() {
         return PurchaseNote.create(
                 PurchaseNoteId.create(26, 7),
-                Channel.create("B"),
                 LocalDate.of(2026, 3, 1),
                 Code.create(42),
                 PaymentMethodCode.create("C1"),

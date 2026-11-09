@@ -233,7 +233,6 @@ class AuditPurchaseNoteUseCaseTest {
         AuditPurchaseNoteCommand command = new AuditPurchaseNoteCommand(
                 EXERCISE,
                 NOTE_NUMBER,
-                null,
                 ISSUE_DATE,
                 42,
                 "C1",
@@ -254,7 +253,6 @@ class AuditPurchaseNoteUseCaseTest {
         AuditPurchaseNoteCommand command = new AuditPurchaseNoteCommand(
                 EXERCISE,
                 NOTE_NUMBER,
-                null,
                 ISSUE_DATE,
                 42,
                 "C1",
@@ -275,7 +273,6 @@ class AuditPurchaseNoteUseCaseTest {
         return new AuditPurchaseNoteCommand(
                 EXERCISE,
                 NOTE_NUMBER,
-                null,
                 ISSUE_DATE,
                 42,
                 "C1",

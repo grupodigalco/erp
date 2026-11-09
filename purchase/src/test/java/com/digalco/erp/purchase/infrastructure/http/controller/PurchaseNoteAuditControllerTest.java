@@ -162,7 +162,6 @@ class PurchaseNoteAuditControllerTest {
             assertThat(command.lines()).hasSize(1);
             assertThat(command.lines().get(0).lineNumber()).isEqualTo(1);
             assertThat(command.lines().get(0).productCode()).isEqualTo("ART-1");
-            assertThat(command.channel()).isEqualTo("B");
         }
 
         @Test

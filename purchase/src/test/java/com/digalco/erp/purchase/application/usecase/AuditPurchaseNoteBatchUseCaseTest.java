@@ -172,7 +172,6 @@ class AuditPurchaseNoteBatchUseCaseTest {
         return new AuditPurchaseNoteCommand(
                 EXERCISE,
                 NOTE_NUMBER,
-                null,
                 START_DATE,
                 42,
                 "C1",

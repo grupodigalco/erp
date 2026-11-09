@@ -2,7 +2,6 @@ package com.digalco.erp.purchase.infrastructure.erp.wingest;
 
 import com.digalco.erp.purchase.domain.model.PurchaseNote;
 import com.digalco.erp.purchase.domain.model.PurchaseNoteLine;
-import com.digalco.erp.purchase.domain.model.vo.Channel;
 import com.digalco.erp.purchase.domain.model.vo.MonetaryAmount;
 import com.digalco.erp.purchase.domain.model.vo.PaymentMethodCode;
 import com.digalco.erp.purchase.domain.model.vo.PurchaseNoteId;
@@ -24,20 +23,25 @@ public final class PurchaseNoteMother {
 
     public static final String PAYMENT_METHOD_CODE = "C1";
 
-    public static final String CHANNEL = "B";
-
     public static final LocalDate ISSUE_DATE = LocalDate.of(2026, 3, 1);
 
     private PurchaseNoteMother() {
     }
 
     public static PurchaseNote aNote() {
+        return aNoteWithPaymentMethodCode(PAYMENT_METHOD_CODE);
+    }
+
+    public static PurchaseNote aNoteWithAnOversizedPaymentMethodCode() {
+        return aNoteWithPaymentMethodCode("ABC");
+    }
+
+    private static PurchaseNote aNoteWithPaymentMethodCode(String paymentMethodCode) {
         return PurchaseNote.create(
                 PurchaseNoteId.create(EXERCISE, NOTE_NUMBER),
-                Channel.create(CHANNEL),
                 ISSUE_DATE,
                 Code.create(PROVIDER_CODE),
-                PaymentMethodCode.create(PAYMENT_METHOD_CODE),
+                PaymentMethodCode.create(paymentMethodCode),
                 MonetaryAmount.create(new BigDecimal("50.00")),
                 MonetaryAmount.create(new BigDecimal("10.50")),
                 MonetaryAmount.create(new BigDecimal("60.50")),
@@ -53,7 +57,6 @@ public final class PurchaseNoteMother {
     public static PurchaseNote aNoteWithASingleLine() {
         return PurchaseNote.create(
                 PurchaseNoteId.create(EXERCISE, NOTE_NUMBER),
-                Channel.create(CHANNEL),
                 ISSUE_DATE,
                 Code.create(PROVIDER_CODE),
                 PaymentMethodCode.create(PAYMENT_METHOD_CODE),

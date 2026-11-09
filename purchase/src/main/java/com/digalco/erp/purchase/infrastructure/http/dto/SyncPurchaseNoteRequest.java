@@ -58,9 +58,6 @@ public record SyncPurchaseNoteRequest(
         return new SyncPurchaseNoteCommand(
                 exercise,
                 number,
-                // The channel is a Wingest detail of the purchase note: it never travels on the
-                // public contract, and the command normalises its absence to the default one.
-                null,
                 issueDate,
                 providerCode,
                 paymentMethodCode,

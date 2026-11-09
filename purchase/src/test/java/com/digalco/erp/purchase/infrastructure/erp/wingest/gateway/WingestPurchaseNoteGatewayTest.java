@@ -1,5 +1,6 @@
 package com.digalco.erp.purchase.infrastructure.erp.wingest.gateway;
 
+import com.digalco.erp.purchase.application.error.PaymentMethodCodeTooLongException;
 import com.digalco.erp.purchase.application.usecase.PurchaseNoteAlreadyInvoicedException;
 import com.digalco.erp.purchase.domain.model.PurchaseNote;
 import com.digalco.erp.purchase.domain.model.vo.PurchaseNoteId;
@@ -196,6 +197,22 @@ class WingestPurchaseNoteGatewayTest {
         verify(counterService).nextLineIds(TechnicalSequenceKey.forLineId(), 2, PurchaseNoteDefaults.USER_CODE);
         assertThat(savedLines().get(0).getIdentification().getIdlinea()).isEqualTo(11);
         assertThat(savedLines().get(1).getIdentification().getIdlinea()).isEqualTo(12);
+    }
+
+    @Test
+    @DisplayName("The save of a note whose payment method code exceeds the ERP capacity fails and writes nothing")
+    void save_of_a_note_with_an_oversized_payment_method_code_fails_and_writes_nothing() {
+        givenTheNoteDoesNotExist();
+
+        assertThatThrownBy(() -> gateway.save(PurchaseNoteMother.aNoteWithAnOversizedPaymentMethodCode()))
+                .isInstanceOf(PaymentMethodCodeTooLongException.class)
+                .hasMessageContaining("2")
+                .hasMessageContaining("3")
+                .hasMessageNotContaining("ABC");
+
+        verify(headerRepository, never()).save(any(PurchaseNoteEntity.class));
+        verify(headerRepository, never()).saveAndFlush(any(PurchaseNoteEntity.class));
+        verify(lineRepository, never()).saveAll(any());
     }
 
     @Test

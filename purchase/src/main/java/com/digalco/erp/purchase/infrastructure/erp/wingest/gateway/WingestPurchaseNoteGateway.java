@@ -118,6 +118,9 @@ public class WingestPurchaseNoteGateway implements ErpPurchaseNoteGateway {
     @Transactional
     public void save(PurchaseNote note) {
         log.debug("save exercise={} number={}", note.id().exercise().value(), note.id().number().value());
+        // The capacity of the payment method column is checked before anything else: the note is
+        // rejected before the lookup, before the counters are consumed and before a row is written.
+        PurchaseNoteEntityMapper.requireForpagCapacity(note.paymentMethodCode());
         Integer storedExercise = PurchaseNoteIdentificationMapper.toStoredExercise(note.id().exercise());
         Integer number = note.id().number().value();
         Optional<PurchaseNoteEntity> stored = headerRepository

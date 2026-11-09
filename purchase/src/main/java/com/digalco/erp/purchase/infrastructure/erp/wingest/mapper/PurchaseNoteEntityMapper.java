@@ -1,6 +1,8 @@
 package com.digalco.erp.purchase.infrastructure.erp.wingest.mapper;
 
+import com.digalco.erp.purchase.application.error.PaymentMethodCodeTooLongException;
 import com.digalco.erp.purchase.domain.model.PurchaseNote;
+import com.digalco.erp.purchase.domain.model.vo.PaymentMethodCode;
 import com.digalco.erp.purchase.infrastructure.erp.wingest.entity.PurchaseNoteEntity;
 import com.digalco.erp.purchase.infrastructure.erp.wingest.mapper.identification.PurchaseNoteIdentificationMapper;
 
@@ -12,7 +14,23 @@ public final class PurchaseNoteEntityMapper {
     // The bridge never invoices: a note is born uninvoiced.
     private static final int NOT_INVOICED = 0;
 
+    // The capacity of the FORPAG column, which mirrors @Column(length = 2) of the commercial
+    // conditions of the purchase note.
+    public static final int FORPAG_MAX = 2;
+
     private PurchaseNoteEntityMapper() {
+    }
+
+    // The payment method is a round-trip field: it travels printed on the invoice the external
+    // ERP produces, so a code that exceeds the column capacity cannot be truncated. The guard is
+    // explicit and not part of the projection because the audit builds its expected side with the
+    // real writers: a throwing projection would break the audit instead of reporting the
+    // discrepancy. The adapter invokes it before it writes anything.
+    public static void requireForpagCapacity(PaymentMethodCode paymentMethodCode) {
+        int actual = paymentMethodCode.value().length();
+        if (actual > FORPAG_MAX) {
+            throw new PaymentMethodCodeTooLongException(FORPAG_MAX, actual);
+        }
     }
 
     public static PurchaseNoteEntity toEntity(PurchaseNote note, long idCompra) {

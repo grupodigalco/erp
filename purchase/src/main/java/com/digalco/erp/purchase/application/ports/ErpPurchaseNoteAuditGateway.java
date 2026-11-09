@@ -18,7 +18,8 @@ public interface ErpPurchaseNoteAuditGateway {
     AuditSnapshot expectedSnapshot(PurchaseNote note);
 
     // The snapshot of the note as the external ERP holds it. Empty means the note is not there:
-    // it is looked up by its natural key, the channel, the exercise and the number.
+    // it is looked up by its natural key, the fixed channel of the external ERP, the exercise and
+    // the number.
     Optional<AuditSnapshot> findSnapshot(Exercise exercise, PurchaseNoteNumber number);
 
     // The headers of the purchase notes the external ERP holds inside a date window, ordered by

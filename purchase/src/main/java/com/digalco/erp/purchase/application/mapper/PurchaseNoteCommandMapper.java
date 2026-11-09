@@ -6,7 +6,6 @@ import com.digalco.erp.purchase.application.dto.SyncPurchaseNoteCommand;
 import com.digalco.erp.purchase.application.dto.SyncPurchaseNoteLineCommand;
 import com.digalco.erp.purchase.domain.model.PurchaseNote;
 import com.digalco.erp.purchase.domain.model.PurchaseNoteLine;
-import com.digalco.erp.purchase.domain.model.vo.Channel;
 import com.digalco.erp.purchase.domain.model.vo.MonetaryAmount;
 import com.digalco.erp.purchase.domain.model.vo.PaymentMethodCode;
 import com.digalco.erp.purchase.domain.model.vo.PurchaseNoteId;
@@ -26,7 +25,6 @@ public final class PurchaseNoteCommandMapper {
     public static PurchaseNote toDomain(SyncPurchaseNoteCommand command) {
         return PurchaseNote.create(
                 PurchaseNoteId.create(command.exercise(), command.noteNumber()),
-                Channel.create(command.channel()),
                 command.issueDate(),
                 Code.create(command.providerCode()),
                 PaymentMethodCode.create(command.paymentMethodCode()),
@@ -46,7 +44,6 @@ public final class PurchaseNoteCommandMapper {
         }
         return new PurchaseNote(
                 PurchaseNoteId.create(command.exercise(), command.noteNumber()),
-                Channel.create(command.channel()),
                 command.issueDate(),
                 Code.create(command.providerCode()),
                 PaymentMethodCode.create(command.paymentMethodCode()),
