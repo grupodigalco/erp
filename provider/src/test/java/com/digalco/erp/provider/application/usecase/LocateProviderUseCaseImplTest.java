@@ -1,6 +1,6 @@
 package com.digalco.erp.provider.application.usecase;
 
-import com.digalco.erp.provider.application.ports.ErpProviderGateway;
+import com.digalco.erp.provider.application.ports.ErpProviderReferenceGateway;
 import com.digalco.erp.provider.testutil.Provider3366;
 import com.digalco.erp.shared.domain.valueobjects.identity.Code;
 import org.junit.jupiter.api.DisplayName;
@@ -14,7 +14,7 @@ import static org.mockito.Mockito.when;
 @DisplayName("LocateProviderUseCaseImpl (provider existence lookup)")
 class LocateProviderUseCaseImplTest {
 
-    private final ErpProviderGateway gateway = Mockito.mock(ErpProviderGateway.class);
+    private final ErpProviderReferenceGateway gateway = Mockito.mock(ErpProviderReferenceGateway.class);
     private final LocateProviderUseCase useCase = new LocateProviderUseCaseImpl(gateway);
 
     @Test

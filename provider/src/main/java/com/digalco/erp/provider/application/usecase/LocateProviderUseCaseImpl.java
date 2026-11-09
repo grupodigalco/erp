@@ -1,13 +1,13 @@
 package com.digalco.erp.provider.application.usecase;
 
-import com.digalco.erp.provider.application.ports.ErpProviderGateway;
+import com.digalco.erp.provider.application.ports.ErpProviderReferenceGateway;
 import com.digalco.erp.shared.domain.valueobjects.identity.Code;
 
 public final class LocateProviderUseCaseImpl implements LocateProviderUseCase {
 
-    private final ErpProviderGateway gateway;
+    private final ErpProviderReferenceGateway gateway;
 
-    public LocateProviderUseCaseImpl(ErpProviderGateway gateway) {
+    public LocateProviderUseCaseImpl(ErpProviderReferenceGateway gateway) {
         this.gateway = gateway;
     }
 

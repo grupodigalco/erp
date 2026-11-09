@@ -2,7 +2,9 @@ package com.digalco.erp.provider.infrastructure.config;
 
 import com.digalco.erp.provider.application.ports.CifValidatorPort;
 import com.digalco.erp.provider.application.ports.ErpProviderGateway;
+import com.digalco.erp.provider.application.ports.ErpProviderReferenceGateway;
 import com.digalco.erp.provider.application.ports.PaymentDaysValidatorPort;
+import com.digalco.erp.provider.application.usecase.LocateProviderUseCase;
 import com.digalco.erp.provider.application.usecase.SyncProviderUseCase;
 import com.digalco.erp.provider.application.usecase.SyncProviderUseCaseImpl;
 import com.digalco.erp.shared.application.usecase.LocatePaymentMethodUseCase;
@@ -21,6 +23,7 @@ class ProviderConfigurationGateTest {
     private final ApplicationContextRunner contextRunner = new ApplicationContextRunner()
             .withUserConfiguration(ProviderConfiguration.class)
             .withBean(ErpProviderGateway.class, () -> mock(ErpProviderGateway.class))
+            .withBean(ErpProviderReferenceGateway.class, () -> mock(ErpProviderReferenceGateway.class))
             .withBean(CifValidatorPort.class, () -> mock(CifValidatorPort.class))
             .withBean(PaymentDaysValidatorPort.class, () -> mock(PaymentDaysValidatorPort.class))
             .withBean(LocatePaymentMethodUseCase.class, () -> mock(LocatePaymentMethodUseCase.class))
@@ -73,6 +76,15 @@ class ProviderConfigurationGateTest {
             contextRunner.run(context -> {
                 assertThat(context).hasSingleBean(SyncProviderUseCase.class);
                 assertThat(context).hasBean("syncProviderUseCase");
+            });
+        }
+
+        @Test
+        @DisplayName("exposes a single LocateProviderUseCase bean named 'locateProviderUseCase'")
+        void exposesLocateProviderUseCaseBean() {
+            contextRunner.run(context -> {
+                assertThat(context).hasSingleBean(LocateProviderUseCase.class);
+                assertThat(context).hasBean("locateProviderUseCase");
             });
         }
 

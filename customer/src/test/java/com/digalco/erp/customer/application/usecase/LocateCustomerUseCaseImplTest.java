@@ -1,6 +1,6 @@
 package com.digalco.erp.customer.application.usecase;
 
-import com.digalco.erp.customer.application.ports.ErpCustomerGateway;
+import com.digalco.erp.customer.application.ports.ErpCustomerReferenceGateway;
 import com.digalco.erp.customer.application.projection.CustomerReferenceProjection;
 import com.digalco.erp.shared.domain.valueobjects.identity.Code;
 import org.junit.jupiter.api.DisplayName;
@@ -15,7 +15,7 @@ import static org.mockito.Mockito.when;
 @DisplayName("LocateCustomerUseCaseImpl (customer reference lookup)")
 class LocateCustomerUseCaseImplTest {
 
-    private final ErpCustomerGateway gateway = Mockito.mock(ErpCustomerGateway.class);
+    private final ErpCustomerReferenceGateway gateway = Mockito.mock(ErpCustomerReferenceGateway.class);
     private final LocateCustomerUseCase useCase = new LocateCustomerUseCaseImpl(gateway);
 
     @Test

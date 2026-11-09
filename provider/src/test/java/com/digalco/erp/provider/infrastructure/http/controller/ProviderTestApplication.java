@@ -2,6 +2,7 @@ package com.digalco.erp.provider.infrastructure.http.controller;
 
 import com.digalco.erp.provider.application.ports.CifValidatorPort;
 import com.digalco.erp.provider.application.ports.ErpProviderGateway;
+import com.digalco.erp.provider.application.ports.ErpProviderReferenceGateway;
 import com.digalco.erp.provider.application.ports.PaymentDaysValidatorPort;
 import com.digalco.erp.shared.application.usecase.LocatePaymentMethodUseCase;
 import com.digalco.erp.shared.application.usecase.LocatePostalCodeUseCase;
@@ -34,6 +35,11 @@ class ProviderTestApplication {
         @Bean
         ErpProviderGateway erpProviderGateway() {
             return mock(ErpProviderGateway.class);
+        }
+
+        @Bean
+        ErpProviderReferenceGateway erpProviderReferenceGateway() {
+            return mock(ErpProviderReferenceGateway.class);
         }
 
         @Bean
