@@ -33,15 +33,14 @@ services:
     container_name: erp-db-init-dev
     env_file:
       - .env
+    volumes:
+      - ./test-support/src/main/resources/seed/wingest-schema.sql:/init/wingest-schema.sql:ro
     command:
       - /bin/sh
       - -c
       - >-
-        /opt/mssql-tools/bin/sqlcmd
-        -S sqlserver
-        -U sa
-        -P "$$DB_PASSWORD"
-        -Q "IF NOT EXISTS (SELECT name FROM sys.databases WHERE name = N'$$DB_NAME') CREATE DATABASE [$$DB_NAME];"
+        /opt/mssql-tools/bin/sqlcmd -b -S sqlserver -U sa -P "$$DB_PASSWORD" -Q "IF NOT EXISTS (SELECT name FROM sys.databases WHERE name = N'$$DB_NAME') CREATE DATABASE [$$DB_NAME];" &&
+        /opt/mssql-tools/bin/sqlcmd -b -S sqlserver -U sa -P "$$DB_PASSWORD" -d "$$DB_NAME" -i /init/wingest-schema.sql
     depends_on:
       sqlserver:
         condition: service_healthy

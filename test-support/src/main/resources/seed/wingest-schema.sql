@@ -1,13 +1,13 @@
 
 -- DDL newcontador
 
--- COPEUR02.dbo.newcontador definition
+-- newcontador definition
 
 -- Drop table
 
--- DROP TABLE COPEUR02.dbo.newcontador;
+-- DROP TABLE newcontador;
 
-CREATE TABLE COPEUR02.dbo.newcontador (
+CREATE TABLE newcontador (
 	CAN char(2) COLLATE Modern_Spanish_CI_AS DEFAULT '' NOT NULL,
 	EJE numeric(2,0) DEFAULT 0 NOT NULL,
 	ELEMENTO char(15) COLLATE Modern_Spanish_CI_AS DEFAULT '' NOT NULL,
@@ -21,13 +21,13 @@ CREATE TABLE COPEUR02.dbo.newcontador (
 
 -- DDL poblacio
 
--- COPEUR02.dbo.poblacio definition
+-- poblacio definition
 
 -- Drop table
 
--- DROP TABLE COPEUR02.dbo.poblacio;
+-- DROP TABLE poblacio;
 
-CREATE TABLE COPEUR02.dbo.poblacio (
+CREATE TABLE poblacio (
 	CODPOS char(10) COLLATE Modern_Spanish_CI_AS DEFAULT '' NOT NULL,
 	POB char(50) COLLATE Modern_Spanish_CI_AS DEFAULT '' NOT NULL,
 	PROV char(50) COLLATE Modern_Spanish_CI_AS DEFAULT '' NOT NULL,
@@ -43,13 +43,13 @@ CREATE TABLE COPEUR02.dbo.poblacio (
 
 -- DDL forpag
 
--- COPEUR02.dbo.forpag definition
+-- forpag definition
 
 -- Drop table
 
--- DROP TABLE COPEUR02.dbo.forpag;
+-- DROP TABLE forpag;
 
-CREATE TABLE COPEUR02.dbo.forpag (
+CREATE TABLE forpag (
 	FORPAG char(2) COLLATE Modern_Spanish_CI_AS DEFAULT '' NOT NULL,
 	DES varchar(100) COLLATE Modern_Spanish_CI_AS DEFAULT '' NOT NULL,
 	RECIMP bit DEFAULT 0 NOT NULL,
@@ -90,13 +90,13 @@ CREATE TABLE COPEUR02.dbo.forpag (
 
 -- DDL familia
 
--- COPEUR02.dbo.familia definition
+-- familia definition
 
 -- Drop table
 
--- DROP TABLE COPEUR02.dbo.familia;
+-- DROP TABLE familia;
 
-CREATE TABLE COPEUR02.dbo.familia (
+CREATE TABLE familia (
 	CODFAM char(5) COLLATE Modern_Spanish_CS_AS DEFAULT '' NOT NULL,
 	DES char(30) COLLATE Modern_Spanish_CI_AS DEFAULT '' NOT NULL,
 	DESADI text COLLATE Modern_Spanish_CI_AS DEFAULT '' NOT NULL,
@@ -130,13 +130,13 @@ CREATE TABLE COPEUR02.dbo.familia (
 
 -- DDL articulo
 
--- COPEUR02.dbo.articulo definition
+-- articulo definition
 
 -- Drop table
 
--- DROP TABLE COPEUR02.dbo.articulo;
+-- DROP TABLE articulo;
 
-CREATE TABLE COPEUR02.dbo.articulo (
+CREATE TABLE articulo (
 	CODART char(20) COLLATE Modern_Spanish_CS_AS DEFAULT '' NOT NULL,
 	DES char(100) COLLATE Modern_Spanish_CI_AI DEFAULT '' NOT NULL,
 	DESADI char(100) COLLATE Modern_Spanish_CI_AI DEFAULT '' NOT NULL,
@@ -320,7 +320,7 @@ CREATE TABLE COPEUR02.dbo.articulo (
 	tipmerc char(3) COLLATE Modern_Spanish_CI_AS DEFAULT '' NOT NULL,
 	CONSTRAINT PK_articulo PRIMARY KEY (CODART)
 );
- CREATE NONCLUSTERED INDEX DES ON COPEUR02.dbo.articulo (  DES ASC  )  
+ CREATE NONCLUSTERED INDEX DES ON articulo (  DES ASC  )  
 	 WITH (  PAD_INDEX = OFF ,FILLFACTOR = 100  ,SORT_IN_TEMPDB = OFF , IGNORE_DUP_KEY = OFF , STATISTICS_NORECOMPUTE = OFF , ONLINE = OFF , ALLOW_ROW_LOCKS = ON , ALLOW_PAGE_LOCKS = ON  )
 	 ON [PRIMARY ] ;
 
@@ -328,13 +328,13 @@ CREATE TABLE COPEUR02.dbo.articulo (
 
 -- DDL clientes
 
--- COPEUR02.dbo.clientes definition
+-- clientes definition
 
 -- Drop table
 
--- DROP TABLE COPEUR02.dbo.clientes;
+-- DROP TABLE clientes;
 
-CREATE TABLE COPEUR02.dbo.clientes (
+CREATE TABLE clientes (
 	CODCLI numeric(7,0) DEFAULT 0 NOT NULL,
 	NOM varchar(120) COLLATE Modern_Spanish_CI_AI DEFAULT '' NOT NULL,
 	CAL1 varchar(100) COLLATE Modern_Spanish_CI_AS DEFAULT '' NOT NULL,
@@ -503,7 +503,7 @@ CREATE TABLE COPEUR02.dbo.clientes (
 	scrap bit DEFAULT 0 NOT NULL,
 	CONSTRAINT PK_clientes PRIMARY KEY (CODCLI)
 );
- CREATE UNIQUE NONCLUSTERED INDEX IX_clientes ON COPEUR02.dbo.clientes (  CODCLI ASC  , CODTIP ASC  )  
+ CREATE UNIQUE NONCLUSTERED INDEX IX_clientes ON clientes (  CODCLI ASC  , CODTIP ASC  )  
 	 WITH (  PAD_INDEX = OFF ,FILLFACTOR = 100  ,SORT_IN_TEMPDB = OFF , IGNORE_DUP_KEY = OFF , STATISTICS_NORECOMPUTE = OFF , ONLINE = OFF , ALLOW_ROW_LOCKS = ON , ALLOW_PAGE_LOCKS = ON  )
 	 ON [PRIMARY ] ;
 
@@ -511,13 +511,13 @@ CREATE TABLE COPEUR02.dbo.clientes (
 
 -- DDL proveedo
 
--- COPEUR02.dbo.proveedo definition
+-- proveedo definition
 
 -- Drop table
 
--- DROP TABLE COPEUR02.dbo.proveedo;
+-- DROP TABLE proveedo;
 
-CREATE TABLE COPEUR02.dbo.proveedo (
+CREATE TABLE proveedo (
 	CODPRO numeric(7,0) DEFAULT 0 NOT NULL,
 	NOM varchar(100) COLLATE Modern_Spanish_CI_AI DEFAULT '' NOT NULL,
 	CALL1 varchar(100) COLLATE Modern_Spanish_CI_AS DEFAULT '' NOT NULL,
@@ -589,22 +589,63 @@ CREATE TABLE COPEUR02.dbo.proveedo (
 );
 
 
--- COPEUR02.dbo.proveedo foreign keys
+-- DDL divisa
 
-ALTER TABLE COPEUR02.dbo.proveedo ADD CONSTRAINT FK_proveedo_divisa FOREIGN KEY (CODDIV) REFERENCES COPEUR02.dbo.divisa(CODDIV);
-ALTER TABLE COPEUR02.dbo.proveedo ADD CONSTRAINT FK_proveedo_forpag FOREIGN KEY (FORPAG) REFERENCES COPEUR02.dbo.forpag(FORPAG);
+CREATE TABLE divisa (
+	CODDIV char(3) COLLATE Modern_Spanish_CI_AS DEFAULT '' NOT NULL,
+	DES char(30) COLLATE Modern_Spanish_CI_AS DEFAULT '' NOT NULL,
+	FECACT datetime DEFAULT getdate() NOT NULL,
+	ULTVAL numeric(19,8) DEFAULT 0 NOT NULL,
+	TS datetime DEFAULT getdate() NOT NULL,
+	REDCAB numeric(2,0) DEFAULT 0 NOT NULL,
+	REDLIN numeric(2,0) DEFAULT 0 NOT NULL,
+	CODDIVCONC numeric(3,0) DEFAULT 0 NOT NULL,
+	IDRECNO int IDENTITY(1,1) NOT NULL,
+	uts timestamp NOT NULL,
+	CODISO3 char(3) COLLATE Modern_Spanish_CI_AS DEFAULT '' NOT NULL,
+	CONSTRAINT PK_divisa PRIMARY KEY (CODDIV)
+);
+
+-- DDL serfac
+
+CREATE TABLE serfac (
+	CAN char(2) COLLATE Modern_Spanish_CI_AS DEFAULT '' NOT NULL,
+	EJE numeric(2,0) DEFAULT 0 NOT NULL,
+	CODSER numeric(2,0) DEFAULT 0 NOT NULL,
+	DES char(50) COLLATE Modern_Spanish_CI_AS DEFAULT '' NOT NULL,
+	NUMFAC numeric(7,0) DEFAULT 0 NOT NULL,
+	NUMFACPRO numeric(7,0) DEFAULT 0 NOT NULL,
+	IDRECNO int IDENTITY(1,1) NOT NULL,
+	uts timestamp NOT NULL,
+	nocont bit DEFAULT 'false' NOT NULL,
+	facter bit DEFAULT 0 NOT NULL,
+	demfac bit DEFAULT 0 NOT NULL,
+	esrectific bit DEFAULT 0 NOT NULL,
+	ivaincv bit DEFAULT 0 NOT NULL,
+	prefijo char(10) COLLATE Modern_Spanish_CI_AS DEFAULT '' NOT NULL,
+	sufijo char(10) COLLATE Modern_Spanish_CI_AS DEFAULT '' NOT NULL,
+	essujpas bit DEFAULT 0 NOT NULL,
+	validarfac bit DEFAULT 0 NOT NULL,
+	essimpli bit DEFAULT 0 NOT NULL,
+	CONSTRAINT PK_serfac_1 PRIMARY KEY (CAN,EJE,CODSER)
+);
+
+-- proveedo foreign keys
+
+ALTER TABLE proveedo ADD CONSTRAINT FK_proveedo_divisa FOREIGN KEY (CODDIV) REFERENCES divisa(CODDIV);
+ALTER TABLE proveedo ADD CONSTRAINT FK_proveedo_forpag FOREIGN KEY (FORPAG) REFERENCES forpag(FORPAG);
 
 
 
 -- DDL albafacca
 
--- COPEUR02.dbo.albfacca definition
+-- albfacca definition
 
 -- Drop table
 
--- DROP TABLE COPEUR02.dbo.albfacca;
+-- DROP TABLE albfacca;
 
-CREATE TABLE COPEUR02.dbo.albfacca (
+CREATE TABLE albfacca (
 	CAN char(2) COLLATE Modern_Spanish_CI_AS DEFAULT '' NOT NULL,
 	EJEFAC numeric(2,0) DEFAULT 0 NOT NULL,
 	NUMFAC numeric(7,0) DEFAULT 0 NOT NULL,
@@ -793,28 +834,28 @@ CREATE TABLE COPEUR02.dbo.albfacca (
 	suplidos numeric(19,3) DEFAULT 0 NOT NULL,
 	CONSTRAINT PK_albfacca PRIMARY KEY (CAN,EJEALB,NUMALB)
 );
- CREATE NONCLUSTERED INDEX IX_albfacca_idventa ON COPEUR02.dbo.albfacca (  idventa ASC  )  
+ CREATE NONCLUSTERED INDEX IX_albfacca_idventa ON albfacca (  idventa ASC  )  
 	 WITH (  PAD_INDEX = OFF ,FILLFACTOR = 100  ,SORT_IN_TEMPDB = OFF , IGNORE_DUP_KEY = OFF , STATISTICS_NORECOMPUTE = OFF , ONLINE = OFF , ALLOW_ROW_LOCKS = ON , ALLOW_PAGE_LOCKS = ON  )
 	 ON [PRIMARY ] ;
- CREATE NONCLUSTERED INDEX idrecno ON COPEUR02.dbo.albfacca (  IDRECNO ASC  )  
+ CREATE NONCLUSTERED INDEX idrecno ON albfacca (  IDRECNO ASC  )  
 	 WITH (  PAD_INDEX = OFF ,FILLFACTOR = 100  ,SORT_IN_TEMPDB = OFF , IGNORE_DUP_KEY = OFF , STATISTICS_NORECOMPUTE = OFF , ONLINE = OFF , ALLOW_ROW_LOCKS = ON , ALLOW_PAGE_LOCKS = ON  )
 	 ON [PRIMARY ] ;
 
 
--- COPEUR02.dbo.albfacca foreign keys
+-- albfacca foreign keys
 
-ALTER TABLE COPEUR02.dbo.albfacca ADD CONSTRAINT FK_albfacca_serfac FOREIGN KEY (CAN,EJEALB,SERFAC) REFERENCES COPEUR02.dbo.serfac(CAN,EJE,CODSER);
-
-
+ALTER TABLE albfacca ADD CONSTRAINT FK_albfacca_serfac FOREIGN KEY (CAN,EJEALB,SERFAC) REFERENCES serfac(CAN,EJE,CODSER);
 
 
--- COPEUR02.dbo.albfacli definition
+
+
+-- albfacli definition
 
 -- Drop table
 
--- DROP TABLE COPEUR02.dbo.albfacli;
+-- DROP TABLE albfacli;
 
-CREATE TABLE COPEUR02.dbo.albfacli (
+CREATE TABLE albfacli (
 	CAN char(2) COLLATE Modern_Spanish_CI_AS DEFAULT '' NOT NULL,
 	EJEALB numeric(2,0) DEFAULT 0 NOT NULL,
 	NUMALB numeric(7,0) DEFAULT 0 NOT NULL,
@@ -911,33 +952,33 @@ CREATE TABLE COPEUR02.dbo.albfacli (
 	suplidos bit DEFAULT 0 NOT NULL,
 	CONSTRAINT PK_albfacli PRIMARY KEY (IDRECNO)
 );
- CREATE NONCLUSTERED INDEX ID_numfac ON COPEUR02.dbo.albfacli (  CAN ASC  , EJEFAC ASC  , NUMFAC ASC  )  
+ CREATE NONCLUSTERED INDEX ID_numfac ON albfacli (  CAN ASC  , EJEFAC ASC  , NUMFAC ASC  )  
 	 WITH (  PAD_INDEX = OFF ,FILLFACTOR = 100  ,SORT_IN_TEMPDB = OFF , IGNORE_DUP_KEY = OFF , STATISTICS_NORECOMPUTE = OFF , ONLINE = OFF , ALLOW_ROW_LOCKS = ON , ALLOW_PAGE_LOCKS = OFF  )
 	 ON [PRIMARY ] ;
- CREATE NONCLUSTERED INDEX IX_CanEjeNumalb ON COPEUR02.dbo.albfacli (  CAN ASC  , EJEALB ASC  , NUMALB ASC  )  
+ CREATE NONCLUSTERED INDEX IX_CanEjeNumalb ON albfacli (  CAN ASC  , EJEALB ASC  , NUMALB ASC  )  
 	 WITH (  PAD_INDEX = OFF ,FILLFACTOR = 100  ,SORT_IN_TEMPDB = OFF , IGNORE_DUP_KEY = OFF , STATISTICS_NORECOMPUTE = OFF , ONLINE = OFF , ALLOW_ROW_LOCKS = ON , ALLOW_PAGE_LOCKS = ON  )
 	 ON [PRIMARY ] ;
- CREATE NONCLUSTERED INDEX IX_FECFAC ON COPEUR02.dbo.albfacli (  FECFAC ASC  )  
+ CREATE NONCLUSTERED INDEX IX_FECFAC ON albfacli (  FECFAC ASC  )  
 	 WITH (  PAD_INDEX = OFF ,FILLFACTOR = 100  ,SORT_IN_TEMPDB = OFF , IGNORE_DUP_KEY = OFF , STATISTICS_NORECOMPUTE = OFF , ONLINE = OFF , ALLOW_ROW_LOCKS = ON , ALLOW_PAGE_LOCKS = ON  )
 	 ON [PRIMARY ] ;
- CREATE NONCLUSTERED INDEX idmovistar ON COPEUR02.dbo.albfacli (  IDMOVISTAR ASC  )  
+ CREATE NONCLUSTERED INDEX idmovistar ON albfacli (  IDMOVISTAR ASC  )  
 	 WITH (  PAD_INDEX = OFF ,FILLFACTOR = 100  ,SORT_IN_TEMPDB = OFF , IGNORE_DUP_KEY = OFF , STATISTICS_NORECOMPUTE = OFF , ONLINE = OFF , ALLOW_ROW_LOCKS = ON , ALLOW_PAGE_LOCKS = OFF  )
 	 ON [PRIMARY ] ;
- CREATE NONCLUSTERED INDEX ix_codart ON COPEUR02.dbo.albfacli (  CODART ASC  )  
+ CREATE NONCLUSTERED INDEX ix_codart ON albfacli (  CODART ASC  )  
 	 WITH (  PAD_INDEX = OFF ,FILLFACTOR = 100  ,SORT_IN_TEMPDB = OFF , IGNORE_DUP_KEY = OFF , STATISTICS_NORECOMPUTE = OFF , ONLINE = OFF , ALLOW_ROW_LOCKS = ON , ALLOW_PAGE_LOCKS = ON  )
 	 ON [PRIMARY ] ;
- CREATE NONCLUSTERED INDEX ix_codlot ON COPEUR02.dbo.albfacli (  CODLOT ASC  )  
+ CREATE NONCLUSTERED INDEX ix_codlot ON albfacli (  CODLOT ASC  )  
 	 WITH (  PAD_INDEX = OFF ,FILLFACTOR = 100  ,SORT_IN_TEMPDB = OFF , IGNORE_DUP_KEY = OFF , STATISTICS_NORECOMPUTE = OFF , ONLINE = OFF , ALLOW_ROW_LOCKS = ON , ALLOW_PAGE_LOCKS = ON  )
 	 ON [PRIMARY ] ;
- CREATE NONCLUSTERED INDEX ix_idlinea ON COPEUR02.dbo.albfacli (  idlinea ASC  )  
+ CREATE NONCLUSTERED INDEX ix_idlinea ON albfacli (  idlinea ASC  )  
 	 WITH (  PAD_INDEX = OFF ,FILLFACTOR = 100  ,SORT_IN_TEMPDB = OFF , IGNORE_DUP_KEY = OFF , STATISTICS_NORECOMPUTE = OFF , ONLINE = OFF , ALLOW_ROW_LOCKS = ON , ALLOW_PAGE_LOCKS = ON  )
 	 ON [PRIMARY ] ;
 
 
--- COPEUR02.dbo.albfacli foreign keys
+-- albfacli foreign keys
 
-ALTER TABLE COPEUR02.dbo.albfacli ADD CONSTRAINT FK_albfacli_albfacca FOREIGN KEY (CAN,EJEALB,NUMALB) REFERENCES COPEUR02.dbo.albfacca(CAN,EJEALB,NUMALB) ON DELETE CASCADE;
-ALTER TABLE COPEUR02.dbo.albfacli ADD CONSTRAINT FK_albfacli_articulo FOREIGN KEY (CODART) REFERENCES COPEUR02.dbo.articulo(CODART);
+ALTER TABLE albfacli ADD CONSTRAINT FK_albfacli_albfacca FOREIGN KEY (CAN,EJEALB,NUMALB) REFERENCES albfacca(CAN,EJEALB,NUMALB) ON DELETE CASCADE;
+ALTER TABLE albfacli ADD CONSTRAINT FK_albfacli_articulo FOREIGN KEY (CODART) REFERENCES articulo(CODART);
 
 
 
@@ -946,13 +987,13 @@ ALTER TABLE COPEUR02.dbo.albfacli ADD CONSTRAINT FK_albfacli_articulo FOREIGN KE
 
 -- DDL albfaccp
 
--- COPEUR02.dbo.albfaccp definition
+-- albfaccp definition
 
 -- Drop table
 
--- DROP TABLE COPEUR02.dbo.albfaccp;
+-- DROP TABLE albfaccp;
 
-CREATE TABLE COPEUR02.dbo.albfaccp (
+CREATE TABLE albfaccp (
 	CAN char(2) COLLATE Modern_Spanish_CI_AS DEFAULT '' NOT NULL,
 	EJEFAC numeric(2,0) DEFAULT 0 NOT NULL,
 	NUMFAC numeric(7,0) DEFAULT 0 NOT NULL,
@@ -1104,22 +1145,22 @@ CREATE TABLE COPEUR02.dbo.albfaccp (
 );
 
 
--- COPEUR02.dbo.albfaccp foreign keys
+-- albfaccp foreign keys
 
-ALTER TABLE COPEUR02.dbo.albfaccp ADD CONSTRAINT FK_albfaccp_proveedo FOREIGN KEY (CODPRO) REFERENCES COPEUR02.dbo.proveedo(CODPRO);
-ALTER TABLE COPEUR02.dbo.albfaccp ADD CONSTRAINT FK_albfaccp_serfac FOREIGN KEY (CAN,EJEALB,SERFAC) REFERENCES COPEUR02.dbo.serfac(CAN,EJE,CODSER);
-
-
+ALTER TABLE albfaccp ADD CONSTRAINT FK_albfaccp_proveedo FOREIGN KEY (CODPRO) REFERENCES proveedo(CODPRO);
+ALTER TABLE albfaccp ADD CONSTRAINT FK_albfaccp_serfac FOREIGN KEY (CAN,EJEALB,SERFAC) REFERENCES serfac(CAN,EJE,CODSER);
 
 
 
--- COPEUR02.dbo.albfaclp definition
+
+
+-- albfaclp definition
 
 -- Drop table
 
--- DROP TABLE COPEUR02.dbo.albfaclp;
+-- DROP TABLE albfaclp;
 
-CREATE TABLE COPEUR02.dbo.albfaclp (
+CREATE TABLE albfaclp (
 	CAN char(2) COLLATE Modern_Spanish_CI_AS DEFAULT '' NOT NULL,
 	EJEALB numeric(2,0) DEFAULT 0 NOT NULL,
 	NUMALB numeric(7,0) DEFAULT 0 NOT NULL,
@@ -1187,15 +1228,15 @@ CREATE TABLE COPEUR02.dbo.albfaclp (
 	privanoded numeric(6,2) DEFAULT 0 NOT NULL,
 	CONSTRAINT PK_albfaclp PRIMARY KEY (IDRECNO)
 );
- CREATE NONCLUSTERED INDEX ID_numfac ON COPEUR02.dbo.albfaclp (  CAN ASC  , EJEFAC ASC  , NUMFAC ASC  )  
+ CREATE NONCLUSTERED INDEX ID_numfac ON albfaclp (  CAN ASC  , EJEFAC ASC  , NUMFAC ASC  )  
 	 WITH (  PAD_INDEX = OFF ,FILLFACTOR = 100  ,SORT_IN_TEMPDB = OFF , IGNORE_DUP_KEY = OFF , STATISTICS_NORECOMPUTE = OFF , ONLINE = OFF , ALLOW_ROW_LOCKS = ON , ALLOW_PAGE_LOCKS = OFF  )
 	 ON [PRIMARY ] ;
 
 
--- COPEUR02.dbo.albfaclp foreign keys
+-- albfaclp foreign keys
 
-ALTER TABLE COPEUR02.dbo.albfaclp ADD CONSTRAINT FK_albfaclp_albfaccp FOREIGN KEY (CAN,EJEALB,NUMALB) REFERENCES COPEUR02.dbo.albfaccp(CAN,EJEALB,NUMALB) ON DELETE CASCADE;
-ALTER TABLE COPEUR02.dbo.albfaclp ADD CONSTRAINT FK_albfaclp_articulo FOREIGN KEY (CODART) REFERENCES COPEUR02.dbo.articulo(CODART);
+ALTER TABLE albfaclp ADD CONSTRAINT FK_albfaclp_albfaccp FOREIGN KEY (CAN,EJEALB,NUMALB) REFERENCES albfaccp(CAN,EJEALB,NUMALB) ON DELETE CASCADE;
+ALTER TABLE albfaclp ADD CONSTRAINT FK_albfaclp_articulo FOREIGN KEY (CODART) REFERENCES articulo(CODART);
 
 
 
