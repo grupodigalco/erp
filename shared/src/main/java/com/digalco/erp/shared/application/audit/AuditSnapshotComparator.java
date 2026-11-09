@@ -27,23 +27,23 @@ public final class AuditSnapshotComparator {
     // belong to the use cases, not to this comparator.
     private static List<AuditDiscrepancy> headerDiscrepancies(AuditSnapshot expected, AuditSnapshot actual) {
         List<AuditDiscrepancy> discrepancies = new ArrayList<>();
-        for (Map.Entry<String, AuditColumn> entry : expected.columns().entrySet()) {
-            String name = entry.getKey();
+        for (Map.Entry<AuditColumnKey, AuditColumn> entry : expected.columns().entrySet()) {
+            AuditColumnKey key = entry.getKey();
             AuditColumn expectedColumn = entry.getValue();
-            AuditColumn actualColumn = actual.columns().get(name);
+            AuditColumn actualColumn = actual.columns().get(key);
             if (actualColumn == null) {
-                discrepancies.add(headerMismatch(expected.documentKey(), name, normalized(expectedColumn.value()), null,
+                discrepancies.add(headerMismatch(expected.documentKey(), key, normalized(expectedColumn.value()), null,
                         AuditDiscrepancySeverity.ERROR));
                 continue;
             }
             String expectedValue = normalized(expectedColumn.value());
             String actualValue = normalized(actualColumn.value());
             if (!Objects.equals(expectedValue, actualValue)) {
-                discrepancies.add(headerMismatch(expected.documentKey(), name, expectedValue, actualValue,
+                discrepancies.add(headerMismatch(expected.documentKey(), key, expectedValue, actualValue,
                         severityOf(expectedColumn)));
             }
         }
-        for (Map.Entry<String, AuditColumn> entry : actual.columns().entrySet()) {
+        for (Map.Entry<AuditColumnKey, AuditColumn> entry : actual.columns().entrySet()) {
             if (expected.columns().containsKey(entry.getKey())) {
                 continue;
             }
@@ -88,29 +88,28 @@ public final class AuditSnapshotComparator {
                                                                    AuditLineSnapshot actualLine) {
         List<AuditDiscrepancy> discrepancies = new ArrayList<>();
         int lineNumber = expectedLine.lineNumber();
-        for (Map.Entry<String, AuditColumn> entry : expectedLine.columns().entrySet()) {
-            String name = entry.getKey();
+        for (Map.Entry<AuditColumnKey, AuditColumn> entry : expectedLine.columns().entrySet()) {
+            AuditColumnKey key = entry.getKey();
             AuditColumn expectedColumn = entry.getValue();
-            AuditColumn actualColumn = actualLine.columns().get(name);
-            String field = lineField(lineNumber, name);
+            AuditColumn actualColumn = actualLine.columns().get(key);
             if (actualColumn == null) {
                 discrepancies.add(lineDiscrepancy(documentKey, AuditDiscrepancyCode.LINE_FIELD_MISMATCH, lineNumber,
-                        field, normalized(expectedColumn.value()), null, AuditDiscrepancySeverity.ERROR));
+                        key, normalized(expectedColumn.value()), null, AuditDiscrepancySeverity.ERROR));
                 continue;
             }
             String expectedValue = normalized(expectedColumn.value());
             String actualValue = normalized(actualColumn.value());
             if (!Objects.equals(expectedValue, actualValue)) {
                 discrepancies.add(lineDiscrepancy(documentKey, AuditDiscrepancyCode.LINE_FIELD_MISMATCH, lineNumber,
-                        field, expectedValue, actualValue, severityOf(expectedColumn)));
+                        key, expectedValue, actualValue, severityOf(expectedColumn)));
             }
         }
-        for (Map.Entry<String, AuditColumn> entry : actualLine.columns().entrySet()) {
+        for (Map.Entry<AuditColumnKey, AuditColumn> entry : actualLine.columns().entrySet()) {
             if (expectedLine.columns().containsKey(entry.getKey())) {
                 continue;
             }
             discrepancies.add(lineDiscrepancy(documentKey, AuditDiscrepancyCode.LINE_FIELD_MISMATCH, lineNumber,
-                    lineField(lineNumber, entry.getKey()), null, normalized(entry.getValue().value()),
+                    entry.getKey(), null, normalized(entry.getValue().value()),
                     AuditDiscrepancySeverity.ERROR));
         }
         return discrepancies;
@@ -122,21 +121,17 @@ public final class AuditSnapshotComparator {
                 : AuditDiscrepancySeverity.ERROR;
     }
 
-    private static AuditDiscrepancy headerMismatch(String documentKey, String field, String expectedValue,
+    private static AuditDiscrepancy headerMismatch(String documentKey, AuditColumnKey field, String expectedValue,
                                                    String actualValue, AuditDiscrepancySeverity severity) {
         return new AuditDiscrepancy(documentKey, AuditDiscrepancyScope.HEADER, null,
                 AuditDiscrepancyCode.HEADER_FIELD_MISMATCH, field, expectedValue, actualValue, severity);
     }
 
     private static AuditDiscrepancy lineDiscrepancy(String documentKey, AuditDiscrepancyCode code, int lineNumber,
-                                                    String field, String expectedValue, String actualValue,
+                                                    AuditColumnKey field, String expectedValue, String actualValue,
                                                     AuditDiscrepancySeverity severity) {
         return new AuditDiscrepancy(documentKey, AuditDiscrepancyScope.LINE, lineNumber, code, field,
                 expectedValue, actualValue, severity);
-    }
-
-    private static String lineField(int lineNumber, String columnName) {
-        return "lines[" + lineNumber + "]." + columnName;
     }
 
     private static String normalized(String value) {

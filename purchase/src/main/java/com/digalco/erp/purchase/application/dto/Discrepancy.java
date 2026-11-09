@@ -4,6 +4,7 @@ import com.digalco.erp.shared.application.audit.AuditDiscrepancy;
 import com.digalco.erp.shared.application.audit.AuditDiscrepancyScope;
 import com.digalco.erp.shared.application.audit.AuditDiscrepancyCode;
 import com.digalco.erp.shared.application.audit.AuditDiscrepancySeverity;
+import com.digalco.erp.shared.application.audit.AuditFieldLabel;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 @Schema(description = "Diferencia detectada entre el albarán de compra que Datom envió y el que el ERP Externo tiene.")
@@ -14,8 +15,8 @@ public record Discrepancy(
         Integer lineNumber,
         @Schema(description = "Vocabulario cerrado de discrepancias detectadas", example = "HEADER_FIELD_MISMATCH")
         AuditDiscrepancyCode type,
-        @Schema(description = "Columna comparada que difiere; nula cuando la ausencia del documento es la discrepancia",
-                example = "TOTFAC")
+        @Schema(description = "Clave semántica de la columna comparada que difiere; nula cuando la ausencia del documento "
+                + "es la discrepancia", example = "TOTAL_AMOUNT")
         String field,
         @Schema(description = "Valor que Datom envió; nulo cuando la ausencia del documento es la discrepancia",
                 example = "60.500000")
@@ -33,7 +34,7 @@ public record Discrepancy(
                 discrepancy.scope(),
                 discrepancy.lineNumber(),
                 discrepancy.code(),
-                discrepancy.field(),
+                AuditFieldLabel.of(discrepancy),
                 discrepancy.expectedValue(),
                 discrepancy.actualValue(),
                 discrepancy.severity());

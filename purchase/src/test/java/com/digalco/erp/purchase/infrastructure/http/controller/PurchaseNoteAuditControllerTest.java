@@ -173,7 +173,7 @@ class PurchaseNoteAuditControllerTest {
                             AuditDiscrepancyScope.HEADER,
                             null,
                             AuditDiscrepancyCode.HEADER_FIELD_MISMATCH,
-                            "TOTFAC",
+                            "TOTAL_AMOUNT",
                             "36.300000",
                             "37.300000",
                             AuditDiscrepancySeverity.ERROR))));
@@ -187,7 +187,7 @@ class PurchaseNoteAuditControllerTest {
                     .andExpect(jsonPath("$.discrepancies.length()").value(1))
                     .andExpect(jsonPath("$.discrepancies[0].scope").value("HEADER"))
                     .andExpect(jsonPath("$.discrepancies[0].type").value("HEADER_FIELD_MISMATCH"))
-                    .andExpect(jsonPath("$.discrepancies[0].field").value("TOTFAC"))
+                    .andExpect(jsonPath("$.discrepancies[0].field").value("TOTAL_AMOUNT"))
                     .andExpect(jsonPath("$.discrepancies[0].expectedValue").value("36.300000"))
                     .andExpect(jsonPath("$.discrepancies[0].actualValue").value("37.300000"))
                     .andExpect(jsonPath("$.discrepancies[0].severity").value("ERROR"));

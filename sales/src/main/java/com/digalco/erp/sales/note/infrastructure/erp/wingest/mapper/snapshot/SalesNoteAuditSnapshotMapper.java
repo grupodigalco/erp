@@ -8,6 +8,7 @@ import com.digalco.erp.sales.note.infrastructure.erp.wingest.metadata.LineCommen
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.metadata.LineCommentPayload;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.metadata.LineHierarchyMetadata;
 import com.digalco.erp.shared.application.audit.AuditColumn;
+import com.digalco.erp.shared.application.audit.AuditColumnKey;
 import com.digalco.erp.shared.application.audit.AuditColumnKind;
 import com.digalco.erp.shared.application.audit.AuditLineSnapshot;
 import com.digalco.erp.shared.application.audit.AuditSnapshot;
@@ -63,65 +64,67 @@ public final class SalesNoteAuditSnapshotMapper {
         return exercise + "/" + number;
     }
 
-    // The 56 comparable columns of the header, in the order of ADR-040 section 2.6.
-    private static Map<String, AuditColumn> headerColumns(SalesNoteEntity entity) {
-        Map<String, AuditColumn> columns = new LinkedHashMap<>();
-        columns.put("EJEALB", exact(integer(entity.getId() == null ? null : entity.getId().getEjealb())));
-        columns.put("CODCLI", exact(integer(entity.getIdentification().getCodcli())));
-        columns.put("SERFAC", exact(integer(entity.getIdentification().getSerfac())));
-        columns.put("FECALB", exact(date(entity.getDates().getFecalb())));
-        columns.put("FECENT", exact(date(entity.getDates().getFecent())));
-        columns.put("FECPED", exact(date(entity.getDates().getFecped())));
-        columns.put("TIPFAC", exact(text(entity.getCommercialConditions().getTipfac())));
-        columns.put("NUMPAG", exact(integer(entity.getCommercialConditions().getNumpag())));
-        columns.put("PRIPAG", exact(integer(entity.getCommercialConditions().getPripag())));
-        columns.put("DIAPAG1", exact(integer(entity.getCommercialConditions().getDiapag1())));
-        columns.put("DIAPAG2", exact(integer(entity.getCommercialConditions().getDiapag2())));
-        columns.put("CODTRA", exact(integer(entity.getShipping().getCodtra())));
-        columns.put("TIPPOR", truncatable(text(entity.getShipping().getTippor())));
-        columns.put("IMPPOR", exact(amount(entity.getShipping().getImppor())));
-        columns.put("TRACKING", truncatable(text(entity.getShipping().getTracking())));
-        columns.put("WEBTRACKING", truncatable(text(entity.getShipping().getWebtracking())));
-        columns.put("PESO", exact(amount(entity.getShipping().getPeso())));
-        columns.put("SUPED", truncatable(text(entity.getReferences().getSuped())));
-        columns.put("OBSERVA", exact(text(entity.getReferences().getObserva())));
-        columns.put("OBSINT", exact(text(entity.getReferences().getObsint())));
-        columns.put("REGIVA", exact(text(entity.getTaxConfiguration().getRegiva())));
-        columns.put("TPCIVA1", exact(taxRate(entity.getTaxConfiguration().getTpciva1())));
-        columns.put("TPCIVA2", exact(taxRate(entity.getTaxConfiguration().getTpciva2())));
-        columns.put("TPCIVA3", exact(taxRate(entity.getTaxConfiguration().getTpciva3())));
-        columns.put("TPCIVA4", exact(taxRate(entity.getTaxConfiguration().getTpciva4())));
-        columns.put("TPCIVA5", exact(taxRate(entity.getTaxConfiguration().getTpciva5())));
-        columns.put("CODDIV", exact(text(entity.getTaxConfiguration().getCoddiv())));
-        columns.put("ULTVAL", exact(exchangeRate(entity.getTaxConfiguration().getUltval())));
-        columns.put("IMPBAS1", exact(amount(entity.getTotals().getImpbas1())));
-        columns.put("IMPBAS2", exact(amount(entity.getTotals().getImpbas2())));
-        columns.put("IMPBAS3", exact(amount(entity.getTotals().getImpbas3())));
-        columns.put("IMPBAS4", exact(amount(entity.getTotals().getImpbas4())));
-        columns.put("IMPBAS5", exact(amount(entity.getTotals().getImpbas5())));
-        columns.put("IMPIVA1", exact(amount(entity.getTotals().getImpiva1())));
-        columns.put("IMPIVA2", exact(amount(entity.getTotals().getImpiva2())));
-        columns.put("IMPIVA3", exact(amount(entity.getTotals().getImpiva3())));
-        columns.put("IMPIVA4", exact(amount(entity.getTotals().getImpiva4())));
-        columns.put("IMPIVA5", exact(amount(entity.getTotals().getImpiva5())));
-        columns.put("TANIRPF", exact(withholdingRate(entity.getTotals().getTanirpf())));
-        columns.put("IMPBASIRPF", exact(amount(entity.getTotals().getImpbasirpf())));
-        columns.put("IMPIRPF", exact(amount(entity.getTotals().getImpirpf())));
-        columns.put("TOTFAC", exact(amount(entity.getTotals().getTotfac())));
-        columns.put("TOTDIV", exact(amount(entity.getForeignCurrency().getTotdiv())));
-        columns.put("GASFINDIV", exact(amount(entity.getForeignCurrency().getGasfindiv())));
-        columns.put("IMPIRPFDIV", exact(amount(entity.getForeignCurrency().getImpirpfdiv())));
-        columns.put("IBIRPFDIV", exact(amount(entity.getForeignCurrency().getIbirpfdiv())));
-        columns.put("IMPBAS1DIV", exact(amount(entity.getForeignCurrency().getImpbas1div())));
-        columns.put("IMPBAS2DIV", exact(amount(entity.getForeignCurrency().getImpbas2div())));
-        columns.put("IMPBAS3DIV", exact(amount(entity.getForeignCurrency().getImpbas3div())));
-        columns.put("IMPBAS4DIV", exact(amount(entity.getForeignCurrency().getImpbas4div())));
-        columns.put("IMPBAS5DIV", exact(amount(entity.getForeignCurrency().getImpbas5div())));
-        columns.put("IMPIVA1DIV", exact(amount(entity.getForeignCurrency().getImpiva1div())));
-        columns.put("IMPIVA2DIV", exact(amount(entity.getForeignCurrency().getImpiva2div())));
-        columns.put("IMPIVA3DIV", exact(amount(entity.getForeignCurrency().getImpiva3div())));
-        columns.put("IMPIVA4DIV", exact(amount(entity.getForeignCurrency().getImpiva4div())));
-        columns.put("IMPIVA5DIV", exact(amount(entity.getForeignCurrency().getImpiva5div())));
+    // The 56 comparable columns of the header, in the order of ADR-040 section 2.6. The map keys
+    // are the semantic keys of the shared audit engine: the physical name of the column is the
+    // business of this adapter only.
+    private static Map<AuditColumnKey, AuditColumn> headerColumns(SalesNoteEntity entity) {
+        Map<AuditColumnKey, AuditColumn> columns = new LinkedHashMap<>();
+        columns.put(AuditColumnKey.EXERCISE, exact(integer(entity.getId() == null ? null : entity.getId().getEjealb())));
+        columns.put(AuditColumnKey.CUSTOMER_CODE, exact(integer(entity.getIdentification().getCodcli())));
+        columns.put(AuditColumnKey.BILLING_SERIES, exact(integer(entity.getIdentification().getSerfac())));
+        columns.put(AuditColumnKey.ISSUE_DATE, exact(date(entity.getDates().getFecalb())));
+        columns.put(AuditColumnKey.ENTRY_DATE, exact(date(entity.getDates().getFecent())));
+        columns.put(AuditColumnKey.ORDER_DATE, exact(date(entity.getDates().getFecped())));
+        columns.put(AuditColumnKey.INVOICE_TYPE, exact(text(entity.getCommercialConditions().getTipfac())));
+        columns.put(AuditColumnKey.NUMBER_OF_PAYMENTS, exact(integer(entity.getCommercialConditions().getNumpag())));
+        columns.put(AuditColumnKey.PAYMENT_PRIORITY, exact(integer(entity.getCommercialConditions().getPripag())));
+        columns.put(AuditColumnKey.FIRST_PAYMENT_DAY, exact(integer(entity.getCommercialConditions().getDiapag1())));
+        columns.put(AuditColumnKey.SECOND_PAYMENT_DAY, exact(integer(entity.getCommercialConditions().getDiapag2())));
+        columns.put(AuditColumnKey.CARRIER_CODE, exact(integer(entity.getShipping().getCodtra())));
+        columns.put(AuditColumnKey.SHIPPING_TYPE, truncatable(text(entity.getShipping().getTippor())));
+        columns.put(AuditColumnKey.SHIPPING_AMOUNT, exact(amount(entity.getShipping().getImppor())));
+        columns.put(AuditColumnKey.TRACKING_NUMBER, truncatable(text(entity.getShipping().getTracking())));
+        columns.put(AuditColumnKey.WEB_TRACKING_NUMBER, truncatable(text(entity.getShipping().getWebtracking())));
+        columns.put(AuditColumnKey.WEIGHT, exact(amount(entity.getShipping().getPeso())));
+        columns.put(AuditColumnKey.ORDER_REFERENCE, truncatable(text(entity.getReferences().getSuped())));
+        columns.put(AuditColumnKey.PUBLIC_OBSERVATIONS, exact(text(entity.getReferences().getObserva())));
+        columns.put(AuditColumnKey.INTERNAL_OBSERVATIONS, exact(text(entity.getReferences().getObsint())));
+        columns.put(AuditColumnKey.VAT_REGIME, exact(text(entity.getTaxConfiguration().getRegiva())));
+        columns.put(AuditColumnKey.TAX_RATE_1, exact(taxRate(entity.getTaxConfiguration().getTpciva1())));
+        columns.put(AuditColumnKey.TAX_RATE_2, exact(taxRate(entity.getTaxConfiguration().getTpciva2())));
+        columns.put(AuditColumnKey.TAX_RATE_3, exact(taxRate(entity.getTaxConfiguration().getTpciva3())));
+        columns.put(AuditColumnKey.TAX_RATE_4, exact(taxRate(entity.getTaxConfiguration().getTpciva4())));
+        columns.put(AuditColumnKey.TAX_RATE_5, exact(taxRate(entity.getTaxConfiguration().getTpciva5())));
+        columns.put(AuditColumnKey.CURRENCY_CODE, exact(text(entity.getTaxConfiguration().getCoddiv())));
+        columns.put(AuditColumnKey.EXCHANGE_RATE, exact(exchangeRate(entity.getTaxConfiguration().getUltval())));
+        columns.put(AuditColumnKey.TAX_BASE_1, exact(amount(entity.getTotals().getImpbas1())));
+        columns.put(AuditColumnKey.TAX_BASE_2, exact(amount(entity.getTotals().getImpbas2())));
+        columns.put(AuditColumnKey.TAX_BASE_3, exact(amount(entity.getTotals().getImpbas3())));
+        columns.put(AuditColumnKey.TAX_BASE_4, exact(amount(entity.getTotals().getImpbas4())));
+        columns.put(AuditColumnKey.TAX_BASE_5, exact(amount(entity.getTotals().getImpbas5())));
+        columns.put(AuditColumnKey.TAX_AMOUNT_1, exact(amount(entity.getTotals().getImpiva1())));
+        columns.put(AuditColumnKey.TAX_AMOUNT_2, exact(amount(entity.getTotals().getImpiva2())));
+        columns.put(AuditColumnKey.TAX_AMOUNT_3, exact(amount(entity.getTotals().getImpiva3())));
+        columns.put(AuditColumnKey.TAX_AMOUNT_4, exact(amount(entity.getTotals().getImpiva4())));
+        columns.put(AuditColumnKey.TAX_AMOUNT_5, exact(amount(entity.getTotals().getImpiva5())));
+        columns.put(AuditColumnKey.WITHHOLDING_RATE, exact(withholdingRate(entity.getTotals().getTanirpf())));
+        columns.put(AuditColumnKey.WITHHOLDING_TAX_BASE, exact(amount(entity.getTotals().getImpbasirpf())));
+        columns.put(AuditColumnKey.WITHHOLDING_TAX_AMOUNT, exact(amount(entity.getTotals().getImpirpf())));
+        columns.put(AuditColumnKey.TOTAL_AMOUNT, exact(amount(entity.getTotals().getTotfac())));
+        columns.put(AuditColumnKey.FOREIGN_CURRENCY_TOTAL, exact(amount(entity.getForeignCurrency().getTotdiv())));
+        columns.put(AuditColumnKey.FOREIGN_CURRENCY_EXPENSE, exact(amount(entity.getForeignCurrency().getGasfindiv())));
+        columns.put(AuditColumnKey.FOREIGN_CURRENCY_WITHHOLDING_TAX_AMOUNT, exact(amount(entity.getForeignCurrency().getImpirpfdiv())));
+        columns.put(AuditColumnKey.FOREIGN_CURRENCY_WITHHOLDING_TAX_BASE, exact(amount(entity.getForeignCurrency().getIbirpfdiv())));
+        columns.put(AuditColumnKey.FOREIGN_CURRENCY_TAX_BASE_1, exact(amount(entity.getForeignCurrency().getImpbas1div())));
+        columns.put(AuditColumnKey.FOREIGN_CURRENCY_TAX_BASE_2, exact(amount(entity.getForeignCurrency().getImpbas2div())));
+        columns.put(AuditColumnKey.FOREIGN_CURRENCY_TAX_BASE_3, exact(amount(entity.getForeignCurrency().getImpbas3div())));
+        columns.put(AuditColumnKey.FOREIGN_CURRENCY_TAX_BASE_4, exact(amount(entity.getForeignCurrency().getImpbas4div())));
+        columns.put(AuditColumnKey.FOREIGN_CURRENCY_TAX_BASE_5, exact(amount(entity.getForeignCurrency().getImpbas5div())));
+        columns.put(AuditColumnKey.FOREIGN_CURRENCY_TAX_AMOUNT_1, exact(amount(entity.getForeignCurrency().getImpiva1div())));
+        columns.put(AuditColumnKey.FOREIGN_CURRENCY_TAX_AMOUNT_2, exact(amount(entity.getForeignCurrency().getImpiva2div())));
+        columns.put(AuditColumnKey.FOREIGN_CURRENCY_TAX_AMOUNT_3, exact(amount(entity.getForeignCurrency().getImpiva3div())));
+        columns.put(AuditColumnKey.FOREIGN_CURRENCY_TAX_AMOUNT_4, exact(amount(entity.getForeignCurrency().getImpiva4div())));
+        columns.put(AuditColumnKey.FOREIGN_CURRENCY_TAX_AMOUNT_5, exact(amount(entity.getForeignCurrency().getImpiva5div())));
         return columns;
     }
 
@@ -136,27 +139,28 @@ public final class SalesNoteAuditSnapshotMapper {
         return snapshots;
     }
 
-    // The 17 comparable columns of a line, in the order of ADR-040 section 2.6.
+    // The 17 comparable columns of a line, in the order of ADR-040 section 2.6. The map keys are
+    // the semantic keys of the shared audit engine, never the physical name of the column.
     private static AuditLineSnapshot toLineSnapshot(SalesNoteLineEntity line) {
-        Map<String, AuditColumn> columns = new LinkedHashMap<>();
+        Map<AuditColumnKey, AuditColumn> columns = new LinkedHashMap<>();
         Integer lineNumber = line.getIdentification().getNumlin();
-        columns.put("NUMLIN", exact(integer(lineNumber)));
-        columns.put("CODART", exact(text(line.getItem().getCodart())));
-        columns.put("DESMOD", truncatable(text(line.getItem().getDesmod())));
-        columns.put("COMENTAR", truncatable(comment(line.getItem().getComentar())));
-        columns.put("CANPED", exact(amount(line.getItem().getCanped())));
-        columns.put("PREVEN", exact(amount(line.getPricing().getPreven())));
-        columns.put("PRECOS", exact(amount(line.getPricing().getPrecos())));
-        columns.put("TANDTO", exact(discountPercentage(line.getPricing().getTandto())));
-        columns.put("SUBTOT", exact(amount(line.getPricing().getSubtot())));
-        columns.put("NETO", exact(amount(line.getPricing().getNeto())));
-        columns.put("TIPIVAART", exact(text(line.getPricing().getTipivaart())));
-        columns.put("FECENT", exact(date(line.getLogistics().getFecent())));
-        columns.put("FECGAR", exact(date(line.getLogistics().getFecgar())));
-        columns.put("PESO", exact(amount(line.getLogistics().getPeso())));
-        columns.put("SERIE", exact(serialNumbers(line.getTraceability().getSerie())));
-        columns.put("PREDIV", exact(amount(line.getTraceability().getPrediv())));
-        columns.put("SUBTOTDIV", exact(amount(line.getTraceability().getSubtotdiv())));
+        columns.put(AuditColumnKey.LINE_NUMBER, exact(integer(lineNumber)));
+        columns.put(AuditColumnKey.ARTICLE_CODE, exact(text(line.getItem().getCodart())));
+        columns.put(AuditColumnKey.LINE_DESCRIPTION, truncatable(text(line.getItem().getDesmod())));
+        columns.put(AuditColumnKey.LINE_COMMENT, truncatable(comment(line.getItem().getComentar())));
+        columns.put(AuditColumnKey.ORDERED_QUANTITY, exact(amount(line.getItem().getCanped())));
+        columns.put(AuditColumnKey.UNIT_PRICE, exact(amount(line.getPricing().getPreven())));
+        columns.put(AuditColumnKey.UNIT_COST, exact(amount(line.getPricing().getPrecos())));
+        columns.put(AuditColumnKey.DISCOUNT_PERCENTAGE, exact(discountPercentage(line.getPricing().getTandto())));
+        columns.put(AuditColumnKey.LINE_SUBTOTAL, exact(amount(line.getPricing().getSubtot())));
+        columns.put(AuditColumnKey.LINE_NET_AMOUNT, exact(amount(line.getPricing().getNeto())));
+        columns.put(AuditColumnKey.ARTICLE_VAT_TYPE, exact(text(line.getPricing().getTipivaart())));
+        columns.put(AuditColumnKey.LINE_ENTRY_DATE, exact(date(line.getLogistics().getFecent())));
+        columns.put(AuditColumnKey.LINE_GUARANTEE_DATE, exact(date(line.getLogistics().getFecgar())));
+        columns.put(AuditColumnKey.LINE_WEIGHT, exact(amount(line.getLogistics().getPeso())));
+        columns.put(AuditColumnKey.SERIAL_NUMBERS, exact(serialNumbers(line.getTraceability().getSerie())));
+        columns.put(AuditColumnKey.FOREIGN_CURRENCY_UNIT_PRICE, exact(amount(line.getTraceability().getPrediv())));
+        columns.put(AuditColumnKey.FOREIGN_CURRENCY_SUBTOTAL, exact(amount(line.getTraceability().getSubtotdiv())));
         return new AuditLineSnapshot(lineNumber == null ? 0 : lineNumber, columns);
     }
 

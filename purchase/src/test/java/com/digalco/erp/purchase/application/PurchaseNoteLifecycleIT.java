@@ -464,7 +464,7 @@ class PurchaseNoteLifecycleIT extends AbstractMssqlIT {
 
             assertThat(report.discrepancies())
                     .extracting(Discrepancy::type, Discrepancy::field)
-                    .containsExactly(tuple(AuditDiscrepancyCode.HEADER_FIELD_MISMATCH, "TOTFAC"));
+                    .containsExactly(tuple(AuditDiscrepancyCode.HEADER_FIELD_MISMATCH, "TOTAL_AMOUNT"));
         }
     }
 

@@ -5,7 +5,7 @@ public record AuditDiscrepancy(
         AuditDiscrepancyScope scope,
         Integer lineNumber,
         AuditDiscrepancyCode code,
-        String field,
+        AuditColumnKey field,
         String expectedValue,
         String actualValue,
         AuditDiscrepancySeverity severity

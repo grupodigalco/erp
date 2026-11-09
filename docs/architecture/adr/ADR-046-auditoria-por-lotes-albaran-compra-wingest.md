@@ -7,6 +7,7 @@
 | **Alcance** | `purchase/`: comando de entrada (`AuditPurchaseNoteBatchCommand`), modelo de lectura de cabecera (`PurchaseNoteHeader`), hallazgo (`UnexpectedPurchaseNote`), informe agregado (`PurchaseNoteBatchAuditReport`), caso de uso (`AuditPurchaseNoteBatchUseCase`), ampliación del puerto de auditoría (`ErpPurchaseNoteAuditGateway.findByDateRange`), proyección JPA de cabecera (`PurchaseNoteHeaderRow`), consulta por rango de fechas (`WingestPurchaseNoteJpaRepository.findByIssueDateRange`), constructor único de la clave de documento (`PurchaseNoteDocumentKeyMapper`), DTOs web (`AuditPurchaseNoteBatchRequest`, `BatchAuditResponse`) y el endpoint `POST /api/purchase-notes/audit/batch`. `shared/`, `sales/`, `customer/`, `provider/`, `catalog/` y `app/`: sin cambios de producción. |
 | **Modifica** | No modifica ADR-001 a ADR-045. **Aplica** ADR-001 (el bridge es sin estado: lo que sabe de Datom es el payload que Datom envía), ADR-002 §5 (Clean Architecture), ADR-008/ADR-018 (nombre del puerto y del adaptador, selector global `erp.adapter`), ADR-023 (ninguna capa de aplicación importa `infrastructure`), ADR-026 (`IDCOMPRA` es una secuencia técnica: el lote no reserva contadores), ADR-037 (el ejercicio se almacena en dos dígitos), ADR-039 (la identidad del albarán es `(ejercicio, número)`), ADR-040 (la gemela de esta ADR en `sales/`: el alcance por lotes) y ADR-045 (el motor de auditoría compartido y el alcance unitario de compra). |
 | **Decisiones relacionadas** | [ADR-001](./ADR-001-patrón-comunicacion-persistencia-bridge-erp.md) §2 (puente sin estado); [ADR-023](./ADR-023-reference-data-projections-in-application-layer.md) (la capa de aplicación no importa `infrastructure`); [ADR-026](./ADR-026-dualidad-contadores-wingest.md) (`IDCOMPRA` no es un contador de dominio); [ADR-037](./ADR-037-notacion-ejercicio-fiscal-wingest.md) (el ejercicio en dos dígitos); [ADR-039](./ADR-039-identidad-agregado-sales-note.md) (la identidad es `(ejercicio, número)`); [ADR-040](./ADR-040-auditoria-consistencia-albaran-venta-wingest.md) (el alcance por lotes de `sales/`); [ADR-045](./ADR-045-auditoria-consistencia-albaran-compra-wingest.md) (el motor compartido y el alcance unitario de compra); |
+| **Enmiendas** | §6 E1 — el `field` de las discrepancias del lote es una clave semántica; §6 E2 — `unexpectedInErp` conserva sus columnas físicas (decisión propia de esta ADR). |
 | **Tracking** | [`odd/tasks/purchase-audit-batch-purchase-notes.md`](../../../odd/tasks/purchase-audit-batch-purchase-notes.md) |
 
 ---
@@ -242,3 +243,62 @@ El lote **no escribe** nada:
 7. La lectura por rango es **de sólo lectura**: ni escrituras, ni contadores,
    ni estado de facturación.
 8. El motor de auditoría de `shared/` **no** se modifica.
+
+---
+
+## 6. Enmiendas
+
+### 6.1 E1 — El motor compartido pasa a ser vendor-neutral y la columna se nombra con clave semántica
+
+> **Enmienda:** §2.1 (el lote orquesta el auditor) y §5 (criterio de
+> aceptación 8). **No cambia** el alcance del lote, ni la sección
+> `unexpectedInErp`, ni la forma del contrato HTTP.
+
+**Decisión enmendada.** El lote hereda del motor compartido la forma del
+`field` de una discrepancia, y ese `field` deja de contener el **nombre de la
+columna física** de Wingest: ahora es la **clave semántica** de la columna
+comparada, con la misma gramática (`KEY` en cabecera, `lines[N].KEY` en
+línea).
+
+| Antes (nombre físico) | Ahora (clave semántica) |
+|---|---|
+| `"TOTFAC"` | `"TOTAL_AMOUNT"` |
+| `"CODPRO"` | `"PROVIDER_CODE"` |
+| `"lines[1].PRE"` | `"lines[1].UNIT_PRICE"` |
+
+**Por qué.** El motor compartido es **vendor-neutral**: el `field` es parte del
+contrato REST público (RF-8d) y, por ADR-042, ese contrato habla **sólo
+tokens semánticos en inglés**. Exponer `TOTFAC` ataba el contrato de Datom al
+alfabeto de Wingest. El lote no reimplementa nada: hereda la decisión del
+motor, como hereda el resto de la auditoría (§2.1).
+
+**Cómo.** Los mapas de columnas del motor van tipados por `AuditColumnKey`,
+el `AuditDiscrepancy.field` es un `AuditColumnKey` y el renderizado del
+`field` público vive en un solo sitio, `AuditFieldLabel.of(...)`, en el motor
+compartido. La traducción de la columna física a la clave semántica la hace
+el **adaptador** de cada módulo
+(`purchase/.../wingest/mapper/snapshot/PurchaseNoteAuditSnapshotMapper.java`),
+no el motor: cambiar de ERP no toca el motor compartido.
+
+**Consecuencia para el consumidor.** El `field` del contrato es un cambio
+**del valor** (columna física → clave semántica), no de su forma.
+
+### 6.2 E2 — `unexpectedInErp` conserva sus columnas físicas
+
+> **Enmienda:** §2.5 (la lectura por rango proyecta cabeceras) y §5
+> (criterio de aceptación 3). **No cambia** el contenido de la sección
+> `unexpectedInErp`.
+
+**Decisión enmendada.** La sección `unexpectedInErp` **mantiene** sus columnas
+físicas (`CAN`, `EJEALB`, `NUMALB`, `FECALB`, `CODPRO`, `TOTFAC`).
+
+**Por qué.** No es herencia del motor: es una decisión **propia** de esta ADR
+(§2.5). La lectura por rango proyecta **cabeceras**, no instantáneas, y su
+proyección es deliberadamente el espejo de la fila de `albfaccp`. La
+enmienda E1 afecta al `field` de las **discrepancias**, que lo produce el
+motor compartido; no afecta a la **proyección de lectura** de esta ADR, que
+es un contrato de lectura de la fila del ERP.
+
+**Alcance.** `UnexpectedPurchaseNote` **no** se toca en la posición vendor-neutral
+del motor: sigue exponiendo las columnas físicas del ERP, y su traducción a
+un vocabulario de dominio —si algún día se decide— es una feature propia.

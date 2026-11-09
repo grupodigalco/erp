@@ -33,6 +33,7 @@ import com.digalco.erp.sales.note.domain.valueobjects.VatRate;
 import com.digalco.erp.sales.note.domain.valueobjects.WarrantyCoverage;
 import com.digalco.erp.sales.note.domain.valueobjects.Weight;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.SalesNoteDefaults;
+import com.digalco.erp.shared.application.audit.AuditColumnKey;
 import com.digalco.erp.shared.application.audit.AuditSnapshot;
 import com.digalco.erp.shared.application.audit.AuditSnapshotComparator;
 import com.digalco.erp.shared.application.projection.PaymentMethodProjection;
@@ -233,7 +234,7 @@ class WingestSalesNoteAuditGatewayIT extends AbstractMssqlIT {
 
     @Test
     @DisplayName("a note written by the bridge has no discrepancy with the snapshot of the writer")
-    // The euro note writes the currency sentinel of the char(3) column CODDIV, so the read side
+    // The euro note writes the currency sentinel of the char(3) currency column, so the read side
     // holds it trimmed and the written side holds it padded: the comparator strips the padding
     // of the char(n) columns, and that is where the two sides meet.
     void aNoteWrittenByTheBridgeHasNoDiscrepancyWithTheSnapshotOfTheWriter() {
@@ -261,7 +262,7 @@ class WingestSalesNoteAuditGatewayIT extends AbstractMssqlIT {
     @Test
     @DisplayName("the snapshot of a stored note is the snapshot the writer builds for the same note")
     void theSnapshotOfAStoredNoteIsTheSnapshotTheWriterBuildsForTheSameNote() {
-        // The note in dollars carries no currency sentinel in a char(3) column, so both sides of
+        // The note in dollars carries no currency sentinel in the char(3) currency column, so both sides of
         // the comparison hold exactly the same value in every comparable column.
         gateway.create(SalesNoteMother.aUsdNote(), projection());
 
@@ -303,7 +304,7 @@ class WingestSalesNoteAuditGatewayIT extends AbstractMssqlIT {
         assertThat(snapshot.orElseThrow().documentKey())
                 .as("Datom sent a four digit exercise and Wingest stores two digits")
                 .isEqualTo("26/000100");
-        assertThat(snapshot.orElseThrow().columns().get("EJEALB").value())
+        assertThat(snapshot.orElseThrow().columns().get(AuditColumnKey.EXERCISE).value())
                 .as("the comparable column of the exercise carries the stored form")
                 .isEqualTo(String.valueOf(STORED_EXERCISE));
     }

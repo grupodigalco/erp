@@ -137,7 +137,7 @@ class SalesNoteAuditControllerTest {
             when(useCase.execute(any(SalesNoteDto.class)))
                     .thenReturn(new SalesNoteAuditResultDto("26/000042", List.of(
                             new SalesNoteDiscrepancyDto("26/000042", AuditDiscrepancyScope.HEADER, null,
-                                    AuditDiscrepancyCode.HEADER_FIELD_MISMATCH, "CODCLI", "00001", "00002",
+                                    AuditDiscrepancyCode.HEADER_FIELD_MISMATCH, "CUSTOMER_CODE", "00001", "00002",
                                     AuditDiscrepancySeverity.ERROR))));
 
             mvc.perform(post("/api/sales-notes/audit")
@@ -146,7 +146,7 @@ class SalesNoteAuditControllerTest {
                             .content(NOTE_PAYLOAD))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.discrepancies[0].code").value("HEADER_FIELD_MISMATCH"))
-                    .andExpect(jsonPath("$.discrepancies[0].field").value("CODCLI"))
+                    .andExpect(jsonPath("$.discrepancies[0].field").value("CUSTOMER_CODE"))
                     .andExpect(jsonPath("$.discrepancies[0].expectedValue").value("00001"))
                     .andExpect(jsonPath("$.discrepancies[0].actualValue").value("00002"))
                     .andExpect(jsonPath("$.discrepancies[0].severity").value("ERROR"));

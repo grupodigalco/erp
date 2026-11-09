@@ -7,6 +7,7 @@
 | **Alcance** | `shared/`: el value object `ProductVatType` (`shared/domain/valueobjects/tax/ProductVatType.java`), el nuevo traductor `ProductVatTypeColumnTranslator` (`shared/infrastructure/erp/wingest/tax/`) y el mensaje de `InvalidProductVatTypeException`. `catalog/`: `ProductDto`, `ProductApplicationMapper`, `ProductEntityMapper`, `ProductEntity`. `sales/`: `BillingSeries`, `SalesNoteDto`, los tres DTO de IVA, `SalesNoteDtoMapper`, `BillingSeriesColumnTranslator`, `SalesNoteIdentificationMapper`, `SalesNoteEntityIdentification`, `SalesNoteLinePricingMapper`, `SalesNoteVatTramos`, `ShippingDetails`, `DocumentVatRates`, `SalesNote`, `WingestSalesNoteGateway`. `app/`: el smoke test de arranque. `customer/`, `provider/`, `purchasing/`, `test-support/`: sin cambios de producción. |
 | **Modifica** | **Enmienda** [ADR-024](./ADR-024-english-only-codebase-language-convention.md) **§2.3** (el patrón "separar el wire value del identificador Java" deja de aplicarse a los wire values que no son traducciones: aquí el wire value **es** el identificador) y **§3.2** (el precedente de `catalog/ProductType`, ya desacoplado por ADR-041). **Enmienda** [ADR-041](./ADR-041-product-type-english-wire-contract.md) **§1.3** (que declaraba `ProductVatType` fuera de alcance "porque su `code` es el valor físico de la columna") y **§3.2** (que reservaba la separación código/nombre para "valores físicos de Wingest"). El resto de ADR-024 y ADR-041 sigue vigente. No modifica ADR-001 a ADR-040 ni ADR-041 §2. |
 | **Decisiones relacionadas** | [ADR-002](./ADR-002-stack-tecnológico.md) §5 (Clean Architecture) y §7 (testing); [ADR-005](./ADR-005-cross-erp-lookup-adapter-convention.md) y [ADR-021](./ADR-021-shared-wingest-mapping-utilities.md) (las utilidades de mapeo Wingest transversales viven canónicamente en `shared/infrastructure/`); [ADR-027](./ADR-027-resolucion-agente-comercial-codrep.md) (**precedente directo**: el catálogo de `CODREP` se traduce en `shared/infrastructure/erp/wingest/commercial/`, no en el dominio); [ADR-028](./ADR-028-unificacion-mapeo-formas-pago-wingest.md) (precedente de traducción en el adaptador); [ADR-041](./ADR-041-product-type-english-wire-contract.md) (el token de wire del tipo de producto es su nombre de constante); [ADR-023](./ADR-023-reference-data-projections-in-application-layer.md) (ninguna capa `application` importa `infrastructure`); |
+| **Enmiendas** | §7 E1 — el motor de auditoría compartido entra en el alcance de la regla: el `field` de una discrepancia es un token semántico, nunca una columna física. |
 | **Tracking** | [`odd/tasks/wire-contract-decouple-wingest-codes.md`](../../../odd/tasks/wire-contract-decouple-wingest-codes.md) |
 
 ---
@@ -189,6 +190,9 @@ físico y no importa `infrastructure`. La columna física y su alfabeto tienen *
 - **La auditoría** (RF-7d): `SalesNoteAuditSnapshotMapper` sigue comparando `TIPIVAART` y
   `SERFAC` crudos, que es exactamente lo que debe comparar un comparador de columnas
   físicas.
+  > **Enmendado por §7.1 (E1):** el motor de auditoría es ahora **vendor-neutral**: la
+  > columna comparada se identifica por su **clave semántica** (`AuditColumnKey`) y el
+  > nombre físico queda confinado al mapper de infraestructura.
 - **El tramo fiscal**: `SalesNoteVatTramos` mantiene la numeración 1..5 y su orden.
 - **`customer/` y `provider/`**: no consumen `ProductVatType` (verificado). El `SERFAC` de
   `clientes` (`CustomerEntityOthersFields.DEFAULT_SERFAC = 1`) es la serie de facturación
@@ -316,3 +320,54 @@ función con una sola lista.
   ingleses. ADR-024 §2 mantiene la excepción de idioma para los mensajes de error, así que
   la prosa puede seguir en español si el owner lo prefiere; hoy el mensaje está en inglés
   porque el resto de la jerarquía de errores del repo lo está.
+
+---
+
+## 7. Enmiendas
+
+### 7.1 E1 — El motor de auditoría también habla tokens semánticos
+
+> **Enmienda:** §2.3 (la frontera que queda) y §2.4 (lo que NO cambia). **No
+> cambia** el conjunto de columnas comparadas ni la granularidad de la
+> comparación.
+
+**Decisión enmendada.** La regla de esta ADR —*el contrato REST público habla
+exclusivamente tokens de dominio en inglés semánticos*— se extiende al
+**motor de auditoría compartido** (`shared/application/audit/`), que hasta
+ahora era la única excepción: el `field` de una discrepancia exponía el
+**nombre de la columna física** de Wingest (`CODCLI`, `lines[3].CANPED`).
+
+| Antes (nombre físico) | Ahora (token semántico) |
+|---|---|
+| `"CODCLI"` | `"CUSTOMER_CODE"` |
+| `"TOTFAC"` | `"TOTAL_AMOUNT"` |
+| `"lines[3].CANPED"` | `"lines[3].ORDERED_QUANTITY"` |
+
+**Por qué.** El `field` es parte del contrato REST público de la auditoría
+(RF-7d en `sales/`, RF-8d en `purchase/`), y por tanto está sujeto a esta
+ADR. Exponer `CODCLI` ataba el contrato de Datom al alfabeto de Wingest
+exactamente como lo hacían `TIPIVAART` y `SERFAC`.
+
+**Cómo.** El motor compartido es **vendor-neutral**: sus mapas de columnas
+van tipados por `AuditColumnKey` (`AuditSnapshot.columns` y
+`AuditLineSnapshot.columns` son `Map<AuditColumnKey, AuditColumn>`), el
+`AuditDiscrepancy.field` es un `AuditColumnKey`, y el renderizado del `field`
+público (`KEY` en cabecera, `lines[N].KEY` en línea) vive en un solo sitio,
+`AuditFieldLabel.of(...)`. El enum `AuditColumnKey` **no menciona** ningún
+nombre de columna física.
+
+**Dónde vive la traducción.** El nombre físico de la columna **desaparece
+de la clave del mapa**, pero no del adaptador: los mappers de infraestructura
+de cada módulo (`sales/.../wingest/mapper/snapshot/SalesNoteAuditSnapshotMapper.java`
+y `purchase/.../wingest/mapper/snapshot/PurchaseNoteAuditSnapshotMapper.java`)
+siguen leyendo los getters de la entidad y **traducen** cada columna física a
+su clave semántica al construir la instantánea. La traducción es del
+**adaptador**, nunca del motor: cambiar de ERP no toca el motor.
+
+**Consecuencia para el consumidor.** El `field` del contrato es un cambio
+**del valor** (columna física → token semántico), no de su forma: el JSON
+sigue siendo una `String` con `KEY` en cabecera y `lines[N].KEY` en línea.
+
+**Alcance.** `UnexpectedPurchaseNote` (lote de compra) conserva sus columnas
+físicas por decisión explícita de ADR-046 §2.5 y **no** entra en esta
+enmienda.

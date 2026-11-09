@@ -9,6 +9,7 @@ import com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.SalesNoteEnt
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.SalesNoteLineEntityMapper;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.repository.WingestSalesNoteJpaRepository;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.repository.WingestSalesNoteLineJpaRepository;
+import com.digalco.erp.shared.application.audit.AuditColumnKey;
 import com.digalco.erp.shared.application.audit.AuditSnapshot;
 import com.digalco.erp.shared.application.projection.PaymentMethodProjection;
 import com.digalco.erp.shared.domain.valueobjects.fiscal.Exercise;
@@ -55,7 +56,7 @@ class WingestSalesNoteAuditGatewayTest {
 
         assertThat(snapshot.documentKey()).isEqualTo("26/000100");
         assertThat(snapshot.columns()).hasSize(56);
-        assertThat(snapshot.columns().get("CODCLI").value()).isEqualTo("205");
+        assertThat(snapshot.columns().get(AuditColumnKey.CUSTOMER_CODE).value()).isEqualTo("205");
         assertThat(snapshot.lines()).hasSize(2);
         assertThat(snapshot.lines().get(0).columns()).hasSize(17);
     }

@@ -26,6 +26,7 @@ import com.digalco.erp.sales.note.application.ports.ErpSalesNoteAuditGateway;
 import com.digalco.erp.sales.note.domain.entities.SalesNote;
 import com.digalco.erp.sales.note.domain.exception.InvalidSalesNoteValueException;
 import com.digalco.erp.shared.application.audit.AuditColumn;
+import com.digalco.erp.shared.application.audit.AuditColumnKey;
 import com.digalco.erp.shared.application.audit.AuditColumnKind;
 import com.digalco.erp.shared.application.audit.AuditDiscrepancyCode;
 import com.digalco.erp.shared.application.audit.AuditDiscrepancyScope;
@@ -76,7 +77,7 @@ class AuditSalesNoteBatchUseCaseTest {
         when(gateway.expectedSnapshot(any(), any()))
                 .thenAnswer(invocation -> {
                     SalesNote note = invocation.getArgument(0);
-                    return snapshot(key(note.number().value()), columns("CODCLI", "00001"), List.of());
+                    return snapshot(key(note.number().value()), columns(AuditColumnKey.CUSTOMER_CODE, "00001"), List.of());
                 });
         when(gateway.findSnapshot(any(), any())).thenReturn(Optional.empty());
         when(gateway.findSnapshotsBetween(any(), any()))
@@ -85,7 +86,7 @@ class AuditSalesNoteBatchUseCaseTest {
                     LocalDate to = invocation.getArgument(1);
                     return erpNotes.stream()
                             .filter(note -> !note.issueDate().isBefore(from) && !note.issueDate().isAfter(to))
-                            .map(note -> snapshot(note.documentKey(), columns("CODCLI", "00001"), List.of()))
+                            .map(note -> snapshot(note.documentKey(), columns(AuditColumnKey.CUSTOMER_CODE, "00001"), List.of()))
                             .toList();
                 });
     }
@@ -257,14 +258,14 @@ class AuditSalesNoteBatchUseCaseTest {
                 List.of());
     }
 
-    private static Map<String, AuditColumn> columns(String name, String value) {
-        Map<String, AuditColumn> columns = new LinkedHashMap<>();
-        columns.put(name, new AuditColumn(value, AuditColumnKind.EXACT));
+    private static Map<AuditColumnKey, AuditColumn> columns(AuditColumnKey key, String value) {
+        Map<AuditColumnKey, AuditColumn> columns = new LinkedHashMap<>();
+        columns.put(key, new AuditColumn(value, AuditColumnKind.EXACT));
         return columns;
     }
 
     private static AuditSnapshot snapshot(
-            String documentKey, Map<String, AuditColumn> columns, List<AuditLineSnapshot> lines) {
+            String documentKey, Map<AuditColumnKey, AuditColumn> columns, List<AuditLineSnapshot> lines) {
         return new AuditSnapshot(documentKey, columns, lines);
     }
 

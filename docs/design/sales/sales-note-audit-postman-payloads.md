@@ -65,8 +65,10 @@ que he guardado es lo que hay guardad en el ERP?"*, sin escribir nada:
 | `HEADER_FIELD_MISMATCH` | cabecera | `ERROR` | La columna comparada de la cabecera difiere |
 | `LINE_FIELD_MISMATCH` | línea | `ERROR` | La columna comparada de la línea difiere |
 
-El `field` es el **nombre de la columna física** comparada (`TOTFAC`, `lines[3].PREVEN`), no el
-nombre del campo del JSON: la auditoría compara columnas, no agregados (ADR-040 §2.4).
+El `field` es la **clave semántica** de la columna comparada (`TOTAL_AMOUNT`, `lines[3].UNIT_PRICE`),
+no el nombre del campo del JSON ni el nombre de la columna física del ERP: la auditoría compara
+columnas, no agregados (ADR-040 §2.4 y §6.1). La columna física de Wingest (`TOTFAC`,
+`PREVEN`…) se traduce en el adaptador de cada módulo y no viaja en el contrato.
 
 ---
 
@@ -309,8 +311,9 @@ El payload es **exactamente** el que se sembró (`note-9101.json`).
 ```
 
 `discrepancies` vacía significa que **cada columna comparable del albarán que Datom envía coincide
-con la fila almacenada**: cabecera (`TOTFAC`, `IMPBAS1`, `IMPIVA1`, `TPCIVA1`…), líneas
-(`PREVEN`, `CANPED`, `SUBTOT`, `NETO`…) y metadatos (`FECALB`, `SERIE`, `COMENTAR`…).
+con la fila almacenada**: cabecera (`TOTAL_AMOUNT`, `TAX_BASE_1`, `TAX_AMOUNT_1`, `TAX_RATE_1`…), líneas
+(`UNIT_PRICE`, `ORDERED_QUANTITY`, `LINE_SUBTOTAL`, `LINE_NET_AMOUNT`…) y metadatos (`ISSUE_DATE`,
+`SERIAL_NUMBERS`, `LINE_COMMENT`…).
 
 ### 3.2 Caso con discrepancia — la cabecera dice otra cosa
 
@@ -479,7 +482,7 @@ La mutación es **de cabecera**: el albarán declara un IVA del **20 %** en luga
       "scope": "HEADER",
       "lineNumber": null,
       "code": "HEADER_FIELD_MISMATCH",
-      "field": "TPCIVA1",
+      "field": "TAX_RATE_1",
       "expectedValue": "20.000",
       "actualValue": "21.000",
       "severity": "ERROR"
@@ -489,7 +492,7 @@ La mutación es **de cabecera**: el albarán declara un IVA del **20 %** en luga
       "scope": "HEADER",
       "lineNumber": null,
       "code": "HEADER_FIELD_MISMATCH",
-      "field": "IMPIVA1",
+      "field": "TAX_AMOUNT_1",
       "expectedValue": "243.000000",
       "actualValue": "255.150000",
       "severity": "ERROR"
@@ -499,7 +502,7 @@ La mutación es **de cabecera**: el albarán declara un IVA del **20 %** en luga
       "scope": "HEADER",
       "lineNumber": null,
       "code": "HEADER_FIELD_MISMATCH",
-      "field": "TOTFAC",
+      "field": "TOTAL_AMOUNT",
       "expectedValue": "1458.000000",
       "actualValue": "1470.150000",
       "severity": "ERROR"
@@ -510,9 +513,9 @@ La mutación es **de cabecera**: el albarán declara un IVA del **20 %** en luga
 
 | Columna | Esperado (Datom) | Real (ERP) | Por qué difiere |
 |---|---|---|---|
-| `TPCIVA1` | `20.000` | `21.000` | El tipo de IVA de la cabecera es 20 % en vez de 21 % |
-| `IMPIVA1` | `243.000000` | `255.150000` | El importe del IVA es el 20 % de `1215.00` y no el 21 % |
-| `TOTFAC` | `1458.000000` | `1470.150000` | **El total de la cabecera** es la base + el IVA |
+| `TAX_RATE_1` | `20.000` | `21.000` | El tipo de IVA de la cabecera es 20 % en vez de 21 % |
+| `TAX_AMOUNT_1` | `243.000000` | `255.150000` | El importe del IVA es el 20 % de `1215.00` y no el 21 % |
+| `TOTAL_AMOUNT` | `1458.000000` | `1470.150000` | **El total de la cabecera** es la base + el IVA |
 
 > **Por qué la mutación toca también los totales.** El dominio rechaza un albarán cuya base
 > imponible no cuadre con la suma de los importes de sus líneas, y cuyo total no sea
@@ -1687,7 +1690,7 @@ línea 3 del `9103` con otro precio y otra cantidad, y **el `9105` omitido** del
           "scope": "HEADER",
           "lineNumber": null,
           "code": "HEADER_FIELD_MISMATCH",
-          "field": "TPCIVA1",
+          "field": "TAX_RATE_1",
           "expectedValue": "20.000",
           "actualValue": "21.000",
           "severity": "ERROR"
@@ -1697,7 +1700,7 @@ línea 3 del `9103` con otro precio y otra cantidad, y **el `9105` omitido** del
           "scope": "HEADER",
           "lineNumber": null,
           "code": "HEADER_FIELD_MISMATCH",
-          "field": "IMPIVA1",
+          "field": "TAX_AMOUNT_1",
           "expectedValue": "243.000000",
           "actualValue": "255.150000",
           "severity": "ERROR"
@@ -1707,7 +1710,7 @@ línea 3 del `9103` con otro precio y otra cantidad, y **el `9105` omitido** del
           "scope": "HEADER",
           "lineNumber": null,
           "code": "HEADER_FIELD_MISMATCH",
-          "field": "TOTFAC",
+          "field": "TOTAL_AMOUNT",
           "expectedValue": "1458.000000",
           "actualValue": "1470.150000",
           "severity": "ERROR"
@@ -1722,7 +1725,7 @@ línea 3 del `9103` con otro precio y otra cantidad, y **el `9105` omitido** del
           "scope": "HEADER",
           "lineNumber": null,
           "code": "HEADER_FIELD_MISMATCH",
-          "field": "IMPBAS1",
+          "field": "TAX_BASE_1",
           "expectedValue": "1380.000000",
           "actualValue": "1300.000000",
           "severity": "ERROR"
@@ -1732,7 +1735,7 @@ línea 3 del `9103` con otro precio y otra cantidad, y **el `9105` omitido** del
           "scope": "HEADER",
           "lineNumber": null,
           "code": "HEADER_FIELD_MISMATCH",
-          "field": "IMPIVA1",
+          "field": "TAX_AMOUNT_1",
           "expectedValue": "289.800000",
           "actualValue": "273.000000",
           "severity": "ERROR"
@@ -1742,7 +1745,7 @@ línea 3 del `9103` con otro precio y otra cantidad, y **el `9105` omitido** del
           "scope": "HEADER",
           "lineNumber": null,
           "code": "HEADER_FIELD_MISMATCH",
-          "field": "TOTFAC",
+          "field": "TOTAL_AMOUNT",
           "expectedValue": "1669.800000",
           "actualValue": "1573.000000",
           "severity": "ERROR"
@@ -1752,7 +1755,7 @@ línea 3 del `9103` con otro precio y otra cantidad, y **el `9105` omitido** del
           "scope": "LINE",
           "lineNumber": 3,
           "code": "LINE_FIELD_MISMATCH",
-          "field": "lines[3].CANPED",
+          "field": "lines[3].ORDERED_QUANTITY",
           "expectedValue": "2.000000",
           "actualValue": "1.000000",
           "severity": "ERROR"
@@ -1762,7 +1765,7 @@ línea 3 del `9103` con otro precio y otra cantidad, y **el `9105` omitido** del
           "scope": "LINE",
           "lineNumber": 3,
           "code": "LINE_FIELD_MISMATCH",
-          "field": "lines[3].PREVEN",
+          "field": "lines[3].UNIT_PRICE",
           "expectedValue": "70.000000",
           "actualValue": "60.000000",
           "severity": "ERROR"
@@ -1772,7 +1775,7 @@ línea 3 del `9103` con otro precio y otra cantidad, y **el `9105` omitido** del
           "scope": "LINE",
           "lineNumber": 3,
           "code": "LINE_FIELD_MISMATCH",
-          "field": "lines[3].SUBTOT",
+          "field": "lines[3].LINE_SUBTOTAL",
           "expectedValue": "140.000000",
           "actualValue": "60.000000",
           "severity": "ERROR"
@@ -1782,7 +1785,7 @@ línea 3 del `9103` con otro precio y otra cantidad, y **el `9105` omitido** del
           "scope": "LINE",
           "lineNumber": 3,
           "code": "LINE_FIELD_MISMATCH",
-          "field": "lines[3].NETO",
+          "field": "lines[3].LINE_NET_AMOUNT",
           "expectedValue": "140.000000",
           "actualValue": "60.000000",
           "severity": "ERROR"
@@ -1809,16 +1812,16 @@ Qué está marcando cada discrepancia:
 
 | Documento | Ámbito | Columna | Esperado | Real | Por qué |
 |---|---|---|---|---|---|
-| `26/009101` | cabecera | `TPCIVA1` | `20.000` | `21.000` | Tipo de IVA distinto |
-| `26/009101` | cabecera | `IMPIVA1` | `243.000000` | `255.150000` | Importe del IVA distinto |
-| `26/009101` | cabecera | `TOTFAC` | `1458.000000` | `1470.150000` | **Total de cabecera** distinto |
-| `26/009103` | cabecera | `IMPBAS1` | `1380.000000` | `1300.000000` | La base imponible arrastra el cambio de la línea |
-| `26/009103` | cabecera | `IMPIVA1` | `289.800000` | `273.000000` | El IVA arrastra el cambio de la base |
-| `26/009103` | cabecera | `TOTFAC` | `1669.800000` | `1573.000000` | El total arrastra el cambio de la base |
-| `26/009103` | línea 3 | `lines[3].CANPED` | `2.000000` | `1.000000` | **Cantidad** de la línea distinta |
-| `26/009103` | línea 3 | `lines[3].PREVEN` | `70.000000` | `60.000000` | **Precio** de la línea distinto |
-| `26/009103` | línea 3 | `lines[3].SUBTOT` | `140.000000` | `60.000000` | Importe de la línea (`precio × cantidad`) distinto |
-| `26/009103` | línea 3 | `lines[3].NETO` | `140.000000` | `60.000000` | Neto de la línea distinto |
+| `26/009101` | cabecera | `TAX_RATE_1` | `20.000` | `21.000` | Tipo de IVA distinto |
+| `26/009101` | cabecera | `TAX_AMOUNT_1` | `243.000000` | `255.150000` | Importe del IVA distinto |
+| `26/009101` | cabecera | `TOTAL_AMOUNT` | `1458.000000` | `1470.150000` | **Total de cabecera** distinto |
+| `26/009103` | cabecera | `TAX_BASE_1` | `1380.000000` | `1300.000000` | La base imponible arrastra el cambio de la línea |
+| `26/009103` | cabecera | `TAX_AMOUNT_1` | `289.800000` | `273.000000` | El IVA arrastra el cambio de la base |
+| `26/009103` | cabecera | `TOTAL_AMOUNT` | `1669.800000` | `1573.000000` | El total arrastra el cambio de la base |
+| `26/009103` | línea 3 | `lines[3].ORDERED_QUANTITY` | `2.000000` | `1.000000` | **Cantidad** de la línea distinta |
+| `26/009103` | línea 3 | `lines[3].UNIT_PRICE` | `70.000000` | `60.000000` | **Precio** de la línea distinto |
+| `26/009103` | línea 3 | `lines[3].LINE_SUBTOTAL` | `140.000000` | `60.000000` | Importe de la línea (`precio × cantidad`) distinto |
+| `26/009103` | línea 3 | `lines[3].LINE_NET_AMOUNT` | `140.000000` | `60.000000` | Neto de la línea distinto |
 | `26/009105` | cabecera | — | — | — | **`NOTE_UNEXPECTED_IN_ERP`** (`WARNING`): el ERP lo tiene y Datom no lo envió |
 
 > **La mutación de una línea fuerza la de la cabecera.** La línea 3 del `9103` es la ampliación de
@@ -1855,7 +1858,7 @@ de ahí, sin sembrar nada más:
 | Auditar el `9101` sembrado | `note-9101.json` | `discrepancies: []` |
 | Auditar el `9103` sembrado | `note-9103.json` | `discrepancias: []` |
 | Auditar el `9105` sembrado | `note-9105.json` | `discrepancias: []` |
-| Auditar el `9101` mutado | `audit-9101-header.json` | 3 `HEADER_FIELD_MISMATCH` (`TPCIVA1`, `IMPIVA1`, `TOTFAC`) |
+| Auditar el `9101` mutado | `audit-9101-header.json` | 3 `HEADER_FIELD_MISMATCH` (`TAX_RATE_1`, `TAX_AMOUNT_1`, `TOTAL_AMOUNT`) |
 | Auditar el `9103` mutado | `audit-9103-line.json` | 4 `LINE_FIELD_MISMATCH` + 3 `HEADER_FIELD_MISMATCH` |
 | Auditar un albarán inexistente | `note-9105.json` con `number: 9999` | `NOTE_MISSING_IN_ERP` |
 | Lote con el `9105` omitido | `batch-mutated.json` | `unexpectedInErp` con `26/009105` |

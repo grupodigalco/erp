@@ -7,6 +7,7 @@
 | **Alcance** | `sales/`: un puerto de auditoría dedicado (`ErpSalesNoteAuditGateway` en `sales/note/application/ports/`), un contrato de instantánea vendor-neutral en la capa de aplicación, un comparador puro, el modelo de discrepancias en `application/dto/`, los casos de uso unitario y por lotes, el adaptador Wingest con una **consulta de rango nueva** por `FECALB`, y dos endpoints HTTP (`POST /api/sales-notes/audit` y `POST /api/sales-notes/audit/batch`). No se añade ningún mapper de relectura nuevo. `shared/`, `customer/`, `provider/`, `catalog/`, `purchasing/` y `app/`: sin cambios de producción. |
 | **Modifica** | No modifica ADR-001 a ADR-039. **Aplica** ADR-001 (el bridge es sin estado: lo que sabe de Datom es el payload que Datom envía), ADR-008/ADR-018 (nombre del puerto y del adaptador, selector global `erp.adapter`), ADR-009 (truncado: el lado esperado se compara ya truncado), ADR-023 (una proyección es un contrato de salida de una capacidad y vive en la capa de aplicación), ADR-025 (`EJEFAC`/`NUMFAC` nunca se comparan por igualdad), ADR-026 (`IDVENTA` es una secuencia técnica de Wingest), ADR-028 (`FORPAG` se compara por código; el nombre viene del catálogo), ADR-029 (el emparejamiento de líneas es por `NUMLIN`; `IDLINEA` se reserva en bloque atómico y no es una clave), ADR-034 (`COMENTAR` lleva la jerarquía codificada), ADR-035 (la rehidratación es el camino de lectura de producción) y ADR-037/038/039 (el ejercicio se almacena en dos dígitos; la clave natural es `(CAN, EJEALB, NUMALB)`; `SERFAC` es un atributo, nunca identidad). |
 | **Decisiones relacionadas** | [ADR-001](./ADR-001-patrón-comunicacion-persistencia-bridge-erp.md) §2 (puente sin estado); [ADR-009](./ADR-009-politica-truncado-campos-sync-erp.md) §2 (ida y vuelta frente a campo derivado); [ADR-023](./ADR-023-reference-data-projections-in-application-layer.md) (la proyección es un contrato de salida de capacidad); [ADR-025](./ADR-025-estado-facturacion-albaranes-wingest.md) §2 (el estado de facturación lo pone Wingest); [ADR-029](./ADR-029-reserva-bloque-idlinea-reconciliacion-lineas-albaran.md) (el emparejamiento por `NUMLIN`); [ADR-034](./ADR-034-persistencia-jerarquia-lineas-albaran-comentar.md) (la jerarquía en `COMENTAR`); [ADR-035](./ADR-035-respuesta-sincronizacion-albaran-rehidratado.md) §2 (la rehidratación es read path de producción); [ADR-037](./ADR-037-notacion-ejercicio-fiscal-wingest.md) (el ejercicio en dos dígitos); [ADR-038](./ADR-038-identidad-albaran-excepcion-albaran-facturado.md) y [ADR-039](./ADR-039-identidad-agregado-sales-note.md) (la identidad del albarán); |
+| **Enmiendas** | §6 E1 — el `field` de la discrepancia se identifica por **clave semántica** (`AuditColumnKey`), no por el nombre de la columna física; la traducción física vive en los mappers de infraestructura. |
 | **Tracking** | [`odd/tasks/sales-note-consistency-audit.md`](../../../odd/tasks/sales-note-consistency-audit.md) |
 
 ---
@@ -190,6 +191,11 @@ fallaría.
 | `albfacli.CODREP` | La línea guarda una **copia desnormalizada** del agente de su cabecera, con la misma lectura degenerada de ADR-027. La cabecera es la autoridad de ese dato. |
 | `albfacli.NUMPEDCLI` | La línea guarda una **copia desnormalizada** de `references.customerOrderReference`, cuya relectura de cabecera es `null` por diseño (`SalesNoteReferencesMapper.toDomain`, `sales/.../wingest/mapper/references/SalesNoteReferencesMapper.java:41-49`). No es un campo propio de la nota persistida. |
 
+> **Enmendado por §6.1 (E1):** este conjunto de columnas comparables **no
+> cambia**; lo que cambia es **cómo se identifica** la columna en el
+> informe: por clave semántica (`AuditColumnKey`), no por nombre de columna
+> física. La traducción vive en los mappers de infraestructura.
+
 **Las 56 columnas de cabecera comparables.**
 
 `EJEALB`, `CODCLI`, `SERFAC`, `FECALB`, `FECENT`, `FECPED`, `TIPFAC`,
@@ -234,10 +240,14 @@ de relectura para las columnas de sólo escritura. Hacerlo sería otra feature.
 | `scope` | `HEADER` \| `LINE` | |
 | `lineNumber` | `Integer` | `null` en cabecera |
 | `code` | `DiscrepancyCode` | vocabulario cerrado |
-| `field` | `String` | `"CODCLI"`, `"lines[3].CANPED"` |
+| `field` | `String` | `"CUSTOMER_CODE"`, `"lines[3].ORDERED_QUANTITY"` |
 | `expectedValue` | `String` | |
 | `actualValue` | `String` | |
 | `severity` | `ERROR` \| `WARNING` | |
+
+> **Enmendado por §6.1 (E1):** el `field` es hoy la **clave semántica** de la
+> columna comparada (`CUSTOMER_CODE`, `lines[3].ORDERED_QUANTITY`), no el
+> nombre de la columna física. La forma del campo no cambia.
 
 `DiscrepancyCode` (vocabulario cerrado): `NOTE_MISSING_IN_ERP`,
 `NOTE_UNEXPECTED_IN_ERP`, `LINE_MISSING_IN_ERP`, `LINE_UNEXPECTED_IN_ERP`,
@@ -415,3 +425,61 @@ ser la suma de los informes unitarios.
 | La consulta de rango es inclusiva y filtra por `CAN = 'B'` | `WingestSalesNoteAuditGatewayIT` |
 | Los endpoints devuelven 200 con y sin discrepancias | `SalesNoteAuditControllerTest` |
 | Un payload inválido devuelve 400/422 | `SalesNoteAuditControllerTest` |
+
+---
+
+## 6. Enmiendas
+
+### 6.1 E1 — El `field` de la discrepancia se identifica por clave semántica, no por columna física
+
+> **Enmienda:** §2.4 (D4), §2.6 (D6) y §2.7 (D7). **No cambia** el conjunto
+> comparable de columnas (56 de cabecera + 17 de línea en `sales`), ni la
+> granularidad de la comparación, ni la forma del contrato HTTP.
+
+**Decisión enmendada.** El campo `field` de `SalesNoteDiscrepancyDto` deja de
+contener el **nombre de la columna física** de Wingest y pasa a contener la
+**clave semántica** de la columna comparada, con la misma gramática:
+
+| Antes (nombre físico) | Ahora (clave semántica) |
+|---|---|
+| `"CODCLI"` | `"CUSTOMER_CODE"` |
+| `"TOTFAC"` | `"TOTAL_AMOUNT"` |
+| `"lines[3].CANPED"` | `"lines[3].ORDERED_QUANTITY"` |
+| `"lines[3].PREVEN"` | `"lines[3].UNIT_PRICE"` |
+
+**Por qué.** ADR-042 exige que el contrato REST público hable **sólo tokens
+semánticos en inglés** y que los códigos físicos vivan exclusivamente en los
+traductores de infraestructura. El `field` era la única fuga que quedaba:
+exponía `CODCLI` y `lines[3].CANPED` al consumidor (Datom). Con la
+enmienda, el contrato HTTP no menciona ninguna columna de ningún ERP.
+
+**Cómo.** La instantánea compartida (`shared/application/audit/`) es
+**vendor-neutral** y sus mapas de columnas van tipados por
+`AuditColumnKey`:
+
+- `AuditSnapshot.columns` y `AuditLineSnapshot.columns` son
+  `Map<AuditColumnKey, AuditColumn>`;
+- `AuditDiscrepancy.field` es un `AuditColumnKey` (anulado cuando la
+  ausencia del documento es la discrepancia);
+- el renderizado del `field` público (`KEY` en cabecera, `lines[N].KEY` en
+  línea) vive en **un solo sitio**, `AuditFieldLabel.of(...)`, en el motor
+  compartido: ningún módulo reimplementa la gramática.
+
+**Dónde vive la traducción.** El nombre físico de la columna **desaparece de
+la clave del mapa**, pero no del adaptador: los mappers de infraestructura
+(`sales/.../wingest/mapper/snapshot/SalesNoteAuditSnapshotMapper.java`)
+siguen leyendo los getters de la entidad —`getCodcli()`, `getTotfac()`…— y
+traducen cada columna física a su clave semántica al construir la
+instantánea. Esa es la **única** frontera donde el nombre físico existe, y
+pertenece al adaptador Wingest, no al motor.
+
+**Consecuencia para el consumidor.** El `field` del contrato es un cambio
+**del valor** (columna física → clave semántica), no de su forma: el JSON
+sigue siendo una `String` con `KEY` en cabecera y `lines[N].KEY` en línea.
+Datom debe traducir la clave semántica a su propio vocabulario si quiere
+mostrar el nombre de la columna; el bridge ya no lo hace por él.
+
+**Alcance.** El motor compartido no menciona ningún nombre de columna
+física. `UnexpectedPurchaseNote` (lote de compra) conserva sus columnas
+físicas por decisión explícita de ADR-046 §2.5 y **no** entra en esta
+enmienda.

@@ -16,6 +16,7 @@ import com.digalco.erp.sales.note.application.ports.ErpSalesNoteAuditGateway;
 import com.digalco.erp.sales.note.domain.exception.InvalidSalesNoteException;
 import com.digalco.erp.sales.note.domain.valueobjects.NoteNumber;
 import com.digalco.erp.shared.application.audit.AuditColumn;
+import com.digalco.erp.shared.application.audit.AuditColumnKey;
 import com.digalco.erp.shared.application.audit.AuditColumnKind;
 import com.digalco.erp.shared.application.audit.AuditDiscrepancyCode;
 import com.digalco.erp.shared.application.audit.AuditDiscrepancyScope;
@@ -59,14 +60,14 @@ class AuditSalesNoteUseCaseTest {
                 .thenReturn(new Result.Ok<>(new PaymentMethodProjection(
                         PAYMENT_METHOD_CODE, SalesNoteDtoMother.PAYMENT_METHOD_NAME, false)));
         when(gateway.expectedSnapshot(any(), any()))
-                .thenReturn(snapshot(DOCUMENT_KEY, columns("CODCLI", "00001"), List.of()));
+                .thenReturn(snapshot(DOCUMENT_KEY, columns(AuditColumnKey.CUSTOMER_CODE, "00001"), List.of()));
     }
 
     @Test
     @DisplayName("lists the discrepancies of a note")
     void execute_lists_the_discrepancies_of_a_note() {
         when(gateway.findSnapshot(any(), any()))
-                .thenReturn(Optional.of(snapshot(DOCUMENT_KEY, columns("CODCLI", "00002"), List.of())));
+                .thenReturn(Optional.of(snapshot(DOCUMENT_KEY, columns(AuditColumnKey.CUSTOMER_CODE, "00002"), List.of())));
 
         SalesNoteAuditResultDto result = useCase.execute(SalesNoteDtoMother.aNoteDto(CUSTOMER_CODE));
 
@@ -84,7 +85,7 @@ class AuditSalesNoteUseCaseTest {
                         AuditDiscrepancyCode.HEADER_FIELD_MISMATCH,
                         AuditDiscrepancyScope.HEADER,
                         null,
-                        "CODCLI",
+                        "CUSTOMER_CODE",
                         "00001",
                         "00002",
                         AuditDiscrepancySeverity.ERROR));
@@ -123,7 +124,7 @@ class AuditSalesNoteUseCaseTest {
     @DisplayName("reports no discrepancies when the note is identical in the external ERP")
     void execute_reports_no_discrepancies_when_the_note_is_identical_in_the_external_erp() {
         when(gateway.findSnapshot(any(), any()))
-                .thenReturn(Optional.of(snapshot(DOCUMENT_KEY, columns("CODCLI", "00001"), List.of())));
+                .thenReturn(Optional.of(snapshot(DOCUMENT_KEY, columns(AuditColumnKey.CUSTOMER_CODE, "00001"), List.of())));
 
         SalesNoteAuditResultDto result = useCase.execute(SalesNoteDtoMother.aNoteDto(CUSTOMER_CODE));
 
@@ -135,7 +136,7 @@ class AuditSalesNoteUseCaseTest {
     @DisplayName("asks the external ERP for the note by its natural key")
     void execute_asks_the_external_erp_for_the_note_by_its_natural_key() {
         when(gateway.findSnapshot(any(), any()))
-                .thenReturn(Optional.of(snapshot(DOCUMENT_KEY, columns("CODCLI", "00001"), List.of())));
+                .thenReturn(Optional.of(snapshot(DOCUMENT_KEY, columns(AuditColumnKey.CUSTOMER_CODE, "00001"), List.of())));
 
         useCase.execute(SalesNoteDtoMother.aNoteDto(CUSTOMER_CODE));
 
@@ -146,7 +147,7 @@ class AuditSalesNoteUseCaseTest {
     @DisplayName("hands the resolved payment method projection to the external ERP")
     void execute_hands_the_resolved_payment_method_projection_to_the_external_erp() {
         when(gateway.findSnapshot(any(), any()))
-                .thenReturn(Optional.of(snapshot(DOCUMENT_KEY, columns("CODCLI", "00001"), List.of())));
+                .thenReturn(Optional.of(snapshot(DOCUMENT_KEY, columns(AuditColumnKey.CUSTOMER_CODE, "00001"), List.of())));
 
         useCase.execute(SalesNoteDtoMother.aNoteDto(CUSTOMER_CODE));
 
@@ -167,14 +168,14 @@ class AuditSalesNoteUseCaseTest {
         verify(gateway, never()).findSnapshot(any(), any());
     }
 
-    private static Map<String, AuditColumn> columns(String name, String value) {
-        Map<String, AuditColumn> columns = new LinkedHashMap<>();
-        columns.put(name, new AuditColumn(value, AuditColumnKind.EXACT));
+    private static Map<AuditColumnKey, AuditColumn> columns(AuditColumnKey key, String value) {
+        Map<AuditColumnKey, AuditColumn> columns = new LinkedHashMap<>();
+        columns.put(key, new AuditColumn(value, AuditColumnKind.EXACT));
         return columns;
     }
 
     private static AuditSnapshot snapshot(
-            String documentKey, Map<String, AuditColumn> columns, List<AuditLineSnapshot> lines) {
+            String documentKey, Map<AuditColumnKey, AuditColumn> columns, List<AuditLineSnapshot> lines) {
         return new AuditSnapshot(documentKey, columns, lines);
     }
 }

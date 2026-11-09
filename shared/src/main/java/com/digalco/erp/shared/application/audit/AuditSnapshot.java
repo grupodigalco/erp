@@ -5,7 +5,7 @@ import java.util.Map;
 
 public record AuditSnapshot(
         String documentKey,
-        Map<String, AuditColumn> columns,
+        Map<AuditColumnKey, AuditColumn> columns,
         List<AuditLineSnapshot> lines
 ) {
 }
