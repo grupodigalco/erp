@@ -50,6 +50,7 @@ Los cuatro valores de `status` significan:
 | wingest-counter-technical-sequences | [wingest-counter-technical-sequences](tasks/wingest-counter-technical-sequences.md) | shared | closed | 2026-10-31 | none | Asignación atómica de los identificadores técnicos legados de Wingest (`IDVENTA`, `IDCOMPRA`, `IDENVLIN`, `ACUENREL`) — dualidad de contadores (ADR-026) |
 | payment-method-description-lookup-trim | [payment-method-description-lookup-trim](tasks/payment-method-description-lookup-trim.md) | shared | closed | 2026-11-03 | RF-4, RF-5, RF-7 | Lookup de forma de pago por descripción inmune al relleno de ancho fijo (`UPPER(TRIM(des)) = UPPER(TRIM(:description))`) y seed de `forpag` normalizado |
 | counter-key-type-segregation | [counter-key-type-segregation](tasks/counter-key-type-segregation.md) | shared | closed | 2026-11-09 | none | Segregación por tipos de las dos familias de contadores Wingest (`DomainCounterKey` / `TechnicalSequenceKey`) y selector global `erp.adapter` en `WingestCounterService` — hallazgo #4 de la auditoría SOLID & DRY |
+| task-09-postal-code-strict-country-policy | [task-09-postal-code-strict-country-policy](tasks/task-09-postal-code-strict-country-policy.md) | shared | closed | 2026-11-09 | RF-4, RF-5 | Política de países con código postal estricto en casa única: `WingestPostalCodeCountryPolicy` clasifica los países con política propia (ES, PT) y las constantes de código de país viven en el VO `CountryCode` — hallazgo de la auditoría SOLID & DRY (TASK-09, ADR-017 §8) |
 
 ### customer
 

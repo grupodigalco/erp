@@ -9,6 +9,7 @@ public record CountryCode(String value) {
     private static final Pattern PATTERN = Pattern.compile("[A-Z]{" + LENGTH + "}");
 
     public static final CountryCode SPAIN = create("ES");
+    public static final CountryCode PORTUGAL = create("PT");
 
     public CountryCode {
     }

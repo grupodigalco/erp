@@ -5,6 +5,7 @@ import com.digalco.erp.shared.application.projection.PostalCodeProjection;
 import com.digalco.erp.shared.application.strategy.AbstractPostalCodeLookupStrategy;
 import com.digalco.erp.shared.application.usecase.PostalCodeError;
 import com.digalco.erp.shared.domain.valueobjects.geography.Country;
+import com.digalco.erp.shared.domain.valueobjects.geography.CountryCode;
 import com.digalco.erp.shared.result.Result;
 
 public class SpainPostalCodeLookupStrategy extends AbstractPostalCodeLookupStrategy {
@@ -22,6 +23,6 @@ public class SpainPostalCodeLookupStrategy extends AbstractPostalCodeLookupStrat
 
     @Override
     public boolean supports(Country country) {
-        return "ES".equals(country.code().value());
+        return CountryCode.SPAIN.equals(country.code());
     }
 }

@@ -103,4 +103,12 @@ class PortugalPostalCodeLookupStrategyTest {
         assertThat(strategy.supports(es)).isFalse();
         assertThat(strategy.supports(fr)).isFalse();
     }
+
+    @Test
+    @DisplayName("supports(country without code) returns false instead of throwing")
+    void doesNotSupportCountryWithoutCode() {
+        Country withoutCode = new Country(null, "Nowhere");
+
+        assertThat(strategy.supports(withoutCode)).isFalse();
+    }
 }

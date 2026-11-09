@@ -107,4 +107,12 @@ class OtherCountryPostalCodeLookupStrategyTest {
         assertThat(strategy.supports(es)).isFalse();
         assertThat(strategy.supports(pt)).isFalse();
     }
+
+    @Test
+    @DisplayName("supports(country without code) -> true — a country with no code has no own policy")
+    void supportsCountryWithoutCode() {
+        Country withoutCode = new Country(null, "Nowhere");
+
+        assertThat(strategy.supports(withoutCode)).isTrue();
+    }
 }

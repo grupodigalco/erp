@@ -151,4 +151,21 @@ class CountryCodeTest {
             assertThat(CountryCode.SPAIN).isEqualTo(CountryCode.create("ES"));
         }
     }
+
+    @Nested
+    @DisplayName("named constant (PORTUGAL)")
+    class PortugalConstant {
+
+        @Test
+        @DisplayName("CountryCode.PORTUGAL.value() pins the Portugal alpha-2 ISO 3166-1 code")
+        void portugal_value_is_PT() {
+            assertThat(CountryCode.PORTUGAL.value()).isEqualTo("PT");
+        }
+
+        @Test
+        @DisplayName("CountryCode.PORTUGAL is equal to CountryCode.create(\"PT\") (same canonical form)")
+        void portugal_equals_create_PT() {
+            assertThat(CountryCode.PORTUGAL).isEqualTo(CountryCode.create("PT"));
+        }
+    }
 }
