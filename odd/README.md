@@ -187,6 +187,7 @@ Los cuatro valores de `status` significan:
 | truncation-policy-mssql-reframe | [truncation-policy-mssql-reframe](tasks/truncation-policy-mssql-reframe.md) | transversal | draft | 2026-10-21 | none | Reencuadrar la §6 de truncation-policy según SQL Server real (ADR-019) |
 | unified-erp-adapter-selector | [unified-erp-adapter-selector](tasks/unified-erp-adapter-selector.md) | transversal | closed | 2026-10-21 | none | Unificar los cuatro selectores de ERP en la propiedad única erp.adapter |
 | vat-regime-and-iso-status-cleanup | [vat-regime-and-iso-status-cleanup](tasks/vat-regime-and-iso-status-cleanup.md) | transversal | closed | 2026-11-06 | RF-4, RF-5 | H5/H6 de la auditoría de enums: `VatRegime` permanece como Value Object (el enum de dominio se difiere hasta que Datom entregue su taxonomía) con un **único** traductor canónico de `REGIVA` en `shared/`, en los tres módulos que la escriben, y `IsoStatus` sin payload `description()` (ADR-043) |
+| task-06-customer-provider-mappers-dry | [task-06-customer-provider-mappers-dry](tasks/task-06-customer-provider-mappers-dry.md) | transversal | closed | 2026-11-09 | RF-4, RF-5 | Unificar los 5 pares de formateadores Wingest duplicados entre `customer/` y `provider/` en `shared/infrastructure/erp/wingest/mapping/` (CIF, `usuprop`, dirección, nombre y columnas de contacto); los caps por tabla siguen en el módulo que escribe la columna — hallazgo de la auditoría SOLID & DRY (TASK-06, ADR-021 §2.4) |
 
 ### docs
 

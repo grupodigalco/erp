@@ -27,10 +27,10 @@ class ProviderAddressMapperTest {
     // toEntity — Address VO + PostalCodeProjection → ProviderEntityAddress
     //
     // The method composes:
-    //   - call1 ← ProviderAddressFormatter.formatStreet(streetType, streetName, streetNumber, floor, apartment)
+    //   - call1 ← shared AddressFormatter.formatStreet(streetType, streetName, streetNumber, floor, apartment)
     //   - call2 ← MappingUtils.truncate(address.city().value(), CAL2_MAX=100)
     //   - codpos ← projection.postalCode() (not address.postalCode()) — falls back to address.postalCode() only if projection is null
-    //   - usuprop ← ProviderUsupropFormatter.format(legalName, call1, postalCode, city, projection)
+    //   - usuprop ← shared UsupropFormatter.format(legalName, call1, postalCode, city, projection)
     // address == null is a no-op (no NPE, no silent write).
     // ====================================================================
 
@@ -50,7 +50,7 @@ class ProviderAddressMapperTest {
             ProviderAddressMapper.toEntity(entity, address, SPANISH_PROJECTION);
 
             assertThat(entity.getAddress().getCall1())
-                    .as("call1 is the ProviderAddressFormatter formatStreet output — type + name + number composed")
+                    .as("call1 is the shared AddressFormatter formatStreet output — type + name + number composed")
                     .isEqualTo("CL Real 6");
             assertThat(entity.getAddress().getCall2())
                     .as("call2 mirrors address.city().value() — truncated to CAL2_MAX=100")

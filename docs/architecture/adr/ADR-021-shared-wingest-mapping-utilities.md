@@ -4,7 +4,7 @@
 
 | Campo | Valor |
 |---|---|
-| **Estado** | Aceptado |
+| **Estado** | Aceptado (enmendado por TASK-06 el 2026-11-09: §2.4, §3.3, §4.4, §5) |
 | **Fecha** | 2026-10-23 |
 | **Alcance** | `shared/`, `provider/`, `customer/` |
 | **Modifica** | ADR-015 §4 (la duplicación en el adapter vendor-específico, sin lift a `shared/`) y §6 (decisión 3: "`MappingUtils` no gana un helper compartido") |
@@ -96,19 +96,78 @@ exactamente la duplicación que la auditoría quiere cerrar (dos clases con el
 mismo cuerpo y el mismo nombre conceptual). Los mappers llaman directamente a
 `CurrencyColumnCodes`.
 
-### 2.4 Lo que NO se unifica
+### 2.4 Los formateadores de columna Wingest también se unifican
 
-El criterio es "técnica transversal sí, contrato de negocio no". Quedan
-**fuera** de esta decisión:
+> **Enmendado por TASK-06** (`odd/tasks/task-06-customer-provider-mappers-dry.md`).
+> La redacción original de esta sección excluía cinco pares de clases "por
+> columna"; esa exclusión era correcta para los *traductores de catálogo*
+> (`TipodniColumnResolver`, `ProviderPaymentDaysColumnTranslator`, …), donde la
+> tabla de códigos de Wingest puede divergir por módulo, pero no para los
+> *formateadores* cuya única divergencia real es la **capacidad física** de la
+> columna.
+
+Cinco pares de clases de `customer/` y `provider/` implementaban dos veces la
+misma lógica técnica de formateo de columnas Wingest:
+
+| Par | `customer/` | `provider/` | Divergencia real |
+|---|---|---|---|
+| CIF | `CifColumnTranslator` | `ProviderCifColumnTranslator` | ninguna |
+| `usuprop` | `CustomerUsupropFormatter` | `ProviderUsupropFormatter` | nombre del parámetro (`cal1`/`call1`) |
+| Dirección | `CustomerAddressFormatter` | `ProviderAddressFormatter` | nombre de la columna (`cal1`/`call1`) |
+| Nombre de contacto | `ContactNameFormatter` | `ProviderContactNameFormatter` | ninguna |
+| Contacto | `ContactMapper` | `ProviderContactMapper` | `PERCON_MAX` (50 vs 100), `tel2` (columna propia de `provider/`) |
+
+Su implementación canónica vive ahora en
+`shared/infrastructure/erp/wingest/mapping/`:
+
+- `CifColumnTranslator` — prefijo alpha-2 salvo en ES, y lectura del prefijo.
+- `UsupropFormatter` — el empaquetado de 4 líneas de la columna `usuprop`
+  (ADR-015 Opción D).
+- `AddressFormatter` — el armado de la línea de calle.
+- `ContactNameFormatter` — la concatenación `nombre + " " + apellidos`.
+- `ContactColumnTranslator` — el formateo de `tel1`/`email`/`percon` y la
+  reconstrucción del `Contact` VO en el read path.
+
+#### 2.4.1 La capacidad física no se comparte: se pasa por parámetro
+
+La divergencia real de estos pares es la **capacidad de la columna**, y esa
+capacidad es un dato de la **tabla**, no de la lógica. Por eso:
+
+- Ninguna clase canónica de `shared/` declara una constante de longitud. El
+  cap llega como parámetro (`formatStreet(..., maxLength)`,
+  `format(contact, tel1Max, emailMax, perconMax)`).
+- El cap sigue declarándose en el módulo que escribe la columna:
+  `CIF_MAX` en `ColumnResolvers`/`ProviderColumnResolvers`, `CAL1_MAX` en
+  `CustomerAddressMapper`, `CALL1_MAX` en `ProviderAddressMapper`, y
+  `TEL1_MAX`/`EMAIL_MAX`/`PERCON_MAX` en cada `ContactMapper` de módulo.
+- Los valores **no se igualan**: `PERCON` es `varchar(50)` en la tabla de
+  clientes y `varchar(100)` en la de proveedores.
+
+Esto es exactamente lo que exige la skill `truncation-policy` §5 ("el cap es
+por-ERP-y-tabla, no un registro global"): un cap compartido en `shared/`
+mentiría sobre una de las dos tablas en cuanto SQLpyme llegue con otra
+capacidad.
+
+#### 2.4.2 Sin wrappers por módulo (misma regla que §2.3)
+
+Los mappers de `customer/` y `provider/` llaman **directamente** a las clases
+canónicas de `shared/`. No se crea `CustomerCifColumnTranslator` ni
+`ProviderUsupropFormatter` que deleguen: un wrapper reproduce la duplicación
+que la auditoría quiere cerrar.
+
+#### 2.4.3 Lo que sigue sin unificarse
+
+El criterio sigue siendo "técnica transversal sí, contrato de negocio no".
+Quedan **fuera**:
 
 - DTOs, use cases y entidades de negocio de `customer/` y `provider/`.
-- `AddressFormatter`, `CustomerObsintSerializer` y los translators
-  específicos por tabla/columna (`CifColumnTranslator`, `TipodniColumnResolver`,
-  `ProviderPaymentDaysColumnTranslator`, …): su contrato es por columna y su
-  política puede divergir por módulo.
-- `UsupropFormatter` (customer) frente a `ProviderUsupropFormatter` (provider):
-  cada módulo mantiene su formatter; lo que sí se elimina es la **copia plana
-  huérfana** de `provider/` (§4.1).
+- `CustomerObsintSerializer` y los translators de catálogo específicos por
+  tabla/columna (`TipodniColumnResolver`, `ProviderPaymentDaysColumnTranslator`,
+  …): su política puede divergir por módulo.
+- El `ContactMapper` de cada módulo: escribe en entidades JPA distintas
+  (`CustomerEntityContact` / `ProviderEntityContact`) y `provider/` tiene una
+  columna `tel2` propia. Lo que sí es común —el formateo de las columnas y la
+  reconstrucción del `Contact` VO— vive en `ContactColumnTranslator`.
 
 ### 2.5 Los tests canónicos viajan con la implementación
 
@@ -144,15 +203,19 @@ La cobertura que dependía de clases de módulo (el wiring `coddiv` de
   pasa a ser `com.digalco.erp.shared.infrastructure.erp.mapping.MappingUtils`.
   Es un rename de import, no un cambio de comportamiento.
 
-### 3.3 Deuda observada (fuera de alcance)
+### 3.3 Deuda cerrada por TASK-06
 
-- `UsupropFormatter` (customer) y `ProviderUsupropFormatter` (provider)
-  siguen siendo implementaciones equivalentes en dos módulos. Consolidarlas
-  requeriría decidir el destino del `PostalCodeProjection` y del `line3`
-  null-collapse (ADR-015 Opción D), que sigue en reserva.
-- `AddressFormatter` (customer) y `provider/.../mapper/AddressFormatter.java`
-  son implementaciones equivalentes con políticas de trim distintas: no se
-  tocan en esta fase.
+La redacción original de esta sección registraba dos deudas observadas:
+
+- `UsupropFormatter` (customer) frente a `ProviderUsupropFormatter` (provider):
+  implementaciones equivalentes en dos módulos. **Cerrada**: una sola
+  implementación canónica en `shared/infrastructure/erp/wingest/mapping/`
+  (§2.4). El `line3` null-collapse de ADR-015 Opción D se conserva íntegra.
+- `AddressFormatter` (customer) frente a `provider/.../mapper/AddressFormatter.java`:
+  implementaciones equivalentes. **Cerrada**: una sola implementación
+  canónica que recibe el cap de la columna como parámetro (§2.4.1). La
+  divergencia real —la capacidad de `cal1`/`call1`— quedó parametrizada, no
+  fusionada.
 
 ---
 
@@ -181,6 +244,16 @@ cuatro mappers.
 detalle del ERP externo, no del dominio. Violaría ADR-002 §5 y el hard rule de
 no meter detalle de infraestructura en `domain/`.
 
+### 4.4 Compartir el cap de columna en `shared/` (descartada — TASK-06)
+
+Habría dejado `CIF_MAX = 20`, `CAL1_MAX = 100` y `PERCON_MAX` como constantes
+de `shared/`, con el riesgo de que `PERCON` quedara igualado a un único valor
+para las dos tablas. Se descarta porque el cap es la capacidad de una tabla
+física concreta (`truncation-policy` §5): `PERCON` es `varchar(50)` en la tabla
+de clientes y `varchar(100)` en la de proveedores. La alternativa elegida
+—el cap como parámetro, declarado en el módulo que escribe la columna—
+conserva la diferencia sin duplicar la lógica.
+
 ---
 
 ## 5. Comportamiento preservado
@@ -193,6 +266,12 @@ no meter detalle de infraestructura en `domain/`.
 | `MappingUtils.nz` | `null`→`""`, resto verbatim | idéntico |
 | `MappingUtils.truncate` | `null`→`null`, `|v|≤max`→verbatim, `|v|>max`→`substring(0,max)` | idéntico |
 | `usuprop` | 4 líneas unidas por `\n`, `line3` con `nz` por operando (ADR-015) | idéntico |
+| CIF write | ES→verbatim; resto→`alpha-2` + VAT | idéntico (misma clase canónica) |
+| CIF read | prefijo `alpha-2` eliminado; CIF legacy sin prefijo→VAT verbatim; `null`→`""` | idéntico |
+| línea de calle | `tipo nombre, número, piso/apartamento`, cap de la columna | idéntico (el cap llega por parámetro) |
+| nombre de contacto | `nombre` + `" "` + `apellidos`; sin apellidos→`nombre`; `null`→`""` | idéntico |
+| `tel1`/`email`/`percon` write | `truncate` al cap de la columna; `null`→`""` | idéntico (el cap llega por parámetro) |
+| contacto read | `tel1`/`email`/`percon` → `Contact`; vacío→VO `null`; `percon` no se descompone | idéntico |
 
 ---
 
@@ -202,7 +281,16 @@ no meter detalle de infraestructura en `domain/`.
   viven en `infrastructure/`, nunca en `domain/`.
 - ADR-005 — convención de adaptadores cross-ERP en `shared/` y de
   `*ColumnCodes` para las tablas de códigos del ERP externo.
+- ADR-007 §3.7 — el read path usa los constructores canónicos de bypass: el
+  `ContactColumnTranslator` compartido conserva esa regla para `tel1`, `email`
+  y `percon`.
+- ADR-009 §2.2 y skill `truncation-policy` §3/§5 — el cap vive en el mapper
+  del módulo que escribe la columna y es un dato por tabla, nunca una
+  constante compartida.
 - ADR-015 — null-collapse del `usuprop`; su §4 ("sin lift a `shared/`") queda
   acotado por este ADR a la política de negocio por módulo.
 - `odd/tasks/refactor-phase-3-shared-mappers-cleanup.md` — feature document de
   la fase 3 de la limpieza DRY.
+- `odd/tasks/task-06-customer-provider-mappers-dry.md` — feature document de
+  TASK-06: unificación de los cinco pares de formateadores de columna
+  (§2.4, §3.3, §4.4).

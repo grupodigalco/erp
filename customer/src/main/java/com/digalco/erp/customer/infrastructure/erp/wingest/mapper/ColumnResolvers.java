@@ -6,26 +6,28 @@ import com.digalco.erp.customer.domain.valueobjects.CustomerTypeName;
 import com.digalco.erp.customer.domain.valueobjects.GroupCode;
 import com.digalco.erp.customer.infrastructure.erp.wingest.entity.CustomerEntity;
 import com.digalco.erp.customer.infrastructure.erp.wingest.mapper.commercial.CommercialMapper;
-import com.digalco.erp.customer.infrastructure.erp.wingest.mapper.identification.CifColumnTranslator;
 import com.digalco.erp.customer.infrastructure.erp.wingest.mapper.identification.GroupCodeColumnTranslator;
 import com.digalco.erp.customer.infrastructure.erp.wingest.mapper.identification.IdentificationMapper;
 import com.digalco.erp.customer.infrastructure.erp.wingest.mapper.identification.WithholdingRateColumnTranslator;
 import com.digalco.erp.customer.infrastructure.erp.wingest.mapper.others.OthersMapper;
 import com.digalco.erp.shared.domain.valueobjects.tax.VatRegime;
 import com.digalco.erp.shared.domain.valueobjects.tax.WithholdingRate;
+import com.digalco.erp.shared.infrastructure.erp.wingest.mapping.CifColumnTranslator;
 import com.digalco.erp.shared.infrastructure.erp.wingest.tax.VatRegimeColumnTranslator;
 
 import java.math.BigDecimal;
 
 public final class ColumnResolvers {
 
-    public static final int CIF_MAX = CifColumnTranslator.CIF_MAX;
+    // Cap mirrors @Column(length=20) on CustomerEntityIdentification.cif.
+    // The cap is per table and lives in the module that owns the column.
+    public static final int CIF_MAX = 20;
 
     private ColumnResolvers() {
     }
 
     public static String resolveCif(CustomerIdentification id) {
-        return CifColumnTranslator.toColumn(id);
+        return CifColumnTranslator.toColumn(id.vatNumber().value(), id.country().code());
     }
 
     static String resolveTipcli(CustomerTypeName type, CustomerIdentification id) {

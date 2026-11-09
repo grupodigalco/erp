@@ -1,8 +1,8 @@
-package com.digalco.erp.provider.infrastructure.erp.wingest.mapper.contact;
+package com.digalco.erp.shared.infrastructure.erp.wingest.mapping;
 
-public final class ProviderContactNameFormatter {
+public final class ContactNameFormatter {
 
-    private ProviderContactNameFormatter() {
+    private ContactNameFormatter() {
     }
 
     public static String format(String first, String last) {

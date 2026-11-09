@@ -1,14 +1,19 @@
-package com.digalco.erp.customer.infrastructure.erp.wingest.mapper;
+package com.digalco.erp.shared.infrastructure.erp.wingest.mapping;
 
-public final class CustomerAddressFormatter {
+public final class AddressFormatter {
 
-    // Cap mirrors @Column(length=100) on CustomerEntityAddress.cal1
-    private static final int CAL1_MAX = 100;
-
-    private CustomerAddressFormatter() {
+    private AddressFormatter() {
     }
 
-    public static String formatStreet(String type, String name, String number, String floor, String apartment) {
+    // maxLength is the capacity of the street column that the caller writes
+    // (cal1 for customers, call1 for providers) — the cap belongs to the
+    // owning module, never to this shared formatter.
+    public static String formatStreet(String type,
+                                      String name,
+                                      String number,
+                                      String floor,
+                                      String apartment,
+                                      int maxLength) {
         StringBuilder sb = new StringBuilder();
         if (isPresent(type)) {
             sb.append(type);
@@ -32,8 +37,8 @@ public final class CustomerAddressFormatter {
             sb.append(apartment);
         }
         String result = sb.toString();
-        if (result.length() > CAL1_MAX) {
-            return result.substring(0, CAL1_MAX);
+        if (result.length() > maxLength) {
+            return result.substring(0, maxLength);
         }
         return result;
     }

@@ -1,21 +1,22 @@
-package com.digalco.erp.provider.infrastructure.erp.wingest.mapper.identification;
+package com.digalco.erp.shared.infrastructure.erp.wingest.mapping;
 
-import com.digalco.erp.provider.domain.valueobjects.ProviderIdentification;
 import com.digalco.erp.shared.domain.valueobjects.geography.Country;
 import com.digalco.erp.shared.domain.valueobjects.geography.CountryCode;
 import com.digalco.erp.shared.domain.valueobjects.identity.VatNumber;
 
-public final class ProviderCifColumnTranslator {
+public final class CifColumnTranslator {
 
-    public static final int CIF_MAX = 20;
-
-    public static String toColumn(ProviderIdentification id) {
-        String vat = id.vatNumber().value();
-        CountryCode code = id.country().code();
-        return CountryCode.SPAIN.equals(code) ? vat : code.value() + vat;
+    private CifColumnTranslator() {
     }
 
-    static VatNumber toDomain(String cif, Country country) {
+    public static String toColumn(String vatValue, CountryCode countryCode) {
+        return CountryCode.SPAIN.equals(countryCode) ? vatValue : countryCode.value() + vatValue;
+    }
+
+    // Read path (ADR-007 §3.7): the canonical constructor is the bypass — a
+    // legacy malformed VAT must load verbatim, not fail. VatNumber.create
+    // would throw on a null value.
+    public static VatNumber toDomain(String cif, Country country) {
         CountryCode code = country.code();
         String vat = cif == null ? "" : cif;
         if (CountryCode.SPAIN.equals(code)) {
@@ -26,8 +27,5 @@ public final class ProviderCifColumnTranslator {
             return new VatNumber(code, vat.substring(codeStr.length()));
         }
         return new VatNumber(code, vat);
-    }
-
-    private ProviderCifColumnTranslator() {
     }
 }

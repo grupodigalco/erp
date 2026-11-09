@@ -11,6 +11,7 @@ import com.digalco.erp.shared.domain.valueobjects.identity.IdentificationType;
 import com.digalco.erp.shared.domain.valueobjects.name.LegalName;
 import com.digalco.erp.shared.domain.valueobjects.name.TradeName;
 import com.digalco.erp.shared.infrastructure.erp.mapping.MappingUtils;
+import com.digalco.erp.shared.infrastructure.erp.wingest.mapping.CifColumnTranslator;
 import com.digalco.erp.shared.infrastructure.erp.wingest.tax.VatRegimeColumnTranslator;
 
 public final class IdentificationMapper {
@@ -24,7 +25,7 @@ public final class IdentificationMapper {
         CustomerEntityIdentification w = entity.getIdentification();
         w.setNom(MappingUtils.truncate(id.legalName().value(), NOM_MAX));
         w.setNomcom(MappingUtils.truncate(id.tradeName().value(), NOMCOM_MAX));
-        w.setCif(CifColumnTranslator.toColumn(id));
+        w.setCif(CifColumnTranslator.toColumn(id.vatNumber().value(), id.country().code()));
         w.setTipodni(TipodniColumnTranslator.toColumn(id.identificationType()));
         w.setTipivacl2(ResidenceTypeColumnTranslator.toColumn(id.residenceType()));
         w.setTipivacli(VatRegimeColumnTranslator.toVatTypeColumn(id.vatRegime()));

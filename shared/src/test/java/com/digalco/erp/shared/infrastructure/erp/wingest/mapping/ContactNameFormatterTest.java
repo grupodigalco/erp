@@ -1,4 +1,4 @@
-package com.digalco.erp.customer.infrastructure.erp.wingest.mapper.contact;
+package com.digalco.erp.shared.infrastructure.erp.wingest.mapping;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -30,5 +30,13 @@ class ContactNameFormatterTest {
         assertThat(ContactNameFormatter.format("Juan", ""))
                 .as("An empty last name must collapse to first verbatim (same code path as the blank branch)")
                 .isEqualTo("Juan");
+    }
+
+    @Test
+    @DisplayName("null first → empty string (no 'null' literal)")
+    void format_null_first_collapses_to_empty_string() {
+        assertThat(ContactNameFormatter.format(null, "Pérez"))
+                .as("a null first name collapses to '' — the formatter never emits the literal 'null'")
+                .isEmpty();
     }
 }

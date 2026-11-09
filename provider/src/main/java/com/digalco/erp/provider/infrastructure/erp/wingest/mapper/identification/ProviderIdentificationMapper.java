@@ -10,6 +10,7 @@ import com.digalco.erp.shared.domain.valueobjects.person.PersonType;
 import com.digalco.erp.shared.infrastructure.erp.mapping.CountryProjectionResolver;
 import com.digalco.erp.shared.infrastructure.erp.mapping.MappingUtils;
 import com.digalco.erp.shared.infrastructure.erp.wingest.identification.CountryCodeResolver;
+import com.digalco.erp.shared.infrastructure.erp.wingest.mapping.CifColumnTranslator;
 import com.digalco.erp.shared.infrastructure.erp.wingest.tax.VatRegimeColumnTranslator;
 
 public final class ProviderIdentificationMapper {
@@ -23,7 +24,7 @@ public final class ProviderIdentificationMapper {
         entity.setCodpro(id.code().value());
         var w = entity.getIdentification();
         w.setNom(MappingUtils.truncate(id.legalName().value(), NOM_MAX));
-        w.setCif(ProviderCifColumnTranslator.toColumn(id));
+        w.setCif(CifColumnTranslator.toColumn(id.vatNumber().value(), id.country().code()));
         w.setTipodni(ProviderTipodniColumnTranslator.toColumn(id.identificationType()));
         w.setTipivacl2(ProviderResidenceTypeColumnTranslator.toColumn(id.residenceType()));
         w.setTipiva(VatRegimeColumnTranslator.toVatTypeColumn(id.vatRegime()));
@@ -43,7 +44,7 @@ public final class ProviderIdentificationMapper {
                 new Code(entity.getCodpro()),
                 country,
                 ProviderResidenceTypeColumnTranslator.toDomain(id.getTipivacl2()),
-                ProviderCifColumnTranslator.toDomain(id.getCif(), country),
+                CifColumnTranslator.toDomain(id.getCif(), country),
                 ProviderTipodniColumnTranslator.toDomain(id.getTipodni()),
                 PersonType.LEGAL,
                 VatRegimeColumnTranslator.toDomain(id.getRegiva()),

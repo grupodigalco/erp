@@ -40,12 +40,12 @@ class CustomerAddressMapperTest {
     // ====================================================================
     // toEntity — address VO → Wingest address columns
     //
-    // Composes: cal1 (CustomerAddressFormatter.formatStreet),
+    // Composes: cal1 (shared AddressFormatter.formatStreet),
     // cal2 (address.city().value() truncated to 100), codpos (projection.postalCode()
     // when present, otherwise address.postalCode()),
     // and pob/estado/pais ONLY when the PostalCodeProjection is present.
-    // usuprop is delegated to CustomerUsupropFormatter — its coverage lives in
-    // CustomerUsupropFormatterTest, not here.
+    // usuprop is delegated to the shared UsupropFormatter — its coverage lives in
+    // shared's UsupropFormatterTest, not here.
     // ====================================================================
 
     @Nested

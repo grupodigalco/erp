@@ -1,21 +1,21 @@
-package com.digalco.erp.customer.infrastructure.erp.wingest.mapper.address;
+package com.digalco.erp.shared.infrastructure.erp.wingest.mapping;
 
 import com.digalco.erp.shared.application.projection.PostalCodeProjection;
 import com.digalco.erp.shared.infrastructure.erp.mapping.MappingUtils;
 
-public final class CustomerUsupropFormatter {
+public final class UsupropFormatter {
 
-    private CustomerUsupropFormatter() {
+    private UsupropFormatter() {
     }
 
     public static String format(String legalName,
-                                String cal1,
+                                String streetLine,
                                 String postalCode,
                                 String city,
                                 PostalCodeProjection projection) {
         return String.join("\n",
                 MappingUtils.nz(legalName),
-                MappingUtils.nz(cal1),
+                MappingUtils.nz(streetLine),
                 MappingUtils.nz(line3(postalCode, city)),
                 MappingUtils.nz(line4(projection)));
     }

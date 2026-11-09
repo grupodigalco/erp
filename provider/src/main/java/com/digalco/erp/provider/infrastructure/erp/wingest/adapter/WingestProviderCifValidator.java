@@ -3,7 +3,8 @@ package com.digalco.erp.provider.infrastructure.erp.wingest.adapter;
 import com.digalco.erp.provider.application.ports.CifValidatorPort;
 import com.digalco.erp.provider.application.ports.ValidationError;
 import com.digalco.erp.provider.domain.entities.Provider;
-import com.digalco.erp.provider.infrastructure.erp.wingest.mapper.identification.ProviderCifColumnTranslator;
+import com.digalco.erp.provider.infrastructure.erp.wingest.mapper.ProviderColumnResolvers;
+import com.digalco.erp.shared.infrastructure.erp.wingest.mapping.CifColumnTranslator;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
@@ -19,11 +20,13 @@ public class WingestProviderCifValidator implements CifValidatorPort {
 
     @Override
     public Optional<ValidationError> validate(Provider provider) {
-        String cif = ProviderCifColumnTranslator.toColumn(provider.identification());
-        if (cif.length() > ProviderCifColumnTranslator.CIF_MAX) {
+        String cif = CifColumnTranslator.toColumn(
+                provider.identification().vatNumber().value(),
+                provider.identification().country().code());
+        if (cif.length() > ProviderColumnResolvers.CIF_MAX) {
             return Optional.of(new ValidationError.Generic(
                     String.format(CIF_TOO_LONG_MESSAGE,
-                            ProviderCifColumnTranslator.CIF_MAX, cif.length())));
+                            ProviderColumnResolvers.CIF_MAX, cif.length())));
         }
         return Optional.empty();
     }

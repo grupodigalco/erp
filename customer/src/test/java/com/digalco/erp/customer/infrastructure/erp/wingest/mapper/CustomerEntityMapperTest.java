@@ -35,7 +35,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 // null/blank collapse, "absent" sentinels, etc.) lives in the dedicated
 // test classes under mapper.identification/, mapper.commercial/,
 // mapper.address/, mapper.contact/, mapper.payment/, mapper.others/, and
-// the top-level MappingUtils/CustomerAddressFormatter/CustomerObsintSerializer
+// the top-level MappingUtils/AddressFormatter/CustomerObsintSerializer
 // tests. This file asserts only that:
 //   - the seams (toEntity, toDomain, toEntity*) wire through to their per-column
 //     collaborators without throwing and write SOMETHING observable, and
