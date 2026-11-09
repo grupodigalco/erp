@@ -1,7 +1,7 @@
 package com.digalco.erp.purchase.application.usecase;
 
-import com.digalco.erp.purchase.application.dto.SyncPurchaseNoteCommand;
-import com.digalco.erp.purchase.application.dto.SyncPurchaseNoteLineCommand;
+import com.digalco.erp.purchase.application.dto.PurchaseNoteCommand;
+import com.digalco.erp.purchase.application.dto.PurchaseNoteLineCommand;
 import com.digalco.erp.purchase.application.error.PurchaseNoteSyncError;
 import com.digalco.erp.purchase.application.ports.ErpPaymentMethodReferenceGateway;
 import com.digalco.erp.purchase.application.ports.ErpProductReferenceGateway;
@@ -184,8 +184,8 @@ class SyncPurchaseNoteUseCaseTest {
         return ((Result.Error<PurchaseNoteId, PurchaseNoteSyncError>) result).cause();
     }
 
-    private SyncPurchaseNoteCommand validCommand() {
-        return new SyncPurchaseNoteCommand(
+    private PurchaseNoteCommand validCommand() {
+        return new PurchaseNoteCommand(
                 26,
                 7,
                 LocalDate.of(2026, 3, 1),
@@ -195,14 +195,14 @@ class SyncPurchaseNoteUseCaseTest {
                 new BigDecimal("6.30"),
                 new BigDecimal("36.30"),
                 List.of(
-                        new SyncPurchaseNoteLineCommand(1, "ART-1", new BigDecimal("2.000000"),
+                        new PurchaseNoteLineCommand(1, "ART-1", new BigDecimal("2.000000"),
                                 new BigDecimal("15.00"), new BigDecimal("10.00"), "raw material"),
-                        new SyncPurchaseNoteLineCommand(2, "ART-2", new BigDecimal("1.000000"),
+                        new PurchaseNoteLineCommand(2, "ART-2", new BigDecimal("1.000000"),
                                 new BigDecimal("20.00"), new BigDecimal("20.00"), null)));
     }
 
-    private SyncPurchaseNoteCommand commandWithTaxableBase(BigDecimal taxableBase) {
-        return new SyncPurchaseNoteCommand(
+    private PurchaseNoteCommand commandWithTaxableBase(BigDecimal taxableBase) {
+        return new PurchaseNoteCommand(
                 26,
                 7,
                 LocalDate.of(2026, 3, 1),
@@ -214,8 +214,8 @@ class SyncPurchaseNoteUseCaseTest {
                 validCommand().lines());
     }
 
-    private SyncPurchaseNoteCommand commandWithProviderCode(int providerCode) {
-        return new SyncPurchaseNoteCommand(
+    private PurchaseNoteCommand commandWithProviderCode(int providerCode) {
+        return new PurchaseNoteCommand(
                 26,
                 7,
                 LocalDate.of(2026, 3, 1),
@@ -227,8 +227,8 @@ class SyncPurchaseNoteUseCaseTest {
                 validCommand().lines());
     }
 
-    private SyncPurchaseNoteCommand commandWithExercise(int exercise) {
-        return new SyncPurchaseNoteCommand(
+    private PurchaseNoteCommand commandWithExercise(int exercise) {
+        return new PurchaseNoteCommand(
                 exercise,
                 7,
                 LocalDate.of(2026, 3, 1),

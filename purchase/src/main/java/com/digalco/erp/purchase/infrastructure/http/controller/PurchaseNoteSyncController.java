@@ -5,7 +5,7 @@ import com.digalco.erp.purchase.application.ports.ErpPurchaseNoteGateway;
 import com.digalco.erp.purchase.application.usecase.PurchaseNoteAlreadyInvoicedException;
 import com.digalco.erp.purchase.application.usecase.SyncPurchaseNoteUseCase;
 import com.digalco.erp.purchase.domain.model.vo.PurchaseNoteId;
-import com.digalco.erp.purchase.infrastructure.http.dto.SyncPurchaseNoteRequest;
+import com.digalco.erp.purchase.infrastructure.http.dto.PurchaseNoteRequest;
 import com.digalco.erp.purchase.infrastructure.http.dto.SyncPurchaseNoteResponse;
 import com.digalco.erp.shared.domain.exception.DomainException;
 import com.digalco.erp.shared.infrastructure.http.ResultMapper;
@@ -55,7 +55,7 @@ public class PurchaseNoteSyncController {
             @ApiResponse(responseCode = "422", description = "Error de validación de regla de negocio: el proveedor del albarán no existe en el ERP Externo (provider_not_found), la forma de pago no existe en el ERP Externo (payment_method_not_found), algún producto de las líneas del albarán no existe en el ERP Externo (product_not_found) u otro dato del albarán es inválido")
     })
     @PostMapping("/sync")
-    public ResponseEntity<?> sync(@Valid @RequestBody SyncPurchaseNoteRequest request) {
+    public ResponseEntity<?> sync(@Valid @RequestBody PurchaseNoteRequest request) {
         log.info("sync {}", LogSanitizer.sanitize(request));
         try {
             return ResultMapper.toResponse(

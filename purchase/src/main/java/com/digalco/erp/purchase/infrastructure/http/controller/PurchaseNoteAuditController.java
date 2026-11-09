@@ -5,7 +5,7 @@ import com.digalco.erp.purchase.application.ports.ErpPurchaseNoteAuditGateway;
 import com.digalco.erp.purchase.application.usecase.AuditPurchaseNoteBatchUseCase;
 import com.digalco.erp.purchase.application.usecase.AuditPurchaseNoteUseCase;
 import com.digalco.erp.purchase.infrastructure.http.dto.AuditPurchaseNoteBatchRequest;
-import com.digalco.erp.purchase.infrastructure.http.dto.AuditPurchaseNoteRequest;
+import com.digalco.erp.purchase.infrastructure.http.dto.PurchaseNoteRequest;
 import com.digalco.erp.purchase.infrastructure.http.dto.BatchAuditResponse;
 import com.digalco.erp.shared.domain.exception.DomainException;
 import com.digalco.erp.shared.domain.valueobjects.fiscal.InvalidExerciseException;
@@ -62,7 +62,7 @@ public class PurchaseNoteAuditController {
             @ApiResponse(responseCode = "422", description = "Error de validación de regla de negocio: el ejercicio o el número del albarán son inválidos u otro dato del albarán es inválido")
     })
     @PostMapping("/audit")
-    public ResponseEntity<?> audit(@Valid @RequestBody AuditPurchaseNoteRequest request) {
+    public ResponseEntity<?> audit(@Valid @RequestBody PurchaseNoteRequest request) {
         log.info("audit {}", LogSanitizer.sanitize(request));
         try {
             return ResponseEntity.ok(auditPurchaseNoteUseCase.execute(request.toCommand()));

@@ -6,7 +6,7 @@ import java.util.List;
 public record AuditPurchaseNoteBatchCommand(
         LocalDate startDate,
         LocalDate endDate,
-        List<AuditPurchaseNoteCommand> notes) {
+        List<PurchaseNoteCommand> notes) {
 
     public AuditPurchaseNoteBatchCommand {
         notes = notes == null ? List.of() : List.copyOf(notes);

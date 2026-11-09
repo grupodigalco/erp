@@ -1,7 +1,7 @@
 package com.digalco.erp.purchase.infrastructure.http.dto;
 
-import com.digalco.erp.purchase.application.dto.AuditPurchaseNoteCommand;
-import com.digalco.erp.purchase.application.dto.AuditPurchaseNoteLineCommand;
+import com.digalco.erp.purchase.application.dto.PurchaseNoteCommand;
+import com.digalco.erp.purchase.application.dto.PurchaseNoteLineCommand;
 import com.digalco.erp.shared.domain.valueobjects.temporal.Date;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -12,8 +12,8 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 
-@Schema(description = "Datos del albarán de compra a auditar contra el ERP Externo")
-public record AuditPurchaseNoteRequest(
+@Schema(description = "Datos del albarán de compra")
+public record PurchaseNoteRequest(
 
         @Schema(description = "Ejercicio fiscal del albarán de compra", example = "2026")
         @NotNull
@@ -51,11 +51,11 @@ public record AuditPurchaseNoteRequest(
         @Schema(description = "Líneas del albarán de compra")
         @NotNull
         @Valid
-        List<AuditPurchaseNoteLineRequest> lines
+        List<PurchaseNoteLineRequest> lines
 ) {
 
-    public AuditPurchaseNoteCommand toCommand() {
-        return new AuditPurchaseNoteCommand(
+    public PurchaseNoteCommand toCommand() {
+        return new PurchaseNoteCommand(
                 exercise,
                 number,
                 issueDate,
@@ -64,6 +64,6 @@ public record AuditPurchaseNoteRequest(
                 taxableBase,
                 vatAmount,
                 totalAmount,
-                lines == null ? List.of() : lines.stream().map(AuditPurchaseNoteLineRequest::toCommand).toList());
+                lines == null ? List.of() : lines.stream().map(PurchaseNoteLineRequest::toCommand).toList());
     }
 }

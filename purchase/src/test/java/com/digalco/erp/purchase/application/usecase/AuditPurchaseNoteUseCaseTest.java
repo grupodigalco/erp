@@ -10,10 +10,10 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import com.digalco.erp.purchase.application.dto.AuditPurchaseNoteCommand;
-import com.digalco.erp.purchase.application.dto.AuditPurchaseNoteLineCommand;
 import com.digalco.erp.purchase.application.dto.Discrepancy;
 import com.digalco.erp.purchase.application.dto.PurchaseNoteAuditReport;
+import com.digalco.erp.purchase.application.dto.PurchaseNoteCommand;
+import com.digalco.erp.purchase.application.dto.PurchaseNoteLineCommand;
 import com.digalco.erp.purchase.application.ports.ErpPurchaseNoteAuditGateway;
 import com.digalco.erp.purchase.domain.model.vo.PurchaseNoteNumber;
 import com.digalco.erp.shared.application.audit.AuditColumn;
@@ -230,7 +230,7 @@ class AuditPurchaseNoteUseCaseTest {
     void execute_audits_an_inconsistent_taxable_base_instead_of_rejecting_it() {
         when(gateway.findSnapshot(any(), any()))
                 .thenReturn(Optional.of(snapshot(DOCUMENT_KEY, headerColumns(), List.of(line(1, lineColumns())))));
-        AuditPurchaseNoteCommand command = new AuditPurchaseNoteCommand(
+        PurchaseNoteCommand command = new PurchaseNoteCommand(
                 EXERCISE,
                 NOTE_NUMBER,
                 ISSUE_DATE,
@@ -239,7 +239,7 @@ class AuditPurchaseNoteUseCaseTest {
                 new BigDecimal("99.00"),
                 new BigDecimal("6.30"),
                 new BigDecimal("105.30"),
-                List.of(new AuditPurchaseNoteLineCommand(1, "ART-1", new BigDecimal("2.000000"),
+                List.of(new PurchaseNoteLineCommand(1, "ART-1", new BigDecimal("2.000000"),
                         new BigDecimal("15.00"), new BigDecimal("30.00"), "raw material")));
 
         PurchaseNoteAuditReport report = useCase.execute(command);
@@ -250,7 +250,7 @@ class AuditPurchaseNoteUseCaseTest {
     @Test
     @DisplayName("rejects a malformed payload and never consults the external ERP")
     void execute_rejects_a_malformed_payload_and_never_consults_the_external_erp() {
-        AuditPurchaseNoteCommand command = new AuditPurchaseNoteCommand(
+        PurchaseNoteCommand command = new PurchaseNoteCommand(
                 EXERCISE,
                 NOTE_NUMBER,
                 ISSUE_DATE,
@@ -259,7 +259,7 @@ class AuditPurchaseNoteUseCaseTest {
                 null,
                 new BigDecimal("6.30"),
                 new BigDecimal("36.30"),
-                List.of(new AuditPurchaseNoteLineCommand(1, "ART-1", new BigDecimal("2.000000"),
+                List.of(new PurchaseNoteLineCommand(1, "ART-1", new BigDecimal("2.000000"),
                         new BigDecimal("15.00"), new BigDecimal("30.00"), "raw material")));
 
         assertThatThrownBy(() -> useCase.execute(command))
@@ -269,8 +269,8 @@ class AuditPurchaseNoteUseCaseTest {
         verify(gateway, never()).findSnapshot(any(), any());
     }
 
-    private static AuditPurchaseNoteCommand aCommand() {
-        return new AuditPurchaseNoteCommand(
+    private static PurchaseNoteCommand aCommand() {
+        return new PurchaseNoteCommand(
                 EXERCISE,
                 NOTE_NUMBER,
                 ISSUE_DATE,
@@ -279,7 +279,7 @@ class AuditPurchaseNoteUseCaseTest {
                 new BigDecimal("30.00"),
                 new BigDecimal("6.30"),
                 new BigDecimal("36.30"),
-                List.of(new AuditPurchaseNoteLineCommand(1, "ART-1", new BigDecimal("2.000000"),
+                List.of(new PurchaseNoteLineCommand(1, "ART-1", new BigDecimal("2.000000"),
                         new BigDecimal("15.00"), new BigDecimal("30.00"), "raw material")));
     }
 

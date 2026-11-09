@@ -10,11 +10,11 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.digalco.erp.purchase.application.dto.AuditPurchaseNoteBatchCommand;
-import com.digalco.erp.purchase.application.dto.AuditPurchaseNoteCommand;
-import com.digalco.erp.purchase.application.dto.AuditPurchaseNoteLineCommand;
 import com.digalco.erp.purchase.application.dto.Discrepancy;
 import com.digalco.erp.purchase.application.dto.PurchaseNoteBatchAuditReport;
+import com.digalco.erp.purchase.application.dto.PurchaseNoteCommand;
 import com.digalco.erp.purchase.application.dto.PurchaseNoteHeader;
+import com.digalco.erp.purchase.application.dto.PurchaseNoteLineCommand;
 import com.digalco.erp.purchase.application.dto.UnexpectedPurchaseNote;
 import com.digalco.erp.purchase.application.ports.ErpPurchaseNoteAuditGateway;
 import com.digalco.erp.shared.application.audit.AuditColumn;
@@ -164,12 +164,12 @@ class AuditPurchaseNoteBatchUseCaseTest {
     }
 
     private static AuditPurchaseNoteBatchCommand aCommand(LocalDate startDate, LocalDate endDate,
-                                                         List<AuditPurchaseNoteCommand> notes) {
+                                                         List<PurchaseNoteCommand> notes) {
         return new AuditPurchaseNoteBatchCommand(startDate, endDate, notes);
     }
 
-    private static AuditPurchaseNoteCommand aNoteCommand() {
-        return new AuditPurchaseNoteCommand(
+    private static PurchaseNoteCommand aNoteCommand() {
+        return new PurchaseNoteCommand(
                 EXERCISE,
                 NOTE_NUMBER,
                 START_DATE,
@@ -178,7 +178,7 @@ class AuditPurchaseNoteBatchUseCaseTest {
                 new BigDecimal("30.00"),
                 new BigDecimal("6.30"),
                 new BigDecimal("36.30"),
-                List.of(new AuditPurchaseNoteLineCommand(1, "ART-1", new BigDecimal("2.000000"),
+                List.of(new PurchaseNoteLineCommand(1, "ART-1", new BigDecimal("2.000000"),
                         new BigDecimal("15.00"), new BigDecimal("30.00"), "raw material")));
     }
 

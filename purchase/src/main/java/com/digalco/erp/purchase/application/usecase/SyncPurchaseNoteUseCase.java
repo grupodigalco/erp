@@ -1,6 +1,6 @@
 package com.digalco.erp.purchase.application.usecase;
 
-import com.digalco.erp.purchase.application.dto.SyncPurchaseNoteCommand;
+import com.digalco.erp.purchase.application.dto.PurchaseNoteCommand;
 import com.digalco.erp.purchase.application.error.PurchaseNoteSyncError;
 import com.digalco.erp.purchase.application.mapper.PurchaseNoteCommandMapper;
 import com.digalco.erp.purchase.application.ports.ErpPaymentMethodReferenceGateway;
@@ -30,10 +30,10 @@ public final class SyncPurchaseNoteUseCase {
         this.productValidation = productValidation;
     }
 
-    public Result<PurchaseNoteId, PurchaseNoteSyncError> execute(SyncPurchaseNoteCommand command) {
+    public Result<PurchaseNoteId, PurchaseNoteSyncError> execute(PurchaseNoteCommand command) {
         final PurchaseNote purchaseNote;
         try {
-            purchaseNote = PurchaseNoteCommandMapper.toDomain(command);
+            purchaseNote = PurchaseNoteCommandMapper.toDomain(command, PurchaseNoteCommandMapper.Construction.VALIDATED);
         } catch (DomainException | IllegalArgumentException ex) {
             return new Result.Error<>(new PurchaseNoteSyncError.DomainValidationError(ex.getMessage()));
         }

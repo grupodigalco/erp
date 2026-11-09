@@ -1,13 +1,13 @@
 package com.digalco.erp.purchase.infrastructure.http.dto;
 
-import com.digalco.erp.purchase.application.dto.AuditPurchaseNoteLineCommand;
+import com.digalco.erp.purchase.application.dto.PurchaseNoteLineCommand;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotNull;
 
 import java.math.BigDecimal;
 
-@Schema(description = "Línea de un albarán de compra a auditar")
-public record AuditPurchaseNoteLineRequest(
+@Schema(description = "Línea de un albarán de compra")
+public record PurchaseNoteLineRequest(
 
         @Schema(description = "Número de línea dentro del albarán de compra", example = "1")
         @NotNull
@@ -25,7 +25,7 @@ public record AuditPurchaseNoteLineRequest(
         @NotNull
         BigDecimal unitPrice,
 
-        @Schema(description = "Importe de la línea", example = "30.00")
+        @Schema(description = "Importe de la línea", example = "10.00")
         @NotNull
         BigDecimal subtotal,
 
@@ -33,8 +33,8 @@ public record AuditPurchaseNoteLineRequest(
         String description
 ) {
 
-    public AuditPurchaseNoteLineCommand toCommand() {
-        return new AuditPurchaseNoteLineCommand(
+    public PurchaseNoteLineCommand toCommand() {
+        return new PurchaseNoteLineCommand(
                 lineNumber,
                 productCode,
                 quantity,

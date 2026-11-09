@@ -8,6 +8,7 @@
 | **Modifica** | No modifica ADR-001 a ADR-048, ni el esquema de Wingest, ni las columnas físicas, ni el contrato HTTP público de `purchase`. **Enmienda** ADR-009 §2.3 (el dominio no carga con caps ni con artefactos del ERP actual). |
 | **Decisiones relacionadas** | [ADR-002](./ADR-002-stack-tecnológico.md) §5 (Clean Architecture); [ADR-005](./ADR-005-cross-erp-lookup-adapter-convention.md) (capacidades vendor-neutral en `shared/`); [ADR-009](./ADR-009-politica-truncado-campos-sync-erp.md) §2.3, §2.9 (carrier puro en el dominio, cap en el mapper); [ADR-036](./ADR-036-eliminacion-albaran-venta-wingest.md) §2.6 (la clave natural incluye el canal fijo); [ADR-045](./ADR-045-auditoria-consistencia-albaran-compra-wingest.md), [ADR-046](./ADR-046-auditoria-por-lotes-albaran-compra-wingest.md) (el canal es filtro de lectura, no atributo comparado) |
 | **Tracking** | [`odd/tasks/task-05-domain-vendor-decoupling.md`](../../../odd/tasks/task-05-domain-vendor-decoupling.md) |
+| **Nota (2026-11-09)** | Los comandos `SyncPurchaseNoteCommand` / `AuditPurchaseNoteCommand` que nombra el §Alcance fueron **unificados** después en el command canónico `PurchaseNoteCommand` (auditoría SOLID & DRY, TASK-07). La eliminación del atributo `channel` que este ADR decide sigue vigente y es la que se aplicó. Ver [ADR-007](./ADR-007-two-path-vo-construction.md) §7. |
 
 ---
 

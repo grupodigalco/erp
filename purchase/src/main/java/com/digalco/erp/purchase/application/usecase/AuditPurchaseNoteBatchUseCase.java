@@ -1,7 +1,7 @@
 package com.digalco.erp.purchase.application.usecase;
 
 import com.digalco.erp.purchase.application.dto.AuditPurchaseNoteBatchCommand;
-import com.digalco.erp.purchase.application.dto.AuditPurchaseNoteCommand;
+import com.digalco.erp.purchase.application.dto.PurchaseNoteCommand;
 import com.digalco.erp.purchase.application.dto.PurchaseNoteAuditReport;
 import com.digalco.erp.purchase.application.dto.PurchaseNoteBatchAuditReport;
 import com.digalco.erp.purchase.application.dto.PurchaseNoteHeader;
@@ -46,10 +46,10 @@ public final class AuditPurchaseNoteBatchUseCase {
 
     // The batch does not compare anything on its own: it iterates the per note auditor, so the
     // batch report is the sum of the individual reports.
-    private List<PurchaseNoteAuditReport> auditNotes(List<AuditPurchaseNoteCommand> notes) {
+    private List<PurchaseNoteAuditReport> auditNotes(List<PurchaseNoteCommand> notes) {
         List<PurchaseNoteAuditReport> reports = new ArrayList<>(notes.size());
-        for (AuditPurchaseNoteCommand note : notes) {
-            reports.add(auditor.audit(PurchaseNoteCommandMapper.toDomain(note)));
+        for (PurchaseNoteCommand note : notes) {
+            reports.add(auditor.audit(PurchaseNoteCommandMapper.toDomain(note, PurchaseNoteCommandMapper.Construction.BYPASS)));
         }
         return reports;
     }

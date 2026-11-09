@@ -4,7 +4,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 
-public record SyncPurchaseNoteCommand(
+public record PurchaseNoteCommand(
         int exercise,
         int noteNumber,
         LocalDate issueDate,
@@ -13,9 +13,9 @@ public record SyncPurchaseNoteCommand(
         BigDecimal taxableBase,
         BigDecimal vatAmount,
         BigDecimal totalAmount,
-        List<SyncPurchaseNoteLineCommand> lines) {
+        List<PurchaseNoteLineCommand> lines) {
 
-    public SyncPurchaseNoteCommand {
+    public PurchaseNoteCommand {
         lines = lines == null ? List.of() : List.copyOf(lines);
     }
 }

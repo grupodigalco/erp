@@ -28,13 +28,13 @@ public record AuditPurchaseNoteBatchRequest(
         @Schema(description = "Albaranes de compra que Datom envía y que se auditan contra el ERP Externo")
         @NotNull
         @Valid
-        List<AuditPurchaseNoteRequest> notes
+        List<PurchaseNoteRequest> notes
 ) {
 
     public AuditPurchaseNoteBatchCommand toCommand() {
         return new AuditPurchaseNoteBatchCommand(
                 startDate,
                 endDate,
-                notes == null ? List.of() : notes.stream().map(AuditPurchaseNoteRequest::toCommand).toList());
+                notes == null ? List.of() : notes.stream().map(PurchaseNoteRequest::toCommand).toList());
     }
 }

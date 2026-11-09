@@ -2,7 +2,7 @@ package com.digalco.erp.purchase.application.dto;
 
 import java.math.BigDecimal;
 
-public record SyncPurchaseNoteLineCommand(
+public record PurchaseNoteLineCommand(
         int lineNumber,
         String productCode,
         BigDecimal quantity,
@@ -10,7 +10,7 @@ public record SyncPurchaseNoteLineCommand(
         BigDecimal subtotal,
         String description) {
 
-    public SyncPurchaseNoteLineCommand {
+    public PurchaseNoteLineCommand {
         // Compact constructor intentionally empty. See ADR-007.
     }
 }

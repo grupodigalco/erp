@@ -1,13 +1,11 @@
 package com.digalco.erp.purchase.application;
 
 import com.digalco.erp.catalog.application.usecase.LocateProductUseCaseImpl;
-import com.digalco.erp.purchase.application.dto.AuditPurchaseNoteCommand;
-import com.digalco.erp.purchase.application.dto.AuditPurchaseNoteLineCommand;
 import com.digalco.erp.purchase.application.dto.DeletePurchaseNoteCommand;
 import com.digalco.erp.purchase.application.dto.Discrepancy;
 import com.digalco.erp.purchase.application.dto.PurchaseNoteAuditReport;
-import com.digalco.erp.purchase.application.dto.SyncPurchaseNoteCommand;
-import com.digalco.erp.purchase.application.dto.SyncPurchaseNoteLineCommand;
+import com.digalco.erp.purchase.application.dto.PurchaseNoteCommand;
+import com.digalco.erp.purchase.application.dto.PurchaseNoteLineCommand;
 import com.digalco.erp.purchase.application.error.PurchaseNoteDeleteError;
 import com.digalco.erp.purchase.application.error.PurchaseNoteSyncError;
 import com.digalco.erp.purchase.application.ports.ErpPaymentMethodReferenceGateway;
@@ -281,7 +279,7 @@ class PurchaseNoteLifecycleIT extends AbstractMssqlIT {
         @Test
         @DisplayName("the note is rejected when the provider does not exist in the ERP")
         void theNoteIsRejectedWhenTheProviderDoesNotExist() {
-            SyncPurchaseNoteCommand command = new SyncPurchaseNoteCommand(
+            PurchaseNoteCommand command = new PurchaseNoteCommand(
                     EXERCISE, NOTE_NUMBER, ISSUE_DATE, 999999, PAYMENT_METHOD_CODE,
                     new BigDecimal("50.00"), new BigDecimal("10.50"), new BigDecimal("60.50"),
                     aSyncCommand().lines());
@@ -539,8 +537,8 @@ class PurchaseNoteLifecycleIT extends AbstractMssqlIT {
         }
     }
 
-    private static SyncPurchaseNoteCommand aSyncCommand() {
-        return new SyncPurchaseNoteCommand(
+    private static PurchaseNoteCommand aSyncCommand() {
+        return new PurchaseNoteCommand(
                 EXERCISE,
                 NOTE_NUMBER,
                 ISSUE_DATE,
@@ -550,16 +548,16 @@ class PurchaseNoteLifecycleIT extends AbstractMssqlIT {
                 new BigDecimal("10.50"),
                 new BigDecimal("60.50"),
                 List.of(
-                        new SyncPurchaseNoteLineCommand(1, FIRST_SKU, new BigDecimal("2.000000"),
+                        new PurchaseNoteLineCommand(1, FIRST_SKU, new BigDecimal("2.000000"),
                                 new BigDecimal("15.00"), new BigDecimal("30.00"), "raw material"),
-                        new SyncPurchaseNoteLineCommand(2, SECOND_SKU, new BigDecimal("1.000000"),
+                        new PurchaseNoteLineCommand(2, SECOND_SKU, new BigDecimal("1.000000"),
                                 new BigDecimal("20.00"), new BigDecimal("20.00"), null)));
     }
 
     // The second payload of the note: the first line survives, the second one disappears and a
     // third one takes its place. The taxable base is the sum of the taxable amounts of the lines.
-    private static SyncPurchaseNoteCommand aSyncCommandWithModifiedLines() {
-        return new SyncPurchaseNoteCommand(
+    private static PurchaseNoteCommand aSyncCommandWithModifiedLines() {
+        return new PurchaseNoteCommand(
                 EXERCISE,
                 NOTE_NUMBER,
                 ISSUE_DATE,
@@ -569,18 +567,18 @@ class PurchaseNoteLifecycleIT extends AbstractMssqlIT {
                 new BigDecimal("9.45"),
                 new BigDecimal("54.45"),
                 List.of(
-                        new SyncPurchaseNoteLineCommand(1, FIRST_SKU, new BigDecimal("2.000000"),
+                        new PurchaseNoteLineCommand(1, FIRST_SKU, new BigDecimal("2.000000"),
                                 new BigDecimal("15.00"), new BigDecimal("30.00"), "raw material"),
-                        new SyncPurchaseNoteLineCommand(3, SECOND_SKU, new BigDecimal("1.000000"),
+                        new PurchaseNoteLineCommand(3, SECOND_SKU, new BigDecimal("1.000000"),
                                 new BigDecimal("15.00"), new BigDecimal("15.00"), "replacement")));
     }
 
-    private static AuditPurchaseNoteCommand anAuditCommand() {
+    private static PurchaseNoteCommand anAuditCommand() {
         return anAuditCommandWithTotal(new BigDecimal("60.50"));
     }
 
-    private static AuditPurchaseNoteCommand anAuditCommandWithTotal(BigDecimal total) {
-        return new AuditPurchaseNoteCommand(
+    private static PurchaseNoteCommand anAuditCommandWithTotal(BigDecimal total) {
+        return new PurchaseNoteCommand(
                 EXERCISE,
                 NOTE_NUMBER,
                 ISSUE_DATE,
@@ -590,9 +588,9 @@ class PurchaseNoteLifecycleIT extends AbstractMssqlIT {
                 new BigDecimal("10.50"),
                 total,
                 List.of(
-                        new AuditPurchaseNoteLineCommand(1, FIRST_SKU, new BigDecimal("2.000000"),
+                        new PurchaseNoteLineCommand(1, FIRST_SKU, new BigDecimal("2.000000"),
                                 new BigDecimal("15.00"), new BigDecimal("30.00"), "raw material"),
-                        new AuditPurchaseNoteLineCommand(2, SECOND_SKU, new BigDecimal("1.000000"),
+                        new PurchaseNoteLineCommand(2, SECOND_SKU, new BigDecimal("1.000000"),
                                 new BigDecimal("20.00"), new BigDecimal("20.00"), null)));
     }
 

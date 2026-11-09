@@ -364,3 +364,51 @@ The bypass contract for every VO is locked in by a `@Nested`
 `BypassConstruction` test class. Any future change that re-introduces
 validation in the canonical constructor must break these tests and
 trigger an ADR revision.
+
+---
+
+## 7. Amendment (2026-11-09): the construction path as an explicit parameter
+
+The two paths are not only a convention about *which* constructor a mapper
+calls — the choice between them can be a **runtime decision**. The purchase
+note flows make it explicit.
+
+`purchase/` builds the same `PurchaseNote` aggregate in two flows:
+
+| Flow | Construction | Why |
+|---|---|---|
+| Synchronization (`SyncPurchaseNoteUseCase`) | `PurchaseNote.create(...)` (validated) | A taxable base that does not match the sum of the lines is a **payload to reject** (422). |
+| Audit (`AuditPurchaseNoteUseCase`, `AuditPurchaseNoteBatchUseCase`) | `new PurchaseNote(...)` (canonical bypass) | The very same mismatch is a **discrepancy to report**, not a payload to reject (ADR-045 §2.10). |
+
+Before this amendment the choice was hidden in two overloads of
+`PurchaseNoteCommandMapper.toDomain(...)` — one per command type — and that
+forced the payload types themselves to be duplicated: a Sync copy and an
+Audit copy of the same note, byte for byte. The amendment makes the choice a
+**parameter** of a single mapper method:
+
+```java
+public enum Construction { VALIDATED, BYPASS }
+
+public static PurchaseNote toDomain(PurchaseNoteCommand command, Construction construction)
+```
+
+Three consequences:
+
+1. **The payload types are no longer duplicated.** The sync and the audit
+   flows share one HTTP DTO and one application command. The flow is a *use*
+   of the payload, not its identity.
+2. **The construction path is declared by the use case that owns the flow**,
+   not inferred from the name of a type.
+3. **No third construction path is introduced.** `PurchaseNote.ofBypass(...)`
+   was considered and **rejected**: §3.1 already states that the canonical
+   constructor *is* the bypass, and that aliases (`fromStorage`, `rehydrate`,
+   `unsafe`, `bypass`) are over-decoration. The bypass stays
+   `new PurchaseNote(...)`.
+
+The value objects inside the aggregate are still built with their validated
+factories in **both** flows, so an absent amount or a blank product code
+remains a malformed payload in the audit as well; only the aggregate-level
+invariants (empty lines, base versus sum of the lines) are relaxed by the
+bypass.
+
+Tracking: [`odd/tasks/task-07-purchase-payload-command-unification.md`](../../../odd/tasks/task-07-purchase-payload-command-unification.md).
