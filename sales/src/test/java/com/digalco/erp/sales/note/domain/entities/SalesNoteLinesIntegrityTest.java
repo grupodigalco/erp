@@ -2,6 +2,7 @@ package com.digalco.erp.sales.note.domain.entities;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.catchThrowableOfType;
 
 import com.digalco.erp.sales.note.domain.exception.InvalidSalesNoteValueException;
 import com.digalco.erp.sales.note.domain.valueobjects.BillingSeries;
@@ -336,6 +337,60 @@ class SalesNoteLinesIntegrityTest {
                 totals("115.00", Currency.EUR), Currency.EUR, shippingWithFreight(freight)))
                 .isInstanceOf(InvalidSalesNoteValueException.class)
                 .hasMessageContaining("lines");
+    }
+
+    // The bypass constructor is the rehydration path: it tolerates whatever the persistence layer
+    // delivered, so a note without lines is built without any validation.
+    private static SalesNote bypass(List<SalesNoteLine> lines) {
+        return new SalesNote(
+                Exercise.create(2024),
+                BillingSeries.MAIN,
+                NoteNumber.create(15),
+                null,
+                null,
+                null,
+                Optional.empty(),
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                lines);
+    }
+
+    @Test
+    @DisplayName("a note without lines is rejected")
+    void a_note_without_lines_is_rejected() {
+        InvalidSalesNoteValueException exception = catchThrowableOfType(
+                () -> create(List.of(), totals("100.00", Currency.EUR), Currency.EUR),
+                InvalidSalesNoteValueException.class);
+
+        assertThat(exception).isNotNull();
+        assertThat(exception.fieldName()).isEqualTo("lines");
+        assertThat(exception.value()).isEqualTo("0");
+        assertThat(exception.reason()).isEqualTo("must contain at least one line");
+    }
+
+    @Test
+    @DisplayName("a note with a null line list is rejected")
+    void a_note_with_a_null_line_list_is_rejected() {
+        InvalidSalesNoteValueException exception = catchThrowableOfType(
+                () -> create(null, totals("100.00", Currency.EUR), Currency.EUR),
+                InvalidSalesNoteValueException.class);
+
+        assertThat(exception).isNotNull();
+        assertThat(exception.fieldName()).isEqualTo("lines");
+        assertThat(exception.reason()).isEqualTo("must contain at least one line");
+    }
+
+    @Test
+    @DisplayName("the bypass constructor accepts a note without lines")
+    void the_bypass_constructor_accepts_a_note_without_lines() {
+        SalesNote note = bypass(null);
+
+        assertThat(note.lines()).isEmpty();
     }
 
     @Test

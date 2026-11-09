@@ -122,6 +122,7 @@ public final class SalesNote {
         requireTotalsCurrency(totals, currency);
         requireWithholdingCoherence(totals, withholding);
         List<SalesNoteLine> noteLines = lines == null ? List.of() : List.copyOf(lines);
+        requireAtLeastOneLine(noteLines);
         requireLineHierarchy(noteLines);
         requireLineCurrencies(noteLines, currency);
         requirePackHeaderTotals(noteLines);
@@ -176,6 +177,15 @@ public final class SalesNote {
         if (!documentCurrency.matches(amount)) {
             throw new InvalidSalesNoteValueException(fieldName, String.valueOf(amount.currency()),
                     "must use the document currency '" + documentCurrency.currency() + "'");
+        }
+    }
+
+    // A sales note without lines carries no commercial content, so the write path rejects it.
+    // The bypass constructor keeps tolerating an empty line list, because the rehydration path
+    // builds the header before its lines are loaded.
+    private static void requireAtLeastOneLine(List<SalesNoteLine> lines) {
+        if (lines.isEmpty()) {
+            throw new InvalidSalesNoteValueException("lines", "0", "must contain at least one line");
         }
     }
 

@@ -58,12 +58,11 @@ final class SalesNoteDtoMother {
                 null,
                 null,
                 new SalesNoteTaxConfigurationDto("R1", "NONE", List.of(), null),
-                new SalesNoteTotalsDto(new BigDecimal("0.00"), new BigDecimal("0.00"),
-                        new BigDecimal("0.00"), new BigDecimal("0.00"), List.of()),
+                totalsWithOneLine(),
                 null,
                 new SalesNoteObservationsDto(null, null),
                 currency(),
-                List.of());
+                List.of(aLineDtoWithSku(1, ProductEntityMother.CANONICAL_SKU)));
     }
 
     // A note with one line, so the fixture can assert on the line table (albfacli)
@@ -168,12 +167,11 @@ final class SalesNoteDtoMother {
                 new SalesNotePaymentMethodDto(paymentMethodName, List.of(10, 20), 30, 2),
                 null,
                 new SalesNoteTaxConfigurationDto("R1", "NONE", List.of(), null),
-                new SalesNoteTotalsDto(new BigDecimal("0.00"), new BigDecimal("0.00"),
-                        new BigDecimal("0.00"), new BigDecimal("0.00"), List.of()),
+                totalsWithOneLine(),
                 null,
                 new SalesNoteObservationsDto(null, null),
                 currency(),
-                List.of());
+                List.of(aLineDtoWithSku(1, ProductEntityMother.CANONICAL_SKU)));
     }
 
     private static SalesNoteDto aNoteDto(int customerCode, SalesNoteCurrencyDto currency) {
@@ -188,12 +186,20 @@ final class SalesNoteDtoMother {
                 new SalesNotePaymentMethodDto(PAYMENT_METHOD_NAME, List.of(10, 20), 30, 2),
                 null,
                 new SalesNoteTaxConfigurationDto("R1", "NONE", List.of(), null),
-                new SalesNoteTotalsDto(new BigDecimal("0.00"), new BigDecimal("0.00"),
-                        new BigDecimal("0.00"), new BigDecimal("0.00"), List.of()),
+                totalsWithOneLine(),
                 null,
                 new SalesNoteObservationsDto(null, null),
                 currency,
-                List.of());
+                List.of(aLineDtoWithSku(1, ProductEntityMother.CANONICAL_SKU)));
+    }
+
+    // The totals of a note with one line: the line explains the whole taxable base, so the
+    // aggregate coherence rules hold for every fixture of this mother.
+    private static SalesNoteTotalsDto totalsWithOneLine() {
+        return new SalesNoteTotalsDto(new BigDecimal("100.00"), new BigDecimal("21.00"),
+                new BigDecimal("0.00"), new BigDecimal("121.00"),
+                List.of(new SalesNoteVatBreakdownLineDto("STANDARD", new BigDecimal("21.00"),
+                        new BigDecimal("100.00"), new BigDecimal("21.00"), new BigDecimal("121.00"))));
     }
 
     private static SalesNoteCurrencyDto currency() {

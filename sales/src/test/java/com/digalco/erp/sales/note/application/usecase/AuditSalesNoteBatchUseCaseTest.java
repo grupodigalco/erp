@@ -9,6 +9,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.digalco.erp.catalog.infrastructure.erp.wingest.testutil.ProductEntityMother;
 import com.digalco.erp.sales.note.application.dto.SalesNoteAuditBatchRequestDto;
 import com.digalco.erp.sales.note.application.dto.SalesNoteAuditResultDto;
 import com.digalco.erp.sales.note.application.dto.SalesNoteCurrencyDto;
@@ -16,11 +17,17 @@ import com.digalco.erp.sales.note.application.dto.SalesNoteCustomerDto;
 import com.digalco.erp.sales.note.application.dto.SalesNoteDatesDto;
 import com.digalco.erp.sales.note.application.dto.SalesNoteDiscrepancyDto;
 import com.digalco.erp.sales.note.application.dto.SalesNoteDto;
+import com.digalco.erp.sales.note.application.dto.SalesNoteLineDto;
+import com.digalco.erp.sales.note.application.dto.SalesNoteLineHierarchyDto;
+import com.digalco.erp.sales.note.application.dto.SalesNoteLinePricingDto;
+import com.digalco.erp.sales.note.application.dto.SalesNoteLineTaxInfoDto;
 import com.digalco.erp.sales.note.application.dto.SalesNoteObservationsDto;
 import com.digalco.erp.sales.note.application.dto.SalesNotePaymentMethodDto;
 import com.digalco.erp.sales.note.application.dto.SalesNoteReferencesDto;
 import com.digalco.erp.sales.note.application.dto.SalesNoteTaxConfigurationDto;
 import com.digalco.erp.sales.note.application.dto.SalesNoteTotalsDto;
+import com.digalco.erp.sales.note.application.dto.SalesNoteVatBreakdownLineDto;
+import com.digalco.erp.sales.note.application.dto.SalesNoteWarrantyDto;
 import com.digalco.erp.sales.note.application.mapper.SalesNoteDtoMapper;
 import com.digalco.erp.sales.note.application.ports.ErpSalesNoteAuditGateway;
 import com.digalco.erp.sales.note.domain.entities.SalesNote;
@@ -250,11 +257,34 @@ class AuditSalesNoteBatchUseCaseTest {
                 new SalesNotePaymentMethodDto(SalesNoteDtoMother.PAYMENT_METHOD_NAME, List.of(10, 20), 30, 2),
                 null,
                 new SalesNoteTaxConfigurationDto("R1", "NONE", List.of(), null),
-                new SalesNoteTotalsDto(new BigDecimal("0.00"), new BigDecimal("0.00"),
-                        new BigDecimal("0.00"), new BigDecimal("0.00"), List.of()),
+                totalsWithOneLine(),
                 null,
                 new SalesNoteObservationsDto(null, null),
                 new SalesNoteCurrencyDto("EUR", new BigDecimal("1.000000")),
+                List.of(noteLineDto()));
+    }
+
+    // The totals of a note with one line: the line explains the whole taxable base, so the
+    // aggregate coherence rules hold for the fixture of this test.
+    private static SalesNoteTotalsDto totalsWithOneLine() {
+        return new SalesNoteTotalsDto(new BigDecimal("100.00"), new BigDecimal("21.00"),
+                new BigDecimal("0.00"), new BigDecimal("121.00"),
+                List.of(new SalesNoteVatBreakdownLineDto("STANDARD", new BigDecimal("21.00"),
+                        new BigDecimal("100.00"), new BigDecimal("21.00"), new BigDecimal("121.00"))));
+    }
+
+    private static SalesNoteLineDto noteLineDto() {
+        return new SalesNoteLineDto(
+                new SalesNoteLineHierarchyDto(1, "STANDALONE", null, null),
+                ProductEntityMother.CANONICAL_SKU,
+                "Producto A",
+                new BigDecimal("1.000"),
+                null,
+                new BigDecimal("1"),
+                new SalesNoteWarrantyDto("NONE", 0),
+                new SalesNoteLinePricingDto(new BigDecimal("60.00"), new BigDecimal("100.00"), null),
+                new SalesNoteLineTaxInfoDto("STANDARD", new BigDecimal("21.00")),
+                List.of(),
                 List.of());
     }
 

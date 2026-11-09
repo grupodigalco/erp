@@ -108,18 +108,26 @@ class SalesNoteDtoMapperTest {
         @Test
         @DisplayName("maps a note without the optional blocks")
         void toDomain_maps_a_note_without_optional_blocks() {
-            SalesNote note = mapper.toDomain(emptyNoteDto());
+            SalesNote note = mapper.toDomain(noteDtoWithoutOptionalBlocks());
 
             assertThat(note.paymentMethod()).isNull();
             assertThat(note.billingType()).isNull();
             assertThat(note.commercialAgent()).isEmpty();
             assertThat(note.shippingDetails()).isNull();
-            assertThat(note.lines()).isEmpty();
+            assertThat(note.lines()).hasSize(1);
             assertThat(note.references().orderReference()).isNull();
             assertThat(note.references().customerOrderReference()).isNull();
             assertThat(note.references().webOrderReference()).isNull();
             assertThat(note.observations().publicObservations()).isNull();
             assertThat(note.observations().internalObservations()).isNull();
+        }
+
+        @Test
+        @DisplayName("rejects a note without lines")
+        void toDomain_rejects_a_note_without_lines() {
+            assertThatThrownBy(() -> mapper.toDomain(noteDtoWithoutLines()))
+                    .isInstanceOf(InvalidSalesNoteValueException.class)
+                    .hasMessageContaining("must contain at least one line");
         }
     }
 
@@ -581,7 +589,7 @@ class SalesNoteDtoMapperTest {
         return noteDto(List.of(standaloneLine("10.00", "20.00", "2.000")), totals("40.00", "8.40", "48.40"));
     }
 
-    private static SalesNoteDto emptyNoteDto() {
+    private static SalesNoteDto noteDtoWithoutLines() {
         return new SalesNoteDto(
                 2026,
                 "MAIN",
@@ -599,6 +607,25 @@ class SalesNoteDtoMapperTest {
                 new SalesNoteObservationsDto(null, null),
                 currency(),
                 null);
+    }
+
+    private static SalesNoteDto noteDtoWithoutOptionalBlocks() {
+        return new SalesNoteDto(
+                2026,
+                "MAIN",
+                42,
+                dates(),
+                new SalesNoteReferencesDto(null, null, null),
+                new SalesNoteCustomerDto(1001, "Cliente Uno S.L."),
+                null,
+                null,
+                null,
+                new SalesNoteTaxConfigurationDto("R1", "NONE", List.of(), null),
+                totals("40.00", "8.40", "48.40"),
+                null,
+                new SalesNoteObservationsDto(null, null),
+                currency(),
+                List.of(standaloneLine("10.00", "20.00", "2.000")));
     }
 
     private static SalesNoteDto packDto() {

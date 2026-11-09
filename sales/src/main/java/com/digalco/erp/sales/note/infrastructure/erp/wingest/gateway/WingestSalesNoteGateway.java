@@ -82,15 +82,14 @@ public class WingestSalesNoteGateway implements ErpSalesNoteGateway {
                 DomainCounterKey.forSalesNote(SalesNoteIdentificationMapper.toStoredExercise(note.exercise())),
                 note.number().value(), SalesNoteDefaults.USER_CODE);
         // The lines of the note take a single block of identifiers: one write for the whole note.
-        List<Integer> lineIds = note.lines().isEmpty() ? List.of() : reserveLineIds(note.lines().size());
+        // The aggregate guarantees at least one line, so the block is never empty.
+        List<Integer> lineIds = reserveLineIds(note.lines().size());
         SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(note, paymentMethod, idVenta);
         // The line key is an IDENTITY column, so the header row must exist before the
         // line rows are inserted. The explicit flush fixes that order.
         headerRepository.saveAndFlush(entity);
         List<SalesNoteLineEntity> lines = lineEntities(note, lineIds);
-        if (!lines.isEmpty()) {
-            lineRepository.saveAll(lines);
-        }
+        lineRepository.saveAll(lines);
         // The reload observes the persisted lines, so the line rows leave the persistence
         // context before the rows are read back.
         lineRepository.flush();
