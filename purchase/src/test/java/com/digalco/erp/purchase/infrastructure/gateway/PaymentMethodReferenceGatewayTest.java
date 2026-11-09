@@ -1,4 +1,4 @@
-package com.digalco.erp.purchase.infrastructure.erp.wingest.gateway;
+package com.digalco.erp.purchase.infrastructure.gateway;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
@@ -12,13 +12,13 @@ import com.digalco.erp.shared.result.Result;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-@DisplayName("WingestPaymentMethodReferenceGateway — the Wingest adapter of the payment method reference port")
-class WingestPaymentMethodReferenceGatewayTest {
+@DisplayName("PaymentMethodReferenceGateway — the vendor neutral adapter of the payment method reference port")
+class PaymentMethodReferenceGatewayTest {
 
     private final LocatePaymentMethodUseCase locatePaymentMethodUseCase = mock(LocatePaymentMethodUseCase.class);
 
-    private final WingestPaymentMethodReferenceGateway gateway =
-            new WingestPaymentMethodReferenceGateway(locatePaymentMethodUseCase);
+    private final PaymentMethodReferenceGateway gateway =
+            new PaymentMethodReferenceGateway(locatePaymentMethodUseCase);
 
     @Test
     @DisplayName("An existing payment method answers true")

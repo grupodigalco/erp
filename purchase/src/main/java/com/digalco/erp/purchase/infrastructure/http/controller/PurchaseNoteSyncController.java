@@ -1,9 +1,6 @@
 package com.digalco.erp.purchase.infrastructure.http.controller;
 
 import com.digalco.erp.purchase.application.error.PurchaseNoteSyncError;
-import com.digalco.erp.purchase.application.ports.ErpPaymentMethodReferenceGateway;
-import com.digalco.erp.purchase.application.ports.ErpProductReferenceGateway;
-import com.digalco.erp.purchase.application.ports.ErpProviderReferenceGateway;
 import com.digalco.erp.purchase.application.ports.ErpPurchaseNoteGateway;
 import com.digalco.erp.purchase.application.usecase.PurchaseNoteAlreadyInvoicedException;
 import com.digalco.erp.purchase.application.usecase.SyncPurchaseNoteUseCase;
@@ -34,8 +31,7 @@ import java.util.Map;
 @Tag(name = "purchase", description = "Sincronización de albaranes de compra con el ERP Externo")
 @RestController
 @RequestMapping("/api/purchase-notes")
-@ConditionalOnBean({ErpPurchaseNoteGateway.class, ErpProviderReferenceGateway.class,
-        ErpPaymentMethodReferenceGateway.class, ErpProductReferenceGateway.class})
+@ConditionalOnBean(ErpPurchaseNoteGateway.class)
 public class PurchaseNoteSyncController {
 
     private static final Logger log = LoggerFactory.getLogger(PurchaseNoteSyncController.class);

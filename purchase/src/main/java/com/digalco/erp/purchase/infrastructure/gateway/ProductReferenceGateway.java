@@ -1,4 +1,4 @@
-package com.digalco.erp.purchase.infrastructure.erp.wingest.gateway;
+package com.digalco.erp.purchase.infrastructure.gateway;
 
 import com.digalco.erp.catalog.application.usecase.LocateProductUseCase;
 import com.digalco.erp.purchase.application.ports.ErpProductReferenceGateway;
@@ -6,21 +6,20 @@ import com.digalco.erp.shared.domain.exception.InvalidProductSkuException;
 import com.digalco.erp.shared.domain.valueobjects.identity.ProductSku;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
-// The bean name is qualified with the module because the catalog module already publishes an
-// adapter with the same class name for its own product reference port.
-@Component("purchaseWingestProductReferenceGateway")
-@ConditionalOnProperty(name = "erp.adapter", havingValue = "wingest")
-public class WingestProductReferenceGateway implements ErpProductReferenceGateway {
+// The product reference is resolved through the public application API of the module that owns the
+// article table, so this adapter never talks to the external ERP and it is not bound to the vendor
+// selector: it exists whatever the active adapter is (ADR-048).
+@Component
+public class ProductReferenceGateway implements ErpProductReferenceGateway {
 
-    private static final Logger log = LoggerFactory.getLogger(WingestProductReferenceGateway.class);
+    private static final Logger log = LoggerFactory.getLogger(ProductReferenceGateway.class);
 
     private final LocateProductUseCase locateProductUseCase;
 
-    public WingestProductReferenceGateway(LocateProductUseCase locateProductUseCase) {
+    public ProductReferenceGateway(LocateProductUseCase locateProductUseCase) {
         this.locateProductUseCase = locateProductUseCase;
     }
 

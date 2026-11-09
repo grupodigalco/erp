@@ -119,6 +119,13 @@ error técnico de la petición.
 
 ### 2.5 D5 — Selector único, dependencias Maven y nombre de bean
 
+> **Enmendado por [ADR-048](./ADR-048-desacoplar-adaptadores-referencia-compra-del-selector-vendor.md)**
+> §2.1, §2.3 y §2.4: los tres adaptadores de referencia **no** se activan con el
+> selector `erp.adapter` (son neutrales de vendor: delegan en la API pública del
+> módulo dueño) y el bean cualificado `purchaseWingestProductReferenceGateway`
+> deja de existir. La decisión original se conserva aquí como registro
+> histórico; el texto vigente es el de ADR-048.
+
 Los tres adaptadores se activan con
 `@ConditionalOnProperty(name = "erp.adapter", havingValue = "wingest")`, el
 selector global de ADR-018: un futuro adaptador SQLpyme se implementa en el

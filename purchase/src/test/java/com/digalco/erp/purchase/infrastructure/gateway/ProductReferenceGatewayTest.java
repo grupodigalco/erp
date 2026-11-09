@@ -1,4 +1,4 @@
-package com.digalco.erp.purchase.infrastructure.erp.wingest.gateway;
+package com.digalco.erp.purchase.infrastructure.gateway;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatNoException;
@@ -11,13 +11,13 @@ import com.digalco.erp.shared.domain.valueobjects.identity.ProductSku;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-@DisplayName("WingestProductReferenceGateway — the Wingest adapter of the product reference port")
-class WingestProductReferenceGatewayTest {
+@DisplayName("ProductReferenceGateway — the vendor neutral adapter of the product reference port")
+class ProductReferenceGatewayTest {
 
     private final LocateProductUseCase locateProductUseCase = mock(LocateProductUseCase.class);
 
-    private final WingestProductReferenceGateway gateway =
-            new WingestProductReferenceGateway(locateProductUseCase);
+    private final ProductReferenceGateway gateway =
+            new ProductReferenceGateway(locateProductUseCase);
 
     @Test
     @DisplayName("An existing product answers true")

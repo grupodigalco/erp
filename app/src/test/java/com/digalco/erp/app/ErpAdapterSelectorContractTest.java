@@ -51,6 +51,22 @@ class ErpAdapterSelectorContractTest {
                 .isEmpty();
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "com.digalco.erp.purchase.infrastructure.gateway.ProviderReferenceGateway",
+            "com.digalco.erp.purchase.infrastructure.gateway.PaymentMethodReferenceGateway",
+            "com.digalco.erp.purchase.infrastructure.gateway.ProductReferenceGateway"
+    })
+    void purchase_reference_adapters_do_not_bind_to_the_vendor_selector(String className) throws ClassNotFoundException {
+        Class<?> adapterClass = Class.forName(className);
+
+        ConditionalOnProperty condition = adapterClass.getAnnotation(ConditionalOnProperty.class);
+
+        assertThat(condition)
+                .as("%s delegates in the public application API of the owner module, it must not be bound to the vendor selector", className)
+                .isNull();
+    }
+
     @Test
     void application_configuration_declares_only_the_single_global_selector() throws IOException {
         String applicationYaml = new String(

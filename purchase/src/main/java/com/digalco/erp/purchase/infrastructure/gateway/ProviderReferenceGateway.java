@@ -1,23 +1,24 @@
-package com.digalco.erp.purchase.infrastructure.erp.wingest.gateway;
+package com.digalco.erp.purchase.infrastructure.gateway;
 
-import com.digalco.erp.provider.application.usecase.LocateProviderUseCase;
 import com.digalco.erp.purchase.application.ports.ErpProviderReferenceGateway;
+import com.digalco.erp.provider.application.usecase.LocateProviderUseCase;
 import com.digalco.erp.shared.domain.valueobjects.identity.Code;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+// The provider reference is resolved through the public application API of the module that owns
+// the provider table, so this adapter never talks to the external ERP and it is not bound to the
+// vendor selector: it exists whatever the active adapter is (ADR-048).
 @Component
-@ConditionalOnProperty(name = "erp.adapter", havingValue = "wingest")
-public class WingestProviderReferenceGateway implements ErpProviderReferenceGateway {
+public class ProviderReferenceGateway implements ErpProviderReferenceGateway {
 
-    private static final Logger log = LoggerFactory.getLogger(WingestProviderReferenceGateway.class);
+    private static final Logger log = LoggerFactory.getLogger(ProviderReferenceGateway.class);
 
     private final LocateProviderUseCase locateProviderUseCase;
 
-    public WingestProviderReferenceGateway(LocateProviderUseCase locateProviderUseCase) {
+    public ProviderReferenceGateway(LocateProviderUseCase locateProviderUseCase) {
         this.locateProviderUseCase = locateProviderUseCase;
     }
 

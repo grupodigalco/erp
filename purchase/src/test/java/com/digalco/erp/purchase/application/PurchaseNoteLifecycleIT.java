@@ -21,11 +21,12 @@ import com.digalco.erp.purchase.application.usecase.PurchaseNoteAuditor;
 import com.digalco.erp.purchase.application.usecase.SyncPurchaseNoteUseCase;
 import com.digalco.erp.purchase.domain.model.vo.PurchaseNoteId;
 import com.digalco.erp.purchase.domain.model.vo.PurchaseNoteNumber;
-import com.digalco.erp.purchase.infrastructure.erp.wingest.gateway.WingestPaymentMethodReferenceGateway;
-import com.digalco.erp.purchase.infrastructure.erp.wingest.gateway.WingestProviderReferenceGateway;
 import com.digalco.erp.purchase.infrastructure.erp.wingest.gateway.WingestPurchaseNoteAuditGateway;
 import com.digalco.erp.purchase.infrastructure.erp.wingest.gateway.WingestPurchaseNoteGateway;
 import com.digalco.erp.purchase.infrastructure.erp.wingest.mapper.PurchaseNoteDefaults;
+import com.digalco.erp.purchase.infrastructure.gateway.PaymentMethodReferenceGateway;
+import com.digalco.erp.purchase.infrastructure.gateway.ProductReferenceGateway;
+import com.digalco.erp.purchase.infrastructure.gateway.ProviderReferenceGateway;
 import com.digalco.erp.provider.application.usecase.LocateProviderUseCaseImpl;
 import com.digalco.erp.provider.infrastructure.erp.wingest.gateway.WingestProviderGateway;
 import com.digalco.erp.shared.application.audit.AuditDiscrepancyCode;
@@ -96,13 +97,14 @@ import static org.assertj.core.api.Assertions.tuple;
 @Import({
         WingestPurchaseNoteGateway.class,
         WingestPurchaseNoteAuditGateway.class,
-        WingestPaymentMethodReferenceGateway.class,
-        WingestProviderReferenceGateway.class,
-        // The two product reference adapters share the simple name: the catalog one owns the
-        // `articulo` lookup and the purchase one owns the port of the purchase module. The bean
-        // names do not collide because the purchase one is qualified with the module.
+        // The three reference adapters of purchase are vendor neutral (ADR-048): they delegate in the
+        // public application API of the module that owns the table.
+        ProviderReferenceGateway.class,
+        PaymentMethodReferenceGateway.class,
+        // The two product reference adapters do not share the simple name any more: the catalog one
+        // owns the `articulo` lookup and the purchase one owns the port of the purchase module.
         com.digalco.erp.catalog.infrastructure.erp.wingest.gateway.WingestProductReferenceGateway.class,
-        com.digalco.erp.purchase.infrastructure.erp.wingest.gateway.WingestProductReferenceGateway.class,
+        ProductReferenceGateway.class,
         LocateProductUseCaseImpl.class,
         LocateProviderUseCaseImpl.class,
         LocatePaymentMethodUseCaseImpl.class,

@@ -11,13 +11,13 @@ import com.digalco.erp.purchase.application.usecase.DeletePurchaseNoteUseCase;
 import com.digalco.erp.purchase.application.usecase.PurchaseNoteAuditor;
 import com.digalco.erp.purchase.application.usecase.SyncPurchaseNoteUseCase;
 import com.digalco.erp.purchase.infrastructure.config.PurchaseNoteConfiguration;
-import com.digalco.erp.purchase.infrastructure.erp.wingest.gateway.WingestPaymentMethodReferenceGateway;
-import com.digalco.erp.purchase.infrastructure.erp.wingest.gateway.WingestProductReferenceGateway;
-import com.digalco.erp.purchase.infrastructure.erp.wingest.gateway.WingestProviderReferenceGateway;
 import com.digalco.erp.purchase.infrastructure.erp.wingest.gateway.WingestPurchaseNoteAuditGateway;
 import com.digalco.erp.purchase.infrastructure.erp.wingest.gateway.WingestPurchaseNoteGateway;
 import com.digalco.erp.purchase.infrastructure.erp.wingest.repository.WingestPurchaseNoteJpaRepository;
 import com.digalco.erp.purchase.infrastructure.erp.wingest.repository.WingestPurchaseNoteLineJpaRepository;
+import com.digalco.erp.purchase.infrastructure.gateway.PaymentMethodReferenceGateway;
+import com.digalco.erp.purchase.infrastructure.gateway.ProductReferenceGateway;
+import com.digalco.erp.purchase.infrastructure.gateway.ProviderReferenceGateway;
 import com.digalco.erp.purchase.infrastructure.http.controller.PurchaseNoteAuditController;
 import com.digalco.erp.purchase.infrastructure.http.controller.PurchaseNoteDeleteController;
 import com.digalco.erp.purchase.infrastructure.http.controller.PurchaseNoteSyncController;
@@ -95,14 +95,14 @@ class PurchaseModuleWiringTest {
     }
 
     @Test
-    @DisplayName("The purchase reference ports resolve to the wingest reference adapters")
-    void thePurchaseReferencePortsResolveToTheWingestReferenceAdapters() {
+    @DisplayName("The purchase reference ports resolve to the vendor neutral reference adapters")
+    void thePurchaseReferencePortsResolveToTheVendorNeutralReferenceAdapters() {
         assertThat(context.getBean(ErpProviderReferenceGateway.class))
-                .isInstanceOf(WingestProviderReferenceGateway.class);
+                .isInstanceOf(ProviderReferenceGateway.class);
         assertThat(context.getBean(ErpPaymentMethodReferenceGateway.class))
-                .isInstanceOf(WingestPaymentMethodReferenceGateway.class);
+                .isInstanceOf(PaymentMethodReferenceGateway.class);
         assertThat(context.getBean(ErpProductReferenceGateway.class))
-                .isInstanceOf(WingestProductReferenceGateway.class);
+                .isInstanceOf(ProductReferenceGateway.class);
     }
 
     @Test

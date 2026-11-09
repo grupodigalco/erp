@@ -1,4 +1,4 @@
-package com.digalco.erp.purchase.infrastructure.erp.wingest.gateway;
+package com.digalco.erp.purchase.infrastructure.gateway;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
@@ -9,13 +9,13 @@ import com.digalco.erp.shared.domain.valueobjects.identity.Code;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-@DisplayName("WingestProviderReferenceGateway — the Wingest adapter of the provider reference port")
-class WingestProviderReferenceGatewayTest {
+@DisplayName("ProviderReferenceGateway — the vendor neutral adapter of the provider reference port")
+class ProviderReferenceGatewayTest {
 
     private final LocateProviderUseCase locateProviderUseCase = mock(LocateProviderUseCase.class);
 
-    private final WingestProviderReferenceGateway gateway =
-            new WingestProviderReferenceGateway(locateProviderUseCase);
+    private final ProviderReferenceGateway gateway =
+            new ProviderReferenceGateway(locateProviderUseCase);
 
     @Test
     @DisplayName("An existing provider answers true")

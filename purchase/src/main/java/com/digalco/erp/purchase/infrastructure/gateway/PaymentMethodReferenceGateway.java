@@ -1,4 +1,4 @@
-package com.digalco.erp.purchase.infrastructure.erp.wingest.gateway;
+package com.digalco.erp.purchase.infrastructure.gateway;
 
 import com.digalco.erp.purchase.application.ports.ErpPaymentMethodReferenceGateway;
 import com.digalco.erp.purchase.domain.model.vo.PaymentMethodCode;
@@ -8,19 +8,20 @@ import com.digalco.erp.shared.application.usecase.PaymentMethodError;
 import com.digalco.erp.shared.result.Result;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+// The payment method reference is resolved through the public application API of the module that
+// owns the payment method catalogue, so this adapter never talks to the external ERP and it is
+// not bound to the vendor selector: it exists whatever the active adapter is (ADR-048).
 @Component
-@ConditionalOnProperty(name = "erp.adapter", havingValue = "wingest")
-public class WingestPaymentMethodReferenceGateway implements ErpPaymentMethodReferenceGateway {
+public class PaymentMethodReferenceGateway implements ErpPaymentMethodReferenceGateway {
 
-    private static final Logger log = LoggerFactory.getLogger(WingestPaymentMethodReferenceGateway.class);
+    private static final Logger log = LoggerFactory.getLogger(PaymentMethodReferenceGateway.class);
 
     private final LocatePaymentMethodUseCase locatePaymentMethodUseCase;
 
-    public WingestPaymentMethodReferenceGateway(LocatePaymentMethodUseCase locatePaymentMethodUseCase) {
+    public PaymentMethodReferenceGateway(LocatePaymentMethodUseCase locatePaymentMethodUseCase) {
         this.locatePaymentMethodUseCase = locatePaymentMethodUseCase;
     }
 
