@@ -11,6 +11,89 @@
 -- mapping in PostalCodesEntity; H2 in MODE=MSSQLServer folds unquoted
 -- identifiers to upper-case so the casing here matches.
 
+-- TABLA DIVISA
+IF NOT EXISTS (SELECT 1 FROM divisa WHERE CODDIV = N'   ')
+INSERT INTO divisa (CODDIV, DES, FECACT, ULTVAL, TS, REDCAB, REDLIN, CODDIVCONC, CODISO3)
+VALUES(N'   ', N'Euro                          ', '2002-04-22 00:00:00.000', 1.00000000, '2001-12-24 12:17:34.000', 2, 2, 978, N'   ');
+
+IF NOT EXISTS (SELECT 1 FROM divisa WHERE CODDIV = N'000')
+INSERT INTO divisa (CODDIV, DES, FECACT, ULTVAL, TS, REDCAB, REDLIN, CODDIVCONC, CODISO3)
+VALUES(N'000', N'Peseta                        ', '2002-02-14 00:00:00.000', 0.00601010, '2001-12-24 12:17:34.000', 0, 0, 0, N'   ');
+
+IF NOT EXISTS (SELECT 1 FROM divisa WHERE CODDIV = N'001')
+INSERT INTO divisa (CODDIV, DES, FECACT, ULTVAL, TS, REDCAB, REDLIN, CODDIVCONC, CODISO3)
+VALUES(N'001', N'Franco Francés                ', '2002-02-14 00:00:00.000', 0.15241660, '2001-12-24 12:17:34.000', 0, 0, 0, N'   ');
+
+IF NOT EXISTS (SELECT 1 FROM divisa WHERE CODDIV = N'002')
+INSERT INTO divisa (CODDIV, DES, FECACT, ULTVAL, TS, REDCAB, REDLIN, CODDIVCONC, CODISO3)
+VALUES(N'002', N'Dolar USA                     ', '2022-09-22 00:00:00.000', 1.04042559, '2001-12-24 12:17:34.000', 2, 2, 0, N'   ');
+
+IF NOT EXISTS (SELECT 1 FROM divisa WHERE CODDIV = N'003')
+INSERT INTO divisa (CODDIV, DES, FECACT, ULTVAL, TS, REDCAB, REDLIN, CODDIVCONC, CODISO3)
+VALUES(N'003', N'Libra Esterlina                ', '2021-12-17 00:00:00.000', 1.20153281, '2001-12-24 12:17:34.000', 2, 2, 0, N'   ');
+
+IF NOT EXISTS (SELECT 1 FROM divisa WHERE CODDIV = N'004')
+INSERT INTO divisa (CODDIV, DES, FECACT, ULTVAL, TS, REDCAB, REDLIN, CODDIVCONC, CODISO3)
+VALUES(N'004', N'Euro - NO USAR                 ', '2002-01-28 00:00:00.000', 1.00000000, '2001-12-24 12:17:34.000', 2, 2, 0, N'   ');
+
+IF NOT EXISTS (SELECT 1 FROM divisa WHERE CODDIV = N'005')
+INSERT INTO divisa (CODDIV, DES, FECACT, ULTVAL, TS, REDCAB, REDLIN, CODDIVCONC, CODISO3)
+VALUES(N'005', N'Rupia India                    ', '2009-05-11 00:00:00.000', 0.04333333, '1900-01-01 00:00:00.000', 2, 3, 0, N'   ');
+
+IF NOT EXISTS (SELECT 1 FROM divisa WHERE CODDIV = N'EUR')
+INSERT INTO divisa (CODDIV, DES, FECACT, ULTVAL, TS, REDCAB, REDLIN, CODDIVCONC, CODISO3)
+VALUES(N'EUR', N'Euro - NO USAR                 ', '2002-01-28 00:00:00.000', 166.38600000, '1900-01-01 00:00:00.000', 2, 2, 0, N'   ');
+
+IF NOT EXISTS (SELECT 1 FROM divisa WHERE CODDIV = N'FRS')
+INSERT INTO divisa (CODDIV, DES, FECACT, ULTVAL, TS, REDCAB, REDLIN, CODDIVCONC, CODISO3)
+VALUES(N'FRS', N'Franco Suizo                   ', '2004-03-17 00:00:00.000', 0.63794000, '1900-01-01 00:00:00.000', 0, 0, 0, N'   ');
+
+IF NOT EXISTS (SELECT 1 FROM divisa WHERE CODDIV = N'PTS')
+INSERT INTO divisa (CODDIV, DES, FECACT, ULTVAL, TS, REDCAB, REDLIN, CODDIVCONC, CODISO3)
+VALUES(N'PTS', N'                              ', '1900-01-01 00:00:00.000', 0.00601012, '2001-12-24 12:17:34.000', 2, 2, 230, N'   ');
+
+-- TABLA SERFAC
+IF NOT EXISTS (SELECT 1 FROM serfac WHERE CAN = N'B ' AND EJE = 26 AND CODSER = 1)
+INSERT INTO serfac (CAN, EJE, CODSER, DES, NUMFAC, NUMFACPRO, nocont, facter, demfac, esrectific, ivaincv, prefijo, sufijo, essujpas, validarfac, essimpli)
+VALUES(N'B ', 26, 1, N'PRINCIPAL                                         ', 8608, 2204, 0, 0, 0, 0, 0, N'          ', N'          ', 0, 1, 0);
+
+IF NOT EXISTS (SELECT 1 FROM serfac WHERE CAN = N'B ' AND EJE = 26 AND CODSER = 2)
+INSERT INTO serfac (CAN, EJE, CODSER, DES, NUMFAC, NUMFACPRO, nocont, facter, demfac, esrectific, ivaincv, prefijo, sufijo, essujpas, validarfac, essimpli)
+VALUES(N'B ', 26, 2, N'RECTIFICATIVAS                                     ', 436, 147, 0, 0, 0, 1, 0, N'          ', N'          ', 0, 1, 0);
+
+IF NOT EXISTS (SELECT 1 FROM serfac WHERE CAN = N'B ' AND EJE = 26 AND CODSER = 3)
+INSERT INTO serfac (CAN, EJE, CODSER, DES, NUMFAC, NUMFACPRO, nocont, facter, demfac, esrectific, ivaincv, prefijo, sufijo, essujpas, validarfac, essimpli)
+VALUES(N'B ', 26, 3, N'INVERSIÓN DE SUJETO PASIVO                         ', 1268, 39, 0, 0, 0, 0, 0, N'          ', N'          ', 1, 1, 0);
+
+IF NOT EXISTS (SELECT 1 FROM serfac WHERE CAN = N'B ' AND EJE = 26 AND CODSER = 4)
+INSERT INTO serfac (CAN, EJE, CODSER, DES, NUMFAC, NUMFACPRO, nocont, facter, demfac, esrectific, ivaincv, prefijo, sufijo, essujpas, validarfac, essimpli)
+VALUES(N'B ', 26, 4, N'AUTOFACTURA POR COMPRA INTRACOMUNITARIA            ', 422, 0, 0, 0, 0, 0, 0, N'          ', N'          ', 0, 0, 0);
+
+IF NOT EXISTS (SELECT 1 FROM serfac WHERE CAN = N'B ' AND EJE = 26 AND CODSER = 5)
+INSERT INTO serfac (CAN, EJE, CODSER, DES, NUMFAC, NUMFACPRO, nocont, facter, demfac, esrectific, ivaincv, prefijo, sufijo, essujpas, validarfac, essimpli)
+VALUES(N'B ', 26, 5, N'AUTOFACTURA POR COMPRA EN INVERSIÓN SUJETO PASIVO  ', 39, 0, 0, 0, 0, 0, 0, N'          ', N'          ', 0, 0, 0);
+
+-- TABLA SERFAC (EJERCICIO 27)
+IF NOT EXISTS (SELECT 1 FROM serfac WHERE CAN = N'B ' AND EJE = 27 AND CODSER = 1)
+INSERT INTO serfac (CAN, EJE, CODSER, DES, NUMFAC, NUMFACPRO, nocont, facter, demfac, esrectific, ivaincv, prefijo, sufijo, essujpas, validarfac, essimpli)
+VALUES(N'B ', 27, 1, N'PRINCIPAL                                         ', 0, 0, 0, 0, 0, 0, 0, N'          ', N'          ', 0, 1, 0);
+
+IF NOT EXISTS (SELECT 1 FROM serfac WHERE CAN = N'B ' AND EJE = 27 AND CODSER = 2)
+INSERT INTO serfac (CAN, EJE, CODSER, DES, NUMFAC, NUMFACPRO, nocont, facter, demfac, esrectific, ivaincv, prefijo, sufijo, essujpas, validarfac, essimpli)
+VALUES(N'B ', 27, 2, N'RECTIFICATIVAS                                     ', 0, 0, 0, 0, 0, 1, 0, N'          ', N'          ', 0, 1, 0);
+
+IF NOT EXISTS (SELECT 1 FROM serfac WHERE CAN = N'B ' AND EJE = 27 AND CODSER = 3)
+INSERT INTO serfac (CAN, EJE, CODSER, DES, NUMFAC, NUMFACPRO, nocont, facter, demfac, esrectific, ivaincv, prefijo, sufijo, essujpas, validarfac, essimpli)
+VALUES(N'B ', 27, 3, N'INVERSIÓN DE SUJETO PASIVO                         ', 0, 0, 0, 0, 0, 0, 0, N'          ', N'          ', 1, 1, 0);
+
+IF NOT EXISTS (SELECT 1 FROM serfac WHERE CAN = N'B ' AND EJE = 27 AND CODSER = 4)
+INSERT INTO serfac (CAN, EJE, CODSER, DES, NUMFAC, NUMFACPRO, nocont, facter, demfac, esrectific, ivaincv, prefijo, sufijo, essujpas, validarfac, essimpli)
+VALUES(N'B ', 27, 4, N'AUTOFACTURA POR COMPRA INTRACOMUNITARIA            ', 0, 0, 0, 0, 0, 0, 0, N'          ', N'          ', 0, 0, 0);
+
+IF NOT EXISTS (SELECT 1 FROM serfac WHERE CAN = N'B ' AND EJE = 27 AND CODSER = 5)
+INSERT INTO serfac (CAN, EJE, CODSER, DES, NUMFAC, NUMFACPRO, nocont, facter, demfac, esrectific, ivaincv, prefijo, sufijo, essujpas, validarfac, essimpli)
+VALUES(N'B ', 27, 5, N'AUTOFACTURA POR COMPRA EN INVERSIÓN SUJETO PASIVO  ', 0, 0, 0, 0, 0, 0, 0, N'          ', N'          ', 0, 0, 0);
+
 INSERT INTO poblacio (CODPOS, POB, PROV, PAIS, CODPAIS) VALUES ('15010', N'A Coruña',  N'A Coruña',  N'España', 'ES');
 INSERT INTO poblacio (CODPOS, POB, PROV, PAIS, CODPAIS) VALUES ('28013', N'Madrid',     N'Madrid',    N'España', 'ES');
 INSERT INTO poblacio (CODPOS, POB, PROV, PAIS, CODPAIS) VALUES ('00100', N'Roma',       N'Roma',      N'Italia',  'IT');
@@ -372,3 +455,4 @@ VALUES(N'TECUSB', N'Teclado USB Reacondicionado', N'Teclado USB', N'', 365, 1, N
 INSERT INTO articulo
 (CODART, DES, COMENTAR, COMENTAR2, DIASGAR, OBSOLETO, EANCONTEN, SER, MATPRIM, CODFAM, TIPIVAART)
 VALUES(N'VAL00011', N'Valorización de equipos', N'', N'', 0, 0, N'84733080', 0, 1, N'00001', N'N');
+

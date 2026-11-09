@@ -27,6 +27,7 @@ spring:
   sql:
     init:
       mode: always
+      continue-on-error: true
   h2:
     console:
       enabled: true
