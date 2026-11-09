@@ -45,7 +45,6 @@ public class CustomerController {
             @ApiResponse(responseCode = "200", description = "Cliente sincronizado"),
             @ApiResponse(responseCode = "400", description = "Payload inválido o incompleto"),
             @ApiResponse(responseCode = "401", description = "Token Bearer ausente o inválido"),
-            @ApiResponse(responseCode = "404", description = "Cliente no encontrado"),
             @ApiResponse(responseCode = "422", description = "Error de validación de regla de negocio"),
             @ApiResponse(responseCode = "503", description = "ERP Externo no disponible")
     })
@@ -63,7 +62,6 @@ public class CustomerController {
     private static ResponseEntity<?> toHttpResponse(CustomerSyncError error) {
         return switch (error) {
             case CustomerSyncError.ValidationError v -> validationErrorResponse(v.message());
-            case CustomerSyncError.NotFound n -> ResponseEntity.notFound().build();
             case CustomerSyncError.TechnicalError t -> ResponseEntity.status(503).build();
         };
     }

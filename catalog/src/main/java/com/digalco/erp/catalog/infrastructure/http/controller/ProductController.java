@@ -45,7 +45,6 @@ public class ProductController {
             @ApiResponse(responseCode = "200", description = "Producto sincronizado"),
             @ApiResponse(responseCode = "400", description = "Payload inválido o incompleto"),
             @ApiResponse(responseCode = "401", description = "Token Bearer ausente o inválido"),
-            @ApiResponse(responseCode = "404", description = "Producto no encontrado"),
             @ApiResponse(responseCode = "422", description = "Error de validación de regla de negocio"),
             @ApiResponse(responseCode = "503", description = "ERP Externo no disponible")
     })
@@ -63,7 +62,6 @@ public class ProductController {
     private static ResponseEntity<?> toHttpResponse(ProductSyncError error) {
         return switch (error) {
             case ProductSyncError.ValidationError v -> validationErrorResponse(v.message());
-            case ProductSyncError.NotFound n -> ResponseEntity.notFound().build();
             case ProductSyncError.TechnicalError t -> ResponseEntity.status(503).build();
         };
     }

@@ -45,7 +45,6 @@ public class ProviderController {
             @ApiResponse(responseCode = "200", description = "Proveedor sincronizado"),
             @ApiResponse(responseCode = "400", description = "Payload inválido o incompleto"),
             @ApiResponse(responseCode = "401", description = "Token Bearer ausente o inválido"),
-            @ApiResponse(responseCode = "404", description = "Proveedor no encontrado"),
             @ApiResponse(responseCode = "422", description = "Error de validación de regla de negocio"),
             @ApiResponse(responseCode = "503", description = "ERP Externo no disponible")
     })
@@ -63,7 +62,6 @@ public class ProviderController {
     private static ResponseEntity<?> toHttpResponse(ProviderSyncError error) {
         return switch (error) {
             case ProviderSyncError.ValidationError v -> validationErrorResponse(v.message());
-            case ProviderSyncError.NotFound n -> ResponseEntity.notFound().build();
             case ProviderSyncError.TechnicalError t -> ResponseEntity.status(503).build();
         };
     }

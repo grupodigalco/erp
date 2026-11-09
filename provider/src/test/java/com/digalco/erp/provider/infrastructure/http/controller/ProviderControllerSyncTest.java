@@ -23,6 +23,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.not;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
@@ -193,17 +194,18 @@ class ProviderControllerSyncTest {
         }
 
         @Test
-        @DisplayName("NotFound → 404")
-        void notFound_returns404() throws Exception {
+        @DisplayName("ValidationError → 422, never 404 (the sync endpoint is an upsert)")
+        void validation_neverReturns404() throws Exception {
             when(useCase.execute(any(ProviderDto.class)))
                     .thenReturn(new Result.Error<>(
-                            new ProviderSyncError.NotFound()));
+                            new ProviderSyncError.ValidationError("vatNumber invalido")));
 
             mvc.perform(post("/api/providers/sync")
                             .header("Authorization", "Bearer " + TOKEN)
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(VALID_PAYLOAD))
-                    .andExpect(status().isNotFound());
+                    .andExpect(status().isUnprocessableContent())
+                    .andExpect(status().is(not(equalTo(404))));
         }
 
         @Test

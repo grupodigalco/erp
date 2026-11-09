@@ -1,12 +1,8 @@
 package com.digalco.erp.provider.application.usecase;
 
 public sealed interface ProviderSyncError
-        permits ProviderSyncError.NotFound,
-                ProviderSyncError.ValidationError,
+        permits ProviderSyncError.ValidationError,
                 ProviderSyncError.TechnicalError {
-
-    record NotFound() implements ProviderSyncError {
-    }
 
     record ValidationError(String message) implements ProviderSyncError {
     }

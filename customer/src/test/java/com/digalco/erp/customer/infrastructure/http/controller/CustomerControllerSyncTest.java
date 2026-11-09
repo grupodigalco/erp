@@ -24,6 +24,7 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import com.digalco.erp.shared.application.usecase.LocatePostalCodeUseCase;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.not;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
@@ -197,17 +198,18 @@ class CustomerControllerSyncTest {
         }
 
         @Test
-        @DisplayName("NotFound → 404")
-        void notFound_returns404() throws Exception {
+        @DisplayName("ValidationError → 422, never 404 (the sync endpoint is an upsert)")
+        void validation_neverReturns404() throws Exception {
             when(useCase.execute(any(CustomerDto.class)))
                     .thenReturn(new Result.Error<>(
-                            new CustomerSyncError.NotFound()));
+                            new CustomerSyncError.ValidationError("vatNumber invalido")));
 
             mvc.perform(post("/api/customers/sync")
                             .header("Authorization", "Bearer " + TOKEN)
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(VALID_PAYLOAD))
-                    .andExpect(status().isNotFound());
+                    .andExpect(status().isUnprocessableContent())
+                    .andExpect(status().is(not(equalTo(404))));
         }
 
         @Test
