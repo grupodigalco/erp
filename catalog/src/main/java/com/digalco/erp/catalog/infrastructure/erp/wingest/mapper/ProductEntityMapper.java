@@ -50,11 +50,21 @@ public final class ProductEntityMapper {
         // discriminate the four physical types), so those three come from the
         // source aggregate while every persisted field comes from the reloaded
         // row.
-        return Product.create(
-                ProductSku.create(entity.getCodart().trim()),
-                ProductName.create(entity.getDes()),
+        //
+        // The aggregate and its value objects are built through the bypass
+        // constructors (ADR-007 §3.1): the row is already stored, and a legacy
+        // row written before an invariant existed must still load. The read
+        // path never re-validates persisted data.
+        //
+        // CODART is a char(N) column and the @Id cannot carry the trimming
+        // converter (Hibernate forbids it), so the padding is removed here
+        // (ADR-007 §3.2). DES is trimmed by the TrimmedStringConverter of the
+        // entity.
+        return new Product(
+                new ProductSku(entity.getCodart().trim()),
+                new ProductName(entity.getDes()),
                 entity.getComentar(),
-                WarrantyDays.create(entity.getDiasgar().intValue()),
+                new WarrantyDays(entity.getDiasgar().intValue()),
                 entity.isObsoleto(),
                 entity.getComentar2(),
                 source.category(),

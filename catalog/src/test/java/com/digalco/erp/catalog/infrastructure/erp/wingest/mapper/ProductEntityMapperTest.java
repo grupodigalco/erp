@@ -208,6 +208,42 @@ class ProductEntityMapperTest {
     }
 
     @Test
+    @DisplayName("toDomainLoadsALegacyRowWithABlankName: the read path does not re-validate stored data")
+    void toDomainLoadsALegacyRowWithABlankName() {
+        Product source = ProductMother.aValidProduct().build();
+        ProductEntity reloaded = ProductEntityMapper.toEntity(source, "00007");
+        reloaded.setDes("");
+
+        Product rebuilt = ProductEntityMapper.toDomain(reloaded, source);
+
+        assertThat(rebuilt.name().value()).isEmpty();
+    }
+
+    @Test
+    @DisplayName("toDomainLoadsALegacyRowWithAWarrantyOutsideTheCurrentRange: the read path does not re-validate stored data")
+    void toDomainLoadsALegacyRowWithAWarrantyOutsideTheCurrentRange() {
+        Product source = ProductMother.aValidProduct().build();
+        ProductEntity reloaded = ProductEntityMapper.toEntity(source, "00007");
+        reloaded.setDiasgar(BigDecimal.valueOf(-5));
+
+        Product rebuilt = ProductEntityMapper.toDomain(reloaded, source);
+
+        assertThat(rebuilt.warrantyDays().value()).isEqualTo(-5);
+    }
+
+    @Test
+    @DisplayName("toDomainTrimsTheSpacePaddedSkuOfTheColumn: the padding is removed by the mapper")
+    void toDomainTrimsTheSpacePaddedSkuOfTheColumn() {
+        Product source = ProductMother.aValidProduct().build();
+        ProductEntity reloaded = ProductEntityMapper.toEntity(source, "00007");
+        reloaded.setCodart("PROD-0001   ");
+
+        Product rebuilt = ProductEntityMapper.toDomain(reloaded, source);
+
+        assertThat(rebuilt.sku().value()).isEqualTo("PROD-0001");
+    }
+
+    @Test
     @DisplayName("toDomainKeepsTheNonPersistedFieldsFromTheSource")
     void toDomainKeepsTheNonPersistedFieldsFromTheSource() {
         Product source = ProductMother.aValidProduct()
