@@ -137,7 +137,7 @@ Resist `@Data`, `@Builder`, etc. Verbose = the design wants a `record` or a diff
 | [`README.md`](README.md) | Overview, commands, current state. |
 | [`docs/requirements/SPEC.md`](docs/requirements/SPEC.md) | Numbered RF/RNFs (RF-1..RF-8) — drives all use cases. |
 | [ADR-001](docs/architecture/adr/ADR-001-patrón-comunicacion-persistencia-bridge-erp.md) | Communication pattern (sync REST, stateless bridge, JDBC). |
-| [ADR-002](docs/architecture/adr/ADR-002-stack-tecnológico.md) | Stack decisions; §5 Clean Architecture, §2.7+§9 OpenAPI. |
+| [ADR-002](docs/architecture/adr/ADR-002-stack-tecnológico.md) | Stack decisions; §5 Clean Architecture (amended 2026-11-09: §5.4 the domain purity guard — no framework reference in `domain/`, verified by the shared scanner), §2.7+§9 OpenAPI. |
 | [ADR-003](docs/architecture/adr/ADR-003-customer-construction-strategy.md) | Customer aggregate construction strategy. |
 | [ADR-004](docs/architecture/adr/ADR-004-coexistencia-multiples-adaptadores-erp-externo.md) | Per-module multi-adapter coexistence (Wingest + SQLpyme). |
 | [ADR-005](docs/architecture/adr/ADR-005-cross-erp-lookup-adapter-convention.md) | Cross-ERP lookup adapters in `shared/` + reference-data projections. |
@@ -189,6 +189,7 @@ Resist `@Data`, `@Builder`, etc. Verbose = the design wants a `record` or a diff
 | [ADR-051](docs/architecture/adr/ADR-051-port-segregation-write-and-reference-reads.md) | Segregación de puertos en `customer` y `provider`: `ErpCustomerGateway` y `ErpProviderGateway` conservan sólo `save`; `ErpCustomerReferenceGateway` y `ErpProviderReferenceGateway` llevan la lectura de referencia; `findByCode` y la inyección de `PostalCodeProjectionResolver` en los adaptadores Wingest se eliminan (auditoría SOLID & DRY, TASK-15) |
 | [ADR-052](docs/architecture/adr/ADR-052-controller-publication-by-erp-adapter.md) | Los nueve controllers REST se publican con `@ConditionalOnProperty(name = "erp.adapter", havingValue = "wingest")` en lugar de `@ConditionalOnBean`: un fallo de cableado rompe el arranque en vez de borrar el endpoint en silencio del OpenAPI (enmienda ADR-018; auditoría SOLID & DRY, TASK-14) |
 | [ADR-053](docs/architecture/adr/ADR-053-identidad-albaran-venta-vo-y-invariantes-del-agregado.md) | La identidad del albarán de venta es el VO tipado `SalesNoteId` (ejercicio + número): el agregado expone **un** accessor `id()`, los puertos y la excepción de "ya facturado" transports **la identidad** y el acceso es homogéneo en toda la base de código (enmienda ADR-038 y ADR-039; el mismo patrón que `purchase`). El agregado protege además la invariante de "al menos una línea" en su fábrica validada — el constructor de bypass de rehidratación la tolera (auditoría SOLID & DRY, TASK-12 y TASK-13) |
+| [ADR-054](docs/architecture/adr/ADR-054-politica-escala-redondeo-monetario.md) | Política compartida de escala, redondeo y tipos monetarios: `shared/domain/valueobjects/money/DecimalScales.java` es el **único dueño** de la escala de dinero (2), de la escala de columna de Wingest (6, que **no** es la escala de dominio) y del modo de redondeo (`HALF_UP`). Un importe con más de 2 decimales se **redondea** (no se rechaza: el contrato con Datom manda) y los importes y cantidades **negativos se rechazan** (400). La escala de la cantidad **sigue divergiendo** a propósito: 3 en `sales`, 6 en `purchase` (decisión del owner, 2026-11-09). Las tasas (IVA, retención, tipo de cambio, porcentaje de descuento) y el límite de crédito (`CreditRisk`) quedan **fuera de alcance** (auditoría SOLID & DRY, TASK-19) |
 
 **Rule:** if an architectural decision is not in an ADR and is relevant, propose a new ADR. Don't decide on the fly.
 
@@ -268,7 +269,7 @@ Historic flows — **not to be used for new work**:
 
 - ❌ Modify `<dependencyManagement>` in the root pom without an ADR justifying it.
 - ❌ Add Lombok.
-- ❌ Import `org.springframework.*` or `jakarta.persistence.*` from `domain/` — see `clean-architecture` skill §1, §5.
+- ❌ Reference a framework from `domain/` — Jackson, Jakarta/Javax Validation, Spring, JPA/Hibernate or Lombok, whether by import, static import or fully qualified usage: the domain is plain Java (ADR-002 §5.1 + §5.4). **Enforced by the build** in `shared`, `customer`, `provider`, `catalog`, `sales` and `purchase` through the shared scanner `LayerDependencyScanner.domainFrameworkReferences` — see `clean-architecture` skill §1, §7.
 - ❌ Import an `infrastructure` package from an `application` layer, own module or cross-module — see `clean-architecture` skill §2. **Enforced by the build** for the production `application` layer of `shared`, `customer` and `provider`: `ApplicationLayerDependencyTest` fails the build if any of them references an infrastructure package (ADR-023). A new module with an `application` layer needs its own guard test.
 - ❌ `@Autowired` on fields — see `clean-architecture` skill.
 - ❌ Create a JPA repository without first defining the port in `application/ports/` — see `clean-architecture` skill §3.
@@ -286,6 +287,7 @@ Historic flows — **not to be used for new work**:
 - ❌ Expose a Wingest physical code on the public REST contract, or keep one in a domain enum — the wire token is the English semantic token (the constant name) and the physical code (`TIPIVAART`, `SERFAC`) is owned by exactly one infrastructure translator: `shared/infrastructure/erp/wingest/tax/ProductVatTypeColumnTranslator` and `sales/.../mapper/billing/BillingSeriesColumnTranslator` — see ADR-041 and ADR-042.
 - ❌ Violate SOLID principles (**S**ingle Responsibility, **O**pen/Closed, **L**iskov Substitution, **I**nterface Segregation, **D**ependency Inversion) at any layer (class, use case, port, adapter).
 - ❌ Duplicate logic, business rules, or knowledge that should live in one place (DRY) — extract, don't copy.
+- ❌ Never construct a `BigDecimal` from a `double`/`float` (`new BigDecimal(0.1)`): use a `String` literal — the precision guard test of each module fails the build — see ADR-054.
 - ❌ Run any state-changing git operation without explicit per-operation user authorization (see §9).
 - ❌ Auto-verify the diagrams in `docs/design/` before handing them over — no render, no spot-check, no geometry check. The owner validates them — see `uml-diagrams` skill §5.
 
