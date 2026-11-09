@@ -15,6 +15,7 @@ import com.digalco.erp.purchase.application.dto.PurchaseNoteAuditReport;
 import com.digalco.erp.purchase.application.dto.PurchaseNoteCommand;
 import com.digalco.erp.purchase.application.dto.PurchaseNoteLineCommand;
 import com.digalco.erp.purchase.application.ports.ErpPurchaseNoteAuditGateway;
+import com.digalco.erp.purchase.domain.exception.InvalidPurchaseNoteValueException;
 import com.digalco.erp.purchase.domain.model.vo.PurchaseNoteNumber;
 import com.digalco.erp.shared.application.audit.AuditColumn;
 import com.digalco.erp.shared.application.audit.AuditColumnKey;
@@ -263,7 +264,7 @@ class AuditPurchaseNoteUseCaseTest {
                         new BigDecimal("15.00"), new BigDecimal("30.00"), "raw material")));
 
         assertThatThrownBy(() -> useCase.execute(command))
-                .isInstanceOf(IllegalArgumentException.class);
+                .isInstanceOf(InvalidPurchaseNoteValueException.class);
 
         verify(gateway, never()).expectedSnapshot(any());
         verify(gateway, never()).findSnapshot(any(), any());

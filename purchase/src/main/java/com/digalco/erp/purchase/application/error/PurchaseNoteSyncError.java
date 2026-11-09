@@ -9,7 +9,8 @@ public sealed interface PurchaseNoteSyncError
                 PurchaseNoteSyncError.ProviderNotFound,
                 PurchaseNoteSyncError.PaymentMethodNotFound,
                 PurchaseNoteSyncError.ProductNotFound,
-                PurchaseNoteSyncError.DomainValidationError {
+                PurchaseNoteSyncError.DomainValidationError,
+                PurchaseNoteSyncError.MalformedPayload {
 
     record AlreadyInvoiced(PurchaseNoteId id) implements PurchaseNoteSyncError {
     }
@@ -24,5 +25,8 @@ public sealed interface PurchaseNoteSyncError
     }
 
     record DomainValidationError(String message) implements PurchaseNoteSyncError {
+    }
+
+    record MalformedPayload(String message) implements PurchaseNoteSyncError {
     }
 }

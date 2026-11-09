@@ -11,6 +11,7 @@ import com.digalco.erp.purchase.domain.model.PurchaseNote;
 import com.digalco.erp.purchase.domain.model.PurchaseNoteLine;
 import com.digalco.erp.purchase.domain.model.vo.PurchaseNoteId;
 import com.digalco.erp.shared.domain.exception.DomainException;
+import com.digalco.erp.shared.domain.exception.MalformedPayloadException;
 import com.digalco.erp.shared.result.Result;
 
 public final class SyncPurchaseNoteUseCase {
@@ -34,6 +35,8 @@ public final class SyncPurchaseNoteUseCase {
         final PurchaseNote purchaseNote;
         try {
             purchaseNote = PurchaseNoteCommandMapper.toDomain(command, PurchaseNoteCommandMapper.Construction.VALIDATED);
+        } catch (MalformedPayloadException ex) {
+            return new Result.Error<>(new PurchaseNoteSyncError.MalformedPayload(ex.getMessage()));
         } catch (DomainException | IllegalArgumentException ex) {
             return new Result.Error<>(new PurchaseNoteSyncError.DomainValidationError(ex.getMessage()));
         }

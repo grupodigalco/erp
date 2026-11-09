@@ -147,24 +147,37 @@ class SyncPurchaseNoteUseCaseTest {
     }
 
     @Test
-    void sync_with_an_invalid_exercise_fails_with_a_domain_validation_error() {
+    void sync_with_an_invalid_exercise_fails_with_a_malformed_payload() {
         givenEveryGuardPasses();
 
         Result<PurchaseNoteId, PurchaseNoteSyncError> result = useCase.execute(commandWithExercise(202));
 
         assertThat(result).isInstanceOf(Result.Error.class);
-        assertThat(errorCause(result)).isInstanceOf(PurchaseNoteSyncError.DomainValidationError.class);
+        assertThat(errorCause(result)).isInstanceOf(PurchaseNoteSyncError.MalformedPayload.class);
         verify(purchaseNoteRepository, never()).save(any());
     }
 
     @Test
-    void sync_with_a_non_positive_provider_code_fails_with_a_domain_validation_error_and_does_not_persist_it() {
+    void sync_with_a_non_positive_provider_code_fails_with_a_malformed_payload_and_does_not_persist_it() {
         givenEveryGuardPasses();
 
         Result<PurchaseNoteId, PurchaseNoteSyncError> result = useCase.execute(commandWithProviderCode(0));
 
         assertThat(result).isInstanceOf(Result.Error.class);
-        assertThat(errorCause(result)).isInstanceOf(PurchaseNoteSyncError.DomainValidationError.class);
+        assertThat(errorCause(result)).isInstanceOf(PurchaseNoteSyncError.MalformedPayload.class);
+        verify(purchaseNoteRepository, never()).save(any());
+    }
+
+    @Test
+    void sync_with_a_non_positive_note_number_fails_with_a_malformed_payload_and_does_not_persist_it() {
+        givenEveryGuardPasses();
+
+        Result<PurchaseNoteId, PurchaseNoteSyncError> result = useCase.execute(commandWithNoteNumber(0));
+
+        assertThat(result).isInstanceOf(Result.Error.class);
+        assertThat(errorCause(result)).isInstanceOf(PurchaseNoteSyncError.MalformedPayload.class);
+        assertThat(((PurchaseNoteSyncError.MalformedPayload) errorCause(result)).message())
+                .isEqualTo("purchase note number must be greater than 0");
         verify(purchaseNoteRepository, never()).save(any());
     }
 
@@ -220,6 +233,19 @@ class SyncPurchaseNoteUseCaseTest {
                 7,
                 LocalDate.of(2026, 3, 1),
                 providerCode,
+                "C1",
+                new BigDecimal("30.00"),
+                new BigDecimal("6.30"),
+                new BigDecimal("36.30"),
+                validCommand().lines());
+    }
+
+    private PurchaseNoteCommand commandWithNoteNumber(int noteNumber) {
+        return new PurchaseNoteCommand(
+                26,
+                noteNumber,
+                LocalDate.of(2026, 3, 1),
+                42,
                 "C1",
                 new BigDecimal("30.00"),
                 new BigDecimal("6.30"),

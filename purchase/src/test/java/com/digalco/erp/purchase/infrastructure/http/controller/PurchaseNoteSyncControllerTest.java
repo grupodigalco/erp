@@ -251,8 +251,8 @@ class PurchaseNoteSyncControllerTest {
         }
 
         @Test
-        @DisplayName("a domain exception thrown by the use case returns 422 with error validation")
-        void domainException_returns422WithValidation() throws Exception {
+        @DisplayName("a malformed code thrown by the use case returns 400 with error validation")
+        void malformedCode_returns400WithValidation() throws Exception {
             when(useCase.execute(any(PurchaseNoteCommand.class)))
                     .thenThrow(new InvalidCodeException(0));
 
@@ -260,9 +260,41 @@ class PurchaseNoteSyncControllerTest {
                             .header("Authorization", "Bearer " + TOKEN)
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(VALID_PAYLOAD))
-                    .andExpect(status().isUnprocessableContent())
+                    .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.error").value("validation"))
                     .andExpect(jsonPath("$.message").value(containsString("Invalid code value")));
+        }
+
+        @Test
+        @DisplayName("an exercise with three digits returns 400 with error validation")
+        void malformedExercise_returns400WithValidation() throws Exception {
+            when(useCase.execute(any(PurchaseNoteCommand.class)))
+                    .thenReturn(new Result.Error<>(new PurchaseNoteSyncError.MalformedPayload(
+                            "Invalid exercise '123': must have 2 or 4 digits")));
+
+            mvc.perform(post("/api/purchase-notes/sync")
+                            .header("Authorization", "Bearer " + TOKEN)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(VALID_PAYLOAD.replace("\"exercise\": 2026,", "\"exercise\": 123,")))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.error").value("validation"))
+                    .andExpect(jsonPath("$.message").value(containsString("123")));
+        }
+
+        @Test
+        @DisplayName("a note number that is not greater than zero returns 400 with error validation")
+        void nonPositiveNoteNumber_returns400WithValidation() throws Exception {
+            when(useCase.execute(any(PurchaseNoteCommand.class)))
+                    .thenReturn(new Result.Error<>(new PurchaseNoteSyncError.MalformedPayload(
+                            "purchase note number must be greater than 0")));
+
+            mvc.perform(post("/api/purchase-notes/sync")
+                            .header("Authorization", "Bearer " + TOKEN)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(VALID_PAYLOAD.replace("\"number\": 42,", "\"number\": 0,")))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.error").value("validation"))
+                    .andExpect(jsonPath("$.message").value("purchase note number must be greater than 0"));
         }
     }
 

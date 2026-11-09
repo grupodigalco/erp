@@ -165,8 +165,8 @@ class SalesNoteAuditControllerTest {
         }
 
         @Test
-        @DisplayName("an invalid exercise returns 422 with error validation")
-        void invalidExercise_returns422WithValidation() throws Exception {
+        @DisplayName("an invalid exercise returns 400 with error validation")
+        void invalidExercise_returns400WithValidation() throws Exception {
             when(useCase.execute(any(SalesNoteDto.class)))
                     .thenThrow(new InvalidSalesNoteValueException("exercise", "0", "unknown exercise"));
 
@@ -174,7 +174,7 @@ class SalesNoteAuditControllerTest {
                             .header("Authorization", "Bearer " + TOKEN)
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(NOTE_PAYLOAD))
-                    .andExpect(status().isUnprocessableContent())
+                    .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.error").value("validation"))
                     .andExpect(jsonPath("$.message").value(containsString("exercise")));
         }
@@ -266,8 +266,8 @@ class SalesNoteAuditControllerTest {
         }
 
         @Test
-        @DisplayName("an inverted date range returns 422 with error validation")
-        void invertedDateRange_returns422WithValidation() throws Exception {
+        @DisplayName("an inverted date range returns 400 with error validation")
+        void invertedDateRange_returns400WithValidation() throws Exception {
             when(batchUseCase.execute(any(SalesNoteAuditBatchRequestDto.class)))
                     .thenThrow(new InvalidSalesNoteValueException("to", "2026-01-01", "must not be before 'from'"));
 
@@ -275,7 +275,7 @@ class SalesNoteAuditControllerTest {
                             .header("Authorization", "Bearer " + TOKEN)
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(batchPayload()))
-                    .andExpect(status().isUnprocessableContent())
+                    .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.error").value("validation"))
                     .andExpect(jsonPath("$.message").value(containsString("to")));
         }

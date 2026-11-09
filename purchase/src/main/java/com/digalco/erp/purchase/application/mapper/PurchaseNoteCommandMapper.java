@@ -2,6 +2,7 @@ package com.digalco.erp.purchase.application.mapper;
 
 import com.digalco.erp.purchase.application.dto.PurchaseNoteCommand;
 import com.digalco.erp.purchase.application.dto.PurchaseNoteLineCommand;
+import com.digalco.erp.purchase.domain.exception.InvalidPurchaseNoteValueException;
 import com.digalco.erp.purchase.domain.model.PurchaseNote;
 import com.digalco.erp.purchase.domain.model.PurchaseNoteLine;
 import com.digalco.erp.purchase.domain.model.vo.MonetaryAmount;
@@ -30,7 +31,7 @@ public final class PurchaseNoteCommandMapper {
 
     public static PurchaseNote toDomain(PurchaseNoteCommand command, Construction construction) {
         if (command.issueDate() == null) {
-            throw new IllegalArgumentException("purchase note issueDate must not be null");
+            throw new InvalidPurchaseNoteValueException("purchase note issueDate must not be null");
         }
         // The values are built once, in the same order the arguments used to be evaluated, so the
         // exception that surfaces for a malformed payload does not change with the construction.

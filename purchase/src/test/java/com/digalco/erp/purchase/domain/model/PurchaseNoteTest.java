@@ -1,5 +1,6 @@
 package com.digalco.erp.purchase.domain.model;
 
+import com.digalco.erp.purchase.domain.exception.InvalidPurchaseNoteValueException;
 import com.digalco.erp.purchase.domain.model.vo.MonetaryAmount;
 import com.digalco.erp.purchase.domain.model.vo.PaymentMethodCode;
 import com.digalco.erp.purchase.domain.model.vo.PurchaseNoteId;
@@ -52,14 +53,15 @@ class PurchaseNoteTest {
 
     @Test
     void purchase_note_number_with_zero_is_rejected() {
-        assertThatIllegalArgumentException()
-                .isThrownBy(() -> PurchaseNoteNumber.create(0))
-                .withMessage("purchase note number must be greater than 0");
+        assertThatThrownBy(() -> PurchaseNoteNumber.create(0))
+                .isInstanceOf(InvalidPurchaseNoteValueException.class)
+                .hasMessage("purchase note number must be greater than 0");
     }
 
     @Test
     void purchase_note_number_with_negative_value_is_rejected() {
-        assertThatIllegalArgumentException().isThrownBy(() -> PurchaseNoteNumber.create(-1));
+        assertThatThrownBy(() -> PurchaseNoteNumber.create(-1))
+                .isInstanceOf(InvalidPurchaseNoteValueException.class);
     }
 
     @Test
@@ -69,7 +71,8 @@ class PurchaseNoteTest {
 
     @Test
     void payment_method_code_with_blank_value_is_rejected() {
-        assertThatIllegalArgumentException().isThrownBy(() -> PaymentMethodCode.create(" "));
+        assertThatThrownBy(() -> PaymentMethodCode.create(" "))
+                .isInstanceOf(InvalidPurchaseNoteValueException.class);
     }
 
     @Test
@@ -99,7 +102,8 @@ class PurchaseNoteTest {
 
     @Test
     void monetary_amount_with_null_value_is_rejected() {
-        assertThatIllegalArgumentException().isThrownBy(() -> MonetaryAmount.create(null));
+        assertThatThrownBy(() -> MonetaryAmount.create(null))
+                .isInstanceOf(InvalidPurchaseNoteValueException.class);
     }
 
     @Test
@@ -109,7 +113,8 @@ class PurchaseNoteTest {
 
     @Test
     void quantity_with_null_value_is_rejected() {
-        assertThatIllegalArgumentException().isThrownBy(() -> Quantity.create(null));
+        assertThatThrownBy(() -> Quantity.create(null))
+                .isInstanceOf(InvalidPurchaseNoteValueException.class);
     }
 
     @Test

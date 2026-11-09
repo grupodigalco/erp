@@ -228,8 +228,8 @@ class PurchaseNoteAuditControllerTest {
         }
 
         @Test
-        @DisplayName("a domain rule violation returns 422 with {error,message}")
-        void domainRuleViolation_returns422WithValidation() throws Exception {
+        @DisplayName("a malformed code returns 400 with {error,message}")
+        void malformedCode_returns400WithValidation() throws Exception {
             when(useCase.execute(any(PurchaseNoteCommand.class)))
                     .thenThrow(new InvalidCodeException(0));
 
@@ -237,7 +237,7 @@ class PurchaseNoteAuditControllerTest {
                             .header("Authorization", "Bearer " + TOKEN)
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(VALID_PAYLOAD))
-                    .andExpect(status().isUnprocessableContent())
+                    .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.error").value("validation"))
                     .andExpect(jsonPath("$.message").value(containsString("Invalid code value")));
         }

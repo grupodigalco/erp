@@ -1,10 +1,10 @@
 package com.digalco.erp.shared.domain.valueobjects.money;
 
-import com.digalco.erp.shared.domain.exception.DomainException;
+import com.digalco.erp.shared.domain.exception.MalformedPayloadException;
 
 import java.math.BigDecimal;
 
-public final class InvalidAmountException extends DomainException {
+public final class InvalidAmountException extends MalformedPayloadException {
 
     private final BigDecimal value;
 

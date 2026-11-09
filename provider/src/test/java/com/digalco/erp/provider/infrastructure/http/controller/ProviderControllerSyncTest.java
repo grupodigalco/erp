@@ -209,7 +209,7 @@ class ProviderControllerSyncTest {
         }
 
         @Test
-        @DisplayName("TechnicalError → 503")
+        @DisplayName("TechnicalError → 503 with {error,message}")
         void technicalError_returns503() throws Exception {
             when(useCase.execute(any(ProviderDto.class)))
                     .thenReturn(new Result.Error<>(
@@ -219,7 +219,9 @@ class ProviderControllerSyncTest {
                             .header("Authorization", "Bearer " + TOKEN)
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(VALID_PAYLOAD))
-                    .andExpect(status().isServiceUnavailable());
+                    .andExpect(status().isServiceUnavailable())
+                    .andExpect(jsonPath("$.error").value("technical_error"))
+                    .andExpect(jsonPath("$.message").value("ERP down"));
         }
     }
 

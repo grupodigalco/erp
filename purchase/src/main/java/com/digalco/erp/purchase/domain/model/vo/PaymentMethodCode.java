@@ -1,5 +1,7 @@
 package com.digalco.erp.purchase.domain.model.vo;
 
+import com.digalco.erp.purchase.domain.exception.InvalidPurchaseNoteValueException;
+
 public record PaymentMethodCode(String value) {
 
     public PaymentMethodCode {
@@ -8,7 +10,7 @@ public record PaymentMethodCode(String value) {
 
     public static PaymentMethodCode create(String raw) {
         if (raw == null || raw.isBlank()) {
-            throw new IllegalArgumentException("payment method code must not be blank");
+            throw new InvalidPurchaseNoteValueException("payment method code must not be blank");
         }
         return new PaymentMethodCode(raw.trim());
     }

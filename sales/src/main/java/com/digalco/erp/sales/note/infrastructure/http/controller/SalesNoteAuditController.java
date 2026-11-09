@@ -9,6 +9,8 @@ import com.digalco.erp.sales.note.application.usecase.AuditSalesNoteBatchUseCase
 import com.digalco.erp.sales.note.application.usecase.AuditSalesNoteUseCase;
 import com.digalco.erp.sales.note.application.usecase.SalesNotePaymentMethodNotFoundException;
 import com.digalco.erp.shared.domain.exception.DomainException;
+import com.digalco.erp.shared.domain.exception.MalformedPayloadException;
+import com.digalco.erp.shared.infrastructure.http.ErrorResponse;
 import com.digalco.erp.shared.infrastructure.util.LogSanitizer;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -26,9 +28,6 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-
-import java.util.LinkedHashMap;
-import java.util.Map;
 
 @Tag(name = "sales", description = "Auditoría de consistencia de albaranes de venta con el ERP Externo")
 @RestController
@@ -56,9 +55,11 @@ public class SalesNoteAuditController {
     )
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Informe de discrepancias del albarán, con o sin discrepancias"),
-            @ApiResponse(responseCode = "400", description = "Payload inválido o incompleto"),
+            @ApiResponse(responseCode = "400", description = "Payload inválido o incompleto",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
             @ApiResponse(responseCode = "401", description = "Token Bearer ausente o inválido"),
-            @ApiResponse(responseCode = "422", description = "Error de validación de regla de negocio: el ejercicio o el número del albarán son inválidos, la forma de pago no existe en el ERP Externo (payment_method_not_found) u otro dato del albarán es inválido")
+            @ApiResponse(responseCode = "422", description = "Error de validación de regla de negocio: el ejercicio o el número del albarán son inválidos, la forma de pago no existe en el ERP Externo (payment_method_not_found) u otro dato del albarán es inválido",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     })
     @PostMapping("/audit")
     public ResponseEntity<?> audit(@Valid @RequestBody SalesNoteDto dto) {
@@ -67,6 +68,8 @@ public class SalesNoteAuditController {
             return ResponseEntity.ok(auditSalesNoteUseCase.execute(dto));
         } catch (SalesNotePaymentMethodNotFoundException e) {
             return errorResponse(HttpStatus.UNPROCESSABLE_CONTENT, "payment_method_not_found", e.getMessage());
+        } catch (MalformedPayloadException e) {
+            return errorResponse(HttpStatus.BAD_REQUEST, "validation", e.getMessage());
         } catch (DomainException e) {
             return errorResponse(HttpStatus.UNPROCESSABLE_CONTENT, "validation", e.getMessage());
         }
@@ -79,9 +82,11 @@ public class SalesNoteAuditController {
     )
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Informe de discrepancias del lote, con o sin discrepancias"),
-            @ApiResponse(responseCode = "400", description = "Payload inválido o incompleto"),
+            @ApiResponse(responseCode = "400", description = "Payload inválido o incompleto",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
             @ApiResponse(responseCode = "401", description = "Token Bearer ausente o inválido"),
-            @ApiResponse(responseCode = "422", description = "Error de validación de regla de negocio: el rango de fechas es inválido, el ejercicio o el número de un albarán son inválidos, la forma de pago no existe en el ERP Externo (payment_method_not_found) u otro dato del albarán es inválido")
+            @ApiResponse(responseCode = "422", description = "Error de validación de regla de negocio: el rango de fechas es inválido, el ejercicio o el número de un albarán son inválidos, la forma de pago no existe en el ERP Externo (payment_method_not_found) u otro dato del albarán es inválido",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     })
     @PostMapping("/audit/batch")
     public ResponseEntity<?> auditBatch(@Valid @RequestBody SalesNoteAuditBatchRequestDto request) {
@@ -90,15 +95,14 @@ public class SalesNoteAuditController {
             return ResponseEntity.ok(auditSalesNoteBatchUseCase.execute(request));
         } catch (SalesNotePaymentMethodNotFoundException e) {
             return errorResponse(HttpStatus.UNPROCESSABLE_CONTENT, "payment_method_not_found", e.getMessage());
+        } catch (MalformedPayloadException e) {
+            return errorResponse(HttpStatus.BAD_REQUEST, "validation", e.getMessage());
         } catch (DomainException e) {
             return errorResponse(HttpStatus.UNPROCESSABLE_CONTENT, "validation", e.getMessage());
         }
     }
 
-    private static ResponseEntity<Map<String, Object>> errorResponse(HttpStatus status, String error, String message) {
-        Map<String, Object> body = new LinkedHashMap<>();
-        body.put("error", error);
-        body.put("message", message);
-        return ResponseEntity.status(status).body(body);
+    private static ResponseEntity<ErrorResponse> errorResponse(HttpStatus status, String error, String message) {
+        return ResponseEntity.status(status).body(new ErrorResponse(error, message));
     }
 }

@@ -2,6 +2,7 @@ package com.digalco.erp.purchase.application.mapper;
 
 import com.digalco.erp.purchase.application.dto.PurchaseNoteCommand;
 import com.digalco.erp.purchase.application.dto.PurchaseNoteLineCommand;
+import com.digalco.erp.purchase.domain.exception.InvalidPurchaseNoteValueException;
 import com.digalco.erp.shared.domain.valueobjects.fiscal.InvalidExerciseException;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -55,7 +56,7 @@ class PurchaseNoteCommandMapperTest {
 
         for (PurchaseNoteCommandMapper.Construction construction : PurchaseNoteCommandMapper.Construction.values()) {
             assertThatThrownBy(() -> PurchaseNoteCommandMapper.toDomain(command, construction))
-                    .isInstanceOf(IllegalArgumentException.class)
+                    .isInstanceOf(InvalidPurchaseNoteValueException.class)
                     .hasMessage("purchase note issueDate must not be null");
         }
     }
@@ -77,7 +78,7 @@ class PurchaseNoteCommandMapperTest {
 
         for (PurchaseNoteCommandMapper.Construction construction : PurchaseNoteCommandMapper.Construction.values()) {
             assertThatThrownBy(() -> PurchaseNoteCommandMapper.toDomain(command, construction))
-                    .isInstanceOf(IllegalArgumentException.class)
+                    .isInstanceOf(InvalidPurchaseNoteValueException.class)
                     .hasMessage("purchase note issueDate must not be null");
         }
     }
@@ -119,7 +120,7 @@ class PurchaseNoteCommandMapperTest {
 
         for (PurchaseNoteCommandMapper.Construction construction : PurchaseNoteCommandMapper.Construction.values()) {
             assertThatThrownBy(() -> PurchaseNoteCommandMapper.toDomain(command, construction))
-                    .isInstanceOf(IllegalArgumentException.class)
+                    .isInstanceOf(InvalidPurchaseNoteValueException.class)
                     .hasMessage("payment method code must not be blank");
         }
     }

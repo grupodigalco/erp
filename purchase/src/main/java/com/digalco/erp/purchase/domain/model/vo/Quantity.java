@@ -1,5 +1,7 @@
 package com.digalco.erp.purchase.domain.model.vo;
 
+import com.digalco.erp.purchase.domain.exception.InvalidPurchaseNoteValueException;
+
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 
@@ -13,7 +15,7 @@ public record Quantity(BigDecimal value) {
 
     public static Quantity create(BigDecimal value) {
         if (value == null) {
-            throw new IllegalArgumentException("quantity must not be null");
+            throw new InvalidPurchaseNoteValueException("quantity must not be null");
         }
         return new Quantity(value.setScale(SCALE, RoundingMode.HALF_UP));
     }

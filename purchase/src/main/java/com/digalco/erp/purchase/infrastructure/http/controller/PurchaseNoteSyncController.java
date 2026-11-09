@@ -8,9 +8,13 @@ import com.digalco.erp.purchase.domain.model.vo.PurchaseNoteId;
 import com.digalco.erp.purchase.infrastructure.http.dto.PurchaseNoteRequest;
 import com.digalco.erp.purchase.infrastructure.http.dto.SyncPurchaseNoteResponse;
 import com.digalco.erp.shared.domain.exception.DomainException;
+import com.digalco.erp.shared.domain.exception.MalformedPayloadException;
+import com.digalco.erp.shared.infrastructure.http.ErrorResponse;
 import com.digalco.erp.shared.infrastructure.http.ResultMapper;
 import com.digalco.erp.shared.infrastructure.util.LogSanitizer;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -24,9 +28,6 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-
-import java.util.LinkedHashMap;
-import java.util.Map;
 
 @Tag(name = "purchase", description = "Sincronización de albaranes de compra con el ERP Externo")
 @RestController
@@ -49,10 +50,13 @@ public class PurchaseNoteSyncController {
     )
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Albarán sincronizado: el ejercicio y el número del albarán persistido"),
-            @ApiResponse(responseCode = "400", description = "Payload inválido o incompleto"),
+            @ApiResponse(responseCode = "400", description = "Payload inválido o incompleto",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
             @ApiResponse(responseCode = "401", description = "Token Bearer ausente o inválido"),
-            @ApiResponse(responseCode = "409", description = "Albarán ya facturado en el ERP Externo"),
-            @ApiResponse(responseCode = "422", description = "Error de validación de regla de negocio: el proveedor del albarán no existe en el ERP Externo (provider_not_found), la forma de pago no existe en el ERP Externo (payment_method_not_found), algún producto de las líneas del albarán no existe en el ERP Externo (product_not_found) u otro dato del albarán es inválido")
+            @ApiResponse(responseCode = "409", description = "Albarán ya facturado en el ERP Externo",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+            @ApiResponse(responseCode = "422", description = "Error de validación de regla de negocio: el proveedor del albarán no existe en el ERP Externo (provider_not_found), la forma de pago no existe en el ERP Externo (payment_method_not_found), algún producto de las líneas del albarán no existe en el ERP Externo (product_not_found) u otro dato del albarán es inválido",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     })
     @PostMapping("/sync")
     public ResponseEntity<?> sync(@Valid @RequestBody PurchaseNoteRequest request) {
@@ -65,6 +69,8 @@ public class PurchaseNoteSyncController {
                             new SyncPurchaseNoteResponse(id.exercise().value(), id.number().value())));
         } catch (PurchaseNoteAlreadyInvoicedException e) {
             return errorResponse(HttpStatus.CONFLICT, "already_invoiced", e.getMessage());
+        } catch (MalformedPayloadException e) {
+            return errorResponse(HttpStatus.BAD_REQUEST, "validation", e.getMessage());
         } catch (DomainException e) {
             return errorResponse(HttpStatus.UNPROCESSABLE_CONTENT, "validation", e.getMessage());
         }
@@ -84,16 +90,16 @@ public class PurchaseNoteSyncController {
             case PurchaseNoteSyncError.ProductNotFound e -> errorResponse(HttpStatus.UNPROCESSABLE_CONTENT,
                     "product_not_found",
                     "Product " + e.productCode() + " not found in the external ERP");
+            case PurchaseNoteSyncError.MalformedPayload e -> errorResponse(HttpStatus.BAD_REQUEST,
+                    "validation",
+                    e.message());
             case PurchaseNoteSyncError.DomainValidationError e -> errorResponse(HttpStatus.UNPROCESSABLE_CONTENT,
                     "validation",
                     e.message());
         };
     }
 
-    private static ResponseEntity<Map<String, Object>> errorResponse(HttpStatus status, String error, String message) {
-        Map<String, Object> body = new LinkedHashMap<>();
-        body.put("error", error);
-        body.put("message", message);
-        return ResponseEntity.status(status).body(body);
+    private static ResponseEntity<ErrorResponse> errorResponse(HttpStatus status, String error, String message) {
+        return ResponseEntity.status(status).body(new ErrorResponse(error, message));
     }
 }

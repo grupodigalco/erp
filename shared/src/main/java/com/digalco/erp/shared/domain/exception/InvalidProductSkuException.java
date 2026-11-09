@@ -1,6 +1,6 @@
 package com.digalco.erp.shared.domain.exception;
 
-public final class InvalidProductSkuException extends DomainException {
+public final class InvalidProductSkuException extends MalformedPayloadException {
 
     private final String value;
     private final String reason;
