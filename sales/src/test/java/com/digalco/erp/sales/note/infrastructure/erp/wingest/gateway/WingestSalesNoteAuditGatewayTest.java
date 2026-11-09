@@ -3,6 +3,7 @@ package com.digalco.erp.sales.note.infrastructure.erp.wingest.gateway;
 import com.digalco.erp.sales.note.domain.entities.SalesNote;
 import com.digalco.erp.sales.note.domain.entities.SalesNoteLine;
 import com.digalco.erp.sales.note.domain.valueobjects.NoteNumber;
+import com.digalco.erp.sales.note.domain.valueobjects.SalesNoteId;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.entity.SalesNoteEntity;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.entity.SalesNoteLineEntity;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.SalesNoteEntityMapper;
@@ -76,7 +77,7 @@ class WingestSalesNoteAuditGatewayTest {
         when(headerRepository.findByIdCanAndIdEjealbAndIdNumalb(CHANNEL, STORED_EXERCISE, NOTE_NUMBER))
                 .thenReturn(Optional.empty());
 
-        assertThat(gateway.findSnapshot(Exercise.create(2026), NoteNumber.create(NOTE_NUMBER))).isEmpty();
+        assertThat(gateway.findSnapshot(SalesNoteId.create(Exercise.create(2026), NoteNumber.create(NOTE_NUMBER)))).isEmpty();
     }
 
     @Test
@@ -85,7 +86,7 @@ class WingestSalesNoteAuditGatewayTest {
         when(headerRepository.findByIdCanAndIdEjealbAndIdNumalb(CHANNEL, STORED_EXERCISE, NOTE_NUMBER))
                 .thenReturn(Optional.empty());
 
-        gateway.findSnapshot(Exercise.create(2026), NoteNumber.create(NOTE_NUMBER));
+        gateway.findSnapshot(SalesNoteId.create(Exercise.create(2026), NoteNumber.create(NOTE_NUMBER)));
 
         verify(headerRepository).findByIdCanAndIdEjealbAndIdNumalb(CHANNEL, STORED_EXERCISE, NOTE_NUMBER);
     }
@@ -95,8 +96,7 @@ class WingestSalesNoteAuditGatewayTest {
     void the_snapshot_of_a_stored_note_carries_the_columns_and_the_lines() {
         stubStoredNote(SalesNoteMother.aNote());
 
-        Optional<AuditSnapshot> snapshot = gateway.findSnapshot(Exercise.create(2026),
-                NoteNumber.create(NOTE_NUMBER));
+        Optional<AuditSnapshot> snapshot = gateway.findSnapshot(SalesNoteId.create(Exercise.create(2026), NoteNumber.create(NOTE_NUMBER)));
 
         assertThat(snapshot).isPresent();
         assertThat(snapshot.get().documentKey()).isEqualTo("26/000100");
@@ -147,8 +147,7 @@ class WingestSalesNoteAuditGatewayTest {
         stubStoredNote(note);
 
         AuditSnapshot expected = gateway.expectedSnapshot(note, projection());
-        AuditSnapshot actual = gateway.findSnapshot(Exercise.create(2026),
-                NoteNumber.create(NOTE_NUMBER)).orElseThrow();
+        AuditSnapshot actual = gateway.findSnapshot(SalesNoteId.create(Exercise.create(2026), NoteNumber.create(NOTE_NUMBER))).orElseThrow();
 
         assertThat(actual).isEqualTo(expected);
     }
@@ -159,7 +158,7 @@ class WingestSalesNoteAuditGatewayTest {
         stubStoredNote(SalesNoteMother.aNote());
 
         gateway.expectedSnapshot(SalesNoteMother.aNote(), projection());
-        gateway.findSnapshot(Exercise.create(2026), NoteNumber.create(NOTE_NUMBER));
+        gateway.findSnapshot(SalesNoteId.create(Exercise.create(2026), NoteNumber.create(NOTE_NUMBER)));
 
         verify(headerRepository, never()).save(any(SalesNoteEntity.class));
         verify(lineRepository, never()).save(any(SalesNoteLineEntity.class));

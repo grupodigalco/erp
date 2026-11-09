@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.digalco.erp.sales.note.domain.exception.InvalidSalesNoteException;
+import com.digalco.erp.sales.note.domain.valueobjects.BatchNumber;
+import com.digalco.erp.sales.note.domain.valueobjects.LineBatchAllocation;
 import com.digalco.erp.sales.note.domain.valueobjects.LineCommercialPricing;
 import com.digalco.erp.sales.note.domain.valueobjects.LineDescription;
 import com.digalco.erp.sales.note.domain.valueobjects.LineDiscount;
@@ -12,6 +14,7 @@ import com.digalco.erp.sales.note.domain.valueobjects.LineNumber;
 import com.digalco.erp.sales.note.domain.valueobjects.LineRole;
 import com.digalco.erp.sales.note.domain.valueobjects.LineTaxInfo;
 import com.digalco.erp.sales.note.domain.valueobjects.Quantity;
+import com.digalco.erp.sales.note.domain.valueobjects.SerialNumber;
 import com.digalco.erp.sales.note.domain.valueobjects.VatRate;
 import com.digalco.erp.sales.note.domain.valueobjects.WarrantyCoverage;
 import com.digalco.erp.sales.note.domain.valueobjects.Weight;
@@ -21,6 +24,7 @@ import com.digalco.erp.shared.domain.valueobjects.money.Amount;
 import com.digalco.erp.shared.domain.valueobjects.money.Currency;
 import com.digalco.erp.shared.domain.valueobjects.tax.ProductVatType;
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.DisplayName;
@@ -188,5 +192,62 @@ class SalesNoteLineTest {
                 PRICING, TAX_INFO, List.of(), List.of());
 
         assertThat(line.intrastatCode()).isEqualTo(Optional.empty());
+    }
+
+    @Test
+    @DisplayName("the serial numbers of a line are a defensive copy of the source list")
+    void the_serial_numbers_of_a_line_are_a_defensive_copy_of_the_source_list() {
+        List<SerialNumber> source = new ArrayList<>(List.of(SerialNumber.create("SN-1"),
+                SerialNumber.create("SN-2")));
+
+        SalesNoteLine line = lineWithSerialNumbers(source);
+        source.add(SerialNumber.create("SN-3"));
+
+        assertThat(line.serialNumbers()).hasSize(2);
+    }
+
+    @Test
+    @DisplayName("the serial numbers of a line are immutable")
+    void the_serial_numbers_of_a_line_are_immutable() {
+        SalesNoteLine line = lineWithSerialNumbers(new ArrayList<>(List.of(SerialNumber.create("SN-1"),
+                SerialNumber.create("SN-2"))));
+
+        assertThatThrownBy(() -> line.serialNumbers().add(SerialNumber.create("SN-3")))
+                .isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    @DisplayName("the batch allocations of a line are a defensive copy of the source list")
+    void the_batch_allocations_of_a_line_are_a_defensive_copy_of_the_source_list() {
+        List<LineBatchAllocation> source = new ArrayList<>(List.of(batch("BATCH-1", "2")));
+
+        SalesNoteLine line = lineWithBatches(source);
+        source.add(batch("BATCH-2", "2"));
+
+        assertThat(line.batches()).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("the batch allocations of a line are immutable")
+    void the_batch_allocations_of_a_line_are_immutable() {
+        SalesNoteLine line = lineWithBatches(new ArrayList<>(List.of(batch("BATCH-1", "2"))));
+
+        assertThatThrownBy(() -> line.batches().add(batch("BATCH-2", "2")))
+                .isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    private static SalesNoteLine lineWithSerialNumbers(List<SerialNumber> serialNumbers) {
+        return SalesNoteLine.create(HIERARCHY, SKU, DESCRIPTION, WEIGHT, null, QUANTITY, WARRANTY, PRICING,
+                TAX_INFO, serialNumbers, List.of());
+    }
+
+    private static SalesNoteLine lineWithBatches(List<LineBatchAllocation> batches) {
+        return SalesNoteLine.create(HIERARCHY, SKU, DESCRIPTION, WEIGHT, null, QUANTITY, WARRANTY, PRICING,
+                TAX_INFO, List.of(), batches);
+    }
+
+    private static LineBatchAllocation batch(String batchNumber, String quantity) {
+        return LineBatchAllocation.create(BatchNumber.create(batchNumber),
+                Quantity.create(new BigDecimal(quantity)));
     }
 }

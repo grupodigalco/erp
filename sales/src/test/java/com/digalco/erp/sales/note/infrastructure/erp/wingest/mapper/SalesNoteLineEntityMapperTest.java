@@ -22,6 +22,7 @@ import com.digalco.erp.sales.note.domain.valueobjects.PackageCount;
 import com.digalco.erp.sales.note.domain.valueobjects.Quantity;
 import com.digalco.erp.sales.note.domain.valueobjects.References;
 import com.digalco.erp.sales.note.domain.valueobjects.SalesCustomer;
+import com.digalco.erp.sales.note.domain.valueobjects.SalesNoteId;
 import com.digalco.erp.sales.note.domain.valueobjects.SerialNumber;
 import com.digalco.erp.sales.note.domain.valueobjects.ShippingDetails;
 import com.digalco.erp.sales.note.domain.valueobjects.TaxConfiguration;
@@ -984,38 +985,27 @@ class SalesNoteLineEntityMapperTest {
                                           DocumentTotals totals,
                                           String customerOrderReference,
                                           AgentName commercialAgent) {
-        return SalesNote.create(
-                Exercise.create(EXERCISE),
+        return SalesNote.create(SalesNoteId.create(Exercise.create(EXERCISE), NoteNumber.create(NOTE_NUMBER)),
                 BillingSeries.MAIN,
-                NoteNumber.create(NOTE_NUMBER),
                 DocumentDates.create(Date.of(ISSUE_DATE), Date.of(ISSUE_DATE), Date.of(ORDER_DATE)),
-                References.create(
-                        NoteReference.create("ORDER-1"),
-                        NoteReference.create(customerOrderReference),
+                References.create( NoteReference.create("ORDER-1"), NoteReference.create(customerOrderReference),
                         NoteReference.create("12345")),
-                SalesCustomer.create(Code.create(CUSTOMER_CODE), TradeName.create("ACME")),
-                commercialAgent,
-                PaymentMethod.create(PaymentMethodName.create("Transfer"),
-                        PaymentDays.of(List.of(10, 20)), PaymentIntervalDays.create(30),
-                        NumberOfPayments.create(2)),
+                SalesCustomer.create(Code.create(CUSTOMER_CODE), TradeName.create("ACME")), commercialAgent,
+                PaymentMethod.create(PaymentMethodName.create("Transfer"), PaymentDays.of(List.of(10, 20)),
+                        PaymentIntervalDays.create(30), NumberOfPayments.create(2)),
                 BillingType.MONTHLY,
                 TaxConfiguration.create(VatRegime.of("RE"), VatExemption.NONE,
-                        DocumentVatRates.create(Map.of(ProductVatType.STANDARD,
-                                VatRate.create(new BigDecimal("21.00")))), null),
-                totals,
-                ShippingDetails.create(
-                        TransportType.PAID,
-                        Address.create("CALLE", "Principal", "1", null, null, "A Coruña", "15010", "A Coruña",
-                                "ES", "España"),
-                        Carrier.create(Code.create(7), ShippingServiceName.create("SEUR")),
-                        PackageCount.create(2),
-                        Weight.create(new BigDecimal("2.500")),
-                        Tracking.create("TRK-123", "https://tracking.example.com/1"),
+                        DocumentVatRates.create(Map.of(ProductVatType.STANDARD, VatRate.create(new BigDecimal("21.00")))),
                         null),
+                totals,
+                ShippingDetails.create( TransportType.PAID,
+                        Address.create("CALLE", "Principal", "1", null, null, "A Coruña", "15010", "A Coruña", "ES", "España"),
+                        Carrier.create(Code.create(7), ShippingServiceName.create("SEUR")), PackageCount.create(2),
+                        Weight.create(new BigDecimal("2.500")),
+                        Tracking.create("TRK-123", "https://tracking.example.com/1"), null),
                 DocumentObservations.create(ObservationText.create("public observation"),
                         ObservationText.create("internal observation")),
-                DocumentCurrency.create(currency, exchangeRate),
-                lines);
+                DocumentCurrency.create(currency, exchangeRate), lines);
     }
 
     private static Amount amount(String value, Currency currency) {

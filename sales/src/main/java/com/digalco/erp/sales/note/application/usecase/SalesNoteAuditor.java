@@ -31,7 +31,7 @@ public final class SalesNoteAuditor {
     public SalesNoteAuditResultDto audit(SalesNote note) {
         PaymentMethodProjection paymentMethod = paymentMethodResolver.resolve(note.paymentMethod());
         AuditSnapshot expected = gateway.expectedSnapshot(note, paymentMethod);
-        Optional<AuditSnapshot> actual = gateway.findSnapshot(note.exercise(), note.number());
+        Optional<AuditSnapshot> actual = gateway.findSnapshot(note.id());
         if (actual.isEmpty()) {
             AuditDiscrepancy missing = new AuditDiscrepancy(
                     expected.documentKey(),

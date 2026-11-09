@@ -24,6 +24,7 @@ import com.digalco.erp.sales.note.domain.valueobjects.PackageCount;
 import com.digalco.erp.sales.note.domain.valueobjects.Quantity;
 import com.digalco.erp.sales.note.domain.valueobjects.References;
 import com.digalco.erp.sales.note.domain.valueobjects.SalesCustomer;
+import com.digalco.erp.sales.note.domain.valueobjects.SalesNoteId;
 import com.digalco.erp.sales.note.domain.valueobjects.ShippingDetails;
 import com.digalco.erp.sales.note.domain.valueobjects.TaxConfiguration;
 import com.digalco.erp.sales.note.domain.valueobjects.Tracking;
@@ -245,7 +246,7 @@ class WingestSalesNoteAuditGatewayIT extends AbstractMssqlIT {
 
         AuditSnapshot expected = auditGateway.expectedSnapshot(SalesNoteMother.aNote(), projection());
         Optional<AuditSnapshot> actual =
-                auditGateway.findSnapshot(Exercise.create(SalesNoteMother.EXERCISE), NoteNumber.create(NOTE_NUMBER));
+                auditGateway.findSnapshot(SalesNoteId.create(Exercise.create(SalesNoteMother.EXERCISE), NoteNumber.create(NOTE_NUMBER)));
 
         assertThat(actual).isPresent();
         assertThat(actual.orElseThrow().documentKey())
@@ -271,7 +272,7 @@ class WingestSalesNoteAuditGatewayIT extends AbstractMssqlIT {
 
         AuditSnapshot expected = auditGateway.expectedSnapshot(SalesNoteMother.aUsdNote(), projection());
         Optional<AuditSnapshot> actual =
-                auditGateway.findSnapshot(Exercise.create(SalesNoteMother.EXERCISE), NoteNumber.create(NOTE_NUMBER));
+                auditGateway.findSnapshot(SalesNoteId.create(Exercise.create(SalesNoteMother.EXERCISE), NoteNumber.create(NOTE_NUMBER)));
 
         assertThat(actual).isPresent();
         assertThat(actual.orElseThrow())
@@ -285,8 +286,7 @@ class WingestSalesNoteAuditGatewayIT extends AbstractMssqlIT {
     @Test
     @DisplayName("findSnapshot returns empty for a note that does not exist")
     void findSnapshotReturnsEmptyForANoteThatDoesNotExist() {
-        assertThat(auditGateway.findSnapshot(Exercise.create(SalesNoteMother.EXERCISE),
-                NoteNumber.create(UNKNOWN_NOTE_NUMBER))).isEmpty();
+        assertThat(auditGateway.findSnapshot(SalesNoteId.create(Exercise.create(SalesNoteMother.EXERCISE), NoteNumber.create(UNKNOWN_NOTE_NUMBER)))).isEmpty();
     }
 
     @Test
@@ -298,7 +298,7 @@ class WingestSalesNoteAuditGatewayIT extends AbstractMssqlIT {
         em.clear();
 
         Optional<AuditSnapshot> snapshot =
-                auditGateway.findSnapshot(Exercise.create(SalesNoteMother.EXERCISE), NoteNumber.create(NOTE_NUMBER));
+                auditGateway.findSnapshot(SalesNoteId.create(Exercise.create(SalesNoteMother.EXERCISE), NoteNumber.create(NOTE_NUMBER)));
 
         assertThat(snapshot).isPresent();
         assertThat(snapshot.orElseThrow().documentKey())
@@ -339,36 +339,28 @@ class WingestSalesNoteAuditGatewayIT extends AbstractMssqlIT {
                 amount("121.00", currency),
                 List.of(VatBreakdownLine.create(ProductVatType.STANDARD, VatRate.create(new BigDecimal("21.00")),
                         amount("100.00", currency), amount("21.00", currency), amount("121.00", currency))));
-        return SalesNote.create(
-                Exercise.create(exercise),
+        return SalesNote.create(SalesNoteId.create(Exercise.create(exercise), NoteNumber.create(noteNumber)),
                 BillingSeries.MAIN,
-                NoteNumber.create(noteNumber),
                 DocumentDates.create(Date.of(issueDate), Date.of(issueDate.plusDays(2)),
                         Date.of(issueDate.minusDays(9))),
                 References.create(NoteReference.create("ORDER-1"), NoteReference.create("12345"),
                         NoteReference.create("WEB-1")),
-                SalesCustomer.create(Code.create(CUSTOMER_CODE), TradeName.create("GRUPO DIGALCO")),
-                null,
+                SalesCustomer.create(Code.create(CUSTOMER_CODE), TradeName.create("GRUPO DIGALCO")), null,
                 PaymentMethod.create(PaymentMethodName.create(SalesNoteMother.PAYMENT_METHOD_NAME),
                         PaymentDays.of(List.of(10, 20)), PaymentIntervalDays.create(30), NumberOfPayments.create(2)),
                 BillingType.MONTHLY,
                 TaxConfiguration.create(VatRegime.of("RE"), VatExemption.NONE,
-                        DocumentVatRates.create(Map.of(ProductVatType.STANDARD,
-                                VatRate.create(new BigDecimal("21.00")))), null),
-                totals,
-                ShippingDetails.create(
-                        TransportType.PAID,
-                        Address.create("CALLE", "Principal", "1", null, null, "A Coruña", "15010", "A Coruña",
-                                "ES", "España"),
-                        Carrier.create(Code.create(7), ShippingServiceName.create("SEUR")),
-                        PackageCount.create(2),
-                        Weight.create(new BigDecimal("2.500")),
-                        Tracking.create("TRK-123", "https://tracking.example.com/1"),
+                        DocumentVatRates.create(Map.of(ProductVatType.STANDARD, VatRate.create(new BigDecimal("21.00")))),
                         null),
+                totals,
+                ShippingDetails.create( TransportType.PAID,
+                        Address.create("CALLE", "Principal", "1", null, null, "A Coruña", "15010", "A Coruña", "ES", "España"),
+                        Carrier.create(Code.create(7), ShippingServiceName.create("SEUR")), PackageCount.create(2),
+                        Weight.create(new BigDecimal("2.500")),
+                        Tracking.create("TRK-123", "https://tracking.example.com/1"), null),
                 DocumentObservations.create(ObservationText.create("public observation"),
                         ObservationText.create("internal observation")),
-                DocumentCurrency.euro(),
-                List.of(line));
+                DocumentCurrency.euro(), List.of(line));
     }
 
     private static Amount amount(String value, Currency currency) {

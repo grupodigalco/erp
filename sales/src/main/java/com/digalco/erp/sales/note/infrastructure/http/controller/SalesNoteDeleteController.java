@@ -4,6 +4,7 @@ import com.digalco.erp.sales.note.application.usecase.DeleteSalesNoteUseCase;
 import com.digalco.erp.sales.note.application.usecase.SalesNoteAlreadyInvoicedException;
 import com.digalco.erp.sales.note.application.usecase.SalesNoteNotFoundException;
 import com.digalco.erp.sales.note.domain.valueobjects.NoteNumber;
+import com.digalco.erp.sales.note.domain.valueobjects.SalesNoteId;
 import com.digalco.erp.shared.domain.exception.DomainException;
 import com.digalco.erp.shared.domain.exception.MalformedPayloadException;
 import com.digalco.erp.shared.domain.valueobjects.fiscal.Exercise;
@@ -59,7 +60,7 @@ public class SalesNoteDeleteController {
     public ResponseEntity<?> delete(@PathVariable("exercise") int exercise, @PathVariable("number") int number) {
         log.info("delete exercise={} number={}", exercise, number);
         try {
-            deleteSalesNoteUseCase.execute(Exercise.create(exercise), NoteNumber.create(number));
+            deleteSalesNoteUseCase.execute(SalesNoteId.create(Exercise.create(exercise), NoteNumber.create(number)));
             return ResponseEntity.noContent().build();
         } catch (SalesNoteAlreadyInvoicedException e) {
             return errorResponse(HttpStatus.CONFLICT, "already_invoiced", e.getMessage());

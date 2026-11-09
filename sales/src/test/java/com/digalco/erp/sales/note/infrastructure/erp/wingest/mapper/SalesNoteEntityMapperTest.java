@@ -21,6 +21,7 @@ import com.digalco.erp.sales.note.domain.valueobjects.PackageCount;
 import com.digalco.erp.sales.note.domain.valueobjects.Quantity;
 import com.digalco.erp.sales.note.domain.valueobjects.References;
 import com.digalco.erp.sales.note.domain.valueobjects.SalesCustomer;
+import com.digalco.erp.sales.note.domain.valueobjects.SalesNoteId;
 import com.digalco.erp.sales.note.domain.valueobjects.ShippingDetails;
 import com.digalco.erp.sales.note.domain.valueobjects.TaxConfiguration;
 import com.digalco.erp.sales.note.domain.valueobjects.Tracking;
@@ -739,9 +740,9 @@ class SalesNoteEntityMapperTest {
         void to_domain_rehydrates_the_identification() {
             SalesNote note = SalesNoteEntityMapper.toDomain(SalesNoteEntityMapper.toEntity(aEuroNote(), ID_VENTA));
 
-            assertThat(note.exercise().value()).isEqualTo(STORED_EXERCISE);
+            assertThat(note.id().exercise().value()).isEqualTo(STORED_EXERCISE);
             assertThat(note.series()).isEqualTo(BillingSeries.MAIN);
-            assertThat(note.number().value()).isEqualTo(NOTE_NUMBER);
+            assertThat(note.id().number().value()).isEqualTo(NOTE_NUMBER);
         }
 
         @Test
@@ -1175,9 +1176,9 @@ class SalesNoteEntityMapperTest {
 
             SalesNote composed = SalesNoteEntityMapper.withLines(header, List.of());
 
-            assertThat(composed.exercise().value()).isEqualTo(STORED_EXERCISE);
+            assertThat(composed.id().exercise().value()).isEqualTo(STORED_EXERCISE);
             assertThat(composed.series()).isEqualTo(BillingSeries.MAIN);
-            assertThat(composed.number().value()).isEqualTo(NOTE_NUMBER);
+            assertThat(composed.id().number().value()).isEqualTo(NOTE_NUMBER);
             assertThat(composed.customer().code().value()).isEqualTo(CUSTOMER_CODE);
             assertThat(composed.totals().total().value()).isEqualByComparingTo("231.00");
             assertThat(composed.taxConfiguration().vatRegime().code()).isEqualTo("RE");
@@ -1477,22 +1478,10 @@ class SalesNoteEntityMapperTest {
                                       PaymentMethod paymentMethod,
                                       BillingType billingType,
                                       DocumentObservations observations) {
-        return SalesNote.create(
-                Exercise.create(EXERCISE),
-                series,
-                NoteNumber.create(NOTE_NUMBER),
+        return SalesNote.create(SalesNoteId.create(Exercise.create(EXERCISE), NoteNumber.create(NOTE_NUMBER)), series,
                 dates,
-                references,
-                SalesCustomer.create(Code.create(CUSTOMER_CODE), TradeName.create("ACME")),
-                commercialAgent,
-                paymentMethod,
-                billingType,
-                taxConfiguration,
-                totals,
-                shippingDetails,
-                observations,
-                currency,
-                lines);
+                references, SalesCustomer.create(Code.create(CUSTOMER_CODE), TradeName.create("ACME")), commercialAgent,
+                paymentMethod, billingType, taxConfiguration, totals, shippingDetails, observations, currency, lines);
     }
 
     private static DocumentDates aDates(LocalDate issueDate, LocalDate deliveryDate) {

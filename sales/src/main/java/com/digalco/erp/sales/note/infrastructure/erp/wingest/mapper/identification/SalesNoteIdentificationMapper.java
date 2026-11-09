@@ -21,8 +21,8 @@ public final class SalesNoteIdentificationMapper {
     public static void toEntity(SalesNoteEntity entity, SalesNote note) {
         SalesNoteEntityId id = new SalesNoteEntityId();
         id.setCan(SalesNoteDefaults.CHANNEL);
-        id.setEjealb(toStoredExercise(note.exercise()));
-        id.setNumalb(note.number().value());
+        id.setEjealb(toStoredExercise(note.id().exercise()));
+        id.setNumalb(note.id().number().value());
         entity.setId(id);
 
         SalesNoteEntityIdentification identification = entity.getIdentification();

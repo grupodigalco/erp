@@ -12,7 +12,7 @@ import com.digalco.erp.sales.note.application.dto.SalesNoteDiscrepancyDto;
 import com.digalco.erp.sales.note.application.mapper.SalesNoteDtoMapper;
 import com.digalco.erp.sales.note.application.ports.ErpSalesNoteAuditGateway;
 import com.digalco.erp.sales.note.domain.entities.SalesNote;
-import com.digalco.erp.sales.note.domain.valueobjects.NoteNumber;
+import com.digalco.erp.sales.note.domain.valueobjects.SalesNoteId;
 import com.digalco.erp.shared.application.audit.AuditColumn;
 import com.digalco.erp.shared.application.audit.AuditColumnKey;
 import com.digalco.erp.shared.application.audit.AuditColumnKind;
@@ -23,7 +23,6 @@ import com.digalco.erp.shared.application.audit.AuditLineSnapshot;
 import com.digalco.erp.shared.application.audit.AuditSnapshot;
 import com.digalco.erp.shared.application.projection.PaymentMethodProjection;
 import com.digalco.erp.shared.application.usecase.LocatePaymentMethodUseCase;
-import com.digalco.erp.shared.domain.valueobjects.fiscal.Exercise;
 import com.digalco.erp.shared.result.Result;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -65,7 +64,7 @@ class SalesNoteAuditorTest {
     @Test
     @DisplayName("produces no discrepancies when the note is in the ERP and both snapshots agree")
     void audit_of_an_identical_note_produces_no_discrepancies() {
-        when(gateway.findSnapshot(any(), any()))
+        when(gateway.findSnapshot(any()))
                 .thenReturn(Optional.of(snapshot(DOCUMENT_KEY, columns(AuditColumnKey.CUSTOMER_CODE, "00001"), List.of())));
 
         SalesNoteAuditResultDto result = auditor.audit(note);
@@ -77,7 +76,7 @@ class SalesNoteAuditorTest {
     @Test
     @DisplayName("reports the note missing in the ERP when the external ERP does not hold it")
     void audit_of_a_note_absent_from_the_erp_reports_the_note_missing_in_the_erp() {
-        when(gateway.findSnapshot(any(), any())).thenReturn(Optional.empty());
+        when(gateway.findSnapshot(any())).thenReturn(Optional.empty());
 
         SalesNoteAuditResultDto result = auditor.audit(note);
 
@@ -105,7 +104,7 @@ class SalesNoteAuditorTest {
     @Test
     @DisplayName("reports the header column that differs from the one the external ERP holds")
     void audit_of_a_note_with_a_different_header_column_reports_a_header_field_mismatch() {
-        when(gateway.findSnapshot(any(), any()))
+        when(gateway.findSnapshot(any()))
                 .thenReturn(Optional.of(snapshot(DOCUMENT_KEY, columns(AuditColumnKey.CUSTOMER_CODE, "00002"), List.of())));
 
         SalesNoteAuditResultDto result = auditor.audit(note);
@@ -132,7 +131,7 @@ class SalesNoteAuditorTest {
     void audit_of_a_note_with_a_different_line_reports_a_line_field_mismatch() {
         when(gateway.expectedSnapshot(any(), any()))
                 .thenReturn(snapshot(DOCUMENT_KEY, Map.of(), List.of(line(3, AuditColumnKey.ORDERED_QUANTITY, "01"))));
-        when(gateway.findSnapshot(any(), any()))
+        when(gateway.findSnapshot(any()))
                 .thenReturn(Optional.of(snapshot(DOCUMENT_KEY, Map.of(), List.of(line(3, AuditColumnKey.ORDERED_QUANTITY, "02")))));
 
         SalesNoteAuditResultDto result = auditor.audit(note);
@@ -157,7 +156,7 @@ class SalesNoteAuditorTest {
     @Test
     @DisplayName("hands the resolved payment method projection to the gateway")
     void audit_hands_the_resolved_payment_method_projection_to_the_gateway() {
-        when(gateway.findSnapshot(any(), any()))
+        when(gateway.findSnapshot(any()))
                 .thenReturn(Optional.of(snapshot(DOCUMENT_KEY, columns(AuditColumnKey.CUSTOMER_CODE, "00001"), List.of())));
 
         auditor.audit(note);
@@ -171,12 +170,12 @@ class SalesNoteAuditorTest {
     @Test
     @DisplayName("looks the note up by its natural key: exercise and number")
     void audit_looks_the_note_up_by_its_natural_key() {
-        when(gateway.findSnapshot(any(), any()))
+        when(gateway.findSnapshot(any()))
                 .thenReturn(Optional.of(snapshot(DOCUMENT_KEY, columns(AuditColumnKey.CUSTOMER_CODE, "00001"), List.of())));
 
         auditor.audit(note);
 
-        verify(gateway).findSnapshot(Exercise.create(2026), NoteNumber.create(42));
+        verify(gateway).findSnapshot(SalesNoteId.create(2026, 42));
     }
 
     private static Map<AuditColumnKey, AuditColumn> columns(AuditColumnKey key, String value) {

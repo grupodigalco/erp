@@ -5,7 +5,7 @@ import com.digalco.erp.sales.note.application.usecase.ExternalSalesNoteStatus;
 import com.digalco.erp.sales.note.application.usecase.SalesNoteAlreadyInvoicedException;
 import com.digalco.erp.sales.note.domain.entities.SalesNote;
 import com.digalco.erp.sales.note.domain.entities.SalesNoteLine;
-import com.digalco.erp.sales.note.domain.valueobjects.NoteNumber;
+import com.digalco.erp.sales.note.domain.valueobjects.SalesNoteId;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.entity.SalesNoteEntity;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.entity.SalesNoteLineEntity;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.SalesNoteDefaults;
@@ -17,7 +17,6 @@ import com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.line.SalesNo
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.repository.WingestSalesNoteJpaRepository;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.repository.WingestSalesNoteLineJpaRepository;
 import com.digalco.erp.shared.application.projection.PaymentMethodProjection;
-import com.digalco.erp.shared.domain.valueobjects.fiscal.Exercise;
 import com.digalco.erp.shared.domain.valueobjects.money.Currency;
 import com.digalco.erp.shared.infrastructure.erp.wingest.counter.key.DomainCounterKey;
 import com.digalco.erp.shared.infrastructure.erp.wingest.counter.key.TechnicalSequenceKey;
@@ -59,28 +58,28 @@ public class WingestSalesNoteGateway implements ErpSalesNoteGateway {
 
     @Override
     @Transactional(readOnly = true)
-    public Optional<ExternalSalesNoteStatus> findNoteStatus(Exercise exercise, NoteNumber number) {
-        log.debug("findNoteStatus exercise={} number={}", exercise.value(), number.value());
+    public Optional<ExternalSalesNoteStatus> findNoteStatus(SalesNoteId id) {
+        log.debug("findNoteStatus exercise={} number={}", id.exercise().value(), id.number().value());
         // The natural key of the row is the channel, the exercise and the number: the billing
         // series is an attribute of the row, never part of its identity, so it does not filter.
         return headerRepository
                 .findBillingStatusByIdCanAndIdEjealbAndIdNumalb(SalesNoteDefaults.CHANNEL,
-                        SalesNoteIdentificationMapper.toStoredExercise(exercise), number.value())
+                        SalesNoteIdentificationMapper.toStoredExercise(id.exercise()), id.number().value())
                 .map(status -> new ExternalSalesNoteStatus(true, status.invoiced(), status.total()));
     }
 
     @Override
     @Transactional
     public SalesNote create(SalesNote note, PaymentMethodProjection paymentMethod) {
-        log.debug("create exercise={} series={} number={}", note.exercise().value(),
+        log.debug("create exercise={} series={} number={}", note.id().exercise().value(),
                 BillingSeriesColumnTranslator.toColumn(note.series()),
-                note.number().value());
+                note.id().number().value());
         // The counters are consumed before the header is built: the advance is a bulk UPDATE
         // that clears the persistence context, so nothing may be pending in it (ADR-026).
         long idVenta = counterService.nextValue(TechnicalSequenceKey.forSalesId(), SalesNoteDefaults.USER_CODE);
         counterService.ensureAndAdvance(
-                DomainCounterKey.forSalesNote(SalesNoteIdentificationMapper.toStoredExercise(note.exercise())),
-                note.number().value(), SalesNoteDefaults.USER_CODE);
+                DomainCounterKey.forSalesNote(SalesNoteIdentificationMapper.toStoredExercise(note.id().exercise())),
+                note.id().number().value(), SalesNoteDefaults.USER_CODE);
         // The lines of the note take a single block of identifiers: one write for the whole note.
         // The aggregate guarantees at least one line, so the block is never empty.
         List<Integer> lineIds = reserveLineIds(note.lines().size());
@@ -93,25 +92,25 @@ public class WingestSalesNoteGateway implements ErpSalesNoteGateway {
         // The reload observes the persisted lines, so the line rows leave the persistence
         // context before the rows are read back.
         lineRepository.flush();
-        return rehydrate(note.exercise(), note.number(), paymentMethod);
+        return rehydrate(note.id(), paymentMethod);
     }
 
     @Override
     @Transactional
     public SalesNote update(SalesNote note, PaymentMethodProjection paymentMethod) {
-        log.debug("update exercise={} series={} number={}", note.exercise().value(),
+        log.debug("update exercise={} series={} number={}", note.id().exercise().value(),
                 BillingSeriesColumnTranslator.toColumn(note.series()),
-                note.number().value());
-        Integer exercise = note.exercise().value();
-        Integer number = note.number().value();
-        Integer storedExercise = SalesNoteIdentificationMapper.toStoredExercise(note.exercise());
+                note.id().number().value());
+        Integer exercise = note.id().exercise().value();
+        Integer number = note.id().number().value();
+        Integer storedExercise = SalesNoteIdentificationMapper.toStoredExercise(note.id().exercise());
         SalesNoteEntity entity = headerRepository
                 .findByIdCanAndIdEjealbAndIdNumalb(SalesNoteDefaults.CHANNEL, storedExercise, number)
                 .orElseThrow(() -> new IllegalStateException("Sales note " + exercise + "/" + number
                         + " does not exist in the external ERP"));
         Integer invoiceNumber = entity.getBilling() == null ? null : entity.getBilling().getNumfac();
         if (invoiceNumber != null && invoiceNumber > 0) {
-            throw new SalesNoteAlreadyInvoicedException(note.exercise(), note.number());
+            throw new SalesNoteAlreadyInvoicedException(note.id());
         }
         // The loaded row is mutated, so its invoice state and internal identifiers survive.
         SalesNoteEntityMapper.updateEntity(entity, note, paymentMethod);
@@ -124,16 +123,17 @@ public class WingestSalesNoteGateway implements ErpSalesNoteGateway {
         // before they are read back.
         headerRepository.flush();
         lineRepository.flush();
-        return rehydrate(note.exercise(), note.number(), paymentMethod);
+        return rehydrate(note.id(), paymentMethod);
     }
 
     @Override
     @Transactional
-    public void delete(Exercise exercise, NoteNumber number) {
-        log.debug("delete exercise={} number={}", exercise.value(), number.value());
-        Integer storedExercise = SalesNoteIdentificationMapper.toStoredExercise(exercise);
+    public void delete(SalesNoteId id) {
+        log.debug("delete exercise={} number={}", id.exercise().value(), id.number().value());
+        Integer storedExercise = SalesNoteIdentificationMapper.toStoredExercise(id.exercise());
+        Integer number = id.number().value();
         Optional<SalesNoteEntity> header = headerRepository
-                .findByIdCanAndIdEjealbAndIdNumalb(SalesNoteDefaults.CHANNEL, storedExercise, number.value());
+                .findByIdCanAndIdEjealbAndIdNumalb(SalesNoteDefaults.CHANNEL, storedExercise, number);
         if (header.isEmpty()) {
             return;
         }
@@ -142,14 +142,14 @@ public class WingestSalesNoteGateway implements ErpSalesNoteGateway {
         // validation of the use case must not be deleted.
         Integer invoiceNumber = entity.getBilling() == null ? null : entity.getBilling().getNumfac();
         if (invoiceNumber != null && invoiceNumber > 0) {
-            throw new SalesNoteAlreadyInvoicedException(exercise, number);
+            throw new SalesNoteAlreadyInvoicedException(id);
         }
         // The lines go first: the line table holds a foreign key to the header table. They are
         // looked up with the same exercise as the header, because the ERP stores the exercise
         // with two digits.
         List<SalesNoteLineEntity> lines = lineRepository
                 .findByIdentificationCanAndIdentificationEjealbAndIdentificationNumalbOrderByIdentificationNumlinAsc(
-                        SalesNoteDefaults.CHANNEL, storedExercise, number.value());
+                        SalesNoteDefaults.CHANNEL, storedExercise, number);
         if (!lines.isEmpty()) {
             lineRepository.deleteAll(lines);
             // The line rows must reach the database before the header row is removed.
@@ -161,12 +161,12 @@ public class WingestSalesNoteGateway implements ErpSalesNoteGateway {
     // The note is read back from the rows the write path just persisted: the natural key of the
     // header is the channel, the exercise and the number, because the series is an attribute of
     // the row and not part of its identity.
-    private SalesNote rehydrate(Exercise exercise, NoteNumber number, PaymentMethodProjection paymentMethod) {
-        Integer storedExercise = SalesNoteIdentificationMapper.toStoredExercise(exercise);
+    private SalesNote rehydrate(SalesNoteId id, PaymentMethodProjection paymentMethod) {
+        Integer storedExercise = SalesNoteIdentificationMapper.toStoredExercise(id.exercise());
         SalesNoteEntity entity = headerRepository
-                .findByIdCanAndIdEjealbAndIdNumalb(SalesNoteDefaults.CHANNEL, storedExercise, number.value())
-                .orElseThrow(() -> new IllegalStateException("Sales note " + exercise.value() + "/" + number.value()
-                        + " missing after save (UPSERT should always leave a row)"));
+                .findByIdCanAndIdEjealbAndIdNumalb(SalesNoteDefaults.CHANNEL, storedExercise, id.number().value())
+                .orElseThrow(() -> new IllegalStateException("Sales note " + id.exercise().value() + "/"
+                        + id.number().value() + " missing after save (UPSERT should always leave a row)"));
         // The projection the application layer already resolved is reused: the catalogue is not
         // consulted a second time.
         SalesNote header = SalesNoteEntityMapper.toDomain(entity, paymentMethod);
@@ -174,7 +174,7 @@ public class WingestSalesNoteGateway implements ErpSalesNoteGateway {
         // digits, so they are read with the same exercise as the header.
         List<SalesNoteLineEntity> storedLines = lineRepository
                 .findByIdentificationCanAndIdentificationEjealbAndIdentificationNumalbOrderByIdentificationNumlinAsc(
-                        SalesNoteDefaults.CHANNEL, storedExercise, number.value());
+                        SalesNoteDefaults.CHANNEL, storedExercise, id.number().value());
         // The line table stores neither the currency, nor the exchange rate, nor the VAT rate:
         // the header is the only source of that context, so the lines are rehydrated with it.
         Currency currency = header.currency().currency();

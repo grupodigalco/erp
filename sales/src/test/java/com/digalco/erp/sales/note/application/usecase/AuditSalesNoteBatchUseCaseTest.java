@@ -84,9 +84,10 @@ class AuditSalesNoteBatchUseCaseTest {
         when(gateway.expectedSnapshot(any(), any()))
                 .thenAnswer(invocation -> {
                     SalesNote note = invocation.getArgument(0);
-                    return snapshot(key(note.number().value()), columns(AuditColumnKey.CUSTOMER_CODE, "00001"), List.of());
+                    return snapshot(key(note.id().number().value()), columns(AuditColumnKey.CUSTOMER_CODE, "00001"),
+                            List.of());
                 });
-        when(gateway.findSnapshot(any(), any())).thenReturn(Optional.empty());
+        when(gateway.findSnapshot(any())).thenReturn(Optional.empty());
         when(gateway.findSnapshotsBetween(any(), any()))
                 .thenAnswer(invocation -> {
                     LocalDate from = invocation.getArgument(0);
@@ -201,7 +202,7 @@ class AuditSalesNoteBatchUseCaseTest {
                 .hasMessageContaining("to");
 
         verify(gateway, never()).expectedSnapshot(any(), any());
-        verify(gateway, never()).findSnapshot(any(), any());
+        verify(gateway, never()).findSnapshot(any());
         verify(gateway, never()).findSnapshotsBetween(any(), any());
     }
 

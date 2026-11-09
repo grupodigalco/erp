@@ -32,6 +32,7 @@ import com.digalco.erp.sales.note.domain.exception.InvalidSalesNoteValueExceptio
 import com.digalco.erp.sales.note.domain.valueobjects.BillingSeries;
 import com.digalco.erp.sales.note.domain.valueobjects.LineDiscount;
 import com.digalco.erp.sales.note.domain.valueobjects.LineRole;
+import com.digalco.erp.sales.note.domain.valueobjects.SalesNoteId;
 import com.digalco.erp.sales.note.domain.valueobjects.VatExemption;
 import com.digalco.erp.shared.application.dto.CountryDto;
 import com.digalco.erp.shared.domain.valueobjects.money.Currency;
@@ -60,9 +61,9 @@ class SalesNoteDtoMapperTest {
         void toDomain_maps_every_header_field() {
             SalesNote note = mapper.toDomain(happyPathDto());
 
-            assertThat(note.exercise().value()).isEqualTo(2026);
+            assertThat(note.id().exercise().value()).isEqualTo(2026);
             assertThat(note.series()).isEqualTo(BillingSeries.MAIN);
-            assertThat(note.number().value()).isEqualTo(42);
+            assertThat(note.id().number().value()).isEqualTo(42);
             assertThat(note.dates().issueDate().value()).isEqualTo(LocalDate.of(2026, 1, 15));
             assertThat(note.dates().deliveryDate().value()).isEqualTo(LocalDate.of(2026, 1, 20));
             assertThat(note.dates().orderDate().value()).isEqualTo(LocalDate.of(2026, 1, 10));
@@ -541,8 +542,9 @@ class SalesNoteDtoMapperTest {
         @Test
         @DisplayName("maps the absent values to null instead of throwing")
         void toDto_maps_the_absent_values_to_null() {
-            SalesNote relaxed = new SalesNote(null, null, null, null, null, null, null, null, null, null,
-                    null, null, null, null, List.of());
+            SalesNote relaxed = new SalesNote(new SalesNoteId(null, null), null, null, null, null, null, null, null,
+                    null, null, null, null, null,
+                    List.of());
 
             SalesNoteDto dto = mapper.toDto(relaxed);
 
@@ -568,8 +570,9 @@ class SalesNoteDtoMapperTest {
         void toDto_maps_the_absent_values_of_a_line_to_null() {
             SalesNoteLine relaxed = new SalesNoteLine(null, null, null, null, null, null, null, null, null,
                     List.of(), List.of());
-            SalesNote note = new SalesNote(null, null, null, null, null, null, null, null, null, null, null,
-                    null, null, null, List.of(relaxed));
+            SalesNote note = new SalesNote(new SalesNoteId(null, null), null, null, null, null, null, null, null, null,
+                    null, null, null, null,
+                    List.of(relaxed));
 
             SalesNoteDto dto = mapper.toDto(note);
 

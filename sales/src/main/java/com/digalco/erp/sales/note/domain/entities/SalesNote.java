@@ -9,14 +9,13 @@ import com.digalco.erp.sales.note.domain.valueobjects.DocumentObservations;
 import com.digalco.erp.sales.note.domain.valueobjects.DocumentTotals;
 import com.digalco.erp.sales.note.domain.valueobjects.LineNumber;
 import com.digalco.erp.sales.note.domain.valueobjects.LineRole;
-import com.digalco.erp.sales.note.domain.valueobjects.NoteNumber;
 import com.digalco.erp.sales.note.domain.valueobjects.References;
 import com.digalco.erp.sales.note.domain.valueobjects.SalesCustomer;
+import com.digalco.erp.sales.note.domain.valueobjects.SalesNoteId;
 import com.digalco.erp.sales.note.domain.valueobjects.ShippingDetails;
 import com.digalco.erp.sales.note.domain.valueobjects.TaxConfiguration;
 import com.digalco.erp.sales.note.domain.valueobjects.VatBreakdownLine;
 import com.digalco.erp.sales.note.domain.valueobjects.Withholding;
-import com.digalco.erp.shared.domain.valueobjects.fiscal.Exercise;
 import com.digalco.erp.shared.domain.valueobjects.money.Amount;
 import com.digalco.erp.shared.domain.valueobjects.name.AgentName;
 import com.digalco.erp.shared.domain.valueobjects.payment.BillingType;
@@ -29,16 +28,14 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 
 public final class SalesNote {
 
     private static final BigDecimal ZERO = new BigDecimal("0.00");
 
-    private final Exercise exercise;
+    private final SalesNoteId id;
     private final BillingSeries series;
-    private final NoteNumber number;
     private final DocumentDates dates;
     private final References references;
     private final SalesCustomer customer;
@@ -52,9 +49,8 @@ public final class SalesNote {
     private final DocumentCurrency currency;
     private final List<SalesNoteLine> lines;
 
-    public SalesNote(Exercise exercise,
+    public SalesNote(SalesNoteId id,
                      BillingSeries series,
-                     NoteNumber number,
                      DocumentDates dates,
                      References references,
                      SalesCustomer customer,
@@ -67,9 +63,8 @@ public final class SalesNote {
                      DocumentObservations observations,
                      DocumentCurrency currency,
                      List<SalesNoteLine> lines) {
-        this.exercise = exercise;
+        this.id = id;
         this.series = series;
-        this.number = number;
         this.dates = dates;
         this.references = references;
         this.customer = customer;
@@ -84,9 +79,8 @@ public final class SalesNote {
         this.lines = lines == null ? List.of() : List.copyOf(lines);
     }
 
-    public static SalesNote create(Exercise exercise,
+    public static SalesNote create(SalesNoteId id,
                                    BillingSeries series,
-                                   NoteNumber number,
                                    DocumentDates dates,
                                    References references,
                                    SalesCustomer customer,
@@ -99,9 +93,8 @@ public final class SalesNote {
                                    DocumentObservations observations,
                                    DocumentCurrency currency,
                                    List<SalesNoteLine> lines) {
-        requireNonNull(exercise, "exercise");
+        requireNonNull(id, "id");
         requireNonNull(series, "series");
-        requireNonNull(number, "number");
         requireNonNull(dates, "dates");
         requireNonNull(references, "references");
         requireNonNull(observations, "observations");
@@ -127,7 +120,7 @@ public final class SalesNote {
         requireLineCurrencies(noteLines, currency);
         requirePackHeaderTotals(noteLines);
         requireTotalsCoherence(noteLines, totals, shippingDetails, currency);
-        return new SalesNote(exercise, series, number, dates, references, customer,
+        return new SalesNote(id, series, dates, references, customer,
                 resolveCommercialAgent(commercialAgent), paymentMethod,
                 billingType, taxConfiguration, totals, shippingDetails, observations, currency, noteLines);
     }
@@ -357,16 +350,12 @@ public final class SalesNote {
         return value;
     }
 
-    public Exercise exercise() {
-        return exercise;
+    public SalesNoteId id() {
+        return id;
     }
 
     public BillingSeries series() {
         return series;
-    }
-
-    public NoteNumber number() {
-        return number;
     }
 
     public DocumentDates dates() {
@@ -420,22 +409,25 @@ public final class SalesNote {
     // The billing series is an attribute of the row, never part of its identity: the ERP key is
     // (CAN, EJEALB, NUMALB), so the identity rests only on the exercise and the number.
     @Override
-    public boolean equals(Object o) {
-        return o instanceof SalesNote other
-                && Objects.equals(exercise, other.exercise)
-                && Objects.equals(number, other.number);
+    public boolean equals(Object other) {
+        if (this == other) {
+            return true;
+        }
+        if (!(other instanceof SalesNote note)) {
+            return false;
+        }
+        return id == null ? note.id == null : id.equals(note.id);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(exercise, number);
+        return id == null ? 0 : id.hashCode();
     }
 
     @Override
     public String toString() {
-        return "SalesNote{exercise=" + (exercise == null ? null : exercise.value())
+        return "SalesNote{id=" + id
                 + ", series=" + (series == null ? null : series.name())
-                + ", number=" + (number == null ? null : number.value())
                 + ", customerCode=" + (customer == null || customer.code() == null ? null : customer.code().value())
                 + ", orderDate=" + (dates == null || dates.orderDate() == null ? null : dates.orderDate().formatted())
                 + ", currency=" + (currency == null ? null : currency.currency())

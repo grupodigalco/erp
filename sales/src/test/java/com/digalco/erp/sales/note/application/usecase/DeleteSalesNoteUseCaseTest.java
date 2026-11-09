@@ -8,8 +8,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.digalco.erp.sales.note.application.ports.ErpSalesNoteGateway;
-import com.digalco.erp.sales.note.domain.valueobjects.NoteNumber;
-import com.digalco.erp.shared.domain.valueobjects.fiscal.Exercise;
+import com.digalco.erp.sales.note.domain.valueobjects.SalesNoteId;
 import java.math.BigDecimal;
 import java.util.Optional;
 import org.junit.jupiter.api.DisplayName;
@@ -23,9 +22,7 @@ class DeleteSalesNoteUseCaseTest {
 
     private static final int NUMBER = 42;
 
-    private static final Exercise EXERCISE_KEY = Exercise.create(EXERCISE);
-
-    private static final NoteNumber NUMBER_KEY = NoteNumber.create(NUMBER);
+    private static final SalesNoteId ID = SalesNoteId.create(EXERCISE, NUMBER);
 
     private final ErpSalesNoteGateway gateway = mock(ErpSalesNoteGateway.class);
 
@@ -38,12 +35,12 @@ class DeleteSalesNoteUseCaseTest {
         @Test
         @DisplayName("deletes the note that exists and is not invoiced")
         void execute_deletes_a_note_that_exists_and_is_not_invoiced() {
-            when(gateway.findNoteStatus(any(), any()))
+            when(gateway.findNoteStatus(any()))
                     .thenReturn(Optional.of(new ExternalSalesNoteStatus(true, false, new BigDecimal("48.40"))));
 
-            useCase.execute(EXERCISE_KEY, NUMBER_KEY);
+            useCase.execute(ID);
 
-            verify(gateway).delete(EXERCISE_KEY, NUMBER_KEY);
+            verify(gateway).delete(ID);
         }
     }
 
@@ -54,10 +51,10 @@ class DeleteSalesNoteUseCaseTest {
         @Test
         @DisplayName("aborts with SalesNoteAlreadyInvoicedException when the note is invoiced")
         void execute_rejects_a_note_that_is_already_invoiced() {
-            when(gateway.findNoteStatus(any(), any()))
+            when(gateway.findNoteStatus(any()))
                     .thenReturn(Optional.of(new ExternalSalesNoteStatus(true, true, new BigDecimal("48.40"))));
 
-            assertThatThrownBy(() -> useCase.execute(EXERCISE_KEY, NUMBER_KEY))
+            assertThatThrownBy(() -> useCase.execute(ID))
                     .isInstanceOf(SalesNoteAlreadyInvoicedException.class)
                     .hasMessageContaining("2026/42");
         }
@@ -65,13 +62,13 @@ class DeleteSalesNoteUseCaseTest {
         @Test
         @DisplayName("never deletes the note when it is invoiced")
         void execute_never_deletes_when_the_note_is_invoiced() {
-            when(gateway.findNoteStatus(any(), any()))
+            when(gateway.findNoteStatus(any()))
                     .thenReturn(Optional.of(new ExternalSalesNoteStatus(true, true, new BigDecimal("48.40"))));
 
-            assertThatThrownBy(() -> useCase.execute(EXERCISE_KEY, NUMBER_KEY))
+            assertThatThrownBy(() -> useCase.execute(ID))
                     .isInstanceOf(SalesNoteAlreadyInvoicedException.class);
 
-            verify(gateway, never()).delete(any(), any());
+            verify(gateway, never()).delete(any());
         }
     }
 
@@ -82,9 +79,9 @@ class DeleteSalesNoteUseCaseTest {
         @Test
         @DisplayName("aborts with SalesNoteNotFoundException when the note does not exist")
         void execute_rejects_a_note_that_does_not_exist() {
-            when(gateway.findNoteStatus(any(), any())).thenReturn(Optional.empty());
+            when(gateway.findNoteStatus(any())).thenReturn(Optional.empty());
 
-            assertThatThrownBy(() -> useCase.execute(EXERCISE_KEY, NUMBER_KEY))
+            assertThatThrownBy(() -> useCase.execute(ID))
                     .isInstanceOf(SalesNoteNotFoundException.class)
                     .hasMessageContaining("2026/42");
         }
@@ -92,12 +89,12 @@ class DeleteSalesNoteUseCaseTest {
         @Test
         @DisplayName("never deletes anything when the note does not exist")
         void execute_never_deletes_when_the_note_does_not_exist() {
-            when(gateway.findNoteStatus(any(), any())).thenReturn(Optional.empty());
+            when(gateway.findNoteStatus(any())).thenReturn(Optional.empty());
 
-            assertThatThrownBy(() -> useCase.execute(EXERCISE_KEY, NUMBER_KEY))
+            assertThatThrownBy(() -> useCase.execute(ID))
                     .isInstanceOf(SalesNoteNotFoundException.class);
 
-            verify(gateway, never()).delete(any(), any());
+            verify(gateway, never()).delete(any());
         }
     }
 }

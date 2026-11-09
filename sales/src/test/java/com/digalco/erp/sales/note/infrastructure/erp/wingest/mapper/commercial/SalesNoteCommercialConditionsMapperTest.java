@@ -2,6 +2,7 @@ package com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.commercial;
 
 import com.digalco.erp.sales.note.application.usecase.SalesNotePaymentDaysExceededException;
 import com.digalco.erp.sales.note.domain.entities.SalesNote;
+import com.digalco.erp.sales.note.domain.valueobjects.SalesNoteId;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.entity.SalesNoteEntity;
 import com.digalco.erp.shared.application.projection.PaymentMethodProjection;
 import com.digalco.erp.shared.domain.valueobjects.payment.BillingType;
@@ -260,7 +261,8 @@ class SalesNoteCommercialConditionsMapperTest {
                 days,
                 PaymentIntervalDays.create(intervalDays),
                 NumberOfPayments.create(numberOfPayments));
-        return new SalesNote(null, null, null, null, null, null, Optional.empty(), paymentMethod,
-                BillingType.MONTHLY, null, null, null, null, null, List.of());
+        return new SalesNote(new SalesNoteId(null, null), null, null, null, null, Optional.empty(), paymentMethod,
+                BillingType.MONTHLY,
+                null, null, null, null, null, List.of());
     }
 }

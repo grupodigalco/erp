@@ -49,6 +49,7 @@ import com.digalco.erp.sales.note.domain.valueobjects.PackageCount;
 import com.digalco.erp.sales.note.domain.valueobjects.Quantity;
 import com.digalco.erp.sales.note.domain.valueobjects.References;
 import com.digalco.erp.sales.note.domain.valueobjects.SalesCustomer;
+import com.digalco.erp.sales.note.domain.valueobjects.SalesNoteId;
 import com.digalco.erp.sales.note.domain.valueobjects.SerialNumber;
 import com.digalco.erp.sales.note.domain.valueobjects.ShippingDetails;
 import com.digalco.erp.sales.note.domain.valueobjects.TaxConfiguration;
@@ -105,10 +106,15 @@ public final class SalesNoteDtoMapper {
             throw new InvalidSalesNoteException("currency");
         }
         Currency currency = Currency.fromCode(currencyDto.currency());
+        // The identity is built before the aggregate, but the three values are resolved in the
+        // same order as before: the exercise, then the series, then the number, so a payload
+        // with two defects keeps reporting the same field.
+        Exercise exercise = Exercise.create(requireInt(dto.exercise(), "exercise"));
+        BillingSeries series = enumValue(BillingSeries.class, dto.series(), "series");
+        NoteNumber number = NoteNumber.create(requireInt(dto.number(), "number"));
         return SalesNote.create(
-                Exercise.create(requireInt(dto.exercise(), "exercise")),
-                enumValue(BillingSeries.class, dto.series(), "series"),
-                NoteNumber.create(requireInt(dto.number(), "number")),
+                SalesNoteId.create(exercise, number),
+                series,
                 dates(dto.dates()),
                 references(dto.references()),
                 customer(dto.customer()),
@@ -130,10 +136,11 @@ public final class SalesNoteDtoMapper {
         if (note == null) {
             return null;
         }
+        SalesNoteId id = note.id();
         return new SalesNoteDto(
-                exercise(note.exercise()),
+                exercise(id == null ? null : id.exercise()),
                 series(note.series()),
-                number(note.number()),
+                number(id == null ? null : id.number()),
                 dates(note.dates()),
                 references(note.references()),
                 customer(note.customer()),

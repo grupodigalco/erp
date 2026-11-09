@@ -23,6 +23,7 @@ import com.digalco.erp.sales.note.domain.valueobjects.NoteReference;
 import com.digalco.erp.sales.note.domain.valueobjects.Quantity;
 import com.digalco.erp.sales.note.domain.valueobjects.References;
 import com.digalco.erp.sales.note.domain.valueobjects.SalesCustomer;
+import com.digalco.erp.sales.note.domain.valueobjects.SalesNoteId;
 import com.digalco.erp.sales.note.domain.valueobjects.ShippingDetails;
 import com.digalco.erp.sales.note.domain.valueobjects.TaxConfiguration;
 import com.digalco.erp.sales.note.domain.valueobjects.VatBreakdownLine;
@@ -43,6 +44,7 @@ import com.digalco.erp.shared.domain.valueobjects.tax.VatRegime;
 import com.digalco.erp.shared.domain.valueobjects.text.ObservationText;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Optional;
@@ -124,13 +126,13 @@ class SalesNoteLinesIntegrityTest {
                                     ShippingDetails shippingDetails) {
         TaxConfiguration taxConfiguration = TaxConfiguration.create(VatRegime.of("ES"), VatExemption.NONE,
                 DocumentVatRates.create(new LinkedHashMap<>()), null);
-        return SalesNote.create(Exercise.create(2024), BillingSeries.MAIN, NoteNumber.create(15),
-                DocumentDates.create(null, null, com.digalco.erp.shared.domain.valueobjects.temporal.Date
-                        .of(LocalDate.of(2024, 1, 15))),
+        return SalesNote.create(SalesNoteId.create(Exercise.create(2024), NoteNumber.create(15)), BillingSeries.MAIN,
+                DocumentDates.create(null, null,
+                        com.digalco.erp.shared.domain.valueobjects.temporal.Date.of(LocalDate.of(2024, 1, 15))),
                 References.create(NoteReference.create("ORD-1"), NoteReference.create("CUST-1"),
                         NoteReference.create("WEB-1")),
-                SalesCustomer.create(Code.create(7), TradeName.create("Acme")),
-                null, null, BillingType.MONTHLY, taxConfiguration, totals, shippingDetails,
+                SalesCustomer.create(Code.create(7), TradeName.create("Acme")), null, null, BillingType.MONTHLY,
+                taxConfiguration, totals, shippingDetails,
                 DocumentObservations.create(ObservationText.create("public"), ObservationText.create("internal")),
                 DocumentCurrency.create(currency, null), lines);
     }
@@ -342,22 +344,9 @@ class SalesNoteLinesIntegrityTest {
     // The bypass constructor is the rehydration path: it tolerates whatever the persistence layer
     // delivered, so a note without lines is built without any validation.
     private static SalesNote bypass(List<SalesNoteLine> lines) {
-        return new SalesNote(
-                Exercise.create(2024),
-                BillingSeries.MAIN,
-                NoteNumber.create(15),
-                null,
-                null,
-                null,
-                Optional.empty(),
-                null,
-                null,
-                null,
-                null,
-                null,
-                null,
-                null,
-                lines);
+        return new SalesNote(new SalesNoteId(Exercise.create(2024), NoteNumber.create(15)), BillingSeries.MAIN, null,
+                null, null,
+                Optional.empty(), null, null, null, null, null, null, null, lines);
     }
 
     @Test
@@ -401,5 +390,26 @@ class SalesNoteLinesIntegrityTest {
 
         assertThatThrownBy(() -> note.lines().add(standalone(2, "0.00", Currency.EUR)))
                 .isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    @DisplayName("the lines of a note cannot be removed")
+    void the_lines_of_a_note_cannot_be_removed() {
+        SalesNote note = create(List.of(standalone(1, "100.00", Currency.EUR)),
+                totals("100.00", Currency.EUR), Currency.EUR);
+
+        assertThatThrownBy(() -> note.lines().remove(0))
+                .isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    @DisplayName("the lines of a note are a defensive copy of the source list")
+    void the_lines_of_a_note_are_a_defensive_copy_of_the_source_list() {
+        List<SalesNoteLine> source = new ArrayList<>(List.of(standalone(1, "100.00", Currency.EUR)));
+
+        SalesNote note = create(source, totals("100.00", Currency.EUR), Currency.EUR);
+        source.clear();
+
+        assertThat(note.lines()).hasSize(1);
     }
 }

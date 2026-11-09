@@ -21,6 +21,7 @@ import com.digalco.erp.sales.note.domain.valueobjects.PackageCount;
 import com.digalco.erp.sales.note.domain.valueobjects.Quantity;
 import com.digalco.erp.sales.note.domain.valueobjects.References;
 import com.digalco.erp.sales.note.domain.valueobjects.SalesCustomer;
+import com.digalco.erp.sales.note.domain.valueobjects.SalesNoteId;
 import com.digalco.erp.sales.note.domain.valueobjects.ShippingDetails;
 import com.digalco.erp.sales.note.domain.valueobjects.TaxConfiguration;
 import com.digalco.erp.sales.note.domain.valueobjects.Tracking;
@@ -343,33 +344,23 @@ class SalesNoteAuditSnapshotMapperTest {
         TaxConfiguration taxConfiguration = TaxConfiguration.create(VatRegime.of("RE"), VatExemption.NONE,
                 DocumentVatRates.create(Map.of(ProductVatType.STANDARD, VatRate.create(new BigDecimal("21.00")))),
                 null);
-        return SalesNote.create(
-                Exercise.create(EXERCISE),
+        return SalesNote.create(SalesNoteId.create(Exercise.create(EXERCISE), NoteNumber.create(NOTE_NUMBER)),
                 BillingSeries.MAIN,
-                NoteNumber.create(NOTE_NUMBER),
                 DocumentDates.create(Date.of(ISSUE_DATE), Date.of(ISSUE_DATE), Date.of(ISSUE_DATE)),
                 References.create(NoteReference.create("ORDER-1"), NoteReference.create("12345"),
                         NoteReference.create("WEB-1")),
-                SalesCustomer.create(Code.create(42), TradeName.create("GRUPO DIGALCO")),
-                null,
+                SalesCustomer.create(Code.create(42), TradeName.create("GRUPO DIGALCO")), null,
                 PaymentMethod.create(PaymentMethodName.create("Transfer"), PaymentDays.of(List.of(10, 20)),
                         PaymentIntervalDays.create(30), NumberOfPayments.create(2)),
-                BillingType.MONTHLY,
-                taxConfiguration,
-                totals,
-                ShippingDetails.create(
-                        TransportType.PAID,
-                        Address.create("CALLE", "Principal", "1", null, null, "A Coruña", "15010", "A Coruña",
-                                "ES", "España"),
-                        Carrier.create(Code.create(7), ShippingServiceName.create("SEUR")),
-                        PackageCount.create(2),
+                BillingType.MONTHLY, taxConfiguration, totals,
+                ShippingDetails.create( TransportType.PAID,
+                        Address.create("CALLE", "Principal", "1", null, null, "A Coruña", "15010", "A Coruña", "ES", "España"),
+                        Carrier.create(Code.create(7), ShippingServiceName.create("SEUR")), PackageCount.create(2),
                         Weight.create(new BigDecimal("2.500")),
-                        Tracking.create("TRK-123", "https://tracking.example.com/1"),
-                        null),
+                        Tracking.create("TRK-123", "https://tracking.example.com/1"), null),
                 DocumentObservations.create(ObservationText.create("public observation"),
                         ObservationText.create("internal observation")),
-                DocumentCurrency.euro(),
-                List.of(line));
+                DocumentCurrency.euro(), List.of(line));
     }
 
     private static Amount amount(String value, Currency currency) {

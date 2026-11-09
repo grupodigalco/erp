@@ -5,6 +5,7 @@ import com.digalco.erp.sales.note.application.usecase.SalesNoteAlreadyInvoicedEx
 import com.digalco.erp.sales.note.domain.entities.SalesNote;
 import com.digalco.erp.sales.note.domain.valueobjects.BillingSeries;
 import com.digalco.erp.sales.note.domain.valueobjects.NoteNumber;
+import com.digalco.erp.sales.note.domain.valueobjects.SalesNoteId;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.entity.SalesNoteEntity;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.entity.SalesNoteEntityId;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.entity.SalesNoteLineEntity;
@@ -82,8 +83,7 @@ class WingestSalesNoteGatewayTest {
         when(headerRepository.findBillingStatusByIdCanAndIdEjealbAndIdNumalb(CHANNEL, STORED_EXERCISE, 100))
                 .thenReturn(Optional.of(new SalesNoteBillingStatus(987, 2026, new BigDecimal("231.00"))));
 
-        Optional<ExternalSalesNoteStatus> status = gateway.findNoteStatus(Exercise.create(2026),
-                NoteNumber.create(100));
+        Optional<ExternalSalesNoteStatus> status = gateway.findNoteStatus(SalesNoteId.create(Exercise.create(2026), NoteNumber.create(100)));
 
         assertThat(status).isPresent();
         assertThat(status.get().exists()).isTrue();
@@ -97,8 +97,7 @@ class WingestSalesNoteGatewayTest {
         when(headerRepository.findBillingStatusByIdCanAndIdEjealbAndIdNumalb(CHANNEL, STORED_EXERCISE, 100))
                 .thenReturn(Optional.of(new SalesNoteBillingStatus(0, 0, new BigDecimal("231.00"))));
 
-        Optional<ExternalSalesNoteStatus> status = gateway.findNoteStatus(Exercise.create(2026),
-                NoteNumber.create(100));
+        Optional<ExternalSalesNoteStatus> status = gateway.findNoteStatus(SalesNoteId.create(Exercise.create(2026), NoteNumber.create(100)));
 
         assertThat(status).isPresent();
         assertThat(status.get().exists()).isTrue();
@@ -111,8 +110,7 @@ class WingestSalesNoteGatewayTest {
         when(headerRepository.findBillingStatusByIdCanAndIdEjealbAndIdNumalb(CHANNEL, STORED_EXERCISE, 100))
                 .thenReturn(Optional.empty());
 
-        Optional<ExternalSalesNoteStatus> status = gateway.findNoteStatus(Exercise.create(2026),
-                NoteNumber.create(100));
+        Optional<ExternalSalesNoteStatus> status = gateway.findNoteStatus(SalesNoteId.create(Exercise.create(2026), NoteNumber.create(100)));
 
         assertThat(status).isEmpty();
     }
@@ -123,7 +121,7 @@ class WingestSalesNoteGatewayTest {
         when(headerRepository.findBillingStatusByIdCanAndIdEjealbAndIdNumalb(CHANNEL, STORED_EXERCISE, 100))
                 .thenReturn(Optional.empty());
 
-        gateway.findNoteStatus(Exercise.create(2026), NoteNumber.create(100));
+        gateway.findNoteStatus(SalesNoteId.create(Exercise.create(2026), NoteNumber.create(100)));
 
         verify(headerRepository).findBillingStatusByIdCanAndIdEjealbAndIdNumalb(CHANNEL, STORED_EXERCISE, 100);
     }
@@ -153,7 +151,7 @@ class WingestSalesNoteGatewayTest {
         SalesNote rehydrated = gateway.create(SalesNoteMother.aNote(), projection());
 
         assertThat(rehydrated).isNotNull();
-        assertThat(rehydrated.number().value()).isEqualTo(SalesNoteMother.NOTE_NUMBER);
+        assertThat(rehydrated.id().number().value()).isEqualTo(SalesNoteMother.NOTE_NUMBER);
         assertThat(rehydrated.lines()).hasSize(2);
         assertThat(rehydrated.lines().get(0).sku().value()).isEqualTo("SKU-1");
         assertThat(rehydrated.totals().total().value()).isEqualByComparingTo("231.00");
@@ -371,7 +369,7 @@ class WingestSalesNoteGatewayTest {
             when(headerRepository.findBillingStatusByIdCanAndIdEjealbAndIdNumalb(CHANNEL, STORED_EXERCISE, 100))
                     .thenReturn(Optional.empty());
 
-            gateway.findNoteStatus(Exercise.create(2026), NoteNumber.create(100));
+            gateway.findNoteStatus(SalesNoteId.create(Exercise.create(2026), NoteNumber.create(100)));
 
             verify(headerRepository).findBillingStatusByIdCanAndIdEjealbAndIdNumalb(CHANNEL, STORED_EXERCISE, 100);
             verify(headerRepository, never())
@@ -384,8 +382,7 @@ class WingestSalesNoteGatewayTest {
             when(headerRepository.findBillingStatusByIdCanAndIdEjealbAndIdNumalb(CHANNEL, STORED_EXERCISE, 100))
                     .thenReturn(Optional.of(new SalesNoteBillingStatus(0, 0, new BigDecimal("231.00"))));
 
-            Optional<ExternalSalesNoteStatus> status = gateway.findNoteStatus(Exercise.create(26),
-                    NoteNumber.create(100));
+            Optional<ExternalSalesNoteStatus> status = gateway.findNoteStatus(SalesNoteId.create(Exercise.create(26), NoteNumber.create(100)));
 
             assertThat(status).isPresent();
             verify(headerRepository).findBillingStatusByIdCanAndIdEjealbAndIdNumalb(CHANNEL, STORED_EXERCISE, 100);
@@ -445,7 +442,7 @@ class WingestSalesNoteGatewayTest {
             when(headerRepository.findByIdCanAndIdEjealbAndIdNumalb(CHANNEL, STORED_EXERCISE, 100))
                     .thenReturn(Optional.of(aStoredNote()));
 
-            gateway.delete(Exercise.create(2026), NoteNumber.create(100));
+            gateway.delete(SalesNoteId.create(Exercise.create(2026), NoteNumber.create(100)));
 
             verify(lineRepository)
                     .findByIdentificationCanAndIdentificationEjealbAndIdentificationNumalbOrderByIdentificationNumlinAsc(
@@ -467,7 +464,7 @@ class WingestSalesNoteGatewayTest {
             when(headerRepository.findByIdCanAndIdEjealbAndIdNumalb(CHANNEL, STORED_EXERCISE, 100))
                     .thenReturn(Optional.of(aStoredNote()));
 
-            gateway.delete(Exercise.create(2026), NoteNumber.create(100));
+            gateway.delete(SalesNoteId.create(Exercise.create(2026), NoteNumber.create(100)));
 
             InOrder inOrder = inOrder(lineRepository, headerRepository);
             inOrder.verify(lineRepository).deleteAll(any());
@@ -485,7 +482,7 @@ class WingestSalesNoteGatewayTest {
             when(headerRepository.findByIdCanAndIdEjealbAndIdNumalb(CHANNEL, STORED_EXERCISE, 100))
                     .thenReturn(Optional.of(aStoredNote()));
 
-            gateway.delete(Exercise.create(2026), NoteNumber.create(100));
+            gateway.delete(SalesNoteId.create(Exercise.create(2026), NoteNumber.create(100)));
 
             ArgumentCaptor<Iterable<SalesNoteLineEntity>> deleted = ArgumentCaptor.forClass(Iterable.class);
             verify(lineRepository).deleteAll(deleted.capture());
@@ -502,7 +499,7 @@ class WingestSalesNoteGatewayTest {
             when(headerRepository.findByIdCanAndIdEjealbAndIdNumalb(CHANNEL, STORED_EXERCISE, 100))
                     .thenReturn(Optional.of(stored));
 
-            assertThatThrownBy(() -> gateway.delete(Exercise.create(2026), NoteNumber.create(100)))
+            assertThatThrownBy(() -> gateway.delete(SalesNoteId.create(Exercise.create(2026), NoteNumber.create(100))))
                     .isInstanceOf(SalesNoteAlreadyInvoicedException.class);
 
             verify(lineRepository, never()).deleteAll(any());
@@ -512,7 +509,7 @@ class WingestSalesNoteGatewayTest {
         @Test
         @DisplayName("The deletion of a note that does not exist touches nothing")
         void delete_of_a_note_that_does_not_exist_touches_nothing() {
-            gateway.delete(Exercise.create(2026), NoteNumber.create(100));
+            gateway.delete(SalesNoteId.create(Exercise.create(2026), NoteNumber.create(100)));
 
             verify(lineRepository, never()).deleteAll(any());
             verify(lineRepository, never()).flush();
@@ -525,7 +522,7 @@ class WingestSalesNoteGatewayTest {
             when(headerRepository.findByIdCanAndIdEjealbAndIdNumalb(CHANNEL, STORED_EXERCISE, 100))
                     .thenReturn(Optional.of(aStoredNote()));
 
-            gateway.delete(Exercise.create(2026), NoteNumber.create(100));
+            gateway.delete(SalesNoteId.create(Exercise.create(2026), NoteNumber.create(100)));
 
             verify(lineRepository)
                     .findByIdentificationCanAndIdentificationEjealbAndIdentificationNumalbOrderByIdentificationNumlinAsc(
