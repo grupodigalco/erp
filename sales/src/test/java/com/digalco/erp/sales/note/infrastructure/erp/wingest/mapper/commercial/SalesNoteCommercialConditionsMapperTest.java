@@ -5,6 +5,8 @@ import com.digalco.erp.sales.note.domain.entities.SalesNote;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.entity.SalesNoteEntity;
 import com.digalco.erp.shared.application.projection.PaymentMethodProjection;
 import com.digalco.erp.shared.domain.valueobjects.payment.BillingType;
+import com.digalco.erp.shared.domain.valueobjects.payment.InvalidNumberOfPaymentsException;
+import com.digalco.erp.shared.domain.valueobjects.payment.InvalidPaymentIntervalDaysException;
 import com.digalco.erp.shared.domain.valueobjects.payment.NumberOfPayments;
 import com.digalco.erp.shared.domain.valueobjects.payment.PaymentDays;
 import com.digalco.erp.shared.domain.valueobjects.payment.PaymentIntervalDays;
@@ -88,6 +90,52 @@ class SalesNoteCommercialConditionsMapperTest {
             assertThat(paymentMethod.intervalDays().value()).isEqualTo(30);
             assertThat(paymentMethod.numberOfPayments()).isNotNull();
             assertThat(paymentMethod.numberOfPayments().value()).isEqualTo(2);
+        }
+
+        @Test
+        @DisplayName("a zero PRIPAG column collapses the interval to absent")
+        void toDomain_pripag_zero_collapses_the_interval_to_absent() {
+            SalesNoteEntity entity = anEntityWithPaymentConditions();
+            entity.getCommercialConditions().setPripag(0);
+
+            PaymentMethod paymentMethod = SalesNoteCommercialConditionsMapper.toDomain(entity, PROJECTION);
+
+            assertThat(paymentMethod.intervalDays())
+                    .as("pripag = 0 is the 'not informed' sentinel — the domain carries the absence")
+                    .isNull();
+        }
+
+        @Test
+        @DisplayName("a zero NUMPAG column collapses the number of payments to absent")
+        void toDomain_numpag_zero_collapses_the_number_of_payments_to_absent() {
+            SalesNoteEntity entity = anEntityWithPaymentConditions();
+            entity.getCommercialConditions().setNumpag(0);
+
+            PaymentMethod paymentMethod = SalesNoteCommercialConditionsMapper.toDomain(entity, PROJECTION);
+
+            assertThat(paymentMethod.numberOfPayments())
+                    .as("numpag = 0 is the 'not informed' sentinel — the domain carries the absence")
+                    .isNull();
+        }
+
+        @Test
+        @DisplayName("a negative PRIPAG column is rejected by the interval value object")
+        void toDomain_negative_pripag_is_rejected_by_the_value_object() {
+            SalesNoteEntity entity = anEntityWithPaymentConditions();
+            entity.getCommercialConditions().setPripag(-5);
+
+            assertThatThrownBy(() -> SalesNoteCommercialConditionsMapper.toDomain(entity, PROJECTION))
+                    .isInstanceOf(InvalidPaymentIntervalDaysException.class);
+        }
+
+        @Test
+        @DisplayName("a negative NUMPAG column is rejected by the number-of-payments value object")
+        void toDomain_negative_numpag_is_rejected_by_the_value_object() {
+            SalesNoteEntity entity = anEntityWithPaymentConditions();
+            entity.getCommercialConditions().setNumpag(-5);
+
+            assertThatThrownBy(() -> SalesNoteCommercialConditionsMapper.toDomain(entity, PROJECTION))
+                    .isInstanceOf(InvalidNumberOfPaymentsException.class);
         }
     }
 

@@ -5,6 +5,8 @@ import com.digalco.erp.shared.domain.valueobjects.payment.PaymentMethod;
 import com.digalco.erp.customer.infrastructure.erp.wingest.entity.CustomerEntity;
 import com.digalco.erp.customer.infrastructure.erp.wingest.entity.CustomerEntityMother;
 import com.digalco.erp.shared.domain.valueobjects.payment.NumberOfPayments;
+import com.digalco.erp.shared.domain.valueobjects.payment.InvalidNumberOfPaymentsException;
+import com.digalco.erp.shared.domain.valueobjects.payment.InvalidPaymentIntervalDaysException;
 import com.digalco.erp.shared.domain.valueobjects.payment.PaymentDays;
 import com.digalco.erp.shared.domain.valueobjects.payment.PaymentIntervalDays;
 import com.digalco.erp.shared.domain.valueobjects.payment.PaymentMethodName;
@@ -15,6 +17,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @DisplayName("PaymentMethodMapper (apply path + read path)")
 class PaymentMethodMapperTest {
@@ -352,6 +355,40 @@ class PaymentMethodMapperTest {
             assertThat(pm.intervalDays()).isNull();
             assertThat(pm.numberOfPayments()).isNotNull();
             assertThat(pm.numberOfPayments().value()).isEqualTo(1);
+        }
+        @Test
+        @DisplayName("an absent pripag column leaves the interval absent")
+        void toDomain_absent_pripag_leaves_the_interval_absent() {
+            CustomerEntity entity = CustomerEntityMother.aValidCustomer().build();
+            entity.getPaymentMethod().setPripag(null);
+
+            PaymentMethod pm = PaymentMethodMapper.toDomain(entity.getPaymentMethod(), null);
+
+            assertThat(pm.intervalDays())
+                    .as("a null pripag is 'not informed' — the domain carries the absence")
+                    .isNull();
+        }
+
+        @Test
+        @DisplayName("a negative pripag column is rejected by the interval value object")
+        void toDomain_negative_pripag_is_rejected_by_the_value_object() {
+            CustomerEntity entity = CustomerEntityMother.aValidCustomer()
+                    .withPripag(-5)
+                    .build();
+
+            assertThatThrownBy(() -> PaymentMethodMapper.toDomain(entity.getPaymentMethod(), null))
+                    .isInstanceOf(InvalidPaymentIntervalDaysException.class);
+        }
+
+        @Test
+        @DisplayName("a negative numpag column is rejected by the number-of-payments value object")
+        void toDomain_negative_numpag_is_rejected_by_the_value_object() {
+            CustomerEntity entity = CustomerEntityMother.aValidCustomer()
+                    .withNumpag(-5)
+                    .build();
+
+            assertThatThrownBy(() -> PaymentMethodMapper.toDomain(entity.getPaymentMethod(), null))
+                    .isInstanceOf(InvalidNumberOfPaymentsException.class);
         }
     }
 

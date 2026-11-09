@@ -34,10 +34,12 @@ public final class ProviderPaymentMethodMapper {
     }
 
     public static PaymentMethod toDomain(ProviderEntityPaymentMethod pm, String paymentMethodName) {
+        Integer intervalDays = PaymentConditionsColumnTranslator.intervalDaysColumn(pm.getPripag());
+        Integer numberOfPayments = PaymentConditionsColumnTranslator.numberOfPaymentsColumn(pm.getNumpag());
         return new PaymentMethod(
                 MappingUtils.valueObjectOrNull(paymentMethodName, PaymentMethodName::create),
                 PaymentConditionsColumnTranslator.paymentDays(pm.getDiapag1(), pm.getDiapag2()),
-                (pm.getPripag() != null && pm.getPripag() != 0) ? PaymentIntervalDays.create(pm.getPripag()) : null,
-                (pm.getNumpag() != null && pm.getNumpag() != 0) ? NumberOfPayments.create(pm.getNumpag()) : null);
+                intervalDays == null ? null : PaymentIntervalDays.create(intervalDays),
+                numberOfPayments == null ? null : NumberOfPayments.create(numberOfPayments));
     }
 }

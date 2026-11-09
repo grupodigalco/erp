@@ -21,6 +21,16 @@ public final class PaymentConditionsColumnTranslator {
         return paymentMethod.numberOfPayments().value();
     }
 
+    // A null or zero PRIPAG column means "not informed": the domain carries the absence.
+    public static Integer intervalDaysColumn(Integer pripag) {
+        return (pripag == null || pripag == 0) ? null : pripag;
+    }
+
+    // A null or zero NUMPAG column means "not informed": the domain carries the absence.
+    public static Integer numberOfPaymentsColumn(Integer numpag) {
+        return (numpag == null || numpag == 0) ? null : numpag;
+    }
+
     public static int intervalColumn(PaymentMethod paymentMethod) {
         if (paymentMethod == null || paymentMethod.intervalDays() == null) {
             return 0;
