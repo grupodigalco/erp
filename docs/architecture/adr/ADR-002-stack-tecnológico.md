@@ -238,8 +238,8 @@ erp/
 └─────────────────────────────────────────┘
 ```
 
-- `domain` no importa nada de `application` ni `infrastructure`. Solo `java.*` y `jakarta.*` (para anotaciones de validación si se quiere).
-- `application` no importa nada de `infrastructure`. Solo `domain` y `shared`.
+- `domain` no importa nada de `application` ni `infrastructure`. Es Java puro: **ninguna** familia de framework —ni Spring, ni JPA/Hibernate, ni Jakarta/Javax Validation, ni Jackson, ni Lombok— puede aparecer en un import, un static import o un uso completamente cualificado. La única anotación admitida en el dominio es `@Override`.
+- `application` no importa nada de `infrastructure`. Solo `domain` y `shared`. Puede usar `jakarta.validation` en sus DTOs (validación de la request HTTP), pero no Spring ni JPA.
 - `infrastructure` implementa los puertos de `application` y mapea DTOs ↔ entidades.
 
 ### 5.2. Separación de entidades: Domain vs JPA
@@ -270,6 +270,26 @@ public record Error<T, E>(E cause) implements Result<T, E> {}
 - Cada módulo define su propio tipo de error (e.g., `CustomerSyncError` en `customer`, etc.).
 - Los use cases devuelven `Result<T, ErrorXxx>`.
 - Los controllers mapean `Result` → HTTP status con un `ResultMapper` global en `app`.
+
+### 5.4. Pureza del dominio y su guarda
+
+- El dominio es Java puro: **ninguna** familia de framework —`org.springframework.`,
+  `jakarta.persistence.`, `jakarta.validation.`, `javax.validation.`,
+  `com.fasterxml.jackson.`, `org.hibernate.`, `lombok.`— puede aparecer en un import, un
+  static import o un uso completamente cualificado de un fichero de `domain/`.
+- La detección la posee **una sola vez** el escáner compartido
+  `test-support/.../architecture/LayerDependencyScanner.java`
+  (`domainFrameworkReferences` / `applicationFrameworkReferences`), que es consciente de
+  comentarios y de literales: una mención en un comentario o en un texto no es una
+  violación; un import, un static import y un uso cualificado **sí** lo son.
+- La regla la verifica el build en los seis módulos de negocio (`shared`, `customer`,
+  `provider`, `catalog`, `sales`, `purchase`) mediante sus guard tests de arquitectura. El
+  escáner falla en voz alta si la capa escaneada no contiene ningún fichero: una guarda
+  que no escanea nada no vigila nada.
+- La capa `application` conserva un vocabulario **más estrecho** (`org.springframework.` y
+  `jakarta.persistence.`): sus DTOs llevan las anotaciones de Jakarta Bean Validation por
+  diseño (§5.1 y la skill `clean-architecture` §4).
+- `app/` no tiene capa de dominio: la guarda no se aplica ahí.
 
 ---
 

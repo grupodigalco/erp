@@ -22,13 +22,6 @@ class ApplicationLayerDependencyTest {
 
     private static final Path PORTS_ROOT = PURCHASE_ROOT.resolve(Path.of("application/ports"));
 
-    private static final List<String> INNER_LAYER_PREFIXES = List.of(
-            "com.digalco.erp.purchase.domain",
-            "com.digalco.erp.purchase.application");
-
-    private static final Pattern FRAMEWORK_IMPORT = Pattern.compile(
-            "(?m)^\\s*import\\s+(?:static\\s+)?(org\\.springframework\\.[\\w.]+|jakarta\\.persistence\\.[\\w.]+)\\s*;");
-
     private static final Pattern PACKAGE_DECLARATION = Pattern.compile("(?m)^package\\s+([\\w.]+);");
 
     private static final String PORT_PREFIX = "Erp";
@@ -46,18 +39,14 @@ class ApplicationLayerDependencyTest {
     }
 
     @Test
-    void domain_and_application_layers_do_not_import_framework_packages() {
-        List<String> violations = new ArrayList<>();
-        for (Path source : javaSourcesIn(PURCHASE_ROOT)) {
-            if (!belongsToInnerLayer(source)) {
-                continue;
-            }
-            String content = read(source);
-            var matcher = FRAMEWORK_IMPORT.matcher(content);
-            while (matcher.find()) {
-                violations.add(PURCHASE_ROOT.relativize(source) + ": imports " + matcher.group(1));
-            }
-        }
+    void domain_layer_does_not_reference_framework_packages() {
+        List<String> violations = LayerDependencyScanner.domainFrameworkReferences(MODULE_SOURCE_ROOT);
+        assertThat(violations).isEmpty();
+    }
+
+    @Test
+    void application_layer_does_not_reference_framework_packages() {
+        List<String> violations = LayerDependencyScanner.applicationFrameworkReferences(MODULE_SOURCE_ROOT);
         assertThat(violations).isEmpty();
     }
 
@@ -90,20 +79,6 @@ class ApplicationLayerDependencyTest {
             }
         }
         assertThat(violations).isEmpty();
-    }
-
-    private static boolean belongsToInnerLayer(Path source) {
-        String packageName = packageOf(source);
-        return INNER_LAYER_PREFIXES.stream().anyMatch(prefix -> packageName.startsWith(prefix));
-    }
-
-    private static String packageOf(Path source) {
-        String content = read(source);
-        var matcher = PACKAGE_DECLARATION.matcher(content);
-        if (!matcher.find()) {
-            throw new IllegalStateException("Source declares no package: " + source);
-        }
-        return matcher.group(1);
     }
 
     private static List<Path> javaSourcesIn(Path directory) {

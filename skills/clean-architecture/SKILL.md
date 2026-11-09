@@ -12,7 +12,7 @@ description: >
 license: Apache-2.0
 metadata:
   author: gentle-ai
-  version: "1.1"
+  version: "1.2"
 ---
 
 # Clean Architecture (erp bridge)
@@ -34,9 +34,9 @@ Score each diagnostic 0 (fail) / 1 (warn) / 2 (pass). Pass band: **8/8**.
 
 | # | Diagnostic | Pass criterion | How to verify |
 |---|------------|----------------|---------------|
-| 1 | `domain/` imports `org.springframework.*` or `jakarta.persistence.*` | None | `grep -rn 'org.springframework\|jakarta.persistence' <module>/src/main/java/**/domain/` returns empty |
+| 1 | `domain/` references any framework (Spring, JPA/Hibernate, Jakarta/Javax Validation, Jackson, Lombok) | None | `grep -rnE 'org\.springframework\|jakarta\.persistence\|jakarta\.validation\|javax\.validation\|com\.fasterxml\.jackson\|org\.hibernate\|lombok\.' <module>/src/main/java/**/domain/` returns empty — **enforced by the build** in `shared`, `customer`, `provider`, `catalog`, `sales` and `purchase` (`DomainFrameworkPurityTest` and the `purchase` guard): the shared scanner `LayerDependencyScanner.domainFrameworkReferences` owns the detection of the seven families |
 | 2 | `application/` imports any class from `infrastructure/` | None | `grep -rn 'com.digalco.erp.<m>.infrastructure' <module>/src/main/java/**/application/` returns empty — **enforced by the build** for the production `application` layer of `shared`, `customer` and `provider`: `ApplicationLayerDependencyTest` fails if any of them references an infrastructure package (own module or cross-module). A new module with an `application` layer needs its own guard test. The test layer is out of scope by design: test doubles legitimately import adapters |
-| 3 | `@Entity`, `@Repository`, or `@RestController` appears outside `infrastructure/` | None | `grep -rln '@Entity\|@Repository\|@RestController' <module>/src/main/java/**/domain/ <module>/src/main/java/**/application/` returns empty |
+| 3 | A framework annotation (`@Entity`, `@Repository`, `@RestController`, `@Component`, `@Service`) appears outside `infrastructure/` | None | `grep -rlnE '@(Entity\|Repository\|RestController\|Component\|Service)\b' <module>/src/main/java/**/domain/ <module>/src/main/java/**/application/` returns empty — the Bean Validation annotations (`@NotNull`, `@NotBlank`, `@Valid`) are **not** part of this diagnostic: the application DTOs carry them legitimately (see §4 and §7) |
 | 4 | Use case (`application/usecase/`) returns a JPA entity (annotated `@Entity`) | Returns a domain entity, value object, or DTO from `application/dto/` | Read the use case — its declared return type is from `domain/` or `application/dto/`, never `infrastructure/persistence/jpa/entity/` |
 | 5 | `@Autowired` annotation on a field (constructor injection is mandatory) | Constructor injection only — annotation absent | `grep -rn '@Autowired' <module>/src/main/java/` returns empty |
 | 6 | Port interface declared in `infrastructure/` instead of `application/ports/` | Port interface in `application/ports/`, implementation in `infrastructure/` | `ls <module>/src/main/java/**/application/ports/` lists the interface; the implementing class lives under `infrastructure/` |
@@ -310,6 +310,31 @@ domain types.
 > A capability that is consumed by ≥ 2 business modules, or that no business
 > module owns, does NOT belong to another business module: it belongs in
 > `shared/` under the ADR-005 rule.
+
+### 7. Domain purity and its guard
+
+**Core concept:** the domain layer references **no framework at all**. Not Spring, not
+JPA/Hibernate, not Jakarta/Javax Validation, not Jackson, not Lombok. The seven forbidden
+families live in one place — `LayerDependencyScanner.DOMAIN_FRAMEWORK_PACKAGES` — and the
+build enforces them in every business module (`DomainFrameworkPurityTest`, plus the
+`purchase` guard). The application layer keeps a **narrower** vocabulary
+(`org.springframework.`, `jakarta.persistence.`): its DTOs carry the Jakarta Bean
+Validation annotations by design (§4).
+
+**Why it works:** a rule nobody verifies is a wish. The scanner is comment- and
+literal-aware, so a package name mentioned in a comment or in a text is not a violation,
+while a regular import, a static import and a fully qualified usage are. The guard fails
+loudly when the scanned layer holds no source file, so a mis-scanned path can never pass
+silently.
+
+**Anti-patterns (block at code review):**
+
+- ❌ `import jakarta.validation.constraints.NotBlank;` in a domain file — the annotation
+  belongs to the application DTO, not to the kernel.
+- ❌ `import com.fasterxml.jackson.annotation.JsonProperty;` in a domain file — the
+  serialization contract belongs to the transport layer.
+- ❌ Copying the detection into a module — `test-support` owns it; a module only calls
+  `LayerDependencyScanner.domainFrameworkReferences(Path.of("src/main/java"))`.
 
 ## Project Anchors
 
