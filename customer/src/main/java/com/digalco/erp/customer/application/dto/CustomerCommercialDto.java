@@ -59,7 +59,7 @@ public record CustomerCommercialDto(
         Currency resolvedCurrency = Currency.fromCode(rawCurrency);
         return CustomerCommercial.create(
                 billingType,
-                CreditRisk.of(creditRisk),
+                CreditRisk.create(creditRisk),
                 CustomerTypeName.create(customerType),
                 AgentName.create(agent),
                 transportType,

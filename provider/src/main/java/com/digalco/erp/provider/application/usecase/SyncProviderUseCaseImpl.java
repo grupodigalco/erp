@@ -15,6 +15,7 @@ import com.digalco.erp.shared.application.usecase.LocatePostalCodeUseCase;
 import com.digalco.erp.shared.application.usecase.PaymentMethodError;
 import com.digalco.erp.shared.application.usecase.PostalCodeError;
 import com.digalco.erp.shared.domain.exception.DomainException;
+import com.digalco.erp.shared.domain.exception.MalformedPayloadException;
 import com.digalco.erp.shared.result.Result;
 
 public class SyncProviderUseCaseImpl implements SyncProviderUseCase {
@@ -42,6 +43,8 @@ public class SyncProviderUseCaseImpl implements SyncProviderUseCase {
         final Provider provider;
         try {
             provider = ProviderDtoMapper.toDomain(dto);
+        } catch (MalformedPayloadException ex) {
+            return new Result.Error<>(new ProviderSyncError.MalformedPayload(ex.getMessage()));
         } catch (DomainException ex) {
             return new Result.Error<>(new ProviderSyncError.ValidationError(ex.getMessage()));
         }

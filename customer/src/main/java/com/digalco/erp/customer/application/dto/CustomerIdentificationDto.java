@@ -1,5 +1,6 @@
 package com.digalco.erp.customer.application.dto;
 
+import com.digalco.erp.customer.domain.exception.InvalidCustomerException;
 import com.digalco.erp.customer.domain.valueobjects.Activity;
 import com.digalco.erp.customer.domain.valueobjects.CustomerIdentification;
 import com.digalco.erp.customer.domain.valueobjects.GroupCode;
@@ -28,7 +29,8 @@ public record CustomerIdentificationDto(
         @Schema(description = "Código interno del cliente en Datom", example = "1")
         Integer code,
 
-        @Schema(description = "País fiscal del cliente (código ISO alpha-2 + nombre)")
+        @Schema(description = "País fiscal del cliente (código ISO alpha-2 + nombre). Obligatorio: sin él el payload está mal formado (400).")
+        @NotNull
         CountryDto country,
 
         @Schema(description = "Tipo de residencia fiscal del cliente (SPAIN, EU, NON_EU, CANARY_ISLANDS)", example = "SPAIN")
@@ -87,6 +89,9 @@ public record CustomerIdentificationDto(
     }
 
     public CustomerIdentification toDomain() {
+        if (country == null) {
+            throw new InvalidCustomerException("country");
+        }
         Country fiscalCountry = Country.create(country.countryCode(), country.name());
         VatNumber vat = VatNumber.create(fiscalCountry.code(), vatNumber);
         LegalName resolvedLegalName = LegalName.create(legalName);
@@ -105,7 +110,7 @@ public record CustomerIdentificationDto(
                 taxInvestment,
                 resolvedLegalName,
                 resolvedTradeName,
-                activity == null ? null : Activity.of(activity),
-                GroupCode.of(groupCode));
+                activity == null ? null : Activity.create(activity),
+                GroupCode.create(groupCode));
     }
 }

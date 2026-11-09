@@ -57,14 +57,14 @@ class CustomerTest {
                 false,
                 new LegalName("Acme S.L."),
                 new TradeName("Acme"),
-                Activity.of(List.of("Empresa")),
+                Activity.create(List.of("Empresa")),
                 null);
     }
 
     private static CustomerCommercial commercial() {
         return CustomerCommercial.create(
                 BillingType.MONTHLY,
-                CreditRisk.of(new BigDecimal("1500.00")),
+                CreditRisk.create(new BigDecimal("1500.00")),
                 CustomerTypeName.create("Cliente Final"),
                 AgentName.create("Zoca"),
                 TransportType.PAID,
@@ -132,7 +132,7 @@ class CustomerTest {
         void exposesCurrencyThroughCommercial() {
             CustomerCommercial withUsd = CustomerCommercial.create(
                     BillingType.MONTHLY,
-                    CreditRisk.of(new BigDecimal("1500.00")),
+                    CreditRisk.create(new BigDecimal("1500.00")),
                     CustomerTypeName.create("Cliente Final"),
                     AgentName.create("Zoca"),
                     TransportType.PAID,
@@ -246,14 +246,14 @@ class CustomerTest {
                     VatNumber.create(new CountryCode("ES"), "12345678E"),
                     IdentificationType.NIF_CIF_NIE, PersonType.LEGAL,
                     VatRegime.of("R1"), WithholdingRate.of(new BigDecimal("0")), false,
-                    new LegalName("Acme S.A."), new TradeName("Acme"), Activity.of(List.of("Empresa")),
+                    new LegalName("Acme S.A."), new TradeName("Acme"), Activity.create(List.of("Empresa")),
                     null);
             CustomerIdentification bId = CustomerIdentification.create(
                     Code.create(42), Country.create("PT", "Portugal"), ResidenceType.EU,
                     VatNumber.create(new CountryCode("PT"), "123456789"),
                     IdentificationType.NIF_IVA, PersonType.PHYSICAL,
                     VatRegime.of("S1"), WithholdingRate.of(new BigDecimal("10.00")), false,
-                    new LegalName("Other S.L."), new TradeName("Other"), Activity.of(List.of("Particular")),
+                    new LegalName("Other S.L."), new TradeName("Other"), Activity.create(List.of("Particular")),
                     null);
             Customer a = Customer.create(aId, commercial(), paymentMethod(), address(), contact(), validRegistrationDate(), null, true);
             Customer b = Customer.create(bId, commercial(), paymentMethod(), address(), contact(), validRegistrationDate(), null, true);
@@ -269,14 +269,14 @@ class CustomerTest {
                     VatNumber.create(new CountryCode("ES"), "12345678E"),
                     IdentificationType.NIF_CIF_NIE, PersonType.LEGAL,
                     null, null, false,
-                    new LegalName("Acme S.A."), new TradeName("Acme"), Activity.of(List.of("Empresa")),
+                    new LegalName("Acme S.A."), new TradeName("Acme"), Activity.create(List.of("Empresa")),
                     null);
             CustomerIdentification idB = CustomerIdentification.create(
                     Code.create(2), Country.create("ES", "España"), ResidenceType.SPAIN,
                     VatNumber.create(new CountryCode("ES"), "12345678E"),
                     IdentificationType.NIF_CIF_NIE, PersonType.LEGAL,
                     null, null, false,
-                    new LegalName("Acme S.A."), new TradeName("Acme"), Activity.of(List.of("Empresa")),
+                    new LegalName("Acme S.A."), new TradeName("Acme"), Activity.create(List.of("Empresa")),
                     null);
             Customer a = Customer.create(idA, commercial(), paymentMethod(), address(), contact(), validRegistrationDate(), null, true);
             Customer b = Customer.create(idB, commercial(), paymentMethod(), address(), contact(), validRegistrationDate(), null, true);
@@ -311,6 +311,42 @@ class CustomerTest {
     }
 
     @Nested
+    @DisplayName("null-safety of the identity accessors")
+    class NullSafety {
+
+        @Test
+        @DisplayName("toString() on a bypass instance without identification does not throw")
+        void toString_doesNotThrowWithoutIdentification() {
+            Customer c = new Customer(null, null, null, null, null, null, null, true);
+            assertThat(c.toString()).startsWith("Customer{");
+        }
+
+        @Test
+        @DisplayName("equals() on a bypass instance without identification does not throw")
+        void equals_doesNotThrowWithoutIdentification() {
+            Customer a = new Customer(null, null, null, null, null, null, null, true);
+            Customer b = new Customer(null, null, null, null, null, null, null, false);
+            assertThat(a).isEqualTo(b);
+        }
+
+        @Test
+        @DisplayName("hashCode() on a bypass instance without identification does not throw")
+        void hashCode_doesNotThrowWithoutIdentification() {
+            Customer a = new Customer(null, null, null, null, null, null, null, true);
+            Customer b = new Customer(null, null, null, null, null, null, null, false);
+            assertThat(a.hashCode()).isEqualTo(b.hashCode());
+        }
+
+        @Test
+        @DisplayName("a bypass instance without identification is not equal to a customer with a code")
+        void bypassWithoutIdentification_differsFromCustomerWithCode() {
+            Customer withoutId = new Customer(null, null, null, null, null, null, null, true);
+            Customer withId = new Customer(identification(), null, null, null, null, null, null, true);
+            assertThat(withoutId).isNotEqualTo(withId);
+        }
+    }
+
+    @Nested
     @DisplayName("bypass construction (new Customer(...))")
     class BypassConstruction {
 
@@ -336,7 +372,7 @@ class CustomerTest {
                     VatNumber.create(new CountryCode("ES"), "12345678E"),
                     IdentificationType.NIF_CIF_NIE, PersonType.LEGAL,
                     null, null, false,
-                    new LegalName("X"), new TradeName("X"), Activity.of(List.of("Empresa")),
+                    new LegalName("X"), new TradeName("X"), Activity.create(List.of("Empresa")),
                     null);
             Customer a = new Customer(id, null, null, null, null, null, null, true);
             Customer b = new Customer(id, null, null, null, null, null, null, false);

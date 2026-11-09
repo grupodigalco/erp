@@ -43,7 +43,8 @@ public class ProviderController {
     )
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Proveedor sincronizado"),
-            @ApiResponse(responseCode = "400", description = "Payload inválido o incompleto"),
+            @ApiResponse(responseCode = "400", description = "Payload inválido o incompleto: token de dominio desconocido (providerType, isoStatus) o campo obligatorio ausente",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
             @ApiResponse(responseCode = "401", description = "Token Bearer ausente o inválido"),
             @ApiResponse(responseCode = "422", description = "Error de validación de regla de negocio",
                     content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
@@ -63,6 +64,9 @@ public class ProviderController {
 
     private static ResponseEntity<?> toHttpResponse(ProviderSyncError error) {
         return switch (error) {
+            case ProviderSyncError.MalformedPayload m ->
+                    ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                            .body(new ErrorResponse("validation", m.message()));
             case ProviderSyncError.ValidationError v ->
                     ResponseEntity.status(HttpStatus.UNPROCESSABLE_CONTENT)
                             .body(new ErrorResponse("validation", v.message()));

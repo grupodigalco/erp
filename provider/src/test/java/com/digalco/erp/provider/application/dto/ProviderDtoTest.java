@@ -35,7 +35,7 @@ class ProviderDtoTest {
 
     private static ProviderCommercialDto commercialDto() {
         return new ProviderCommercialDto(
-                ProviderType.PROVIDER, IsoStatus.NONE, null,
+                "PROVIDER", "NONE", null,
                 TransportType.PAID, null, "EUR");
     }
 

@@ -120,7 +120,7 @@ class CustomerIdentificationDtoTest {
                     false,
                     null,
                     null,
-                    Activity.of(List.of("Empresa")),
+                    Activity.create(List.of("Empresa")),
                     null);
 
             CustomerIdentificationDto dto = CustomerIdentificationDto.from(id);

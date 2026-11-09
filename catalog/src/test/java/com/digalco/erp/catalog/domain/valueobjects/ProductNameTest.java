@@ -33,9 +33,9 @@ class ProductNameTest {
     }
 
     @Test
-    @DisplayName("create keeps surrounding spaces untouched")
-    void create_keeps_surrounding_spaces_untouched() {
-        assertThat(ProductName.create(" Router ").value()).isEqualTo(" Router ");
+    @DisplayName("create trims the surrounding spaces of the value")
+    void create_trims_surrounding_spaces() {
+        assertThat(ProductName.create(" Router ").value()).isEqualTo("Router");
     }
 
     @Test
@@ -48,5 +48,11 @@ class ProductNameTest {
     @DisplayName("canonical constructor accepts blank without validating")
     void canonical_constructor_accepts_blank_without_validating() {
         assertThat(new ProductName("").value()).isEmpty();
+    }
+
+    @Test
+    @DisplayName("canonical constructor does NOT trim — the bypass keeps the raw value")
+    void canonical_constructor_does_not_trim() {
+        assertThat(new ProductName(" Router ").value()).isEqualTo(" Router ");
     }
 }

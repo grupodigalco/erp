@@ -8,7 +8,8 @@ public record GroupCode(int value) {
         // Compact constructor intentionally empty. See ADR-007.
     }
 
-    public static GroupCode of(Integer code) {
+    public static GroupCode create(Integer code) {
+        // A null group code is plain absence: the customer belongs to no group.
         if (code == null) {
             return null;
         }

@@ -1,5 +1,7 @@
 package com.digalco.erp.provider.application.dto;
 
+import com.digalco.erp.provider.domain.exception.InvalidIsoStatusException;
+import com.digalco.erp.provider.domain.exception.InvalidProviderTypeException;
 import com.digalco.erp.provider.domain.valueobjects.IsoStatus;
 import com.digalco.erp.provider.domain.valueobjects.ProviderCommercial;
 import com.digalco.erp.provider.domain.valueobjects.ProviderType;
@@ -25,7 +27,7 @@ class ProviderCommercialDtoTest {
     // because the write path defaults an absent shipping service to that label.
     private static ProviderCommercialDto baseDto(String agent, String currencyCode) {
         return new ProviderCommercialDto(
-                ProviderType.PROVIDER, IsoStatus.NONE, agent,
+                "PROVIDER", "NONE", agent,
                 TransportType.PAID, null, currencyCode);
     }
 
@@ -60,6 +62,14 @@ class ProviderCommercialDtoTest {
                     .as("an absent shipping service stays null in the domain — the 'Portes Pagados' default belongs to the write path")
                     .isNull();
             assertThat(rebuilt.currency()).isEqualTo(Currency.EUR);
+        }
+
+        @Test
+        @DisplayName("from(domain) emits the constant names — the wire shape does not change")
+        void from_domain_emitsTheConstantNames() {
+            ProviderCommercialDto dto = ProviderCommercialDto.from(domainInstance());
+            assertThat(dto.providerType()).isEqualTo("PROVIDER");
+            assertThat(dto.isoStatus()).isEqualTo("NONE");
         }
 
         @Test
@@ -106,6 +116,40 @@ class ProviderCommercialDtoTest {
         void nullCurrencyCodeDefaultsToEur() {
             ProviderCommercialDto d = baseDto("Zoca", null);
             assertThat(d.toDomain().currency()).isEqualTo(Currency.EUR);
+        }
+    }
+
+    @Nested
+    @DisplayName("wire tokens — the domain factory owns the parsing")
+    class WireTokens {
+
+        @Test
+        @DisplayName("an unknown providerType token raises InvalidProviderTypeException (malformed payload)")
+        void unknownProviderTypeRejected() {
+            ProviderCommercialDto d = new ProviderCommercialDto(
+                    "XYZ", "NONE", null, TransportType.PAID, null, "EUR");
+            assertThatThrownBy(d::toDomain)
+                    .isInstanceOf(InvalidProviderTypeException.class)
+                    .hasMessageContaining("XYZ");
+        }
+
+        @Test
+        @DisplayName("an unknown isoStatus token raises InvalidIsoStatusException (malformed payload)")
+        void unknownIsoStatusRejected() {
+            ProviderCommercialDto d = new ProviderCommercialDto(
+                    "PROVIDER", "FOO", null, TransportType.PAID, null, "EUR");
+            assertThatThrownBy(d::toDomain)
+                    .isInstanceOf(InvalidIsoStatusException.class)
+                    .hasMessageContaining("FOO");
+        }
+
+        @Test
+        @DisplayName("the token is trimmed and upper-cased defensively by the domain factory")
+        void tokenIsNormalised() {
+            ProviderCommercialDto d = new ProviderCommercialDto(
+                    " provider ", " none ", null, TransportType.PAID, null, "EUR");
+            assertThat(d.toDomain().providerType()).isEqualTo(ProviderType.PROVIDER);
+            assertThat(d.toDomain().isoStatus()).isEqualTo(IsoStatus.NONE);
         }
     }
 }

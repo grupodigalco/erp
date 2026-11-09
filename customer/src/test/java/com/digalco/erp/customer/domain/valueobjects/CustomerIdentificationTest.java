@@ -52,7 +52,7 @@ class CustomerIdentificationTest {
     }
 
     private static Activity activity() {
-        return Activity.of(List.of("Empresa"));
+        return Activity.create(List.of("Empresa"));
     }
 
     // --- Happy path --------------------------------------------------------
@@ -118,7 +118,7 @@ class CustomerIdentificationTest {
                     vat(), IdentificationType.NIF_CIF_NIE,
                     PersonType.LEGAL, null, null, false,
                     legalName(), tradeName(), activity(),
-                    GroupCode.of(12345));
+                    GroupCode.create(12345));
             assertThat(id.groupCode()).isEqualTo(new GroupCode(12345));
         }
 
@@ -131,7 +131,7 @@ class CustomerIdentificationTest {
                     VatNumber.create(new CountryCode("IT"), "IT12345678901"),
                     IdentificationType.NIF_IVA, PersonType.LEGAL,
                     VatRegime.of("R1"), null, false,
-                    legalName(), tradeName(), com.digalco.erp.customer.domain.valueobjects.Activity.of(List.of("Empresa")),
+                    legalName(), tradeName(), com.digalco.erp.customer.domain.valueobjects.Activity.create(List.of("Empresa")),
                     null);
             assertThat(id.country()).isEqualTo(itCountry);
         }
@@ -207,7 +207,7 @@ class CustomerIdentificationTest {
                     vat(), IdentificationType.NIF_CIF_NIE,
                     PersonType.LEGAL, null, null, false,
                     legalName(), tradeName(), activity(),
-                    GroupCode.of(0)))
+                    GroupCode.create(0)))
                     .isInstanceOf(InvalidGroupCodeException.class);
         }
     }

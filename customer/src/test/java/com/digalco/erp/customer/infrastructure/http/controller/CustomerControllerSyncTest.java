@@ -321,6 +321,22 @@ class CustomerControllerSyncTest {
 
             verify(useCase, never()).execute(any(CustomerDto.class));
         }
+
+        @Test
+        @DisplayName("null country → 400, the use case never sees the payload")
+        void nullCountry_rejectedByValid() throws Exception {
+            String nullCountry = VALID_PAYLOAD.replaceAll(
+                    "\"country\"\\s*:\\s*\\{[^}]*\\}",
+                    "\"country\": null");
+
+            mvc.perform(post("/api/customers/sync")
+                            .header("Authorization", "Bearer " + TOKEN)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(nullCountry))
+                    .andExpect(status().isBadRequest());
+
+            verify(useCase, never()).execute(any(CustomerDto.class));
+        }
     }
 
     @Nested
@@ -641,7 +657,7 @@ class CustomerControllerSyncTest {
             String payload = VALID_PAYLOAD.replace(
                     "\"groupCode\": null",
                     "\"groupCode\": 0");
-            // CustomerDtoMapper.toDomain → GroupCode.of(0)
+            // CustomerDtoMapper.toDomain → GroupCode.create(0)
             //   → InvalidGroupCodeException(0)
             String mapperMessage = "Invalid group code value: 0 (must be > 0)";
             when(useCase.execute(any(CustomerDto.class)))
@@ -666,7 +682,7 @@ class CustomerControllerSyncTest {
             String payload = VALID_PAYLOAD.replace(
                     "\"creditRisk\": 1500.00",
                     "\"creditRisk\": -100.00");
-            // CustomerDtoMapper.toDomain → CreditRisk.of(BigDecimal "-100.00")
+            // CustomerDtoMapper.toDomain → CreditRisk.create(BigDecimal "-100.00")
             //   → InvalidCreditRiskException("-100.00", "negative")
             String mapperMessage = "Invalid credit risk '-100.00': negative";
             when(useCase.execute(any(CustomerDto.class)))

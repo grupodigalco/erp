@@ -7,6 +7,9 @@ import com.digalco.erp.shared.domain.valueobjects.contact.Contact;
 import com.digalco.erp.provider.domain.valueobjects.ProviderIdentification;
 import com.digalco.erp.shared.domain.valueobjects.payment.PaymentMethod;
 import com.digalco.erp.shared.domain.valueobjects.temporal.RegistrationDate;
+import com.digalco.erp.shared.domain.valueobjects.identity.Code;
+
+import java.util.Objects;
 
 public final class Provider {
 
@@ -95,23 +98,29 @@ public final class Provider {
     @Override
     public boolean equals(Object o) {
         return o instanceof Provider other
-                && this.identification.code().equals(other.identification.code());
+                && Objects.equals(identificationCode(), other.identificationCode());
     }
 
     @Override
     public int hashCode() {
-        return identification.code().hashCode();
+        return Objects.hashCode(identificationCode());
     }
 
     @Override
     public String toString() {
-        return "Provider{code=" + identification.code().value()
-                + ", legalName=" + (identification.legalName() == null ? null : identification.legalName().value())
-                + ", tradeName=" + (identification.tradeName() == null ? null : identification.tradeName().value())
-                + ", vatNumber=" + identification.vatNumber().value()
-                + ", providerType=" + commercial.providerType()
-                + ", isoStatus=" + commercial.isoStatus()
-                + ", paymentMethod=" + (paymentMethod.paymentMethod() == null ? null : paymentMethod.paymentMethod().value())
+        return "Provider{code=" + (identificationCode() == null ? null : identificationCode().value())
+                + ", legalName=" + (identification == null || identification.legalName() == null ? null : identification.legalName().value())
+                + ", tradeName=" + (identification == null || identification.tradeName() == null ? null : identification.tradeName().value())
+                + ", vatNumber=" + (identification == null || identification.vatNumber() == null ? null : identification.vatNumber().value())
+                + ", providerType=" + (commercial == null ? null : commercial.providerType())
+                + ", isoStatus=" + (commercial == null ? null : commercial.isoStatus())
+                + ", paymentMethod=" + (paymentMethod == null || paymentMethod.paymentMethod() == null ? null : paymentMethod.paymentMethod().value())
                 + ", active=" + active + "}";
+    }
+
+    // The bypass constructor tolerates a null identification, so the identity accessors never
+    // dereference it (ADR-007 §3.1).
+    private Code identificationCode() {
+        return identification == null ? null : identification.code();
     }
 }

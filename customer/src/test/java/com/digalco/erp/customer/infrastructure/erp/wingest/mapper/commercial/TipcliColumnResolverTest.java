@@ -327,7 +327,7 @@ class TipcliColumnResolverTest {
                 taxInvestment,
                 LegalName.create("EMPRESA TEST S.L."),
                 TradeName.create("EMPRESA TEST"),
-                Activity.of(activities),
+                Activity.create(activities),
                 null);
     }
 }

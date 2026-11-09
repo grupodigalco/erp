@@ -209,7 +209,7 @@ class CustomerObsintSerializerTest {
                 false,
                 LegalName.create("EMPRESA TEST S.L."),
                 TradeName.create("EMPRESA TEST"),
-                Activity.of(List.of("EMPP")),
+                Activity.create(List.of("EMPP")),
                 null);
     }
 }

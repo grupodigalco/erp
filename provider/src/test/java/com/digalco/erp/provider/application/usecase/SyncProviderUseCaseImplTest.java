@@ -109,8 +109,20 @@ class SyncProviderUseCaseImplTest {
 
     private static ProviderCommercialDto commercialOf() {
         return new ProviderCommercialDto(
-                ProviderType.PROVIDER, IsoStatus.NONE, null,
+                "PROVIDER", "NONE", null,
                 TransportType.PAID, null, "EUR");
+    }
+
+    private static ProviderDto dtoWithCommercial(ProviderCommercialDto commercial) {
+        return new ProviderDto(
+                identificationOf(Provider3366.VAT_NUMBER),
+                commercial,
+                paymentMethodOf(List.of(15, 30)),
+                billingAddressOf(),
+                contactOf(),
+                LocalDateTime.of(2024, 1, 15, 9, 30),
+                null,
+                true);
     }
 
     private static ProviderPaymentMethodDto paymentMethodOf(List<Integer> paymentDays) {
@@ -245,6 +257,43 @@ class SyncProviderUseCaseImplTest {
             assertThat(cause).isInstanceOf(ProviderSyncError.ValidationError.class);
             assertThat(((ProviderSyncError.ValidationError) cause).message())
                     .contains("Invalid");
+            verify(gateway, never()).save(any(Provider.class), any(PaymentMethodProjection.class),
+                    isNull());
+        }
+    }
+
+    @Nested
+    @DisplayName("MalformedPayloadException handling (DTO → Domain mapping)")
+    class MalformedPayloadHandling {
+
+        @Test
+        @DisplayName("an unknown providerType token → MalformedPayload; gateway + validators never called")
+        void unknownProviderType_becomesMalformedPayload() {
+            ProviderDto dto = dtoWithCommercial(
+                    new ProviderCommercialDto("XYZ", "NONE", null, TransportType.PAID, null, "EUR"));
+
+            Result<ProviderDto, ProviderSyncError> result = useCase.execute(dto);
+
+            assertThat(result).isInstanceOf(Result.Error.class);
+            var cause = ((Result.Error<ProviderDto, ProviderSyncError>) result).cause();
+            assertThat(cause).isInstanceOf(ProviderSyncError.MalformedPayload.class);
+            assertThat(((ProviderSyncError.MalformedPayload) cause).message()).contains("XYZ");
+            verify(gateway, never()).save(any(Provider.class), any(PaymentMethodProjection.class),
+                    isNull());
+        }
+
+        @Test
+        @DisplayName("an unknown isoStatus token → MalformedPayload; gateway + validators never called")
+        void unknownIsoStatus_becomesMalformedPayload() {
+            ProviderDto dto = dtoWithCommercial(
+                    new ProviderCommercialDto("PROVIDER", "FOO", null, TransportType.PAID, null, "EUR"));
+
+            Result<ProviderDto, ProviderSyncError> result = useCase.execute(dto);
+
+            assertThat(result).isInstanceOf(Result.Error.class);
+            var cause = ((Result.Error<ProviderDto, ProviderSyncError>) result).cause();
+            assertThat(cause).isInstanceOf(ProviderSyncError.MalformedPayload.class);
+            assertThat(((ProviderSyncError.MalformedPayload) cause).message()).contains("FOO");
             verify(gateway, never()).save(any(Provider.class), any(PaymentMethodProjection.class),
                     isNull());
         }

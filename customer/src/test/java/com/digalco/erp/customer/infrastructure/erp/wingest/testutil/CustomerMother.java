@@ -75,7 +75,7 @@ public final class CustomerMother {
     private IdentificationType identificationType = IdentificationType.NIF_CIF_NIE;
     private GroupCode groupCode = null;
     private String city = "A Coruña";
-    private Activity activity = Activity.of(List.of("EMPP"));
+    private Activity activity = Activity.create(List.of("EMPP"));
 
     private CustomerMother() {
     }
@@ -322,7 +322,7 @@ private CustomerIdentification buildIdentification() {
     private CustomerCommercial buildCommercial() {
         return CustomerCommercial.create(
                 billingType,
-                CreditRisk.of(new BigDecimal("1500.00")),
+                CreditRisk.create(new BigDecimal("1500.00")),
                 CustomerTypeName.create("Cliente Final"),
                 AgentName.create("Zoca"),
                 TransportType.PAID,

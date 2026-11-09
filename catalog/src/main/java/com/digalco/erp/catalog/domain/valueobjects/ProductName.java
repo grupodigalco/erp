@@ -12,6 +12,6 @@ public record ProductName(String value) {
         if (value == null || value.isBlank()) {
             throw new InvalidNameException("productName");
         }
-        return new ProductName(value);
+        return new ProductName(value.trim());
     }
 }

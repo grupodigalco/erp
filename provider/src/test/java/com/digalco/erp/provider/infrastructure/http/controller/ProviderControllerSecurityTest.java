@@ -63,7 +63,7 @@ class ProviderControllerSecurityTest {
                         null, BigDecimal.ZERO, false,
                         Provider3366.LEGAL_NAME, Provider3366.TRADE_NAME),
                 new ProviderCommercialDto(
-                        ProviderType.PROVIDER, IsoStatus.NONE,
+                        "PROVIDER", "NONE",
                         null, TransportType.PAID, null, "EUR"),
                 new ProviderPaymentMethodDto(Provider3366.PAYMENT_METHOD_NAME, null, null, null),
                 new ProviderAddressDto(
