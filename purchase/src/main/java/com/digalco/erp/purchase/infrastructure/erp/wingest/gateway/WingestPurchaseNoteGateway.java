@@ -15,6 +15,8 @@ import com.digalco.erp.purchase.infrastructure.erp.wingest.mapper.line.PurchaseN
 import com.digalco.erp.purchase.infrastructure.erp.wingest.repository.PurchaseNoteBillingStatus;
 import com.digalco.erp.purchase.infrastructure.erp.wingest.repository.WingestPurchaseNoteJpaRepository;
 import com.digalco.erp.purchase.infrastructure.erp.wingest.repository.WingestPurchaseNoteLineJpaRepository;
+import com.digalco.erp.shared.infrastructure.erp.wingest.counter.key.DomainCounterKey;
+import com.digalco.erp.shared.infrastructure.erp.wingest.counter.key.TechnicalSequenceKey;
 import com.digalco.erp.shared.infrastructure.erp.wingest.counter.service.WingestCounterService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -130,8 +132,9 @@ public class WingestPurchaseNoteGateway implements ErpPurchaseNoteGateway {
     private void create(PurchaseNote note, Integer storedExercise, Integer number) {
         // The counters are consumed before the header is built: the advance is a bulk UPDATE
         // that clears the persistence context, so nothing may be pending in it (ADR-026).
-        long idCompra = counterService.nextPurchaseId(PurchaseNoteDefaults.USER_CODE);
-        counterService.advancePurchaseNote(storedExercise, number, PurchaseNoteDefaults.USER_CODE);
+        long idCompra = counterService.nextValue(TechnicalSequenceKey.forPurchaseId(), PurchaseNoteDefaults.USER_CODE);
+        counterService.ensureAndAdvance(DomainCounterKey.forPurchaseNote(storedExercise), number,
+                PurchaseNoteDefaults.USER_CODE);
         // The lines of the note take a single block of identifiers: one write for the whole note.
         List<Integer> lineIds = note.lines().isEmpty() ? List.of() : reserveLineIds(note.lines().size());
         PurchaseNoteEntity entity = PurchaseNoteEntityMapper.toEntity(note, idCompra);
@@ -237,7 +240,7 @@ public class WingestPurchaseNoteGateway implements ErpPurchaseNoteGateway {
     // identifiers it took. The column of the line holds an int, so the reserved values are
     // narrowed here.
     private List<Integer> reserveLineIds(int count) {
-        return counterService.nextLineIds(PurchaseNoteDefaults.USER_CODE, count).stream()
+        return counterService.nextLineIds(TechnicalSequenceKey.forLineId(), count, PurchaseNoteDefaults.USER_CODE).stream()
                 .map(Math::toIntExact)
                 .toList();
     }

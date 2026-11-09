@@ -32,7 +32,8 @@ import com.digalco.erp.shared.application.audit.AuditDiscrepancyCode;
 import com.digalco.erp.shared.application.usecase.LocatePaymentMethodUseCaseImpl;
 import com.digalco.erp.shared.application.usecase.PostalCodeProjectionResolver;
 import com.digalco.erp.shared.domain.valueobjects.fiscal.Exercise;
-import com.digalco.erp.shared.infrastructure.erp.wingest.counter.entity.NewContadorEntityId;
+import com.digalco.erp.shared.infrastructure.erp.wingest.counter.key.DomainCounterKey;
+import com.digalco.erp.shared.infrastructure.erp.wingest.counter.key.TechnicalSequenceKey;
 import com.digalco.erp.shared.infrastructure.erp.wingest.counter.repository.WingestNewContadorJpaRepository;
 import com.digalco.erp.shared.infrastructure.erp.wingest.counter.service.WingestCounterService;
 import com.digalco.erp.shared.infrastructure.erp.wingest.paymentmethods.entity.PaymentMethodsEntity;
@@ -259,13 +260,13 @@ class PurchaseNoteLifecycleIT extends AbstractMssqlIT {
             em.flush();
             em.clear();
 
-            assertThat(counterRepository.findById(NewContadorEntityId.forPurchaseId()).orElseThrow().getNumero())
+            assertThat(counterRepository.findById(TechnicalSequenceKey.forPurchaseId().id()).orElseThrow().getNumero())
                     .as("the purchase identifier comes from the IDCOMPRA sequence")
                     .isEqualTo(1L);
-            assertThat(counterRepository.findById(NewContadorEntityId.forLineId()).orElseThrow().getNumero())
+            assertThat(counterRepository.findById(TechnicalSequenceKey.forLineId().id()).orElseThrow().getNumero())
                     .as("the two lines reserve a block of two line identifiers")
                     .isEqualTo(2L);
-            assertThat(counterRepository.findById(NewContadorEntityId.forPurchaseNote(STORED_EXERCISE))
+            assertThat(counterRepository.findById(DomainCounterKey.forPurchaseNote(STORED_EXERCISE).id())
                     .orElseThrow().getNumero())
                     .as("the note number sent by Datom advances the purchase note counter")
                     .isEqualTo((long) NOTE_NUMBER);
@@ -317,10 +318,10 @@ class PurchaseNoteLifecycleIT extends AbstractMssqlIT {
             assertThat(intOf(after.get(0), "IDLINEA"))
                     .as("the line that survives the reconciliation keeps its line identifier")
                     .isEqualTo(intOf(before.get(0), "IDLINEA"));
-            assertThat(counterRepository.findById(NewContadorEntityId.forLineId()).orElseThrow().getNumero())
+            assertThat(counterRepository.findById(TechnicalSequenceKey.forLineId().id()).orElseThrow().getNumero())
                     .as("an idempotent synchronization reserves no new line identifier")
                     .isEqualTo(2L);
-            assertThat(counterRepository.findById(NewContadorEntityId.forPurchaseId()).orElseThrow().getNumero())
+            assertThat(counterRepository.findById(TechnicalSequenceKey.forPurchaseId().id()).orElseThrow().getNumero())
                     .as("an idempotent synchronization allocates no new purchase identifier")
                     .isEqualTo(1L);
         }
@@ -360,7 +361,7 @@ class PurchaseNoteLifecycleIT extends AbstractMssqlIT {
             assertThat(intOf(after.get(1), "IDLINEA"))
                     .as("the added line takes the identifier reserved by the counter")
                     .isEqualTo(3);
-            assertThat(counterRepository.findById(NewContadorEntityId.forLineId()).orElseThrow().getNumero())
+            assertThat(counterRepository.findById(TechnicalSequenceKey.forLineId().id()).orElseThrow().getNumero())
                     .as("the added line reserves one more line identifier")
                     .isEqualTo(3L);
 

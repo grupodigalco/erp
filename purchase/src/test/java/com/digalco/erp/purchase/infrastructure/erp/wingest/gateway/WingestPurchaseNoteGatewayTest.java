@@ -13,6 +13,8 @@ import com.digalco.erp.purchase.infrastructure.erp.wingest.repository.PurchaseNo
 import com.digalco.erp.purchase.infrastructure.erp.wingest.repository.WingestPurchaseNoteJpaRepository;
 import com.digalco.erp.purchase.infrastructure.erp.wingest.repository.WingestPurchaseNoteLineJpaRepository;
 import com.digalco.erp.shared.domain.valueobjects.fiscal.Exercise;
+import com.digalco.erp.shared.infrastructure.erp.wingest.counter.key.DomainCounterKey;
+import com.digalco.erp.shared.infrastructure.erp.wingest.counter.key.TechnicalSequenceKey;
 import com.digalco.erp.shared.infrastructure.erp.wingest.counter.service.WingestCounterService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -65,7 +67,7 @@ class WingestPurchaseNoteGatewayTest {
     @BeforeEach
     void reserveLineIdentifiersByDefault() {
         // The counter hands back a consecutive block of the size the adapter asks for.
-        lenient().when(counterService.nextLineIds(anyString(), anyInt()))
+        lenient().when(counterService.nextLineIds(any(TechnicalSequenceKey.class), anyInt(), anyString()))
                 .thenAnswer(invocation -> LongStream.rangeClosed(1L, invocation.<Integer>getArgument(1))
                         .boxed().toList());
     }
@@ -162,11 +164,12 @@ class WingestPurchaseNoteGatewayTest {
     @DisplayName("The creation allocates the purchase identifier and writes it into the header")
     void save_of_a_note_that_does_not_exist_allocates_the_purchase_identifier() {
         givenTheNoteDoesNotExist();
-        when(counterService.nextPurchaseId(PurchaseNoteDefaults.USER_CODE)).thenReturn(ALLOCATED_ID_COMPRA);
+        when(counterService.nextValue(TechnicalSequenceKey.forPurchaseId(), PurchaseNoteDefaults.USER_CODE))
+                .thenReturn(ALLOCATED_ID_COMPRA);
 
         gateway.save(PurchaseNoteMother.aNote());
 
-        verify(counterService).nextPurchaseId(PurchaseNoteDefaults.USER_CODE);
+        verify(counterService).nextValue(TechnicalSequenceKey.forPurchaseId(), PurchaseNoteDefaults.USER_CODE);
         assertThat(savedHeader().getAudit().getIdcompra()).isEqualTo(ALLOCATED_ID_COMPRA);
     }
 
@@ -177,19 +180,20 @@ class WingestPurchaseNoteGatewayTest {
 
         gateway.save(PurchaseNoteMother.aNote());
 
-        verify(counterService).advancePurchaseNote(STORED_EXERCISE, PurchaseNoteMother.NOTE_NUMBER,
-                PurchaseNoteDefaults.USER_CODE);
+        verify(counterService).ensureAndAdvance(DomainCounterKey.forPurchaseNote(STORED_EXERCISE),
+                PurchaseNoteMother.NOTE_NUMBER, PurchaseNoteDefaults.USER_CODE);
     }
 
     @Test
     @DisplayName("The creation reserves a single block of line identifiers for every line")
     void save_of_a_note_that_does_not_exist_reserves_a_single_block_of_line_identifiers() {
         givenTheNoteDoesNotExist();
-        when(counterService.nextLineIds(PurchaseNoteDefaults.USER_CODE, 2)).thenReturn(List.of(11L, 12L));
+        when(counterService.nextLineIds(TechnicalSequenceKey.forLineId(), 2, PurchaseNoteDefaults.USER_CODE))
+                .thenReturn(List.of(11L, 12L));
 
         gateway.save(PurchaseNoteMother.aNote());
 
-        verify(counterService).nextLineIds(PurchaseNoteDefaults.USER_CODE, 2);
+        verify(counterService).nextLineIds(TechnicalSequenceKey.forLineId(), 2, PurchaseNoteDefaults.USER_CODE);
         assertThat(savedLines().get(0).getIdentification().getIdlinea()).isEqualTo(11);
         assertThat(savedLines().get(1).getIdentification().getIdlinea()).isEqualTo(12);
     }
@@ -258,11 +262,12 @@ class WingestPurchaseNoteGatewayTest {
     void save_of_an_existing_note_gives_the_added_lines_a_new_identifier() {
         givenTheNoteExists(aStoredNote());
         stubPersistedLines(List.of(aStoredLine(1, 10, 5)));
-        when(counterService.nextLineIds(PurchaseNoteDefaults.USER_CODE, 1)).thenReturn(List.of(77L));
+        when(counterService.nextLineIds(TechnicalSequenceKey.forLineId(), 1, PurchaseNoteDefaults.USER_CODE))
+                .thenReturn(List.of(77L));
 
         gateway.save(PurchaseNoteMother.aNote());
 
-        verify(counterService).nextLineIds(PurchaseNoteDefaults.USER_CODE, 1);
+        verify(counterService).nextLineIds(TechnicalSequenceKey.forLineId(), 1, PurchaseNoteDefaults.USER_CODE);
         assertThat(savedLines().get(0).getIdentification().getIdlinea()).isEqualTo(5);
         assertThat(savedLines().get(1).getIdentification().getIdlinea()).isEqualTo(77);
     }
@@ -275,7 +280,7 @@ class WingestPurchaseNoteGatewayTest {
 
         gateway.save(PurchaseNoteMother.aNote());
 
-        verify(counterService, never()).nextLineIds(anyString(), anyInt());
+        verify(counterService, never()).nextLineIds(any(TechnicalSequenceKey.class), anyInt(), anyString());
         verify(lineRepository, never()).deleteAll(any());
     }
 
@@ -287,8 +292,8 @@ class WingestPurchaseNoteGatewayTest {
 
         gateway.save(PurchaseNoteMother.aNote());
 
-        verify(counterService, never()).nextPurchaseId(anyString());
-        verify(counterService, never()).advancePurchaseNote(anyInt(), anyLong(), anyString());
+        verify(counterService, never()).nextValue(any(TechnicalSequenceKey.class), anyString());
+        verify(counterService, never()).ensureAndAdvance(any(DomainCounterKey.class), anyLong(), anyString());
     }
 
     @Test
@@ -388,10 +393,10 @@ class WingestPurchaseNoteGatewayTest {
 
         gateway.delete(PurchaseNoteId.create(26, 100));
 
-        verify(counterService, never()).nextPurchaseId(anyString());
-        verify(counterService, never()).advancePurchaseNote(anyInt(), anyLong(), anyString());
+        verify(counterService, never()).nextValue(any(TechnicalSequenceKey.class), anyString());
+        verify(counterService, never()).ensureAndAdvance(any(DomainCounterKey.class), anyLong(), anyString());
         // The block of line identifiers is a counter too: the deletion reserves nothing.
-        verify(counterService, never()).nextLineIds(anyString(), anyInt());
+        verify(counterService, never()).nextLineIds(any(TechnicalSequenceKey.class), anyInt(), anyString());
     }
 
     private void givenTheNoteDoesNotExist() {

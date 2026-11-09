@@ -2,12 +2,12 @@
 
 | Campo | Valor |
 |---|---|
-| **Estado** | ACCEPTED |
+| **Estado** | ACCEPTED (enmendado el 2026-11-09: §2.4, segregación por tipos de las dos familias) |
 | **Fecha** | 2026-10-31 |
 | **Alcance** | `shared/` — componente de contadores Wingest (`infrastructure/erp/wingest/counter/`): `NewContadorEntity`, `NewContadorEntityId`, `WingestNewContadorJpaRepository` y `WingestCounterService`. Consumidores futuros: `sales/`, `purchasing/`, `catalog/`. |
 | **Modifica** | No modifica ADR-001 a ADR-025, ni el contrato REST con Datom, ni el esquema de Wingest. **Acota** la lectura de ADR-012 §2 (el `@Id` natural viene de Datom) para los contadores de dominio, y **acota** el alcance de ADR-025 §2.6 (que prohíbe usar `IDVENTA` como señal de facturación, no su asignación). |
 | **Decisiones relacionadas** | [ADR-001](./ADR-001-patrón-comunicacion-persistencia-bridge-erp.md) §2.2 (bridge stateless, single-caller); [ADR-002](./ADR-002-stack-tecnológico.md) §5 (Clean Architecture); [ADR-005](./ADR-005-cross-erp-lookup-adapter-convention.md) (adaptadores cross-ERP en `shared/`); [ADR-012](./ADR-012-jpa-upsert-natural-pk.md) (UPSERT sobre clave natural, sin `@Version` ni `@Lock`); [ADR-024](./ADR-024-english-only-codebase-language-convention.md) (idioma del código); [ADR-025](./ADR-025-estado-facturacion-albaranes-wingest.md) §1.3 y §2.6 (`IDVENTA` es un contador interno de alta, jamás señal de facturación). |
-| **Tracking** | [`odd/tasks/wingest-counter-technical-sequences.md`](../../../odd/tasks/wingest-counter-technical-sequences.md) |
+| **Tracking** | [`odd/tasks/wingest-counter-technical-sequences.md`](../../../odd/tasks/wingest-counter-technical-sequences.md) · [`odd/tasks/counter-key-type-segregation.md`](../../../odd/tasks/counter-key-type-segregation.md) (enmienda: segregación por tipos, §2.4) |
 
 ---
 
@@ -133,7 +133,7 @@ Este ADR decide **quién asigna cada número de `newcontador`**. No decide:
 | El número es… | un dato **de negocio** | un dato **técnico** |
 | ¿Quién lo conoce? | Datom — es suyas | sólo Wingest — no cruza el contrato |
 | **Dueño del número** | **Datom, en exclusiva** | **Wingest**; el Bridge actúa como asignador |
-| Escritura en el bridge | `ensureAndAdvance` / `advanceIfGreater` | `nextValue` / `nextSalesId` / … |
+| Escritura en el bridge | `ensureAndAdvance(DomainCounterKey, …)` | `nextValue(TechnicalSequenceKey, …)` / `nextLineIds(TechnicalSequenceKey, …)` |
 | Semántica | **monótona**: `SET numero = :candidateNumber WHERE numero < :candidateNumber` | **incremental**: `SET numero = numero + 1` |
 | ¿El bridge genera el número? | **Nunca** | **Sí** — es su responsabilidad |
 | ¿Puede retroceder? | **No** (una fila nunca baja) | No (el `+1` sólo sube) |
@@ -163,10 +163,11 @@ Datom**".
 
 ### 2.3 Familia B — el Bridge asigna la secuencia técnica, atómicamente
 
-Para las claves técnicas, el write path es `nextValue(id, modifiedBy)`:
+Para las claves técnicas, el write path es `nextValue(key, modifiedBy)`:
 
 ```java
-public long nextValue(NewContadorEntityId id, String modifiedBy) {
+public long nextValue(TechnicalSequenceKey key, String modifiedBy) {
+    NewContadorEntityId id = key.id();
     if (repository.findById(id).isEmpty()) {
         repository.save(new NewContadorEntity(id, 0L, modifiedBy));
     }
@@ -198,44 +199,87 @@ Y la lectura directa de la columna, sin materializar la entidad:
 Optional<Long> findNumeroById(@Param("id") NewContadorEntityId id);
 ```
 
-Sobre la superficie pública:
+Sobre la superficie pública (enmienda del 2026-11-09, §2.4): los métodos de
+conveniencia se retiraron y la clave viaja en la firma. La equivalencia queda
+así:
 
 | Método | Clave asignada | Uso |
 |---|---|---|
-| `nextSalesId(user)` | `IDVENTA` | alta de venta |
-| `nextPurchaseId(user)` | `IDCOMPRA` | alta de compra |
-| `nextShippingLineId(user)` | `IDENVLIN` | alta de línea de albarán de envío |
-| `nextRelatedAccount(user)` | `ACUENREL` | alta de cuenta relacionada |
-| `nextValue(id, user)` | la que se le pase | primitiva; la usan los cuatro anteriores |
+| `nextValue(TechnicalSequenceKey.forSalesId(), user)` | `IDVENTA` | alta de venta |
+| `nextValue(TechnicalSequenceKey.forPurchaseId(), user)` | `IDCOMPRA` | alta de compra |
+| `nextValue(TechnicalSequenceKey.forShippingLineId(), user)` | `IDENVLIN` | alta de línea de albarán de envío |
+| `nextValue(TechnicalSequenceKey.forRelatedAccount(), user)` | `ACUENREL` | alta de cuenta relacionada |
+| `nextLineIds(TechnicalSequenceKey.forLineId(), count, user)` | `IDLINEA` | reserva de un bloque de líneas |
+| `ensureAndAdvance(DomainCounterKey.forSalesNote(eje), n, user)` | `NUMALBCLI` | avance del contador de albarán de venta |
+| `ensureAndAdvance(DomainCounterKey.forPurchaseNote(eje), n, user)` | `NUMALBPRO` | avance del contador de albarán de compra |
+| `ensureAndAdvance(DomainCounterKey.forCustomer(), n, user)` | `CODCLI` | avance del contador de cliente |
+| `ensureAndAdvance(DomainCounterKey.forProvider(), n, user)` | `CODPRO` | avance del contador de proveedor |
 
-### 2.4 La clasificación de una clave es explícita y vive en un solo sitio
+### 2.4 La clasificación de una clave es un **tipo**, no una convención
 
-La frontera entre las dos familias **no se deduce del runtime**: se declara en
-las factorías de `NewContadorEntityId`, que son el único sitio donde una
-clave se nombra.
+> **Enmienda del 2026-11-09.** La versión original de este §2.4 declaraba la
+> frontera entre las dos familias en las factorías de `NewContadorEntityId`, y
+> la señalaba como una regla de uso ("`ensureAndAdvance` sólo con claves de
+> familia A"). Esa regla la cumplía el revisor, no el compilador: las dos
+> familias compartían tipo (`NewContadorEntityId`), de modo que una clave de
+> dominio podía pasarse a un método de incremento técnico sin ninguna
+> resistencia del lenguaje. La enmienda mueve la clasificación al **sistema de
+> tipos**.
+
+La frontera entre las dos familias se codifica ahora en una **jerarquía sellada**
+en `shared/infrastructure/erp/wingest/counter/key/`:
 
 ```java
-// Familia A — dominio: Datom es el dueño.
-public static NewContadorEntityId forSalesNote(int eje)   { return new NewContadorEntityId("B", eje, "NUMALBCLI"); }
-public static NewContadorEntityId forPurchaseNote(int eje) { return new NewContadorEntityId("B", eje, "NUMALBPRO"); }
-public static NewContadorEntityId forCustomer()            { return new NewContadorEntityId("ZZ", 99, "CODCLI"); }
-public static NewContadorEntityId forProvider()            { return new NewContadorEntityId("ZZ", 99, "CODPRO"); }
-
-// Familia B — técnicos: los asigna el bridge.
-public static NewContadorEntityId forSalesId()             { return new NewContadorEntityId("ZZ", 99, "IDVENTA"); }
-public static NewContadorEntityId forPurchaseId()          { return new NewContadorEntityId("ZZ", 99, "IDCOMPRA"); }
-public static NewContadorEntityId forShippingLineId()      { return new NewContadorEntityId("ZZ", 99, "IDENVLIN"); }
-public static NewContadorEntityId forRelatedAccount()      { return new NewContadorEntityId("ZZ", 99, "ACUENREL"); }
+public sealed interface WingestCounterKey permits DomainCounterKey, TechnicalSequenceKey {
+    NewContadorEntityId id();
+}
 ```
+
+| Tipo | Familia | Elementos |
+|---|---|---|
+| `DomainCounterKey` | A — dominio (Datom es el dueño) | `NUMALBCLI`, `NUMALBPRO`, `CODCLI`, `CODPRO` |
+| `TechnicalSequenceKey` | B — secuencias técnicas (Wingest es el dueño) | `IDVENTA`, `IDCOMPRA`, `IDENVLIN`, `ACUENREL`, `IDLINEA` |
+
+Y la superficie del servicio se segrega por familia:
+
+```java
+void        ensureAndAdvance(DomainCounterKey key, long candidateNumber, String modifiedBy);
+long        nextValue(TechnicalSequenceKey key, String modifiedBy);
+List<Long>  nextLineIds(TechnicalSequenceKey key, int count, String modifiedBy);
+```
+
+Consecuencias:
+
+- **La mezcla de familias es un error de compilación**, no una sorpresa de
+  runtime: `nextValue(DomainCounterKey, …)` no compila.
+- **Los nombres de los elementos viven sólo en las clases de clave**,
+  `DomainCounterKey` y `TechnicalSequenceKey`; `NewContadorEntityId` queda como
+  clave física pura (`CAN`, `EJE`, `ELEMENTO`), sin semántica de familia.
+- **El constructor canónico de cada clave valida la familia** del elemento: un
+  `DomainCounterKey` con un elemento técnico (o al revés) se rechaza con
+  `IllegalArgumentException` nombrando el elemento infractor.
+- **Los métodos de conveniencia se retiran** (`advanceSalesNote`,
+  `advancePurchaseNote`, `advanceCustomer`, `advanceProvider`, `nextSalesId`,
+  `nextPurchaseId`, `nextShippingLineId`, `nextRelatedAccount`): cada uno fijaba
+  una clave por su cuenta y reintroducía la ambigüedad en la superficie
+  pública. La semántica por clave queda en las factorías
+  (`DomainCounterKey.forSalesNote(eje)`, `TechnicalSequenceKey.forSalesId()`, …)
+  y el llamador compone la clave explícitamente.
+- `nextLineIds` deja de fijar `IDLINEA` por dentro: la clave entra en la firma.
+
+> **Por qué no un constructor package-private.** La primera versión de esta
+> enmienda preveía constructores no públicos para impedir construir una clave
+> arbitraria desde fuera del paquete `key`. Es imposible en un `record`: JLS
+> 8.10.4 exige que el constructor canónico tenga al menos la visibilidad del
+> `record`, y los registros deben ser públicos porque `sales/` y `purchase/`
+> los construyen a través de la frontera de módulo. La protección equivalente
+> la aporta la **validación del elemento** en el constructor: una clave sólo
+> puede nacer con un elemento de su propia familia.
 
 Regla de uso que se deriva:
 
-- `ensureAndAdvance` / `advance*` **sólo** con claves de familia A.
-- `nextValue` / `next*` **sólo** con claves de familia B.
-
-Los nombres de los métodos de conveniencia (`nextSalesId`, `nextPurchaseId`,
-…) hacen que el uso correcto sea el natural y que la clave no viaje por
-parámetro en el código de negocio.
+- `ensureAndAdvance` **sólo** con `DomainCounterKey`.
+- `nextValue` / `nextLineIds` **sólo** con `TechnicalSequenceKey`.
 
 ### 2.5 Por qué un UPDATE atómico y no leer-modificar-escribir
 
@@ -313,9 +357,12 @@ recién insertada y devolvería 0 filas.
   que conocer un concepto que no es suyo.
 - **La asignación es segura con concurrencia real** sobre la misma clave
   (§2.5), que es el caso que de verdad ocurre.
-- **La clasificación es explícita y unívoca**: el nombre de la factoría dice
-  a qué familia pertenece la clave, y hay un test parametrizado que verifica
-  las ocho factorías contra su triplo `CAN`/`EJE`/`ELEMENTO` esperado.
+- **La clasificación es explícita y unívoca**: el tipo de la clave dice a qué
+  familia pertenece, y el contrato (`WingestCounterKeyTest`) verifica la
+  jerarquía sellada, las firmas segregadas del servicio y el triplo
+  `CAN`/`EJE`/`ELEMENTO` de cada factoría.
+- **La mezcla de familias ya no es representable**: es un error de compilación
+  (§2.4).
 - **El hueco numérico es inocuo**: una secuencia correlativa puede tener
   huecos; lo que no puede es repetir valores.
 
@@ -328,8 +375,10 @@ recién insertada y devolvería 0 filas.
 - **Dos semánticas de escritura conviven en el mismo repositorio.**
   `advanceIfGreater` (condicional, monótona) e `increment` (incondicional,
   relativa) conviven en `WingestNewContadorJpaRepository`. El riesgo de
-  confundirlas es real y lo mitiga el nombre del método y el comentario de
-  clase, no el compilador.
+  confundirlas lo acota ahora el **compilador**: cada semántica tiene su tipo
+  de clave (§2.4). Lo que sigue siendo cierto es que ambas primitivas viven
+  en el mismo repositorio, y el comentario de clase es lo que explica por qué
+  conviven.
 - **`nextValue` no es idempotente** (§2.6): un reintento ciego duplica el
   número. El coste lo pagan los reintentos del lado del consumidor.
 - **`newcontador` no tiene DDL real en el repositorio.** El contrato de este
@@ -340,10 +389,10 @@ recién insertada y devolvería 0 filas.
 
 - **Pendiente**: los casos de uso de `sales/`, `purchasing/` y `catalog/`
   que necesiten `IDVENTA`, `IDCOMPRA`, `IDENVLIN` o `ACUENREL` deben llamar a
-  los métodos `next*` de `WingestCounterService` (o a `nextValue` con la
-  factoría correspondiente), **nunca** a `advance*`.
+  `nextValue` con una `TechnicalSequenceKey`, **nunca** a `ensureAndAdvance`.
   - **Cerrado (cabecera)**: `sales/` consume el servicio en el alta del albarán
-    de venta — `nextSalesId` para `IDVENTA` y `advanceSalesNote` para
+    de venta — `nextValue(TechnicalSequenceKey.forSalesId(), …)` para `IDVENTA`
+    y `ensureAndAdvance(DomainCounterKey.forSalesNote(eje), …)` para
     `NUMALBCLI` (ADR-026, feature `sales-note-counters-header`). Siguen
     pendientes `IDENVLIN` (líneas del albarán) y los contadores de
     `purchasing/` y `catalog/`.
@@ -377,12 +426,19 @@ recién insertada y devolvería 0 filas.
 
 | Comportamiento | Test |
 |---|---|
-| `nextSalesId()` crea la clave `IDVENTA` ausente y devuelve 1 | `WingestCounterServiceIT` (`nextSalesIdCreatesTheMissingKeyAndReturnsOne`) |
-| Las llamadas consecutivas devuelven 1, 2, 3 | `WingestCounterServiceIT` (`nextSalesIdReturnsConsecutiveNumbersOnRepeatedCalls`) |
+| `nextValue()` crea la clave `IDVENTA` ausente y devuelve 1 | `WingestCounterServiceIT` (`nextValueCreatesTheMissingKeyAndReturnsOne`) |
+| Las llamadas consecutivas devuelven 1, 2, 3 | `WingestCounterServiceIT` (`nextValueReturnsConsecutiveNumbersOnRepeatedCalls`) |
 | Cada identificador técnico tiene su propia clave | `WingestCounterServiceIT` (`theOtherTechnicalSequencesAllocateOnTheirOwnKeys`) |
-| `nextValue()` continúa desde un número avanzado previamente por Datom | `WingestCounterServiceIT` (`nextValueContinuesFromANumberPreviouslyAdvancedByDatom`) |
-| La familia A y la familia B conviven sin interferirse | `WingestCounterServiceIT` (`nextSalesIdCoexistsWithTheDatomOwnedCustomerCounter`) |
-| La familia A sigue siendo monótona (un número atrasado no degrada el estado) | `WingestCounterServiceIT` (`advanceSalesNoteAdvancesIgnoresOutOfOrderAndAdvancesAgain`) |
+| Un contador de dominio y una secuencia técnica son filas independientes | `WingestCounterServiceIT` (`domainCounterAndTechnicalSequenceAreIndependentRows`) |
+| La familia A y la familia B conviven sin interferirse | `WingestCounterServiceIT` (`technicalSequenceCoexistsWithTheDatomOwnedCustomerCounter`) |
+| La familia A sigue siendo monótona (un número atrasado no degrada el estado) | `WingestCounterServiceIT` (`ensureAndAdvanceAdvancesIgnoresOutOfOrderAndAdvancesAgain`) |
+| La jerarquía de claves es sellada y permite exactamente las dos familias | `WingestCounterKeyTest` (`counterKeyHierarchyIsSealedWithTheTwoCounterFamilies`) |
+| `ensureAndAdvance()` sólo acepta una clave de dominio | `WingestCounterKeyTest` (`ensureAndAdvanceOnlyAcceptsADomainCounterKey`) |
+| `nextValue()` sólo acepta una clave de secuencia técnica | `WingestCounterKeyTest` (`nextValueOnlyAcceptsATechnicalSequenceKey`) |
+| `nextLineIds()` sólo acepta una clave de secuencia técnica | `WingestCounterKeyTest` (`nextLineIdsOnlyAcceptsATechnicalSequenceKey`) |
+| El servicio expone sólo los tres métodos segregados por familia | `WingestCounterKeyTest` (`counterServiceExposesOnlyTheThreeFamilySegregatedMethods`) |
+| Cada factoría resuelve su triplo `CAN`/`EJE`/`ELEMENTO` | `WingestCounterKeyTest` (`domainFactoriesResolveToTheirExpectedPhysicalRows`, `technicalFactoriesResolveToTheirExpectedPhysicalRows`) |
+| Una clave rechaza el elemento de la otra familia | `WingestCounterKeyTest` (`domainCounterKeyRejectsATechnicalElement`, `technicalSequenceKeyRejectsADomainElement`) |
 | `increment()` sube el contador en uno y sella `MODIFICADOPOR` | `WingestNewContadorJpaRepositoryIT` (`incrementMovesTheCounterForwardByOne`) |
 | `increment()` hace flush del `INSERT` pendiente antes del UPDATE en bulk | `WingestNewContadorJpaRepositoryIT` (`incrementFlushesAPendingInsertBeforeTheBulkUpdate`) |
 | `increment()` sobre una clave inexistente no toca filas | `WingestNewContadorJpaRepositoryIT` (`incrementUpdatesNoRowWhenTheKeyDoesNotExist`) |
@@ -390,7 +446,7 @@ recién insertada y devolvería 0 filas.
 | La clave ausente se crea con número 0 antes de incrementar | `WingestCounterServiceTest` (`nextValueCreatesTheMissingRowWithNumberZeroBeforeIncrementingIt`) |
 | Un incremento que no toca filas falla ruidosamente | `WingestCounterServiceTest` (`nextValueFailsLoudlyWhenTheIncrementAffectsNoRow`) |
 | Un número que no se puede leer tras el incremento falla ruidosamente | `WingestCounterServiceTest` (`nextValueFailsLoudlyWhenTheStoredNumberCannotBeReadBack`) |
-| Las ocho factorías de clave resuelven su triplo `CAN`/`EJE`/`ELEMENTO` | `NewContadorEntityMappingIT` (`counterKeyFactoriesResolveExpectedTriples`) |
+| El servicio de contadores se liga al selector global `erp.adapter=wingest` | `ErpAdapterSelectorContractTest` (app) |
 
 ---
 
@@ -413,6 +469,30 @@ recién insertada y devolvería 0 filas.
       seguía esperando `21` tras el cambio del default `OPERATOR_CODE` a `0`
       en `01fdd45`) está corregido y el reactor completo pasa en verde.
 - [x] Revisión nativa (RDD): no procede — el cambio **no está commiteado**
+      todavía y, por tanto, no hay candidato que revisar.
+
+### 6.1 Enmienda del 2026-11-09 — segregación por tipos (§2.4)
+
+- [x] RED observado: con el contrato nuevo (`WingestCounterKeyTest`) y la
+      implementación de §2.4 revertida, la compilación falla con
+      `NoSuchMethodException` para
+      `ensureAndAdvance(DomainCounterKey, long, String)`,
+      `nextValue(TechnicalSequenceKey, String)` y
+      `nextLineIds(TechnicalSequenceKey, int, String)`, y los tests de
+      llamadores fallan con `incompatible types: DomainCounterKey cannot be
+      converted to NewContadorEntityId` — el propio error de compilación es la
+      prueba de la segregación.
+- [x] `./mvnw -pl shared -am verify` — **BUILD SUCCESS**: 1000 tests de
+      surefire y 51 de failsafe (IT contra SQL Server real vía Testcontainers),
+      0 fallos, 0 errores.
+- [x] `./mvnw -pl sales,purchase -am verify` — **BUILD SUCCESS**: `sales` y
+      `purchase` en verde (unit + IT contra SQL Server real).
+- [x] `./mvnw -pl app -am test` — **BUILD SUCCESS**: 40 tests, incluido
+      `ErpAdapterSelectorContractTest` (14), que ahora cubre también
+      `WingestCounterService` en el contrato del selector global.
+- [x] `./mvnw verify` (reactor completo) — **BUILD SUCCESS**: los nueve
+      módulos del reactor en verde, 3 min 22 s.
+- [ ] Revisión nativa (RDD): no procede — el cambio **no está commiteado**
       todavía y, por tanto, no hay candidato que revisar.
 
 ---

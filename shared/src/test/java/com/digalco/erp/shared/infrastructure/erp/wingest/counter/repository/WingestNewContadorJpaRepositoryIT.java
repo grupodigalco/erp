@@ -3,6 +3,8 @@ package com.digalco.erp.shared.infrastructure.erp.wingest.counter.repository;
 import com.digalco.erp.shared.infrastructure.erp.wingest.SharedJpaTestConfiguration;
 import com.digalco.erp.shared.infrastructure.erp.wingest.counter.entity.NewContadorEntity;
 import com.digalco.erp.shared.infrastructure.erp.wingest.counter.entity.NewContadorEntityId;
+import com.digalco.erp.shared.infrastructure.erp.wingest.counter.key.DomainCounterKey;
+import com.digalco.erp.shared.infrastructure.erp.wingest.counter.key.TechnicalSequenceKey;
 import com.digalco.erp.testsupport.mssql.AbstractMssqlIT;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.FlushModeType;
@@ -38,7 +40,7 @@ class WingestNewContadorJpaRepositoryIT extends AbstractMssqlIT {
     @Test
     @DisplayName("advanceIfGreater() moves the counter forward when the candidate number is greater")
     void advanceIfGreaterMovesTheCounterForward() {
-        NewContadorEntityId id = NewContadorEntityId.forSalesNote(2024);
+        NewContadorEntityId id = DomainCounterKey.forSalesNote(2024).id();
         repository.save(new NewContadorEntity(id, 50L, "datom"));
 
         int updated = repository.advanceIfGreater(id, 100L, "datom");
@@ -50,7 +52,7 @@ class WingestNewContadorJpaRepositoryIT extends AbstractMssqlIT {
     @Test
     @DisplayName("advanceIfGreater() does not move the counter backwards when the candidate number is lower")
     void advanceIfGreaterDoesNotMoveTheCounterBackwards() {
-        NewContadorEntityId id = NewContadorEntityId.forPurchaseNote(2024);
+        NewContadorEntityId id = DomainCounterKey.forPurchaseNote(2024).id();
         repository.save(new NewContadorEntity(id, 100L, "datom"));
 
         int updated = repository.advanceIfGreater(id, 50L, "datom");
@@ -62,7 +64,7 @@ class WingestNewContadorJpaRepositoryIT extends AbstractMssqlIT {
     @Test
     @DisplayName("advanceIfGreater() ignores a candidate number equal to the stored one")
     void advanceIfGreaterIgnoresAnEqualCandidateNumber() {
-        NewContadorEntityId id = NewContadorEntityId.forCustomer();
+        NewContadorEntityId id = DomainCounterKey.forCustomer().id();
         repository.save(new NewContadorEntity(id, 100L, "datom"));
 
         int updated = repository.advanceIfGreater(id, 100L, "datom");
@@ -74,7 +76,7 @@ class WingestNewContadorJpaRepositoryIT extends AbstractMssqlIT {
     @Test
     @DisplayName("advanceIfGreater() flushes a pending insert before the bulk update, so a fresh row is advanced")
     void advanceIfGreaterFlushesAPendingInsertBeforeTheBulkUpdate() {
-        NewContadorEntityId id = NewContadorEntityId.forProvider();
+        NewContadorEntityId id = DomainCounterKey.forProvider().id();
         // COMMIT flush mode disables the automatic flush before the query, so
         // only the repository's own flushAutomatically can push the pending
         // INSERT into the database before the bulk UPDATE runs.
@@ -92,7 +94,7 @@ class WingestNewContadorJpaRepositoryIT extends AbstractMssqlIT {
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     @DisplayName("advanceIfGreater() runs in its own transaction when the caller has none")
     void advanceIfGreaterRunsInItsOwnTransactionWhenTheCallerHasNone() {
-        NewContadorEntityId id = NewContadorEntityId.forSalesNote(2077);
+        NewContadorEntityId id = DomainCounterKey.forSalesNote(2077).id();
         repository.save(new NewContadorEntity(id, 50L, "datom"));
 
         int updated = repository.advanceIfGreater(id, 100L, "datom");
@@ -104,7 +106,7 @@ class WingestNewContadorJpaRepositoryIT extends AbstractMssqlIT {
     @Test
     @DisplayName("increment() moves the counter forward by one and stamps the modifier")
     void incrementMovesTheCounterForwardByOne() {
-        NewContadorEntityId id = NewContadorEntityId.forSalesId();
+        NewContadorEntityId id = TechnicalSequenceKey.forSalesId().id();
         repository.save(new NewContadorEntity(id, 41L, "datom"));
 
         int updated = repository.increment(id, "bridge");
@@ -117,7 +119,7 @@ class WingestNewContadorJpaRepositoryIT extends AbstractMssqlIT {
     @Test
     @DisplayName("increment() flushes a pending insert before the bulk update, so a fresh row is incremented")
     void incrementFlushesAPendingInsertBeforeTheBulkUpdate() {
-        NewContadorEntityId id = NewContadorEntityId.forShippingLineId();
+        NewContadorEntityId id = TechnicalSequenceKey.forShippingLineId().id();
         entityManager.setFlushMode(FlushModeType.COMMIT);
         repository.save(new NewContadorEntity(id, 0L, "datom"));
 
@@ -131,7 +133,7 @@ class WingestNewContadorJpaRepositoryIT extends AbstractMssqlIT {
     @Test
     @DisplayName("increment() updates no row when the key does not exist")
     void incrementUpdatesNoRowWhenTheKeyDoesNotExist() {
-        NewContadorEntityId id = NewContadorEntityId.forPurchaseId();
+        NewContadorEntityId id = TechnicalSequenceKey.forPurchaseId().id();
 
         int updated = repository.increment(id, "datom");
 
@@ -141,7 +143,7 @@ class WingestNewContadorJpaRepositoryIT extends AbstractMssqlIT {
     @Test
     @DisplayName("findNumeroById() returns the stored number")
     void findNumeroByIdReturnsTheStoredNumber() {
-        NewContadorEntityId id = NewContadorEntityId.forRelatedAccount();
+        NewContadorEntityId id = TechnicalSequenceKey.forRelatedAccount().id();
         repository.save(new NewContadorEntity(id, 7L, "datom"));
 
         assertThat(repository.findNumeroById(id)).contains(7L);
@@ -150,6 +152,6 @@ class WingestNewContadorJpaRepositoryIT extends AbstractMssqlIT {
     @Test
     @DisplayName("findNumeroById() returns empty when the key does not exist")
     void findNumeroByIdReturnsEmptyWhenTheKeyDoesNotExist() {
-        assertThat(repository.findNumeroById(NewContadorEntityId.forSalesId())).isEmpty();
+        assertThat(repository.findNumeroById(TechnicalSequenceKey.forSalesId().id())).isEmpty();
     }
 }

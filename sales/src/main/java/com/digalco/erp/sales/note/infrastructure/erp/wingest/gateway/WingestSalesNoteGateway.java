@@ -19,6 +19,8 @@ import com.digalco.erp.sales.note.infrastructure.erp.wingest.repository.WingestS
 import com.digalco.erp.shared.application.projection.PaymentMethodProjection;
 import com.digalco.erp.shared.domain.valueobjects.fiscal.Exercise;
 import com.digalco.erp.shared.domain.valueobjects.money.Currency;
+import com.digalco.erp.shared.infrastructure.erp.wingest.counter.key.DomainCounterKey;
+import com.digalco.erp.shared.infrastructure.erp.wingest.counter.key.TechnicalSequenceKey;
 import com.digalco.erp.shared.infrastructure.erp.wingest.counter.service.WingestCounterService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -75,8 +77,9 @@ public class WingestSalesNoteGateway implements ErpSalesNoteGateway {
                 note.number().value());
         // The counters are consumed before the header is built: the advance is a bulk UPDATE
         // that clears the persistence context, so nothing may be pending in it (ADR-026).
-        long idVenta = counterService.nextSalesId(SalesNoteDefaults.USER_CODE);
-        counterService.advanceSalesNote(SalesNoteIdentificationMapper.toStoredExercise(note.exercise()),
+        long idVenta = counterService.nextValue(TechnicalSequenceKey.forSalesId(), SalesNoteDefaults.USER_CODE);
+        counterService.ensureAndAdvance(
+                DomainCounterKey.forSalesNote(SalesNoteIdentificationMapper.toStoredExercise(note.exercise())),
                 note.number().value(), SalesNoteDefaults.USER_CODE);
         // The lines of the note take a single block of identifiers: one write for the whole note.
         List<Integer> lineIds = note.lines().isEmpty() ? List.of() : reserveLineIds(note.lines().size());
@@ -255,7 +258,7 @@ public class WingestSalesNoteGateway implements ErpSalesNoteGateway {
     // identifiers it took. The column of the line holds an int, so the reserved values are
     // narrowed here.
     private List<Integer> reserveLineIds(int count) {
-        return counterService.nextLineIds(SalesNoteDefaults.USER_CODE, count).stream()
+        return counterService.nextLineIds(TechnicalSequenceKey.forLineId(), count, SalesNoteDefaults.USER_CODE).stream()
                 .map(Math::toIntExact)
                 .toList();
     }

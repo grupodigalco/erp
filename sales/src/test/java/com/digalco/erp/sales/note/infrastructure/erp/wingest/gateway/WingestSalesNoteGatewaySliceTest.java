@@ -10,6 +10,7 @@ import com.digalco.erp.sales.note.infrastructure.erp.wingest.repository.WingestS
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.repository.WingestSalesNoteLineJpaRepository;
 import com.digalco.erp.shared.application.projection.PaymentMethodProjection;
 import com.digalco.erp.shared.domain.valueobjects.money.Currency;
+import com.digalco.erp.shared.infrastructure.erp.wingest.counter.key.TechnicalSequenceKey;
 import com.digalco.erp.shared.infrastructure.erp.wingest.counter.service.WingestCounterService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -26,6 +27,7 @@ import java.util.Optional;
 import java.util.concurrent.atomic.AtomicLong;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
@@ -57,8 +59,8 @@ class WingestSalesNoteGatewaySliceTest {
 
     @BeforeEach
     void setUp() {
-        when(counterService.nextSalesId(anyString())).thenReturn(ALLOCATED_ID_VENTA);
-        when(counterService.nextLineIds(anyString(), anyInt())).thenAnswer(invocation -> {
+        when(counterService.nextValue(any(TechnicalSequenceKey.class), anyString())).thenReturn(ALLOCATED_ID_VENTA);
+        when(counterService.nextLineIds(any(TechnicalSequenceKey.class), anyInt(), anyString())).thenAnswer(invocation -> {
             int count = invocation.getArgument(1);
             List<Long> reserved = new ArrayList<>();
             for (int index = 0; index < count; index++) {

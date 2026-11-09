@@ -27,6 +27,7 @@ class ErpAdapterSelectorContractTest {
             "com.digalco.erp.shared.infrastructure.erp.wingest.postalcodes.repository.WingestPostalCodeGateway",
             "com.digalco.erp.shared.infrastructure.erp.wingest.postalcodes.config.WingestPostalCodeLookupConfiguration",
             "com.digalco.erp.shared.infrastructure.erp.wingest.paymentmethods.repository.WingestPaymentMethodGateway",
+            "com.digalco.erp.shared.infrastructure.erp.wingest.counter.service.WingestCounterService",
             "com.digalco.erp.sales.note.infrastructure.erp.wingest.gateway.WingestSalesNoteGateway",
             "com.digalco.erp.purchase.infrastructure.erp.wingest.gateway.WingestPurchaseNoteGateway",
             "com.digalco.erp.purchase.infrastructure.erp.wingest.gateway.WingestPurchaseNoteAuditGateway"

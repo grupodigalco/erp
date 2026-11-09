@@ -39,49 +39,6 @@ public class NewContadorEntityId implements Serializable {
         this.elemento = elemento;
     }
 
-    public static NewContadorEntityId forSalesNote(int eje) {
-        return new NewContadorEntityId("B", storedExercise(eje), "NUMALBCLI");
-    }
-
-    public static NewContadorEntityId forPurchaseNote(int eje) {
-        return new NewContadorEntityId("B", storedExercise(eje), "NUMALBPRO");
-    }
-
-    public static NewContadorEntityId forCustomer() {
-        return new NewContadorEntityId("ZZ", 99, "CODCLI");
-    }
-
-    public static NewContadorEntityId forProvider() {
-        return new NewContadorEntityId("ZZ", 99, "CODPRO");
-    }
-
-    public static NewContadorEntityId forSalesId() {
-        return new NewContadorEntityId("ZZ", 99, "IDVENTA");
-    }
-
-    public static NewContadorEntityId forPurchaseId() {
-        return new NewContadorEntityId("ZZ", 99, "IDCOMPRA");
-    }
-
-    public static NewContadorEntityId forShippingLineId() {
-        return new NewContadorEntityId("ZZ", 99, "IDENVLIN");
-    }
-
-    public static NewContadorEntityId forRelatedAccount() {
-        return new NewContadorEntityId("ZZ", 99, "ACUENREL");
-    }
-
-    public static NewContadorEntityId forLineId() {
-        return new NewContadorEntityId("ZZ", 99, "IDLINEA");
-    }
-
-    // The fiscal exercise of a note counter is keyed the way Wingest stores it: the EJE column
-    // is a two digit column, so the key carries the two digit form of the exercise and the note
-    // and its counter always share the same exercise (ADR-037).
-    private static int storedExercise(int eje) {
-        return eje % 100;
-    }
-
     public String getCan() {
         return can;
     }

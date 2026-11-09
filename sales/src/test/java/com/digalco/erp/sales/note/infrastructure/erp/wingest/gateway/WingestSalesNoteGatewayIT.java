@@ -15,7 +15,8 @@ import com.digalco.erp.sales.note.infrastructure.erp.wingest.repository.WingestS
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.repository.WingestSalesNoteLineJpaRepository;
 import com.digalco.erp.shared.application.projection.PaymentMethodProjection;
 import com.digalco.erp.shared.domain.valueobjects.fiscal.Exercise;
-import com.digalco.erp.shared.infrastructure.erp.wingest.counter.entity.NewContadorEntityId;
+import com.digalco.erp.shared.infrastructure.erp.wingest.counter.key.DomainCounterKey;
+import com.digalco.erp.shared.infrastructure.erp.wingest.counter.key.TechnicalSequenceKey;
 import com.digalco.erp.shared.infrastructure.erp.wingest.counter.repository.WingestNewContadorJpaRepository;
 import com.digalco.erp.shared.infrastructure.erp.wingest.counter.service.WingestCounterService;
 import com.digalco.erp.shared.infrastructure.erp.wingest.paymentmethods.entity.PaymentMethodsEntity;
@@ -184,12 +185,12 @@ class WingestSalesNoteGatewayIT extends AbstractMssqlIT {
             assertThat(header.getAudit().getIdventa())
                     .as("the sale identifier comes from the IDVENTA sequence, never from the domain")
                     .isEqualTo(1L);
-            assertThat(counterRepository.findById(NewContadorEntityId.forSalesId()).orElseThrow().getNumero())
+            assertThat(counterRepository.findById(TechnicalSequenceKey.forSalesId().id()).orElseThrow().getNumero())
                     .isEqualTo(1L);
-            assertThat(counterRepository.findById(NewContadorEntityId.forLineId()).orElseThrow().getNumero())
+            assertThat(counterRepository.findById(TechnicalSequenceKey.forLineId().id()).orElseThrow().getNumero())
                     .as("the two lines reserve a block of two line identifiers")
                     .isEqualTo(2L);
-            assertThat(counterRepository.findById(NewContadorEntityId.forSalesNote(STORED_EXERCISE))
+            assertThat(counterRepository.findById(DomainCounterKey.forSalesNote(STORED_EXERCISE).id())
                     .orElseThrow().getNumero())
                     .as("the note number sent by Datom advances the note counter")
                     .isEqualTo((long) NOTE_NUMBER);

@@ -14,6 +14,8 @@ import com.digalco.erp.sales.note.infrastructure.erp.wingest.repository.WingestS
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.repository.WingestSalesNoteLineJpaRepository;
 import com.digalco.erp.shared.application.projection.PaymentMethodProjection;
 import com.digalco.erp.shared.domain.valueobjects.fiscal.Exercise;
+import com.digalco.erp.shared.infrastructure.erp.wingest.counter.key.DomainCounterKey;
+import com.digalco.erp.shared.infrastructure.erp.wingest.counter.key.TechnicalSequenceKey;
 import com.digalco.erp.shared.infrastructure.erp.wingest.counter.service.WingestCounterService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -69,7 +71,7 @@ class WingestSalesNoteGatewayTest {
     @BeforeEach
     void reserveLineIdentifiersByDefault() {
         // The counter hands back a consecutive block of the size the adapter asks for.
-        lenient().when(counterService.nextLineIds(anyString(), anyInt()))
+        lenient().when(counterService.nextLineIds(any(TechnicalSequenceKey.class), anyInt(), anyString()))
                 .thenAnswer(invocation -> LongStream.rangeClosed(1L, invocation.<Integer>getArgument(1))
                         .boxed().toList());
     }
@@ -197,11 +199,12 @@ class WingestSalesNoteGatewayTest {
     void create_reserves_a_single_block_of_line_identifiers() {
         stubHeaderRoundTrip();
         stubPersistedLines(List.of());
-        when(counterService.nextLineIds(SalesNoteDefaults.USER_CODE, 2)).thenReturn(List.of(11L, 12L));
+        when(counterService.nextLineIds(TechnicalSequenceKey.forLineId(), 2, SalesNoteDefaults.USER_CODE))
+                .thenReturn(List.of(11L, 12L));
 
         gateway.create(SalesNoteMother.aNote(), projection());
 
-        verify(counterService).nextLineIds(SalesNoteDefaults.USER_CODE, 2);
+        verify(counterService).nextLineIds(TechnicalSequenceKey.forLineId(), 2, SalesNoteDefaults.USER_CODE);
         assertThat(savedLines().get(0).getIdentification().getIdlinea()).isEqualTo(11);
         assertThat(savedLines().get(1).getIdentification().getIdlinea()).isEqualTo(12);
     }
@@ -211,11 +214,12 @@ class WingestSalesNoteGatewayTest {
     void create_requests_the_sale_identifier_and_writes_it_into_the_header() {
         stubHeaderRoundTrip();
         stubPersistedLines(List.of());
-        when(counterService.nextSalesId(SalesNoteDefaults.USER_CODE)).thenReturn(ALLOCATED_ID_VENTA);
+        when(counterService.nextValue(TechnicalSequenceKey.forSalesId(), SalesNoteDefaults.USER_CODE))
+                .thenReturn(ALLOCATED_ID_VENTA);
 
         gateway.create(SalesNoteMother.aNote(), projection());
 
-        verify(counterService).nextSalesId(SalesNoteDefaults.USER_CODE);
+        verify(counterService).nextValue(TechnicalSequenceKey.forSalesId(), SalesNoteDefaults.USER_CODE);
         assertThat(savedHeader().getAudit().getIdventa()).isEqualTo(ALLOCATED_ID_VENTA);
     }
 
@@ -227,8 +231,8 @@ class WingestSalesNoteGatewayTest {
 
         gateway.create(SalesNoteMother.aNote(), projection());
 
-        verify(counterService).advanceSalesNote(STORED_EXERCISE, SalesNoteMother.NOTE_NUMBER,
-                SalesNoteDefaults.USER_CODE);
+        verify(counterService).ensureAndAdvance(DomainCounterKey.forSalesNote(STORED_EXERCISE),
+                SalesNoteMother.NOTE_NUMBER, SalesNoteDefaults.USER_CODE);
     }
 
     @Test
@@ -251,11 +255,12 @@ class WingestSalesNoteGatewayTest {
         when(headerRepository.findByIdCanAndIdEjealbAndIdNumalb(CHANNEL, STORED_EXERCISE, 100))
                 .thenReturn(Optional.of(aStoredNote()));
         stubPersistedLines(List.of(aStoredLine(1, 10, 5)));
-        when(counterService.nextLineIds(SalesNoteDefaults.USER_CODE, 1)).thenReturn(List.of(77L));
+        when(counterService.nextLineIds(TechnicalSequenceKey.forLineId(), 1, SalesNoteDefaults.USER_CODE))
+                .thenReturn(List.of(77L));
 
         gateway.update(SalesNoteMother.aNote(), projection());
 
-        verify(counterService).nextLineIds(SalesNoteDefaults.USER_CODE, 1);
+        verify(counterService).nextLineIds(TechnicalSequenceKey.forLineId(), 1, SalesNoteDefaults.USER_CODE);
         assertThat(savedLines().get(1).getIdentification().getIdlinea()).isEqualTo(77);
     }
 
@@ -299,7 +304,7 @@ class WingestSalesNoteGatewayTest {
 
         gateway.update(SalesNoteMother.aNote(), projection());
 
-        verify(counterService, never()).nextLineIds(anyString(), anyInt());
+        verify(counterService, never()).nextLineIds(any(TechnicalSequenceKey.class), anyInt(), anyString());
         verify(lineRepository, never()).deleteAll(any());
     }
 
@@ -339,8 +344,8 @@ class WingestSalesNoteGatewayTest {
 
         gateway.update(SalesNoteMother.aNote(), projection());
 
-        verify(counterService, never()).nextSalesId(anyString());
-        verify(counterService, never()).advanceSalesNote(anyInt(), anyLong(), anyString());
+        verify(counterService, never()).nextValue(any(TechnicalSequenceKey.class), anyString());
+        verify(counterService, never()).ensureAndAdvance(any(DomainCounterKey.class), anyLong(), anyString());
     }
 
     @Test
@@ -416,8 +421,8 @@ class WingestSalesNoteGatewayTest {
 
             gateway.create(SalesNoteMother.aNote(), projection());
 
-            verify(counterService).advanceSalesNote(STORED_EXERCISE, SalesNoteMother.NOTE_NUMBER,
-                    SalesNoteDefaults.USER_CODE);
+            verify(counterService).ensureAndAdvance(DomainCounterKey.forSalesNote(STORED_EXERCISE),
+                    SalesNoteMother.NOTE_NUMBER, SalesNoteDefaults.USER_CODE);
         }
 
         @Test
