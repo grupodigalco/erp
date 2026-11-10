@@ -4,7 +4,7 @@
 |---|---|
 | **Estado** | ACCEPTED |
 | **Fecha** | 2026-11-02 |
-| **Alcance** | `shared/` — componente de contadores Wingest (`infrastructure/erp/wingest/counter/`): nueva clave `IDLINEA`, `incrementBy` y `nextLineIds`. `sales/` — adaptador Wingest del albarán de venta (`WingestSalesNoteGateway`), mappers de la línea (`SalesNoteLineEntityMapper`, `SalesNoteLineIdentificationMapper`) y repositorio de líneas (`WingestSalesNoteLineJpaRepository`). |
+| **Alcance** | `shared/` — componente de contadores Wingest (`infrastructure/erp/wingest/counter/`): nueva clave `IDLINEA`, `incrementBy` y `nextLineIds`. `sales/` — adaptador Wingest del albarán de venta (`WingestSalesNoteGateway`), mappers de la línea (`SalesNoteLineEntityMapper`, `SalesNoteLineIdentificationMapper`) y repositorio de líneas (`WingestSalesNoteLineJpaRepository`). `purchase/` — adaptador Wingest del albarán de compra (`WingestPurchaseNoteGateway`), mappers de la línea (`PurchaseNoteLineEntityMapper`, `PurchaseNoteLineIdentificationMapper`) y repositorio de líneas (`WingestPurchaseNoteLineJpaRepository`), que implementan las mismas reglas (enmienda §5.1 E1). |
 | **Modifica** | **Modifica** ADR-026 §1.1 (la tabla de claves de `newcontador` gana la clave técnica `IDLINEA`) y ADR-026 §3.3 (que dejaba `IDLINEA` fuera de alcance). No modifica ADR-001 a ADR-025, ni el contrato REST con Datom, ni el esquema de Wingest. |
 | **Decisiones relacionadas** | [ADR-001](./ADR-001-patrón-comunicacion-persistencia-bridge-erp.md) §2.2 (bridge stateless, single-caller); [ADR-005](./ADR-005-cross-erp-lookup-adapter-convention.md) (adaptadores cross-ERP en `shared/`); [ADR-012](./ADR-012-jpa-upsert-natural-pk.md) (UPSERT sobre clave natural); [ADR-024](./ADR-024-english-only-codebase-language-convention.md) (idioma del código); [ADR-025](./ADR-025-estado-facturacion-albaranes-wingest.md) §2.6 (`IDVENTA` no es señal de facturación); [ADR-026](./ADR-026-dualidad-contadores-wingest.md) (dualidad de contadores). |
 | **Tracking** | [`odd/tasks/sales-note-line-reconciliation.md`](../../../odd/tasks/sales-note-line-reconciliation.md) |
@@ -154,3 +154,77 @@ partir de `note.lines().size()`: el número de líneas del agregado es la única
 | §2.2 reserva en bloque | `WingestCounterService.nextLineIds`, `WingestNewContadorJpaRepository.incrementBy` | `WingestCounterServiceTest`, `WingestCounterServiceIT` |
 | §2.3 reconciliación por `NUMLIN` | `WingestSalesNoteGateway.reconcileLines` | `WingestSalesNoteGatewayTest`, `WingestSalesNoteGatewaySliceTest` |
 | §2.4 reescritura que conserva `IDRECNO` e `IDLINEA` | `WingestSalesNoteGateway.reconciledLines`, `SalesNoteLineEntityMapper.toEntity(line, note, idlinea)` | `WingestSalesNoteGatewayTest`, `WingestSalesNoteGatewaySliceTest` |
+| §2.3 reconciliación por `NUMLIN` (`purchase/`, §5.1 E1) | `WingestPurchaseNoteGateway.reconcileLines` | `WingestPurchaseNoteGatewayTest`, `WingestPurchaseNoteGatewaySliceTest`, `PurchaseNoteLifecycleIT` |
+| §2.4 reescritura que conserva `IDRECNO` e `IDLINEA` (`purchase/`, §5.1 E1) | `WingestPurchaseNoteGateway.reconciledLines`, `PurchaseNoteLineEntityMapper.toEntity(line, note, idlinea)` | `WingestPurchaseNoteGatewayTest`, `PurchaseNoteLifecycleIT` |
+| §5.1 E1 simetría de la duplicación | `LineReconciliationSymmetryScanner` (`test-support/`) | `LineReconciliationSymmetryScannerTest` |
+
+---
+
+## 5. Enmiendas
+
+### 5.1 E1 — El alcance se amplía a `purchase/` y la duplicación se declara deliberada
+
+> **Enmienda:** §Alcance (la fila de alcance de la cabecera) y §4 (trazabilidad). **No cambia**
+> §2.1 (la clave `IDLINEA`), §2.2 (la reserva en bloque), §2.3 (la reconciliación por `NUMLIN`)
+> ni §2.4 (la reescritura que conserva `IDRECNO` e `IDLINEA`): el comportamiento es el mismo,
+> ahora en los **dos** módulos de albarán.
+
+**Contexto.** `purchase/` implementa la reconciliación de líneas con las mismas reglas desde su
+propio albarán (`albfaccp` / `albfaclp`), pero este ADR las cubría **sólo** para `sales/`: el
+alcance declaraba `shared/` y `sales/`, y la tabla de trazabilidad sólo tenía las filas de
+`WingestSalesNoteGateway`. El trabajo estaba hecho y verificado en `purchase/`, pero **sin
+cobertura documental**.
+
+**Alcance ampliado.** La reconciliación de líneas y la reserva en bloque de `IDLINEA` son un
+comportamiento de los **dos** módulos de albarán:
+
+| Módulo | Adaptador | Tabla de líneas | Clave natural |
+|---|---|---|---|
+| `sales/` | `WingestSalesNoteGateway` | `albfacli` | `(CAN, EJEALB, NUMALB)` |
+| `purchase/` | `WingestPurchaseNoteGateway` | `albfaclp` | `(CAN, EJEALB, NUMALB)` |
+
+**La duplicación es deliberada.** `WingestSalesNoteGateway` y `WingestPurchaseNoteGateway`
+contienen un bloque de reconciliación que es una copia 1:1 (con un desplazamiento de 16 líneas).
+Se conserva duplicado a propósito, por tres razones:
+
+1. **Las entidades de línea no comparten supertipo.** `SalesNoteLineEntity` y
+   `PurchaseNoteLineEntity` viven en módulos, en paquetes y en **tablas distintas**, y no
+   implementan ninguna interfaz común. Un motor compartido en `shared/` tendría que ser genérico
+   sobre el tipo de fila, con un SPI que expusiese `numlin`, `idlinea`, `idrecno`, `setIdrecno` y
+   la construcción de la entidad.
+2. **El SPI volvería a codificar el conocimiento que la extracción pretende centralizar.** La
+   invariante que hay que preservar (`IDRECNO` sobrevive, `IDLINEA` se reutiliza, el borrado es
+   fila a fila) está precisamente en el cuerpo del bloque; extraerlo a un SPI genérico la
+   escribiría dos veces, en la interfaz y en sus dos implementaciones.
+3. **La demarcación transaccional es por método y vive en el adaptador** (ADR-057 §2.2): la
+   escritura compuesta de cada gateway se demarca en el gateway. Un motor compartido en
+   `shared/application/` no podría cargar esa demarcación, y uno en `shared/infrastructure/`
+   seguiría necesitando el mismo SPI genérico.
+
+**Lo que se protege no es la ausencia de duplicación, sino su simetría.** La duplicación es
+aceptable sólo mientras los dos lados implementen exactamente los mismos comportamientos, y por
+eso un guard la vigila:
+
+`com.digalco.erp.testsupport.architecture.LineReconciliationSymmetryScannerTest` (en
+`test-support/`) ejecuta el escáner estático
+`com.digalco.erp.testsupport.architecture.LineReconciliationSymmetryScanner` sobre los dos
+ficheros fuente de los gateway y falla si las dos mitades dejan de coincidir. El escáner verifica
+cuatro señales:
+
+1. el conjunto de helpers privados del bloque de reconciliación (`reconcileLines`,
+   `indexByLineNumber`, `removedLines`, `addedLines`, `reconciledLines`, `reserveLineIds`,
+   `lineEntities`, `lineNumber`, `verifyReconciledLines`) es idéntico en ambos módulos;
+2. ambos reservan el bloque `IDLINEA` a través de la **misma** clave de contador canónica,
+   `TechnicalSequenceKey.forLineId()` (ADR-026);
+3. ambos borran las líneas sobrantes **una a una** (`deleteAll(removed)`, nunca
+   `deleteAllInBatch` / `deleteInBatch`);
+4. ambos emparejan las líneas por `NUMLIN` (`getIdentification().getNumlin()`).
+
+Un fichero ausente, un helper ausente o una señal ausente es una **violación**, nunca una
+excepción.
+
+**Revisión pendiente.** Cuando aparezca un tercer módulo de albarán, o cuando un cambio del
+esquema de Wingest deba aplicarse a los dos lados a la vez, la duplicación deja de ser la mejor
+opción y este ADR debe revisarse.
+
+**Tracking.** [`odd/tasks/batch-07-final-cleanup-and-residual-debt.md`](../../../odd/tasks/batch-07-final-cleanup-and-residual-debt.md) — TASK-36.

@@ -4,7 +4,7 @@
 |---|---|
 | **Estado** | ACCEPTED |
 | **Fecha** | 2026-11-09 |
-| **Alcance** | `purchase/` — los tres adaptadores de referencia (`ProviderReferenceGateway`, `PaymentMethodReferenceGateway`, `ProductReferenceGateway`) se reubican en `purchase/infrastructure/gateway/` y pierden la condición `@ConditionalOnProperty(name = "erp.adapter", havingValue = "wingest")`; `PurchaseNoteConfiguration` y `PurchaseNoteSyncController` condicionan solo con `ErpPurchaseNoteGateway`. `app/` — `PurchaseModuleWiringTest` y `ErpAdapterSelectorContractTest` certifican el nuevo contrato. `skills/` — la skill `erp-gateway-naming` registra la excepción de naming. |
+| **Alcance** | `purchase/` — los tres adaptadores de referencia (`ProviderReferenceGateway`, `PaymentMethodReferenceGateway`, `ProductReferenceGateway`) se reubican en `purchase/infrastructure/gateway/` y pierden la condición `@ConditionalOnProperty(name = "erp.adapter", havingValue = "wingest")`; `PurchaseNoteConfiguration` y `PurchaseNoteSyncController` condicionan solo con `ErpPurchaseNoteGateway`. Los tres **puertos** de `purchase` se renombran a `ErpPurchase<Capacidad>ReferenceGateway` (§2.6) para eliminar la homonimia con `provider` y `catalog`. `app/` — `PurchaseModuleWiringTest` y `ErpAdapterSelectorContractTest` certifican el nuevo contrato. `skills/` — la skill `erp-gateway-naming` registra la excepción de naming. |
 | **Modifica** | **Enmienda ADR-047 §2.5** (D5 — "Selector único, dependencias Maven y nombre de bean"): los tres adaptadores de referencia de `purchase` **no** se activan con el selector `erp.adapter`, y el nombre de bean cualificado `purchaseWingestProductReferenceGateway` deja de existir. No modifica ADR-001 a ADR-047, ni el esquema de Wingest, ni las columnas físicas. **Aplica** ADR-005 (cada capacidad conserva a su dueño), ADR-008 (naming de puertos y adaptadores, con la excepción de §2.5), ADR-018 (selector único `erp.adapter`), ADR-047 (los tres adaptadores delegan en APIs públicas de otros módulos) y el principio OCP. |
 | **Decisiones relacionadas** | [ADR-002](./ADR-002-stack-tecnológico.md) §5 (Clean Architecture); [ADR-005](./ADR-005-cross-erp-lookup-adapter-convention.md); [ADR-008](./ADR-008-erp-gateway-naming-convention.md); [ADR-018](./ADR-018-selector-unico-de-adaptador-erp.md); [ADR-047](./ADR-047-verificacion-existencia-referencias-albaran-compra.md) §2.2, §2.5, §2.6; |
 | **Tracking** | [`odd/tasks/purchase-reference-gateways-ocp-decoupling.md`](../../../odd/tasks/purchase-reference-gateways-ocp-decoupling.md) |
@@ -85,9 +85,11 @@ vendor aquí.
 El nombre de la clase ya no lleva el prefijo de vendor porque el adaptador no
 habla con un vendor: habla con la API pública de un módulo. El sufijo `Gateway`
 se mantiene, y también el prefijo `Erp` de los puertos
-(`ErpProviderReferenceGateway`, `ErpPaymentMethodReferenceGateway`,
-`ErpProductReferenceGateway`), porque el **puerto** sigue siendo la puerta a un
-ERP externo —lo que cambia es quién la implementa y desde dónde.
+(`ErpPurchaseProviderReferenceGateway`,
+`ErpPurchasePaymentMethodReferenceGateway`,
+`ErpPurchaseProductReferenceGateway`), porque el **puerto** sigue siendo la
+puerta a un ERP externo —lo que cambia es quién la implementa y desde dónde
+(§2.6).
 
 ### 2.2 D2 — Solo los adaptadores que tocan tablas de Wingest conservan el selector
 
@@ -100,8 +102,10 @@ siendo **el único** selector del repositorio.
 ### 2.3 D3 — La condición de la capacidad se reduce al puerto de persistencia
 
 `PurchaseNoteConfiguration` y `PurchaseNoteSyncController` pasan de
-`@ConditionalOnBean({ErpPurchaseNoteGateway, ErpProviderReferenceGateway,
-ErpPaymentMethodReferenceGateway, ErpProductReferenceGateway})` a
+`@ConditionalOnBean({ErpPurchaseNoteGateway,
+ErpPurchaseProviderReferenceGateway,
+ErpPurchasePaymentMethodReferenceGateway,
+ErpPurchaseProductReferenceGateway})` a
 `@ConditionalOnBean(ErpPurchaseNoteGateway.class)`.
 
 La razón es la misma: los tres puertos de referencia **siempre** tienen
@@ -147,6 +151,31 @@ Lo que **no** cambia: los puertos siguen llamándose `Erp<Capability>Gateway`,
 el sufijo `Gateway` sigue siendo obligatorio, y el vendor sigue sin aparecer en el puerto.
 El módulo dueño conserva su adaptador de vendor: `WingestProviderGateway`,
 `WingestPaymentMethodGateway`, `catalog`'s `WingestProductReferenceGateway`.
+
+### 2.6 D6 — Los tres puertos de `purchase` se renombran por capacidad
+
+Los tres puertos de `purchase` compartían **nombre simple** con los puertos de
+los módulos dueños: `ErpProviderReferenceGateway` existía en `purchase/` y en
+`provider/`, y `ErpProductReferenceGateway` en `purchase/` y en `catalog/`. Dos
+interfaces distintas con el mismo nombre simple son un defecto de lectura
+aunque compilen: el import deja de ser unívoco y el revisor tiene que
+desambiguar a mano.
+
+La desambiguación es **por capacidad**, no eliminando el prefijo `Erp`:
+
+| Antes | Ahora |
+|---|---|
+| `purchase/application/ports/ErpProviderReferenceGateway` | `purchase/application/ports/ErpPurchaseProviderReferenceGateway` |
+| `purchase/application/ports/ErpPaymentMethodReferenceGateway` | `purchase/application/ports/ErpPurchasePaymentMethodReferenceGateway` |
+| `purchase/application/ports/ErpProductReferenceGateway` | `purchase/application/ports/ErpPurchaseProductReferenceGateway` |
+
+El prefijo `Erp` se conserva por §2.5 (el puerto sigue siendo la puerta a un
+ERP externo) y la forma `Erp<Capability>Gateway` se conserva por ADR-008 §2: lo
+que cambia es que `<Capability>` lleva ahora el calificador `Purchase`, que es
+lo que hace único el nombre. Los **adaptadores no se renombran**:
+`ProviderReferenceGateway`, `PaymentMethodReferenceGateway` y
+`ProductReferenceGateway` siguen siendo neutrales de vendor por §2.1, y ningún
+puerto queda homónimo con otro módulo.
 
 ---
 
@@ -196,8 +225,8 @@ El módulo dueño conserva su adaptador de vendor: `WingestProviderGateway`,
    Viola DRY sin ganar nada.
 2. **Dejar los adaptadores como estaban y cambiar solo las condiciones de la
    configuración**: el endpoint seguiría desapareciendo, porque
-   `ErpProviderReferenceGateway` y compañía no se resolverían. El síntoma se
-   tapa, la causa sigue.
+   `ErpPurchaseProviderReferenceGateway` y compañía no se resolverían. El
+   síntoma se tapa, la causa sigue.
 3. **Mover la verificación de referencias a los módulos dueños** (que
    `provider` exponga "existe un proveedor con estos datos" en el albarán):
    duplica el modelo de la nota en cada módulo dueño y rompe la regla de

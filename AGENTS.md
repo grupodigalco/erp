@@ -67,6 +67,17 @@ The Wingest counter component lives in **`shared/infrastructure/erp/wingest/coun
   and for the physical table/column names of the legacy Wingest ERP (e.g. `@Column(name = "CODPOS")`).
   See [ADR-024](docs/architecture/adr/ADR-024-english-only-codebase-language-convention.md).
 - **DTOs**: immutable `record`, no setters.
+- **Mappers**: canonical verb vocabulary — `toDomain` (entity→domain / DTO→domain),
+  `toEntity` (domain→entity), `updateEntity` (rewrite of an existing entity), `toDto`,
+  `toCommand`, `toProjection` (ADR-023), `toSnapshot` (ADR-045), `toColumn` (domain→physical
+  column). The verb states the **direction**; `resolve*`, `lineNumber` and `get*` are not mapper
+  verbs. The canonical translators in `shared/infrastructure/erp/wingest/` keep their richer,
+  column-specific vocabulary — see ADR-060.
+- **Fechas en el contrato REST**: el formato contractual canónico del **mercado español** — el
+  que ya usa Datom — y **uno solo** en todo el bridge: `dd-MM-yyyy` (`LocalDate`) and
+  `dd-MM-yyyy HH:mm:ss` (`LocalDateTime`). The policy lives in
+  `shared/infrastructure/http/RestDateSerializationConfiguration`; **no DTO declares a date
+  format** (no `@JsonFormat` of date) — see ADR-061.
 - **Errors**: `Result<T,E>` model for expected cases; exceptions only for unexpected/framework errors.
 - **No Javadoc.** Class header, fields, methods, public surface — none of it. Code must be self-documenting through naming and tests. Inline `//` comments only when they explain a non-obvious *why* (workaround, external constraint, business invariant the code does not express). Rationale, examples, and "future work" rosters live in `docs/architecture/adr/ADR-XXX-*.md` and `odd/tasks/*.md`. Reference: `odd/tasks/javadoc-package-info-cleanup.md`. **Exception:** OpenAPI annotations on controllers/DTOs are the public HTTP API contract (§4) and stay as documented there.
 - VO construction (`create(...)` validated, bare `new X(...)` bypass) lives in the **`vo-construction` skill** (trigger: *new value object, new aggregate, factory, invariant, country, phone*).
@@ -195,6 +206,8 @@ Resist `@Data`, `@Builder`, etc. Verbose = the design wants a `record` or a diff
 | [ADR-057](docs/architecture/adr/ADR-057-demarcacion-transaccional-y-logging-en-los-adaptadores-erp.md) | Demarcación transaccional homogénea en los adaptadores ERP (lectura → `@Transactional(readOnly = true)`, escritura compuesta → `@Transactional`, demarcación en el **adaptador** y nunca en la capa `application/`) con un guard test que la fija en el build, y una **única** gramática de logging `<operación> key={} key={}` con la excepción como último argumento del `error` y la PII enmascarada por `LogSanitizer` (enmienda ADR-056 §2.4, §2.5; auditoría SOLID & DRY, TASK-24) |
 | [ADR-058](docs/architecture/adr/ADR-058-taxonomia-canonica-de-excepciones-y-contrato-http-global.md) | Taxonomía canónica de excepciones en `shared/domain/exception/` (`DomainException` → 422, `MalformedPayloadException` → 400, `NotFoundException` → 404, `MissingReferenceException` → 422 con código propio, `ConflictException` → 409 con código propio, `TechnicalFailureException` → 503 y **fuera** de `DomainException`), el `@RestControllerAdvice` global `shared/infrastructure/http/GlobalExceptionHandler` que mapea el contrato HTTP completo a `ErrorResponse`, y los seis gateways de lectura de referencia que traducen el fallo SQL a 503 `technical_error` (enmienda ADR-050 §6 item 1 —resuelto— y ADR-056; auditoría SOLID & DRY, TASK-26, TASK-27, TASK-28 y TASK-29) |
 | [ADR-059](docs/architecture/adr/ADR-059-convencion-de-casos-de-uso-sin-interfaces-ficticias.md) | Convención de casos de uso sin interfaces ficticias: la interfaz en la capa `application/` existe **sólo** cuando es la API pública que consume otro módulo; un caso de uso sin consumidores fuera de su módulo es una clase concreta, y el sufijo `Impl` se suprime en favor de un nombre que describe el rol (`CustomerLocator`, `ProviderLocator`, `ProductLocator`, `PostalCodeLocator`, `PaymentMethodLocator`) (auditoría SOLID & DRY, TASK-25) |
+| [ADR-060](docs/architecture/adr/ADR-060-convencion-nombres-mappers-y-traductores.md) | Vocabulario canónico de nombres en mappers y traductores: el verbo dice la dirección (`toDomain`, `toEntity`, `updateEntity`, `toDto`, `toCommand`, `toProjection`, `toSnapshot`, `toColumn`); `resolve*`, `lineNumber` y `get*` no son verbos de mapper; los traductores canónicos de `shared/` son intocables (auditoría SOLID & DRY, TASK-31) |
+| [ADR-061](docs/architecture/adr/ADR-061-contrato-fechas-en-formato-espanol-en-el-borde-rest.md) | Contrato de fechas en formato español (`dd-MM-yyyy`) único en el borde REST: la política vive en `shared/infrastructure/http/RestDateSerializationConfiguration` y ningún DTO declara `@JsonFormat` de fecha; **rompe el contrato publicado con Datom en las fechas de los endpoints de auditoría** (auditoría SOLID & DRY, TASK-34) |
 
 **Rule:** if an architectural decision is not in an ADR and is relevant, propose a new ADR. Don't decide on the fly.
 

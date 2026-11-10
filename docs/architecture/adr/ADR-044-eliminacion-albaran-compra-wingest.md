@@ -227,8 +227,9 @@ contadores de dominio sólo avanzan.
 ### 2.9 D9 — Configuración propia, condicionada a un solo puerto
 
 `PurchaseNoteConfiguration` está condicionada a los **cuatro** puertos ERP del
-módulo (`ErpPurchaseNoteGateway`, `ErpProviderReferenceGateway`,
-`ErpPaymentMethodReferenceGateway`, `ErpProductReferenceGateway`), porque los
+módulo (`ErpPurchaseNoteGateway`, `ErpPurchaseProviderReferenceGateway`,
+`ErpPurchasePaymentMethodReferenceGateway`, `ErpPurchaseProductReferenceGateway`;
+los tres últimos se renombraron por ADR-048 §2.6 D6), porque los
 tres adaptadores de referencia todavía no existen y publicaría el caso de uso de
 sincronización en un bean dormido.
 

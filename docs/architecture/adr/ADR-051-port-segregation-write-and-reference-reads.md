@@ -108,11 +108,12 @@ Los constructores quedan con el repositorio JPA, que es lo único que los métod
 1. **Dos puertos donde había uno.** El número de tipos en `application/ports/` crece; a cambio, cada
    uno tiene un solo consumidor.
 2. **Colisión de nombres con `purchase/`.** `purchase/application/ports/ErpProviderReferenceGateway`
-   existe desde ADR-047 y es **otro** puerto con otro propósito: la existencia del proveedor vista
+   existía desde ADR-047 y era **otro** puerto con otro propósito: la existencia del proveedor vista
    desde `purchase/`, que delega en la API pública de `provider/` y **no** está atado a `erp.adapter`
-   (ADR-048). Los dos viven en paquetes distintos y nada los importa en el mismo fichero, así que no
-   hay conflicto de compilación, pero el nombre duplicado es una trampa de lectura. Queda como
-   seguimiento (§6).
+   (ADR-048). Los dos vivían en paquetes distintos y nada los importaba en el mismo fichero, así que
+   no había conflicto de compilación, pero el nombre duplicado era una trampa de lectura.
+   **Resuelto** por ADR-048 §2.6 D6 (Lote 7, TASK-30): el puerto de `purchase/` se renombró a
+   `ErpPurchaseProviderReferenceGateway`.
 
 ## 4. Alternativas descartadas
 
@@ -127,6 +128,7 @@ Los constructores quedan con el repositorio JPA, que es lo único que los métod
    consumidor; la simetría con `customer` es estética, no una razón para crear un tipo.
 5. **Renombrar ahora el `ErpProviderReferenceGateway` de `purchase/`.** Es un cambio fuera del
    alcance de esta tarea y con su propio impacto en `purchase/`; se anota como seguimiento.
+   **Resuelto** por ADR-048 §2.6 D6 (Lote 7, TASK-30).
 
 ## 5. Verificación
 
@@ -150,8 +152,10 @@ Criterios de aceptación comprobados:
 
 ## 6. Seguimiento
 
-1. **Renombrar `purchase/application/ports/ErpProviderReferenceGateway`** para eliminar la homonimia
-   con el nuevo puerto de `provider/` (el de `purchase/` no está atado al vendor y delega en la API
-   pública del módulo dueño).
+1. ~~**Renombrar `purchase/application/ports/ErpProviderReferenceGateway`** para eliminar la
+   homonimia con el nuevo puerto de `provider/` (el de `purchase/` no está atado al vendor y delega
+   en la API pública del módulo dueño).~~ **RESUELTO** por ADR-048 §2.6 D6 (Lote 7, TASK-30): los tres
+   puertos de `purchase/` son ahora `ErpPurchaseProviderReferenceGateway`,
+   `ErpPurchasePaymentMethodReferenceGateway` y `ErpPurchaseProductReferenceGateway`.
 2. Evaluar, cuando `provider` necesite una proyección de referencia real, si `existsByCode` debe
    crecer hacia `findReferenceByCode` —y, en ese caso, dónde vive la proyección (ADR-023).

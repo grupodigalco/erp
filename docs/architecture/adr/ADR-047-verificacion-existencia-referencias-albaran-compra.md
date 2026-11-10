@@ -16,9 +16,10 @@
 ### 1.1 El endpoint dormido
 
 El módulo `purchase` (RF-8, albarán de compra) declara tres puertos de salida
-de referencia en `purchase/application/ports/`: `ErpProviderReferenceGateway`,
-`ErpPaymentMethodReferenceGateway` y `ErpProductReferenceGateway`. Los tres
-existían **sin adaptador**.
+de referencia en `purchase/application/ports/`: `ErpPurchaseProviderReferenceGateway`,
+`ErpPurchasePaymentMethodReferenceGateway` y `ErpPurchaseProductReferenceGateway`
+(renombrados por ADR-048 §2.6 D6 para eliminar la homonimia con los puertos de
+`provider/` y `catalog/`). Los tres existían **sin adaptador**.
 
 `PurchaseNoteConfiguration` está condicionada con `@ConditionalOnBean` de esos
 cuatro puertos: sin adaptadores la condición no se cumplía,
@@ -86,9 +87,13 @@ públicas** de los módulos dueños, con tres adaptadores `@Component` en
 
 | Adaptador de `purchase` | Puerto | API pública consumida |
 |---|---|---|
-| `WingestProviderReferenceGateway` | `ErpProviderReferenceGateway.existsProvider(Code)` | `LocateProviderUseCase.existsByCode(Code)` (`provider/`) |
-| `WingestPaymentMethodReferenceGateway` | `ErpPaymentMethodReferenceGateway.existsPaymentMethod(PaymentMethodCode)` | `LocatePaymentMethodUseCase.locateByCode(String)` (`shared/`) |
-| `WingestProductReferenceGateway` | `ErpProductReferenceGateway.existsProduct(String)` | `LocateProductUseCase.existsBySku(ProductSku)` (`catalog/`) |
+| `ProviderReferenceGateway` | `ErpPurchaseProviderReferenceGateway.existsProvider(Code)` | `LocateProviderUseCase.existsByCode(Code)` (`provider/`) |
+| `PaymentMethodReferenceGateway` | `ErpPurchasePaymentMethodReferenceGateway.existsPaymentMethod(PaymentMethodCode)` | `LocatePaymentMethodUseCase.locateByCode(String)` (`shared/`) |
+| `ProductReferenceGateway` | `ErpPurchaseProductReferenceGateway.existsProduct(String)` | `LocateProductUseCase.existsBySku(ProductSku)` (`catalog/`) |
+
+Los tres adaptadores son **neutrales de vendor** desde ADR-048 §2.1: viven en
+`purchase/infrastructure/gateway/` y delegan en la API pública del módulo
+dueño; por eso no llevan el prefijo `Wingest`.
 
 La regla queda codificada: **un módulo de negocio consume otro módulo de
 negocio únicamente a través de su API pública de aplicación** —un caso de uso

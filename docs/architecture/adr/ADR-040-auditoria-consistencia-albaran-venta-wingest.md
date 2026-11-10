@@ -483,3 +483,38 @@ mostrar el nombre de la columna; el bridge ya no lo hace por él.
 física. `UnexpectedPurchaseNote` (lote de compra) conserva sus columnas
 físicas por decisión explícita de ADR-046 §2.5 y **no** entra en esta
 enmienda.
+
+### 6.2 E2 — `unexpectedInErp` publica un DTO neutral, no una discrepancia
+
+> **Enmienda:** §2.7 (D7) y §2.11 (D11). **No cambia** el motor de auditoría, el conjunto
+> comparable de columnas, la granularidad de la comparación, ni el endpoint
+> `POST /api/sales-notes/audit/batch`. **Es un cambio de contrato publicado.**
+
+**Decisión enmendada.** La sección `unexpectedInErp` del informe por lotes deja de reutilizar el
+DTO de discrepancia (`SalesNoteDiscrepancyDto`) y publica un DTO propio y **neutral**:
+`UnexpectedSalesNote`.
+
+**Por qué.** `SalesNoteDiscrepancyDto` tiene ocho componentes, y en el papel de "hallazgo" cinco
+de ellos eran **permanentemente nulos**: `scope`, `lineNumber`, `field`, `expectedValue` y
+`actualValue`. El `scope` además valía `"HEADER"`, que no significaba nada en ese contexto. El
+consumidor recibía una corriente de `null` y tenía que saber cuáles eransignificantivos.
+
+El DTO nuevo publica **sólo lo que informa**:
+
+| Componente | Tipo | Valor |
+|---|---|---|
+| `type` | `AuditDiscrepancyCode` | siempre `NOTE_UNEXPECTED_IN_ERP` |
+| `documentKey` | `String` | clave natural del albarán que el ERP tiene y Datom no envió |
+| `severity` | `AuditDiscrepancySeverity` | siempre `WARNING` |
+
+**Neutralidad.** El DTO **no** publica nombres de columnas físicas de Wingest (`CAN`, `EJEALB`,
+`NUMALB`, `FECALB`, `CODPRO`, `TOTFAC`), a diferencia del DTO equivalente de `purchase`
+(`UnexpectedPurchaseNote`), que sí lo hace por decisión explícita de ADR-046 §6.2 E2 y ADR-049 y
+que **no cambia**: es un contrato ya publicado.
+
+**Consecuencia para el consumidor.** Los elementos de `unexpectedInErp` pierden cinco componentes
+siempre nulos y el campo `code` pasa a llamarse `type`. El resto del informe
+(`results[]`, `results[].discrepancies[]`, `from`, `to`) no cambia, y
+`POST /api/sales-notes/audit` (nota unitaria) tampoco.
+
+**Tracking.** [`odd/tasks/batch-07-final-cleanup-and-residual-debt.md`](../../../odd/tasks/batch-07-final-cleanup-and-residual-debt.md) — TASK-33.
