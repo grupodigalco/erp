@@ -14,6 +14,7 @@ import com.digalco.erp.sales.note.infrastructure.erp.wingest.repository.SalesNot
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.repository.WingestSalesNoteJpaRepository;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.repository.WingestSalesNoteLineJpaRepository;
 import com.digalco.erp.shared.application.projection.PaymentMethodProjection;
+import com.digalco.erp.shared.domain.exception.TechnicalFailureException;
 import com.digalco.erp.shared.domain.valueobjects.fiscal.Exercise;
 import com.digalco.erp.shared.infrastructure.erp.wingest.counter.key.DomainCounterKey;
 import com.digalco.erp.shared.infrastructure.erp.wingest.counter.key.TechnicalSequenceKey;
@@ -24,6 +25,7 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InOrder;
+import org.springframework.dao.DataAccessResourceFailureException;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -528,6 +530,47 @@ class WingestSalesNoteGatewayTest {
                     .findByIdentificationCanAndIdentificationEjealbAndIdentificationNumalbOrderByIdentificationNumlinAsc(
                             CHANNEL, STORED_EXERCISE, 100);
             verify(headerRepository).findByIdCanAndIdEjealbAndIdNumalb(CHANNEL, STORED_EXERCISE, 100);
+        }
+    }
+
+    @Nested
+    @DisplayName("a technical failure of the ERP")
+    class TechnicalFailure {
+
+        @Test
+        @DisplayName("The creation reports a technical failure with the category and the cause of the SQL error")
+        void create_reports_a_technical_failure() {
+            when(headerRepository.saveAndFlush(any(SalesNoteEntity.class)))
+                    .thenThrow(new DataAccessResourceFailureException("db down"));
+
+            assertThatThrownBy(() -> gateway.create(SalesNoteMother.aNote(), projection()))
+                    .isInstanceOf(TechnicalFailureException.class)
+                    .hasMessageContaining("connectivity")
+                    .hasMessageContaining("db down");
+        }
+
+        @Test
+        @DisplayName("The update reports a technical failure with the category and the cause of the SQL error")
+        void update_reports_a_technical_failure() {
+            when(headerRepository.findByIdCanAndIdEjealbAndIdNumalb(CHANNEL, STORED_EXERCISE, 100))
+                    .thenThrow(new DataAccessResourceFailureException("db down"));
+
+            assertThatThrownBy(() -> gateway.update(SalesNoteMother.aNote(), projection()))
+                    .isInstanceOf(TechnicalFailureException.class)
+                    .hasMessageContaining("connectivity")
+                    .hasMessageContaining("db down");
+        }
+
+        @Test
+        @DisplayName("The deletion reports a technical failure with the category and the cause of the SQL error")
+        void delete_reports_a_technical_failure() {
+            when(headerRepository.findByIdCanAndIdEjealbAndIdNumalb(CHANNEL, STORED_EXERCISE, 100))
+                    .thenThrow(new DataAccessResourceFailureException("db down"));
+
+            assertThatThrownBy(() -> gateway.delete(SalesNoteId.create(Exercise.create(2026), NoteNumber.create(100))))
+                    .isInstanceOf(TechnicalFailureException.class)
+                    .hasMessageContaining("connectivity")
+                    .hasMessageContaining("db down");
         }
     }
 

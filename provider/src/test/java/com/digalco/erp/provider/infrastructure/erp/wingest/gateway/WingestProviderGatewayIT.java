@@ -1,7 +1,7 @@
 package com.digalco.erp.provider.infrastructure.erp.wingest.gateway;
 
 import com.digalco.erp.provider.application.ports.ErpProviderGateway;
-import com.digalco.erp.provider.application.ports.TechnicalError;
+import com.digalco.erp.shared.application.ports.TechnicalError;
 import com.digalco.erp.provider.domain.entities.Provider;
 import com.digalco.erp.provider.infrastructure.erp.wingest.entity.ProviderEntity;
 import com.digalco.erp.provider.infrastructure.erp.wingest.mapper.ProviderEntityMapper;

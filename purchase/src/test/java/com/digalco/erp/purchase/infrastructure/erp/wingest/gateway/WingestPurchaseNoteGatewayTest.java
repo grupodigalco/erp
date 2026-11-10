@@ -13,6 +13,7 @@ import com.digalco.erp.purchase.infrastructure.erp.wingest.mapper.PurchaseNoteDe
 import com.digalco.erp.purchase.infrastructure.erp.wingest.repository.PurchaseNoteBillingStatus;
 import com.digalco.erp.purchase.infrastructure.erp.wingest.repository.WingestPurchaseNoteJpaRepository;
 import com.digalco.erp.purchase.infrastructure.erp.wingest.repository.WingestPurchaseNoteLineJpaRepository;
+import com.digalco.erp.shared.domain.exception.TechnicalFailureException;
 import com.digalco.erp.shared.domain.valueobjects.fiscal.Exercise;
 import com.digalco.erp.shared.infrastructure.erp.wingest.counter.key.DomainCounterKey;
 import com.digalco.erp.shared.infrastructure.erp.wingest.counter.key.TechnicalSequenceKey;
@@ -22,6 +23,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InOrder;
+import org.springframework.dao.DataAccessResourceFailureException;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -414,6 +416,30 @@ class WingestPurchaseNoteGatewayTest {
         verify(counterService, never()).ensureAndAdvance(any(DomainCounterKey.class), anyLong(), anyString());
         // The block of line identifiers is a counter too: the deletion reserves nothing.
         verify(counterService, never()).nextLineIds(any(TechnicalSequenceKey.class), anyInt(), anyString());
+    }
+
+    @Test
+    @DisplayName("The save reports a technical failure with the category and the cause of the SQL error")
+    void save_reports_a_technical_failure() {
+        when(headerRepository.findByIdCanAndIdEjealbAndIdNumalb(CHANNEL, STORED_EXERCISE,
+                PurchaseNoteMother.NOTE_NUMBER)).thenThrow(new DataAccessResourceFailureException("db down"));
+
+        assertThatThrownBy(() -> gateway.save(PurchaseNoteMother.aNote()))
+                .isInstanceOf(TechnicalFailureException.class)
+                .hasMessageContaining("connectivity")
+                .hasMessageContaining("db down");
+    }
+
+    @Test
+    @DisplayName("The deletion reports a technical failure with the category and the cause of the SQL error")
+    void delete_reports_a_technical_failure() {
+        when(headerRepository.findByIdCanAndIdEjealbAndIdNumalb(CHANNEL, STORED_EXERCISE,
+                PurchaseNoteMother.NOTE_NUMBER)).thenThrow(new DataAccessResourceFailureException("db down"));
+
+        assertThatThrownBy(() -> gateway.delete(PurchaseNoteId.create(26, 100)))
+                .isInstanceOf(TechnicalFailureException.class)
+                .hasMessageContaining("connectivity")
+                .hasMessageContaining("db down");
     }
 
     private void givenTheNoteDoesNotExist() {

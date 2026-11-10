@@ -8,6 +8,7 @@ import com.digalco.erp.purchase.infrastructure.http.dto.PurchaseNoteRequest;
 import com.digalco.erp.purchase.infrastructure.http.dto.SyncPurchaseNoteResponse;
 import com.digalco.erp.shared.domain.exception.DomainException;
 import com.digalco.erp.shared.domain.exception.MalformedPayloadException;
+import com.digalco.erp.shared.domain.exception.TechnicalFailureException;
 import com.digalco.erp.shared.infrastructure.http.ErrorResponse;
 import com.digalco.erp.shared.infrastructure.http.ResultMapper;
 import com.digalco.erp.shared.infrastructure.util.LogSanitizer;
@@ -55,6 +56,8 @@ public class PurchaseNoteSyncController {
             @ApiResponse(responseCode = "409", description = "Albarán ya facturado en el ERP Externo",
                     content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
             @ApiResponse(responseCode = "422", description = "Error de validación de regla de negocio: el proveedor del albarán no existe en el ERP Externo (provider_not_found), la forma de pago no existe en el ERP Externo (payment_method_not_found), algún producto de las líneas del albarán no existe en el ERP Externo (product_not_found) u otro dato del albarán es inválido",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+            @ApiResponse(responseCode = "503", description = "Fallo técnico del ERP Externo: la operación no se pudo completar por un error técnico",
                     content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     })
     @PostMapping("/sync")
@@ -70,6 +73,9 @@ public class PurchaseNoteSyncController {
             return errorResponse(HttpStatus.CONFLICT, "already_invoiced", e.getMessage());
         } catch (MalformedPayloadException e) {
             return errorResponse(HttpStatus.BAD_REQUEST, "validation", e.getMessage());
+        } catch (TechnicalFailureException e) {
+            // A technical failure is not a business rule: it never maps to 422.
+            return errorResponse(HttpStatus.SERVICE_UNAVAILABLE, "technical_error", e.getMessage());
         } catch (DomainException e) {
             return errorResponse(HttpStatus.UNPROCESSABLE_CONTENT, "validation", e.getMessage());
         }

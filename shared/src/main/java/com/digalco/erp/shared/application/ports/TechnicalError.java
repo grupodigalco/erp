@@ -1,4 +1,4 @@
-package com.digalco.erp.provider.application.ports;
+package com.digalco.erp.shared.application.ports;
 
 public sealed interface TechnicalError
         permits TechnicalError.PersistenceFailure {

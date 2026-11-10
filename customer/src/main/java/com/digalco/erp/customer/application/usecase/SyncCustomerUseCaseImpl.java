@@ -6,7 +6,7 @@ import com.digalco.erp.customer.application.mapper.SyncErrorMapper;
 import com.digalco.erp.customer.application.ports.CifValidatorPort;
 import com.digalco.erp.customer.application.ports.ErpCustomerGateway;
 import com.digalco.erp.customer.application.ports.PaymentDaysValidatorPort;
-import com.digalco.erp.customer.application.ports.TechnicalError;
+import com.digalco.erp.shared.application.ports.TechnicalError;
 import com.digalco.erp.customer.domain.entities.Customer;
 import com.digalco.erp.shared.application.projection.PaymentMethodProjection;
 import com.digalco.erp.shared.application.projection.PostalCodeProjection;

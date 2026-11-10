@@ -22,6 +22,7 @@ import com.digalco.erp.sales.note.application.usecase.SyncSalesNoteUseCase;
 import com.digalco.erp.sales.note.domain.exception.InvalidSalesNoteException;
 import com.digalco.erp.sales.note.domain.exception.InvalidSalesNoteValueException;
 import com.digalco.erp.sales.note.domain.valueobjects.SalesNoteId;
+import com.digalco.erp.shared.domain.exception.TechnicalFailureException;
 import com.digalco.erp.shared.domain.valueobjects.fiscal.InvalidExerciseException;
 import com.digalco.erp.shared.infrastructure.security.ApplicationSecurityProperties;
 import com.digalco.erp.shared.infrastructure.security.SecurityConfig;
@@ -300,6 +301,21 @@ class SalesNoteSyncControllerTest {
                     .andExpect(status().isUnprocessableContent())
                     .andExpect(jsonPath("$.error").value("validation"))
                     .andExpect(jsonPath("$.message").value(containsString("3")));
+        }
+
+        @Test
+        @DisplayName("a technical failure of the ERP returns 503 with error technical_error")
+        void technicalFailure_returns503WithTechnicalError() throws Exception {
+            when(useCase.execute(any(SalesNoteDto.class)))
+                    .thenThrow(new TechnicalFailureException("connectivity: db down"));
+
+            mvc.perform(post("/api/sales-notes/sync")
+                            .header("Authorization", "Bearer " + TOKEN)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(VALID_PAYLOAD))
+                    .andExpect(status().isServiceUnavailable())
+                    .andExpect(jsonPath("$.error").value("technical_error"))
+                    .andExpect(jsonPath("$.message").value(containsString("connectivity")));
         }
     }
 

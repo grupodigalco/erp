@@ -9,7 +9,7 @@ import com.digalco.erp.provider.application.dto.ProviderPaymentMethodDto;
 import com.digalco.erp.provider.application.ports.CifValidatorPort;
 import com.digalco.erp.provider.application.ports.ErpProviderGateway;
 import com.digalco.erp.provider.application.ports.PaymentDaysValidatorPort;
-import com.digalco.erp.provider.application.ports.TechnicalError;
+import com.digalco.erp.shared.application.ports.TechnicalError;
 import com.digalco.erp.provider.domain.entities.Provider;
 import com.digalco.erp.provider.domain.valueobjects.IsoStatus;
 import com.digalco.erp.provider.domain.valueobjects.ProviderType;

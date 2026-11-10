@@ -6,6 +6,7 @@ import com.digalco.erp.sales.note.application.usecase.SalesNoteNotFoundException
 import com.digalco.erp.sales.note.domain.valueobjects.NoteNumber;
 import com.digalco.erp.sales.note.domain.valueobjects.SalesNoteId;
 import com.digalco.erp.shared.domain.exception.DomainException;
+import com.digalco.erp.shared.domain.exception.TechnicalFailureException;
 import com.digalco.erp.shared.domain.valueobjects.fiscal.Exercise;
 import com.digalco.erp.shared.infrastructure.security.ApplicationSecurityProperties;
 import com.digalco.erp.shared.infrastructure.security.SecurityConfig;
@@ -169,6 +170,19 @@ class SalesNoteDeleteControllerTest {
                     .andExpect(jsonPath("$.error").value("validation"));
 
             verify(useCase, never()).execute(any());
+        }
+
+        @Test
+        @DisplayName("a technical failure of the ERP returns 503 with error technical_error")
+        void technicalFailure_returns503WithTechnicalError() throws Exception {
+            doThrow(new TechnicalFailureException("connectivity: db down"))
+                    .when(useCase).execute(any());
+
+            mvc.perform(delete("/api/sales-notes/2026/42")
+                            .header("Authorization", "Bearer " + TOKEN))
+                    .andExpect(status().isServiceUnavailable())
+                    .andExpect(jsonPath("$.error").value("technical_error"))
+                    .andExpect(jsonPath("$.message").value(containsString("connectivity")));
         }
     }
 

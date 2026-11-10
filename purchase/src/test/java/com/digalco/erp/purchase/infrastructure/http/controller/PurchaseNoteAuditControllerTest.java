@@ -22,6 +22,7 @@ import com.digalco.erp.shared.application.audit.AuditDiscrepancyCode;
 import com.digalco.erp.shared.application.audit.AuditDiscrepancyScope;
 import com.digalco.erp.shared.application.audit.AuditDiscrepancySeverity;
 import com.digalco.erp.shared.domain.exception.DomainException;
+import com.digalco.erp.shared.domain.exception.TechnicalFailureException;
 import com.digalco.erp.shared.domain.valueobjects.fiscal.InvalidExerciseException;
 import com.digalco.erp.shared.domain.valueobjects.identity.InvalidCodeException;
 import com.digalco.erp.shared.infrastructure.security.ApplicationSecurityProperties;
@@ -257,6 +258,21 @@ class PurchaseNoteAuditControllerTest {
                     .andExpect(jsonPath("$.error").value("validation"))
                     .andExpect(jsonPath("$.message").value(containsString("boom")));
         }
+
+        @Test
+        @DisplayName("a technical failure of the ERP returns 503 with error technical_error")
+        void technicalFailure_returns503WithTechnicalError() throws Exception {
+            when(useCase.execute(any(PurchaseNoteCommand.class)))
+                    .thenThrow(new TechnicalFailureException("connectivity: db down"));
+
+            mvc.perform(post("/api/purchase-notes/audit")
+                            .header("Authorization", "Bearer " + TOKEN)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(VALID_PAYLOAD))
+                    .andExpect(status().isServiceUnavailable())
+                    .andExpect(jsonPath("$.error").value("technical_error"))
+                    .andExpect(jsonPath("$.message").value(containsString("connectivity")));
+        }
     }
 
     @Nested
@@ -367,6 +383,21 @@ class PurchaseNoteAuditControllerTest {
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.error").value("validation"))
                     .andExpect(jsonPath("$.message").value(containsString("batch audit end date")));
+        }
+
+        @Test
+        @DisplayName("a technical failure of the ERP returns 503 with error technical_error")
+        void technicalFailure_returns503WithTechnicalError() throws Exception {
+            when(batchUseCase.execute(any(AuditPurchaseNoteBatchCommand.class)))
+                    .thenThrow(new TechnicalFailureException("connectivity: db down"));
+
+            mvc.perform(post("/api/purchase-notes/audit/batch")
+                            .header("Authorization", "Bearer " + TOKEN)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(VALID_BATCH_PAYLOAD))
+                    .andExpect(status().isServiceUnavailable())
+                    .andExpect(jsonPath("$.error").value("technical_error"))
+                    .andExpect(jsonPath("$.message").value(containsString("connectivity")));
         }
 
         @Test

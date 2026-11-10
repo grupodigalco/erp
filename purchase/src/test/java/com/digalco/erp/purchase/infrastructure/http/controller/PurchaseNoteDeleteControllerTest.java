@@ -7,6 +7,7 @@ import com.digalco.erp.purchase.application.usecase.PurchaseNoteAlreadyInvoicedE
 import com.digalco.erp.purchase.domain.model.vo.PurchaseNoteId;
 import com.digalco.erp.purchase.domain.model.vo.PurchaseNoteNumber;
 import com.digalco.erp.shared.domain.exception.DomainException;
+import com.digalco.erp.shared.domain.exception.TechnicalFailureException;
 import com.digalco.erp.shared.domain.valueobjects.fiscal.Exercise;
 import com.digalco.erp.shared.infrastructure.security.ApplicationSecurityProperties;
 import com.digalco.erp.shared.infrastructure.security.SecurityConfig;
@@ -198,6 +199,19 @@ class PurchaseNoteDeleteControllerTest {
                     .andExpect(status().isUnprocessableContent())
                     .andExpect(jsonPath("$.error").value("validation"))
                     .andExpect(jsonPath("$.message").value(containsString("boom")));
+        }
+
+        @Test
+        @DisplayName("a technical failure of the ERP returns 503 with error technical_error")
+        void technicalFailure_returns503WithTechnicalError() throws Exception {
+            when(useCase.execute(any(DeletePurchaseNoteCommand.class)))
+                    .thenThrow(new TechnicalFailureException("connectivity: db down"));
+
+            mvc.perform(delete("/api/purchase-notes/2026/42")
+                            .header("Authorization", "Bearer " + TOKEN))
+                    .andExpect(status().isServiceUnavailable())
+                    .andExpect(jsonPath("$.error").value("technical_error"))
+                    .andExpect(jsonPath("$.message").value(containsString("connectivity")));
         }
     }
 

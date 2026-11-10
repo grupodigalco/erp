@@ -13,9 +13,12 @@ import com.digalco.erp.sales.note.infrastructure.erp.wingest.repository.WingestS
 import com.digalco.erp.shared.application.audit.AuditColumnKey;
 import com.digalco.erp.shared.application.audit.AuditSnapshot;
 import com.digalco.erp.shared.application.projection.PaymentMethodProjection;
+import com.digalco.erp.shared.domain.exception.TechnicalFailureException;
 import com.digalco.erp.shared.domain.valueobjects.fiscal.Exercise;
+import com.digalco.erp.shared.infrastructure.erp.wingest.mapping.WingestDateTranslator;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.dao.DataAccessResourceFailureException;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -23,6 +26,8 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
@@ -115,8 +120,21 @@ class WingestSalesNoteAuditGatewayTest {
 
         gateway.findSnapshotsBetween(from, to);
 
-        verify(headerRepository).findByIssueDateRange(CHANNEL, from.atStartOfDay(),
-                to.plusDays(1).atStartOfDay());
+        verify(headerRepository).findByIssueDateRange(CHANNEL, WingestDateTranslator.toColumn(from),
+                WingestDateTranslator.exclusiveUpperBound(to));
+    }
+
+    @Test
+    @DisplayName("A range that ends on the last representable day does not fail")
+    void the_range_of_the_audit_accepts_the_last_representable_day() {
+        when(headerRepository.findByIssueDateRange(eq(CHANNEL), any(LocalDateTime.class),
+                any(LocalDateTime.class))).thenReturn(List.of());
+
+        assertThatCode(() -> gateway.findSnapshotsBetween(LocalDate.of(2026, 3, 1), LocalDate.MAX))
+                .doesNotThrowAnyException();
+
+        verify(headerRepository).findByIssueDateRange(CHANNEL, LocalDate.of(2026, 3, 1).atStartOfDay(),
+                LocalDateTime.MAX);
     }
 
     @Test
@@ -164,6 +182,31 @@ class WingestSalesNoteAuditGatewayTest {
         verify(lineRepository, never()).save(any(SalesNoteLineEntity.class));
         verify(lineRepository, never()).saveAll(any());
         verify(lineRepository, never()).deleteAll(any());
+    }
+
+    @Test
+    @DisplayName("A technical failure of the ERP while the snapshot is read is reported as a technical failure")
+    void a_technical_failure_while_the_snapshot_is_read_is_reported_as_a_technical_failure() {
+        when(headerRepository.findByIdCanAndIdEjealbAndIdNumalb(CHANNEL, STORED_EXERCISE, NOTE_NUMBER))
+                .thenThrow(new DataAccessResourceFailureException("db down"));
+
+        assertThatThrownBy(() -> gateway.findSnapshot(
+                SalesNoteId.create(Exercise.create(2026), NoteNumber.create(NOTE_NUMBER))))
+                .isInstanceOf(TechnicalFailureException.class)
+                .hasMessageContaining("connectivity")
+                .hasMessageContaining("db down");
+    }
+
+    @Test
+    @DisplayName("A technical failure of the ERP while the range is read is reported as a technical failure")
+    void a_technical_failure_while_the_range_is_read_is_reported_as_a_technical_failure() {
+        when(headerRepository.findByIssueDateRange(eq(CHANNEL), any(LocalDateTime.class), any(LocalDateTime.class)))
+                .thenThrow(new DataAccessResourceFailureException("db down"));
+
+        assertThatThrownBy(() -> gateway.findSnapshotsBetween(LocalDate.of(2026, 3, 1), LocalDate.of(2026, 3, 31)))
+                .isInstanceOf(TechnicalFailureException.class)
+                .hasMessageContaining("connectivity")
+                .hasMessageContaining("db down");
     }
 
     private void stubStoredNote(SalesNote note) {

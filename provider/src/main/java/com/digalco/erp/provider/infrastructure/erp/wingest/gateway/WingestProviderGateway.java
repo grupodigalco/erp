@@ -2,14 +2,15 @@ package com.digalco.erp.provider.infrastructure.erp.wingest.gateway;
 
 import com.digalco.erp.provider.application.ports.ErpProviderGateway;
 import com.digalco.erp.provider.application.ports.ErpProviderReferenceGateway;
-import com.digalco.erp.provider.application.ports.TechnicalError;
 import com.digalco.erp.provider.domain.entities.Provider;
 import com.digalco.erp.provider.infrastructure.erp.wingest.entity.ProviderEntity;
 import com.digalco.erp.provider.infrastructure.erp.wingest.mapper.ProviderEntityMapper;
 import com.digalco.erp.provider.infrastructure.erp.wingest.repository.WingestProviderJpaRepository;
+import com.digalco.erp.shared.application.ports.TechnicalError;
 import com.digalco.erp.shared.application.projection.PaymentMethodProjection;
 import com.digalco.erp.shared.application.projection.PostalCodeProjection;
 import com.digalco.erp.shared.domain.valueobjects.identity.Code;
+import com.digalco.erp.shared.infrastructure.erp.wingest.error.WingestSqlExceptionTranslator;
 import com.digalco.erp.shared.result.Result;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -54,8 +55,7 @@ public class WingestProviderGateway implements ErpProviderGateway, ErpProviderRe
                             "Provider " + codpro + " missing after save (UPSERT should always leave a row)"));
             return new Result.Ok<>(ProviderEntityMapper.toDomain(reloaded, paymentMethodProjection, postalProjection));
         } catch (DataAccessException ex) {
-            return new Result.Error<>(new TechnicalError.PersistenceFailure(
-                    ex.getMostSpecificCause().getMessage()));
+            return new Result.Error<>(WingestSqlExceptionTranslator.handle("provider.save", ex));
         }
     }
 }

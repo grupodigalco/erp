@@ -7,6 +7,7 @@ import com.digalco.erp.sales.note.domain.valueobjects.NoteNumber;
 import com.digalco.erp.sales.note.domain.valueobjects.SalesNoteId;
 import com.digalco.erp.shared.domain.exception.DomainException;
 import com.digalco.erp.shared.domain.exception.MalformedPayloadException;
+import com.digalco.erp.shared.domain.exception.TechnicalFailureException;
 import com.digalco.erp.shared.domain.valueobjects.fiscal.Exercise;
 import com.digalco.erp.shared.infrastructure.http.ErrorResponse;
 import io.swagger.v3.oas.annotations.Operation;
@@ -54,6 +55,8 @@ public class SalesNoteDeleteController {
             @ApiResponse(responseCode = "409", description = "Albarán ya facturado en el ERP Externo",
                     content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
             @ApiResponse(responseCode = "422", description = "Error de validación de regla de negocio: el albarán no puede eliminarse por un dato inválido en el ERP Externo",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+            @ApiResponse(responseCode = "503", description = "Fallo técnico del ERP Externo: la operación no se pudo completar por un error técnico",
                     content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     })
     @DeleteMapping("/{exercise}/{number}")
@@ -68,6 +71,9 @@ public class SalesNoteDeleteController {
             return errorResponse(HttpStatus.NOT_FOUND, "not_found", e.getMessage());
         } catch (MalformedPayloadException e) {
             return errorResponse(HttpStatus.BAD_REQUEST, "validation", e.getMessage());
+        } catch (TechnicalFailureException e) {
+            // A technical failure is not a business rule: it never maps to 422.
+            return errorResponse(HttpStatus.SERVICE_UNAVAILABLE, "technical_error", e.getMessage());
         } catch (DomainException e) {
             return errorResponse(HttpStatus.UNPROCESSABLE_CONTENT, "validation", e.getMessage());
         }

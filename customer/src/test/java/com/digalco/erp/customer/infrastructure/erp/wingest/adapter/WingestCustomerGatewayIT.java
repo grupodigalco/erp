@@ -2,7 +2,7 @@ package com.digalco.erp.customer.infrastructure.erp.wingest.adapter;
 
 import com.digalco.erp.customer.application.ports.ErpCustomerGateway;
 import com.digalco.erp.customer.application.ports.ErpCustomerReferenceGateway;
-import com.digalco.erp.customer.application.ports.TechnicalError;
+import com.digalco.erp.shared.application.ports.TechnicalError;
 import com.digalco.erp.customer.application.projection.CustomerReferenceProjection;
 import com.digalco.erp.customer.domain.entities.Customer;
 import com.digalco.erp.customer.infrastructure.erp.wingest.entity.CustomerEntity;

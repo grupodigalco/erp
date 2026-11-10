@@ -9,6 +9,7 @@ import com.digalco.erp.sales.note.application.usecase.AuditSalesNoteUseCase;
 import com.digalco.erp.sales.note.application.usecase.SalesNotePaymentMethodNotFoundException;
 import com.digalco.erp.shared.domain.exception.DomainException;
 import com.digalco.erp.shared.domain.exception.MalformedPayloadException;
+import com.digalco.erp.shared.domain.exception.TechnicalFailureException;
 import com.digalco.erp.shared.infrastructure.http.ErrorResponse;
 import com.digalco.erp.shared.infrastructure.util.LogSanitizer;
 import io.swagger.v3.oas.annotations.Operation;
@@ -58,6 +59,8 @@ public class SalesNoteAuditController {
                     content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
             @ApiResponse(responseCode = "401", description = "Token Bearer ausente o inválido"),
             @ApiResponse(responseCode = "422", description = "Error de validación de regla de negocio: el ejercicio o el número del albarán son inválidos, la forma de pago no existe en el ERP Externo (payment_method_not_found) u otro dato del albarán es inválido",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+            @ApiResponse(responseCode = "503", description = "Fallo técnico del ERP Externo: la operación no se pudo completar por un error técnico",
                     content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     })
     @PostMapping("/audit")
@@ -69,6 +72,9 @@ public class SalesNoteAuditController {
             return errorResponse(HttpStatus.UNPROCESSABLE_CONTENT, "payment_method_not_found", e.getMessage());
         } catch (MalformedPayloadException e) {
             return errorResponse(HttpStatus.BAD_REQUEST, "validation", e.getMessage());
+        } catch (TechnicalFailureException e) {
+            // A technical failure is not a business rule: it never maps to 422.
+            return errorResponse(HttpStatus.SERVICE_UNAVAILABLE, "technical_error", e.getMessage());
         } catch (DomainException e) {
             return errorResponse(HttpStatus.UNPROCESSABLE_CONTENT, "validation", e.getMessage());
         }
@@ -85,17 +91,22 @@ public class SalesNoteAuditController {
                     content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
             @ApiResponse(responseCode = "401", description = "Token Bearer ausente o inválido"),
             @ApiResponse(responseCode = "422", description = "Error de validación de regla de negocio: el rango de fechas es inválido, el ejercicio o el número de un albarán son inválidos, la forma de pago no existe en el ERP Externo (payment_method_not_found) u otro dato del albarán es inválido",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+            @ApiResponse(responseCode = "503", description = "Fallo técnico del ERP Externo: la operación no se pudo completar por un error técnico",
                     content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     })
     @PostMapping("/audit/batch")
     public ResponseEntity<?> auditBatch(@Valid @RequestBody SalesNoteAuditBatchRequestDto request) {
-        log.info("auditBatch from {} to {}", request.from(), request.to());
+        log.info("auditBatch from={} to={}", request.from(), request.to());
         try {
             return ResponseEntity.ok(auditSalesNoteBatchUseCase.execute(request));
         } catch (SalesNotePaymentMethodNotFoundException e) {
             return errorResponse(HttpStatus.UNPROCESSABLE_CONTENT, "payment_method_not_found", e.getMessage());
         } catch (MalformedPayloadException e) {
             return errorResponse(HttpStatus.BAD_REQUEST, "validation", e.getMessage());
+        } catch (TechnicalFailureException e) {
+            // A technical failure is not a business rule: it never maps to 422.
+            return errorResponse(HttpStatus.SERVICE_UNAVAILABLE, "technical_error", e.getMessage());
         } catch (DomainException e) {
             return errorResponse(HttpStatus.UNPROCESSABLE_CONTENT, "validation", e.getMessage());
         }

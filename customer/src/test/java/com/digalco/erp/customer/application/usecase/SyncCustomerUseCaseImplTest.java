@@ -9,7 +9,7 @@ import com.digalco.erp.customer.application.dto.CustomerPaymentMethodDto;
 import com.digalco.erp.customer.application.ports.CifValidatorPort;
 import com.digalco.erp.customer.application.ports.ErpCustomerGateway;
 import com.digalco.erp.customer.application.ports.PaymentDaysValidatorPort;
-import com.digalco.erp.customer.application.ports.TechnicalError;
+import com.digalco.erp.shared.application.ports.TechnicalError;
 import com.digalco.erp.customer.domain.entities.Customer;
 import com.digalco.erp.customer.infrastructure.erp.wingest.adapter.WingestCifValidator;
 import com.digalco.erp.customer.infrastructure.erp.wingest.adapter.WingestPaymentDaysValidator;
