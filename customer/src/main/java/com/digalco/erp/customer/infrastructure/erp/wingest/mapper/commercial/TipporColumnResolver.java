@@ -9,7 +9,7 @@ public final class TipporColumnResolver {
     private TipporColumnResolver() {
     }
 
-    public static String resolve(TransportType transportType, ShippingServiceName shippingService) {
+    public static String toColumn(TransportType transportType, ShippingServiceName shippingService) {
         String service = shippingService != null ? shippingService.value() : null;
         if (TipporColumnLabels.RECOGERAN.equals(service)) {
             return TipporColumnLabels.RECOGERAN;

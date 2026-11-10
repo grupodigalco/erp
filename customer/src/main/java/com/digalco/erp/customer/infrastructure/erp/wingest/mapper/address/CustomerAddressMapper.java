@@ -74,6 +74,6 @@ public final class CustomerAddressMapper {
                 MappingUtils.valueObjectOrNull(w.getCal2(), City::create),
                 MappingUtils.valueObjectOrNull(w.getCodpos(), PostalCode::create),
                 MappingUtils.valueObjectOrNull(provinceSource, Province::create),
-                CountryColumnResolver.resolveCountry(entity, projection));
+                CountryColumnResolver.toDomain(entity, projection));
     }
 }

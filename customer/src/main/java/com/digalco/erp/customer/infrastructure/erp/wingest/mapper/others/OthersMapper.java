@@ -42,16 +42,16 @@ public final class OthersMapper {
         }
     }
 
-    public static RegistrationDate resolveRegistrationDate(CustomerEntityOthersFields others) {
+    public static RegistrationDate toDomainRegistrationDate(CustomerEntityOthersFields others) {
         return new RegistrationDate(DateTime.of(others.getFecalt()));
     }
 
-    public static String resolveNotes(CustomerEntityOthersFields others) {
+    public static String toDomainNotes(CustomerEntityOthersFields others) {
         String obs = others.getObs();
         return (obs == null || obs.isBlank()) ? null : obs;
     }
 
-    public static String resolveCoddiv(Currency currency) {
+    public static String toColumn(Currency currency) {
         return CurrencyColumnCodes.codeOf(currency);
     }
 }

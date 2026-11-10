@@ -10,13 +10,13 @@ import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@DisplayName("OthersMapper.resolveCoddiv (coddiv ← Currency, via CurrencyColumnCodes)")
+@DisplayName("OthersMapper.toColumn (coddiv ← Currency, via CurrencyColumnCodes)")
 class OthersMapperCoddivTest {
 
     private static final String EMPTY_SENTINEL = "   ";
 
     // ====================================================================
-    // resolveCoddiv (package-private in OthersMapper) — exhaustiveness
+    // toColumn (package-private in OthersMapper) — exhaustiveness
     //
     // The wrapper over CurrencyColumnCodes guarantees that no value
     // declared by the enum is left without a Wingest code. This safety net
@@ -24,17 +24,17 @@ class OthersMapperCoddivTest {
     // ====================================================================
 
     @Nested
-    @DisplayName("resolveCoddiv: covers every value declared by Currency")
+    @DisplayName("toColumn: covers every value declared by Currency")
     class ResolveCoddivCoverage {
 
         @Test
-        @DisplayName("resolveCoddiv returns a non-null 3-char code for every declared Currency value")
-        void resolveCoddiv_covers_every_declared_currency_value() {
+        @DisplayName("toColumn returns a non-null 3-char code for every declared Currency value")
+        void toColumn_covers_every_declared_currency_value() {
             for (Currency c : Currency.values()) {
-                String wingestCode = OthersMapper.resolveCoddiv(c);
+                String wingestCode = OthersMapper.toColumn(c);
 
                 assertThat(wingestCode)
-                        .as("resolveCoddiv(%s) must return a non-null, 3-char Wingest code", c)
+                        .as("toColumn(%s) must return a non-null, 3-char Wingest code", c)
                         .isNotNull()
                         .hasSize(3);
             }
@@ -47,7 +47,7 @@ class OthersMapperCoddivTest {
     // The mapper stores the translator decision in the CODDIV column
     // of the CustomerEntityPaymentMethod embeddable. These tests close the
     // apply cycle: Customer.commercial().currency() → coddiv, via
-    // OthersMapper.resolveCoddiv → CurrencyColumnCodes.codeOf.
+    // OthersMapper.toColumn → CurrencyColumnCodes.codeOf.
     // ====================================================================
 
     @Nested
@@ -62,7 +62,7 @@ class OthersMapperCoddivTest {
                     .withCoddiv(EMPTY_SENTINEL)
                     .build();
 
-            assertThat(OthersMapper.resolveCoddiv(Currency.EUR))
+            assertThat(OthersMapper.toColumn(Currency.EUR))
                     .as("The wiring for EUR must equal the DDL empty-sentinel — no column write is needed")
                     .isEqualTo(entity.getPaymentMethod().getCoddiv());
         }
@@ -70,7 +70,7 @@ class OthersMapperCoddivTest {
         @Test
         @DisplayName("Currency.USD → '002' is a distinct, non-default code (sanity over EUR)")
         void coddiv_USD_distinguishes_from_default_sentinel() {
-            assertThat(OthersMapper.resolveCoddiv(Currency.USD))
+            assertThat(OthersMapper.toColumn(Currency.USD))
                     .as("USD must NOT collapse to the EUR empty-sentinel — it is the only positive marker for USD")
                     .isEqualTo("002")
                     .isNotEqualTo(EMPTY_SENTINEL);
@@ -79,11 +79,11 @@ class OthersMapperCoddivTest {
         @Test
         @DisplayName("Currency.GBP → '003' is a distinct, non-default code (sanity over EUR/USD)")
         void coddiv_GBP_distinguishes_from_other_codes() {
-            assertThat(OthersMapper.resolveCoddiv(Currency.GBP))
+            assertThat(OthersMapper.toColumn(Currency.GBP))
                     .as("GBP must NOT collapse to the EUR empty-sentinel or the USD code — distinct '003'")
                     .isEqualTo("003")
                     .isNotEqualTo(EMPTY_SENTINEL)
-                    .isNotEqualTo(OthersMapper.resolveCoddiv(Currency.USD));
+                    .isNotEqualTo(OthersMapper.toColumn(Currency.USD));
         }
     }
 }

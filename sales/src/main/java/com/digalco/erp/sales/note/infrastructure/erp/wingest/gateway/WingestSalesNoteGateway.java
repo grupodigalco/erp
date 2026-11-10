@@ -293,7 +293,7 @@ public class WingestSalesNoteGateway implements ErpSalesNoteGateway {
     // The reconciliation pairs the lines by the number of line, which is the key the mapper
     // writes into NUMLIN.
     private Integer lineNumber(SalesNoteLine line) {
-        return SalesNoteLineIdentificationMapper.lineNumber(line);
+        return SalesNoteLineIdentificationMapper.toColumnNumber(line);
     }
 
     // A reconciliation that does not land exactly the expected lines is an incomplete

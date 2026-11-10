@@ -13,7 +13,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class CountryColumnResolverTest {
 
     @Nested
-    @DisplayName("resolveCountryCode: reads the entity identification and delegates to the Wingest rule")
+    @DisplayName("toDomain: reads the entity identification and delegates to the Wingest rule")
     class ResolveCountryCode {
 
         @Test
@@ -25,7 +25,7 @@ class CountryColumnResolverTest {
                     .withTipivacl2(1)
                     .build();
 
-            assertThat(CountryColumnResolver.resolveCountryCode(entity).value()).isEqualTo("ES");
+            assertThat(CountryColumnResolver.toDomain(entity).value()).isEqualTo("ES");
         }
 
         @Test
@@ -37,7 +37,7 @@ class CountryColumnResolverTest {
                     .withTipivacl2(2)
                     .build();
 
-            assertThat(CountryColumnResolver.resolveCountryCode(entity).value()).isEqualTo("PT");
+            assertThat(CountryColumnResolver.toDomain(entity).value()).isEqualTo("PT");
         }
 
         @Test
@@ -49,14 +49,14 @@ class CountryColumnResolverTest {
                     .withTipivacl2(2)
                     .build();
 
-            assertThat(CountryColumnResolver.resolveCountryCode(entity).value())
+            assertThat(CountryColumnResolver.toDomain(entity).value())
                     .as("A null cif with non-Spain tipivacl2 must NOT throw — falls back to ES")
                     .isEqualTo("ES");
         }
     }
 
     @Nested
-    @DisplayName("resolveCountry: entity + PostalCodeProjection → Country")
+    @DisplayName("toDomain: entity + PostalCodeProjection → Country")
     class ResolveCountry {
 
         @Test
@@ -70,7 +70,7 @@ class CountryColumnResolverTest {
             PostalCodeProjection projection = new PostalCodeProjection(
                     "15010", "A Coruña", "A Coruña", "España", "ES");
 
-            var country = CountryColumnResolver.resolveCountry(entity, projection);
+            var country = CountryColumnResolver.toDomain(entity, projection);
 
             assertThat(country.code().value()).isEqualTo("ES");
             assertThat(country.name()).isEqualTo("España");
@@ -87,7 +87,7 @@ class CountryColumnResolverTest {
             PostalCodeProjection projection = new PostalCodeProjection(
                     "1000-001", "Lisboa", "Lisboa", "Portugal", "PT");
 
-            var country = CountryColumnResolver.resolveCountry(entity, projection);
+            var country = CountryColumnResolver.toDomain(entity, projection);
 
             assertThat(country.code().value()).isEqualTo("PT");
             assertThat(country.name()).isEqualTo("Portugal");
@@ -104,7 +104,7 @@ class CountryColumnResolverTest {
             PostalCodeProjection projection = new PostalCodeProjection(
                     "15010", "A Coruña", "A Coruña", "España", "ESP");
 
-            var country = CountryColumnResolver.resolveCountry(entity, projection);
+            var country = CountryColumnResolver.toDomain(entity, projection);
 
             assertThat(country.code().value())
                     .as("a legacy row with a malformed alpha-2 is rehydrated verbatim — the read never throws")
@@ -127,7 +127,7 @@ class CountryColumnResolverTest {
             entity.getAddress().setPais("");
             entity.getAddress().setUsuprop("");
 
-            var country = CountryColumnResolver.resolveCountry(entity, null);
+            var country = CountryColumnResolver.toDomain(entity, null);
 
             assertThat(country.code().value())
                     .as("Without a projection and without a persisted address, code is the ES placeholder")
@@ -148,7 +148,7 @@ class CountryColumnResolverTest {
             // The Mother default ships pais='ESPAÑA'.
             assertThat(entity.getAddress().getPais()).isEqualTo("ESPAÑA");
 
-            var country = CountryColumnResolver.resolveCountry(entity, null);
+            var country = CountryColumnResolver.toDomain(entity, null);
 
             assertThat(country.code().value())
                     .as("Without a projection, code stays the ES placeholder — the entity doesn't store the alpha-2")
@@ -170,7 +170,7 @@ class CountryColumnResolverTest {
             PostalCodeProjection projection = new PostalCodeProjection(
                     "75001", "Paris", "Île-de-France", "France", "FR");
 
-            var country = CountryColumnResolver.resolveCountry(entity, projection);
+            var country = CountryColumnResolver.toDomain(entity, projection);
 
             assertThat(country.code().value())
                     .as("The projection is the source for the alpha-2 code when present")

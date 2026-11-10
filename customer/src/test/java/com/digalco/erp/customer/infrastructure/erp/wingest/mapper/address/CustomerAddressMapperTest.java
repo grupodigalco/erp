@@ -205,7 +205,7 @@ class CustomerAddressMapperTest {
     // MappingUtils.valueObjectOrNull: a blank column yields absence (null),
     // a present column yields the VO built by its validated factory. The
     // country is delegated to
-    // CountryColumnResolver.resolveCountry — the country-resolution branch is
+    // CountryColumnResolver.toDomain — the country-resolution branch is
     // covered by CountryColumnResolverTest; here we verify that
     // CustomerAddressMapper.toDomain PASSES the entity+projection and that the result
     // lands on address.country.

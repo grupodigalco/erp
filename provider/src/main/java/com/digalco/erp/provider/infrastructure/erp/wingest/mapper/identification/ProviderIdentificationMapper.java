@@ -39,7 +39,7 @@ public final class ProviderIdentificationMapper {
     public static ProviderIdentification toDomain(ProviderEntity entity,
                                                   PostalCodeProjection postalProjection) {
         var id = entity.getIdentification();
-        Country country = resolveCountry(entity, postalProjection);
+        Country country = toDomainCountry(entity, postalProjection);
         return new ProviderIdentification(
                 new Code(entity.getCodpro()),
                 country,
@@ -55,7 +55,7 @@ public final class ProviderIdentificationMapper {
                 null);
     }
 
-    static Country resolveCountry(ProviderEntity entity, PostalCodeProjection postalProjection) {
+    static Country toDomainCountry(ProviderEntity entity, PostalCodeProjection postalProjection) {
         if (postalProjection != null) {
             return CountryProjectionResolver.toCountry(postalProjection);
         }

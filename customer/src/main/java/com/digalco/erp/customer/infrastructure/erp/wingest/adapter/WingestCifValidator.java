@@ -20,7 +20,7 @@ public class WingestCifValidator implements CifValidatorPort {
 
     @Override
     public Optional<ValidationError> validate(Customer customer) {
-        String cif = ColumnResolvers.resolveCif(customer.identification());
+        String cif = ColumnResolvers.toColumn(customer.identification());
         if (cif.length() > ColumnResolvers.CIF_MAX) {
             return Optional.of(new ValidationError.Generic(
                     String.format(CIF_TOO_LONG_MESSAGE,

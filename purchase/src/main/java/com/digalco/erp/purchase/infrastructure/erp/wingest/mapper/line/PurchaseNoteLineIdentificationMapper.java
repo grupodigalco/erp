@@ -21,13 +21,13 @@ public final class PurchaseNoteLineIdentificationMapper {
         target.setCan(PurchaseNoteDefaults.CHANNEL);
         target.setEjealb(PurchaseNoteIdentificationMapper.toStoredExercise(note.id().exercise()));
         target.setNumalb(note.id().number().value());
-        target.setNumlin(lineNumber(line));
+        target.setNumlin(toColumnNumber(line));
         target.setIdlinea(idlinea);
     }
 
     // The number of line the mapper writes into NUMLIN: the reconciliation of the gateway pairs
     // the lines by this key, so both have to agree on it.
-    public static Integer lineNumber(PurchaseNoteLine line) {
+    public static Integer toColumnNumber(PurchaseNoteLine line) {
         if (line == null) {
             return 0;
         }

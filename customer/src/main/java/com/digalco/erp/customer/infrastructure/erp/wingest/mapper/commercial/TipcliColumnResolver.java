@@ -26,7 +26,7 @@ public final class TipcliColumnResolver {
     private TipcliColumnResolver() {
     }
 
-    public static String resolve(CustomerTypeName customerType, CustomerIdentification id) {
+    public static String toColumn(CustomerTypeName customerType, CustomerIdentification id) {
         String typeValue = customerType != null ? customerType.value() : null;
         String regime = id.vatRegime() != null ? id.vatRegime().code() : null;
 
@@ -50,7 +50,7 @@ public final class TipcliColumnResolver {
         return "PAR";
     }
 
-    public static Activity resolveActivity(String tipcli) {
+    public static Activity toDomain(String tipcli) {
         if (tipcli == null) {
             return FALLBACK_ACTIVITY;
         }

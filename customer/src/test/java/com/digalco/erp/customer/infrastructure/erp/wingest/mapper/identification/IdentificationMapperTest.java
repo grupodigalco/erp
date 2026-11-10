@@ -544,7 +544,7 @@ class IdentificationMapperTest {
             CustomerIdentification id = IdentificationMapper.toDomain(entity, SPANISH_PROJECTION, entity.getCommercial().getTipcli());
 
             assertThat(id.activity().values())
-                    .as("After the refactor, Activity is no longer hardcoded — toDomain delegates to TipcliColumnResolver.resolveActivity")
+                    .as("After the refactor, Activity is no longer hardcoded — toDomain delegates to TipcliColumnResolver.toDomain")
                     .containsExactly("COL");
         }
 

@@ -14,7 +14,6 @@ import com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.SalesNoteVat
 import com.digalco.erp.shared.domain.valueobjects.money.Currency;
 import com.digalco.erp.shared.domain.valueobjects.money.ExchangeRate;
 import com.digalco.erp.shared.domain.valueobjects.tax.ProductVatType;
-import com.digalco.erp.shared.domain.valueobjects.tax.VatRegime;
 import com.digalco.erp.shared.infrastructure.erp.wingest.currency.CurrencyColumnCodes;
 import com.digalco.erp.shared.infrastructure.erp.wingest.tax.VatRegimeColumnTranslator;
 
@@ -74,7 +73,7 @@ public final class SalesNoteTaxConfigurationMapper {
         Map<ProductVatType, VatRate> rates = new LinkedHashMap<>();
         for (int tramo = 1; tramo <= SalesNoteVatTramos.TRAMO_COUNT; tramo++) {
             ProductVatType vatType = SalesNoteVatTramos.typeOf(tramo);
-            BigDecimal rate = getTpciva(configuration, tramo);
+            BigDecimal rate = toDomainTaxPercentage(configuration, tramo);
             if (rate == null || rate.signum() == 0) {
                 continue;
             }
@@ -122,7 +121,7 @@ public final class SalesNoteTaxConfigurationMapper {
         }
     }
 
-    public static BigDecimal getTpciva(SalesNoteEntityTaxConfiguration configuration, int tramo) {
+    public static BigDecimal toDomainTaxPercentage(SalesNoteEntityTaxConfiguration configuration, int tramo) {
         return switch (tramo) {
             case 1 -> configuration.getTpciva1();
             case 2 -> configuration.getTpciva2();

@@ -22,11 +22,11 @@ public final class ProviderOthersMapper {
         w.setObs(provider.notes() != null ? provider.notes() : "");
     }
 
-    public static RegistrationDate resolveRegistrationDate(ProviderEntityOthersFields others) {
+    public static RegistrationDate toDomainRegistrationDate(ProviderEntityOthersFields others) {
         return new RegistrationDate(DateTime.of(others.getTs()));
     }
 
-    public static String resolveNotes(ProviderEntityOthersFields others) {
+    public static String toDomainNotes(ProviderEntityOthersFields others) {
         String obs = others.getObs();
         return (obs == null || obs.isBlank()) ? null : obs;
     }

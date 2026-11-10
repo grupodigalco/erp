@@ -43,7 +43,7 @@ public final class IdentificationMapper {
                                               PostalCodeProjection postalProjection,
                                               String commercialTipcli) {
         CustomerEntityIdentification id = entity.getIdentification();
-        Country country = CountryColumnResolver.resolveCountry(entity, postalProjection);
+        Country country = CountryColumnResolver.toDomain(entity, postalProjection);
         return new CustomerIdentification(
                 new Code(entity.getCodcli()),
                 country,
@@ -56,7 +56,7 @@ public final class IdentificationMapper {
                 resolveTaxInvestment(commercialTipcli),
                 MappingUtils.valueObjectOrNull(id.getNom(), LegalName::create),
                 MappingUtils.valueObjectOrNull(id.getNomcom(), TradeName::create),
-                TipcliColumnResolver.resolveActivity(commercialTipcli),
+                TipcliColumnResolver.toDomain(commercialTipcli),
                 GroupCodeColumnTranslator.toDomain(id.getCodter()));
     }
 

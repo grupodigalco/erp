@@ -77,7 +77,8 @@ class CustomerEntityMappingIT extends AbstractMssqlIT {
         assertThat(found).isNotNull();
         // tipivacli lives in CustomerEntityIdentification since the move
         // (mapped from CustomerIdentification.vatRegime by
-        // ColumnResolvers.resolveTipivacli → M / D / E). The Mother
+        // IdentificationMapper → VatRegimeColumnTranslator.toVatTypeColumn
+        // → M / D / E). The Mother
         // pins it to "M" here; the bridge default for null / non-classified
         // vatRegime codes is also "M", so the round-trip is stable.
         assertThat(found.getIdentification().getTipivacli()).isEqualTo("M");
@@ -358,7 +359,7 @@ class CustomerEntityMappingIT extends AbstractMssqlIT {
         // shared TrimmedStringConverter trims trailing whitespace on every
         // char(N) column before SQL — so the physical value persisted is
         // "" and the round-trip reads back "". The conceptual mapping lives
-        // in ColumnResolvers.resolveCoddiv; this test only asserts the
+        // in ColumnResolvers.toColumn; this test only asserts the
         // storage behaviour stays consistent with the rest of the entity.
         CustomerEntity eur = CustomerEntityMother.aValidCustomer()
                 .withCodcli(1234590)

@@ -17,7 +17,7 @@ public class ProviderEntityPaymentMethod {
         this.numpag = 0;
         // CODDIV sentinel for EUR (base currency). '   ' = 3 spaces;
         // the TrimmedStringConverter trims on read/write; the mapper uses
-        // ColumnResolvers.resolveCoddiv (EUR → '   ', USD → '002', GBP → '003').
+        // ColumnResolvers.toColumn (EUR → '   ', USD → '002', GBP → '003').
         this.coddiv = "   ";
     }
 

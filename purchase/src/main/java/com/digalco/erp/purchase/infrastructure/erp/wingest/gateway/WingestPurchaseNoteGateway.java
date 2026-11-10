@@ -277,7 +277,7 @@ public class WingestPurchaseNoteGateway implements ErpPurchaseNoteGateway {
     // The reconciliation pairs the lines by the number of line, which is the key the mapper
     // writes into NUMLIN.
     private Integer lineNumber(PurchaseNoteLine line) {
-        return PurchaseNoteLineIdentificationMapper.lineNumber(line);
+        return PurchaseNoteLineIdentificationMapper.toColumnNumber(line);
     }
 
     // A reconciliation that does not land exactly the expected lines is an incomplete

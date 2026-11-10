@@ -66,10 +66,10 @@ public final class ProviderAddressMapper {
                 MappingUtils.valueObjectOrNull(w.getCall2(), City::create),
                 MappingUtils.valueObjectOrNull(w.getCodpos(), PostalCode::create),
                 MappingUtils.valueObjectOrNull(provinceSource, Province::create),
-                resolveCountry(entity, projection));
+                toDomainCountry(entity, projection));
     }
 
-    static Country resolveCountry(ProviderEntity entity, PostalCodeProjection projection) {
+    static Country toDomainCountry(ProviderEntity entity, PostalCodeProjection projection) {
         if (projection != null) {
             return CountryProjectionResolver.toCountry(projection);
         }

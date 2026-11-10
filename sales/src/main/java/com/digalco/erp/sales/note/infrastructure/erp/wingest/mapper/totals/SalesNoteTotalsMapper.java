@@ -96,7 +96,7 @@ public final class SalesNoteTotalsMapper {
                 continue;
             }
             ProductVatType vatType = SalesNoteVatTramos.typeOf(tramo);
-            BigDecimal rate = SalesNoteTaxConfigurationMapper.getTpciva(taxConfiguration, tramo);
+            BigDecimal rate = SalesNoteTaxConfigurationMapper.toDomainTaxPercentage(taxConfiguration, tramo);
             breakdown.add(new VatBreakdownLine(vatType,
                     new VatRate(rate == null ? BigDecimal.ZERO : rate.setScale(2, RoundingMode.HALF_UP)),
                     amount(base, currency),

@@ -19,7 +19,7 @@ class TipporColumnResolverTest {
     @Test
     @DisplayName("'Recogerán' wins over transportType.DUE → 'Recogerán'")
     void shippingService_Pickup_overrides_transportType() {
-        String tippor = TipporColumnResolver.resolve(
+        String tippor = TipporColumnResolver.toColumn(
                 TransportType.DUE, ShippingServiceName.create("Recogerán"));
 
         assertThat(tippor)
@@ -30,7 +30,7 @@ class TipporColumnResolverTest {
     @Test
     @DisplayName("'Recogerán' wins over transportType.PAID → 'Recogerán' (the override is absolute)")
     void shippingService_Pickup_overrides_transportType_PAID() {
-        String tippor = TipporColumnResolver.resolve(
+        String tippor = TipporColumnResolver.toColumn(
                 TransportType.PAID, ShippingServiceName.create("Recogerán"));
 
         assertThat(tippor).isEqualTo(RECOGERAN);
@@ -39,7 +39,7 @@ class TipporColumnResolverTest {
     @Test
     @DisplayName("'Recogen en Agencia' wins over transportType.PAID → 'Recogen en Agencia'")
     void shippingService_PickupAtAgency_overrides_transportType() {
-        String tippor = TipporColumnResolver.resolve(
+        String tippor = TipporColumnResolver.toColumn(
                 TransportType.PAID, ShippingServiceName.create("Recogen en Agencia"));
 
         assertThat(tippor)
@@ -50,7 +50,7 @@ class TipporColumnResolverTest {
     @Test
     @DisplayName("Normal service + transportType.PAID → 'Portes Pagados'")
     void shippingService_normal_with_transportType_PAID_projects_to_PostagePaid() {
-        String tippor = TipporColumnResolver.resolve(
+        String tippor = TipporColumnResolver.toColumn(
                 TransportType.PAID, ShippingServiceName.create("Servicio Normal"));
 
         assertThat(tippor).isEqualTo(PORTES_PAGADOS);
@@ -59,7 +59,7 @@ class TipporColumnResolverTest {
     @Test
     @DisplayName("Normal service + transportType.DUE → 'Portes Debidos'")
     void shippingService_normal_with_transportType_DUE_projects_to_PostageDue() {
-        String tippor = TipporColumnResolver.resolve(
+        String tippor = TipporColumnResolver.toColumn(
                 TransportType.DUE, ShippingServiceName.create("Servicio Normal"));
 
         assertThat(tippor).isEqualTo(PORTES_DEBIDOS);
@@ -68,7 +68,7 @@ class TipporColumnResolverTest {
     @Test
     @DisplayName("Shipping service null + transportType.PAID → 'Portes Pagados' (defensive fallback)")
     void shippingService_null_with_transportType_PAID_falls_back_to_PostagePaid() {
-        String tippor = TipporColumnResolver.resolve(TransportType.PAID, null);
+        String tippor = TipporColumnResolver.toColumn(TransportType.PAID, null);
 
         assertThat(tippor)
                 .as("A null ShippingServiceName must collapse to the transportType-driven boilerplate — no NPE")
@@ -78,7 +78,7 @@ class TipporColumnResolverTest {
     @Test
     @DisplayName("Shipping service null + transportType.DUE → 'Portes Debidos' (defensive fallback)")
     void shippingService_null_with_transportType_DUE_falls_back_to_PostageDue() {
-        String tippor = TipporColumnResolver.resolve(TransportType.DUE, null);
+        String tippor = TipporColumnResolver.toColumn(TransportType.DUE, null);
 
         assertThat(tippor).isEqualTo(PORTES_DEBIDOS);
     }
