@@ -2,12 +2,12 @@
 
 | Campo | Valor |
 |---|---|
-| **Estado** | ACCEPTED (enmendado el 2026-11-09: §2.4, segregación por tipos de las dos familias) |
+| **Estado** | ACCEPTED (enmendado el 2026-11-09: §2.4, segregación por tipos de las dos familias; §2.5, verificación de la atomicidad por IT de concurrencia) |
 | **Fecha** | 2026-10-31 |
 | **Alcance** | `shared/` — componente de contadores Wingest (`infrastructure/erp/wingest/counter/`): `NewContadorEntity`, `NewContadorEntityId`, `WingestNewContadorJpaRepository` y `WingestCounterService`. Consumidores futuros: `sales/`, `purchasing/`, `catalog/`. |
 | **Modifica** | No modifica ADR-001 a ADR-025, ni el contrato REST con Datom, ni el esquema de Wingest. **Acota** la lectura de ADR-012 §2 (el `@Id` natural viene de Datom) para los contadores de dominio, y **acota** el alcance de ADR-025 §2.6 (que prohíbe usar `IDVENTA` como señal de facturación, no su asignación). |
 | **Decisiones relacionadas** | [ADR-001](./ADR-001-patrón-comunicacion-persistencia-bridge-erp.md) §2.2 (bridge stateless, single-caller); [ADR-002](./ADR-002-stack-tecnológico.md) §5 (Clean Architecture); [ADR-005](./ADR-005-cross-erp-lookup-adapter-convention.md) (adaptadores cross-ERP en `shared/`); [ADR-012](./ADR-012-jpa-upsert-natural-pk.md) (UPSERT sobre clave natural, sin `@Version` ni `@Lock`); [ADR-024](./ADR-024-english-only-codebase-language-convention.md) (idioma del código); [ADR-025](./ADR-025-estado-facturacion-albaranes-wingest.md) §1.3 y §2.6 (`IDVENTA` es un contador interno de alta, jamás señal de facturación). |
-| **Tracking** | [`odd/tasks/wingest-counter-technical-sequences.md`](../../../odd/tasks/wingest-counter-technical-sequences.md) · [`odd/tasks/counter-key-type-segregation.md`](../../../odd/tasks/counter-key-type-segregation.md) (enmienda: segregación por tipos, §2.4) |
+| **Tracking** | [`odd/tasks/wingest-counter-technical-sequences.md`](../../../odd/tasks/wingest-counter-technical-sequences.md) · [`odd/tasks/counter-key-type-segregation.md`](../../../odd/tasks/counter-key-type-segregation.md) (enmienda: segregación por tipos, §2.4) · [`odd/tasks/task-22-wingest-counter-consolidation.md`](../../../odd/tasks/task-22-wingest-counter-consolidation.md) (verificación: unificación confirmada + IT de concurrencia, §2.5) |
 
 ---
 
@@ -306,6 +306,44 @@ valor).
 El `MODIFICADOPOR` se sella en la misma sentencia, de modo que la fila siempre
 registra quién consumió el último valor.
 
+> **Enmienda del 2026-11-09 — la afirmación está verificada.** Hasta la fecha, la
+> atomicidad de §2.5 se sostenía **únicamente** en la forma de la sentencia: no
+> existía ningún test con hilos en el repositorio que la ejecutara. Hoy la
+> afirmación está **verificada empíricamente** por
+> `WingestCounterConcurrencyIT` (`shared/`), contra SQL Server real: ocho hilos
+> asignan simultáneamente desde la **misma** `TechnicalSequenceKey`, cada uno en
+> su propia transacción, y los ocho valores devueltos son **distintos** y forman
+> el bloque consecutivo `1..8`, con la fila acabando en `8`.
+>
+> La prueba tiene dientes: el mismo arnés aplicado a una asignación **no
+> atómica** (leer-modificar-escribir, la variante descartada en §4) devuelve
+> `[1, 1, 1, 1, 1, 1, 1, 1]`. El detalle del diseño (fila pre-creada,
+> `NOT_SUPPORTED` para que cada hilo tenga su propia transacción, aserción
+> sobre el **conjunto** y no sobre el orden) está en
+> [`odd/tasks/task-22-wingest-counter-consolidation.md`](../../../odd/tasks/task-22-wingest-counter-consolidation.md).
+>
+> **La unificación es completa y no hay una segunda tabla de contadores.**
+> Verificado sobre el código: existe **una sola** implementación del contador en
+> `shared/infrastructure/erp/wingest/counter/` (entidad, repositorio, servicio y
+> tipos de clave), `sales` y `purchase` consumen **ese mismo** servicio concreto,
+> y la tabla física es **una sola** (`newcontador`) para los dos módulos: las
+> cabeceras `albfacca` / `albfaccp` sólo **almacenan** los valores asignados.
+> La parametrización por serie y tabla que se pidió para "consolidar" ya está en
+> los tipos de clave (`DomainCounterKey.forSalesNote(eje)` /
+> `forPurchaseNote(eje)`, `TechnicalSequenceKey.forSalesId()` /
+> `forPurchaseId()` / `forShippingLineId()` / `forRelatedAccount()` /
+> `forLineId()`), y las dos familias siguen segregadas por tipos (§2.4), de modo
+> que un camino de escritura mezclado **no compila**.
+>
+> **No existe una segunda tabla de contadores, y hoy no se necesita ninguna.**
+> No hay ningún requisito documentado que la pida: el único candidato teórico
+> (`serfac.NUMFAC`) es una columna de la cabecera, no un contador. Por eso este
+> ADR **no** introduce una abstracción parametrizada por tabla: sería diseño
+> especulativo sobre una tabla hipotética. Si algún día Wingest exigiera una
+> segunda tabla de contadores, la forma correcta sería entonces sí una abstracción — y
+> sería una **decisión nueva**, mediante una enmienda, no una generalización
+> preventiva de este ADR.
+
 ### 2.6 `nextValue` no es idempotente, y eso es lo correcto
 
 Cada llamada a `nextValue` **consume** un número. Dos llamadas consumen dos.
@@ -447,6 +485,7 @@ recién insertada y devolvería 0 filas.
 | Un incremento que no toca filas falla ruidosamente | `WingestCounterServiceTest` (`nextValueFailsLoudlyWhenTheIncrementAffectsNoRow`) |
 | Un número que no se puede leer tras el incremento falla ruidosamente | `WingestCounterServiceTest` (`nextValueFailsLoudlyWhenTheStoredNumberCannotBeReadBack`) |
 | El servicio de contadores se liga al selector global `erp.adapter=wingest` | `ErpAdapterSelectorContractTest` (app) |
+| Dos asignaciones concurrentes desde la misma clave nunca comparten valor (§2.5) | `WingestCounterConcurrencyIT` (`concurrentAllocationsFromTheSameKeyNeverShareAValue`) |
 
 ---
 
@@ -493,7 +532,28 @@ recién insertada y devolvería 0 filas.
 - [x] `./mvnw verify` (reactor completo) — **BUILD SUCCESS**: los nueve
       módulos del reactor en verde, 3 min 22 s.
 - [ ] Revisión nativa (RDD): no procede — el cambio **no está commiteado**
-      todavía y, por tanto, no hay candidato que revisar.
+  todavía y, por tanto, no hay candidato que revisar.
+
+### 6.2 Enmienda del 2026-11-09 — verificación de la unificación y de la atomicidad (§2.5)
+
+- [x] **Unificación verificada por lectura**: una sola implementación del contador en
+  `shared/infrastructure/erp/wingest/counter/`; `sales` y `purchase` consumen el **mismo**
+  `WingestCounterService`; `grep` de `numero = numero` en `*/src/main` → sólo
+  `WingestNewContadorJpaRepository`; `grep` de `@Table` en el paquete del contador → sólo
+  `newcontador`.
+- [x] **RED observado** (el arnés tiene dientes): con el mismo arnés de 8 hilos, una asignación
+  **no atómica** (leer-modificar-escribir) devuelve `[1, 1, 1, 1, 1, 1, 1, 1]` y la aserción de
+  distinctitud falla. La prueba se hizo con un fichero temporal de scratch, borrado después; **no se
+  modificó el código de producción**.
+- [x] **GREEN**: `WingestCounterConcurrencyIT` pasa contra SQL Server real — 8 valores distintos,
+  bloque consecutivo `1..8`, fila en `8`.
+- [x] `./mvnw -pl shared -am test` — **BUILD SUCCESS**: 1113 tests, 0 fallos, 0 errores.
+- [x] `./mvnw -pl shared -am verify` — **BUILD SUCCESS**: 1113 tests de surefire y 52 de failsafe
+      (IT contra SQL Server real vía Testcontainers), 0 fallos, 0 errores.
+- [x] Tres ejecuciones consecutivas de `WingestCounterConcurrencyIT` — **BUILD SUCCESS** las tres
+      (0 fallos, 0 errores): el test no es flaky.
+- [ ] Revisión nativa (RDD): no procede — el cambio **no está commiteado**
+  todavía y, por tanto, no hay candidato que revisar.
 
 ---
 
