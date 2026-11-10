@@ -8,9 +8,9 @@ import com.digalco.erp.purchase.application.dto.PurchaseNoteCommand;
 import com.digalco.erp.purchase.application.dto.PurchaseNoteLineCommand;
 import com.digalco.erp.purchase.application.error.PurchaseNoteDeleteError;
 import com.digalco.erp.purchase.application.error.PurchaseNoteSyncError;
-import com.digalco.erp.purchase.application.ports.ErpPaymentMethodReferenceGateway;
-import com.digalco.erp.purchase.application.ports.ErpProductReferenceGateway;
-import com.digalco.erp.purchase.application.ports.ErpProviderReferenceGateway;
+import com.digalco.erp.purchase.application.ports.ErpPurchasePaymentMethodReferenceGateway;
+import com.digalco.erp.purchase.application.ports.ErpPurchaseProductReferenceGateway;
+import com.digalco.erp.purchase.application.ports.ErpPurchaseProviderReferenceGateway;
 import com.digalco.erp.purchase.application.ports.ErpPurchaseNoteAuditGateway;
 import com.digalco.erp.purchase.application.ports.ErpPurchaseNoteGateway;
 import com.digalco.erp.purchase.application.usecase.AuditPurchaseNoteUseCase;
@@ -514,11 +514,11 @@ class PurchaseNoteLifecycleIT extends AbstractMssqlIT {
 
         @Bean
         SyncPurchaseNoteUseCase syncPurchaseNoteUseCase(ErpPurchaseNoteGateway gateway,
-                                                        ErpProviderReferenceGateway providerValidation,
-                                                        ErpPaymentMethodReferenceGateway paymentMethodValidation,
-                                                        ErpProductReferenceGateway productValidation) {
-            return new SyncPurchaseNoteUseCase(gateway, providerValidation, paymentMethodValidation,
-                    productValidation);
+                                                        ErpPurchaseProviderReferenceGateway providerReference,
+                                                        ErpPurchasePaymentMethodReferenceGateway paymentMethodReference,
+                                                        ErpPurchaseProductReferenceGateway productReference) {
+            return new SyncPurchaseNoteUseCase(gateway, providerReference, paymentMethodReference,
+                    productReference);
         }
 
         @Bean

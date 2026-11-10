@@ -1,8 +1,8 @@
 package com.digalco.erp.app;
 
-import com.digalco.erp.purchase.application.ports.ErpPaymentMethodReferenceGateway;
-import com.digalco.erp.purchase.application.ports.ErpProductReferenceGateway;
-import com.digalco.erp.purchase.application.ports.ErpProviderReferenceGateway;
+import com.digalco.erp.purchase.application.ports.ErpPurchasePaymentMethodReferenceGateway;
+import com.digalco.erp.purchase.application.ports.ErpPurchaseProductReferenceGateway;
+import com.digalco.erp.purchase.application.ports.ErpPurchaseProviderReferenceGateway;
 import com.digalco.erp.purchase.application.ports.ErpPurchaseNoteAuditGateway;
 import com.digalco.erp.purchase.application.ports.ErpPurchaseNoteGateway;
 import com.digalco.erp.purchase.application.usecase.AuditPurchaseNoteBatchUseCase;
@@ -97,11 +97,11 @@ class PurchaseModuleWiringTest {
     @Test
     @DisplayName("The purchase reference ports resolve to the vendor neutral reference adapters")
     void thePurchaseReferencePortsResolveToTheVendorNeutralReferenceAdapters() {
-        assertThat(context.getBean(ErpProviderReferenceGateway.class))
+        assertThat(context.getBean(ErpPurchaseProviderReferenceGateway.class))
                 .isInstanceOf(ProviderReferenceGateway.class);
-        assertThat(context.getBean(ErpPaymentMethodReferenceGateway.class))
+        assertThat(context.getBean(ErpPurchasePaymentMethodReferenceGateway.class))
                 .isInstanceOf(PaymentMethodReferenceGateway.class);
-        assertThat(context.getBean(ErpProductReferenceGateway.class))
+        assertThat(context.getBean(ErpPurchaseProductReferenceGateway.class))
                 .isInstanceOf(ProductReferenceGateway.class);
     }
 

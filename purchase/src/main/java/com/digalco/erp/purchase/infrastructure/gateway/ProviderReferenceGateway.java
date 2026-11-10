@@ -1,6 +1,6 @@
 package com.digalco.erp.purchase.infrastructure.gateway;
 
-import com.digalco.erp.purchase.application.ports.ErpProviderReferenceGateway;
+import com.digalco.erp.purchase.application.ports.ErpPurchaseProviderReferenceGateway;
 import com.digalco.erp.provider.application.usecase.LocateProviderUseCase;
 import com.digalco.erp.shared.domain.valueobjects.identity.Code;
 import org.slf4j.Logger;
@@ -12,7 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 // the provider table, so this adapter never talks to the external ERP and it is not bound to the
 // vendor selector: it exists whatever the active adapter is (ADR-048).
 @Component
-public class ProviderReferenceGateway implements ErpProviderReferenceGateway {
+public class ProviderReferenceGateway implements ErpPurchaseProviderReferenceGateway {
 
     private static final Logger log = LoggerFactory.getLogger(ProviderReferenceGateway.class);
 

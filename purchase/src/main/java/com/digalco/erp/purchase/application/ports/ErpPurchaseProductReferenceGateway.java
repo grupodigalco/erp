@@ -1,6 +1,6 @@
 package com.digalco.erp.purchase.application.ports;
 
-public interface ErpProductReferenceGateway {
+public interface ErpPurchaseProductReferenceGateway {
 
     boolean existsProduct(String productCode);
 }

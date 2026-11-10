@@ -1,7 +1,7 @@
 package com.digalco.erp.purchase.infrastructure.gateway;
 
 import com.digalco.erp.catalog.application.usecase.LocateProductUseCase;
-import com.digalco.erp.purchase.application.ports.ErpProductReferenceGateway;
+import com.digalco.erp.purchase.application.ports.ErpPurchaseProductReferenceGateway;
 import com.digalco.erp.shared.domain.exception.InvalidProductSkuException;
 import com.digalco.erp.shared.domain.valueobjects.identity.ProductSku;
 import org.slf4j.Logger;
@@ -13,7 +13,7 @@ import org.springframework.transaction.annotation.Transactional;
 // article table, so this adapter never talks to the external ERP and it is not bound to the vendor
 // selector: it exists whatever the active adapter is (ADR-048).
 @Component
-public class ProductReferenceGateway implements ErpProductReferenceGateway {
+public class ProductReferenceGateway implements ErpPurchaseProductReferenceGateway {
 
     private static final Logger log = LoggerFactory.getLogger(ProductReferenceGateway.class);
 

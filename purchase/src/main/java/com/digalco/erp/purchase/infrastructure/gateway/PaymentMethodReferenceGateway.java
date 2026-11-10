@@ -1,6 +1,6 @@
 package com.digalco.erp.purchase.infrastructure.gateway;
 
-import com.digalco.erp.purchase.application.ports.ErpPaymentMethodReferenceGateway;
+import com.digalco.erp.purchase.application.ports.ErpPurchasePaymentMethodReferenceGateway;
 import com.digalco.erp.purchase.domain.model.vo.PaymentMethodCode;
 import com.digalco.erp.shared.application.projection.PaymentMethodProjection;
 import com.digalco.erp.shared.application.usecase.LocatePaymentMethodUseCase;
@@ -15,7 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 // owns the payment method catalogue, so this adapter never talks to the external ERP and it is
 // not bound to the vendor selector: it exists whatever the active adapter is (ADR-048).
 @Component
-public class PaymentMethodReferenceGateway implements ErpPaymentMethodReferenceGateway {
+public class PaymentMethodReferenceGateway implements ErpPurchasePaymentMethodReferenceGateway {
 
     private static final Logger log = LoggerFactory.getLogger(PaymentMethodReferenceGateway.class);
 

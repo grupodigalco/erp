@@ -3,9 +3,9 @@ package com.digalco.erp.purchase.application.usecase;
 import com.digalco.erp.purchase.application.dto.PurchaseNoteCommand;
 import com.digalco.erp.purchase.application.dto.PurchaseNoteLineCommand;
 import com.digalco.erp.purchase.application.error.PurchaseNoteSyncError;
-import com.digalco.erp.purchase.application.ports.ErpPaymentMethodReferenceGateway;
-import com.digalco.erp.purchase.application.ports.ErpProductReferenceGateway;
-import com.digalco.erp.purchase.application.ports.ErpProviderReferenceGateway;
+import com.digalco.erp.purchase.application.ports.ErpPurchasePaymentMethodReferenceGateway;
+import com.digalco.erp.purchase.application.ports.ErpPurchaseProductReferenceGateway;
+import com.digalco.erp.purchase.application.ports.ErpPurchaseProviderReferenceGateway;
 import com.digalco.erp.purchase.application.ports.ErpPurchaseNoteGateway;
 import com.digalco.erp.purchase.domain.model.PurchaseNote;
 import com.digalco.erp.purchase.domain.model.vo.MonetaryAmount;
@@ -31,22 +31,22 @@ import static org.mockito.Mockito.when;
 class SyncPurchaseNoteUseCaseTest {
 
     private ErpPurchaseNoteGateway purchaseNoteRepository;
-    private ErpProviderReferenceGateway providerValidation;
-    private ErpPaymentMethodReferenceGateway paymentMethodValidation;
-    private ErpProductReferenceGateway productValidation;
+    private ErpPurchaseProviderReferenceGateway providerReference;
+    private ErpPurchasePaymentMethodReferenceGateway paymentMethodReference;
+    private ErpPurchaseProductReferenceGateway productReference;
     private SyncPurchaseNoteUseCase useCase;
 
     @BeforeEach
     void setUp() {
         purchaseNoteRepository = mock(ErpPurchaseNoteGateway.class);
-        providerValidation = mock(ErpProviderReferenceGateway.class);
-        paymentMethodValidation = mock(ErpPaymentMethodReferenceGateway.class);
-        productValidation = mock(ErpProductReferenceGateway.class);
+        providerReference = mock(ErpPurchaseProviderReferenceGateway.class);
+        paymentMethodReference = mock(ErpPurchasePaymentMethodReferenceGateway.class);
+        productReference = mock(ErpPurchaseProductReferenceGateway.class);
         useCase = new SyncPurchaseNoteUseCase(
                 purchaseNoteRepository,
-                providerValidation,
-                paymentMethodValidation,
-                productValidation);
+                providerReference,
+                paymentMethodReference,
+                productReference);
     }
 
     @Test
@@ -90,26 +90,26 @@ class SyncPurchaseNoteUseCaseTest {
         assertThat(result).isInstanceOf(Result.Error.class);
         assertThat(errorCause(result)).isEqualTo(new PurchaseNoteSyncError.AlreadyInvoiced(PurchaseNoteId.create(26, 7)));
         verify(purchaseNoteRepository, never()).save(any());
-        verify(providerValidation, never()).existsProvider(any());
+        verify(providerReference, never()).existsProvider(any());
     }
 
     @Test
     void sync_with_an_unknown_provider_fails_with_provider_not_found_and_does_not_persist_it() {
         givenEveryGuardPasses();
-        when(providerValidation.existsProvider(Code.create(42))).thenReturn(false);
+        when(providerReference.existsProvider(Code.create(42))).thenReturn(false);
 
         Result<PurchaseNoteId, PurchaseNoteSyncError> result = useCase.execute(validCommand());
 
         assertThat(result).isInstanceOf(Result.Error.class);
         assertThat(errorCause(result)).isEqualTo(new PurchaseNoteSyncError.ProviderNotFound(Code.create(42)));
         verify(purchaseNoteRepository, never()).save(any());
-        verify(paymentMethodValidation, never()).existsPaymentMethod(any());
+        verify(paymentMethodReference, never()).existsPaymentMethod(any());
     }
 
     @Test
     void sync_with_an_unknown_payment_method_fails_with_payment_method_not_found_and_does_not_persist_it() {
         givenEveryGuardPasses();
-        when(paymentMethodValidation.existsPaymentMethod(PaymentMethodCode.create("C1"))).thenReturn(false);
+        when(paymentMethodReference.existsPaymentMethod(PaymentMethodCode.create("C1"))).thenReturn(false);
 
         Result<PurchaseNoteId, PurchaseNoteSyncError> result = useCase.execute(validCommand());
 
@@ -117,13 +117,13 @@ class SyncPurchaseNoteUseCaseTest {
         assertThat(errorCause(result))
                 .isEqualTo(new PurchaseNoteSyncError.PaymentMethodNotFound(PaymentMethodCode.create("C1")));
         verify(purchaseNoteRepository, never()).save(any());
-        verify(productValidation, never()).existsProduct(any());
+        verify(productReference, never()).existsProduct(any());
     }
 
     @Test
     void sync_with_an_unknown_article_in_a_line_fails_with_product_not_found_and_does_not_persist_it() {
         givenEveryGuardPasses();
-        when(productValidation.existsProduct("ART-2")).thenReturn(false);
+        when(productReference.existsProduct("ART-2")).thenReturn(false);
 
         Result<PurchaseNoteId, PurchaseNoteSyncError> result = useCase.execute(validCommand());
 
@@ -183,9 +183,9 @@ class SyncPurchaseNoteUseCaseTest {
 
     private void givenEveryGuardPasses() {
         when(purchaseNoteRepository.isAlreadyInvoiced(any())).thenReturn(false);
-        when(providerValidation.existsProvider(any())).thenReturn(true);
-        when(paymentMethodValidation.existsPaymentMethod(any())).thenReturn(true);
-        when(productValidation.existsProduct(any())).thenReturn(true);
+        when(providerReference.existsProvider(any())).thenReturn(true);
+        when(paymentMethodReference.existsPaymentMethod(any())).thenReturn(true);
+        when(productReference.existsProduct(any())).thenReturn(true);
     }
 
     @SuppressWarnings("unchecked")
