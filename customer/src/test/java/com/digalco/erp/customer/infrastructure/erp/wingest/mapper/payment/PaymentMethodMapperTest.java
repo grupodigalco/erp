@@ -5,8 +5,6 @@ import com.digalco.erp.shared.domain.valueobjects.payment.PaymentMethod;
 import com.digalco.erp.customer.infrastructure.erp.wingest.entity.CustomerEntity;
 import com.digalco.erp.customer.infrastructure.erp.wingest.entity.CustomerEntityMother;
 import com.digalco.erp.shared.domain.valueobjects.payment.NumberOfPayments;
-import com.digalco.erp.shared.domain.valueobjects.payment.InvalidNumberOfPaymentsException;
-import com.digalco.erp.shared.domain.valueobjects.payment.InvalidPaymentIntervalDaysException;
 import com.digalco.erp.shared.domain.valueobjects.payment.PaymentDays;
 import com.digalco.erp.shared.domain.valueobjects.payment.PaymentIntervalDays;
 import com.digalco.erp.shared.domain.valueobjects.payment.PaymentMethodName;
@@ -17,7 +15,6 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @DisplayName("PaymentMethodMapper (apply path + read path)")
 class PaymentMethodMapperTest {
@@ -370,25 +367,33 @@ class PaymentMethodMapperTest {
         }
 
         @Test
-        @DisplayName("a negative pripag column is rejected by the interval value object")
-        void toDomain_negative_pripag_is_rejected_by_the_value_object() {
+        @DisplayName("a negative pripag column rehydrates the interval without throwing")
+        void toDomain_negative_pripag_rehydrates_the_interval_without_throwing() {
             CustomerEntity entity = CustomerEntityMother.aValidCustomer()
                     .withPripag(-5)
                     .build();
 
-            assertThatThrownBy(() -> PaymentMethodMapper.toDomain(entity.getPaymentMethod(), null))
-                    .isInstanceOf(InvalidPaymentIntervalDaysException.class);
+            PaymentMethod pm = PaymentMethodMapper.toDomain(entity.getPaymentMethod(), null);
+
+            assertThat(pm.intervalDays()).isNotNull();
+            assertThat(pm.intervalDays().value())
+                    .as("a legacy row with a negative interval is rehydrated verbatim — the read never throws")
+                    .isEqualTo(-5);
         }
 
         @Test
-        @DisplayName("a negative numpag column is rejected by the number-of-payments value object")
-        void toDomain_negative_numpag_is_rejected_by_the_value_object() {
+        @DisplayName("a negative numpag column rehydrates the number of payments without throwing")
+        void toDomain_negative_numpag_rehydrates_the_number_of_payments_without_throwing() {
             CustomerEntity entity = CustomerEntityMother.aValidCustomer()
                     .withNumpag(-5)
                     .build();
 
-            assertThatThrownBy(() -> PaymentMethodMapper.toDomain(entity.getPaymentMethod(), null))
-                    .isInstanceOf(InvalidNumberOfPaymentsException.class);
+            PaymentMethod pm = PaymentMethodMapper.toDomain(entity.getPaymentMethod(), null);
+
+            assertThat(pm.numberOfPayments()).isNotNull();
+            assertThat(pm.numberOfPayments().value())
+                    .as("a legacy row with a negative number of payments is rehydrated verbatim — the read never throws")
+                    .isEqualTo(-5);
         }
     }
 

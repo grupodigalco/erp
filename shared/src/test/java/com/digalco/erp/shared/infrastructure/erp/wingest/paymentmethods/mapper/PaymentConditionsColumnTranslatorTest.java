@@ -174,6 +174,28 @@ class PaymentConditionsColumnTranslatorTest {
             assertThat(days).isNotNull();
             assertThat(days.values()).extracting(PaymentDay::value).containsExactly(10);
         }
+
+        @Test
+        @DisplayName("out-of-range day columns rehydrate the days verbatim without throwing")
+        void out_of_range_day_columns_rehydrate_the_days_without_throwing() {
+            PaymentDays days = PaymentConditionsColumnTranslator.paymentDays(0, 45);
+
+            assertThat(days).isNotNull();
+            assertThat(days.values())
+                    .as("a legacy row with a day outside 1..31 is rehydrated verbatim — the read never throws")
+                    .extracting(PaymentDay::value).containsExactly(45);
+        }
+
+        @Test
+        @DisplayName("two columns carrying the same day rehydrate both days without throwing")
+        void two_columns_with_the_same_day_rehydrate_both_days_without_throwing() {
+            PaymentDays days = PaymentConditionsColumnTranslator.paymentDays(15, 15);
+
+            assertThat(days).isNotNull();
+            assertThat(days.values())
+                    .as("a legacy row repeating a day keeps both columns — no day is lost")
+                    .extracting(PaymentDay::value).containsExactly(15, 15);
+        }
     }
 
     @Nested

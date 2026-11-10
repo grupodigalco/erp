@@ -64,7 +64,14 @@ public final class PaymentConditionsColumnTranslator {
         if (raw.isEmpty()) {
             return null;
         }
-        return PaymentDays.of(raw);
+        // ADR-007 bypass: the days come from an already persisted row, so they are carried
+        // verbatim — the columns keep their order, a repeated day stays repeated and a day outside
+        // 1..31 is not rejected. The read path never throws on legacy data.
+        List<PaymentDay> days = new ArrayList<>(raw.size());
+        for (Integer day : raw) {
+            days.add(new PaymentDay(day));
+        }
+        return new PaymentDays(List.copyOf(days));
     }
 
     // The column pair holds at most two payment days: the guard against more than two days is

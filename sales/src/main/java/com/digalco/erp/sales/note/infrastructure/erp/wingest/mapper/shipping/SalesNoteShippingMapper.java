@@ -161,7 +161,9 @@ public final class SalesNoteShippingMapper {
         if (peso == null) {
             return Weight.ZERO;
         }
-        return Weight.create(peso.setScale(3, RoundingMode.HALF_UP));
+        // ADR-007 bypass: the weight comes from an already persisted row, so a legacy negative
+        // value is rehydrated verbatim — the read path never throws.
+        return new Weight(peso.setScale(3, RoundingMode.HALF_UP));
     }
 
     private static Tracking toDomainTracking(String trackingCode, String trackingUrl) {
@@ -176,6 +178,8 @@ public final class SalesNoteShippingMapper {
         if (value == null) {
             return null;
         }
-        return Amount.create(value.setScale(2, RoundingMode.HALF_UP), currency);
+        // ADR-007 bypass: the freight comes from an already persisted row, so a legacy negative
+        // amount is rehydrated verbatim — the read path never throws.
+        return new Amount(value.setScale(2, RoundingMode.HALF_UP), currency);
     }
 }

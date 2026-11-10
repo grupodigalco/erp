@@ -128,7 +128,9 @@ public final class SalesNoteTotalsMapper {
         BigDecimal amount = scaledAmount(SalesNoteForeignCurrencyMapper.toDomainAmount(currency,
                 totals.getImpirpf(), getImpirpfdiv(foreignCurrency)));
         return new Withholding(
-                WithholdingRate.of(rate.setScale(2, RoundingMode.HALF_UP)),
+                // ADR-007 bypass: the rate comes from an already persisted row, so a legacy value
+                // outside 0..100 is rehydrated verbatim — the read path never throws.
+                new WithholdingRate(rate.setScale(2, RoundingMode.HALF_UP)),
                 base == null ? null : amount(base, currency),
                 amount == null ? null : amount(amount, currency));
     }
@@ -161,7 +163,9 @@ public final class SalesNoteTotalsMapper {
     }
 
     private static Amount amount(BigDecimal value, Currency currency) {
-        return Amount.create(value.setScale(2, RoundingMode.HALF_UP), currency);
+        // ADR-007 bypass: the amounts come from already persisted rows, so a legacy negative value
+        // is rehydrated verbatim — the read path never throws.
+        return new Amount(value.setScale(2, RoundingMode.HALF_UP), currency);
     }
 
     private static void setImpbas(SalesNoteEntityTotals target, int tramo, BigDecimal value) {

@@ -1,6 +1,6 @@
 package com.digalco.erp.catalog.infrastructure.erp.wingest.gateway;
 
-import com.digalco.erp.catalog.application.ports.TechnicalError;
+import com.digalco.erp.shared.application.ports.TechnicalError;
 import com.digalco.erp.catalog.domain.entities.Product;
 import com.digalco.erp.catalog.domain.valueobjects.ProductType;
 import com.digalco.erp.catalog.infrastructure.erp.wingest.entity.ProductEntity;

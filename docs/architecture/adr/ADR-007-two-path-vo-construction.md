@@ -412,3 +412,60 @@ invariants (empty lines, base versus sum of the lines) are relaxed by the
 bypass.
 
 Tracking: [`odd/tasks/task-07-purchase-payload-command-unification.md`](../../../odd/tasks/task-07-purchase-payload-command-unification.md).
+
+## 8. Amendment (2026-11-09): read-path bypass discipline
+
+Every module's rehydration path — the mapper that turns an already
+persisted Wingest row (Entity) back into the domain — must build its value
+objects with the **canonical constructor**, never with a validated factory.
+§3.1 already states that the canonical constructor *is* the bypass; this
+amendment fixes the rule as an obligation of every read path and enumerates
+the points that were still using a validated factory.
+
+### 8.1 The rule
+
+> A legacy row must never make the read throw.
+
+A row that was legal when it was written cannot mutate to satisfy an
+invariant introduced later, and the bridge is stateless (ADR-001 §2.2): it
+cannot repair it either. So the rehydration path carries the persisted
+value **verbatim** and lets Datom decide what to do with the mismatch
+(§3.7). The validated factories (`X.create(...)`, `X.of(...)`) stay on the
+**DTO → Domain** path only.
+
+### 8.2 The eight points fixed by TASK-20
+
+| Module | Point | Was | Now |
+|---|---|---|---|
+| `sales` | `SalesNoteShippingMapper` — `PESO` | `Weight.create(...)` | `new Weight(...)` |
+| `sales` | `SalesNoteShippingMapper` — `IMPPOR` / `GASFINDIV` | `Amount.create(...)` | `new Amount(...)` |
+| `sales` | `SalesNoteTotalsMapper` — `NETO` / `TOTFAC` / tramos | `Amount.create(...)` | `new Amount(...)` |
+| `sales` | `SalesNoteTotalsMapper` — `TANIRPF` | `WithholdingRate.of(...)` | `new WithholdingRate(...)` |
+| `sales` | `SalesNoteCommercialConditionsMapper` — `PRIPAG` / `NUMPAG` | `PaymentIntervalDays.create(...)`, `NumberOfPayments.create(...)` | `new PaymentIntervalDays(...)`, `new NumberOfPayments(...)` |
+| `customer` | `PaymentMethodMapper` — `PRIPAG` / `NUMPAG` | `PaymentIntervalDays.create(...)`, `NumberOfPayments.create(...)` | `new PaymentIntervalDays(...)`, `new NumberOfPayments(...)` |
+| `provider` | `ProviderPaymentMethodMapper` — `PRIPAG` / `NUMPAG` | `PaymentIntervalDays.create(...)`, `NumberOfPayments.create(...)` | `new PaymentIntervalDays(...)`, `new NumberOfPayments(...)` |
+| `shared` | `PaymentConditionsColumnTranslator.paymentDays(...)` — `DIAPAG1` / `DIAPAG2` | `PaymentDays.of(...)` | `new PaymentDays(List.of(new PaymentDay(d)))` |
+| `shared` | `CountryProjectionResolver.toCountry(...)` — alpha-2 | `CountryCode.create(...)` | `new CountryCode(...)` |
+
+The write paths are untouched: `intervalDaysColumn(...)` /
+`numberOfPaymentsColumn(...)`, `PaymentDays.of(...)` on the DTO → Domain
+path and the `CountryCode.create(...)` of the DTO → Domain mappers keep
+validating, so a malformed payload from Datom is still rejected (422).
+
+### 8.3 The payment days representation
+
+`PaymentDays.of(...)` sorted, de-duplicated and range-checked its input.
+The bypass keeps the **column order** (`DIAPAG1` then `DIAPAG2`), keeps a
+**repeated day repeated** and keeps a day **outside 1..31** as it is: no
+day is dropped, none is reordered, and the read never throws. This is the
+semantics the canonical constructor already documents
+(`shared/src/test/java/com/digalco/erp/shared/domain/valueobjects/payment/PaymentDaysTest.java`).
+
+### 8.4 The normalisation that stays in the mapper
+
+Bypassing `CountryCode.create(...)` also bypasses its `trim()` +
+`uppercase()` normalisation, so the mapper keeps it: normalisation of a
+persisted column is the mapper's job (§3.2), validation is the value
+object's job (§2 of the `vo-construction` skill).
+
+Tracking: [`odd/tasks/task-20-read-path-bypass-and-category-code.md`](../../../odd/tasks/task-20-read-path-bypass-and-category-code.md).

@@ -71,8 +71,10 @@ public final class SalesNoteCommercialConditionsMapper {
         return new PaymentMethod(
                 MappingUtils.valueObjectOrNull(description, PaymentMethodName::create),
                 PaymentConditionsColumnTranslator.paymentDays(conditions.getDiapag1(), conditions.getDiapag2()),
-                intervalDays == null ? null : PaymentIntervalDays.create(intervalDays),
-                numberOfPayments == null ? null : NumberOfPayments.create(numberOfPayments));
+                // ADR-007 bypass: the interval and the count come from already persisted columns,
+                // so a legacy value outside 1..999 is rehydrated verbatim — the read never throws.
+                intervalDays == null ? null : new PaymentIntervalDays(intervalDays),
+                numberOfPayments == null ? null : new NumberOfPayments(numberOfPayments));
     }
 
     public static BillingType toDomainBillingType(SalesNoteEntity entity) {

@@ -52,7 +52,7 @@ class WingestCategoryGatewayTest {
 
         assertThat(result).isPresent();
         CategoryProjection p = result.get();
-        assertThat(p.code()).isEqualTo("00007");
+        assertThat(p.code().value()).isEqualTo("00007");
         assertThat(p.name()).isEqualTo("Herramientas");
         assertThat(p.description()).isEqualTo("HERRAMIENTAS electricas");
 
@@ -71,7 +71,7 @@ class WingestCategoryGatewayTest {
         Optional<CategoryProjection> result = adapter.findByCategoryText("HERRAMIENTAS");
 
         assertThat(result).isPresent();
-        assertThat(result.get().code()).isEqualTo("00007");
+        assertThat(result.get().code().value()).isEqualTo("00007");
         assertThat(result.get()).isEqualTo(FamilyEntityMapper.toProjection(entity));
     }
 

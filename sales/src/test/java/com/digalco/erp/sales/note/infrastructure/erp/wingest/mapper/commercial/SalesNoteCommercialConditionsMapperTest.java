@@ -6,8 +6,6 @@ import com.digalco.erp.sales.note.domain.valueobjects.SalesNoteId;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.entity.SalesNoteEntity;
 import com.digalco.erp.shared.application.projection.PaymentMethodProjection;
 import com.digalco.erp.shared.domain.valueobjects.payment.BillingType;
-import com.digalco.erp.shared.domain.valueobjects.payment.InvalidNumberOfPaymentsException;
-import com.digalco.erp.shared.domain.valueobjects.payment.InvalidPaymentIntervalDaysException;
 import com.digalco.erp.shared.domain.valueobjects.payment.NumberOfPayments;
 import com.digalco.erp.shared.domain.valueobjects.payment.PaymentDays;
 import com.digalco.erp.shared.domain.valueobjects.payment.PaymentIntervalDays;
@@ -120,23 +118,31 @@ class SalesNoteCommercialConditionsMapperTest {
         }
 
         @Test
-        @DisplayName("a negative PRIPAG column is rejected by the interval value object")
-        void toDomain_negative_pripag_is_rejected_by_the_value_object() {
+        @DisplayName("a negative PRIPAG column rehydrates the interval without throwing")
+        void toDomain_negative_pripag_rehydrates_the_interval_without_throwing() {
             SalesNoteEntity entity = anEntityWithPaymentConditions();
             entity.getCommercialConditions().setPripag(-5);
 
-            assertThatThrownBy(() -> SalesNoteCommercialConditionsMapper.toDomain(entity, PROJECTION))
-                    .isInstanceOf(InvalidPaymentIntervalDaysException.class);
+            PaymentMethod paymentMethod = SalesNoteCommercialConditionsMapper.toDomain(entity, PROJECTION);
+
+            assertThat(paymentMethod.intervalDays()).isNotNull();
+            assertThat(paymentMethod.intervalDays().value())
+                    .as("a legacy row with a negative interval is rehydrated verbatim — the read never throws")
+                    .isEqualTo(-5);
         }
 
         @Test
-        @DisplayName("a negative NUMPAG column is rejected by the number-of-payments value object")
-        void toDomain_negative_numpag_is_rejected_by_the_value_object() {
+        @DisplayName("a negative NUMPAG column rehydrates the number of payments without throwing")
+        void toDomain_negative_numpag_rehydrates_the_number_of_payments_without_throwing() {
             SalesNoteEntity entity = anEntityWithPaymentConditions();
             entity.getCommercialConditions().setNumpag(-5);
 
-            assertThatThrownBy(() -> SalesNoteCommercialConditionsMapper.toDomain(entity, PROJECTION))
-                    .isInstanceOf(InvalidNumberOfPaymentsException.class);
+            PaymentMethod paymentMethod = SalesNoteCommercialConditionsMapper.toDomain(entity, PROJECTION);
+
+            assertThat(paymentMethod.numberOfPayments()).isNotNull();
+            assertThat(paymentMethod.numberOfPayments().value())
+                    .as("a legacy row with a negative number of payments is rehydrated verbatim — the read never throws")
+                    .isEqualTo(-5);
         }
     }
 

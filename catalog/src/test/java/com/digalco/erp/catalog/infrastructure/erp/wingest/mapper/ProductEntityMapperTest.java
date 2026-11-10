@@ -4,6 +4,7 @@ import com.digalco.erp.catalog.domain.entities.Product;
 import com.digalco.erp.catalog.domain.valueobjects.ProductType;
 import com.digalco.erp.catalog.infrastructure.erp.wingest.entity.ProductEntity;
 import com.digalco.erp.catalog.infrastructure.erp.wingest.testutil.ProductMother;
+import com.digalco.erp.shared.domain.valueobjects.category.CategoryCode;
 import com.digalco.erp.shared.domain.valueobjects.tax.ProductVatType;
 import com.digalco.erp.shared.domain.valueobjects.temporal.WarrantyDays;
 import org.junit.jupiter.api.DisplayName;
@@ -22,7 +23,7 @@ class ProductEntityMapperTest {
         String longName = "N".repeat(150);
 
         ProductEntity entity = ProductEntityMapper.toEntity(
-                ProductMother.aValidProduct().withName(longName).build(), "00001");
+                ProductMother.aValidProduct().withName(longName).build(), CategoryCode.create("00001"));
 
         assertThat(ProductEntityMapper.DES_MAX).isEqualTo(100);
         assertThat(entity.getDes()).hasSize(100);
@@ -35,7 +36,7 @@ class ProductEntityMapperTest {
         String exactName = "N".repeat(100);
 
         ProductEntity entity = ProductEntityMapper.toEntity(
-                ProductMother.aValidProduct().withName(exactName).build(), "00001");
+                ProductMother.aValidProduct().withName(exactName).build(), CategoryCode.create("00001"));
 
         assertThat(entity.getDes()).isEqualTo(exactName);
     }
@@ -44,12 +45,12 @@ class ProductEntityMapperTest {
     @DisplayName("serAndMatprimFollowTheProductType: the flags come from the type translator")
     void serAndMatprimFollowTheProductType() {
         ProductEntity service = ProductEntityMapper.toEntity(
-                ProductMother.aValidProduct().withType(ProductType.SERVICE).build(), "00001");
+                ProductMother.aValidProduct().withType(ProductType.SERVICE).build(), CategoryCode.create("00001"));
         assertThat(service.isSer()).isTrue();
         assertThat(service.isMatprim()).isFalse();
 
         ProductEntity physical = ProductEntityMapper.toEntity(
-                ProductMother.aValidProduct().withType(ProductType.CATALOG).build(), "00001");
+                ProductMother.aValidProduct().withType(ProductType.CATALOG).build(), CategoryCode.create("00001"));
         assertThat(physical.isSer()).isFalse();
         assertThat(physical.isMatprim()).isTrue();
     }
@@ -58,7 +59,7 @@ class ProductEntityMapperTest {
     @DisplayName("diasgarCarriesTheWarrantyDays: the warranty is written as an integer")
     void diasgarCarriesTheWarrantyDays() {
         ProductEntity entity = ProductEntityMapper.toEntity(
-                ProductMother.aValidProduct().withWarrantyDays(24).build(), "00001");
+                ProductMother.aValidProduct().withWarrantyDays(24).build(), CategoryCode.create("00001"));
 
         assertThat(entity.getDiasgar()).isEqualTo(BigDecimal.valueOf(24));
     }
@@ -68,7 +69,7 @@ class ProductEntityMapperTest {
     void diasgarCarriesTheNoWarrantySentinel() {
         ProductEntity entity = ProductEntityMapper.toEntity(
                 ProductMother.aValidProduct()
-                        .withWarrantyDays(WarrantyDays.NO_WARRANTY).build(), "00001");
+                        .withWarrantyDays(WarrantyDays.NO_WARRANTY).build(), CategoryCode.create("00001"));
 
         assertThat(entity.getDiasgar()).isEqualTo(BigDecimal.valueOf(-1));
     }
@@ -77,7 +78,7 @@ class ProductEntityMapperTest {
     @DisplayName("obsoletoCarriesTheDomainFlag")
     void obsoletoCarriesTheDomainFlag() {
         ProductEntity entity = ProductEntityMapper.toEntity(
-                ProductMother.aValidProduct().withObsolete(true).build(), "00001");
+                ProductMother.aValidProduct().withObsolete(true).build(), CategoryCode.create("00001"));
 
         assertThat(entity.isObsoleto()).isTrue();
     }
@@ -86,7 +87,7 @@ class ProductEntityMapperTest {
     @DisplayName("eancontenCarriesTheIntrastatCode")
     void eancontenCarriesTheIntrastatCode() {
         ProductEntity entity = ProductEntityMapper.toEntity(
-                ProductMother.aValidProduct().withIntrastatCode("12345678").build(), "00001");
+                ProductMother.aValidProduct().withIntrastatCode("12345678").build(), CategoryCode.create("00001"));
 
         assertThat(entity.getEanconten()).isEqualTo("12345678");
     }
@@ -95,7 +96,7 @@ class ProductEntityMapperTest {
     @DisplayName("comentarAndComentar2AreEmptyWhenTheDomainValueIsNull")
     void comentarAndComentar2AreEmptyWhenTheDomainValueIsNull() {
         ProductEntity entity = ProductEntityMapper.toEntity(
-                ProductMother.aValidProduct().withoutDescription().withoutNotes().build(), "00001");
+                ProductMother.aValidProduct().withoutDescription().withoutNotes().build(), CategoryCode.create("00001"));
 
         assertThat(entity.getComentar()).isEmpty();
         assertThat(entity.getComentar2()).isEmpty();
@@ -106,7 +107,7 @@ class ProductEntityMapperTest {
     void comentarAndComentar2CarryTheDomainText() {
         ProductEntity entity = ProductEntityMapper.toEntity(
                 ProductMother.aValidProduct()
-                        .withDescription("descripcion").withNotes("notas").build(), "00001");
+                        .withDescription("descripcion").withNotes("notas").build(), CategoryCode.create("00001"));
 
         assertThat(entity.getComentar()).isEqualTo("descripcion");
         assertThat(entity.getComentar2()).isEqualTo("notas");
@@ -116,7 +117,7 @@ class ProductEntityMapperTest {
     @DisplayName("codartAndCodfamAreWrittenAsGiven")
     void codartAndCodfamAreWrittenAsGiven() {
         ProductEntity entity = ProductEntityMapper.toEntity(
-                ProductMother.aValidProduct().withSku("SKU-42").build(), "00007");
+                ProductMother.aValidProduct().withSku("SKU-42").build(), CategoryCode.create("00007"));
 
         assertThat(entity.getCodart()).isEqualTo("SKU-42");
         assertThat(entity.getCodfam()).isEqualTo("00007");
@@ -126,7 +127,7 @@ class ProductEntityMapperTest {
     @DisplayName("tipivaartCarriesTheVatTypeCode: the one-char code goes into the column")
     void tipivaartCarriesTheVatTypeCode() {
         ProductEntity entity = ProductEntityMapper.toEntity(
-                ProductMother.aValidProduct().withVatType(ProductVatType.REDUCED).build(), "00001");
+                ProductMother.aValidProduct().withVatType(ProductVatType.REDUCED).build(), CategoryCode.create("00001"));
 
         assertThat(entity.getTipivaart()).isEqualTo("R");
     }
@@ -136,7 +137,7 @@ class ProductEntityMapperTest {
     void toDomainRebuildsTheVatTypeFromThePersistedColumn() {
         Product source = ProductMother.aValidProduct()
                 .withVatType(ProductVatType.STANDARD).build();
-        ProductEntity reloaded = ProductEntityMapper.toEntity(source, "00007");
+        ProductEntity reloaded = ProductEntityMapper.toEntity(source, CategoryCode.create("00007"));
         reloaded.setTipivaart("S");
 
         Product rebuilt = ProductEntityMapper.toDomain(reloaded, source);
@@ -149,7 +150,7 @@ class ProductEntityMapperTest {
     void toDomainKeepsTheIncomingVatTypeWhenTheColumnIsBlank() {
         Product source = ProductMother.aValidProduct()
                 .withVatType(ProductVatType.SPECIAL).build();
-        ProductEntity reloaded = ProductEntityMapper.toEntity(source, "00007");
+        ProductEntity reloaded = ProductEntityMapper.toEntity(source, CategoryCode.create("00007"));
         reloaded.setTipivaart("");
 
         Product rebuilt = ProductEntityMapper.toDomain(reloaded, source);
@@ -161,7 +162,7 @@ class ProductEntityMapperTest {
     @DisplayName("toDomainRebuildsTheAggregateFromTheReloadedEntity")
     void toDomainRebuildsTheAggregateFromTheReloadedEntity() {
         Product source = ProductMother.aValidProduct().build();
-        ProductEntity reloaded = ProductEntityMapper.toEntity(source, "00007");
+        ProductEntity reloaded = ProductEntityMapper.toEntity(source, CategoryCode.create("00007"));
         reloaded.setDes("TALADRO TRUNCADO");
         reloaded.setDiasgar(BigDecimal.valueOf(10));
         reloaded.setObsoleto(true);
@@ -186,7 +187,7 @@ class ProductEntityMapperTest {
     void toDomainKeepsTheSourceHeadingWhenTheColumnHoldsAMalformedValue() {
         Product source = ProductMother.aValidProduct()
                 .withIntrastatCode("12345678").build();
-        ProductEntity reloaded = ProductEntityMapper.toEntity(source, "00007");
+        ProductEntity reloaded = ProductEntityMapper.toEntity(source, CategoryCode.create("00007"));
         reloaded.setEanconten("GARBAGE");
 
         Product rebuilt = ProductEntityMapper.toDomain(reloaded, source);
@@ -199,7 +200,7 @@ class ProductEntityMapperTest {
     void toDomainTrimsTheSpacePaddedHeadingOfTheColumn() {
         Product source = ProductMother.aValidProduct()
                 .withIntrastatCode("12345678").build();
-        ProductEntity reloaded = ProductEntityMapper.toEntity(source, "00007");
+        ProductEntity reloaded = ProductEntityMapper.toEntity(source, CategoryCode.create("00007"));
         reloaded.setEanconten("12345678   ");
 
         Product rebuilt = ProductEntityMapper.toDomain(reloaded, source);
@@ -211,7 +212,7 @@ class ProductEntityMapperTest {
     @DisplayName("toDomainLoadsALegacyRowWithABlankName: the read path does not re-validate stored data")
     void toDomainLoadsALegacyRowWithABlankName() {
         Product source = ProductMother.aValidProduct().build();
-        ProductEntity reloaded = ProductEntityMapper.toEntity(source, "00007");
+        ProductEntity reloaded = ProductEntityMapper.toEntity(source, CategoryCode.create("00007"));
         reloaded.setDes("");
 
         Product rebuilt = ProductEntityMapper.toDomain(reloaded, source);
@@ -223,7 +224,7 @@ class ProductEntityMapperTest {
     @DisplayName("toDomainLoadsALegacyRowWithAWarrantyOutsideTheCurrentRange: the read path does not re-validate stored data")
     void toDomainLoadsALegacyRowWithAWarrantyOutsideTheCurrentRange() {
         Product source = ProductMother.aValidProduct().build();
-        ProductEntity reloaded = ProductEntityMapper.toEntity(source, "00007");
+        ProductEntity reloaded = ProductEntityMapper.toEntity(source, CategoryCode.create("00007"));
         reloaded.setDiasgar(BigDecimal.valueOf(-5));
 
         Product rebuilt = ProductEntityMapper.toDomain(reloaded, source);
@@ -235,7 +236,7 @@ class ProductEntityMapperTest {
     @DisplayName("toDomainTrimsTheSpacePaddedSkuOfTheColumn: the padding is removed by the mapper")
     void toDomainTrimsTheSpacePaddedSkuOfTheColumn() {
         Product source = ProductMother.aValidProduct().build();
-        ProductEntity reloaded = ProductEntityMapper.toEntity(source, "00007");
+        ProductEntity reloaded = ProductEntityMapper.toEntity(source, CategoryCode.create("00007"));
         reloaded.setCodart("PROD-0001   ");
 
         Product rebuilt = ProductEntityMapper.toDomain(reloaded, source);
@@ -251,7 +252,7 @@ class ProductEntityMapperTest {
                 .withType(ProductType.EXTENSION)
                 .withSerialTracked(true)
                 .build();
-        ProductEntity reloaded = ProductEntityMapper.toEntity(source, "00007");
+        ProductEntity reloaded = ProductEntityMapper.toEntity(source, CategoryCode.create("00007"));
 
         Product rebuilt = ProductEntityMapper.toDomain(reloaded, source);
 

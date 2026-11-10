@@ -2,6 +2,7 @@ package com.digalco.erp.shared.application.usecase;
 
 import com.digalco.erp.shared.application.projection.CategoryProjection;
 import com.digalco.erp.shared.application.ports.ErpCategoryGateway;
+import com.digalco.erp.shared.domain.valueobjects.category.CategoryCode;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -34,11 +35,11 @@ class CategoryCodeResolverTest {
     @DisplayName("hitReturnsCategoryCode: the resolver returns the code of the matching category")
     void hitReturnsCategoryCode() {
         when(categoryGateway.findByCategoryText(eq("HERRAMIENTAS")))
-                .thenReturn(Optional.of(new CategoryProjection("00007", "Herramientas", "HERRAMIENTAS electricas")));
+                .thenReturn(Optional.of(new CategoryProjection(CategoryCode.create("00007"), "Herramientas", "HERRAMIENTAS electricas")));
 
-        String codfam = resolver.resolve("HERRAMIENTAS");
+        CategoryCode codfam = resolver.resolve("HERRAMIENTAS");
 
-        assertThat(codfam).isEqualTo("00007");
+        assertThat(codfam.value()).isEqualTo("00007");
         verify(categoryGateway).findByCategoryText("HERRAMIENTAS");
     }
 
@@ -48,27 +49,27 @@ class CategoryCodeResolverTest {
         when(categoryGateway.findByCategoryText(eq("DESCONOCIDA")))
                 .thenReturn(Optional.empty());
 
-        String codfam = resolver.resolve("DESCONOCIDA");
+        CategoryCode codfam = resolver.resolve("DESCONOCIDA");
 
-        assertThat(codfam).isEqualTo("00001");
-        assertThat(CategoryCodeResolver.DEFAULT_CATEGORY_CODE).isEqualTo("00001");
+        assertThat(codfam.value()).isEqualTo("00001");
+        assertThat(CategoryCodeResolver.DEFAULT_CATEGORY_CODE.value()).isEqualTo("00001");
     }
 
     @Test
     @DisplayName("blankCategoryReturnsDefaultCategoryCodeWithoutQuery: blank text -> default, no lookup")
     void blankCategoryReturnsDefaultCategoryCodeWithoutQuery() {
-        String codfam = resolver.resolve("   ");
+        CategoryCode codfam = resolver.resolve("   ");
 
-        assertThat(codfam).isEqualTo("00001");
+        assertThat(codfam.value()).isEqualTo("00001");
         verify(categoryGateway, never()).findByCategoryText(org.mockito.ArgumentMatchers.anyString());
     }
 
     @Test
     @DisplayName("nullCategoryReturnsDefaultCategoryCodeWithoutQuery: null text -> default, no lookup")
     void nullCategoryReturnsDefaultCategoryCodeWithoutQuery() {
-        String codfam = resolver.resolve(null);
+        CategoryCode codfam = resolver.resolve(null);
 
-        assertThat(codfam).isEqualTo("00001");
+        assertThat(codfam.value()).isEqualTo("00001");
         verify(categoryGateway, never()).findByCategoryText(org.mockito.ArgumentMatchers.anyString());
     }
 
