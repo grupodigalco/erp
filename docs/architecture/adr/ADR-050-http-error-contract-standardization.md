@@ -5,7 +5,7 @@
 | **Estado** | ACCEPTED |
 | **Fecha** | 2026-11-09 |
 | **Alcance** | Los nueve controllers REST de `catalog/`, `customer/`, `provider/`, `sales/` y `purchase/`; el record `shared.infrastructure.http.ErrorResponse` (nuevo); el marcador `shared.domain.exception.MalformedPayloadException` (nuevo); las excepciones de formato reparentadas; la variante `PurchaseNoteSyncError.MalformedPayload` (nueva) y el `SyncPurchaseNoteUseCase`. **No toca** las columnas físicas de Wingest, ni la lógica de negocio, ni los status 404/409 de los endpoints DELETE, que son reales. |
-| **Modifica** | No modifica ADR-001 a ADR-049. **Enmienda** ADR-046 §2.7 (la semántica HTTP del rango inválido), que esta ADR generaliza a **todo** el bridge. |
+| **Modifica** | No modifica ADR-001 a ADR-049. **Enmienda** ADR-046 §2.7 (la semántica HTTP del rango inválido), que esta ADR generaliza a **todo** el bridge. Su §6, item 1 (el `@RestControllerAdvice` global) queda **resuelto** por [ADR-058](./ADR-058-taxonomia-canonica-de-excepciones-y-contrato-http-global.md). |
 | **Decisiones relacionadas** | [ADR-002](./ADR-002-stack-tecnológico.md) §2.7, §9 (OpenAPI); [ADR-009](./ADR-009-politica-truncado-campos-sync-erp.md) §2.3, §2.9 (el cap de round-trip sigue siendo 422); [ADR-023](./ADR-023-reference-data-projections-in-application-layer.md) (capas); [ADR-036](./ADR-036-eliminacion-albaran-venta-wingest.md) §2.6 (el 404 del borrado es real); [ADR-046](./ADR-046-auditoria-por-lotes-albaran-compra-wingest.md) §2.7 (400 vs 422); [ADR-051](./ADR-051-port-segregation-write-and-reference-reads.md), [ADR-052](./ADR-052-controller-publication-by-erp-adapter.md) |
 | **Tracking** | [`odd/tasks/task-10-sync-not-found-removal.md`](../../../odd/tasks/task-10-sync-not-found-removal.md), [`odd/tasks/task-11-http-error-contract-standardization.md`](../../../odd/tasks/task-11-http-error-contract-standardization.md) |
 
@@ -221,8 +221,10 @@ Criterios de aceptación comprobados:
 
 ## 6. Seguimiento
 
-1. **`@RestControllerAdvice` global** para que el 400 de `@Valid` y el JSON malformado devuelvan
-   también un `ErrorResponse`. Requiere que todos los contextos de test de módulo escaneen el
-   advice, o que el advice viva en un paquete que todos escaneen.
+1. **~~`@RestControllerAdvice` global~~ — RESUELTO por
+   [ADR-058](./ADR-058-taxonomia-canonica-de-excepciones-y-contrato-http-global.md).** Existe un
+   advice global (`shared/infrastructure/http/GlobalExceptionHandler`): los nueve endpoints
+   responden `ErrorResponse` también ante un fallo de `@Valid` y ante un JSON malformado, y el
+   advice no trata `IllegalArgumentException` ni los tipos de Spring Security.
 2. Revisar, con Datom, el cambio de status de 422 a 400 de los payloads malformados de `sales` y
-   `purchase`.
+   `purchase`. **ABIERTO.**
