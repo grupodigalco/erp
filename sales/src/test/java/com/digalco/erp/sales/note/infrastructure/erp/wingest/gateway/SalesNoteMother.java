@@ -18,6 +18,7 @@ import com.digalco.erp.sales.note.domain.valueobjects.LineNumber;
 import com.digalco.erp.sales.note.domain.valueobjects.LineTaxInfo;
 import com.digalco.erp.sales.note.domain.valueobjects.NoteNumber;
 import com.digalco.erp.sales.note.domain.valueobjects.NoteReference;
+import com.digalco.erp.sales.note.domain.valueobjects.ObservationText;
 import com.digalco.erp.sales.note.domain.valueobjects.PackageCount;
 import com.digalco.erp.sales.note.domain.valueobjects.Quantity;
 import com.digalco.erp.sales.note.domain.valueobjects.References;
@@ -50,7 +51,6 @@ import com.digalco.erp.shared.domain.valueobjects.shipping.TransportType;
 import com.digalco.erp.shared.domain.valueobjects.tax.ProductVatType;
 import com.digalco.erp.shared.domain.valueobjects.tax.VatRegime;
 import com.digalco.erp.shared.domain.valueobjects.temporal.Date;
-import com.digalco.erp.shared.domain.valueobjects.text.ObservationText;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;

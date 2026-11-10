@@ -1,8 +1,9 @@
-package com.digalco.erp.shared.domain.valueobjects.text;
+package com.digalco.erp.sales.note.domain.valueobjects;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.digalco.erp.sales.note.domain.exception.InvalidObservationTextException;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 

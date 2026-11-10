@@ -1,4 +1,6 @@
-package com.digalco.erp.shared.domain.valueobjects.text;
+package com.digalco.erp.sales.note.domain.valueobjects;
+
+import com.digalco.erp.sales.note.domain.exception.InvalidObservationTextException;
 
 public record ObservationText(String value) {
 
