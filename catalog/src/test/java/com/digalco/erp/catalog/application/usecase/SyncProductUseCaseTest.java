@@ -19,16 +19,16 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-@DisplayName("SyncProductUseCaseImpl (orchestration)")
-class SyncProductUseCaseImplTest {
+@DisplayName("SyncProductUseCase (orchestration)")
+class SyncProductUseCaseTest {
 
     private ErpCatalogGateway gateway;
-    private SyncProductUseCaseImpl useCase;
+    private SyncProductUseCase useCase;
 
     @BeforeEach
     void setUp() {
         gateway = mock(ErpCatalogGateway.class);
-        useCase = new SyncProductUseCaseImpl(gateway);
+        useCase = new SyncProductUseCase(gateway);
     }
 
     private static ProductDto validDto() {

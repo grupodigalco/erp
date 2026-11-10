@@ -11,11 +11,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-@DisplayName("LocateProviderUseCaseImpl (provider existence lookup)")
-class LocateProviderUseCaseImplTest {
+@DisplayName("ProviderLocator (provider existence lookup)")
+class ProviderLocatorTest {
 
     private final ErpProviderReferenceGateway gateway = Mockito.mock(ErpProviderReferenceGateway.class);
-    private final LocateProviderUseCase useCase = new LocateProviderUseCaseImpl(gateway);
+    private final LocateProviderUseCase useCase = new ProviderLocator(gateway);
 
     @Test
     @DisplayName("existsByCode returns true when the provider exists in the ERP")

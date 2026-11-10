@@ -23,8 +23,8 @@ import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
-@DisplayName("LocatePaymentMethodUseCaseImpl single-step orchestrator")
-class LocatePaymentMethodUseCaseImplTest {
+@DisplayName("PaymentMethodLocator single-step orchestrator")
+class PaymentMethodLocatorTest {
 
     private static final String NAME_30_DAY = "30-day Receipt";
     private static final String NAME_BANK_TRANSFER = "Bank transfer";
@@ -40,7 +40,7 @@ class LocatePaymentMethodUseCaseImplTest {
     private ErpPaymentMethodGateway gateway;
 
     @InjectMocks
-    private LocatePaymentMethodUseCaseImpl useCase;
+    private PaymentMethodLocator useCase;
 
     @Test
     @DisplayName("scenario 1: hit returns Ok carrying the projection; port invoked exactly once")

@@ -5,11 +5,11 @@ import com.digalco.erp.shared.application.strategy.PostalCodeLookupStrategyFacto
 import com.digalco.erp.shared.domain.valueobjects.geography.Country;
 import com.digalco.erp.shared.result.Result;
 
-public final class LocatePostalCodeUseCaseImpl implements LocatePostalCodeUseCase {
+public final class PostalCodeLocator implements LocatePostalCodeUseCase {
 
     private final PostalCodeLookupStrategyFactory factory;
 
-    public LocatePostalCodeUseCaseImpl(PostalCodeLookupStrategyFactory factory) {
+    public PostalCodeLocator(PostalCodeLookupStrategyFactory factory) {
         this.factory = factory;
     }
 

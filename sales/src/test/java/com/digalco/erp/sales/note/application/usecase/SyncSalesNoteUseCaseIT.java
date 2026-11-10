@@ -1,9 +1,9 @@
 package com.digalco.erp.sales.note.application.usecase;
 
-import com.digalco.erp.catalog.application.usecase.LocateProductUseCaseImpl;
+import com.digalco.erp.catalog.application.usecase.ProductLocator;
 import com.digalco.erp.catalog.infrastructure.erp.wingest.gateway.WingestProductReferenceGateway;
 import com.digalco.erp.catalog.infrastructure.erp.wingest.testutil.ProductEntityMother;
-import com.digalco.erp.customer.application.usecase.LocateCustomerUseCaseImpl;
+import com.digalco.erp.customer.application.usecase.CustomerLocator;
 import com.digalco.erp.customer.infrastructure.erp.wingest.adapter.WingestCustomerGateway;
 import com.digalco.erp.customer.infrastructure.erp.wingest.entity.CustomerEntityMother;
 import com.digalco.erp.sales.note.application.dto.SalesNoteDto;
@@ -12,7 +12,7 @@ import com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.SalesNoteDef
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.gateway.WingestSalesNoteGateway;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.repository.WingestSalesNoteJpaRepository;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.repository.WingestSalesNoteLineJpaRepository;
-import com.digalco.erp.shared.application.usecase.LocatePaymentMethodUseCaseImpl;
+import com.digalco.erp.shared.application.usecase.PaymentMethodLocator;
 import com.digalco.erp.shared.application.usecase.PostalCodeProjectionResolver;
 import com.digalco.erp.shared.infrastructure.erp.wingest.counter.service.WingestCounterService;
 import com.digalco.erp.shared.infrastructure.erp.wingest.paymentmethods.entity.PaymentMethodsEntity;
@@ -55,11 +55,11 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
         WingestSalesNoteGateway.class,
         WingestCounterService.class,
         WingestPaymentMethodGateway.class,
-        LocatePaymentMethodUseCaseImpl.class,
+        PaymentMethodLocator.class,
         WingestCustomerGateway.class,
-        LocateCustomerUseCaseImpl.class,
+        CustomerLocator.class,
         WingestProductReferenceGateway.class,
-        LocateProductUseCaseImpl.class,
+        ProductLocator.class,
         SalesNoteDtoMapper.class,
         SalesNotePaymentMethodResolver.class,
         SyncSalesNoteUseCase.class

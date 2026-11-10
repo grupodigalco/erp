@@ -49,15 +49,15 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-@DisplayName("SyncCustomerUseCaseImpl (orchestration)")
-class SyncCustomerUseCaseImplTest {
+@DisplayName("SyncCustomerUseCase (orchestration)")
+class SyncCustomerUseCaseTest {
 
     private ErpCustomerGateway gateway;
     private LocatePaymentMethodUseCase locatePaymentMethodUseCase;
     private LocatePostalCodeUseCase locatePostalCodeUseCase;
     private CifValidatorPort cifValidator;
     private PaymentDaysValidatorPort paymentDaysValidator;
-    private SyncCustomerUseCaseImpl useCase;
+    private SyncCustomerUseCase useCase;
 
     @BeforeEach
     void setUp() {
@@ -66,7 +66,7 @@ class SyncCustomerUseCaseImplTest {
         locatePostalCodeUseCase = mock(LocatePostalCodeUseCase.class);
         cifValidator = new WingestCifValidator();
         paymentDaysValidator = new WingestPaymentDaysValidator();
-        useCase = new SyncCustomerUseCaseImpl(
+        useCase = new SyncCustomerUseCase(
                 gateway,
                 cifValidator,
                 paymentDaysValidator,

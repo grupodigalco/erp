@@ -1,6 +1,6 @@
 package com.digalco.erp.purchase.application;
 
-import com.digalco.erp.catalog.application.usecase.LocateProductUseCaseImpl;
+import com.digalco.erp.catalog.application.usecase.ProductLocator;
 import com.digalco.erp.purchase.application.dto.DeletePurchaseNoteCommand;
 import com.digalco.erp.purchase.application.dto.Discrepancy;
 import com.digalco.erp.purchase.application.dto.PurchaseNoteAuditReport;
@@ -25,10 +25,10 @@ import com.digalco.erp.purchase.infrastructure.erp.wingest.mapper.PurchaseNoteDe
 import com.digalco.erp.purchase.infrastructure.gateway.PaymentMethodReferenceGateway;
 import com.digalco.erp.purchase.infrastructure.gateway.ProductReferenceGateway;
 import com.digalco.erp.purchase.infrastructure.gateway.ProviderReferenceGateway;
-import com.digalco.erp.provider.application.usecase.LocateProviderUseCaseImpl;
+import com.digalco.erp.provider.application.usecase.ProviderLocator;
 import com.digalco.erp.provider.infrastructure.erp.wingest.gateway.WingestProviderGateway;
 import com.digalco.erp.shared.application.audit.AuditDiscrepancyCode;
-import com.digalco.erp.shared.application.usecase.LocatePaymentMethodUseCaseImpl;
+import com.digalco.erp.shared.application.usecase.PaymentMethodLocator;
 import com.digalco.erp.shared.application.usecase.PostalCodeProjectionResolver;
 import com.digalco.erp.shared.domain.valueobjects.fiscal.Exercise;
 import com.digalco.erp.shared.infrastructure.erp.wingest.counter.key.DomainCounterKey;
@@ -103,9 +103,9 @@ import static org.assertj.core.api.Assertions.tuple;
         // owns the `articulo` lookup and the purchase one owns the port of the purchase module.
         com.digalco.erp.catalog.infrastructure.erp.wingest.gateway.WingestProductReferenceGateway.class,
         ProductReferenceGateway.class,
-        LocateProductUseCaseImpl.class,
-        LocateProviderUseCaseImpl.class,
-        LocatePaymentMethodUseCaseImpl.class,
+        ProductLocator.class,
+        ProviderLocator.class,
+        PaymentMethodLocator.class,
         WingestProviderGateway.class,
         WingestPaymentMethodGateway.class,
         WingestCounterService.class,

@@ -6,11 +6,11 @@ import com.digalco.erp.shared.result.Result;
 
 import java.util.Optional;
 
-public final class LocatePaymentMethodUseCaseImpl implements LocatePaymentMethodUseCase {
+public final class PaymentMethodLocator implements LocatePaymentMethodUseCase {
 
     private final ErpPaymentMethodGateway gateway;
 
-    public LocatePaymentMethodUseCaseImpl(ErpPaymentMethodGateway gateway) {
+    public PaymentMethodLocator(ErpPaymentMethodGateway gateway) {
         this.gateway = gateway;
     }
 

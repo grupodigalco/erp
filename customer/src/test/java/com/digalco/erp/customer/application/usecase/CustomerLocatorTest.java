@@ -12,11 +12,11 @@ import java.util.Optional;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.when;
 
-@DisplayName("LocateCustomerUseCaseImpl (customer reference lookup)")
-class LocateCustomerUseCaseImplTest {
+@DisplayName("CustomerLocator (customer reference lookup)")
+class CustomerLocatorTest {
 
     private final ErpCustomerReferenceGateway gateway = Mockito.mock(ErpCustomerReferenceGateway.class);
-    private final LocateCustomerUseCase useCase = new LocateCustomerUseCaseImpl(gateway);
+    private final LocateCustomerUseCase useCase = new CustomerLocator(gateway);
 
     @Test
     @DisplayName("locate returns the reference projection when the customer exists in the ERP")

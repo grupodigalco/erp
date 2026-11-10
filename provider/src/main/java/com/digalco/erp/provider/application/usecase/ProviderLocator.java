@@ -3,11 +3,11 @@ package com.digalco.erp.provider.application.usecase;
 import com.digalco.erp.provider.application.ports.ErpProviderReferenceGateway;
 import com.digalco.erp.shared.domain.valueobjects.identity.Code;
 
-public final class LocateProviderUseCaseImpl implements LocateProviderUseCase {
+public final class ProviderLocator implements LocateProviderUseCase {
 
     private final ErpProviderReferenceGateway gateway;
 
-    public LocateProviderUseCaseImpl(ErpProviderReferenceGateway gateway) {
+    public ProviderLocator(ErpProviderReferenceGateway gateway) {
         this.gateway = gateway;
     }
 

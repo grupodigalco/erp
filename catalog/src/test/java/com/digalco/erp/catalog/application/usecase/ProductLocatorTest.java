@@ -9,11 +9,11 @@ import org.mockito.Mockito;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.when;
 
-@DisplayName("LocateProductUseCaseImpl (product reference lookup)")
-class LocateProductUseCaseImplTest {
+@DisplayName("ProductLocator (product reference lookup)")
+class ProductLocatorTest {
 
     private final ErpProductReferenceGateway gateway = Mockito.mock(ErpProductReferenceGateway.class);
-    private final LocateProductUseCase useCase = new LocateProductUseCaseImpl(gateway);
+    private final LocateProductUseCase useCase = new ProductLocator(gateway);
 
     @Test
     @DisplayName("existsBySku returns true when the product exists in the ERP")

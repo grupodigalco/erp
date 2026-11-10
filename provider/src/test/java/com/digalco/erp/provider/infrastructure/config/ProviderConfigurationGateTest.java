@@ -6,7 +6,6 @@ import com.digalco.erp.provider.application.ports.ErpProviderReferenceGateway;
 import com.digalco.erp.provider.application.ports.PaymentDaysValidatorPort;
 import com.digalco.erp.provider.application.usecase.LocateProviderUseCase;
 import com.digalco.erp.provider.application.usecase.SyncProviderUseCase;
-import com.digalco.erp.provider.application.usecase.SyncProviderUseCaseImpl;
 import com.digalco.erp.shared.application.usecase.LocatePaymentMethodUseCase;
 import com.digalco.erp.shared.application.usecase.LocatePostalCodeUseCase;
 import org.junit.jupiter.api.DisplayName;
@@ -89,11 +88,11 @@ class ProviderConfigurationGateTest {
         }
 
         @Test
-        @DisplayName("the exposed bean is the SyncProviderUseCaseImpl produced by the @Bean method")
-        void exposedBeanIsTheUseCaseImpl() {
+        @DisplayName("the exposed bean is the SyncProviderUseCase produced by the @Bean method")
+        void exposedBeanIsTheUseCase() {
             contextRunner.run(context -> {
                 SyncProviderUseCase bean = context.getBean(SyncProviderUseCase.class);
-                assertThat(bean).isInstanceOf(SyncProviderUseCaseImpl.class);
+                assertThat(bean.getClass().getSimpleName()).isEqualTo("SyncProviderUseCase");
             });
         }
 

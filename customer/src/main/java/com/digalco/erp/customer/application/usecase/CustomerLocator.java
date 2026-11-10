@@ -6,11 +6,11 @@ import com.digalco.erp.shared.domain.valueobjects.identity.Code;
 
 import java.util.Optional;
 
-public final class LocateCustomerUseCaseImpl implements LocateCustomerUseCase {
+public final class CustomerLocator implements LocateCustomerUseCase {
 
     private final ErpCustomerReferenceGateway gateway;
 
-    public LocateCustomerUseCaseImpl(ErpCustomerReferenceGateway gateway) {
+    public CustomerLocator(ErpCustomerReferenceGateway gateway) {
         this.gateway = gateway;
     }
 

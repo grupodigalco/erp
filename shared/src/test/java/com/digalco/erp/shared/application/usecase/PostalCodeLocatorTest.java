@@ -19,8 +19,8 @@ import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
-@DisplayName("LocatePostalCodeUseCaseImpl (delegates to the country strategy)")
-class LocatePostalCodeUseCaseImplTest {
+@DisplayName("PostalCodeLocator (delegates to the country strategy)")
+class PostalCodeLocatorTest {
 
     private static final Country ES = new Country(new CountryCode("ES"), "España");
     private static final String POSTAL_CODE = "15165";
@@ -34,7 +34,7 @@ class LocatePostalCodeUseCaseImplTest {
     private PostalCodeLookupStrategy strategy;
 
     @InjectMocks
-    private LocatePostalCodeUseCaseImpl useCase;
+    private PostalCodeLocator useCase;
 
     @Test
     @DisplayName("delegates to the country strategy and propagates its Ok")
