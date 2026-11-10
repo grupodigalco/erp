@@ -34,7 +34,7 @@ public class ProductReferenceGateway implements ErpProductReferenceGateway {
             // The article code of the external ERP is a twenty character column, so a code the
             // product sku invariant rejects cannot exist there. The answer is "it does not
             // exist", not an error of the request.
-            log.debug("existsProduct productCode={} rejected by the product sku invariant", productCode);
+            log.debug("existsProduct productCode={} rejectedBy=productSkuInvariant", productCode);
             return false;
         }
         return locateProductUseCase.existsBySku(sku);

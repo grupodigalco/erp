@@ -50,10 +50,10 @@ public class WingestCounterService {
         NewContadorEntityId id = key.id();
         if (repository.findById(id).isEmpty()) {
             repository.save(new NewContadorEntity(id, 0L, modifiedBy));
-            log.debug("Wingest counter row created for {}", id);
+            log.debug("counterRowCreated counter={}", id);
         }
         int updated = repository.advanceIfGreater(id, candidateNumber, modifiedBy);
-        log.debug("Wingest counter {} advance attempt for candidate {} ({} rows updated)",
+        log.debug("counterAdvance counter={} candidate={} rowsUpdated={}",
                 id, candidateNumber, updated);
     }
 
@@ -64,7 +64,7 @@ public class WingestCounterService {
         NewContadorEntityId id = key.id();
         if (repository.findById(id).isEmpty()) {
             repository.save(new NewContadorEntity(id, 0L, modifiedBy));
-            log.debug("Wingest counter row created for {}", id);
+            log.debug("counterRowCreated counter={}", id);
         }
         int updated = repository.increment(id, modifiedBy);
         if (updated == 0) {
@@ -73,7 +73,7 @@ public class WingestCounterService {
         }
         long numero = repository.findNumeroById(id).orElseThrow(() -> new IllegalStateException(
                 "Wingest counter number for " + id + " is missing after the increment"));
-        log.debug("Wingest counter {} allocated {}", id, numero);
+        log.debug("counterAllocated counter={} numero={}", id, numero);
         return numero;
     }
 
@@ -88,7 +88,7 @@ public class WingestCounterService {
         NewContadorEntityId id = key.id();
         if (repository.findById(id).isEmpty()) {
             repository.save(new NewContadorEntity(id, 0L, modifiedBy));
-            log.debug("Wingest counter row created for {}", id);
+            log.debug("counterRowCreated counter={}", id);
         }
         int updated = repository.incrementBy(id, count, modifiedBy);
         if (updated == 0) {
@@ -101,7 +101,7 @@ public class WingestCounterService {
         for (long value = last - count + 1; value <= last; value++) {
             reserved.add(value);
         }
-        log.debug("Wingest counter {} reserved the block {}", id, reserved);
+        log.debug("counterBlockReserved counter={} block={}", id, reserved);
         return reserved;
     }
 }

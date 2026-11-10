@@ -8,12 +8,15 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Optional;
 
+// Not final: the @Transactional demarcation is applied through a CGLIB proxy,
+// which cannot subclass a final class.
 @Component
 @ConditionalOnProperty(name = "erp.adapter", havingValue = "wingest")
-public final class WingestPostalCodeGateway implements ErpPostalCodeGateway {
+public class WingestPostalCodeGateway implements ErpPostalCodeGateway {
 
     private static final Logger log = LoggerFactory.getLogger(WingestPostalCodeGateway.class);
 
@@ -24,17 +27,19 @@ public final class WingestPostalCodeGateway implements ErpPostalCodeGateway {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public Optional<PostalCodeProjection> findByCodeContaining(Country country, String postalCode) {
         String codpais = country.code().value();
-        log.debug("Wingest JDBC containment lookup (codpais={}, postalCode={})", codpais, postalCode);
+        log.debug("findByCodeContaining codpais={} postalCode={}", codpais, postalCode);
         return springData.findFirstByCodpaisAndCodposContainingOrderByCodposAsc(codpais, postalCode)
                 .map(PostalCodesEntityMapper::toProjection);
     }
 
     @Override
+    @Transactional(readOnly = true)
     public Optional<PostalCodeProjection> findByCountry(Country country) {
         String codpais = country.code().value();
-        log.debug("Wingest JDBC country-only lookup (codpais={})", codpais);
+        log.debug("findByCountry codpais={}", codpais);
         return springData.findFirstByCodpaisOrderByCodposAsc(codpais)
                 .map(PostalCodesEntityMapper::toProjection);
     }
