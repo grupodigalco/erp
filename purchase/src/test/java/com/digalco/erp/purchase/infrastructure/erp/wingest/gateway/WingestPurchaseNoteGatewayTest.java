@@ -2,7 +2,6 @@ package com.digalco.erp.purchase.infrastructure.erp.wingest.gateway;
 
 import com.digalco.erp.purchase.application.error.PaymentMethodCodeTooLongException;
 import com.digalco.erp.purchase.application.usecase.PurchaseNoteAlreadyInvoicedException;
-import com.digalco.erp.purchase.domain.model.PurchaseNote;
 import com.digalco.erp.purchase.domain.model.vo.PurchaseNoteId;
 import com.digalco.erp.purchase.domain.model.vo.PurchaseNoteNumber;
 import com.digalco.erp.purchase.infrastructure.erp.wingest.PurchaseNoteMother;

@@ -4,11 +4,9 @@ import com.digalco.erp.provider.application.ports.ErpProviderGateway;
 import com.digalco.erp.shared.application.ports.TechnicalError;
 import com.digalco.erp.provider.domain.entities.Provider;
 import com.digalco.erp.provider.infrastructure.erp.wingest.entity.ProviderEntity;
-import com.digalco.erp.provider.infrastructure.erp.wingest.mapper.ProviderEntityMapper;
 import com.digalco.erp.provider.infrastructure.erp.wingest.repository.WingestProviderJpaRepository;
 import com.digalco.erp.provider.infrastructure.erp.wingest.testutil.ProviderMother;
 import com.digalco.erp.provider.testutil.Provider3366;
-import com.digalco.erp.shared.application.projection.PaymentMethodProjection;
 import com.digalco.erp.shared.infrastructure.config.SharedConfiguration;
 import com.digalco.erp.shared.infrastructure.erp.wingest.paymentmethods.repository.WingestPaymentMethodGateway;
 import com.digalco.erp.shared.infrastructure.erp.wingest.postalcodes.config.WingestPostalCodeLookupConfiguration;
@@ -213,16 +211,6 @@ class WingestProviderGatewayIT extends AbstractMssqlIT {
                 .createQuery("SELECT COUNT(p) FROM ProviderEntity p WHERE p.codpro = :code", Long.class)
                 .setParameter("code", code)
                 .getSingleResult();
-    }
-
-    private ProviderEntity seedEntity(int code, String nom) {
-        Provider seed = ProviderMother.aValidProvider()
-                .withCode(code)
-                .withLegalName(nom)
-                .build();
-        return ProviderEntityMapper.toEntity(seed,
-                Provider3366.PAYMENT_METHOD.paymentMethodCode(),
-                Provider3366.POPULATION);
     }
 
     private static int intOf(Map<String, Object> row, String column) {

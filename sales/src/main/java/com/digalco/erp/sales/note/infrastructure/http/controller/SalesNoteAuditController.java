@@ -1,8 +1,6 @@
 package com.digalco.erp.sales.note.infrastructure.http.controller;
 
 import com.digalco.erp.sales.note.application.dto.SalesNoteAuditBatchRequestDto;
-import com.digalco.erp.sales.note.application.dto.SalesNoteAuditBatchResultDto;
-import com.digalco.erp.sales.note.application.dto.SalesNoteAuditResultDto;
 import com.digalco.erp.sales.note.application.dto.SalesNoteDto;
 import com.digalco.erp.sales.note.application.usecase.AuditSalesNoteBatchUseCase;
 import com.digalco.erp.sales.note.application.usecase.AuditSalesNoteUseCase;

@@ -104,11 +104,6 @@ public final class CustomerMother {
         return this;
     }
 
-    
-    private static ResidenceType residenceFor(String fiscalCountryCode) {
-        return "ES".equals(fiscalCountryCode) ? ResidenceType.SPAIN : ResidenceType.EU;
-    }
-
     public CustomerMother withPaymentMethodName(String paymentMethodName) {
         this.paymentMethodName = paymentMethodName;
         return this;

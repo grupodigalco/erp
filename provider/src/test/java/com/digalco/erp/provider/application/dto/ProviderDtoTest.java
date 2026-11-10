@@ -1,7 +1,6 @@
 package com.digalco.erp.provider.application.dto;
 
 import com.digalco.erp.provider.domain.entities.Provider;
-import com.digalco.erp.provider.domain.valueobjects.IsoStatus;
 import com.digalco.erp.provider.domain.valueobjects.ProviderType;
 import com.digalco.erp.provider.testutil.Provider3366;
 import com.digalco.erp.shared.application.dto.CountryDto;

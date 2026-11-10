@@ -1,6 +1,5 @@
 package com.digalco.erp.sales.note.domain.entities;
 
-import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
