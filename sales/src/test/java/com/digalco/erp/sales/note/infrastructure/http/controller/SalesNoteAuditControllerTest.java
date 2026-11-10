@@ -14,6 +14,7 @@ import com.digalco.erp.sales.note.application.dto.SalesNoteAuditBatchResultDto;
 import com.digalco.erp.sales.note.application.dto.SalesNoteAuditResultDto;
 import com.digalco.erp.sales.note.application.dto.SalesNoteDiscrepancyDto;
 import com.digalco.erp.sales.note.application.dto.SalesNoteDto;
+import com.digalco.erp.sales.note.application.dto.UnexpectedSalesNote;
 import com.digalco.erp.sales.note.application.usecase.AuditSalesNoteBatchUseCase;
 import com.digalco.erp.sales.note.application.usecase.AuditSalesNoteUseCase;
 import com.digalco.erp.sales.note.application.usecase.SalesNotePaymentMethodNotFoundException;
@@ -256,9 +257,8 @@ class SalesNoteAuditControllerTest {
                                     new SalesNoteDiscrepancyDto("26/000042", AuditDiscrepancyScope.HEADER, null,
                                             AuditDiscrepancyCode.NOTE_MISSING_IN_ERP, null, null, null,
                                             AuditDiscrepancySeverity.ERROR)))),
-                            List.of(new SalesNoteDiscrepancyDto("26/000099", AuditDiscrepancyScope.HEADER, null,
-                                    AuditDiscrepancyCode.NOTE_UNEXPECTED_IN_ERP, null, null, null,
-                                    AuditDiscrepancySeverity.WARNING))));
+                            List.of(new UnexpectedSalesNote(AuditDiscrepancyCode.NOTE_UNEXPECTED_IN_ERP,
+                                    "26/000099", AuditDiscrepancySeverity.WARNING))));
 
             mvc.perform(post("/api/sales-notes/audit/batch")
                             .header("Authorization", "Bearer " + TOKEN)
@@ -266,9 +266,35 @@ class SalesNoteAuditControllerTest {
                             .content(batchPayload()))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.results[0].discrepancies[0].code").value("NOTE_MISSING_IN_ERP"))
-                    .andExpect(jsonPath("$.unexpectedInErp[0].code").value("NOTE_UNEXPECTED_IN_ERP"))
+                    .andExpect(jsonPath("$.unexpectedInErp[0].type").value("NOTE_UNEXPECTED_IN_ERP"))
                     .andExpect(jsonPath("$.unexpectedInErp[0].documentKey").value("26/000099"))
                     .andExpect(jsonPath("$.unexpectedInErp[0].severity").value("WARNING"));
+        }
+
+        @Test
+        @DisplayName("the unexpected notes publish only the informative fields and no nulls")
+        void batchUnexpectedNotes_publishOnlyTheInformativeFieldsAndNoNulls() throws Exception {
+            when(batchUseCase.execute(any(SalesNoteAuditBatchRequestDto.class)))
+                    .thenReturn(new SalesNoteAuditBatchResultDto(
+                            LocalDate.of(2026, 1, 1), LocalDate.of(2026, 1, 31),
+                            List.of(),
+                            List.of(new UnexpectedSalesNote(AuditDiscrepancyCode.NOTE_UNEXPECTED_IN_ERP,
+                                    "26/000099", AuditDiscrepancySeverity.WARNING))));
+
+            mvc.perform(post("/api/sales-notes/audit/batch")
+                            .header("Authorization", "Bearer " + TOKEN)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(batchPayload()))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.unexpectedInErp[0].type").value("NOTE_UNEXPECTED_IN_ERP"))
+                    .andExpect(jsonPath("$.unexpectedInErp[0].documentKey").value("26/000099"))
+                    .andExpect(jsonPath("$.unexpectedInErp[0].severity").value("WARNING"))
+                    .andExpect(jsonPath("$.unexpectedInErp[0].code").doesNotExist())
+                    .andExpect(jsonPath("$.unexpectedInErp[0].scope").doesNotExist())
+                    .andExpect(jsonPath("$.unexpectedInErp[0].lineNumber").doesNotExist())
+                    .andExpect(jsonPath("$.unexpectedInErp[0].field").doesNotExist())
+                    .andExpect(jsonPath("$.unexpectedInErp[0].expectedValue").doesNotExist())
+                    .andExpect(jsonPath("$.unexpectedInErp[0].actualValue").doesNotExist());
         }
 
         @Test

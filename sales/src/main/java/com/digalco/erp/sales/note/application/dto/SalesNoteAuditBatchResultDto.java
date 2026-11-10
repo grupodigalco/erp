@@ -16,7 +16,8 @@ public record SalesNoteAuditBatchResultDto(
         @Schema(description = "Informe de cada albarán enviado por Datom")
         List<SalesNoteAuditResultDto> results,
 
-        @Schema(description = "Notas que el ERP Externo tiene dentro del rango y que Datom no envió")
-        List<SalesNoteDiscrepancyDto> unexpectedInErp
+        @Schema(description = "Hallazgos de notas que el ERP Externo tiene dentro del rango y que Datom no envió; "
+                + "cada elemento es un hallazgo (tipo, clave natural y severidad), no una discrepancia")
+        List<UnexpectedSalesNote> unexpectedInErp
 ) {
 }
