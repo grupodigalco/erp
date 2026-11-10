@@ -1,14 +1,7 @@
 package com.digalco.erp.sales.note.infrastructure.http.controller;
 
 import com.digalco.erp.sales.note.application.dto.SalesNoteDto;
-import com.digalco.erp.sales.note.application.usecase.SalesNoteAlreadyInvoicedException;
-import com.digalco.erp.sales.note.application.usecase.SalesNoteCustomerNotFoundException;
-import com.digalco.erp.sales.note.application.usecase.SalesNotePaymentMethodNotFoundException;
-import com.digalco.erp.sales.note.application.usecase.SalesNoteProductNotFoundException;
 import com.digalco.erp.sales.note.application.usecase.SyncSalesNoteUseCase;
-import com.digalco.erp.shared.domain.exception.DomainException;
-import com.digalco.erp.shared.domain.exception.MalformedPayloadException;
-import com.digalco.erp.shared.domain.exception.TechnicalFailureException;
 import com.digalco.erp.shared.infrastructure.http.ErrorResponse;
 import com.digalco.erp.shared.infrastructure.util.LogSanitizer;
 import io.swagger.v3.oas.annotations.Operation;
@@ -21,7 +14,6 @@ import jakarta.validation.Valid;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -62,27 +54,6 @@ public class SalesNoteSyncController {
     @PostMapping("/sync")
     public ResponseEntity<?> sync(@Valid @RequestBody SalesNoteDto dto) {
         log.info("sync {}", LogSanitizer.sanitize(dto));
-        try {
-            return ResponseEntity.ok(syncSalesNoteUseCase.execute(dto));
-        } catch (SalesNoteAlreadyInvoicedException e) {
-            return errorResponse(HttpStatus.CONFLICT, "already_invoiced", e.getMessage());
-        } catch (SalesNoteCustomerNotFoundException e) {
-            return errorResponse(HttpStatus.UNPROCESSABLE_CONTENT, "customer_not_found", e.getMessage());
-        } catch (SalesNotePaymentMethodNotFoundException e) {
-            return errorResponse(HttpStatus.UNPROCESSABLE_CONTENT, "payment_method_not_found", e.getMessage());
-        } catch (SalesNoteProductNotFoundException e) {
-            return errorResponse(HttpStatus.UNPROCESSABLE_CONTENT, "product_not_found", e.getMessage());
-        } catch (MalformedPayloadException e) {
-            return errorResponse(HttpStatus.BAD_REQUEST, "validation", e.getMessage());
-        } catch (TechnicalFailureException e) {
-            // A technical failure is not a business rule: it never maps to 422.
-            return errorResponse(HttpStatus.SERVICE_UNAVAILABLE, "technical_error", e.getMessage());
-        } catch (DomainException e) {
-            return errorResponse(HttpStatus.UNPROCESSABLE_CONTENT, "validation", e.getMessage());
-        }
-    }
-
-    private static ResponseEntity<ErrorResponse> errorResponse(HttpStatus status, String error, String message) {
-        return ResponseEntity.status(status).body(new ErrorResponse(error, message));
+        return ResponseEntity.ok(syncSalesNoteUseCase.execute(dto));
     }
 }

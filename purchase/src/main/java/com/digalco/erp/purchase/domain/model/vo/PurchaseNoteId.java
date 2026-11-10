@@ -1,5 +1,6 @@
 package com.digalco.erp.purchase.domain.model.vo;
 
+import com.digalco.erp.purchase.domain.exception.InvalidPurchaseNoteException;
 import com.digalco.erp.shared.domain.valueobjects.fiscal.Exercise;
 
 public record PurchaseNoteId(Exercise exercise, PurchaseNoteNumber number) {
@@ -10,10 +11,10 @@ public record PurchaseNoteId(Exercise exercise, PurchaseNoteNumber number) {
 
     public static PurchaseNoteId create(Exercise exercise, PurchaseNoteNumber number) {
         if (exercise == null) {
-            throw new IllegalArgumentException("purchase note id must have an exercise");
+            throw new InvalidPurchaseNoteException("purchase note id must have an exercise");
         }
         if (number == null) {
-            throw new IllegalArgumentException("purchase note id must have a number");
+            throw new InvalidPurchaseNoteException("purchase note id must have a number");
         }
         return new PurchaseNoteId(exercise, number);
     }

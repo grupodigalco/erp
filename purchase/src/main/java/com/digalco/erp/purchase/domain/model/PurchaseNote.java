@@ -1,5 +1,6 @@
 package com.digalco.erp.purchase.domain.model;
 
+import com.digalco.erp.purchase.domain.exception.InvalidPurchaseNoteException;
 import com.digalco.erp.purchase.domain.model.vo.MonetaryAmount;
 import com.digalco.erp.purchase.domain.model.vo.PaymentMethodCode;
 import com.digalco.erp.purchase.domain.model.vo.PurchaseNoteId;
@@ -45,12 +46,12 @@ public final class PurchaseNote {
         requireNonNull(totalAmount, "totalAmount");
 
         if (lines == null || lines.isEmpty()) {
-            throw new IllegalArgumentException("a purchase note must have at least one line");
+            throw new InvalidPurchaseNoteException("a purchase note must have at least one line");
         }
 
         MonetaryAmount lineSum = sumLineTaxableAmounts(lines);
         if (taxableBase.compareTo(lineSum) != 0) {
-            throw new IllegalArgumentException(
+            throw new InvalidPurchaseNoteException(
                     "purchase note taxable base " + taxableBase.value() + " does not match the sum of its lines "
                             + lineSum.value());
         }
@@ -61,7 +62,7 @@ public final class PurchaseNote {
 
     private static void requireNonNull(Object value, String fieldName) {
         if (value == null) {
-            throw new IllegalArgumentException("purchase note " + fieldName + " must not be null");
+            throw new InvalidPurchaseNoteException("purchase note " + fieldName + " must not be null");
         }
     }
 

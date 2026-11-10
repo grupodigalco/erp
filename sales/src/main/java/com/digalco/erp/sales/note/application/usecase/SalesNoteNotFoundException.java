@@ -1,8 +1,8 @@
 package com.digalco.erp.sales.note.application.usecase;
 
-import com.digalco.erp.shared.domain.exception.DomainException;
+import com.digalco.erp.shared.domain.exception.NotFoundException;
 
-public final class SalesNoteNotFoundException extends DomainException {
+public final class SalesNoteNotFoundException extends NotFoundException {
 
     private final Integer exercise;
 

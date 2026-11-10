@@ -25,6 +25,7 @@ import com.digalco.erp.sales.note.domain.valueobjects.SalesNoteId;
 import com.digalco.erp.shared.domain.exception.TechnicalFailureException;
 import com.digalco.erp.shared.domain.valueobjects.fiscal.InvalidExerciseException;
 import com.digalco.erp.shared.infrastructure.security.ApplicationSecurityProperties;
+import com.digalco.erp.shared.infrastructure.http.GlobalExceptionHandler;
 import com.digalco.erp.shared.infrastructure.security.SecurityConfig;
 import com.digalco.erp.shared.infrastructure.security.SwaggerUserDetailsService;
 import org.junit.jupiter.api.DisplayName;
@@ -57,7 +58,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @WebMvcTest(SalesNoteSyncController.class)
 @AutoConfigureMockMvc
-@Import({SecurityConfig.class, SwaggerUserDetailsService.class, SalesNoteSyncControllerTest.TestBeans.class})
+@Import({SecurityConfig.class, SwaggerUserDetailsService.class,
+        GlobalExceptionHandler.class, SalesNoteSyncControllerTest.TestBeans.class})
 @EnableConfigurationProperties(ApplicationSecurityProperties.class)
 @TestPropertySource(properties = "erp.security.token=local-dev-token-change-me")
 @DisplayName("SalesNoteSyncController.sync")

@@ -6,9 +6,6 @@ import com.digalco.erp.purchase.application.usecase.SyncPurchaseNoteUseCase;
 import com.digalco.erp.purchase.domain.model.vo.PurchaseNoteId;
 import com.digalco.erp.purchase.infrastructure.http.dto.PurchaseNoteRequest;
 import com.digalco.erp.purchase.infrastructure.http.dto.SyncPurchaseNoteResponse;
-import com.digalco.erp.shared.domain.exception.DomainException;
-import com.digalco.erp.shared.domain.exception.MalformedPayloadException;
-import com.digalco.erp.shared.domain.exception.TechnicalFailureException;
 import com.digalco.erp.shared.infrastructure.http.ErrorResponse;
 import com.digalco.erp.shared.infrastructure.http.ResultMapper;
 import com.digalco.erp.shared.infrastructure.util.LogSanitizer;
@@ -63,22 +60,11 @@ public class PurchaseNoteSyncController {
     @PostMapping("/sync")
     public ResponseEntity<?> sync(@Valid @RequestBody PurchaseNoteRequest request) {
         log.info("sync {}", LogSanitizer.sanitize(request));
-        try {
-            return ResultMapper.toResponse(
-                    syncPurchaseNoteUseCase.execute(request.toCommand()),
-                    PurchaseNoteSyncController::toHttpResponse,
-                    (PurchaseNoteId id) -> ResponseEntity.ok(
-                            new SyncPurchaseNoteResponse(id.exercise().value(), id.number().value())));
-        } catch (PurchaseNoteAlreadyInvoicedException e) {
-            return errorResponse(HttpStatus.CONFLICT, "already_invoiced", e.getMessage());
-        } catch (MalformedPayloadException e) {
-            return errorResponse(HttpStatus.BAD_REQUEST, "validation", e.getMessage());
-        } catch (TechnicalFailureException e) {
-            // A technical failure is not a business rule: it never maps to 422.
-            return errorResponse(HttpStatus.SERVICE_UNAVAILABLE, "technical_error", e.getMessage());
-        } catch (DomainException e) {
-            return errorResponse(HttpStatus.UNPROCESSABLE_CONTENT, "validation", e.getMessage());
-        }
+        return ResultMapper.toResponse(
+                syncPurchaseNoteUseCase.execute(request.toCommand()),
+                PurchaseNoteSyncController::toHttpResponse,
+                (PurchaseNoteId id) -> ResponseEntity.ok(
+                        new SyncPurchaseNoteResponse(id.exercise().value(), id.number().value())));
     }
 
     private static ResponseEntity<?> toHttpResponse(PurchaseNoteSyncError error) {

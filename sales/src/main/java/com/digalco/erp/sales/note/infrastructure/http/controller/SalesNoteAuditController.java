@@ -6,10 +6,6 @@ import com.digalco.erp.sales.note.application.dto.SalesNoteAuditResultDto;
 import com.digalco.erp.sales.note.application.dto.SalesNoteDto;
 import com.digalco.erp.sales.note.application.usecase.AuditSalesNoteBatchUseCase;
 import com.digalco.erp.sales.note.application.usecase.AuditSalesNoteUseCase;
-import com.digalco.erp.sales.note.application.usecase.SalesNotePaymentMethodNotFoundException;
-import com.digalco.erp.shared.domain.exception.DomainException;
-import com.digalco.erp.shared.domain.exception.MalformedPayloadException;
-import com.digalco.erp.shared.domain.exception.TechnicalFailureException;
 import com.digalco.erp.shared.infrastructure.http.ErrorResponse;
 import com.digalco.erp.shared.infrastructure.util.LogSanitizer;
 import io.swagger.v3.oas.annotations.Operation;
@@ -22,7 +18,6 @@ import jakarta.validation.Valid;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -66,18 +61,7 @@ public class SalesNoteAuditController {
     @PostMapping("/audit")
     public ResponseEntity<?> audit(@Valid @RequestBody SalesNoteDto dto) {
         log.info("audit {}", LogSanitizer.sanitize(dto));
-        try {
-            return ResponseEntity.ok(auditSalesNoteUseCase.execute(dto));
-        } catch (SalesNotePaymentMethodNotFoundException e) {
-            return errorResponse(HttpStatus.UNPROCESSABLE_CONTENT, "payment_method_not_found", e.getMessage());
-        } catch (MalformedPayloadException e) {
-            return errorResponse(HttpStatus.BAD_REQUEST, "validation", e.getMessage());
-        } catch (TechnicalFailureException e) {
-            // A technical failure is not a business rule: it never maps to 422.
-            return errorResponse(HttpStatus.SERVICE_UNAVAILABLE, "technical_error", e.getMessage());
-        } catch (DomainException e) {
-            return errorResponse(HttpStatus.UNPROCESSABLE_CONTENT, "validation", e.getMessage());
-        }
+        return ResponseEntity.ok(auditSalesNoteUseCase.execute(dto));
     }
 
     @Operation(
@@ -98,21 +82,6 @@ public class SalesNoteAuditController {
     @PostMapping("/audit/batch")
     public ResponseEntity<?> auditBatch(@Valid @RequestBody SalesNoteAuditBatchRequestDto request) {
         log.info("auditBatch from={} to={}", request.from(), request.to());
-        try {
-            return ResponseEntity.ok(auditSalesNoteBatchUseCase.execute(request));
-        } catch (SalesNotePaymentMethodNotFoundException e) {
-            return errorResponse(HttpStatus.UNPROCESSABLE_CONTENT, "payment_method_not_found", e.getMessage());
-        } catch (MalformedPayloadException e) {
-            return errorResponse(HttpStatus.BAD_REQUEST, "validation", e.getMessage());
-        } catch (TechnicalFailureException e) {
-            // A technical failure is not a business rule: it never maps to 422.
-            return errorResponse(HttpStatus.SERVICE_UNAVAILABLE, "technical_error", e.getMessage());
-        } catch (DomainException e) {
-            return errorResponse(HttpStatus.UNPROCESSABLE_CONTENT, "validation", e.getMessage());
-        }
-    }
-
-    private static ResponseEntity<ErrorResponse> errorResponse(HttpStatus status, String error, String message) {
-        return ResponseEntity.status(status).body(new ErrorResponse(error, message));
+        return ResponseEntity.ok(auditSalesNoteBatchUseCase.execute(request));
     }
 }

@@ -12,7 +12,8 @@ import org.springframework.context.annotation.Bean;
 import static org.mockito.Mockito.mock;
 
 @SpringBootApplication(scanBasePackages = {
-        "com.digalco.erp.shared.infrastructure.security"
+        "com.digalco.erp.shared.infrastructure.security",
+        "com.digalco.erp.shared.infrastructure.http"
 })
 @EnableConfigurationProperties(ApplicationSecurityProperties.class)
 class ProductTestApplication {

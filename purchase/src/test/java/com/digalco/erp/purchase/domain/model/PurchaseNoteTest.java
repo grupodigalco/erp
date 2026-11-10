@@ -1,5 +1,6 @@
 package com.digalco.erp.purchase.domain.model;
 
+import com.digalco.erp.purchase.domain.exception.InvalidPurchaseNoteException;
 import com.digalco.erp.purchase.domain.exception.InvalidPurchaseNoteValueException;
 import com.digalco.erp.purchase.domain.model.vo.MonetaryAmount;
 import com.digalco.erp.purchase.domain.model.vo.PaymentMethodCode;
@@ -16,7 +17,6 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class PurchaseNoteTest {
@@ -39,16 +39,16 @@ class PurchaseNoteTest {
 
     @Test
     void purchase_note_id_rejects_a_null_exercise() {
-        assertThatIllegalArgumentException()
-                .isThrownBy(() -> PurchaseNoteId.create((Exercise) null, PurchaseNoteNumber.create(7)))
-                .withMessage("purchase note id must have an exercise");
+        assertThatThrownBy(() -> PurchaseNoteId.create((Exercise) null, PurchaseNoteNumber.create(7)))
+                .isInstanceOf(InvalidPurchaseNoteException.class)
+                .hasMessage("purchase note id must have an exercise");
     }
 
     @Test
     void purchase_note_id_rejects_a_null_number() {
-        assertThatIllegalArgumentException()
-                .isThrownBy(() -> PurchaseNoteId.create(Exercise.create(26), null))
-                .withMessage("purchase note id must have a number");
+        assertThatThrownBy(() -> PurchaseNoteId.create(Exercise.create(26), null))
+                .isInstanceOf(InvalidPurchaseNoteException.class)
+                .hasMessage("purchase note id must have a number");
     }
 
     @Test
@@ -132,8 +132,7 @@ class PurchaseNoteTest {
     void purchase_note_with_line_sum_different_from_taxable_base_is_rejected() {
         PurchaseNoteId id = PurchaseNoteId.create(26, 7);
 
-        assertThatIllegalArgumentException()
-                .isThrownBy(() -> PurchaseNote.create(
+        assertThatThrownBy(() -> PurchaseNote.create(
                         id,
                         LocalDate.of(2026, 3, 1),
                         Code.create(42),
@@ -142,16 +141,16 @@ class PurchaseNoteTest {
                         MonetaryAmount.create(new BigDecimal("12.00")),
                         MonetaryAmount.create(new BigDecimal("111.00")),
                         List.of(line(1, "10.00"), line(2, "20.00"))))
-                .withMessageContaining("30.00")
-                .withMessageContaining("99.00");
+                .isInstanceOf(InvalidPurchaseNoteException.class)
+                .hasMessageContaining("30.00")
+                .hasMessageContaining("99.00");
     }
 
     @Test
     void purchase_note_without_lines_is_rejected() {
         PurchaseNoteId id = PurchaseNoteId.create(26, 7);
 
-        assertThatIllegalArgumentException()
-                .isThrownBy(() -> PurchaseNote.create(
+        assertThatThrownBy(() -> PurchaseNote.create(
                         id,
                         LocalDate.of(2026, 3, 1),
                         Code.create(42),
@@ -160,15 +159,15 @@ class PurchaseNoteTest {
                         MonetaryAmount.create(new BigDecimal("0.00")),
                         MonetaryAmount.create(new BigDecimal("0.00")),
                         List.of()))
-                .withMessage("a purchase note must have at least one line");
+                .isInstanceOf(InvalidPurchaseNoteException.class)
+                .hasMessage("a purchase note must have at least one line");
     }
 
     @Test
     void purchase_note_with_null_taxable_base_is_rejected() {
         PurchaseNoteId id = PurchaseNoteId.create(26, 7);
 
-        assertThatIllegalArgumentException()
-                .isThrownBy(() -> PurchaseNote.create(
+        assertThatThrownBy(() -> PurchaseNote.create(
                         id,
                         LocalDate.of(2026, 3, 1),
                         Code.create(42),
@@ -177,7 +176,8 @@ class PurchaseNoteTest {
                         MonetaryAmount.create(new BigDecimal("6.30")),
                         MonetaryAmount.create(new BigDecimal("36.30")),
                         List.of(line(1, "10.00"), line(2, "20.00"))))
-                .withMessageContaining("taxableBase");
+                .isInstanceOf(InvalidPurchaseNoteException.class)
+                .hasMessageContaining("taxableBase");
     }
 
     @Test

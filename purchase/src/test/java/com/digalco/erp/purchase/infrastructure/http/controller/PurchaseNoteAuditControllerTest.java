@@ -16,8 +16,10 @@ import com.digalco.erp.purchase.application.dto.PurchaseNoteAuditReport;
 import com.digalco.erp.purchase.application.dto.PurchaseNoteBatchAuditReport;
 import com.digalco.erp.purchase.application.dto.PurchaseNoteCommand;
 import com.digalco.erp.purchase.application.dto.UnexpectedPurchaseNote;
+import com.digalco.erp.purchase.application.error.InvalidAuditBatchRangeException;
 import com.digalco.erp.purchase.application.usecase.AuditPurchaseNoteBatchUseCase;
 import com.digalco.erp.purchase.application.usecase.AuditPurchaseNoteUseCase;
+import com.digalco.erp.purchase.domain.exception.InvalidPurchaseNoteValueException;
 import com.digalco.erp.shared.application.audit.AuditDiscrepancyCode;
 import com.digalco.erp.shared.application.audit.AuditDiscrepancyScope;
 import com.digalco.erp.shared.application.audit.AuditDiscrepancySeverity;
@@ -26,6 +28,7 @@ import com.digalco.erp.shared.domain.exception.TechnicalFailureException;
 import com.digalco.erp.shared.domain.valueobjects.fiscal.InvalidExerciseException;
 import com.digalco.erp.shared.domain.valueobjects.identity.InvalidCodeException;
 import com.digalco.erp.shared.infrastructure.security.ApplicationSecurityProperties;
+import com.digalco.erp.shared.infrastructure.http.GlobalExceptionHandler;
 import com.digalco.erp.shared.infrastructure.security.SecurityConfig;
 import com.digalco.erp.shared.infrastructure.security.SwaggerUserDetailsService;
 import java.math.BigDecimal;
@@ -49,7 +52,8 @@ import org.springframework.test.web.servlet.MockMvc;
 
 @WebMvcTest(PurchaseNoteAuditController.class)
 @AutoConfigureMockMvc
-@Import({SecurityConfig.class, SwaggerUserDetailsService.class, PurchaseNoteAuditControllerTest.TestBeans.class})
+@Import({SecurityConfig.class, SwaggerUserDetailsService.class,
+        GlobalExceptionHandler.class, PurchaseNoteAuditControllerTest.TestBeans.class})
 @EnableConfigurationProperties(ApplicationSecurityProperties.class)
 @TestPropertySource(properties = "erp.security.token=local-dev-token-change-me")
 @DisplayName("PurchaseNoteAuditController.audit")
@@ -217,7 +221,7 @@ class PurchaseNoteAuditControllerTest {
         @DisplayName("a malformed value of the payload returns 400 with {error,message}")
         void malformedValue_returns400WithValidation() throws Exception {
             when(useCase.execute(any(PurchaseNoteCommand.class)))
-                    .thenThrow(new IllegalArgumentException("monetary amount must not be null"));
+                    .thenThrow(new InvalidPurchaseNoteValueException("monetary amount must not be null"));
 
             mvc.perform(post("/api/purchase-notes/audit")
                             .header("Authorization", "Bearer " + TOKEN)
@@ -373,7 +377,7 @@ class PurchaseNoteAuditControllerTest {
         @DisplayName("an inverted range returns 400 with {error,message}")
         void invertedRange_returns400WithValidation() throws Exception {
             when(batchUseCase.execute(any(AuditPurchaseNoteBatchCommand.class)))
-                    .thenThrow(new IllegalArgumentException(
+                    .thenThrow(new InvalidAuditBatchRangeException(
                             "batch audit end date must not be earlier than the start date"));
 
             mvc.perform(post("/api/purchase-notes/audit/batch")

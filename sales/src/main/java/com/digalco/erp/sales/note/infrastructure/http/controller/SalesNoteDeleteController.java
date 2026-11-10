@@ -1,13 +1,8 @@
 package com.digalco.erp.sales.note.infrastructure.http.controller;
 
 import com.digalco.erp.sales.note.application.usecase.DeleteSalesNoteUseCase;
-import com.digalco.erp.sales.note.application.usecase.SalesNoteAlreadyInvoicedException;
-import com.digalco.erp.sales.note.application.usecase.SalesNoteNotFoundException;
 import com.digalco.erp.sales.note.domain.valueobjects.NoteNumber;
 import com.digalco.erp.sales.note.domain.valueobjects.SalesNoteId;
-import com.digalco.erp.shared.domain.exception.DomainException;
-import com.digalco.erp.shared.domain.exception.MalformedPayloadException;
-import com.digalco.erp.shared.domain.exception.TechnicalFailureException;
 import com.digalco.erp.shared.domain.valueobjects.fiscal.Exercise;
 import com.digalco.erp.shared.infrastructure.http.ErrorResponse;
 import io.swagger.v3.oas.annotations.Operation;
@@ -19,7 +14,6 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -62,24 +56,7 @@ public class SalesNoteDeleteController {
     @DeleteMapping("/{exercise}/{number}")
     public ResponseEntity<?> delete(@PathVariable("exercise") int exercise, @PathVariable("number") int number) {
         log.info("delete exercise={} number={}", exercise, number);
-        try {
-            deleteSalesNoteUseCase.execute(SalesNoteId.create(Exercise.create(exercise), NoteNumber.create(number)));
-            return ResponseEntity.noContent().build();
-        } catch (SalesNoteAlreadyInvoicedException e) {
-            return errorResponse(HttpStatus.CONFLICT, "already_invoiced", e.getMessage());
-        } catch (SalesNoteNotFoundException e) {
-            return errorResponse(HttpStatus.NOT_FOUND, "not_found", e.getMessage());
-        } catch (MalformedPayloadException e) {
-            return errorResponse(HttpStatus.BAD_REQUEST, "validation", e.getMessage());
-        } catch (TechnicalFailureException e) {
-            // A technical failure is not a business rule: it never maps to 422.
-            return errorResponse(HttpStatus.SERVICE_UNAVAILABLE, "technical_error", e.getMessage());
-        } catch (DomainException e) {
-            return errorResponse(HttpStatus.UNPROCESSABLE_CONTENT, "validation", e.getMessage());
-        }
-    }
-
-    private static ResponseEntity<ErrorResponse> errorResponse(HttpStatus status, String error, String message) {
-        return ResponseEntity.status(status).body(new ErrorResponse(error, message));
+        deleteSalesNoteUseCase.execute(SalesNoteId.create(Exercise.create(exercise), NoteNumber.create(number)));
+        return ResponseEntity.noContent().build();
     }
 }

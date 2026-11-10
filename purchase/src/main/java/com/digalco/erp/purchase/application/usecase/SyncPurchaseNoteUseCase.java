@@ -37,7 +37,7 @@ public final class SyncPurchaseNoteUseCase {
             purchaseNote = PurchaseNoteCommandMapper.toDomain(command, PurchaseNoteCommandMapper.Construction.VALIDATED);
         } catch (MalformedPayloadException ex) {
             return new Result.Error<>(new PurchaseNoteSyncError.MalformedPayload(ex.getMessage()));
-        } catch (DomainException | IllegalArgumentException ex) {
+        } catch (DomainException ex) {
             return new Result.Error<>(new PurchaseNoteSyncError.DomainValidationError(ex.getMessage()));
         }
 

@@ -17,7 +17,8 @@ import static org.mockito.Mockito.mock;
 @SpringBootApplication(scanBasePackages = {
         "com.digalco.erp.customer.infrastructure.http.controller",
         "com.digalco.erp.customer.infrastructure.config",
-        "com.digalco.erp.shared.infrastructure.security"
+        "com.digalco.erp.shared.infrastructure.security",
+        "com.digalco.erp.shared.infrastructure.http"
 })
 @EnableConfigurationProperties(ApplicationSecurityProperties.class)
 class CustomerTestApplication {

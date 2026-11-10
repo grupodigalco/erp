@@ -1,6 +1,7 @@
 package com.digalco.erp.purchase.application.usecase;
 
 import com.digalco.erp.purchase.application.dto.AuditPurchaseNoteBatchCommand;
+import com.digalco.erp.purchase.application.error.InvalidAuditBatchRangeException;
 import com.digalco.erp.purchase.application.dto.PurchaseNoteCommand;
 import com.digalco.erp.purchase.application.dto.PurchaseNoteAuditReport;
 import com.digalco.erp.purchase.application.dto.PurchaseNoteBatchAuditReport;
@@ -29,13 +30,13 @@ public final class AuditPurchaseNoteBatchUseCase {
         // The window is validated before the ERP is consulted: an inverted range is a malformed
         // payload, and the ERP must not be read for a request that can never be answered.
         if (command.startDate() == null) {
-            throw new IllegalArgumentException("batch audit start date must not be null");
+            throw new InvalidAuditBatchRangeException("batch audit start date must not be null");
         }
         if (command.endDate() == null) {
-            throw new IllegalArgumentException("batch audit end date must not be null");
+            throw new InvalidAuditBatchRangeException("batch audit end date must not be null");
         }
         if (command.startDate().isAfter(command.endDate())) {
-            throw new IllegalArgumentException("batch audit end date must not be earlier than the start date");
+            throw new InvalidAuditBatchRangeException("batch audit end date must not be earlier than the start date");
         }
 
         List<PurchaseNoteAuditReport> reports = auditNotes(command.notes());

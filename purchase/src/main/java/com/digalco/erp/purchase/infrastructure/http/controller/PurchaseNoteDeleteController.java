@@ -5,9 +5,6 @@ import com.digalco.erp.purchase.application.error.PurchaseNoteDeleteError;
 import com.digalco.erp.purchase.application.usecase.DeletePurchaseNoteUseCase;
 import com.digalco.erp.purchase.application.usecase.PurchaseNoteAlreadyInvoicedException;
 import com.digalco.erp.purchase.domain.model.vo.PurchaseNoteNumber;
-import com.digalco.erp.shared.domain.exception.DomainException;
-import com.digalco.erp.shared.domain.exception.MalformedPayloadException;
-import com.digalco.erp.shared.domain.exception.TechnicalFailureException;
 import com.digalco.erp.shared.domain.valueobjects.fiscal.Exercise;
 import com.digalco.erp.shared.infrastructure.http.ErrorResponse;
 import com.digalco.erp.shared.infrastructure.http.ResultMapper;
@@ -63,23 +60,12 @@ public class PurchaseNoteDeleteController {
     @DeleteMapping("/{exercise}/{number}")
     public ResponseEntity<?> delete(@PathVariable("exercise") int exercise, @PathVariable("number") int number) {
         log.info("delete exercise={} number={}", exercise, number);
-        try {
-            DeletePurchaseNoteCommand command = new DeletePurchaseNoteCommand(Exercise.create(exercise),
-                    PurchaseNoteNumber.create(number));
-            return ResultMapper.toResponse(
-                    deletePurchaseNoteUseCase.execute(command),
-                    PurchaseNoteDeleteController::toHttpResponse,
-                    () -> ResponseEntity.noContent().build());
-        } catch (PurchaseNoteAlreadyInvoicedException e) {
-            return errorResponse(HttpStatus.CONFLICT, "already_invoiced", e.getMessage());
-        } catch (MalformedPayloadException | IllegalArgumentException e) {
-            return errorResponse(HttpStatus.BAD_REQUEST, "validation", e.getMessage());
-        } catch (TechnicalFailureException e) {
-            // A technical failure is not a business rule: it never maps to 422.
-            return errorResponse(HttpStatus.SERVICE_UNAVAILABLE, "technical_error", e.getMessage());
-        } catch (DomainException e) {
-            return errorResponse(HttpStatus.UNPROCESSABLE_CONTENT, "validation", e.getMessage());
-        }
+        DeletePurchaseNoteCommand command = new DeletePurchaseNoteCommand(Exercise.create(exercise),
+                PurchaseNoteNumber.create(number));
+        return ResultMapper.toResponse(
+                deletePurchaseNoteUseCase.execute(command),
+                PurchaseNoteDeleteController::toHttpResponse,
+                () -> ResponseEntity.noContent().build());
     }
 
     private static ResponseEntity<?> toHttpResponse(PurchaseNoteDeleteError error) {

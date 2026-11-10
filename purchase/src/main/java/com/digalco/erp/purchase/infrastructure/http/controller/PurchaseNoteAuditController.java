@@ -6,9 +6,6 @@ import com.digalco.erp.purchase.application.usecase.AuditPurchaseNoteUseCase;
 import com.digalco.erp.purchase.infrastructure.http.dto.AuditPurchaseNoteBatchRequest;
 import com.digalco.erp.purchase.infrastructure.http.dto.PurchaseNoteRequest;
 import com.digalco.erp.purchase.infrastructure.http.dto.BatchAuditResponse;
-import com.digalco.erp.shared.domain.exception.DomainException;
-import com.digalco.erp.shared.domain.exception.MalformedPayloadException;
-import com.digalco.erp.shared.domain.exception.TechnicalFailureException;
 import com.digalco.erp.shared.infrastructure.http.ErrorResponse;
 import com.digalco.erp.shared.infrastructure.util.LogSanitizer;
 import io.swagger.v3.oas.annotations.Operation;
@@ -21,7 +18,6 @@ import jakarta.validation.Valid;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -66,16 +62,7 @@ public class PurchaseNoteAuditController {
     @PostMapping("/audit")
     public ResponseEntity<?> audit(@Valid @RequestBody PurchaseNoteRequest request) {
         log.info("audit {}", LogSanitizer.sanitize(request));
-        try {
-            return ResponseEntity.ok(auditPurchaseNoteUseCase.execute(request.toCommand()));
-        } catch (MalformedPayloadException | IllegalArgumentException e) {
-            return errorResponse(HttpStatus.BAD_REQUEST, "validation", e.getMessage());
-        } catch (TechnicalFailureException e) {
-            // A technical failure is not a business rule: it never maps to 422.
-            return errorResponse(HttpStatus.SERVICE_UNAVAILABLE, "technical_error", e.getMessage());
-        } catch (DomainException e) {
-            return errorResponse(HttpStatus.UNPROCESSABLE_CONTENT, "validation", e.getMessage());
-        }
+        return ResponseEntity.ok(auditPurchaseNoteUseCase.execute(request.toCommand()));
     }
 
     @Operation(
@@ -99,19 +86,6 @@ public class PurchaseNoteAuditController {
     @PostMapping("/audit/batch")
     public ResponseEntity<?> auditBatch(@Valid @RequestBody AuditPurchaseNoteBatchRequest request) {
         log.info("auditBatch startDate={} endDate={}", request.startDate(), request.endDate());
-        try {
-            return ResponseEntity.ok(BatchAuditResponse.from(auditPurchaseNoteBatchUseCase.execute(request.toCommand())));
-        } catch (MalformedPayloadException | IllegalArgumentException e) {
-            return errorResponse(HttpStatus.BAD_REQUEST, "validation", e.getMessage());
-        } catch (TechnicalFailureException e) {
-            // A technical failure is not a business rule: it never maps to 422.
-            return errorResponse(HttpStatus.SERVICE_UNAVAILABLE, "technical_error", e.getMessage());
-        } catch (DomainException e) {
-            return errorResponse(HttpStatus.UNPROCESSABLE_CONTENT, "validation", e.getMessage());
-        }
-    }
-
-    private static ResponseEntity<ErrorResponse> errorResponse(HttpStatus status, String error, String message) {
-        return ResponseEntity.status(status).body(new ErrorResponse(error, message));
+        return ResponseEntity.ok(BatchAuditResponse.from(auditPurchaseNoteBatchUseCase.execute(request.toCommand())));
     }
 }

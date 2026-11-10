@@ -2,6 +2,7 @@ package com.digalco.erp.purchase.application.mapper;
 
 import com.digalco.erp.purchase.application.dto.PurchaseNoteCommand;
 import com.digalco.erp.purchase.application.dto.PurchaseNoteLineCommand;
+import com.digalco.erp.purchase.domain.exception.InvalidPurchaseNoteException;
 import com.digalco.erp.purchase.domain.exception.InvalidPurchaseNoteValueException;
 import com.digalco.erp.shared.domain.valueobjects.fiscal.InvalidExerciseException;
 import org.junit.jupiter.api.DisplayName;
@@ -24,7 +25,7 @@ class PurchaseNoteCommandMapperTest {
 
         assertThatThrownBy(() -> PurchaseNoteCommandMapper.toDomain(command,
                 PurchaseNoteCommandMapper.Construction.VALIDATED))
-                .isInstanceOf(IllegalArgumentException.class)
+                .isInstanceOf(InvalidPurchaseNoteException.class)
                 .hasMessageContaining("does not match the sum of its lines");
     }
 

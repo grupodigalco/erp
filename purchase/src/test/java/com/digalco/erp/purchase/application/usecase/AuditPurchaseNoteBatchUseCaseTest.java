@@ -16,6 +16,7 @@ import com.digalco.erp.purchase.application.dto.PurchaseNoteCommand;
 import com.digalco.erp.purchase.application.dto.PurchaseNoteHeader;
 import com.digalco.erp.purchase.application.dto.PurchaseNoteLineCommand;
 import com.digalco.erp.purchase.application.dto.UnexpectedPurchaseNote;
+import com.digalco.erp.purchase.application.error.InvalidAuditBatchRangeException;
 import com.digalco.erp.purchase.application.ports.ErpPurchaseNoteAuditGateway;
 import com.digalco.erp.shared.application.audit.AuditColumn;
 import com.digalco.erp.shared.application.audit.AuditColumnKey;
@@ -135,7 +136,7 @@ class AuditPurchaseNoteBatchUseCaseTest {
     @DisplayName("rejects an inverted range and never consults the external ERP")
     void execute_rejects_an_inverted_range_and_never_consults_the_external_erp() {
         assertThatThrownBy(() -> useCase.execute(aCommand(END_DATE, START_DATE, List.of(aNoteCommand()))))
-                .isInstanceOf(IllegalArgumentException.class)
+                .isInstanceOf(InvalidAuditBatchRangeException.class)
                 .hasMessage("batch audit end date must not be earlier than the start date");
 
         verify(gateway, never()).expectedSnapshot(any());
@@ -147,7 +148,7 @@ class AuditPurchaseNoteBatchUseCaseTest {
     @DisplayName("rejects a missing start date and never consults the external ERP")
     void execute_rejects_a_missing_start_date_and_never_consults_the_external_erp() {
         assertThatThrownBy(() -> useCase.execute(aCommand(null, END_DATE, List.of(aNoteCommand()))))
-                .isInstanceOf(IllegalArgumentException.class)
+                .isInstanceOf(InvalidAuditBatchRangeException.class)
                 .hasMessage("batch audit start date must not be null");
 
         verify(gateway, never()).findByDateRange(any(), any());
@@ -157,7 +158,7 @@ class AuditPurchaseNoteBatchUseCaseTest {
     @DisplayName("rejects a missing end date and never consults the external ERP")
     void execute_rejects_a_missing_end_date_and_never_consults_the_external_erp() {
         assertThatThrownBy(() -> useCase.execute(aCommand(START_DATE, null, List.of(aNoteCommand()))))
-                .isInstanceOf(IllegalArgumentException.class)
+                .isInstanceOf(InvalidAuditBatchRangeException.class)
                 .hasMessage("batch audit end date must not be null");
 
         verify(gateway, never()).findByDateRange(any(), any());
