@@ -7,10 +7,10 @@ import java.util.List;
 @Schema(description = "Informe de la auditoría de consistencia por lotes.")
 public record SalesNoteAuditBatchResultDto(
 
-        @Schema(description = "Fecha de emisión inicial del rango auditado", example = "2026-01-01")
+        @Schema(description = "Fecha de emisión inicial del rango auditado", example = "01-01-2026")
         LocalDate from,
 
-        @Schema(description = "Fecha de emisión final del rango auditado", example = "2026-01-31")
+        @Schema(description = "Fecha de emisión final del rango auditado", example = "31-01-2026")
         LocalDate to,
 
         @Schema(description = "Informe de cada albarán enviado por Datom")

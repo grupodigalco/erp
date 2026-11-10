@@ -7,8 +7,6 @@ import com.digalco.erp.provider.application.dto.ProviderDto;
 import com.digalco.erp.provider.application.dto.ProviderIdentificationDto;
 import com.digalco.erp.provider.application.dto.ProviderPaymentMethodDto;
 import com.digalco.erp.provider.application.usecase.SyncProviderUseCase;
-import com.digalco.erp.provider.domain.valueobjects.IsoStatus;
-import com.digalco.erp.provider.domain.valueobjects.ProviderType;
 import com.digalco.erp.provider.testutil.Provider3366;
 import com.digalco.erp.shared.application.dto.CountryDto;
 import com.digalco.erp.shared.domain.valueobjects.address.ResidenceType;

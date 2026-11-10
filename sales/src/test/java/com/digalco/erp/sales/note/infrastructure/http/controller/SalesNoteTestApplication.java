@@ -1,6 +1,8 @@
 package com.digalco.erp.sales.note.infrastructure.http.controller;
 
+import com.digalco.erp.shared.infrastructure.http.RestDateSerializationConfiguration;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.context.annotation.Import;
 
 // Test bootstrap for the sales web slice. The scanned base packages
 // deliberately exclude the controller package and the controller is registered
@@ -9,5 +11,6 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 @SpringBootApplication(scanBasePackages = {
         "com.digalco.erp.sales.note.application"
 })
+@Import(RestDateSerializationConfiguration.class)
 class SalesNoteTestApplication {
 }

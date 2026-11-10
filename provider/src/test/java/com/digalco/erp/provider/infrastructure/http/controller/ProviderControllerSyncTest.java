@@ -133,7 +133,8 @@ class ProviderControllerSyncTest {
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(VALID_PAYLOAD))
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.identification.code").value(3366));
+                    .andExpect(jsonPath("$.identification.code").value(3366))
+                    .andExpect(jsonPath("$.registrationDate").value("15-01-2024 09:30:00"));
         }
 
         @Test

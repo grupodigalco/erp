@@ -7,8 +7,6 @@ import java.util.Objects;
 
 public record Date(LocalDate value) {
 
-    public static final String FORMAT = "dd-MM-yyyy";
-
     private static final DateTimeFormatter FORMATTER =
             DateTimeFormatter.ofPattern("dd-MM-uuuu")
                     .withResolverStyle(ResolverStyle.STRICT);

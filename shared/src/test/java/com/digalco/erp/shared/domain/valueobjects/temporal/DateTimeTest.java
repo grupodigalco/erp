@@ -54,7 +54,7 @@ class DateTimeTest {
     class Formatted {
 
         @Test
-        @DisplayName("formatted() renders the canonical pattern dd-MM-yyyy HH:mm:ss")
+        @DisplayName("formatted() renders the canonical ERP-side pattern dd-MM-uuuu HH:mm:ss")
         void formatted_rendersCanonical() {
             assertThat(DateTime.of(LocalDateTime.of(2024, 1, 15, 9, 30, 0)).formatted())
                     .isEqualTo("15-01-2024 09:30:00");

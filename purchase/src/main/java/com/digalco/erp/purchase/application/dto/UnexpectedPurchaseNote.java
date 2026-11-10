@@ -25,7 +25,7 @@ public record UnexpectedPurchaseNote(
         @Schema(description = "Columna NUMALB del albarán en el ERP Externo", example = "100")
         @JsonProperty("NUMALB")
         int numalb,
-        @Schema(description = "Columna FECALB del albarán en el ERP Externo", example = "2026-03-01")
+        @Schema(description = "Columna FECALB del albarán en el ERP Externo", example = "01-03-2026")
         @JsonProperty("FECALB")
         LocalDate fecalb,
         @Schema(description = "Columna CODPRO del albarán en el ERP Externo", example = "42")

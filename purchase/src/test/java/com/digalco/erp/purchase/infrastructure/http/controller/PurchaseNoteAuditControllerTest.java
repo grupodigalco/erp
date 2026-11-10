@@ -349,8 +349,8 @@ class PurchaseNoteAuditControllerTest {
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(VALID_BATCH_PAYLOAD))
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.startDate").value("2026-03-01"))
-                    .andExpect(jsonPath("$.endDate").value("2026-03-31"))
+                    .andExpect(jsonPath("$.startDate").value("01-03-2026"))
+                    .andExpect(jsonPath("$.endDate").value("31-03-2026"))
                     .andExpect(jsonPath("$.reports.length()").value(1))
                     .andExpect(jsonPath("$.reports[0].documentKey").value(DOCUMENT_KEY))
                     .andExpect(jsonPath("$.unexpectedInErp.length()").value(1))
@@ -359,7 +359,7 @@ class PurchaseNoteAuditControllerTest {
                     .andExpect(jsonPath("$.unexpectedInErp[0].CAN").value("B"))
                     .andExpect(jsonPath("$.unexpectedInErp[0].EJEALB").value(26))
                     .andExpect(jsonPath("$.unexpectedInErp[0].NUMALB").value(200))
-                    .andExpect(jsonPath("$.unexpectedInErp[0].FECALB").value("2026-03-05"))
+                    .andExpect(jsonPath("$.unexpectedInErp[0].FECALB").value("05-03-2026"))
                     .andExpect(jsonPath("$.unexpectedInErp[0].CODPRO").value(42))
                     .andExpect(jsonPath("$.unexpectedInErp[0].TOTFAC").value(60.50));
 

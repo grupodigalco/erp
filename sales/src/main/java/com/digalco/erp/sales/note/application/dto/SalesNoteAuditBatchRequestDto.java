@@ -10,11 +10,11 @@ import java.util.List;
 public record SalesNoteAuditBatchRequestDto(
 
         @NotNull
-        @Schema(description = "Fecha de emisión inicial del rango, inclusive", example = "2026-01-01")
+        @Schema(description = "Fecha de emisión inicial del rango, inclusive", example = "01-01-2026")
         LocalDate from,
 
         @NotNull
-        @Schema(description = "Fecha de emisión final del rango, inclusive", example = "2026-01-31")
+        @Schema(description = "Fecha de emisión final del rango, inclusive", example = "31-01-2026")
         LocalDate to,
 
         @NotNull

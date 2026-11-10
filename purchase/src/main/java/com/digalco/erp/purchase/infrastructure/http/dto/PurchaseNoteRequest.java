@@ -1,9 +1,6 @@
 package com.digalco.erp.purchase.infrastructure.http.dto;
 
 import com.digalco.erp.purchase.application.dto.PurchaseNoteCommand;
-import com.digalco.erp.purchase.application.dto.PurchaseNoteLineCommand;
-import com.digalco.erp.shared.domain.valueobjects.temporal.Date;
-import com.fasterxml.jackson.annotation.JsonFormat;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
@@ -25,7 +22,6 @@ public record PurchaseNoteRequest(
 
         @Schema(description = "Fecha de emisión del albarán de compra (dd-MM-yyyy)", example = "01-03-2026")
         @NotNull
-        @JsonFormat(pattern = Date.FORMAT)
         LocalDate issueDate,
 
         @Schema(description = "Código del proveedor del albarán de compra", example = "42")

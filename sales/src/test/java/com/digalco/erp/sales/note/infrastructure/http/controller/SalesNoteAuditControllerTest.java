@@ -89,8 +89,8 @@ class SalesNoteAuditControllerTest {
 
     private static final String BATCH_PAYLOAD = """
             {
-              "from": "2026-01-01",
-              "to": "2026-01-31",
+              "from": "01-01-2026",
+              "to": "31-01-2026",
               "notes": [
             %s
               ]
@@ -241,8 +241,8 @@ class SalesNoteAuditControllerTest {
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(batchPayload()))
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.from").value("2026-01-01"))
-                    .andExpect(jsonPath("$.to").value("2026-01-31"))
+                    .andExpect(jsonPath("$.from").value("01-01-2026"))
+                    .andExpect(jsonPath("$.to").value("31-01-2026"))
                     .andExpect(jsonPath("$.results[0].documentKey").value("26/000042"))
                     .andExpect(jsonPath("$.unexpectedInErp").isEmpty());
         }
@@ -313,7 +313,7 @@ class SalesNoteAuditControllerTest {
         @DisplayName("an inverted date range returns 400 with error validation")
         void invertedDateRange_returns400WithValidation() throws Exception {
             when(batchUseCase.execute(any(SalesNoteAuditBatchRequestDto.class)))
-                    .thenThrow(new InvalidSalesNoteValueException("to", "2026-01-01", "must not be before 'from'"));
+                    .thenThrow(new InvalidSalesNoteValueException("to", "01-01-2026", "must not be before 'from'"));
 
             mvc.perform(post("/api/sales-notes/audit/batch")
                             .header("Authorization", "Bearer " + TOKEN)
