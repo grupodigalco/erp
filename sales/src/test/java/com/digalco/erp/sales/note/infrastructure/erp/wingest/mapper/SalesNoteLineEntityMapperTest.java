@@ -60,6 +60,7 @@ import com.digalco.erp.shared.domain.valueobjects.tax.VatRegime;
 import com.digalco.erp.shared.domain.valueobjects.temporal.Date;
 import com.digalco.erp.shared.domain.valueobjects.text.ObservationText;
 import com.digalco.erp.shared.infrastructure.erp.wingest.commercial.WingestAgentCode;
+import com.digalco.erp.shared.infrastructure.erp.wingest.mapping.WingestDateTranslator;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -355,8 +356,8 @@ class SalesNoteLineEntityMapperTest {
         void to_entity_writes_the_issue_date_at_start_of_day() {
             SalesNoteLineEntity entity = SalesNoteLineEntityMapper.toEntity(aLine(), aEuroNote(), LINE_ID);
 
-            assertThat(entity.getLogistics().getFecent()).isEqualTo(ISSUE_DATE.atStartOfDay());
-            assertThat(entity.getLogistics().getFeccad()).isEqualTo(ISSUE_DATE.atStartOfDay());
+            assertThat(entity.getLogistics().getFecent()).isEqualTo(WingestDateTranslator.toColumn(ISSUE_DATE));
+            assertThat(entity.getLogistics().getFeccad()).isEqualTo(WingestDateTranslator.toColumn(ISSUE_DATE));
         }
 
         @Test
@@ -366,7 +367,7 @@ class SalesNoteLineEntityMapperTest {
             SalesNoteLineEntity entity = SalesNoteLineEntityMapper.toEntity(line, aEuroNote(), LINE_ID);
 
             assertThat(entity.getLogistics().getFecgar())
-                    .isEqualTo(ISSUE_DATE.plusDays(30).atStartOfDay());
+                    .isEqualTo(WingestDateTranslator.toColumn(ISSUE_DATE, 30));
         }
 
         @Test

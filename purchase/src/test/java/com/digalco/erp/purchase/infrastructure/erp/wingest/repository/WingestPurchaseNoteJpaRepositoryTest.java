@@ -11,6 +11,7 @@ import com.digalco.erp.purchase.domain.model.vo.Quantity;
 import com.digalco.erp.purchase.infrastructure.erp.wingest.entity.PurchaseNoteEntity;
 import com.digalco.erp.purchase.infrastructure.erp.wingest.mapper.PurchaseNoteEntityMapper;
 import com.digalco.erp.shared.domain.valueobjects.identity.Code;
+import com.digalco.erp.shared.infrastructure.erp.wingest.mapping.WingestDateTranslator;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -49,8 +50,8 @@ class WingestPurchaseNoteJpaRepositoryTest {
         entityManager.clear();
 
         List<PurchaseNoteHeaderRow> rows = repository.findByIssueDateRange(CHANNEL,
-                LocalDate.of(2026, 3, 1).atStartOfDay(),
-                LocalDate.of(2026, 3, 5).plusDays(1).atStartOfDay());
+                WingestDateTranslator.toColumn(LocalDate.of(2026, 3, 1)),
+                WingestDateTranslator.exclusiveUpperBound(LocalDate.of(2026, 3, 5)));
 
         assertThat(rows).hasSize(2);
         assertThat(rows.get(0).numalb()).isEqualTo(100);
@@ -65,8 +66,8 @@ class WingestPurchaseNoteJpaRepositoryTest {
         entityManager.clear();
 
         List<PurchaseNoteHeaderRow> rows = repository.findByIssueDateRange(CHANNEL,
-                LocalDate.of(2026, 3, 1).atStartOfDay(),
-                LocalDate.of(2026, 3, 1).plusDays(1).atStartOfDay());
+                WingestDateTranslator.toColumn(LocalDate.of(2026, 3, 1)),
+                WingestDateTranslator.exclusiveUpperBound(LocalDate.of(2026, 3, 1)));
 
         assertThat(rows).containsExactly(new PurchaseNoteHeaderRow(
                 CHANNEL,
@@ -88,8 +89,8 @@ class WingestPurchaseNoteJpaRepositoryTest {
         entityManager.clear();
 
         List<PurchaseNoteHeaderRow> rows = repository.findByIssueDateRange(CHANNEL,
-                LocalDate.of(2026, 3, 1).atStartOfDay(),
-                LocalDate.of(2026, 3, 1).plusDays(1).atStartOfDay());
+                WingestDateTranslator.toColumn(LocalDate.of(2026, 3, 1)),
+                WingestDateTranslator.exclusiveUpperBound(LocalDate.of(2026, 3, 1)));
 
         assertThat(rows).isEmpty();
     }

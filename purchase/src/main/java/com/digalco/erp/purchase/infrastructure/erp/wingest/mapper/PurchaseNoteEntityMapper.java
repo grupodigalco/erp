@@ -5,6 +5,7 @@ import com.digalco.erp.purchase.domain.model.PurchaseNote;
 import com.digalco.erp.purchase.domain.model.vo.PaymentMethodCode;
 import com.digalco.erp.purchase.infrastructure.erp.wingest.entity.PurchaseNoteEntity;
 import com.digalco.erp.purchase.infrastructure.erp.wingest.mapper.identification.PurchaseNoteIdentificationMapper;
+import com.digalco.erp.shared.infrastructure.erp.wingest.mapping.WingestDateTranslator;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -43,9 +44,7 @@ public final class PurchaseNoteEntityMapper {
         entity.getAudit().setComunica(PurchaseNoteDefaults.COMMUNICATION_FLAG);
         entity.getAudit().setSemana(NOT_INVOICED);
         entity.getAudit().setIdcompra(idCompra);
-        LocalDateTime issueDate = note.issueDate().atStartOfDay();
-        entity.getDates().setFecalb(issueDate);
-        entity.getDates().setFecped(issueDate);
+        writeIssueDate(entity, note);
         entity.getCommercialConditions().setForpag(note.paymentMethodCode().value());
         entity.getTotals().setTotfac(amount(note.totalAmount().value()));
         entity.getTotals().setImpbas1(amount(note.taxableBase().value()));
@@ -57,9 +56,7 @@ public final class PurchaseNoteEntityMapper {
     // invoice state and the internal purchase identifier belong to the persisted row, so they are
     // never written here (ADR-025, ADR-026).
     public static void updateEntity(PurchaseNoteEntity target, PurchaseNote note) {
-        LocalDateTime issueDate = note.issueDate().atStartOfDay();
-        target.getDates().setFecalb(issueDate);
-        target.getDates().setFecped(issueDate);
+        writeIssueDate(target, note);
         target.getCommercialConditions().setForpag(note.paymentMethodCode().value());
         target.getTotals().setTotfac(amount(note.totalAmount().value()));
         target.getTotals().setImpbas1(amount(note.taxableBase().value()));
@@ -68,5 +65,16 @@ public final class PurchaseNoteEntityMapper {
 
     private static BigDecimal amount(BigDecimal value) {
         return DecimalScales.scale(value, DecimalScales.COLUMN_SCALE);
+    }
+
+    // A missing issue date is skipped instead of written: the columns are not nullable, so
+    // writing null would fail, and the entity keeps the default it was constructed with.
+    private static void writeIssueDate(PurchaseNoteEntity entity, PurchaseNote note) {
+        LocalDateTime issueDate = WingestDateTranslator.toColumn(note.issueDate());
+        if (issueDate == null) {
+            return;
+        }
+        entity.getDates().setFecalb(issueDate);
+        entity.getDates().setFecped(issueDate);
     }
 }

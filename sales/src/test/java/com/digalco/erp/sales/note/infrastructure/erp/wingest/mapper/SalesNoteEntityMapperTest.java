@@ -40,6 +40,7 @@ import com.digalco.erp.shared.domain.valueobjects.fiscal.Exercise;
 import com.digalco.erp.shared.domain.valueobjects.identity.Code;
 import com.digalco.erp.shared.domain.valueobjects.identity.ProductSku;
 import com.digalco.erp.shared.domain.valueobjects.money.Amount;
+import com.digalco.erp.shared.infrastructure.erp.wingest.mapping.WingestDateTranslator;
 import com.digalco.erp.shared.domain.valueobjects.money.Currency;
 import com.digalco.erp.shared.domain.valueobjects.name.AgentName;
 import com.digalco.erp.shared.domain.valueobjects.name.TradeName;
@@ -290,9 +291,9 @@ class SalesNoteEntityMapperTest {
         void toEntity_widens_the_dates_to_start_of_day() {
             SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(aEuroNote(), ID_VENTA);
 
-            assertThat(entity.getDates().getFecalb()).isEqualTo(ISSUE_DATE.atStartOfDay());
-            assertThat(entity.getDates().getFecent()).isEqualTo(DELIVERY_DATE.atStartOfDay());
-            assertThat(entity.getDates().getFecped()).isEqualTo(ORDER_DATE.atStartOfDay());
+            assertThat(entity.getDates().getFecalb()).isEqualTo(WingestDateTranslator.toColumn(ISSUE_DATE));
+            assertThat(entity.getDates().getFecent()).isEqualTo(WingestDateTranslator.toColumn(DELIVERY_DATE));
+            assertThat(entity.getDates().getFecped()).isEqualTo(WingestDateTranslator.toColumn(ORDER_DATE));
         }
 
         @Test
@@ -300,7 +301,7 @@ class SalesNoteEntityMapperTest {
         void toEntity_falls_back_to_the_order_date_for_the_issue_date() {
             SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(aEuroNoteWithoutIssueDate(), ID_VENTA);
 
-            assertThat(entity.getDates().getFecalb()).isEqualTo(ORDER_DATE.atStartOfDay());
+            assertThat(entity.getDates().getFecalb()).isEqualTo(WingestDateTranslator.toColumn(ORDER_DATE));
         }
 
         @Test
@@ -308,7 +309,7 @@ class SalesNoteEntityMapperTest {
         void toEntity_falls_back_to_the_order_date_for_the_delivery_date() {
             SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(aEuroNoteWithoutDeliveryDate(), ID_VENTA);
 
-            assertThat(entity.getDates().getFecent()).isEqualTo(ORDER_DATE.atStartOfDay());
+            assertThat(entity.getDates().getFecent()).isEqualTo(WingestDateTranslator.toColumn(ORDER_DATE));
         }
     }
 
@@ -964,11 +965,11 @@ class SalesNoteEntityMapperTest {
             SalesNoteEntityMapper.updateEntity(entity, anUpdatedEuroNote(), FORPAG_CODE);
 
             assertThat(entity.getDates().getFecalb())
-                    .isEqualTo(UPDATED_ISSUE_DATE.atStartOfDay());
+                    .isEqualTo(WingestDateTranslator.toColumn(UPDATED_ISSUE_DATE));
             assertThat(entity.getDates().getFecent())
-                    .isEqualTo(UPDATED_DELIVERY_DATE.atStartOfDay());
+                    .isEqualTo(WingestDateTranslator.toColumn(UPDATED_DELIVERY_DATE));
             assertThat(entity.getDates().getFecped())
-                    .isEqualTo(UPDATED_ORDER_DATE.atStartOfDay());
+                    .isEqualTo(WingestDateTranslator.toColumn(UPDATED_ORDER_DATE));
         }
 
         @Test

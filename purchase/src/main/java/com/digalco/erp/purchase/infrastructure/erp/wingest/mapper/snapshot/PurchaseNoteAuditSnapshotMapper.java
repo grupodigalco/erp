@@ -9,6 +9,7 @@ import com.digalco.erp.shared.application.audit.AuditColumnKey;
 import com.digalco.erp.shared.application.audit.AuditColumnKind;
 import com.digalco.erp.shared.application.audit.AuditLineSnapshot;
 import com.digalco.erp.shared.application.audit.AuditSnapshot;
+import com.digalco.erp.shared.infrastructure.erp.wingest.mapping.WingestDateTranslator;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -107,7 +108,7 @@ public final class PurchaseNoteAuditSnapshotMapper {
         if (value == null) {
             return "null";
         }
-        return value.toLocalDate().toString();
+        return WingestDateTranslator.toSnapshotText(value);
     }
 
     private static String integer(Integer value) {

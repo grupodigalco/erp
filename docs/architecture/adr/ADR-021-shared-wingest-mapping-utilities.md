@@ -4,7 +4,7 @@
 
 | Campo | Valor |
 |---|---|
-| **Estado** | Aceptado (enmendado por TASK-06 el 2026-11-09: §2.4, §3.3, §4.4, §5) |
+| **Estado** | Aceptado (enmendado por TASK-06 el 2026-11-09: §2.4, §3.3, §4.4, §5; y por TASK-23 el 2026-11-09: §2.6) |
 | **Fecha** | 2026-10-23 |
 | **Alcance** | `shared/`, `provider/`, `customer/` |
 | **Modifica** | ADR-015 §4 (la duplicación en el adapter vendor-específico, sin lift a `shared/`) y §6 (decisión 3: "`MappingUtils` no gana un helper compartido") |
@@ -127,6 +127,8 @@ Su implementación canónica vive ahora en
 - `ContactNameFormatter` — la concatenación `nombre + " " + apellidos`.
 - `ContactColumnTranslator` — el formateo de `tel1`/`email`/`percon` y la
   reconstrucción del `Contact` VO en el read path.
+- `WingestDateTranslator` — la traducción entre una fecha de dominio y una
+  columna `datetime` de Wingest (enmienda de TASK-23, 2026-11-09; §2.6).
 
 #### 2.4.1 La capacidad física no se comparte: se pasa por parámetro
 
@@ -178,6 +180,56 @@ La cobertura que dependía de clases de módulo (el wiring `coddiv` de
 
 ---
 
+### 2.6 La traducción de fechas de Wingest tiene un dueño canónico
+
+> **Enmendado por TASK-23** (`odd/tasks/task-23-wingest-date-translator.md`).
+
+Wingest almacena **toda** columna de fecha como `datetime`, nunca como `date`. El bridge, por
+tanto, escribe siempre el inicio del día y lee de vuelta el día al que pertenece la columna. Esa
+conversión estaba escrita a mano en cuatro sitios del camino de escritura (los mappers de fechas y
+de logística de `sales/`, el mapper de la cabecera de `purchase/`) y en tres del camino de lectura
+(los mismos mappers de `sales/` y el gateway de auditoría de `purchase/`), con el
+`atStartOfDay()` y el `toLocalDate()` duplicados.
+
+Su implementación canónica vive ahora en
+`shared/infrastructure/erp/wingest/mapping/WingestDateTranslator.java`:
+
+- `toColumn(LocalDate)` — el inicio del día de la fecha.
+- `toColumn(LocalDate, int daysToAdd)` — el inicio del día de la fecha más los días dados (el caso
+  de la garantía de línea).
+- `toDomain(LocalDateTime)` — el día al que pertenece la columna.
+- `exclusiveUpperBound(LocalDate)` — el límite superior exclusivo de una ventana de días.
+- `toSnapshotText(LocalDateTime)` — el texto ISO `yyyy-MM-dd` del día, como lo serializan los
+  snapshots de auditoría.
+
+#### 2.6.1 Por qué es un traductor y no un `AttributeConverter` de JPA
+
+El contrato `datetime` es una propiedad de **las tablas de Wingest**, no del atributo de la
+entidad: la guarda de DDL de `test-support` (`ColumnContract`) exige que una columna `datetime` se
+mappee como `LocalDateTime`, y ese mapeo debe permanecer explícito y auditable en la entidad. Un
+`AttributeConverter` ocultaría la regla dentro de la capa de persistencia, la aplicaría a
+atributos que no son fechas de negocio y la haría dependiente del motor. La conversión es, por
+tanto, un **helper puro** en `infrastructure/`, invocado por los mappers que escriben y leen.
+
+#### 2.6.2 Regla de nulabilidad
+
+Toda operación del traductor es **null-safe**: una fecha ausente produce una columna ausente y una
+columna ausente produce una fecha ausente. El *skip* del valor nulo es responsabilidad del
+**mapper**, no del traductor: los mappers de `sales/` ya omitían la fecha nula (dejando el valor por
+defecto de la entidad) y `PurchaseNoteEntityMapper` adopta ese mismo comportamiento —una fecha de
+emisión nula no se escribe y no lanza `NullPointerException`— porque las columnas `FECALB` y
+`FECPED` son `nullable = false` y escribir `null` las rompería.
+
+#### 2.6.3 Regla del límite superior exclusivo
+
+`exclusiveUpperBound(d)` es el inicio del día **siguiente** a `d`, que es lo que hace inclusivo por
+día el rango de la auditoría por lotes (ADR-040 / ADR-046). El último día representable
+(`LocalDate.MAX`, 9999-12-31) no tiene día siguiente, y `d.plusDays(1)` lanzaría
+`DateTimeException` — un 500 ante un rango legítimo que envía Datom. La regla es: en ese límite el
+valor es el **mayor `LocalDateTime` representable** (`LocalDateTime.MAX`), de modo que la ventana
+cubre el día entero en lugar de desbordar. La misma familia de regla aplica a los días añadidos
+(`toColumn(d, n)`): la suma satura en `LocalDate.MAX` / `LocalDate.MIN` en vez de lanzar.
+
 ## 3. Consecuencias
 
 ### 3.1 Positivas
@@ -190,6 +242,9 @@ La cobertura que dependía de clases de módulo (el wiring `coddiv` de
   (`UsupropFormatter` vs `ProviderUsupropFormatter`).
 - Sin impacto en el dominio: nada de `shared/domain/` ni de `domain/` en los
   módulos de negocio.
+- La conversión de fechas de Wingest tiene un dueño: el contrato `datetime`
+  deja de estar escrito a mano en siete sitios de `sales/` y `purchase/`
+  (§2.6).
 
 ### 3.2 Negativas (aceptadas)
 
@@ -216,6 +271,20 @@ La redacción original de esta sección registraba dos deudas observadas:
   canónica que recibe el cap de la columna como parámetro (§2.4.1). La
   divergencia real —la capacidad de `cal1`/`call1`— quedó parametrizada, no
   fusionada.
+
+### 3.4 Deuda cerrada por TASK-23
+
+- El `atStartOfDay()` / `toLocalDate()` escrito a mano en los mappers de fechas
+  de `sales/` y `purchase/` y en los gateways de auditoría. **Cerrada**: una
+  sola implementación canónica en
+  `shared/infrastructure/erp/wingest/mapping/WingestDateTranslator.java`
+  (§2.6).
+- El `NullPointerException` de `PurchaseNoteEntityMapper` con una fecha de
+  emisión nula. **Cerrada**: el mapper omite la fecha nula, igual que los
+  mappers de `sales/` (§2.6.2).
+- El `DateTimeException` del límite superior exclusivo con un rango que termina
+  el 9999-12-31. **Cerrada**: el límite es el mayor `LocalDateTime`
+  representable en ese borde (§2.6.3).
 
 ---
 
@@ -272,6 +341,12 @@ conserva la diferencia sin duplicar la lógica.
 | nombre de contacto | `nombre` + `" "` + `apellidos`; sin apellidos→`nombre`; `null`→`""` | idéntico |
 | `tel1`/`email`/`percon` write | `truncate` al cap de la columna; `null`→`""` | idéntico (el cap llega por parámetro) |
 | contacto read | `tel1`/`email`/`percon` → `Contact`; vacío→VO `null`; `percon` no se descompone | idéntico |
+| fecha write (`sales/`) | inicio del día; la fecha nula se omite | idéntico (misma clase canónica) |
+| fecha write (`purchase/`) | inicio del día; la fecha nula hacía NPE | la fecha nula se omite, sin NPE (§2.6.2) |
+| fecha read | el día de la columna; `null`→`null` | idéntico |
+| garantía de línea | fecha de emisión + días, al inicio del día | idéntico; satura en `LocalDate.MAX` si desbordara (§2.6.3) |
+| límite superior de un rango por fecha | inicio del día siguiente; `LocalDate.MAX` lanzaba `DateTimeException` | idéntico; en `LocalDate.MAX` es el mayor `LocalDateTime` representable (§2.6.3) |
+| texto de fecha del snapshot | ISO `yyyy-MM-dd`; columna nula→`"null"` | idéntico |
 
 ---
 
@@ -294,3 +369,7 @@ conserva la diferencia sin duplicar la lógica.
 - `odd/tasks/task-06-customer-provider-mappers-dry.md` — feature document de
   TASK-06: unificación de los cinco pares de formateadores de columna
   (§2.4, §3.3, §4.4).
+- `odd/tasks/task-23-wingest-date-translator.md` — feature document de TASK-23:
+  traducción canónica de las fechas de Wingest (§2.6, §3.4).
+- ADR-040 / ADR-046 — auditoría de consistencia y auditoría por lotes: el
+  rango inclusivo por día se calcula con el límite superior exclusivo canónico.

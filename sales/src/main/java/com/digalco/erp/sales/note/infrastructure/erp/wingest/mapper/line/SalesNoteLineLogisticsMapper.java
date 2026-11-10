@@ -8,6 +8,7 @@ import com.digalco.erp.sales.note.domain.valueobjects.WarrantyType;
 import com.digalco.erp.sales.note.domain.valueobjects.Weight;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.entity.SalesNoteLineEntity;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.entity.SalesNoteLineEntityLogistics;
+import com.digalco.erp.shared.infrastructure.erp.wingest.mapping.WingestDateTranslator;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -31,9 +32,9 @@ public final class SalesNoteLineLogisticsMapper {
         SalesNoteLineEntityLogistics target = entity.getLogistics();
         LocalDate issueDate = issueDate(note);
         if (issueDate != null) {
-            target.setFecent(issueDate.atStartOfDay());
-            target.setFeccad(issueDate.atStartOfDay());
-            target.setFecgar(issueDate.plusDays(warrantyDays(line)).atStartOfDay());
+            target.setFecent(WingestDateTranslator.toColumn(issueDate));
+            target.setFeccad(WingestDateTranslator.toColumn(issueDate));
+            target.setFecgar(WingestDateTranslator.toColumn(issueDate, warrantyDays(line)));
         }
         target.setUbica(LOCATION_FLAG);
         target.setPeso(weight(line));
@@ -53,7 +54,8 @@ public final class SalesNoteLineLogisticsMapper {
         if (fecent == null || fecgar == null) {
             return WarrantyCoverage.none();
         }
-        long days = ChronoUnit.DAYS.between(fecent.toLocalDate(), fecgar.toLocalDate());
+        long days = ChronoUnit.DAYS.between(WingestDateTranslator.toDomain(fecent),
+                WingestDateTranslator.toDomain(fecgar));
         if (days <= 0) {
             return WarrantyCoverage.none();
         }
