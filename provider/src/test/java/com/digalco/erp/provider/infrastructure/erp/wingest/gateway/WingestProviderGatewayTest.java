@@ -8,6 +8,7 @@ import com.digalco.erp.provider.infrastructure.erp.wingest.repository.WingestPro
 import com.digalco.erp.provider.infrastructure.erp.wingest.testutil.ProviderMother;
 import com.digalco.erp.shared.application.projection.PaymentMethodProjection;
 import com.digalco.erp.shared.application.projection.PostalCodeProjection;
+import com.digalco.erp.shared.domain.exception.TechnicalFailureException;
 import com.digalco.erp.shared.domain.valueobjects.identity.Code;
 import com.digalco.erp.shared.result.Result;
 import org.junit.jupiter.api.BeforeEach;
@@ -19,6 +20,7 @@ import org.springframework.dao.DataAccessResourceFailureException;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.mock;
@@ -69,6 +71,18 @@ class WingestProviderGatewayTest {
 
             assertThat(result).isFalse();
             verify(repository).existsById(9999999);
+        }
+
+        @Test
+        @DisplayName("a repository failure → TechnicalFailureException instead of a raw DataAccessException")
+        void existsByCodeDataAccessException_throwsTechnicalFailure() {
+            when(repository.existsById(1234567))
+                    .thenThrow(new DataAccessResourceFailureException("db down"));
+
+            assertThatThrownBy(() -> gateway.existsByCode(Code.create(1234567)))
+                    .isInstanceOf(TechnicalFailureException.class)
+                    .hasMessageContaining("connectivity")
+                    .hasMessageContaining("db down");
         }
     }
 

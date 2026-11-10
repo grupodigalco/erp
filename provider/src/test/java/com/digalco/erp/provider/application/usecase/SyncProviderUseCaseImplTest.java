@@ -23,6 +23,7 @@ import com.digalco.erp.shared.application.usecase.LocatePaymentMethodUseCase;
 import com.digalco.erp.shared.application.usecase.LocatePostalCodeUseCase;
 import com.digalco.erp.shared.application.usecase.PaymentMethodError;
 import com.digalco.erp.shared.application.usecase.PostalCodeError;
+import com.digalco.erp.shared.domain.exception.TechnicalFailureException;
 import com.digalco.erp.shared.domain.valueobjects.address.ResidenceType;
 import com.digalco.erp.shared.domain.valueobjects.geography.Country;
 import com.digalco.erp.shared.domain.valueobjects.identity.IdentificationType;
@@ -41,6 +42,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.isNull;
@@ -657,6 +659,38 @@ class SyncProviderUseCaseImplTest {
             assertThat(cause).isInstanceOf(ProviderSyncError.TechnicalError.class);
             assertThat(((ProviderSyncError.TechnicalError) cause).message())
                     .isEqualTo("constraint violation: duplicate key");
+        }
+    }
+
+    @Nested
+    @DisplayName("a technical failure of the reference read is never degraded to a 422 business error")
+    class TechnicalFailurePropagation {
+
+        @Test
+        @DisplayName("locatePaymentMethod throws TechnicalFailureException → it propagates untouched")
+        void technicalFailureFromPaymentMethodLookup_propagatesUntouched() {
+            when(locatePaymentMethodUseCase.locate(anyString()))
+                    .thenThrow(new TechnicalFailureException("connectivity: db down"));
+
+            assertThatThrownBy(() -> useCase.execute(validDto()))
+                    .isInstanceOf(TechnicalFailureException.class)
+                    .hasMessageContaining("connectivity");
+
+            verify(gateway, never()).save(any(Provider.class), any(PaymentMethodProjection.class), any());
+        }
+
+        @Test
+        @DisplayName("locatePostalCode throws TechnicalFailureException → it propagates untouched")
+        void technicalFailureFromPostalCodeLookup_propagatesUntouched() {
+            stubPaymentMethodOk();
+            when(locatePostalCodeUseCase.locate(any(Country.class), anyString()))
+                    .thenThrow(new TechnicalFailureException("connectivity: db down"));
+
+            assertThatThrownBy(() -> useCase.execute(validDto()))
+                    .isInstanceOf(TechnicalFailureException.class)
+                    .hasMessageContaining("connectivity");
+
+            verify(gateway, never()).save(any(Provider.class), any(PaymentMethodProjection.class), any());
         }
     }
 }

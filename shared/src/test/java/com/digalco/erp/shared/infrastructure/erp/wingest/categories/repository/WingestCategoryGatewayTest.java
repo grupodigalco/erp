@@ -1,6 +1,7 @@
 package com.digalco.erp.shared.infrastructure.erp.wingest.categories.repository;
 
 import com.digalco.erp.shared.application.projection.CategoryProjection;
+import com.digalco.erp.shared.domain.exception.TechnicalFailureException;
 import com.digalco.erp.shared.infrastructure.erp.wingest.categories.entity.FamilyEntity;
 import com.digalco.erp.shared.infrastructure.erp.wingest.categories.entity.FamilyEntityMother;
 import com.digalco.erp.shared.infrastructure.erp.wingest.categories.mapper.FamilyEntityMapper;
@@ -89,14 +90,16 @@ class WingestCategoryGatewayTest {
     }
 
     @Test
-    @DisplayName("runtimeExceptionFromRepositoryPropagates: DataAccessException propagates unchecked")
-    void runtimeExceptionFromRepositoryPropagates() {
+    @DisplayName("dataAccessFailure_becomesTechnicalFailure: the repository failure is translated into a TechnicalFailureException")
+    void dataAccessFailure_becomesTechnicalFailure() {
         DataAccessException boom = new DataAccessResourceFailureException("connection refused");
         when(repository.findFirstByDesadiContainingOrderByCodfamAsc(eq("HERRAMIENTAS")))
                 .thenThrow(boom);
 
         assertThatThrownBy(() -> adapter.findByCategoryText("HERRAMIENTAS"))
-                .isSameAs(boom);
+                .isInstanceOf(TechnicalFailureException.class)
+                .hasMessageContaining("connectivity")
+                .hasMessageContaining("connection refused");
 
         verify(repository, times(1)).findFirstByDesadiContainingOrderByCodfamAsc("HERRAMIENTAS");
     }

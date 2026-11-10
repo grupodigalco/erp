@@ -6,6 +6,8 @@ import com.digalco.erp.customer.infrastructure.erp.wingest.testutil.CustomerMoth
 import com.digalco.erp.shared.application.ports.TechnicalError;
 import com.digalco.erp.shared.application.projection.PaymentMethodProjection;
 import com.digalco.erp.shared.application.projection.PostalCodeProjection;
+import com.digalco.erp.shared.domain.exception.TechnicalFailureException;
+import com.digalco.erp.shared.domain.valueobjects.identity.Code;
 import com.digalco.erp.shared.result.Result;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -13,6 +15,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.dao.DataAccessResourceFailureException;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -49,5 +52,17 @@ class WingestCustomerGatewayTest {
         assertThat(((TechnicalError.PersistenceFailure) cause).message())
                 .contains("connectivity")
                 .contains("db down");
+    }
+
+    @Test
+    @DisplayName("a data access failure on the reference read becomes a technical failure instead of propagating")
+    void findReferenceByCodeDataAccessException_throwsTechnicalFailure() {
+        when(repository.findById(1234567))
+                .thenThrow(new DataAccessResourceFailureException("db down"));
+
+        assertThatThrownBy(() -> gateway.findReferenceByCode(Code.create(1234567)))
+                .isInstanceOf(TechnicalFailureException.class)
+                .hasMessageContaining("connectivity")
+                .hasMessageContaining("db down");
     }
 }

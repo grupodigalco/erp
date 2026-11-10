@@ -35,7 +35,11 @@ public class WingestProviderGateway implements ErpProviderGateway, ErpProviderRe
     @Transactional(readOnly = true)
     public boolean existsByCode(Code code) {
         log.debug("existsByCode code={}", code.value());
-        return jpaRepository.existsById(code.value());
+        try {
+            return jpaRepository.existsById(code.value());
+        } catch (DataAccessException ex) {
+            throw WingestSqlExceptionTranslator.technicalFailure("provider.existsByCode", ex);
+        }
     }
 
     @Override

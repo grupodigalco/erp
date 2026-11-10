@@ -1,6 +1,7 @@
 package com.digalco.erp.shared.infrastructure.erp.wingest.postalcodes.repository;
 
 import com.digalco.erp.shared.application.projection.PostalCodeProjection;
+import com.digalco.erp.shared.domain.exception.TechnicalFailureException;
 import com.digalco.erp.shared.domain.valueobjects.geography.Country;
 import com.digalco.erp.shared.domain.valueobjects.geography.CountryCode;
 import com.digalco.erp.shared.infrastructure.erp.wingest.postalcodes.entity.PostalCodesEntityMother;
@@ -63,13 +64,27 @@ class WingestPostalCodeGatewayTest {
     }
 
     @Test
-    @DisplayName("scenario 3: DataAccessException on containment propagation — framework failures go unchecked to the caller (post T-C9 convention)")
-    void findByCodeContainingPropagatesDataAccessException() {
+    @DisplayName("scenario 3: a repository failure on containment becomes a TechnicalFailureException")
+    void findByCodeContaining_translatesDataAccessFailureIntoTechnicalFailure() {
         when(springData.findFirstByCodpaisAndCodposContainingOrderByCodposAsc("ES", "15165"))
                 .thenThrow(new DataAccessResourceFailureException("connection refused"));
 
         assertThatThrownBy(() -> adapter.findByCodeContaining(ESP, POSTAL_15165))
-                .isInstanceOf(DataAccessResourceFailureException.class);
+                .isInstanceOf(TechnicalFailureException.class)
+                .hasMessageContaining("connectivity")
+                .hasMessageContaining("connection refused");
+    }
+
+    @Test
+    @DisplayName("a repository failure on the country fallback becomes a TechnicalFailureException")
+    void findByCountry_translatesDataAccessFailureIntoTechnicalFailure() {
+        when(springData.findFirstByCodpaisOrderByCodposAsc("ES"))
+                .thenThrow(new DataAccessResourceFailureException("connection refused"));
+
+        assertThatThrownBy(() -> adapter.findByCountry(ESP))
+                .isInstanceOf(TechnicalFailureException.class)
+                .hasMessageContaining("connectivity")
+                .hasMessageContaining("connection refused");
     }
 
     @Test

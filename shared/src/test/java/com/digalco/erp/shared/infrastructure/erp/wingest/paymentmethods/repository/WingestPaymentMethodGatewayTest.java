@@ -1,6 +1,7 @@
 package com.digalco.erp.shared.infrastructure.erp.wingest.paymentmethods.repository;
 
 import com.digalco.erp.shared.application.projection.PaymentMethodProjection;
+import com.digalco.erp.shared.domain.exception.TechnicalFailureException;
 import com.digalco.erp.shared.infrastructure.erp.wingest.paymentmethods.entity.PaymentMethodsEntityMother;
 import com.digalco.erp.shared.infrastructure.erp.wingest.paymentmethods.mapper.PaymentMethodsEntityMapper;
 import org.junit.jupiter.api.DisplayName;
@@ -141,26 +142,30 @@ class WingestPaymentMethodGatewayTest {
     }
 
     @Test
-    @DisplayName("findByCode propagates the DataAccessException of the repository unchecked")
-    void findByCode_runtimeExceptionFromRepositoryPropagates() {
+    @DisplayName("findByCode translates a repository failure into a TechnicalFailureException")
+    void findByCode_dataAccessFailure_becomesTechnicalFailure() {
         DataAccessException boom = new DataAccessResourceFailureException("connection refused");
         when(repository.findById(eq("00"))).thenThrow(boom);
 
         assertThatThrownBy(() -> adapter.findByCode("00"))
-                .isSameAs(boom);
+                .isInstanceOf(TechnicalFailureException.class)
+                .hasMessageContaining("connectivity")
+                .hasMessageContaining("connection refused");
 
         verify(repository, times(1)).findById("00");
     }
 
     @Test
-    @DisplayName("runtimeExceptionFromRepositoryPropagates: DataAccessException propagates unchecked")
-    void runtimeExceptionFromRepositoryPropagates() {
+    @DisplayName("findByName translates a repository failure into a TechnicalFailureException")
+    void findByName_dataAccessFailure_becomesTechnicalFailure() {
         DataAccessException boom = new DataAccessResourceFailureException("connection refused");
         when(repository.findAllByTrimmedDesIgnoreCase(eq("Bank transfer")))
                 .thenThrow(boom);
 
         assertThatThrownBy(() -> adapter.findByName("Bank transfer"))
-                .isSameAs(boom);
+                .isInstanceOf(TechnicalFailureException.class)
+                .hasMessageContaining("connectivity")
+                .hasMessageContaining("connection refused");
 
         verify(repository, times(1)).findAllByTrimmedDesIgnoreCase("Bank transfer");
     }

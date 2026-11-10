@@ -4,9 +4,11 @@ import com.digalco.erp.shared.application.ports.ErpCategoryGateway;
 import com.digalco.erp.shared.application.projection.CategoryProjection;
 import com.digalco.erp.shared.infrastructure.erp.wingest.categories.entity.FamilyEntity;
 import com.digalco.erp.shared.infrastructure.erp.wingest.categories.mapper.FamilyEntityMapper;
+import com.digalco.erp.shared.infrastructure.erp.wingest.error.WingestSqlExceptionTranslator;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -30,7 +32,11 @@ public class WingestCategoryGateway implements ErpCategoryGateway {
     @Transactional(readOnly = true)
     public Optional<CategoryProjection> findByCategoryText(String categoryText) {
         log.debug("findByCategoryText desadi={}", categoryText);
-        Optional<FamilyEntity> hit = repository.findFirstByDesadiContainingOrderByCodfamAsc(categoryText);
-        return hit.map(FamilyEntityMapper::toProjection);
+        try {
+            Optional<FamilyEntity> hit = repository.findFirstByDesadiContainingOrderByCodfamAsc(categoryText);
+            return hit.map(FamilyEntityMapper::toProjection);
+        } catch (DataAccessException ex) {
+            throw WingestSqlExceptionTranslator.technicalFailure("category.findByCategoryText", ex);
+        }
     }
 }

@@ -38,9 +38,13 @@ public class WingestCustomerGateway implements ErpCustomerGateway, ErpCustomerRe
     @Transactional(readOnly = true)
     public Optional<CustomerReferenceProjection> findReferenceByCode(Code code) {
         log.debug("findReferenceByCode code={}", code.value());
-        return jpaRepository.findById(code.value())
-                .map(entity -> new CustomerReferenceProjection(
-                        entity.getCodcli(), entity.getIdentification().getNom()));
+        try {
+            return jpaRepository.findById(code.value())
+                    .map(entity -> new CustomerReferenceProjection(
+                            entity.getCodcli(), entity.getIdentification().getNom()));
+        } catch (DataAccessException ex) {
+            throw WingestSqlExceptionTranslator.technicalFailure("customer.findReferenceByCode", ex);
+        }
     }
 
     @Override
