@@ -1,0 +1,20 @@
+{
+  "exercise": 2026,
+  "number": 42,
+  "issueDate": "01-03-2026",
+  "providerCode": 3366,
+  "paymentMethodCode": "XI",
+  "taxableBase": 100.00,
+  "vatAmount": 21.00,
+  "totalAmount": 121.00,
+  "lines": [
+    {
+      "lineNumber": 1,
+      "productCode": "HP00156",
+      "quantity": 2.000000,
+      "unitPrice": 50.00,
+      "subtotal": 100.00,
+      "description": "Ordenador HP 8000 Elite USDT Reacondicionado"
+    }
+  ]
+}
