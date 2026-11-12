@@ -19,23 +19,24 @@ Contrato funcional completo en `docs/requirements/SPEC.md` (RF-1 a RF-8).
 
 ## 2. Estructura — Monolito modular
 
-Un único proceso desplegable (`app/`) que contiene seis módulos de negocio y dos de soporte. Cada módulo **se compila como artefacto Maven independiente** dentro del mismo repositorio y aplica Clean Architecture por dentro.
+Un único proceso desplegable (`app/`) que contiene cinco módulos de negocio y tres de soporte. Cada módulo **se compila como artefacto Maven independiente** dentro del mismo repositorio y aplica Clean Architecture por dentro.
 
 ```
 erp-bridge-parent
-├── app/          # Entrada Spring Boot + transporte HTTP (único @RestController)
-├── shared/       # Result<T,E>, errores base, adaptadores ERP transversales (ADR-005)
+├── app/          # Arranque Spring Boot (@EntityScan, @EnableJpaRepositories) y perfiles por entorno
+├── shared/       # Result<T,E>, errores base, VOs compartidos, motor de auditoría y adaptadores ERP transversales (ADR-005)
+├── test-support/ # Testcontainers: un contenedor MSSQL Singleton y una base de datos por módulo (ADR-019/020)
 ├── customer/     # RF-4   clientes — sincronización con ERP externo
 ├── provider/     # RF-5   proveedores
 ├── catalog/      # RF-6   productos
-├── sales/        # RF-1, RF-3, RF-7   ventas
-└── purchasing/   # RF-2, RF-8        compras
+├── sales/        # RF-1, RF-3, RF-7   ventas — albarán de venta: sync, borrado y auditoría
+└── purchase/     # RF-2, RF-8        compras — albarán de compra: sync, borrado y auditoría
 ```
 
 Reglas que aplican a todo el árbol:
 
-- `app/` **solo** expone el transporte HTTP. No conoce reglas de negocio.
-- Las dependencias entre módulos van por **objetos de valor compartidos** (`shared/domain/valueobjects/*`) o por orquestación desde `app/`. Un módulo de negocio no importa a otro módulo de negocio.
+- `app/` **solo arranca y cablea** la aplicación. No conoce reglas de negocio: los `@RestController` viven en el `infrastructure` de cada módulo de negocio.
+- Las dependencias entre módulos de negocio van por **objetos de valor compartidos** (`shared/domain/valueobjects/*`) o por la **API pública de aplicación** del módulo dueño (`LocateCustomerUseCase`, `LocateProductUseCase`, `LocatePaymentMethodUseCase` — ADR-031/032/033/047). Un módulo nunca importa el `infrastructure` de otro.
 - Los **objetos de valor** consumidos por dos o más módulos viven en `shared/`. Los que solo usa un módulo, viven en ese módulo.
 
 ---
@@ -60,10 +61,12 @@ Dentro de cada módulo las capas son cuatro y el sentido de las dependencias sie
                       │  (adaptadores)               │
                       └──────────────▲───────────────┘
                                      │ consumido solo por
-                      ┌──────────────┴───────────────┐
-                      │  app                         │   ← único módulo que sabe de Spring/HTTP
-                      └──────────────────────────────┘
+                       ┌──────────────┴───────────────┐
+                       │  app                         │   ← arranque y cableado de beans
+                       └──────────────────────────────┘
 ```
+
+> `shared/infrastructure/` es la tercera capa transversal: contiene el contrato HTTP global (handler de errores, serialización de fechas, seguridad) y los adaptadores ERP comunes.
 
 Lo que conviene memorizar el primer día:
 
@@ -82,6 +85,7 @@ Los diagramas se organizan **por módulo Maven**, en un subdirectorio con el nom
 
 | Módulo | Fichero | Qué muestra |
 |---|---|---|
+| *(arquitectura)* | [`architecture-overview.svg`](architecture-overview.svg) | Vista de alto nivel del monolito modular: los cinco módulos de negocio (`customer/`, `provider/`, `catalog/`, `sales/`, `purchase/`), el kernel `shared/`, la infraestructura de test `test-support/`, el entry point `app/` y los dos sistemas externos (Datom y el ERP Externo), más el zoom in de las macro-capas de Clean Architecture y la taxonomía de errores HTTP. |
 | `customer` | [`customers/customer-flow-diagram.svg`](customers/customer-flow-diagram.svg) | Flujo de sincronización de cliente (swimlanes: presentación → aplicación → dominio → persistencia). |
 | `customer` | [`customers/sync-customer-usecase-ports.svg`](customers/sync-customer-usecase-ports.svg) | `SyncCustomerUseCase` — Ports & Adapters: driving adapter, puertos y adaptadores Wingest. |
 | `shared` | [`shared/locate-postalcode-usecase-ports.svg`](shared/locate-postalcode-usecase-ports.svg) | `LocatePostalCodeUseCase` — Ports & Adapters con despacho por país (patrón estrategia: ES · PT · resto) e implementación Wingest. |
