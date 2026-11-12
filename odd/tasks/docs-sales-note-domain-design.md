@@ -3,7 +3,7 @@ id: docs-sales-note-domain-design
 module: docs
 title: "Documentación exhaustiva del dominio de SalesNote (albarán de venta) + diagrama UML en SVG"
 status: closed
-updated: 2026-10-29
+updated: 2026-11-12
 rf: RF-7
 ---
 
@@ -113,6 +113,19 @@ ficheros en disco y verifica con Maven.
 - [x] **T22** — `sales-note-lines.svg` **reescrito por completo** con la misma gramatica visual del diagrama de cabecera (paleta de `skills/uml-diagrams`, tenedores con nodo de bifurcacion, VO compartido con borde discontinuo): `SalesNoteLine` en el centro con sus 11 atributos en dos columnas, diezedor izquierdo con 7 ramas (jerarquia, producto, cantidad y garantia) y tenedor derecho con 4 ramas (valoracion, fiscalidad y trazabilidad), con mini-tenedores a los satelitas de segundo nivel.
 - [x] **T23** — Correcciones de fidelidad en el diagrama de lineas: `LineDiscountKind` pasa a enum **anidado** de `LineDiscount` (no existe como clase de primer nivel), se elimina la relacion inexistente `LineCommercialPricing -> Quantity` (solo es parametro de la factoria), se anaden las cajas de `Amount` y `Currency` (shared) que faltaban, `serialNumbers` y `batches` quedan como composicion (`List.copyOf`) y `Weight`, `TariffCode` y `VatRate` se identifican como VOs de `sales` y no de `shared`.
 
+- [x] **T24** — Fidelidad del diagrama de cabecera tras la auditoria SOLID & DRY: la identidad pasa a ser
+      el VO tipado `SalesNoteId` (`exercise` + `number`, ADR-053), asi que `SalesNote` expone `id: SalesNoteId`
+      en lugar de `exercise` / `number`, y el diagrama anade la caja `SalesNoteId` con la composicion
+      (rombo + multiplicidad `1`) hacia `Exercise` y `NoteNumber`, que dejan de colgar directamente del
+      agregado. `BillingSeries` pierde el codigo fisico `SERFAC` (ADR-042) y queda como enumeracion de
+      constantes (`MAIN`, `RECTIFYING`, `REVERSE_CHARGE`); `Exercise` deja de anunciar `«1900..2100»` y pasa
+      a `«2 o 4 dig»` (ADR-037). El panel de coherencia se reescribe con los nueve campos que
+      `SalesNote.create` exige de verdad (`shippingDetails`, `paymentMethod` y `billingType` pueden llegar
+      `null`), con la obligatoriedad de al menos una linea y con la aclaracion de que `series` es un
+      atributo y nunca parte de la identidad. Se conservan la paleta, la disposicion en tres columnas, los
+      cuatro agrupadores y el resto de cajas; solo se desplazan los grupos II..IV y el lienzo para alojar la
+      caja nueva.
+
 ## Criterios de aceptación
 - Existen `docs/design/sales/sales-note-domain-design.md`,
   `docs/design/sales/sales-note-overview.svg`, `docs/design/sales/sales-note-header.svg`
@@ -148,7 +161,7 @@ Comprobaciones estructurales:
 ```
 docs/design/sales/sales-note-domain-design.md   → 1425 líneas
 docs/design/sales/sales-note-overview.svg       → viewBox "0 0 1400 950",   7 cajas,  6 aristas,  1 rombo
-docs/design/sales/sales-note-header.svg         → viewBox "0 0 2240 2140", 19 cajas, 24 aristas,  2 rombos
+docs/design/sales/sales-note-header.svg         → viewBox "0 0 2240 2213", 20 cajas, 28 aristas,  3 rombos
 docs/design/sales/sales-note-lines.svg          → viewBox "0 0 2240 1740", 21 cajas, 30 aristas,  2 rombos
 docs/design/catalog/                             → sin ficheros de este feature
 ```
@@ -199,10 +212,12 @@ odd/README.md                        fila del feature en la seccion docs
 > `DocumentIdentifier`), `SalesCustomer` expone `code` y `tradeName`, y `DocumentTotals`
 > expone `taxableBase`, `taxAmount`, `withholdingAmount`, `total` y `breakdown`.
 
-1. **No existe un VO `DocumentIdentifier`.** La identificación del albarán es el trío
-   `Exercise` (shared) + `BillingSeries` (enum propio) + `NoteNumber`. En el diagrama
-   de cabecera, *DocumentIdentifier* es un **agrupador visual** (marco discontinuo) de
-   esos tres value objects, no un tipo; el documento lo advierte de forma explícita.
+1. **No existe un VO `DocumentIdentifier`.** Desde ADR-053 la identidad del albarán **sí** es un
+   VO tipado del dominio: `SalesNoteId` (`exercise` + `number`), cuyos componentes son `Exercise`
+   (shared) y `NoteNumber` (propio de `sales`). `BillingSeries` queda **fuera** de la identidad: la
+   serie de facturación es un atributo operativo de Wingest, no parte de la clave natural
+   `(CAN, EJEALB, NUMALB)`. El agrupador visual *I. Identificación* del diagrama de cabecera sigue
+   siendo un marco, no un tipo.
 2. **No existe un VO `ProductDetails`.** La clasificación del producto son cuatro value
    objects independientes (`ProductSku`, `LineDescription`, `Weight`, `TariffCode`). En
    el diagrama de líneas, *ProductDetails* es un agrupador visual de los cuatro, con una
