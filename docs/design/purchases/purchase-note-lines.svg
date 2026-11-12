@@ -1,0 +1,205 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2240 1180" width="2240" height="1180"
+     font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+
+  <title>PurchaseNoteLine — cantidad, importes y reglas</title>
+  <desc>Detalle de la entidad interna del albaran de compra: los seis componentes de la linea
+        (numero, codigo de producto, cantidad, precio, importe imponible y descripcion) y los dos
+        value objects que los tipan, Quantity y MonetaryAmount. No hay jerarquia de lineas ni
+        trazabilidad en el modulo purchase.</desc>
+
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#475569"/>
+    </marker>
+  </defs>
+
+  <style type="text/css"><![CDATA[
+    .canvas      { fill: #F8FAFC; }
+    .box         { stroke-width: 2; }
+    .box-entity  { fill: #FEF9C3; stroke: #CA8A04; }
+    .box-vo      { fill: #F0FDF4; stroke: #16A34A; }
+    .box-shared  { fill: #F0FDF4; stroke: #16A34A; stroke-dasharray: 6 4; }
+    .frame       { fill: none; stroke: #D6DCE4; stroke-width: 1.2; stroke-dasharray: 6 5; }
+    .frame-title { font-size: 14px; font-weight: 700; fill: #4A5560; }
+    .frame-sub   { font-size: 11px; font-style: italic; fill: #8A939C; }
+    .stereotype  { font-size: 11.5px; font-style: italic; fill: #64748B; }
+    .name-ent    { font-size: 16px; font-weight: 700; fill: #713F12; }
+    .name-vo     { font-size: 15.5px; font-weight: 700; fill: #14532D; }
+    .attr        { font-size: 12px; fill: #334155; }
+    .attr-note   { font-size: 10.5px; fill: #64748B; }
+    .sep         { stroke: #CBD5E1; stroke-width: 1; }
+    .link        { fill: none; stroke: #475569; stroke-width: 1.8; }
+    .card        { font-size: 12.5px; fill: #475569; }
+    .column      { font-size: 12.5px; font-weight: 700; fill: #64748B; letter-spacing: 0.6px; }
+    .panel       { fill: #FFFFFF; stroke: #CBD5E1; stroke-width: 1; }
+    .panel-title { font-size: 12.5px; font-weight: 700; fill: #334155; }
+    .panel-text  { font-size: 11.5px; fill: #475569; }
+    .legend-text { font-size: 11.5px; fill: #475569; }
+    .h1          { font-size: 19px; font-weight: 700; fill: #0F172A; }
+    .h2          { font-size: 12.5px; fill: #64748B; }
+  ]]></style>
+
+  <rect class="canvas" x="0" y="0" width="2240" height="1180"/>
+
+  <!-- ==================================================== TITULO -->
+  <g id="titulo">
+    <text class="h1" x="30" y="42">PurchaseNoteLine — cantidad, importes y reglas</text>
+    <text class="h2" x="30" y="64">Detalle de la entidad interna del albaran de compra: los seis componentes de la linea y los dos value objects que los tipan. No hay jerarquia de lineas ni trazabilidad en compra.</text>
+  </g>
+
+  <g id="columnas">
+    <text class="column" x="290" y="100" text-anchor="middle">CANTIDAD E IMPORTES</text>
+    <text class="column" x="1745" y="100" text-anchor="middle">REGLAS E INTEGRIDAD</text>
+  </g>
+
+  <!-- ==================================================== GRUPOS -->
+  <g id="grupos">
+    <rect class="frame" x="60" y="340" width="460" height="200" rx="12"/>
+    <text class="frame-title" x="76" y="364">I. Cantidad</text>
+    <text class="frame-sub" x="76" y="382">agrupador visual, no es un tipo del dominio</text>
+
+    <rect class="frame" x="60" y="560" width="460" height="200" rx="12"/>
+    <text class="frame-title" x="76" y="584">II. Importes</text>
+    <text class="frame-sub" x="76" y="602">agrupador visual, no es un tipo del dominio</text>
+  </g>
+
+  <!-- ==================================================== CAJA FOCAL: PurchaseNoteLine -->
+  <g id="box-purchasenoteline">
+    <rect class="box box-entity" x="680" y="120" width="510" height="160" rx="10"/>
+    <text class="stereotype" x="700" y="142">«Entity»</text>
+    <text class="name-ent" x="700" y="164">PurchaseNoteLine</text>
+    <line class="sep" x1="692" y1="172" x2="1178" y2="172"/>
+
+    <text class="attr" x="700" y="192">lineNumber : int</text>
+    <text class="attr" x="700" y="211">productCode : String</text>
+    <text class="attr" x="700" y="230">quantity : Quantity</text>
+
+    <text class="attr" x="960" y="192">unitPrice : MonetaryAmount</text>
+    <text class="attr" x="960" y="211">taxableAmount : MonetaryAmount</text>
+    <text class="attr" x="960" y="230">description : String</text>
+  </g>
+
+  <!-- ==================================================== COLUMNA IZQUIERDA -->
+  <g id="columna-izquierda">
+
+    <g id="box-quantity">
+      <rect class="box box-vo" x="80" y="380" width="420" height="103" rx="8"/>
+      <text class="stereotype" x="94" y="402">«Value Object»</text>
+      <text class="name-vo" x="94" y="424">Quantity</text>
+      <line class="sep" x1="92" y1="432" x2="488" y2="432"/>
+      <text class="attr" x="94" y="452">- value : BigDecimal   «&gt;= 0, 6 dec»</text>
+      <text class="attr-note" x="94" y="471">escala 6 propia del modulo purchase (ADR-054)</text>
+    </g>
+
+    <g id="box-monetaryamount">
+      <rect class="box box-vo" x="80" y="600" width="420" height="141" rx="8"/>
+      <text class="stereotype" x="94" y="622">«Value Object»</text>
+      <text class="name-vo" x="94" y="644">MonetaryAmount</text>
+      <line class="sep" x1="92" y1="652" x2="488" y2="652"/>
+      <text class="attr" x="94" y="672">- value : BigDecimal   «escala 2, &gt;= 0»</text>
+      <text class="attr-note" x="94" y="691">escala de dominio MONEY_SCALE, con HALF_UP</text>
+      <text class="attr-note" x="94" y="710">no admite importes negativos (ADR-054)</text>
+      <text class="attr-note" x="94" y="729">la igualdad es numerica, independiente de la escala</text>
+    </g>
+
+  </g>
+
+  <!-- ==================================================== CONECTORES: TENEDOR IZQUIERDO -->
+  <g id="tenedor-izquierdo">
+    <path class="link" d="M 600 200 L 600 670"/>
+
+    <path class="link" d="M 600 431 L 505 431" marker-end="url(#arrow)"/>
+    <text class="card" x="530" y="423">1</text>
+
+    <path class="link" d="M 600 670 L 505 670" marker-end="url(#arrow)"/>
+    <text class="card" x="530" y="662">2</text>
+
+    <path class="link" d="M 680 200 L 600 200" marker-end="url(#arrow)"/>
+    <circle cx="600" cy="200" r="5" fill="#475569"/>
+  </g>
+
+  <!-- ==================================================== PANELES CENTRALES -->
+  <g id="paneles-centrales">
+
+    <rect class="panel" x="680" y="340" width="510" height="270" rx="8"/>
+    <text class="panel-title" x="696" y="364">Invariantes de la linea</text>
+    <text class="panel-text" x="696" y="386">PurchaseNoteLine.create es la via validada:</text>
+    <text class="panel-text" x="696" y="405">· lineNumber debe ser mayor que 0.</text>
+    <text class="panel-text" x="696" y="424">· productCode no puede ser null ni estar en blanco; create lo recorta.</text>
+    <text class="panel-text" x="696" y="443">· quantity, unitPrice y taxableAmount no pueden ser null.</text>
+    <text class="panel-text" x="696" y="462">· description es libre: puede llegar null.</text>
+    <text class="panel-text" x="696" y="481">El record declara un constructor compacto vacio (ADR-007): la via</text>
+    <text class="panel-text" x="696" y="500">de rehidratacion es el constructor canonico y no aplica reglas.</text>
+    <text class="panel-text" x="696" y="519">La igualdad es estructural: la linea no tiene identidad propia.</text>
+    <text class="panel-text" x="696" y="538">No existe un value object de identidad de linea: el lineNumber es</text>
+    <text class="panel-text" x="696" y="557">un int primitivo con la regla &gt; 0.</text>
+    <text class="panel-text" x="696" y="584">La linea no tiene valor calculado: taxableAmount llega ya resuelto.</text>
+
+    <rect class="panel" x="680" y="630" width="510" height="250" rx="8"/>
+    <text class="panel-title" x="696" y="654">Coherencia con la cabecera</text>
+    <text class="panel-text" x="696" y="676">· La suma de los taxableAmount de las lineas debe igualar taxableBase.</text>
+    <text class="panel-text" x="696" y="695">· La suma se calcula con MonetaryAmount.create(suma): escala 2 y HALF_UP.</text>
+    <text class="panel-text" x="696" y="714">· unitPrice no participa en la comprobacion de la base imponible.</text>
+    <text class="panel-text" x="696" y="733">· No hay importes negativos: ni en la linea ni en la cabecera (ADR-054).</text>
+    <text class="panel-text" x="696" y="752">· Quantity usa escala 6, propia de purchase, y no la 3 de ventas (ADR-054).</text>
+    <text class="panel-text" x="696" y="771">· No hay linea padre: el arbol de lineas no existe en el modulo purchase.</text>
+    <text class="panel-text" x="696" y="790">· El desglose del IVA no existe: la cuota se liquida en la cabecera.</text>
+    <text class="panel-text" x="696" y="827">La linea de compra es plana; la de venta es jerarquica y trazable.</text>
+
+  </g>
+
+  <!-- ==================================================== PANELES DERECHOS -->
+  <g id="paneles-derechos">
+
+    <rect class="panel" x="1310" y="300" width="870" height="250" rx="8"/>
+    <text class="panel-title" x="1326" y="324">La linea de compra en codigo</text>
+    <text class="panel-text" x="1326" y="346">record PurchaseNoteLine(int lineNumber, String productCode, Quantity quantity,</text>
+    <text class="panel-text" x="1326" y="365">                       MonetaryAmount unitPrice, MonetaryAmount taxableAmount,</text>
+    <text class="panel-text" x="1326" y="384">                       String description)</text>
+    <text class="panel-text" x="1326" y="411">PurchaseNoteLine es un record inmutable: sus seis componentes son su valor.</text>
+    <text class="panel-text" x="1326" y="430">El agregado lo contiene por composicion: lines es una List&lt;PurchaseNoteLine&gt;</text>
+    <text class="panel-text" x="1326" y="449">copiada defensivamente en el constructor.</text>
+    <text class="panel-text" x="1326" y="476">Los tres campos tipados por value objects son quantity (Quantity),</text>
+    <text class="panel-text" x="1326" y="495">unitPrice y taxableAmount (MonetaryAmount); los otros tres son primitivos.</text>
+    <text class="panel-text" x="1326" y="522">El nombre del producto no tiene value object propio: productCode es un String.</text>
+
+    <rect class="panel" x="1310" y="570" width="870" height="300" rx="8"/>
+    <text class="panel-title" x="1326" y="594">Lo que la linea de compra no tiene</text>
+    <text class="panel-text" x="1326" y="616">· No hay jerarquia: la linea no tiene padre, ni rol, ni componente principal.</text>
+    <text class="panel-text" x="1326" y="635">· No hay trazabilidad: ni series ni lotes se asocian a la linea.</text>
+    <text class="panel-text" x="1326" y="654">· No hay garantia ni peso.</text>
+    <text class="panel-text" x="1326" y="673">· No hay clasificacion fiscal por linea: el IVA se liquida en la cabecera</text>
+    <text class="panel-text" x="1326" y="692">  (vatAmount y taxableBase del albaran).</text>
+    <text class="panel-text" x="1326" y="711">· No hay divisa en la linea: MonetaryAmount no lleva moneda (ADR-054).</text>
+    <text class="panel-text" x="1326" y="730">· No hay descuento por linea: unitPrice es el precio unitario de compra.</text>
+    <text class="panel-text" x="1326" y="749">· No hay codigo intrastat por linea.</text>
+    <text class="panel-text" x="1326" y="776">El agregado de compra es documental y plano; el de venta es jerarquico y trazable.</text>
+    <text class="panel-text" x="1326" y="795">El diagrama de ventas (sales-note-lines.svg) no aplica aqui: sus cajas no</text>
+    <text class="panel-text" x="1326" y="814">existen en el dominio de compra.</text>
+
+  </g>
+
+  <!-- ==================================================== LEYENDA -->
+  <g id="leyenda">
+    <rect class="panel" x="680" y="900" width="510" height="210" rx="8"/>
+    <text class="panel-title" x="696" y="924">Leyenda</text>
+
+    <rect class="box box-entity" x="696" y="940" width="34" height="20" rx="4"/>
+    <text class="legend-text" x="742" y="955">Entity (PurchaseNoteLine)</text>
+
+    <rect class="box box-vo" x="696" y="972" width="34" height="20" rx="4"/>
+    <text class="legend-text" x="742" y="987">Value object (modulo purchase)</text>
+
+    <polygon points="956,940 966,950 956,960 946,950" fill="#0284C7" stroke="#0284C7"/>
+    <text class="legend-text" x="978" y="955">Composicion (copia defensiva)</text>
+
+    <path class="link" d="M 940 982 L 978 982" marker-end="url(#arrow)"/>
+    <text class="legend-text" x="990" y="987">Asociacion</text>
+
+    <text class="legend-text" x="960" y="1022">Multiplicidades: 1 · 0..1 · 0..*</text>
+    <text class="legend-text" x="960" y="1054">I..II: agrupadores visuales, no son tipos</text>
+    <text class="legend-text" x="696" y="1086">No hay jerarquia de lineas ni trazabilidad en compra.</text>
+  </g>
+
+</svg>

@@ -1,0 +1,166 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 950" width="1500" height="950"
+     font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+
+  <title>PurchaseNote — vision general del agregado</title>
+  <desc>Diagrama UML de alto nivel del agregado PurchaseNote (albaran de compra, modulo purchase),
+        con los nombres reales del dominio. La identidad es el value object tipado
+        PurchaseNoteId (exercise + number). Disposicion top-down jerarquica en tres niveles.</desc>
+
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#475569"/>
+    </marker>
+  </defs>
+
+  <style type="text/css"><![CDATA[
+    .canvas      { fill: #F8FAFC; }
+    .box         { stroke-width: 2; }
+    .box-root    { fill: #E0F2FE; stroke: #0284C7; }
+    .box-vo      { fill: #F0FDF4; stroke: #16A34A; }
+    .box-entity  { fill: #FEF9C3; stroke: #CA8A04; }
+    .stereotype  { font-size: 11.5px; font-style: italic; fill: #64748B; }
+    .title       { font-size: 16px; font-weight: 700; fill: #0F172A; }
+    .title-vo    { font-size: 15.5px; font-weight: 700; fill: #14532D; }
+    .title-ent   { font-size: 15.5px; font-weight: 700; fill: #713F12; }
+    .attr        { font-size: 12px; fill: #334155; }
+    .attr-sm     { font-size: 11.5px; fill: #334155; }
+    .type-sm     { font-size: 10px; fill: #475569; }
+    .sep         { stroke: #CBD5E1; stroke-width: 1; }
+    .link        { fill: none; stroke: #475569; stroke-width: 1.8; }
+    .card        { font-size: 12.5px; fill: #475569; }
+    .note        { font-size: 12.5px; fill: #475569; }
+  ]]></style>
+
+  <rect class="canvas" x="0" y="0" width="1500" height="950"/>
+
+  <!-- ===================================================== NIVEL 1: AGGREGATE ROOT -->
+  <g id="purchasenote">
+    <rect class="box box-root" x="60" y="40" width="1371" height="160" rx="10"/>
+    <text class="stereotype" x="80" y="64">«Aggregate Root»</text>
+    <text class="title" x="80" y="88">PurchaseNote</text>
+    <line class="sep" x1="72" y1="96" x2="1419" y2="96"/>
+
+    <text class="attr" x="80"   y="120">id: PurchaseNoteId</text>
+    <text class="attr" x="80"   y="141">issueDate: LocalDate</text>
+
+    <text class="attr" x="342"  y="120">providerCode: Code</text>
+
+    <text class="attr" x="600"  y="120">paymentMethodCode: PaymentMethodCode</text>
+
+    <text class="attr" x="866"  y="120">taxableBase: MonetaryAmount</text>
+    <text class="attr" x="866"  y="141">vatAmount: MonetaryAmount</text>
+    <text class="attr" x="866"  y="162">totalAmount: MonetaryAmount</text>
+
+    <text class="attr" x="1150" y="120">lines: List&lt;PurchaseNoteLine&gt;</text>
+  </g>
+
+  <!-- ===================================================== NIVEL 2 -->
+  <g id="purchasenoteid">
+    <rect class="box box-vo" x="60" y="320" width="235" height="200" rx="10"/>
+    <text class="stereotype" x="76" y="344">«Value Object»</text>
+    <text class="title-vo" x="76" y="368">PurchaseNoteId</text>
+    <line class="sep" x1="72" y1="378" x2="283" y2="378"/>
+    <text class="attr" x="76" y="400">- exercise : Exercise</text>
+    <text class="attr" x="76" y="421">- number : PurchaseNoteNumber</text>
+  </g>
+
+  <g id="code">
+    <rect class="box box-vo" x="315" y="320" width="210" height="200" rx="10"/>
+    <text class="stereotype" x="331" y="344">«Value Object · shared»</text>
+    <text class="title-vo" x="331" y="368">Code</text>
+    <line class="sep" x1="327" y1="378" x2="513" y2="378"/>
+    <text class="attr" x="331" y="400">- value : int   «&gt; 0»</text>
+  </g>
+
+  <g id="paymentmethodcode">
+    <rect class="box box-vo" x="545" y="320" width="290" height="200" rx="10"/>
+    <text class="stereotype" x="561" y="344">«Value Object»</text>
+    <text class="title-vo" x="561" y="368">PaymentMethodCode</text>
+    <line class="sep" x1="557" y1="378" x2="823" y2="378"/>
+    <text class="attr" x="561" y="400">- value : String   «no en blanco»</text>
+  </g>
+
+  <g id="monetaryamount">
+    <rect class="box box-vo" x="860" y="320" width="250" height="200" rx="10"/>
+    <text class="stereotype" x="876" y="344">«Value Object»</text>
+    <text class="title-vo" x="876" y="368">MonetaryAmount</text>
+    <line class="sep" x1="872" y1="378" x2="1098" y2="378"/>
+    <text class="attr" x="876" y="400">- value : BigDecimal</text>
+    <text class="attr-sm" x="876" y="421">«escala 2, &gt;= 0, HALF_UP»</text>
+  </g>
+
+  <g id="purchasenoteline">
+    <rect class="box box-entity" x="1140" y="320" width="290" height="200" rx="10"/>
+    <text class="stereotype" x="1156" y="344">«Entity»</text>
+    <text class="title-ent" x="1156" y="368">PurchaseNoteLine</text>
+    <line class="sep" x1="1152" y1="378" x2="1418" y2="378"/>
+    <text class="attr-sm" x="1156" y="400">- lineNumber : int</text>
+    <text class="attr-sm" x="1156" y="421">- productCode : String</text>
+    <text class="attr-sm" x="1156" y="442">- quantity : Quantity</text>
+    <text class="attr-sm" x="1156" y="463">- unitPrice : MonetaryAmount</text>
+    <text class="attr-sm" x="1156" y="484">- taxableAmount : MonetaryAmount</text>
+    <text class="attr-sm" x="1156" y="505">- description : String</text>
+  </g>
+
+  <!-- ===================================================== NIVEL 3 -->
+  <g id="purchasenotenumber">
+    <rect class="box box-vo" x="60" y="650" width="235" height="200" rx="10"/>
+    <text class="stereotype" x="76" y="674">«Value Object»</text>
+    <text class="title-vo" x="76" y="698">PurchaseNoteNumber</text>
+    <line class="sep" x1="72" y1="708" x2="283" y2="708"/>
+    <text class="attr" x="76" y="730">- value : int   «&gt; 0»</text>
+  </g>
+
+  <g id="exercise">
+    <rect class="box box-vo" x="315" y="650" width="210" height="200" rx="10"/>
+    <text class="stereotype" x="331" y="674">«Value Object · shared»</text>
+    <text class="title-vo" x="331" y="698">Exercise</text>
+    <line class="sep" x1="327" y1="708" x2="513" y2="708"/>
+    <text class="attr" x="331" y="730">- value : int   «2 o 4 dig»</text>
+  </g>
+
+  <g id="quantity">
+    <rect class="box box-vo" x="1140" y="650" width="290" height="200" rx="10"/>
+    <text class="stereotype" x="1156" y="674">«Value Object»</text>
+    <text class="title-vo" x="1156" y="698">Quantity</text>
+    <line class="sep" x1="1152" y1="708" x2="1418" y2="708"/>
+    <text class="attr" x="1156" y="730">- value : BigDecimal</text>
+    <text class="attr-sm" x="1156" y="751">«&gt;= 0, 6 dec (escala de purchase)»</text>
+  </g>
+
+  <!-- ===================================================== CONECTORES -->
+  <g id="links">
+    <path class="link" d="M 177 200 L 177 318" marker-end="url(#arrow)"/>
+    <text class="card" x="167" y="298" text-anchor="end">1</text>
+
+    <path class="link" d="M 420 200 L 420 318" marker-end="url(#arrow)"/>
+    <text class="card" x="410" y="298" text-anchor="end">1</text>
+
+    <path class="link" d="M 690 200 L 690 318" marker-end="url(#arrow)"/>
+    <text class="card" x="680" y="298" text-anchor="end">1</text>
+
+    <path class="link" d="M 985 200 L 985 318" marker-end="url(#arrow)"/>
+    <text class="card" x="975" y="298" text-anchor="end">1</text>
+
+    <polygon points="1285,200 1295,209 1285,218 1275,209" fill="#0284C7" stroke="#0284C7"/>
+    <path class="link" d="M 1285 218 L 1285 318" marker-end="url(#arrow)"/>
+    <text class="card" x="1275" y="298" text-anchor="end">1..*</text>
+
+    <path class="link" d="M 177 520 L 177 648" marker-end="url(#arrow)"/>
+    <text class="card" x="167" y="628" text-anchor="end">1</text>
+
+    <path class="link" d="M 250 520 L 250 590 L 420 590 L 420 648" marker-end="url(#arrow)"/>
+    <text class="card" x="410" y="628" text-anchor="end">1</text>
+
+    <path class="link" d="M 1285 520 L 1285 648" marker-end="url(#arrow)"/>
+    <text class="card" x="1275" y="628" text-anchor="end">1</text>
+  </g>
+
+  <!-- ===================================================== NOTAS -->
+  <g id="notas">
+    <text class="note" x="105" y="890">· La identidad del agregado es el value object tipado <tspan font-style="italic">PurchaseNoteId</tspan> (exercise + number); el resto de atributos es estado, no identidad.</text>
+    <text class="note" x="105" y="911">· <tspan font-style="italic">PurchaseNote.create</tspan> exige al menos una linea y valida que <tspan font-style="italic">taxableBase</tspan> coincida con la suma de los <tspan font-style="italic">taxableAmount</tspan> de las lineas.</text>
+    <text class="note" x="105" y="932">· El albaran de compra no tiene serie de facturacion, ni jerarquia de lineas, ni trazabilidad: son conceptos que no existen en el dominio de compra.</text>
+  </g>
+</svg>
