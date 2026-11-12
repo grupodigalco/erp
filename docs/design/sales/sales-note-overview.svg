@@ -4,7 +4,8 @@
 
   <title>SalesNote — vision general del agregado</title>
   <desc>Diagrama UML de alto nivel del agregado SalesNote (albaran de venta, modulo sales),
-        con los nombres reales del dominio. Disposicion top-down jerarquica en tres niveles.</desc>
+        con los nombres reales del dominio. La identidad es el value object tipado
+        SalesNoteId (exercise + number). Disposicion top-down jerarquica en tres niveles.</desc>
 
   <defs>
     <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto">
@@ -28,6 +29,7 @@
     .sep         { stroke: #CBD5E1; stroke-width: 1; }
     .link        { fill: none; stroke: #475569; stroke-width: 1.8; }
     .card        { font-size: 12.5px; fill: #475569; }
+    .note        { font-size: 12.5px; fill: #475569; }
   ]]></style>
 
   <rect class="canvas" x="0" y="0" width="1500" height="950"/>
@@ -39,119 +41,136 @@
     <text class="title" x="80" y="88">SalesNote</text>
     <line class="sep" x1="72" y1="96" x2="1419" y2="96"/>
 
-    <text class="attr" x="80"   y="120">exercise: Exercise</text>
+    <text class="attr" x="80"   y="120">id: SalesNoteId</text>
     <text class="attr" x="80"   y="141">series: BillingSeries</text>
-    <text class="attr" x="80"   y="162">number: NoteNumber</text>
+    <text class="attr" x="80"   y="162">dates: DocumentDates</text>
 
-    <text class="attr" x="345"  y="120">dates: DocumentDates</text>
-    <text class="attr" x="345"  y="141">references: References</text>
-    <text class="attr" x="345"  y="162">customer: SalesCustomer</text>
+    <text class="attr" x="345"  y="120">references: References</text>
+    <text class="attr" x="345"  y="141">customer: SalesCustomer</text>
+    <text class="attr" x="345"  y="162">commercialAgent: Optional&lt;AgentName&gt;</text>
 
-    <text class="attr" x="610"  y="120">currency: DocumentCurrency</text>
-    <text class="attr" x="610"  y="141">commercialAgent: Optional&lt;AgentName&gt;</text>
-    <text class="attr" x="610"  y="162">paymentMethod: PaymentMethod</text>
+    <text class="attr" x="610"  y="120">paymentMethod: PaymentMethod</text>
+    <text class="attr" x="610"  y="141">billingType: BillingType</text>
+    <text class="attr" x="610"  y="162">taxConfiguration: TaxConfiguration</text>
 
-    <text class="attr" x="875"  y="120">billingType: BillingType</text>
-    <text class="attr" x="875"  y="141">taxConfiguration: TaxConfiguration</text>
+    <text class="attr" x="875"  y="120">totals: DocumentTotals</text>
+    <text class="attr" x="875"  y="141">shippingDetails: ShippingDetails</text>
     <text class="attr" x="875"  y="162">observations: DocumentObservations</text>
 
-    <text class="attr" x="1130" y="120">shippingDetails: ShippingDetails</text>
-    <text class="attr" x="1130" y="141">totals: DocumentTotals</text>
-    <text class="attr" x="1130" y="162">lines: List&lt;SalesNoteLine&gt;</text>
+    <text class="attr" x="1130" y="120">currency: DocumentCurrency</text>
+    <text class="attr" x="1130" y="141">lines: List&lt;SalesNoteLine&gt;</text>
   </g>
 
   <!-- ===================================================== NIVEL 2 -->
+  <g id="salesnoteid">
+    <rect class="box box-vo" x="105" y="320" width="205" height="200" rx="10"/>
+    <text class="stereotype" x="121" y="344">«Value Object»</text>
+    <text class="title-vo" x="121" y="368">SalesNoteId</text>
+    <line class="sep" x1="117" y1="378" x2="298" y2="378"/>
+    <text class="attr" x="121" y="400">- exercise : Exercise</text>
+    <text class="attr" x="121" y="421">- number : NoteNumber</text>
+  </g>
+
   <g id="documentdates">
-    <rect class="box box-vo" x="60" y="320" width="296" height="200" rx="10"/>
-    <text class="stereotype" x="76" y="344">«Value Object»</text>
-    <text class="title-vo" x="76" y="368">DocumentDates</text>
-    <line class="sep" x1="72" y1="378" x2="344" y2="378"/>
-    <text class="attr" x="76" y="400">- issueDate : Date</text>
-    <text class="attr" x="76" y="421">- deliveryDate : Date</text>
-    <text class="attr" x="76" y="442">- orderDate : Date</text>
+    <rect class="box box-vo" x="330" y="320" width="195" height="200" rx="10"/>
+    <text class="stereotype" x="346" y="344">«Value Object»</text>
+    <text class="title-vo" x="346" y="368">DocumentDates</text>
+    <line class="sep" x1="342" y1="378" x2="513" y2="378"/>
+    <text class="attr" x="346" y="400">- issueDate : Date</text>
+    <text class="attr" x="346" y="421">- deliveryDate : Date</text>
+    <text class="attr" x="346" y="442">- orderDate : Date</text>
   </g>
 
   <g id="salescustomer">
-    <rect class="box box-vo" x="388" y="320" width="296" height="200" rx="10"/>
-    <text class="stereotype" x="404" y="344">«Value Object»</text>
-    <text class="title-vo" x="404" y="368">SalesCustomer</text>
-    <line class="sep" x1="400" y1="378" x2="672" y2="378"/>
-    <text class="attr" x="404" y="400">- code : Code</text>
-    <text class="attr" x="404" y="421">- tradeName : TradeName</text>
+    <rect class="box box-vo" x="545" y="320" width="195" height="200" rx="10"/>
+    <text class="stereotype" x="561" y="344">«Value Object»</text>
+    <text class="title-vo" x="561" y="368">SalesCustomer</text>
+    <line class="sep" x1="557" y1="378" x2="728" y2="378"/>
+    <text class="attr" x="561" y="400">- code : Code</text>
+    <text class="attr" x="561" y="421">- tradeName : TradeName</text>
   </g>
 
   <g id="salesnoteline">
-    <rect class="box box-entity" x="716" y="320" width="395" height="200" rx="10"/>
-    <text class="stereotype" x="732" y="344">«Entity»</text>
-    <text class="title-ent" x="732" y="368">SalesNoteLine</text>
-    <line class="sep" x1="728" y1="378" x2="1099" y2="378"/>
-    <text class="attr-sm" x="722" y="400">- hierarchy : LineHierarchy</text>
-    <text class="attr-sm" x="722" y="421">- sku : ProductSku</text>
-    <text class="attr-sm" x="722" y="442">- description : LineDescription</text>
-    <text class="attr-sm" x="722" y="463">- weight : Weight</text>
-    <text class="attr-sm" x="722" y="484">- intrastatCode : <tspan class="type-sm">Optional&lt;IntrastatCode&gt;</tspan></text>
-    <text class="attr-sm" x="722" y="505">- quantity : Quantity</text>
-    <text class="attr-sm" x="918" y="400">- warranty : WarrantyCoverage</text>
-    <text class="attr-sm" x="918" y="421">- pricing : LineCommercialPricing</text>
-    <text class="attr-sm" x="918" y="442">- taxInfo : LineTaxInfo</text>
-    <text class="attr-sm" x="918" y="463">- serialNumbers : <tspan class="type-sm">List&lt;SerialNumber&gt;</tspan></text>
-    <text class="attr-sm" x="918" y="484">- batches : <tspan class="type-sm">List&lt;LineBatchAllocation&gt;</tspan></text>
+    <rect class="box box-entity" x="760" y="320" width="395" height="200" rx="10"/>
+    <text class="stereotype" x="776" y="344">«Entity»</text>
+    <text class="title-ent" x="776" y="368">SalesNoteLine</text>
+    <line class="sep" x1="772" y1="378" x2="1143" y2="378"/>
+    <text class="attr-sm" x="766" y="400">- hierarchy : LineHierarchy</text>
+    <text class="attr-sm" x="766" y="421">- sku : ProductSku</text>
+    <text class="attr-sm" x="766" y="442">- description : LineDescription</text>
+    <text class="attr-sm" x="766" y="463">- weight : Weight</text>
+    <text class="attr-sm" x="766" y="484">- intrastatCode : <tspan class="type-sm">Optional&lt;IntrastatCode&gt;</tspan></text>
+    <text class="attr-sm" x="766" y="505">- quantity : Quantity</text>
+    <text class="attr-sm" x="958" y="400">- warranty : WarrantyCoverage</text>
+    <text class="attr-sm" x="958" y="421">- pricing : LineCommercialPricing</text>
+    <text class="attr-sm" x="958" y="442">- taxInfo : LineTaxInfo</text>
+    <text class="attr-sm" x="958" y="463">- serialNumbers : <tspan class="type-sm">List&lt;SerialNumber&gt;</tspan></text>
+    <text class="attr-sm" x="958" y="484">- batches : <tspan class="type-sm">List&lt;LineBatchAllocation&gt;</tspan></text>
   </g>
 
   <g id="documenttotals">
-    <rect class="box box-vo" x="1135" y="320" width="296" height="200" rx="10"/>
-    <text class="stereotype" x="1151" y="344">«Value Object»</text>
-    <text class="title-vo" x="1151" y="368">DocumentTotals</text>
-    <line class="sep" x1="1147" y1="378" x2="1419" y2="378"/>
-    <text class="attr" x="1151" y="400">- taxableBase : Amount</text>
-    <text class="attr" x="1151" y="421">- taxAmount : Amount</text>
-    <text class="attr" x="1151" y="442">- withholdingAmount : Amount</text>
-    <text class="attr" x="1151" y="463">- total : Amount</text>
-    <text class="attr" x="1151" y="484">- breakdown : List&lt;VatBreakdownLine&gt;</text>
+    <rect class="box box-vo" x="1175" y="320" width="220" height="200" rx="10"/>
+    <text class="stereotype" x="1191" y="344">«Value Object»</text>
+    <text class="title-vo" x="1191" y="368">DocumentTotals</text>
+    <line class="sep" x1="1187" y1="378" x2="1383" y2="378"/>
+    <text class="attr" x="1191" y="400">- taxableBase : Amount</text>
+    <text class="attr" x="1191" y="421">- taxAmount : Amount</text>
+    <text class="attr" x="1191" y="442">- withholdingAmount : Amount</text>
+    <text class="attr" x="1191" y="463">- total : Amount</text>
+    <text class="attr" x="1191" y="484">- breakdown : <tspan class="type-sm">List&lt;VatBreakdownLine&gt;</tspan></text>
   </g>
 
   <!-- ===================================================== NIVEL 3 -->
   <g id="linehierarchy">
-    <rect class="box box-vo" x="620" y="650" width="310" height="200" rx="10"/>
-    <text class="stereotype" x="636" y="674">«Value Object»</text>
-    <text class="title-vo" x="636" y="698">LineHierarchy</text>
-    <line class="sep" x1="632" y1="708" x2="918" y2="708"/>
-    <text class="attr" x="636" y="730">- lineNumber : LineNumber</text>
-    <text class="attr" x="636" y="751">- role : LineRole</text>
-    <text class="attr" x="636" y="772">- parentLineNumber : <tspan class="type-sm">Optional&lt;LineNumber&gt;</tspan></text>
-    <text class="attr" x="636" y="793">- isMainComponent : boolean</text>
+    <rect class="box box-vo" x="664" y="650" width="310" height="200" rx="10"/>
+    <text class="stereotype" x="680" y="674">«Value Object»</text>
+    <text class="title-vo" x="680" y="698">LineHierarchy</text>
+    <line class="sep" x1="676" y1="708" x2="962" y2="708"/>
+    <text class="attr" x="680" y="730">- lineNumber : LineNumber</text>
+    <text class="attr" x="680" y="751">- role : LineRole</text>
+    <text class="attr" x="680" y="772">- parentLineNumber : <tspan class="type-sm">Optional&lt;LineNumber&gt;</tspan></text>
+    <text class="attr" x="680" y="793">- isMainComponent : boolean</text>
   </g>
 
   <g id="linecommercialpricing">
-    <rect class="box box-vo" x="960" y="650" width="310" height="200" rx="10"/>
-    <text class="stereotype" x="976" y="674">«Value Object»</text>
-    <text class="title-vo" x="976" y="698">LineCommercialPricing</text>
-    <line class="sep" x1="972" y1="708" x2="1258" y2="708"/>
-    <text class="attr" x="976" y="730">- unitCost : Amount</text>
-    <text class="attr" x="976" y="751">- unitPrice : Amount</text>
-    <text class="attr" x="976" y="772">- discount : LineDiscount</text>
-    <text class="attr" x="976" y="793">- lineTotal : Amount</text>
+    <rect class="box box-vo" x="1004" y="650" width="310" height="200" rx="10"/>
+    <text class="stereotype" x="1020" y="674">«Value Object»</text>
+    <text class="title-vo" x="1020" y="698">LineCommercialPricing</text>
+    <line class="sep" x1="1016" y1="708" x2="1302" y2="708"/>
+    <text class="attr" x="1020" y="730">- unitCost : Amount</text>
+    <text class="attr" x="1020" y="751">- unitPrice : Amount</text>
+    <text class="attr" x="1020" y="772">- discount : LineDiscount</text>
+    <text class="attr" x="1020" y="793">- lineTotal : Amount</text>
   </g>
 
   <!-- ===================================================== CONECTORES -->
   <g id="links">
-    <path class="link" d="M 208 200 L 208 318" marker-end="url(#arrow)"/>
-    <text class="card" x="198" y="298" text-anchor="end">1</text>
+    <path class="link" d="M 207 200 L 207 318" marker-end="url(#arrow)"/>
+    <text class="card" x="197" y="298" text-anchor="end">1</text>
 
-    <path class="link" d="M 536 200 L 536 318" marker-end="url(#arrow)"/>
-    <text class="card" x="526" y="298" text-anchor="end">1</text>
+    <path class="link" d="M 427 200 L 427 318" marker-end="url(#arrow)"/>
+    <text class="card" x="417" y="298" text-anchor="end">1</text>
 
-    <polygon points="914,200 924,209 914,218 904,209" fill="#0284C7" stroke="#0284C7"/>
-    <path class="link" d="M 914 218 L 914 318" marker-end="url(#arrow)"/>
-    <text class="card" x="904" y="298" text-anchor="end">1..*</text>
+    <path class="link" d="M 642 200 L 642 318" marker-end="url(#arrow)"/>
+    <text class="card" x="632" y="298" text-anchor="end">1</text>
 
-    <path class="link" d="M 1283 200 L 1283 318" marker-end="url(#arrow)"/>
-    <text class="card" x="1273" y="298" text-anchor="end">1</text>
+    <polygon points="957,200 967,209 957,218 947,209" fill="#0284C7" stroke="#0284C7"/>
+    <path class="link" d="M 957 218 L 957 318" marker-end="url(#arrow)"/>
+    <text class="card" x="947" y="298" text-anchor="end">1..*</text>
 
-    <path class="link" d="M 740 520 L 740 648" marker-end="url(#arrow)"/>
-    <text class="card" x="730" y="628" text-anchor="end">1</text>
+    <path class="link" d="M 1285 200 L 1285 318" marker-end="url(#arrow)"/>
+    <text class="card" x="1275" y="298" text-anchor="end">1</text>
 
-    <path class="link" d="M 1000 520 L 1000 648" marker-end="url(#arrow)"/>
-    <text class="card" x="990" y="628" text-anchor="end">1</text>
+    <path class="link" d="M 784 520 L 784 648" marker-end="url(#arrow)"/>
+    <text class="card" x="774" y="628" text-anchor="end">1</text>
+
+    <path class="link" d="M 1044 520 L 1044 648" marker-end="url(#arrow)"/>
+    <text class="card" x="1034" y="628" text-anchor="end">1</text>
+  </g>
+
+  <!-- ===================================================== NOTAS -->
+  <g id="notas">
+    <text class="note" x="105" y="895">· La identidad del agregado es el value object tipado <tspan font-style="italic">SalesNoteId</tspan> (exercise + number); la serie de facturacion es un atributo, nunca parte de la identidad (ADR-053).</text>
+    <text class="note" x="105" y="916">· El resto de atributos de la raiz es estado, no identidad: un albaran con la misma <tspan font-style="italic">SalesNoteId</tspan> es el mismo documento y lo sustituye.</text>
   </g>
 </svg>
