@@ -206,8 +206,8 @@ obligatorios lo son por Bean Validation (`@NotNull` / `@NotBlank`).
 | `commercialAgent` | `String` | no | Nombre del agente comercial |
 | `paymentMethod` | `SalesNotePaymentMethodDto` | no | `paymentMethod` es el **nombre exacto** de la forma de pago del catálogo |
 | `billingType` | `String` | no | `DAILY` · `WEEKLY` · `MONTHLY` · `DEPOSIT30` |
-| `taxConfiguration` | `SalesNoteTaxConfigurationDto` | sí | `vatRegime` (2 caracteres `[A-Z0-9]`), `vatExemption` (`NONE` · `EXEMPT`), `vatRates` |
-| `totals` | `SalesNoteTotalsDto` | sí | **Liquidados por Datom**: deben cuadrar con las líneas |
+| `taxConfiguration` | `SalesNoteTaxConfigurationDto` | sí | `vatRegime` (2 caracteres `[A-Z0-9]`), `vatExemption` (`NONE` · `EXEMPT`), `vatRates` y `withholding` (`SalesNoteWithholdingDto`: `rate` obligatorio, `base` y `amount` opcionales; bloque **opcional**, si se omite el documento no lleva retención) |
+| `totals` | `SalesNoteTotalsDto` | sí | **Liquidados por Datom**: deben cuadrar con las líneas. `breakdown` es la lista de `SalesNoteVatBreakdownLineDto` (`vatType`, `percentage`, `taxableBase`, `taxAmount`, `totalAmount`) |
 | `shippingDetails` | `SalesNoteShippingDetailsDto` | no | `transportType` (`PAID` · `DUE`), dirección, transportista, bultos, peso, seguimiento, portes |
 | `observations` | `SalesNoteObservationsDto` | sí | Ambas opcionales |
 | `currency` | `SalesNoteCurrencyDto` | sí | `EUR` · `GBP` · `USD` + tipo de cambio |
@@ -395,7 +395,7 @@ Además, `mainComponent` sólo puede ser `true` en un `PACK_COMPONENT`: un `STAN
 Dos líneas **independientes**: un equipo base y un ratón. Ninguna línea cuelga de otra y
 ninguna es una ampliación.
 
-**Resultado observado:** `200` (el cuerpo es el albarán rehidratado)`
+**Resultado observado:** `200` (el cuerpo es el albarán rehidratado)
 
 ### Payload — `number` 9101
 
@@ -560,7 +560,7 @@ precio `0.00`, es un contenedor) y las líneas 2, 3 y 4 son sus componentes. La 
 **componente principal** (`mainComponent: true`) y por tanto debe ser la de número de línea más
 bajo del pack.
 
-**Resultado observado:** `200` (el cuerpo es el albarán rehidratado)`
+**Resultado observado:** `200` (el cuerpo es el albarán rehidratado)
 
 ### Payload — `number` 9102
 
@@ -783,7 +783,7 @@ Una **ampliación de taller** (`AMP00014`, cambio de disco) colgando del **compo
 del pack** —el ordenador—, no de la cabecera. Ésta es la forma real del artículo `AMP*`: hijo del
 producto al que amplía.
 
-**Resultado observado:** `200` (el cuerpo es el albarán rehidratado)`
+**Resultado observado:** `200` (el cuerpo es el albarán rehidratado)
 
 ### Payload — `number` 9103
 
@@ -1031,7 +1031,7 @@ producto al que amplía.
 Una **extensión de garantía** (`AMP00025`) colgando del **componente principal del pack**. La
 extensión es un artículo `AMP*` con padre: nunca una línea suelta.
 
-**Resultado observado:** `200` (el cuerpo es el albarán rehidratado)`
+**Resultado observado:** `200` (el cuerpo es el albarán rehidratado)
 
 ### Payload — `number` 9104
 
@@ -1289,7 +1289,7 @@ garantía, y un kit cuyo ordenador lleva dentro su ampliación de taller.
   1 RATUSB  Ratón USB
 ```
 
-**Resultado observado:** `200` (el cuerpo es el albarán rehidratado)`
+**Resultado observado:** `200` (el cuerpo es el albarán rehidratado)
 
 ### Payload — `number` 9105
 
@@ -1601,7 +1601,7 @@ taller (`AMP00014`), y el monitor, el teclado y el ratón son el resto de compon
   1 RATUSB  Ratón USB
 ```
 
-**Resultado observado:** `200` (el cuerpo es el albarán rehidratado)`
+**Resultado observado:** `200` (el cuerpo es el albarán rehidratado)
 
 ### Payload — `number` 9106
 
@@ -1880,7 +1880,7 @@ taller (`AMP00014`), y el monitor, el teclado y el ratón son el resto de compon
 impresora. Demuestra que la compatibilidad de una ampliación es una regla de Datom, no del
 bridge: el payload sólo tiene que respectar la forma del árbol.
 
-**Resultado observado:** `200` (el cuerpo es el albarán rehidratado)`
+**Resultado observado:** `200` (el cuerpo es el albarán rehidratado)
 
 ### Payload — `number` 9107
 
@@ -2051,10 +2051,11 @@ Dos cosas que este caso deja claras:
 
 - La **extensión no lleva números de serie**, aunque le corresponda una por unidad ampliada: una
   línea de extensión no es trazable (§3.2). Los seriales viajan en la línea de la impresora.
-- Los seriales de una misma línea se guardan **en una sola columna**, separados por `;`
-  (§4.1). El round-trip es simétrico: la lectura parte el texto por `;`.
+- Los seriales de una misma línea se guardan **en una sola columna**, separados por `,`
+  (§4.1). El round-trip es simétrico **en la escritura**: la lectura es tolerante y parte el
+  texto por `[,;]`, de modo que también acepta las filas que el bridge escribió con `;`.
 
-**Resultado observado:** `200` (el cuerpo es el albarán rehidratado)`
+**Resultado observado:** `200` (el cuerpo es el albarán rehidratado)
 
 ### Payload — `number` 9108
 
@@ -2652,7 +2653,7 @@ correcto.
 
 Una cabecera de pack **sin ningún componente**. El desglose de IVA se declara con base no nula a propósito: si fuese cero, el rechazo lo produciría la validación del desglose y no la regla del pack.
 
-**Resultado observado:** `400 `validation` — `a pack header requires at least one pack component``
+**Resultado observado:** `400` `validation` — `a pack header requires at least one pack component`
 
 ### Payload — `number` 9109
 
@@ -2783,7 +2784,7 @@ Una cabecera de pack **sin ningún componente**. El desglose de IVA se declara c
 
 Un `PACK_COMPONENT` cuyo padre es una línea `STANDALONE`. El padre de un componente debe ser **la cabecera de su pack**.
 
-**Resultado observado:** `400 `validation` — `the parent of a pack component must be a pack header``
+**Resultado observado:** `400` `validation` — `the parent of a pack component must be a pack header`
 
 ### Payload — `number` 9110
 
@@ -2947,7 +2948,7 @@ Un `PACK_COMPONENT` cuyo padre es una línea `STANDALONE`. El padre de un compon
 
 Dos `PACK_COMPONENT` con `mainComponent: true` en el mismo pack. Un pack admite **exactamente uno**.
 
-**Resultado observado:** `400 `validation` — `a pack header requires exactly one main component``
+**Resultado observado:** `400` `validation` — `a pack header requires exactly one main component`
 
 ### Payload — `number` 9111
 
@@ -3138,7 +3139,7 @@ Dos `PACK_COMPONENT` con `mainComponent: true` en el mismo pack. Un pack admite 
 
 Una `WORKSHOP_EXTENSION` que apunta a una línea 9 que **no existe** en el albarán.
 
-**Resultado observado:** `400 `validation` — `orphan line: the parent line does not exist``
+**Resultado observado:** `400` `validation` — `orphan line: the parent line does not exist`
 
 ### Payload — `number` 9112
 
@@ -3298,7 +3299,7 @@ Una `WORKSHOP_EXTENSION` que apunta a una línea 9 que **no existe** en el albar
 
 Una `WORKSHOP_EXTENSION` que cuelga de la **cabecera** del pack. Una extensión sólo puede colgar de una línea `STANDALONE` o de un `PACK_COMPONENT`.
 
-**Resultado observado:** `400 `validation` — `the parent of an extension must be a standalone line or a pack component``
+**Resultado observado:** `400` `validation` — `the parent of an extension must be a standalone line or a pack component`
 
 ### Payload — `number` 9113
 
@@ -3486,7 +3487,7 @@ Una `WORKSHOP_EXTENSION` que cuelga de la **cabecera** del pack. Una extensión 
 Una `WORKSHOP_EXTENSION` que lleva números de serie. Una línea de extensión describe trabajo o
 cobertura, **no unidades físicas**: no puede ser trazable.
 
-**Resultado observado:** `400 `validation` — `a WORKSHOP_EXTENSION line must not carry serial numbers``
+**Resultado observado:** `400` `validation` — `a WORKSHOP_EXTENSION line must not carry serial numbers`
 
 ### Payload — `number` 9114
 
@@ -3650,7 +3651,7 @@ cobertura, **no unidades físicas**: no puede ser trazable.
 Una línea `STANDALONE` de **dos unidades** con **un solo** número de serie. Una línea con
 números de serie lleva exactamente uno por unidad.
 
-**Resultado observado:** `400 `validation` — `must contain exactly one serial number per unit of the line quantity``
+**Resultado observado:** `400` `validation` — `must contain exactly one serial number per unit of the line quantity`
 
 ### Payload — `number` 9115
 
