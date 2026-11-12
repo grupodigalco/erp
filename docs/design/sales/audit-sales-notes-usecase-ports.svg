@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8" standalone="no"?>
 <svg xmlns="http://www.w3.org/2000/svg"
-     viewBox="0 0 1800 2510"
-     width="1800" height="2510"
+     viewBox="0 0 1800 2520"
+     width="1800" height="2520"
      font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
 
   <title>AuditSalesNoteUseCase / AuditSalesNoteBatchUseCase &#8212; Ports &amp; Adapters</title>
@@ -109,7 +109,7 @@
   </defs>
 
   <!-- ==================== CANVAS ==================== -->
-  <rect class="canvas-bg" x="0" y="0" width="1800" height="2505"/>
+  <rect class="canvas-bg" x="0" y="0" width="1800" height="2520"/>
 
   <!-- ==================== TITLE ==================== -->
   <text class="title-main"   x="900" y="42" text-anchor="middle">AuditSalesNoteUseCase / AuditSalesNoteBatchUseCase &#8212; Ports &amp; Adapters</text>
@@ -273,32 +273,34 @@
 
     <!-- 2f. Payment method resolver -->
     <g id="collab-resolver">
-      <rect class="class-box" x="700" y="1060" width="250" height="185"/>
-      <rect class="class-header-bg" x="700" y="1060" width="250" height="22" fill="#eaf2fb"/>
-      <text class="class-section" x="825" y="1076" text-anchor="middle">APPLICATION COLLABORATOR</text>
+      <rect class="class-box" x="700" y="1060" width="380" height="195"/>
+      <rect class="class-header-bg" x="700" y="1060" width="380" height="22"/>
+      <text class="class-section" x="890" y="1076" text-anchor="middle">APPLICATION COLLABORATOR</text>
       <text class="class-stereotype" x="712" y="1100">&#171;class&#187; &#187; final</text>
       <text class="class-name-italic" x="712" y="1120" font-size="12.5">SalesNotePaymentMethodResolver</text>
-      <text class="class-package" x="712" y="1136">com.digalco.erp.sales.note.application.usecase</text>
-      <line class="class-sep" x1="700" y1="1146" x2="950" y2="1146"/>
-      <text class="method-text" x="712" y="1164" font-size="9"><tspan class="method-return">PaymentMethodProjection</tspan></text>
-      <text class="method-text" x="712" y="1177" font-size="9">  resolve(<tspan class="field-mod">PaymentMethod</tspan> paymentMethod)</text>
-      <text class="note-text" x="712" y="1197">&#8226; null &#8594; null: el catalogo</text>
-      <text class="note-text" x="712" y="1211">  no se consulta</text>
-      <text class="note-text" x="712" y="1231">&#8226; NotFound &#8594; 422 payment_method_not_found</text>
+      <text class="class-package" x="712" y="1136">com.digalco.erp.sales.note</text>
+      <text class="class-package" x="712" y="1148">.application.usecase</text>
+      <line class="class-sep" x1="700" y1="1158" x2="1080" y2="1158"/>
+      <text class="method-text" x="712" y="1176" font-size="9"><tspan class="method-return">PaymentMethodProjection</tspan></text>
+      <text class="method-text" x="712" y="1189" font-size="9">  resolve(<tspan class="field-mod">PaymentMethod</tspan> paymentMethod)</text>
+      <text class="note-text" x="712" y="1211">&#8226; null &#8594; null: el catalogo no se consulta</text>
+      <text class="note-text" x="712" y="1231">&#8226; NotFound &#8594; SalesNotePaymentMethodNotFoundException (422)</text>
+      <text class="note-text" x="712" y="1249">&#8226; Validation &#8594; InvalidSalesNoteValueException (422)</text>
     </g>
 
     <!-- 2g. Shared public API -->
     <g id="port-locate-payment-method">
-      <rect class="class-box" x="700" y="1265" width="250" height="140"/>
-      <rect class="class-header-bg class-shared-header" x="700" y="1265" width="250" height="22"/>
-      <text class="class-section" x="825" y="1281" text-anchor="middle">DRIVEN PORT &#183; SHARED MODULE</text>
-      <text class="class-stereotype" x="712" y="1303">&#171;interface&#187; &#183; shared API (ADR-023)</text>
-      <text class="class-name-italic" x="712" y="1323">LocatePaymentMethodUseCase</text>
-      <text class="class-package" x="712" y="1337">com.digalco.erp.shared.application.usecase</text>
-      <line class="class-sep" x1="700" y1="1347" x2="950" y2="1347"/>
-      <text class="method-text" x="712" y="1363" font-size="9"><tspan class="method-return">Result&lt;PaymentMethodProjection,</tspan></text>
-      <text class="method-text" x="712" y="1376" font-size="9">  <tspan class="field-mod">PaymentMethodError</tspan>&gt;</text>
-      <text class="method-text" x="712" y="1389" font-size="9">  locate(<tspan class="field-mod">String</tspan> name) &#183; locateByCode(String code)</text>
+      <rect class="class-box" x="700" y="1275" width="380" height="150"/>
+      <rect class="class-header-bg class-shared-header" x="700" y="1275" width="380" height="22"/>
+      <text class="class-section" x="890" y="1291" text-anchor="middle">DRIVEN PORT &#183; SHARED MODULE</text>
+      <text class="class-stereotype" x="712" y="1313">&#171;interface&#187; &#183; shared API (ADR-023)</text>
+      <text class="class-name-italic" x="712" y="1333">LocatePaymentMethodUseCase</text>
+      <text class="class-package" x="712" y="1347">com.digalco.erp.shared</text>
+      <text class="class-package" x="712" y="1359">.application.usecase</text>
+      <line class="class-sep" x1="700" y1="1369" x2="1080" y2="1369"/>
+      <text class="method-text" x="712" y="1385" font-size="9"><tspan class="method-return">Result&lt;PaymentMethodProjection, PaymentMethodError&gt;</tspan></text>
+      <text class="method-text" x="712" y="1398" font-size="9">  <tspan class="method-name">locate</tspan>(<tspan class="field-mod">String</tspan> name)</text>
+      <text class="method-text" x="712" y="1411" font-size="9">  <tspan class="method-name">locateByCode</tspan>(<tspan class="field-mod">String</tspan> code)</text>
     </g>
 
     <!-- 2h. DOMAIN group frame (dashed) -->
@@ -442,13 +444,13 @@
 
     <!-- 3f. AuditDiscrepancy -->
     <g id="audit-discrepancy">
-      <rect class="class-box" x="720" y="1760" width="240" height="215"/>
-      <rect class="class-header-bg class-shared-header" x="720" y="1760" width="240" height="22"/>
-      <text class="class-section" x="840" y="1776" text-anchor="middle">APPLICATION VALUE OBJECT</text>
+      <rect class="class-box" x="720" y="1760" width="440" height="215"/>
+      <rect class="class-header-bg class-shared-header" x="720" y="1760" width="440" height="22"/>
+      <text class="class-section" x="940" y="1776" text-anchor="middle">APPLICATION VALUE OBJECT</text>
       <text class="class-stereotype" x="732" y="1800">&#171;record&#187;</text>
       <text class="class-name-italic" x="732" y="1820">AuditDiscrepancy</text>
       <text class="class-package" x="732" y="1836">com.digalco.erp.shared.application.audit</text>
-      <line class="class-sep" x1="720" y1="1846" x2="960" y2="1846"/>
+      <line class="class-sep" x1="720" y1="1846" x2="1160" y2="1846"/>
       <text class="field-text" x="732" y="1864" font-size="9.5">- documentKey : String</text>
       <text class="field-text" x="732" y="1878" font-size="9.5">- scope : AuditDiscrepancyScope</text>
       <text class="field-text" x="732" y="1892" font-size="9.5">- lineNumber : Integer</text>
@@ -571,7 +573,7 @@
   <path class="arrow-depend" d="M 625 1035 L 625 1050 L 825 1050 L 825 1056" marker-end="url(#depend)"/>
 
   <!-- Resolver reads the shared catalogue API -->
-  <path class="arrow-depend" d="M 825 1245 L 825 1261" marker-end="url(#depend)"/>
+  <path class="arrow-depend" d="M 825 1255 L 825 1271" marker-end="url(#depend)"/>
 
   <!-- Port depends on the domain aggregate -->
   <path class="arrow-depend" d="M 1150 920 L 1165 920 L 1165 700 L 1206 700" marker-end="url(#depend)"/>
@@ -602,26 +604,26 @@
 
   <!-- ==================== LEGEND ==================== -->
   <g id="legend">
-    <rect class="legend-box" x="100" y="2390" width="1600" height="70"/>
-    <text class="legend-title" x="120" y="2412">Legend</text>
+    <rect class="legend-box" x="100" y="2380" width="1600" height="100"/>
+    <text class="legend-title" x="120" y="2402">Legend</text>
 
-    <line class="arrow-invoke" x1="210" y1="2408" x2="270" y2="2408" marker-end="url(#invoke)"/>
-    <text class="legend-text" x="280" y="2412">invokes</text>
+    <line class="arrow-invoke" x1="210" y1="2398" x2="270" y2="2398" marker-end="url(#invoke)"/>
+    <text class="legend-text" x="280" y="2402">invokes</text>
 
-    <line class="arrow-implement" x1="400" y1="2408" x2="460" y2="2408" marker-end="url(#realize)"/>
-    <text class="legend-text" x="470" y="2412">realize</text>
+    <line class="arrow-implement" x1="400" y1="2398" x2="460" y2="2398" marker-end="url(#realize)"/>
+    <text class="legend-text" x="470" y="2402">realize</text>
 
-    <line class="arrow-depend" x1="580" y1="2408" x2="640" y2="2408" marker-end="url(#depend)"/>
-    <text class="legend-text" x="650" y="2412">uses / depends</text>
+    <line class="arrow-depend" x1="580" y1="2398" x2="640" y2="2398" marker-end="url(#depend)"/>
+    <text class="legend-text" x="650" y="2402">uses / depends</text>
 
-    <text class="legend-text" x="880" y="2408" font-style="italic">&#171;interface&#187; &#183; &#171;use-case&#187; &#183; &#171;adapter&#187;</text>
-    <text class="legend-text" x="880" y="2434" font-style="italic">&#171;record&#187; &#183; &#171;enumeration&#187; &#183; &#171;enum&#187;</text>
+    <text class="legend-text" x="210" y="2432" font-style="italic">&#171;interface&#187; &#183; &#171;use-case&#187; &#183; &#171;adapter&#187; &#183; &#171;record&#187; &#183; &#171;enumeration&#187; &#183; &#171;enum&#187;</text>
 
-    <text class="legend-title" x="1040" y="2412">How to read</text>
-    <text class="footer-text" x="1040" y="2434">Arriba quien llama. Middle: la capa de aplicacion de sales y, a su derecha, el motor compartido.</text>
-    <text class="footer-text" x="1040" y="2450">Abajo: el adaptador Wingest de solo lectura, que se enchufa en el puerto (una flecha por puerto).</text>
+    <text class="legend-title" x="880" y="2402">How to read</text>
+    <text class="footer-text" x="880" y="2428">Arriba: quien llama (el controller de REST).</text>
+    <text class="footer-text" x="880" y="2448">Middle: la aplicacion de sales y, a su derecha, el motor compartido de shared.</text>
+    <text class="footer-text" x="880" y="2468">Abajo: el adaptador Wingest de solo lectura, que se enchufa en el puerto.</text>
   </g>
 
-  <text class="footer-text" x="1700" y="2482" text-anchor="end">v1.3 &#183; module sales.note &#183; RF-7d &#183; ADR-001 / 002 / 005 / 008 / 017 / 023 / 028 / 035 / 037 / 040 / 045 / 046 / 052 / 053</text>
+  <text class="footer-text" x="1700" y="2505" text-anchor="end">v1.3 &#183; module sales.note &#183; RF-7d &#183; ADR-001 / 002 / 005 / 008 / 017 / 023 / 028 / 035 / 037 / 040 / 045 / 046 / 052 / 053</text>
 
 </svg>

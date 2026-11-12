@@ -54,7 +54,7 @@ ninguna verificación geométrica del render (AGENTS.md §10: el owner valida lo
       `shared/application/audit`; 17 discrepancias elementales + 3 relaciones erróneas
       + 8 omisiones detectadas.
 - [x] **T2 — Redibujo**: v1.3 con 5 bloques (driving adapter, application `sales.note`,
-      application `shared`, driven adapters, leyenda), canvas 1800×2510.
+      application `shared`, driven adapters, leyenda), canvas 1800×2520.
 - [x] **T3 — Índice y evidencia**: fila de `docs/design/README.md` actualizada y este
       documento.
 
@@ -78,7 +78,7 @@ ninguna verificación geométrica del render (AGENTS.md §10: el owner valida lo
 
 ## Checks
 
-- Parseo XML del SVG: **OK** (`viewBox 0 0 1800 2510`, 252 nodos `<text>`, 0 `<foreignObject>`).
+- Parseo XML del SVG: **OK** (`viewBox 0 0 1800 2520`, 254 nodos `<text>`, 0 `<foreignObject>`).
 - Grep de los 27 nombres de clase/interface/enum/record dibujados contra
   `shared/src/main` y `sales/src/main`: **todos existen** (0 huérfanos).
 - `grep foreignObject|@import|woff`: sin resultados (skill `uml-diagrams` §4).
@@ -89,6 +89,12 @@ ninguna verificación geométrica del render (AGENTS.md §10: el owner valida lo
 
 - 2026-11-11 — Auditoría de fidelidad (T1) y propuesta de correcciones al owner.
 - 2026-11-11 — Redibujo a v1.3 (T2) e índice/evidencia (T3).
+- 2026-11-11 — Revisión visual del owner sobre el render: tres defectos de maquetación
+  corregidos (texto fuera de caja en `SalesNotePaymentMethodResolver` y en
+  `LocatePaymentMethodUseCase`, texto fuera de caja en `AuditDiscrepancy`, y solape en la
+  leyenda entre "How to read" y los estereotipos). Las dos cajas estrechas se ensanchan
+  (250 → 380) y el paquete Java se parte en dos líneas; `AuditDiscrepancy` se ensancha
+  (240 → 440); la leyenda se reorganiza en dos columnas y el canvas pasa a 1800×2520.
 
 ## Relevant Files
 
