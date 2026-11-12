@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8" standalone="no"?>
 <svg xmlns="http://www.w3.org/2000/svg"
-     viewBox="0 0 1800 1440"
-     width="1800" height="1440"
+     viewBox="0 0 1800 1540"
+     width="1800" height="1540"
      font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
 
   <title>DeleteSalesNoteUseCase &#8212; Ports &amp; Adapters</title>
@@ -10,6 +10,7 @@
           (1) Driving Adapter (SalesNoteDeleteController) arriba
           (2) Application Layer en medio: el caso de uso, el puerto de salida y los value objects de identidad
           (3) Driven Adapters (Wingest JPA) abajo
+        La identidad del albaran es el VO tipado SalesNoteId (exercise + number), ADR-053.
         La flecha de realizacion entre el puerto y su adaptador es DIRECTA (1:1).</desc>
 
   <style type="text/css"><![CDATA[
@@ -102,14 +103,14 @@
   </defs>
 
   <!-- ==================== CANVAS ==================== -->
-  <rect class="canvas-bg" x="0" y="0" width="1800" height="1425"/>
+  <rect class="canvas-bg" x="0" y="0" width="1800" height="1525"/>
 
   <!-- ==================== TITLE ==================== -->
   <text class="title-main"   x="900" y="42" text-anchor="middle">DeleteSalesNoteUseCase &#8212; Ports &amp; Adapters</text>
   <text class="title-sub"    x="900" y="66" text-anchor="middle">
     Clean Architecture &#183; module <tspan font-weight="700">sales</tspan> (sub-module <tspan font-weight="700">note</tspan>) &#183; Driven Adapter <tspan font-weight="700">wingest</tspan> &#183; Floating-box layout, direct port &#8594; adapter relations
   </text>
-  <text class="title-accent" x="900" y="88" text-anchor="middle">Source of truth: AGENTS.md &#167;8 + ADR-001, ADR-002, ADR-005, ADR-008, ADR-025, ADR-036, ADR-037, ADR-038</text>
+  <text class="title-accent" x="900" y="88" text-anchor="middle">Source of truth: AGENTS.md &#167;8 + ADR-001, ADR-002, ADR-005, ADR-008, ADR-025, ADR-036, ADR-037, ADR-038, ADR-052, ADR-053, ADR-058</text>
 
   <!-- ==================== FLOATING BOX 1 - DRIVING ADAPTER ==================== -->
   <g id="floating-controller">
@@ -125,7 +126,7 @@
 
       <text class="class-stereotype" x="552" y="220">&#171;rest-controller&#187; &#187; &#64;RestController</text>
       <text class="note-text" x="552" y="234">&#64;RequestMapping("/api/sales-notes")</text>
-      <text class="note-text" x="552" y="248">&#64;ConditionalOnBean(ErpSalesNoteGateway.class)</text>
+      <text class="note-text" x="552" y="248">&#64;ConditionalOnProperty(name="erp.adapter", havingValue="wingest")</text>
       <text class="class-name"   x="552" y="272">SalesNoteDeleteController</text>
       <text class="class-package" x="552" y="288">com.digalco.erp.sales.note.infrastructure.http.controller</text>
       <line class="class-sep" x1="540" y1="298" x2="1260" y2="298"/>
@@ -133,21 +134,21 @@
         <tspan class="method-return">ResponseEntity&lt;?&gt;</tspan>  <tspan class="method-name">delete</tspan>(<tspan class="field-mod">int</tspan> exercise, <tspan class="field-mod">int</tspan> number)
       </text>
       <text class="note-text" x="552" y="334">&#8226; DELETE /api/sales-notes/{exercise}/{number} &#8594; 204 No Content</text>
-      <text class="note-text" x="552" y="352">&#8226; 404 not_found &#183; 409 already_invoiced &#183; 400 validation &#183; 422 validation</text>
-      <text class="note-text" x="552" y="370">&#8226; construye el par de identidad: Exercise.create(exercise) &#183; NoteNumber.create(number)</text>
+      <text class="note-text" x="552" y="352">&#8226; 404 not_found &#183; 409 already_invoiced &#183; 400/422 validation &#183; 503 technical_error</text>
+      <text class="note-text" x="552" y="370">&#8226; construye la identidad: SalesNoteId.create(Exercise.create(exercise), NoteNumber.create(number))</text>
     </g>
   </g>
 
   <!-- ==================== FLOATING BOX 2 - APPLICATION LAYER ==================== -->
   <g id="floating-application">
     <rect class="floating-box floating-box-fill-app layer-application"
-          x="100" y="440" width="1600" height="470" rx="10" ry="10"/>
+          x="100" y="440" width="1600" height="590" rx="10" ry="10"/>
     <text class="layer-title-text layer-title-app" x="130" y="468">APPLICATION LAYER &#8212; module sales.note</text>
     <text class="layer-subtitle-text" x="130" y="486">com.digalco.erp.sales.note.application.* &#183; ports declared here, behavior implemented here</text>
 
     <!-- 2a. Driven port -->
     <g id="port-erp-sales-note">
-      <rect class="class-box" x="140" y="500" width="360" height="250"/>
+      <rect class="class-box" x="140" y="500" width="360" height="260"/>
       <rect class="class-header-bg class-port-header" x="140" y="500" width="360" height="22"/>
       <text class="class-section" x="320" y="516" text-anchor="middle">DRIVEN PORT</text>
       <text class="class-stereotype" x="152" y="540">&#171;interface&#187;</text>
@@ -156,19 +157,19 @@
       <text class="class-package" x="152" y="588">.application.ports</text>
       <line class="class-sep" x1="140" y1="598" x2="500" y2="598"/>
       <text class="method-text" x="152" y="612" font-size="9.5"><tspan class="method-return">Optional&lt;ExternalSalesNoteStatus&gt;</tspan></text>
-      <text class="method-text" x="152" y="625" font-size="9.5">  findNoteStatus(<tspan class="field-mod">Exercise</tspan> exercise,</text>
-      <text class="method-text" x="152" y="638" font-size="9.5">  <tspan class="field-mod">NoteNumber</tspan> number)</text>
-      <text class="method-text" x="152" y="655" font-size="9.5"><tspan class="method-return">void</tspan> delete(<tspan class="field-mod">Exercise</tspan> exercise, <tspan class="field-mod">NoteNumber</tspan> number)</text>
+      <text class="method-text" x="152" y="625" font-size="9.5">  findNoteStatus(<tspan class="field-mod">SalesNoteId</tspan> id)</text>
+      <text class="method-text" x="152" y="655" font-size="9.5"><tspan class="method-return">void</tspan> delete(<tspan class="field-mod">SalesNoteId</tspan> id)</text>
       <text class="method-text" x="152" y="672" font-size="9.5" fill="#aab2bc"><tspan class="method-return">SalesNote</tspan> create(<tspan class="field-mod">SalesNote</tspan> note,</text>
       <text class="method-text" x="152" y="685" font-size="9.5" fill="#aab2bc">  <tspan class="field-mod">PaymentMethodProjection</tspan> paymentMethod)</text>
       <text class="method-text" x="152" y="702" font-size="9.5" fill="#aab2bc"><tspan class="method-return">SalesNote</tspan> update(<tspan class="field-mod">SalesNote</tspan> note,</text>
       <text class="method-text" x="152" y="715" font-size="9.5" fill="#aab2bc">  <tspan class="field-mod">PaymentMethodProjection</tspan> paymentMethod)</text>
       <text class="note-text" x="152" y="738">&#8226; este caso de uso consume findNoteStatus y delete</text>
+      <text class="note-text" x="152" y="752">&#8226; la identidad viaja tipada: SalesNoteId (ADR-053)</text>
     </g>
 
     <!-- 2b. HERO use case -->
     <g id="usecase-impl">
-      <rect class="class-hero-box" x="560" y="500" width="760" height="330"/>
+      <rect class="class-hero-box" x="560" y="500" width="760" height="340"/>
       <rect class="class-hero-header" x="560" y="500" width="760" height="32"/>
       <text x="576" y="522" font-size="11" font-weight="700" fill="#ffffff" letter-spacing="0.6px">USE CASE &#183; PROTAGONIST &#183; &#171;@Bean&#187; (SalesNoteConfiguration)</text>
 
@@ -184,46 +185,62 @@
       <line class="class-sep" x1="560" y1="652" x2="1320" y2="652"/>
 
       <text class="method-text" x="576" y="674">
-        <tspan class="method-return">void</tspan>  <tspan class="method-name">execute</tspan>(<tspan class="field-mod">Exercise</tspan> exercise, <tspan class="field-mod">NoteNumber</tspan> number)
+        <tspan class="method-return">void</tspan>  <tspan class="method-name">execute</tspan>(<tspan class="field-mod">SalesNoteId</tspan> id)
       </text>
 
-      <text class="note-text" x="576" y="700">&#8226; gateway.findNoteStatus(exercise, number) &#8212; vacio = 404 SalesNoteNotFoundException</text>
-      <text class="note-text" x="576" y="720">&#8226; invoiced() = true &#8594; 409 SalesNoteAlreadyInvoicedException (NUMFAC &gt; 0, ADR-025)</text>
-      <text class="note-text" x="576" y="740">&#8226; gateway.delete(exercise, number) &#8212; el adaptador vuelve a leer NUMFAC en la transaccion</text>
-      <text class="note-text" x="576" y="760">&#8226; la serie de facturacion NO forma parte de la identidad (ADR-036 / ADR-039)</text>
-      <text class="note-text" x="576" y="780">&#8226; el orden de guardia es 404 antes que 409 (ADR-036 &#167;2.6)</text>
+      <text class="note-text" x="576" y="700">&#8226; gateway.findNoteStatus(id) &#8212; vacio = 404 SalesNoteNotFoundException</text>
+      <text class="note-text" x="576" y="722">&#8226; invoiced() = true &#8594; 409 SalesNoteAlreadyInvoicedException (NUMFAC &gt; 0, ADR-025)</text>
+      <text class="note-text" x="576" y="744">&#8226; gateway.delete(id) &#8212; el adaptador vuelve a leer NUMFAC en la transaccion</text>
+      <text class="note-text" x="576" y="766">&#8226; la serie de facturacion NO forma parte de la identidad (ADR-036 / ADR-039)</text>
+      <text class="note-text" x="576" y="788">&#8226; el orden de guardia es 404 antes que 409 (ADR-036 &#167;2.6)</text>
+      <text class="note-text" x="576" y="810">&#8226; la identidad es el VO tipado SalesNoteId (ADR-053)</text>
     </g>
 
     <!-- 2c. DOMAIN group frame (dashed) -->
     <g id="domain-group">
-      <rect class="group-frame" x="1360" y="500" width="300" height="330" rx="8" ry="8"/>
+      <rect class="group-frame" x="1360" y="500" width="300" height="500" rx="8" ry="8"/>
       <text class="group-title" x="1378" y="524">DOMAIN &#183; identity</text>
-      <text class="layer-subtitle-text" x="1378" y="542">value objects of the identity</text>
+      <text class="layer-subtitle-text" x="1378" y="542">identity value objects (ADR-053)</text>
+
+      <g id="vo-sales-note-id">
+        <rect class="class-box" x="1380" y="556" width="260" height="148"/>
+        <rect class="class-header-bg class-domain-header" x="1380" y="556" width="260" height="22"/>
+        <text class="class-section" x="1510" y="572" text-anchor="middle">VALUE OBJECT &#183; SALES</text>
+        <text class="class-stereotype" x="1392" y="594">&#171;record&#187;</text>
+        <text class="class-name-italic" x="1392" y="612">SalesNoteId</text>
+        <text class="class-package" x="1392" y="626">com.digalco.erp.sales.note.domain</text>
+        <text class="class-package" x="1392" y="638">.valueobjects</text>
+        <line class="class-sep" x1="1380" y1="648" x2="1640" y2="648"/>
+        <text class="field-text" x="1392" y="662" font-size="10">&#8722; <tspan class="field-mod">Exercise</tspan> exercise</text>
+        <text class="field-text" x="1392" y="674" font-size="10">&#8722; <tspan class="field-mod">NoteNumber</tspan> number</text>
+        <text class="method-text" x="1392" y="688" font-size="9"><tspan class="method-return">static</tspan> SalesNoteId create(<tspan class="field-mod">Exercise</tspan>,</text>
+        <text class="method-text" x="1392" y="699" font-size="9">  <tspan class="field-mod">NoteNumber</tspan>)</text>
+      </g>
 
       <g id="vo-exercise">
-        <rect class="class-box" x="1380" y="556" width="260" height="124"/>
-        <rect class="class-header-bg class-domain-header" x="1380" y="556" width="260" height="22"/>
-        <text class="class-section" x="1510" y="572" text-anchor="middle">VALUE OBJECT &#183; SHARED</text>
-        <text class="class-stereotype" x="1392" y="594">&#171;record&#187;</text>
-        <text class="class-name-italic" x="1392" y="612">Exercise</text>
-        <text class="class-package" x="1392" y="626">com.digalco.erp.shared.domain</text>
-        <text class="class-package" x="1392" y="638">.valueobjects.fiscal</text>
-        <line class="class-sep" x1="1380" y1="648" x2="1640" y2="648"/>
-        <text class="method-text" x="1392" y="664" font-size="10"><tspan class="method-return">static</tspan> Exercise create(<tspan class="field-mod">int</tspan> value)</text>
-        <text class="method-text" x="1392" y="676" font-size="10"><tspan class="method-return">int</tspan> value()</text>
+        <rect class="class-box" x="1380" y="714" width="260" height="124"/>
+        <rect class="class-header-bg class-domain-header" x="1380" y="714" width="260" height="22"/>
+        <text class="class-section" x="1510" y="730" text-anchor="middle">VALUE OBJECT &#183; SHARED</text>
+        <text class="class-stereotype" x="1392" y="752">&#171;record&#187;</text>
+        <text class="class-name-italic" x="1392" y="770">Exercise</text>
+        <text class="class-package" x="1392" y="784">com.digalco.erp.shared.domain</text>
+        <text class="class-package" x="1392" y="796">.valueobjects.fiscal</text>
+        <line class="class-sep" x1="1380" y1="806" x2="1640" y2="806"/>
+        <text class="method-text" x="1392" y="822" font-size="10"><tspan class="method-return">static</tspan> Exercise create(<tspan class="field-mod">int</tspan> value)</text>
+        <text class="method-text" x="1392" y="834" font-size="10"><tspan class="field-mod">int</tspan> value()</text>
       </g>
 
       <g id="vo-note-number">
-        <rect class="class-box" x="1380" y="690" width="260" height="124"/>
-        <rect class="class-header-bg class-domain-header" x="1380" y="690" width="260" height="22"/>
-        <text class="class-section" x="1510" y="706" text-anchor="middle">VALUE OBJECT &#183; SALES</text>
-        <text class="class-stereotype" x="1392" y="728">&#171;record&#187;</text>
-        <text class="class-name-italic" x="1392" y="746">NoteNumber</text>
-        <text class="class-package" x="1392" y="760">com.digalco.erp.sales.note.domain</text>
-        <text class="class-package" x="1392" y="772">.valueobjects</text>
-        <line class="class-sep" x1="1380" y1="782" x2="1640" y2="782"/>
-        <text class="method-text" x="1392" y="798" font-size="10"><tspan class="method-return">static</tspan> NoteNumber create(<tspan class="field-mod">int</tspan> value)</text>
-        <text class="method-text" x="1392" y="810" font-size="10"><tspan class="method-return">int</tspan> value()</text>
+        <rect class="class-box" x="1380" y="848" width="260" height="124"/>
+        <rect class="class-header-bg class-domain-header" x="1380" y="848" width="260" height="22"/>
+        <text class="class-section" x="1510" y="864" text-anchor="middle">VALUE OBJECT &#183; SALES</text>
+        <text class="class-stereotype" x="1392" y="886">&#171;record&#187;</text>
+        <text class="class-name-italic" x="1392" y="904">NoteNumber</text>
+        <text class="class-package" x="1392" y="918">com.digalco.erp.sales.note.domain</text>
+        <text class="class-package" x="1392" y="930">.valueobjects</text>
+        <line class="class-sep" x1="1380" y1="940" x2="1640" y2="940"/>
+        <text class="method-text" x="1392" y="956" font-size="10"><tspan class="method-return">static</tspan> NoteNumber create(<tspan class="field-mod">int</tspan> value)</text>
+        <text class="method-text" x="1392" y="968" font-size="10"><tspan class="field-mod">int</tspan> value()</text>
       </g>
     </g>
   </g>
@@ -231,46 +248,49 @@
   <!-- ==================== FLOATING BOX 3 - DRIVEN ADAPTERS ==================== -->
   <g id="floating-wingest">
     <rect class="floating-box floating-box-fill-wingest layer-infra-wingest"
-          x="100" y="950" width="1600" height="340" rx="8" ry="8"/>
-    <text class="layer-title-text layer-title-wingest" x="130" y="978">DRIVEN ADAPTERS &#183; package <tspan font-style="italic">wingest</tspan></text>
-    <text class="layer-subtitle-text" x="130" y="996">com.digalco.erp.sales.note.infrastructure.erp.wingest.gateway / .repository &#183; JDBC contra el ERP Externo</text>
+          x="100" y="1060" width="1600" height="350" rx="8" ry="8"/>
+    <text class="layer-title-text layer-title-wingest" x="130" y="1088">DRIVEN ADAPTERS &#183; package <tspan font-style="italic">wingest</tspan></text>
+    <text class="layer-subtitle-text" x="130" y="1106">com.digalco.erp.sales.note.infrastructure.erp.wingest.gateway / .repository &#183; JDBC contra el ERP Externo</text>
 
     <g id="adapter-wingest-gw">
-      <rect class="class-box" x="120" y="1030" width="460" height="220"/>
-      <rect class="class-header-bg class-wingest-header" x="120" y="1030" width="460" height="22"/>
-      <text class="class-section" x="350" y="1046" text-anchor="middle">DRIVEN ADAPTER &#183; WINGEST GATEWAY</text>
-      <text class="class-stereotype" x="132" y="1070">&#171;adapter&#187;</text>
-      <text class="class-stereotype" x="132" y="1084">&#64;Component &#187; &#64;ConditionalOnProperty(</text>
-      <text class="class-stereotype" x="142" y="1098">erp.adapter=wingest)</text>
-      <text class="class-name"   x="132" y="1120">WingestSalesNoteGateway</text>
-      <text class="class-package" x="132" y="1136">com.digalco.erp.sales.note.infrastructure</text>
-      <text class="class-package" x="132" y="1148">.erp.wingest.gateway</text>
-      <line class="class-sep" x1="120" y1="1158" x2="580" y2="1158"/>
-      <text class="method-text" x="132" y="1176" font-size="10">implements ErpSalesNoteGateway</text>
-      <text class="method-text" x="132" y="1194" font-size="10">&#8226; &#64;Transactional delete(exercise, number)</text>
-      <text class="method-text" x="132" y="1210" font-size="10">&#8226; lineRepository.deleteAll(lines) + flush, luego</text>
-      <text class="method-text" x="142" y="1224" font-size="10">  headerRepository.delete(entity) &#8212; FK albfacli &#8594; albfacca</text>
-      <text class="method-text" x="132" y="1240" font-size="10">&#8226; vuelve a leer NUMFAC &gt; 0 dentro de la transaccion</text>
+      <rect class="class-box" x="120" y="1140" width="460" height="246"/>
+      <rect class="class-header-bg class-wingest-header" x="120" y="1140" width="460" height="22"/>
+      <text class="class-section" x="350" y="1156" text-anchor="middle">DRIVEN ADAPTER &#183; WINGEST GATEWAY</text>
+      <text class="class-stereotype" x="132" y="1190">&#171;adapter&#187;</text>
+      <text class="class-stereotype" x="132" y="1204">&#64;Component &#187; &#64;ConditionalOnProperty(</text>
+      <text class="class-stereotype" x="142" y="1218">erp.adapter=wingest)</text>
+      <text class="class-name"   x="132" y="1240">WingestSalesNoteGateway</text>
+      <text class="class-package" x="132" y="1256">com.digalco.erp.sales.note.infrastructure</text>
+      <text class="class-package" x="132" y="1268">.erp.wingest.gateway</text>
+      <line class="class-sep" x1="120" y1="1278" x2="580" y2="1278"/>
+      <text class="method-text" x="132" y="1296" font-size="10">implements ErpSalesNoteGateway</text>
+      <text class="method-text" x="132" y="1314" font-size="10">&#8226; &#64;Transactional delete(<tspan class="field-mod">SalesNoteId</tspan> id)</text>
+      <text class="method-text" x="132" y="1330" font-size="10">&#8226; lineRepository.deleteAll(lines) + flush, luego</text>
+      <text class="method-text" x="142" y="1344" font-size="10">  headerRepository.delete(entity) &#8212; FK albfacli &#8594; albfacca</text>
+      <text class="method-text" x="132" y="1360" font-size="10">&#8226; vuelve a leer NUMFAC &gt; 0 dentro de la transaccion</text>
+      <text class="method-text" x="132" y="1376" font-size="10">&#8226; DataAccessException &#8594; 503 technical_error (ADR-056 / ADR-058)</text>
     </g>
 
     <g id="adapter-header-repo">
-      <rect class="class-box" x="640" y="1030" width="460" height="110"/>
-      <rect class="class-header-bg class-wingest-header" x="640" y="1030" width="460" height="22"/>
-      <text class="class-section" x="870" y="1046" text-anchor="middle">DRIVEN ADAPTER &#183; JPA HEADER</text>
-      <text class="class-stereotype" x="652" y="1070">&#171;adapter&#187; &#187; &#64;Entity SalesNoteEntity</text>
-      <text class="class-name" x="652" y="1090">WingestSalesNoteJpaRepository</text>
-      <text class="class-package" x="652" y="1106">...infrastructure.erp.wingest.repository</text>
-      <text class="method-text" x="652" y="1126" font-size="9.5">&#8226; tabla albfacca &#183; clave (CAN, EJEALB, NUMALB) &#183; delete(entity)</text>
+      <rect class="class-box" x="640" y="1140" width="520" height="122"/>
+      <rect class="class-header-bg class-wingest-header" x="640" y="1140" width="520" height="22"/>
+      <text class="class-section" x="900" y="1156" text-anchor="middle">DRIVEN ADAPTER &#183; JPA HEADER</text>
+      <text class="class-stereotype" x="652" y="1180">&#171;interface&#187; &#187; JpaRepository&lt;SalesNoteEntity, SalesNoteEntityId&gt;</text>
+      <text class="class-name" x="652" y="1200">WingestSalesNoteJpaRepository</text>
+      <text class="class-package" x="652" y="1216">...infrastructure.erp.wingest.repository</text>
+      <text class="method-text" x="652" y="1236" font-size="9.5">&#8226; tabla albfacca &#183; clave (CAN, EJEALB, NUMALB) &#183; delete(entity)</text>
+      <text class="method-text" x="652" y="1252" font-size="9.5">&#8226; findBillingStatusByIdCanAndIdEjealbAndIdNumalb &#8594; SalesNoteBillingStatus</text>
     </g>
 
     <g id="adapter-line-repo">
-      <rect class="class-box" x="1140" y="1030" width="480" height="110"/>
-      <rect class="class-header-bg class-wingest-header" x="1140" y="1030" width="480" height="22"/>
-      <text class="class-section" x="1380" y="1046" text-anchor="middle">DRIVEN ADAPTER &#183; JPA LINES</text>
-      <text class="class-stereotype" x="1152" y="1070">&#171;adapter&#187; &#187; &#64;Entity SalesNoteLineEntity</text>
-      <text class="class-name" x="1152" y="1090">WingestSalesNoteLineJpaRepository</text>
-      <text class="class-package" x="1152" y="1106">...infrastructure.erp.wingest.repository</text>
-      <text class="method-text" x="1152" y="1126" font-size="9.5">&#8226; tabla albfacli &#183; findBy...OrderByIdentificationNumlinAsc &#183; deleteAll</text>
+      <rect class="class-box" x="1200" y="1140" width="480" height="122"/>
+      <rect class="class-header-bg class-wingest-header" x="1200" y="1140" width="480" height="22"/>
+      <text class="class-section" x="1440" y="1156" text-anchor="middle">DRIVEN ADAPTER &#183; JPA LINES</text>
+      <text class="class-stereotype" x="1212" y="1180">&#171;interface&#187; &#187; JpaRepository&lt;SalesNoteLineEntity, Integer&gt;</text>
+      <text class="class-name" x="1212" y="1200">WingestSalesNoteLineJpaRepository</text>
+      <text class="class-package" x="1212" y="1216">...infrastructure.erp.wingest.repository</text>
+      <text class="method-text" x="1212" y="1236" font-size="9.5">&#8226; tabla albfacli &#183; findBy...OrderByIdentificationNumlinAsc &#183; deleteAll</text>
+      <text class="method-text" x="1212" y="1252" font-size="9.5">&#8226; se borran antes que la cabecera: FK albfacli &#8594; albfacca</text>
     </g>
   </g>
 
@@ -279,48 +299,48 @@
   <!-- Controller invokes the use case -->
   <path class="arrow-invoke" d="M 900 380 L 900 496" marker-end="url(#invoke)"/>
   <rect class="arrow-label-bg" x="845" y="424" width="110" height="14"/>
-  <text class="arrow-label" x="900" y="435" text-anchor="middle">invokes</text>
+  <text class="arrow-label" x="900" y="435" text-anchor="middle">invoca</text>
 
   <!-- Use case depends on the port -->
   <path class="arrow-depend" d="M 556 560 L 504 560" marker-end="url(#depend)"/>
   <rect class="arrow-label-bg" x="492" y="540" width="130" height="14"/>
-  <text class="arrow-label" x="557" y="551" text-anchor="middle">uses (depends on)</text>
+  <text class="arrow-label" x="557" y="551" text-anchor="middle">usa (depende de)</text>
 
   <!-- Use case reads the identity value objects -->
   <path class="arrow-depend" d="M 1320 600 L 1356 600" marker-end="url(#depend)"/>
 
   <!-- Port realizes its adapter (direct 1:1; realization points at the interface) -->
-  <path class="arrow-implement" d="M 320 1026 L 320 754" marker-end="url(#realize)"/>
-  <rect class="arrow-label-bg" x="333" y="876" width="120" height="14"/>
-  <text class="arrow-label" x="393" y="887" text-anchor="middle">&#171;realize&#187;</text>
+  <path class="arrow-implement" d="M 320 1136 L 320 764" marker-end="url(#realize)"/>
+  <rect class="arrow-label-bg" x="333" y="946" width="120" height="14"/>
+  <text class="arrow-label" x="393" y="957" text-anchor="middle">&#171;realiza&#187;</text>
 
   <!-- The gateway persists through the repositories -->
-  <path class="arrow-depend" d="M 580 1085 L 636 1085" marker-end="url(#depend)"/>
-  <path class="arrow-depend" d="M 300 1250 L 300 1272 L 1380 1272 L 1380 1144" marker-end="url(#depend)"/>
+  <path class="arrow-depend" d="M 580 1195 L 636 1195" marker-end="url(#depend)"/>
+  <path class="arrow-depend" d="M 300 1386 L 300 1398 L 1440 1398 L 1440 1266" marker-end="url(#depend)"/>
 
   <!-- ==================== LEGEND ==================== -->
   <g id="legend">
-    <rect class="legend-box" x="100" y="1330" width="1600" height="70"/>
-    <text class="legend-title" x="120" y="1352">Legend</text>
+    <rect class="legend-box" x="100" y="1440" width="1600" height="70"/>
+    <text class="legend-title" x="120" y="1462">Leyenda</text>
 
-    <line class="arrow-invoke" x1="210" y1="1348" x2="270" y2="1348" marker-end="url(#invoke)"/>
-    <text class="legend-text" x="280" y="1352">invokes</text>
+    <line class="arrow-invoke" x1="210" y1="1458" x2="270" y2="1458" marker-end="url(#invoke)"/>
+    <text class="legend-text" x="280" y="1462">invoca</text>
 
-    <line class="arrow-implement" x1="400" y1="1348" x2="460" y2="1348" marker-end="url(#realize)"/>
-    <text class="legend-text" x="470" y="1352">realize</text>
+    <line class="arrow-implement" x1="400" y1="1458" x2="460" y2="1458" marker-end="url(#realize)"/>
+    <text class="legend-text" x="470" y="1462">realiza</text>
 
-    <line class="arrow-depend" x1="580" y1="1348" x2="640" y2="1348" marker-end="url(#depend)"/>
-    <text class="legend-text" x="650" y="1352">uses / depends</text>
+    <line class="arrow-depend" x1="580" y1="1458" x2="640" y2="1458" marker-end="url(#depend)"/>
+    <text class="legend-text" x="650" y="1462">usa / depende</text>
 
-    <text class="legend-text" x="880" y="1352" font-style="italic">&#171;interface&#187;</text>
-    <text class="legend-text" x="880" y="1374" font-style="italic">&#171;use-case&#187;</text>
-    <text class="legend-text" x="880" y="1388" font-style="italic">&#171;adapter&#187;</text>
+    <text class="legend-text" x="880" y="1462" font-style="italic">&#171;interface&#187;</text>
+    <text class="legend-text" x="880" y="1484" font-style="italic">&#171;use-case&#187;</text>
+    <text class="legend-text" x="880" y="1498" font-style="italic">&#171;adapter&#187;</text>
 
-    <text class="legend-title" x="1040" y="1352">How to read</text>
-    <text class="footer-text" x="1040" y="1374">Top: who calls. Middle: the use case, the port it declares and the identity value objects.</text>
-    <text class="footer-text" x="1040" y="1388">Bottom: the Wingest packages that plug into the port (one direct arrow per port).</text>
+    <text class="legend-title" x="1040" y="1462">C&#243;mo se lee</text>
+    <text class="footer-text" x="1040" y="1484">Arriba: qui&#233;n llama. En medio: el caso de uso, el puerto que declara y los value objects de identidad.</text>
+    <text class="footer-text" x="1040" y="1498">Abajo: los paquetes Wingest que se enchufan al puerto (una flecha directa por puerto).</text>
   </g>
 
-  <text class="footer-text" x="1700" y="1420" text-anchor="end">v1 &#183; module sales.note &#183; ADR-001 / 002 / 005 / 008 / 025 / 036 / 037 / 038 / 039</text>
+  <text class="footer-text" x="1700" y="1530" text-anchor="end">v2 &#183; module sales.note &#183; ADR-001 / 002 / 005 / 008 / 025 / 036 / 037 / 038 / 052 / 053 / 056 / 058</text>
 
 </svg>
