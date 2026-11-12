@@ -1,0 +1,35 @@
+{
+  "exercise": 2026,
+  "number": 43,
+  "issueDate": "05-03-2026",
+  "providerCode": 3366,
+  "paymentMethodCode": "XI",
+  "taxableBase": 1999.00,
+  "vatAmount": 419.79,
+  "totalAmount": 2418.79,
+  "lines": [
+    {
+      "lineNumber": 1,
+      "productCode": "HP00124",
+      "quantity": 1.500000,
+      "unitPrice": 1200.00,
+      "subtotal": 1800.00,
+      "description": "Equipo reacondicionado - garantia 12 meses, workstation HP 8300 Elite USDT, CPU Intel Core 2 Duo E8500 3.16 GHz, memoria RAM 8 Gb. SO-DDR4, Windows 11 Pro y garantia ampliada a 2 anos con soporte onsite en peninsula"
+    },
+    {
+      "lineNumber": 2,
+      "productCode": "RATUSB",
+      "quantity": 3.000000,
+      "unitPrice": 25.50,
+      "subtotal": 76.50,
+      "description": "Ratón USB Reacondicionado"
+    },
+    {
+      "lineNumber": 3,
+      "productCode": "TECUSB",
+      "quantity": 10.000000,
+      "unitPrice": 12.25,
+      "subtotal": 122.50
+    }
+  ]
+}

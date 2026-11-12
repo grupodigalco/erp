@@ -1,0 +1,28 @@
+{
+  "exercise": 2026,
+  "number": 44,
+  "issueDate": "12-03-2026",
+  "providerCode": 3366,
+  "paymentMethodCode": "XI",
+  "taxableBase": 300.00,
+  "vatAmount": 63.00,
+  "totalAmount": 363.00,
+  "lines": [
+    {
+      "lineNumber": 1,
+      "productCode": "VAL00011",
+      "quantity": 1.000000,
+      "unitPrice": 100.00,
+      "subtotal": 100.00,
+      "description": "Valorización de equipos"
+    },
+    {
+      "lineNumber": 2,
+      "productCode": "DELL01665",
+      "quantity": 1.000000,
+      "unitPrice": 200.00,
+      "subtotal": 200.00,
+      "description": "Monitor IPS 24\" DELL P2422H Reacondicionado"
+    }
+  ]
+}

@@ -38,6 +38,21 @@ diagramas de puertos y adaptadores** de los casos de uso. Ninguno duplica a los 
 > trazabilidad de serie/lote. Su superficie de dominio es deliberadamente plana: una
 > cabecera, una lista plana de líneas y tres importes.
 
+### 0.1 Mapa de la documentación de `purchase`
+
+| Artefacto | Foco | Cuándo consultarlo |
+|---|---|---|
+| **`purchase-note-domain-design.md`** (este fichero) | Documento **integral** del módulo: aggregate root, entidad de línea, value objects, política de escalas, invariantes P1..P13 / A1 / V1..V7, persistencia real en Wingest y contrato HTTP | Lectura completa del módulo |
+| [`purchase-note-aggregate-root-spec.md`](purchase-note-aggregate-root-spec.md) | **Especificación técnica normativa de la raíz**: identidad, estados, liquidación económica, invariantes de agregación, persistencia y algoritmo de construcción validada / bypass | Cuando el cambio afecta a la **cabecera**, a las **reglas entre cabecera y líneas** o a la **construcción del agregado** |
+| [`purchase-note-postman-payloads.md`](purchase-note-postman-payloads.md) | **Catálogo de payloads JSON** con datos reales del seed: alta, UPSERT y borrado del albarán de compra, guardas de referencia (`provider_not_found`, `payment_method_not_found`, `product_not_found`), invariante de cuadre de la base imponible, cap de `FORPAG`, truncado de `DESMOD` y qué se persiste en `albfaccp` / `albfaclp` | Pruebas manuales (Postman / `curl`) y referencia de lo que se persiste |
+| [`purchase-note-audit-postman-payloads.md`](purchase-note-audit-postman-payloads.md) | **Catálogo de payloads de auditoría** (RF-8d): auditoría unitaria y por lotes con sus respuestas, el vocabulario de discrepancias y las diferencias de contrato frente a la auditoría de `sales` | Pruebas manuales de la auditoría y referencia del informe de discrepancias |
+| [`sync-purchase-note-usecase-ports.svg`](sync-purchase-note-usecase-ports.svg) | Puertos y adaptadores del caso de uso de **sincronización** | Modificar el camino de escritura |
+| [`delete-purchase-note-usecase-ports.svg`](delete-purchase-note-usecase-ports.svg) | Puertos y adaptadores del caso de uso de **borrado** | Modificar el borrado |
+| [`audit-purchase-notes-usecase-ports.svg`](audit-purchase-notes-usecase-ports.svg) | Puertos y adaptadores de la **auditoría** (unitaria y por lotes) | Modificar la auditoría |
+| [`purchase-note-overview.svg`](purchase-note-overview.svg) | Forma del agregado sin ruido | Orientación en 30 segundos |
+| [`purchase-note-header.svg`](purchase-note-header.svg) | Detalle de cabecera y totales | Modificar un VO de cabecera |
+| [`purchase-note-lines.svg`](purchase-note-lines.svg) | Detalle de `PurchaseNoteLine` | Modificar una línea |
+
 ---
 
 ## 1. Visión general y propósito
