@@ -1,11 +1,12 @@
 <?xml version="1.0" encoding="UTF-8" standalone="no"?>
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2240 2140" width="2240" height="2140"
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2240 2213" width="2240" height="2213"
      font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
 
   <title>SalesNote — cabecera del albaran</title>
   <desc>Detalle de la cabecera del documento y sus value objects satelite, con la liquidacion fiscal
         en la columna derecha. Disposicion en tres columnas: la cabecera del documento a la izquierda,
-        la raiz del agregado en el centro y la liquidacion fiscal a la derecha. El detalle de las
+        la raiz del agregado en el centro y la liquidacion fiscal a la derecha. La identidad del
+        documento es el value object tipado SalesNoteId (exercise + number), ADR-053. El detalle de las
         lineas vive en sales-note-lines.svg.</desc>
 
   <defs>
@@ -42,7 +43,7 @@
     .h2          { font-size: 12.5px; fill: #64748B; }
   ]]></style>
 
-  <rect class="canvas" x="0" y="0" width="2240" height="2140"/>
+  <rect class="canvas" x="0" y="0" width="2240" height="2213"/>
 
   <!-- ==================================================== TITULO -->
   <g id="titulo">
@@ -84,141 +85,150 @@
 
   <!-- ==================================================== GRUPOS DE LA COLUMNA IZQUIERDA -->
   <g id="grupos">
-    <rect class="frame" x="60" y="120" width="460" height="412" rx="12"/>
+    <rect class="frame" x="60" y="120" width="460" height="485" rx="12"/>
     <text class="frame-title" x="76" y="144">I. Identificacion</text>
     <text class="frame-sub" x="76" y="162">agrupador visual, no es un tipo del dominio</text>
 
-    <rect class="frame" x="60" y="552" width="460" height="592" rx="12"/>
-    <text class="frame-title" x="76" y="576">II. Datos</text>
-    <text class="frame-sub" x="76" y="594">agrupador visual, no es un tipo del dominio</text>
+    <rect class="frame" x="60" y="625" width="460" height="592" rx="12"/>
+    <text class="frame-title" x="76" y="649">II. Datos</text>
+    <text class="frame-sub" x="76" y="667">agrupador visual, no es un tipo del dominio</text>
 
-    <rect class="frame" x="60" y="1164" width="460" height="611" rx="12"/>
-    <text class="frame-title" x="76" y="1188">III. Comercial</text>
-    <text class="frame-sub" x="76" y="1206">agrupador visual, no es un tipo del dominio</text>
+    <rect class="frame" x="60" y="1237" width="460" height="611" rx="12"/>
+    <text class="frame-title" x="76" y="1261">III. Comercial</text>
+    <text class="frame-sub" x="76" y="1279">agrupador visual, no es un tipo del dominio</text>
 
-    <rect class="frame" x="60" y="1795" width="460" height="280" rx="12"/>
-    <text class="frame-title" x="76" y="1819">IV. Logistica</text>
-    <text class="frame-sub" x="76" y="1837">agrupador visual, no es un tipo del dominio</text>
+    <rect class="frame" x="60" y="1868" width="460" height="280" rx="12"/>
+    <text class="frame-title" x="76" y="1892">IV. Logistica</text>
+    <text class="frame-sub" x="76" y="1910">agrupador visual, no es un tipo del dominio</text>
   </g>
 
   <!-- ==================================================== CAJAS: COLUMNA IZQUIERDA -->
   <g id="cabecera-clases">
 
-    <g id="box-exercise">
-      <rect class="box box-shared" x="80" y="178" width="420" height="84" rx="8"/>
-      <text class="stereotype" x="94" y="200">«Value Object · shared»</text>
-      <text class="name-vo" x="94" y="222">Exercise</text>
+    <g id="box-salesnoteid">
+      <rect class="box box-vo" x="80" y="178" width="420" height="103" rx="8"/>
+      <text class="stereotype" x="94" y="200">«Value Object»</text>
+      <text class="name-vo" x="94" y="222">SalesNoteId</text>
       <line class="sep" x1="92" y1="230" x2="488" y2="230"/>
-      <text class="attr" x="94" y="250">- value : int   «1900..2100»</text>
+      <text class="attr" x="94" y="250">- exercise : Exercise</text>
+      <text class="attr" x="94" y="269">- number : NoteNumber</text>
     </g>
 
-    <g id="box-series">
-      <rect class="box box-vo" x="80" y="282" width="420" height="122" rx="8"/>
-      <text class="stereotype" x="94" y="304">«enumeration»</text>
-      <text class="name-vo" x="94" y="326">BillingSeries</text>
-      <line class="sep" x1="92" y1="334" x2="488" y2="334"/>
-      <text class="attr" x="94" y="354">MAIN(1, "Main")</text>
-      <text class="attr" x="94" y="373">RECTIFYING(2, "Rectifying")</text>
-      <text class="attr" x="94" y="392">REVERSE_CHARGE(3, "Reverse charge")</text>
+    <g id="box-exercise">
+      <rect class="box box-shared" x="80" y="345" width="205" height="84" rx="8"/>
+      <text class="stereotype" x="94" y="367">«Value Object · shared»</text>
+      <text class="name-vo" x="94" y="389">Exercise</text>
+      <line class="sep" x1="92" y1="397" x2="273" y2="397"/>
+      <text class="attr" x="94" y="417">- value : int   «2 o 4 dig»</text>
     </g>
 
     <g id="box-notenumber">
-      <rect class="box box-vo" x="80" y="424" width="420" height="84" rx="8"/>
-      <text class="stereotype" x="94" y="446">«Value Object»</text>
-      <text class="name-vo" x="94" y="468">NoteNumber</text>
-      <line class="sep" x1="92" y1="476" x2="488" y2="476"/>
-      <text class="attr" x="94" y="496">- value : int   «&gt; 0»</text>
+      <rect class="box box-vo" x="295" y="345" width="205" height="84" rx="8"/>
+      <text class="stereotype" x="309" y="367">«Value Object»</text>
+      <text class="name-vo" x="309" y="389">NoteNumber</text>
+      <line class="sep" x1="307" y1="397" x2="488" y2="397"/>
+      <text class="attr" x="309" y="417">- value : int   «&gt; 0»</text>
+    </g>
+
+    <g id="box-series">
+      <rect class="box box-vo" x="80" y="459" width="420" height="122" rx="8"/>
+      <text class="stereotype" x="94" y="481">«enumeration»</text>
+      <text class="name-vo" x="94" y="503">BillingSeries</text>
+      <line class="sep" x1="92" y1="511" x2="488" y2="511"/>
+      <text class="attr" x="94" y="531">MAIN</text>
+      <text class="attr" x="94" y="550">RECTIFYING</text>
+      <text class="attr" x="94" y="569">REVERSE_CHARGE</text>
     </g>
 
     <g id="box-dates">
-      <rect class="box box-vo" x="80" y="610" width="420" height="122" rx="8"/>
-      <text class="stereotype" x="94" y="632">«Value Object»</text>
-      <text class="name-vo" x="94" y="654">DocumentDates</text>
-      <line class="sep" x1="92" y1="662" x2="488" y2="662"/>
-      <text class="attr" x="94" y="682">- issueDate : Date   «opcional»</text>
-      <text class="attr" x="94" y="701">- deliveryDate : Date   «opcional»</text>
-      <text class="attr" x="94" y="720">- orderDate : Date   «obligatorio»</text>
+      <rect class="box box-vo" x="80" y="683" width="420" height="122" rx="8"/>
+      <text class="stereotype" x="94" y="705">«Value Object»</text>
+      <text class="name-vo" x="94" y="727">DocumentDates</text>
+      <line class="sep" x1="92" y1="735" x2="488" y2="735"/>
+      <text class="attr" x="94" y="755">- issueDate : Date   «opcional»</text>
+      <text class="attr" x="94" y="774">- deliveryDate : Date   «opcional»</text>
+      <text class="attr" x="94" y="793">- orderDate : Date   «obligatorio»</text>
     </g>
 
     <g id="box-references">
-      <rect class="box box-vo" x="80" y="752" width="420" height="122" rx="8"/>
-      <text class="stereotype" x="94" y="774">«Value Object»</text>
-      <text class="name-vo" x="94" y="796">References</text>
-      <line class="sep" x1="92" y1="804" x2="488" y2="804"/>
-      <text class="attr" x="94" y="824">- orderReference : NoteReference</text>
-      <text class="attr" x="94" y="843">- customerOrderReference : NoteReference   «opcional»</text>
-      <text class="attr" x="94" y="862">- webOrderReference : NoteReference   «opcional»</text>
+      <rect class="box box-vo" x="80" y="825" width="420" height="122" rx="8"/>
+      <text class="stereotype" x="94" y="847">«Value Object»</text>
+      <text class="name-vo" x="94" y="869">References</text>
+      <line class="sep" x1="92" y1="877" x2="488" y2="877"/>
+      <text class="attr" x="94" y="897">- orderReference : NoteReference</text>
+      <text class="attr" x="94" y="916">- customerOrderReference : NoteReference   «opcional»</text>
+      <text class="attr" x="94" y="935">- webOrderReference : NoteReference   «opcional»</text>
     </g>
 
     <g id="box-customer">
-      <rect class="box box-vo" x="80" y="894" width="420" height="103" rx="8"/>
-      <text class="stereotype" x="94" y="916">«Value Object»</text>
-      <text class="name-vo" x="94" y="938">SalesCustomer</text>
-      <line class="sep" x1="92" y1="946" x2="488" y2="946"/>
-      <text class="attr" x="94" y="966">- code : Code</text>
-      <text class="attr" x="94" y="985">- tradeName : TradeName</text>
+      <rect class="box box-vo" x="80" y="967" width="420" height="103" rx="8"/>
+      <text class="stereotype" x="94" y="989">«Value Object»</text>
+      <text class="name-vo" x="94" y="1011">SalesCustomer</text>
+      <line class="sep" x1="92" y1="1019" x2="488" y2="1019"/>
+      <text class="attr" x="94" y="1039">- code : Code</text>
+      <text class="attr" x="94" y="1058">- tradeName : TradeName</text>
     </g>
 
     <g id="box-currency">
-      <rect class="box box-vo" x="80" y="1017" width="420" height="103" rx="8"/>
-      <text class="stereotype" x="94" y="1039">«Value Object»</text>
-      <text class="name-vo" x="94" y="1061">DocumentCurrency</text>
-      <line class="sep" x1="92" y1="1069" x2="488" y2="1069"/>
-      <text class="attr" x="94" y="1089">- currency : Currency   «null -&gt; EUR»</text>
-      <text class="attr" x="94" y="1108">- exchangeRate : ExchangeRate</text>
+      <rect class="box box-vo" x="80" y="1090" width="420" height="103" rx="8"/>
+      <text class="stereotype" x="94" y="1112">«Value Object»</text>
+      <text class="name-vo" x="94" y="1134">DocumentCurrency</text>
+      <line class="sep" x1="92" y1="1142" x2="488" y2="1142"/>
+      <text class="attr" x="94" y="1162">- currency : Currency   «null -&gt; EUR»</text>
+      <text class="attr" x="94" y="1181">- exchangeRate : ExchangeRate</text>
     </g>
 
     <g id="box-paymentmethod">
-      <rect class="box box-shared" x="80" y="1222" width="420" height="141" rx="8"/>
-      <text class="stereotype" x="94" y="1244">«Value Object · shared»</text>
-      <text class="name-vo" x="94" y="1266">PaymentMethod</text>
-      <line class="sep" x1="92" y1="1274" x2="488" y2="1274"/>
-      <text class="attr" x="94" y="1294">- paymentMethod : PaymentMethodName   «obligatorio»</text>
-      <text class="attr" x="94" y="1313">- paymentDays : PaymentDays   «opcional»</text>
-      <text class="attr" x="94" y="1332">- intervalDays : PaymentIntervalDays   «opcional»</text>
-      <text class="attr" x="94" y="1351">- numberOfPayments : NumberOfPayments   «opcional»</text>
+      <rect class="box box-shared" x="80" y="1295" width="420" height="141" rx="8"/>
+      <text class="stereotype" x="94" y="1317">«Value Object · shared»</text>
+      <text class="name-vo" x="94" y="1339">PaymentMethod</text>
+      <line class="sep" x1="92" y1="1347" x2="488" y2="1347"/>
+      <text class="attr" x="94" y="1367">- paymentMethod : PaymentMethodName   «obligatorio»</text>
+      <text class="attr" x="94" y="1386">- paymentDays : PaymentDays   «opcional»</text>
+      <text class="attr" x="94" y="1405">- intervalDays : PaymentIntervalDays   «opcional»</text>
+      <text class="attr" x="94" y="1424">- numberOfPayments : NumberOfPayments   «opcional»</text>
     </g>
 
     <g id="box-billingtype">
-      <rect class="box box-shared" x="80" y="1383" width="420" height="141" rx="8"/>
-      <text class="stereotype" x="94" y="1405">«enumeration · shared»</text>
-      <text class="name-vo" x="94" y="1427">BillingType</text>
-      <line class="sep" x1="92" y1="1435" x2="488" y2="1435"/>
-      <text class="attr" x="94" y="1455">DAILY</text>
-      <text class="attr" x="94" y="1474">WEEKLY</text>
-      <text class="attr" x="94" y="1493">MONTHLY</text>
-      <text class="attr" x="94" y="1512">DEPOSIT30</text>
+      <rect class="box box-shared" x="80" y="1456" width="420" height="141" rx="8"/>
+      <text class="stereotype" x="94" y="1478">«enumeration · shared»</text>
+      <text class="name-vo" x="94" y="1500">BillingType</text>
+      <line class="sep" x1="92" y1="1508" x2="488" y2="1508"/>
+      <text class="attr" x="94" y="1528">DAILY</text>
+      <text class="attr" x="94" y="1547">WEEKLY</text>
+      <text class="attr" x="94" y="1566">MONTHLY</text>
+      <text class="attr" x="94" y="1585">DEPOSIT30</text>
     </g>
 
     <g id="box-observations">
-      <rect class="box box-vo" x="80" y="1544" width="420" height="103" rx="8"/>
-      <text class="stereotype" x="94" y="1566">«Value Object»</text>
-      <text class="name-vo" x="94" y="1588">DocumentObservations</text>
-      <line class="sep" x1="92" y1="1596" x2="488" y2="1596"/>
-      <text class="attr" x="94" y="1616">- publicObservations : ObservationText   «opcional»</text>
-      <text class="attr" x="94" y="1635">- internalObservations : ObservationText   «opcional»</text>
+      <rect class="box box-vo" x="80" y="1617" width="420" height="103" rx="8"/>
+      <text class="stereotype" x="94" y="1639">«Value Object»</text>
+      <text class="name-vo" x="94" y="1661">DocumentObservations</text>
+      <line class="sep" x1="92" y1="1669" x2="488" y2="1669"/>
+      <text class="attr" x="94" y="1689">- publicObservations : ObservationText   «opcional»</text>
+      <text class="attr" x="94" y="1708">- internalObservations : ObservationText   «opcional»</text>
     </g>
 
     <g id="box-agentname">
-      <rect class="box box-shared" x="80" y="1667" width="420" height="84" rx="8"/>
-      <text class="stereotype" x="94" y="1689">«Value Object · shared»</text>
-      <text class="name-vo" x="94" y="1711">AgentName</text>
-      <line class="sep" x1="92" y1="1719" x2="488" y2="1719"/>
-      <text class="attr" x="94" y="1739">- value : String   «null -&gt; null»</text>
+      <rect class="box box-shared" x="80" y="1740" width="420" height="84" rx="8"/>
+      <text class="stereotype" x="94" y="1762">«Value Object · shared»</text>
+      <text class="name-vo" x="94" y="1784">AgentName</text>
+      <line class="sep" x1="92" y1="1792" x2="488" y2="1792"/>
+      <text class="attr" x="94" y="1812">- value : String   «null -&gt; null; en blanco -&gt; error»</text>
     </g>
 
     <g id="box-shipping">
-      <rect class="box box-vo" x="80" y="1853" width="420" height="198" rx="8"/>
-      <text class="stereotype" x="94" y="1875">«Value Object»</text>
-      <text class="name-vo" x="94" y="1897">ShippingDetails</text>
-      <line class="sep" x1="92" y1="1905" x2="488" y2="1905"/>
-      <text class="attr" x="94" y="1925">- transportType : TransportType   «obligatorio»</text>
-      <text class="attr" x="94" y="1944">- deliveryAddress : Address   «obligatorio»</text>
-      <text class="attr" x="94" y="1963">- carrier : Carrier   «opcional»</text>
-      <text class="attr" x="94" y="1982">- packageCount : PackageCount   «opcional»</text>
-      <text class="attr" x="94" y="2001">- weight : Weight   «opcional»</text>
-      <text class="attr" x="94" y="2020">- tracking : Tracking   «opcional»</text>
-      <text class="attr" x="94" y="2039">- freightCost : Amount   «opcional»</text>
+      <rect class="box box-vo" x="80" y="1926" width="420" height="198" rx="8"/>
+      <text class="stereotype" x="94" y="1948">«Value Object»</text>
+      <text class="name-vo" x="94" y="1970">ShippingDetails</text>
+      <line class="sep" x1="92" y1="1978" x2="488" y2="1978"/>
+      <text class="attr" x="94" y="1998">- transportType : TransportType   «obligatorio»</text>
+      <text class="attr" x="94" y="2017">- deliveryAddress : Address   «obligatorio»</text>
+      <text class="attr" x="94" y="2036">- carrier : Carrier   «opcional»</text>
+      <text class="attr" x="94" y="2055">- packageCount : PackageCount   «opcional»</text>
+      <text class="attr" x="94" y="2074">- weight : Weight   «opcional»</text>
+      <text class="attr" x="94" y="2093">- tracking : Tracking   «opcional»</text>
+      <text class="attr" x="94" y="2112">- freightCost : Amount   «opcional»</text>
     </g>
 
   </g>
@@ -230,13 +240,12 @@
     <text class="name-root" x="700" y="904">SalesNote</text>
     <line class="sep" x1="692" y1="912" x2="1178" y2="912"/>
 
-    <text class="attr" x="700" y="932">exercise: Exercise</text>
+    <text class="attr" x="700" y="932">id: SalesNoteId</text>
     <text class="attr" x="700" y="951">series: BillingSeries</text>
-    <text class="attr" x="700" y="970">number: NoteNumber</text>
-    <text class="attr" x="700" y="989">dates: DocumentDates</text>
-    <text class="attr" x="700" y="1008">references: References</text>
-    <text class="attr" x="700" y="1027">customer: SalesCustomer</text>
-    <text class="attr" x="700" y="1046">commercialAgent: Optional&lt;AgentName&gt;</text>
+    <text class="attr" x="700" y="970">dates: DocumentDates</text>
+    <text class="attr" x="700" y="989">references: References</text>
+    <text class="attr" x="700" y="1008">customer: SalesCustomer</text>
+    <text class="attr" x="700" y="1027">commercialAgent: Optional&lt;AgentName&gt;</text>
 
     <text class="attr" x="950" y="932">paymentMethod: PaymentMethod</text>
     <text class="attr" x="950" y="951">billingType: BillingType</text>
@@ -330,46 +339,54 @@
 
   <!-- ==================================================== CONECTORES: TENEDOR IZQUIERDO -->
   <g id="tenedor-izquierdo">
-    <path class="link" d="M 600 220 L 600 1952"/>
+    <path class="link" d="M 600 229 L 600 2025"/>
 
-    <path class="link" d="M 600 220 L 505 220" marker-end="url(#arrow)"/>
-    <text class="card" x="530" y="212">1</text>
+    <path class="link" d="M 600 229 L 505 229" marker-end="url(#arrow)"/>
+    <text class="card" x="530" y="221">1</text>
 
-    <path class="link" d="M 600 343 L 505 343" marker-end="url(#arrow)"/>
-    <text class="card" x="530" y="335">1</text>
+    <path class="link" d="M 600 520 L 505 520" marker-end="url(#arrow)"/>
+    <text class="card" x="530" y="512">1</text>
 
-    <path class="link" d="M 600 466 L 505 466" marker-end="url(#arrow)"/>
-    <text class="card" x="530" y="458">1</text>
+    <path class="link" d="M 600 744 L 505 744" marker-end="url(#arrow)"/>
+    <text class="card" x="530" y="736">1</text>
 
-    <path class="link" d="M 600 671 L 505 671" marker-end="url(#arrow)"/>
-    <text class="card" x="530" y="663">1</text>
+    <path class="link" d="M 600 886 L 505 886" marker-end="url(#arrow)"/>
+    <text class="card" x="530" y="878">1</text>
 
-    <path class="link" d="M 600 813 L 505 813" marker-end="url(#arrow)"/>
-    <text class="card" x="530" y="805">1</text>
+    <path class="link" d="M 600 1018 L 505 1018" marker-end="url(#arrow)"/>
+    <text class="card" x="530" y="1010">1</text>
 
-    <path class="link" d="M 600 945 L 505 945" marker-end="url(#arrow)"/>
-    <text class="card" x="530" y="937">1</text>
+    <path class="link" d="M 600 1141 L 505 1141" marker-end="url(#arrow)"/>
+    <text class="card" x="530" y="1133">1</text>
 
-    <path class="link" d="M 600 1068 L 505 1068" marker-end="url(#arrow)"/>
-    <text class="card" x="530" y="1060">1</text>
+    <path class="link" d="M 600 1365 L 505 1365" marker-end="url(#arrow)"/>
+    <text class="card" x="530" y="1357">1</text>
 
-    <path class="link" d="M 600 1292 L 505 1292" marker-end="url(#arrow)"/>
-    <text class="card" x="530" y="1284">1</text>
+    <path class="link" d="M 600 1526 L 505 1526" marker-end="url(#arrow)"/>
+    <text class="card" x="530" y="1518">1</text>
 
-    <path class="link" d="M 600 1453 L 505 1453" marker-end="url(#arrow)"/>
-    <text class="card" x="530" y="1445">1</text>
+    <path class="link" d="M 600 1668 L 505 1668" marker-end="url(#arrow)"/>
+    <text class="card" x="530" y="1660">1</text>
 
-    <path class="link" d="M 600 1595 L 505 1595" marker-end="url(#arrow)"/>
-    <text class="card" x="530" y="1587">1</text>
+    <path class="link" d="M 600 1782 L 505 1782" marker-end="url(#arrow)"/>
+    <text class="card" x="530" y="1774">0..1</text>
 
-    <path class="link" d="M 600 1709 L 505 1709" marker-end="url(#arrow)"/>
-    <text class="card" x="530" y="1701">0..1</text>
-
-    <path class="link" d="M 600 1952 L 505 1952" marker-end="url(#arrow)"/>
-    <text class="card" x="530" y="1944">1</text>
+    <path class="link" d="M 600 2025 L 505 2025" marker-end="url(#arrow)"/>
+    <text class="card" x="530" y="2017">1</text>
 
     <path class="link" d="M 680 979 L 600 979" marker-end="url(#arrow)"/>
     <circle cx="600" cy="979" r="5" fill="#475569"/>
+  </g>
+
+  <!-- ==================================================== CONECTORES: COMPOSICION DE LA IDENTIDAD -->
+  <g id="composicion-identidad">
+    <polygon points="290,281 300,291 290,301 280,291" fill="#0284C7" stroke="#0284C7"/>
+    <path class="link" d="M 290 301 L 290 318"/>
+    <path class="link" d="M 182 318 L 397 318"/>
+    <path class="link" d="M 182 318 L 182 342" marker-end="url(#arrow)"/>
+    <text class="card" x="190" y="336">1</text>
+    <path class="link" d="M 397 318 L 397 342" marker-end="url(#arrow)"/>
+    <text class="card" x="405" y="336">1</text>
   </g>
 
   <!-- ==================================================== CONECTORES: COMPOSICION DE LAS LINEAS -->
@@ -406,27 +423,35 @@
 
   <!-- ==================================================== NOTAS -->
   <g id="notas">
-    <rect class="panel" x="680" y="1540" width="510" height="230" rx="8"/>
+    <rect class="panel" x="680" y="1540" width="510" height="340" rx="8"/>
     <text class="panel-title" x="696" y="1564">Coherencia de cabecera (validada por SalesNote.create)</text>
-    <text class="panel-text" x="696" y="1586">Diez campos son obligatorios: exercise, series, number, dates, references,</text>
-    <text class="panel-text" x="696" y="1605">observations, customer, taxConfiguration, currency y totals.</text>
-    <text class="panel-text" x="696" y="1624">Todos los importes de la cabecera comparten la divisa de DocumentCurrency.</text>
-    <text class="panel-text" x="696" y="1643">commercialAgent es opcional: null o en blanco se traducen en Optional.empty().</text>
-    <text class="panel-text" x="696" y="1662">totals.withholdingAmount es 0 si no hay retencion; si la hay, coincide con</text>
-    <text class="panel-text" x="696" y="1681">taxConfiguration.withholding.amount.</text>
-    <text class="panel-text" x="696" y="1700">DocumentTotals exige base = SUM(desglose), cuota = SUM(desglose) y</text>
-    <text class="panel-text" x="696" y="1719">total = base + cuota - retencion, todo a escala 2.</text>
-    <text class="panel-text" x="696" y="1738">El desglose puede estar vacio (0..*): un documento sin lineas imponibles.</text>
+    <text class="panel-text" x="696" y="1586">Nueve campos son obligatorios: id, series, dates, references, observations,</text>
+    <text class="panel-text" x="696" y="1605">customer, taxConfiguration, currency y totals.</text>
+    <text class="panel-text" x="696" y="1624">shippingDetails, paymentMethod y billingType pueden llegar null: create no los exige.</text>
+    <text class="panel-text" x="696" y="1643">lines no puede estar vacia: create exige al menos una linea.</text>
+    <text class="panel-text" x="696" y="1662">Todos los importes de la cabecera, incluido shippingDetails.freightCost, comparten</text>
+    <text class="panel-text" x="696" y="1681">la divisa de DocumentCurrency.</text>
+    <text class="panel-text" x="696" y="1700">commercialAgent es opcional: null o en blanco se traducen en Optional.empty().</text>
+    <text class="panel-text" x="696" y="1719">totals.withholdingAmount es 0 si no hay retencion; si la hay, coincide con</text>
+    <text class="panel-text" x="696" y="1738">taxConfiguration.withholding.amount.</text>
+    <text class="panel-text" x="696" y="1757">DocumentTotals exige base = SUM(desglose), cuota = SUM(desglose) y</text>
+    <text class="panel-text" x="696" y="1776">total = base + cuota - retencion, todo a escala 2.</text>
+    <text class="panel-text" x="696" y="1795">El desglose puede estar vacio (0..*): un documento sin lineas imponibles.</text>
+    <text class="panel-text" x="696" y="1814">La identidad es el VO tipado SalesNoteId (exercise + number), ADR-053:</text>
+    <text class="panel-text" x="696" y="1833">series es un atributo del documento, nunca parte de la identidad.</text>
+    <text class="panel-text" x="696" y="1852">Exercise admite 2 digitos (10-99) o 4 digitos (1000-9999).</text>
 
-    <rect class="panel" x="1330" y="1560" width="830" height="200" rx="8"/>
+    <rect class="panel" x="1330" y="1560" width="830" height="220" rx="8"/>
     <text class="panel-title" x="1346" y="1584">Liquidacion fiscal — reglas de los value objects</text>
     <text class="panel-text" x="1346" y="1606">TaxConfiguration.withholding es nulable; solo Withholding.rate es obligatorio,</text>
     <text class="panel-text" x="1346" y="1625">y base y amount son opcionales por diseno.</text>
-    <text class="panel-text" x="1346" y="1644">DocumentVatRates guarda una copia inmutable del mapa de tipos de IVA.</text>
-    <text class="panel-text" x="1346" y="1663">DocumentTotals.breakdown acepta null y lo trata como lista vacia.</text>
-    <text class="panel-text" x="1346" y="1682">VatBreakdownLine: totalAmount = taxableBase + taxAmount, y no puede tener</text>
-    <text class="panel-text" x="1346" y="1701">la base y la cuota a cero a la vez.</text>
-    <text class="panel-text" x="1346" y="1720">Las cuatro igualdades de DocumentTotals.create se validan al construir el VO.</text>
+    <text class="panel-text" x="1346" y="1644">VatExemption es una enumeracion: NONE o EXEMPT.</text>
+    <text class="panel-text" x="1346" y="1663">DocumentVatRates guarda una copia inmutable del mapa de tipos de IVA.</text>
+    <text class="panel-text" x="1346" y="1682">DocumentTotals.breakdown acepta null y lo trata como lista vacia.</text>
+    <text class="panel-text" x="1346" y="1701">VatBreakdownLine: totalAmount = taxableBase + taxAmount, y no puede tener</text>
+    <text class="panel-text" x="1346" y="1720">la base y la cuota a cero a la vez.</text>
+    <text class="panel-text" x="1346" y="1739">Las cuatro igualdades de DocumentTotals.create se validan al construir el VO.</text>
+    <text class="panel-text" x="1346" y="1758">VatRate se escala a 2 decimales (HALF_UP) y no supera 100.00.</text>
   </g>
 
 </svg>
