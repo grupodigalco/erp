@@ -14,12 +14,17 @@
 #
 # Usage:
 #   scripts/seed-and-test-sales-audit.sh
-#   BASE_URL=http://localhost:8080 ERP_TOKEN=my-token scripts/seed-and-test-sales-audit.sh
+#   BASE_URL=http://localhost:8086 ERP_TOKEN=my-token scripts/seed-and-test-sales-audit.sh
+#
+# The bridge must be running with the `test` profile, which is the one that brings
+# the H2 in-memory database with the seed, the port 8086 and the bearer token:
+#   ./mvnw -pl app spring-boot:run -Dspring-boot.run.profiles=test
 #
 # Environment:
 #   BASE_URL  base URL of the bridge. When it is not set the script probes
-#             http://localhost:8085 (the port of the `test` profile) and then
-#             http://localhost:8080, and falls back to http://localhost:8085.
+#             http://localhost:8086 (the port of the `test` profile) and then
+#             http://localhost:8085 and http://localhost:8080, and falls back to
+#             http://localhost:8086.
 #   ERP_TOKEN bearer token of the API (erp.security.token of the `test` profile
 #             is `local-dev-token-change-me`).
 
@@ -73,13 +78,13 @@ resolve_base_url() {
     printf '%s' "${BASE_URL}"
     return
   fi
-  for candidate in http://localhost:8085 http://localhost:8080; do
+  for candidate in http://localhost:8086 http://localhost:8085 http://localhost:8080; do
     if curl -fsS -m 3 "${candidate}/actuator/health" > /dev/null 2>&1; then
       printf '%s' "${candidate}"
       return
     fi
   done
-  printf '%s' "http://localhost:8085"
+  printf '%s' "http://localhost:8086"
 }
 
 BASE_URL_RESOLVED="$(resolve_base_url)"
@@ -119,7 +124,7 @@ info "generados ..... ${GENERATED_DIR}"
 
 if ! curl -fsS -m 5 "${BASE_URL}/actuator/health" > /dev/null 2>&1; then
   fail "the bridge is not answering on ${BASE_URL}/actuator/health"
-  info "start it with: ./mvnw -pl app spring-boot:run"
+  info "start it with: ./mvnw -pl app spring-boot:run -Dspring-boot.run.profiles=test"
   exit 1
 fi
 ok "the bridge is up"

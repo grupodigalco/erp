@@ -28,8 +28,11 @@ RATE = Decimal("20.00")
 MUTATED_LINE_NUMBER = 3
 MUTATED_UNIT_PRICE = Decimal("70.00")
 MUTATED_QUANTITY = Decimal("2.000")
-FROM_DATE = "2026-11-01"
-TO_DATE = "2026-11-30"
+# The REST contract of the bridge carries every date in the canonical format of the
+# Spanish market, dd-MM-yyyy (ADR-061), and the range of the batch is a LocalDate
+# like any other date of the contract.
+FROM_DATE = "01-11-2026"
+TO_DATE = "30-11-2026"
 
 
 def load(name):
