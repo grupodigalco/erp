@@ -5,7 +5,7 @@
   <title>SalesNoteLine — jerarquia, valoracion y trazabilidad</title>
   <desc>Detalle de la entidad interna del albaran: jerarquia de packs, clasificacion del producto,
         valoracion comercial, calificacion fiscal y trazabilidad (series / lotes). Los 11 atributos
-        de SalesNoteLine se muestran tambien en sales-note-header.svg.</desc>
+        de SalesNoteLine se muestran en su totalidad en este diagrama.</desc>
 
   <defs>
     <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto">
@@ -58,7 +58,7 @@
     <text class="frame-title" x="76" y="364">I. Jerarquia</text>
     <text class="frame-sub" x="76" y="382">agrupador visual, no es un tipo del dominio</text>
 
-    <rect class="frame" x="60" y="802" width="460" height="705" rx="12"/>
+    <rect class="frame" x="60" y="802" width="460" height="745" rx="12"/>
     <text class="frame-title" x="76" y="826">II. Producto, cantidad y garantia</text>
     <text class="frame-sub" x="76" y="844">agrupador visual, no es un tipo del dominio</text>
 
@@ -150,12 +150,12 @@
       <text class="attr" x="94" y="1140">- kilograms : BigDecimal   «&gt;= 0, 3 dec»</text>
     </g>
 
-    <g id="box-tariff">
-      <rect class="box box-vo" x="80" y="1172" width="420" height="84" rx="8"/>
-      <text class="stereotype" x="94" y="1194">«Value Object»</text>
+    <g id="box-intrastatcode">
+      <rect class="box box-shared" x="80" y="1172" width="420" height="84" rx="8"/>
+      <text class="stereotype" x="94" y="1194">«Value Object · shared»</text>
       <text class="name-vo" x="94" y="1216">IntrastatCode</text>
       <line class="sep" x1="92" y1="1224" x2="488" y2="1224"/>
-      <text class="attr" x="94" y="1244">- value : String   «max 12, alfanumerico»</text>
+      <text class="attr" x="94" y="1244">- value : String   «max 12, alfanum. con digito»</text>
     </g>
 
     <g id="box-quantity">
@@ -167,12 +167,14 @@
     </g>
 
     <g id="box-warranty">
-      <rect class="box box-vo" x="80" y="1380" width="420" height="103" rx="8"/>
+      <rect class="box box-vo" x="80" y="1380" width="420" height="138" rx="8"/>
       <text class="stereotype" x="94" y="1402">«Value Object»</text>
       <text class="name-vo" x="94" y="1424">WarrantyCoverage</text>
       <line class="sep" x1="92" y1="1432" x2="488" y2="1432"/>
       <text class="attr" x="94" y="1452">- type : WarrantyType</text>
       <text class="attr" x="94" y="1471">- days : int   «&gt;= 0»</text>
+      <text class="attr-note" x="94" y="1489">WarrantyType: NONE, STANDARD, RETURN_PERIOD, EXTENDED, IN_SITU</text>
+      <text class="attr-note" x="94" y="1507">days = 0 cuando el tipo es NONE</text>
     </g>
 
   </g>
@@ -197,7 +199,7 @@
       <text class="name-vo" x="1344" y="604">LineDiscount</text>
       <line class="sep" x1="1342" y1="612" x2="1738" y2="612"/>
       <text class="attr" x="1344" y="632">- kind : LineDiscountKind</text>
-      <text class="attr" x="1344" y="651">- percentageSteps : List&lt;BigDecimal&gt;</text>
+      <text class="attr" x="1344" y="651">- percentageSteps : List&lt;BigDecimal&gt;   «0 &lt; p &lt;= 100, 2 dec»</text>
       <text class="attr" x="1344" y="670">- fixedAmount : Amount   «opcional»</text>
     </g>
 
@@ -244,11 +246,11 @@
       <text class="stereotype" x="1344" y="1074">«enumeration · shared»</text>
       <text class="name-vo" x="1344" y="1096">ProductVatType</text>
       <line class="sep" x1="1342" y1="1104" x2="1738" y2="1104"/>
-      <text class="attr" x="1344" y="1124">NORMAL(&quot;N&quot;, &quot;Normal&quot;)</text>
-      <text class="attr" x="1344" y="1143">REDUCED(&quot;R&quot;, &quot;Reducido&quot;)</text>
-      <text class="attr" x="1344" y="1162">SUPER_REDUCED(&quot;S&quot;, &quot;Super-Reducido&quot;)</text>
-      <text class="attr" x="1344" y="1181">SPECIAL(&quot;L&quot;, &quot;Especial&quot;)</text>
-      <text class="attr" x="1344" y="1200">SUPER_REDUCED_SPECIAL(&quot;T&quot;, &quot;Super-Reducido-Especial&quot;)</text>
+      <text class="attr" x="1344" y="1124">STANDARD</text>
+      <text class="attr" x="1344" y="1143">REDUCED</text>
+      <text class="attr" x="1344" y="1162">SUPER_REDUCED</text>
+      <text class="attr" x="1344" y="1181">SPECIAL</text>
+      <text class="attr" x="1344" y="1200">SUPER_REDUCED_SPECIAL</text>
     </g>
 
     <g id="box-vatrate">
@@ -264,7 +266,7 @@
       <text class="stereotype" x="1344" y="1338">«Value Object»</text>
       <text class="name-vo" x="1344" y="1360">SerialNumber</text>
       <line class="sep" x1="1342" y1="1368" x2="1738" y2="1368"/>
-      <text class="attr" x="1344" y="1388">- value : String   «no vacio, sin espacios»</text>
+      <text class="attr" x="1344" y="1388">- value : String   «no vacio, sin espacios, coma ni ;»</text>
     </g>
 
     <g id="box-allocation">
@@ -288,7 +290,7 @@
 
   <!-- ==================================================== CONECTORES: TENEDOR IZQUIERDO -->
   <g id="tenedor-izquierdo">
-    <path class="link" d="M 600 219 L 600 1431"/>
+    <path class="link" d="M 600 219 L 600 1440"/>
 
     <path class="link" d="M 600 468 L 505 468" marker-end="url(#arrow)"/>
     <text class="card" x="530" y="460">1</text>
@@ -308,8 +310,8 @@
     <path class="link" d="M 600 1318 L 505 1318" marker-end="url(#arrow)"/>
     <text class="card" x="530" y="1310">1</text>
 
-    <path class="link" d="M 600 1431 L 505 1431" marker-end="url(#arrow)"/>
-    <text class="card" x="530" y="1423">1</text>
+    <path class="link" d="M 600 1440 L 505 1440" marker-end="url(#arrow)"/>
+    <text class="card" x="530" y="1432">1</text>
 
     <path class="link" d="M 680 219 L 600 219" marker-end="url(#arrow)"/>
     <circle cx="600" cy="219" r="5" fill="#475569"/>
@@ -378,35 +380,35 @@
 
   <!-- ==================================================== LEYENDA -->
   <g id="leyenda">
-    <rect class="panel" x="680" y="1152" width="510" height="210" rx="8"/>
-    <text class="panel-title" x="696" y="1176">Leyenda</text>
+    <rect class="panel" x="680" y="1397" width="510" height="210" rx="8"/>
+    <text class="panel-title" x="696" y="1421">Leyenda</text>
 
-    <rect class="box box-entity" x="696" y="1192" width="34" height="20" rx="4"/>
-    <text class="legend-text" x="742" y="1207">Entity (SalesNoteLine)</text>
+    <rect class="box box-entity" x="696" y="1437" width="34" height="20" rx="4"/>
+    <text class="legend-text" x="742" y="1452">Entity (SalesNoteLine)</text>
 
-    <rect class="box box-vo" x="696" y="1224" width="34" height="20" rx="4"/>
-    <text class="legend-text" x="742" y="1239">Value object (modulo sales)</text>
+    <rect class="box box-vo" x="696" y="1469" width="34" height="20" rx="4"/>
+    <text class="legend-text" x="742" y="1484">Value object (modulo sales)</text>
 
-    <rect class="box box-shared" x="696" y="1256" width="34" height="20" rx="4"/>
-    <text class="legend-text" x="742" y="1271">Value object compartido (shared/)</text>
+    <rect class="box box-shared" x="696" y="1501" width="34" height="20" rx="4"/>
+    <text class="legend-text" x="742" y="1516">Value object compartido (shared/)</text>
 
-    <rect class="box box-vo" x="696" y="1288" width="34" height="20" rx="4"/>
-    <text class="legend-text" x="742" y="1303">Enumeracion (· nested si es anidada)</text>
+    <rect class="box box-vo" x="696" y="1533" width="34" height="20" rx="4"/>
+    <text class="legend-text" x="742" y="1548">Enumeracion (· nested si es anidada)</text>
 
-    <polygon points="956,1192 966,1202 956,1212 946,1202" fill="#0284C7" stroke="#0284C7"/>
-    <text class="legend-text" x="978" y="1207">Composicion (copia defensiva)</text>
+    <polygon points="956,1437 966,1447 956,1457 946,1447" fill="#0284C7" stroke="#0284C7"/>
+    <text class="legend-text" x="978" y="1452">Composicion (copia defensiva)</text>
 
-    <path class="link" d="M 940 1234 L 978 1234" marker-end="url(#arrow)"/>
-    <text class="legend-text" x="990" y="1239">Asociacion</text>
+    <path class="link" d="M 940 1479 L 978 1479" marker-end="url(#arrow)"/>
+    <text class="legend-text" x="990" y="1484">Asociacion</text>
 
-    <text class="legend-text" x="960" y="1274">Multiplicidades: 1 · 0..1 · 0..*</text>
-    <text class="legend-text" x="960" y="1306">I..IV: agrupadores visuales, no son tipos</text>
-    <text class="legend-text" x="960" y="1338">LineDiscountKind: enum anidado</text>
+    <text class="legend-text" x="960" y="1519">Multiplicidades: 1 · 0..1 · 0..*</text>
+    <text class="legend-text" x="960" y="1551">I..IV: agrupadores visuales, no son tipos</text>
+    <text class="legend-text" x="960" y="1583">LineDiscountKind: enum anidado</text>
   </g>
 
   <!-- ==================================================== NOTAS -->
   <g id="notas">
-    <rect class="panel" x="680" y="400" width="510" height="275" rx="8"/>
+    <rect class="panel" x="680" y="400" width="510" height="330" rx="8"/>
     <text class="panel-title" x="696" y="424">Jerarquia — reglas de integridad</text>
     <text class="panel-text" x="696" y="446">A1  no hay dos lineas con el mismo lineNumber</text>
     <text class="panel-text" x="696" y="465">A2  el padre de una linea existe en el documento (no hay huerfanas)</text>
@@ -418,31 +420,44 @@
     <text class="panel-text" x="696" y="579">A7  cada PACK_HEADER tiene al menos un PACK_COMPONENT</text>
     <text class="panel-text" x="696" y="598">A8  cada PACK_HEADER tiene exactamente un componente principal</text>
     <text class="panel-text" x="696" y="617">A9  ese componente principal es el primero del pack por lineNumber</text>
-    <text class="panel-text" x="696" y="636">parentLineNumber es obligatorio para PACK_COMPONENT, WORKSHOP_EXTENSION</text>
-    <text class="panel-text" x="696" y="655">y WARRANTY_EXTENSION, y prohibido para STANDALONE y PACK_HEADER.</text>
+    <text class="panel-text" x="696" y="636">Reglas del propio VO LineHierarchy.create:</text>
+    <text class="panel-text" x="696" y="655">parentLineNumber es obligatorio para PACK_COMPONENT, WORKSHOP_EXTENSION</text>
+    <text class="panel-text" x="696" y="674">y WARRANTY_EXTENSION, y prohibido para STANDALONE y PACK_HEADER.</text>
+    <text class="panel-text" x="696" y="693">una linea no puede ser su propio padre.</text>
+    <text class="panel-text" x="696" y="712">solo un PACK_COMPONENT puede ser el componente principal de su pack.</text>
 
-    <rect class="panel" x="680" y="695" width="510" height="199" rx="8"/>
-    <text class="panel-title" x="696" y="719">Trazabilidad — reglas de integridad</text>
-    <text class="panel-text" x="696" y="741">Exclusion mutua estricta: una linea no lleva series y lotes a la vez.</text>
-    <text class="panel-text" x="696" y="760">Restriccion por rol: solo STANDALONE y PACK_COMPONENT son trazables;</text>
-    <text class="panel-text" x="696" y="779">PACK_HEADER, WORKSHOP_EXTENSION y WARRANTY_EXTENSION no llevan unidades.</text>
-    <text class="panel-text" x="696" y="798">Series: sin duplicados y un serial por unidad; el conteo usa |quantity|,</text>
-    <text class="panel-text" x="696" y="817">de modo que un abono exige los mismos seriales; una cantidad fraccionaria</text>
-    <text class="panel-text" x="696" y="836">no es serializable.</text>
-    <text class="panel-text" x="696" y="855">Lotes: sin duplicados y la suma CON SIGNO de las asignaciones debe igualar</text>
-    <text class="panel-text" x="696" y="874">exactamente la cantidad de la linea.</text>
+    <rect class="panel" x="680" y="750" width="510" height="256" rx="8"/>
+    <text class="panel-title" x="696" y="774">Trazabilidad — reglas de integridad</text>
+    <text class="panel-text" x="696" y="796">Exclusion mutua estricta: una linea no lleva series y lotes a la vez.</text>
+    <text class="panel-text" x="696" y="815">Restriccion por rol: solo STANDALONE y PACK_COMPONENT son trazables;</text>
+    <text class="panel-text" x="696" y="834">PACK_HEADER, WORKSHOP_EXTENSION y WARRANTY_EXTENSION no llevan unidades.</text>
+    <text class="panel-text" x="696" y="853">Series: sin duplicados y un serial por unidad; el conteo usa |quantity|</text>
+    <text class="panel-text" x="696" y="872">de modo que un abono exige los mismos seriales; una cantidad fraccionaria</text>
+    <text class="panel-text" x="696" y="891">no es serializable.</text>
+    <text class="panel-text" x="696" y="910">El numero de serie no admite espacios, coma ni punto y coma.</text>
+    <text class="panel-text" x="696" y="929">Lotes: sin duplicados y la suma CON SIGNO de las asignaciones debe igualar</text>
+    <text class="panel-text" x="696" y="948">exactamente la cantidad de la linea.</text>
+    <text class="panel-text" x="696" y="967">El signo de la cantidad lo fija el documento: solo la serie RECTIFYING</text>
+    <text class="panel-text" x="696" y="986">admite lineas negativas.</text>
 
-    <rect class="panel" x="680" y="914" width="510" height="218" rx="8"/>
-    <text class="panel-title" x="696" y="938">Valoracion comercial y calificacion fiscal</text>
-    <text class="panel-text" x="696" y="960">LineCommercialPricing.create: bruto = unitPrice x quantity (escala 2, HALF_UP);</text>
-    <text class="panel-text" x="696" y="979">el descuento se resta y nunca puede superar el bruto; el bruto no puede</text>
-    <text class="panel-text" x="696" y="998">ser negativo (Amount es no negativo).</text>
-    <text class="panel-text" x="696" y="1017">LineDiscount en cascada: cada paso descuenta sobre el restante</text>
-    <text class="panel-text" x="696" y="1036">(bruto 100,00 con 10%+5% -&gt; descuenta 14,50 y deja 85,50).</text>
-    <text class="panel-text" x="696" y="1055">LineTaxInfo: la linea clasifica con su ProductVatType y su VatRate; la base</text>
-    <text class="panel-text" x="696" y="1074">imponible es su lineTotal y la cuota se liquida en el desglose de cabecera.</text>
-    <text class="panel-text" x="696" y="1093">A12: la suma de lineTotal por tipo de IVA cuadra con la base del desglose,</text>
-    <text class="panel-text" x="696" y="1112">tolerando exactamente el coste de portes.</text>
+    <rect class="panel" x="680" y="1026" width="510" height="351" rx="8"/>
+    <text class="panel-title" x="696" y="1050">Valoracion comercial y calificacion fiscal</text>
+    <text class="panel-text" x="696" y="1072">LineCommercialPricing.create: bruto = unitPrice x quantity (escala 2, HALF_UP);</text>
+    <text class="panel-text" x="696" y="1091">unitCost no participa en el bruto, pero debe usar la misma divisa que unitPrice.</text>
+    <text class="panel-text" x="696" y="1110">El descuento se resta y nunca puede superar el bruto; el bruto no puede</text>
+    <text class="panel-text" x="696" y="1129">ser negativo (Amount es no negativo).</text>
+    <text class="panel-text" x="696" y="1148">LineDiscount en cascada: cada paso descuenta sobre el restante</text>
+    <text class="panel-text" x="696" y="1167">(bruto 100,00 con 10%+5% -&gt; descuenta 14,50 y deja 85,50).</text>
+    <text class="panel-text" x="696" y="1186">El descuento de importe fijo debe ir en la divisa del bruto.</text>
+    <text class="panel-text" x="696" y="1205">Un Amount con mas de 2 decimales se redondea (HALF_UP), nunca se rechaza.</text>
+    <text class="panel-text" x="696" y="1224">LineTaxInfo: la linea clasifica con su ProductVatType y su VatRate; la base</text>
+    <text class="panel-text" x="696" y="1243">imponible es su lineTotal y la cuota se liquida en el desglose de cabecera.</text>
+    <text class="panel-text" x="696" y="1262">ProductVatType: el token de wire es el nombre de la constante; los codigos</text>
+    <text class="panel-text" x="696" y="1281">fisicos los traduce el adaptador de infraestructura.</text>
+    <text class="panel-text" x="696" y="1300">A10: la linea usa la divisa del documento.</text>
+    <text class="panel-text" x="696" y="1319">A11: un PACK_HEADER no valoriza: su lineTotal es cero.</text>
+    <text class="panel-text" x="696" y="1338">A12: la suma de lineTotal por tipo de IVA cuadra con la base del desglose,</text>
+    <text class="panel-text" x="696" y="1357">tolerando exactamente el coste de portes.</text>
   </g>
 
 </svg>

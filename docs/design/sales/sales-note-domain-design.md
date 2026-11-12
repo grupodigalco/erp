@@ -22,7 +22,7 @@ propio. Ninguno de los tres duplica a los otros: entre los cubren completo.
 |---|---|---|
 | [`sales-note-overview.svg`](sales-note-overview.svg) | **Estructural / alto nivel** | La forma del agregado sin ruido visual: `SalesNote` (raíz), `SalesNoteLine` (entidad interna) y los value objects estructurantes (`DocumentTotals`, `DocumentDates`, `DocumentCurrency`, `SalesCustomer`, `LineHierarchy`, `LineCommercialPricing`), con sus relaciones de composición y multiplicidades. **Sin listas de atributos ni de métodos.** |
 | [`sales-note-header.svg`](sales-note-header.svg) | **Detalle de cabecera y totales** | La cabecera del documento y sus value objects satélite con atributos y tipos: identificación (`Exercise`, `BillingSeries`, `NoteNumber`), `DocumentDates`, `References`, `AgentName` (opcional), `SalesCustomer`, `DocumentCurrency` + `ExchangeRate`, `PaymentMethod` / `BillingType`, `DocumentObservations`, `ShippingDetails` (portes), `TaxConfiguration`, `DocumentTotals` y su desglose `VatBreakdownLine` (`0..*`: el desglose puede estar vacío cuando el documento no tiene líneas imponibles). |
-| [`sales-note-lines.svg`](sales-note-lines.svg) | **Detalle de líneas y trazabilidad** | `SalesNoteLine` con sus delegadores, la jerarquía (`LineHierarchy`, `LineNumber`, `LineRole`), la clasificación del producto (`ProductSku`, `LineDescription`, `Weight`, `IntrastatCode`), `Quantity` con soporte de signo, `WarrantyCoverage` / `WarrantyType`, la valoración comercial (`LineCommercialPricing`, `LineDiscount`, `LineDiscountKind`), la calificación fiscal (`LineTaxInfo`, `ProductVatType`) y la trazabilidad (`SerialNumber`, `BatchNumber`, `LineBatchAllocation`), con las notas de exclusión mutua, restricción por rol y reglas de signo en abonos. |
+| [`sales-note-lines.svg`](sales-note-lines.svg) | **Detalle de líneas y trazabilidad** | `SalesNoteLine` con sus 11 atributos, la jerarquía (`LineHierarchy`, `LineNumber`, `LineRole`), la clasificación del producto (`ProductSku`, `LineDescription`, `Weight`, `IntrastatCode`), `Quantity` con soporte de signo, `WarrantyCoverage` / `WarrantyType`, la valoración comercial (`LineCommercialPricing`, `LineDiscount`, `LineDiscountKind`), la calificación fiscal (`LineTaxInfo`, `ProductVatType`, `VatRate`) y la trazabilidad (`SerialNumber`, `BatchNumber`, `LineBatchAllocation`), con las notas de exclusión mutua, restricción por rol, reglas de signo en abonos y las invariantes de agregación sobre las líneas (A1–A12). |
 
 > **Nota terminológica.** El diagrama de cabecera rotula el grupo de identificación
 > como *DocumentIdentifier* y el de líneas como *ProductDetails*, pero **ninguno de los
@@ -472,7 +472,7 @@ Este concepto se llama **observaciones** y no "notas" por el renombrado document
 `shippingDetails.transportType` / `shippingDetails.deliveryAddress` cuando falta uno de
 los dos obligatorios.
 
-`ShippingDetails.freightVatType()` devuelve **siempre** `ProductVatType.NORMAL`. Es una
+`ShippingDetails.freightVatType()` devuelve **siempre** `ProductVatType.STANDARD`. Es una
 decisión de modelo: el porte se liquida al tipo general. Esa constante es la que usa el
 agregado para tolerar la diferencia de portes en A12 (§5, A12).
 
@@ -859,10 +859,15 @@ calcula el desglose de cabecera (§3.4).
 
 ### 4.6 Trazabilidad logística
 
-`SerialNumber` y `BatchNumber` son VOs equivalentes: `record ...(String value)`, con
-`create(...)` que rechaza `null` (`InvalidSalesNoteException`), vacío o en blanco
-(`"must not be empty"`) y cualquier valor que contenga un espacio (`"must not contain
-spaces"`).
+`SerialNumber` y `BatchNumber` comparten forma (`record ...(String value)`) pero **no**
+son equivalentes en sus reglas: `create(...)` de ambos rechaza `null`
+(`InvalidSalesNoteException`), vacío o en blanco (`"must not be empty"`).
+
+- `SerialNumber` rechaza además cualquier **espacio en blanco**
+  (`"must not contain whitespace"`) y los caracteres **coma** y **punto y coma**
+  (`"must not contain a comma or a semicolon"`): un número de serie es un código
+  atómico y esos caracteres son el delimitador de la columna física.
+- `BatchNumber` rechaza únicamente el **espacio** (`"must not contain spaces"`).
 
 `LineBatchAllocation` (`record LineBatchAllocation(BatchNumber batchNumber, Quantity
 quantity)`): `create(...)` exige ambos no nulos y rechaza la cantidad **cero**
@@ -1001,7 +1006,7 @@ private static boolean isFreightDifference(BigDecimal difference, ShippingDetail
 
 Es decir: la diferencia se tolera **sólo** si (a) el documento tiene coste de portes,
 (b) el tipo de IVA de la diferencia es el tipo del porte (`freightVatType()`, siempre
-`NORMAL`), y (c) el valor absoluto de la diferencia es exactamente el coste de portes.
+`STANDARD`), y (c) el valor absoluto de la diferencia es exactamente el coste de portes.
 Sin coste de portes configurado, cualquier diferencia se rechaza.
 
 ### 5.1 Invariantes de cabecera validadas por el agregado

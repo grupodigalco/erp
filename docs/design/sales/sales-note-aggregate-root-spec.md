@@ -355,7 +355,7 @@ El tipo de cambio es un **dato de cabecera**, no una conversión aplicada a los 
 
 `ShippingDetails.create(...)` lanza `InvalidSalesNoteException` con `shippingDetails.transportType` / `shippingDetails.deliveryAddress`.
 
-`ShippingDetails.freightVatType()` devuelve **siempre** `ProductVatType.NORMAL`: es una decisión de modelo — el porte se liquida al tipo general. Esa constante es la que usa el agregado para tolerar la diferencia de portes en A12.
+`ShippingDetails.freightVatType()` devuelve **siempre** `ProductVatType.STANDARD`: es una decisión de modelo — el porte se liquida al tipo general. Esa constante es la que usa el agregado para tolerar la diferencia de portes en A12.
 
 `ShippingDetails` **no conoce la divisa del documento** (no recibe un `DocumentCurrency`), por lo que la coherencia de su `freightCost` con la moneda de la cabecera la verifica `SalesNote.requireDocumentCurrency(...)`, no el VO.
 
@@ -589,12 +589,12 @@ PASO 5 — Tolerancia acotada de portes
   esDiferenciaDePortes(diferencia, shipping, categoría):
       si shipping == null:                    false
       si shipping.freightCost == null:        false
-      si shipping.freightVatType() != categoría: false   // freightVatType() == NORMAL siempre
+      si shipping.freightVatType() != categoría: false   // freightVatType() == STANDARD siempre
       return |diferencia| == shipping.freightCost.value()
 
 SALIDA:
   Σ lineTotal por categoría  ==  base del desglose por categoría
-  (con la única excepción acotada del coste de portes, en categoría NORMAL)
+  (con la única excepción acotada del coste de portes, en categoría STANDARD)
 ```
 
 **Exacto, no aproximado.** La comparación usa `BigDecimal.compareTo`, **no** `equals`: `10.0` y `10.00` son el mismo importe a efectos de la aritmética del dominio (aunque `BigDecimal.equals` los consideraría distintos).
