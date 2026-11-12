@@ -13,7 +13,8 @@
           (3) Application Layer &#8212; module shared: el motor de auditoria vendor-neutral (ADR-045)
           (4) Driven Adapters (Wingest JPA, solo lectura) abajo
         El motor de auditoria vive en shared (shared/application/audit): AuditSnapshot, AuditColumn,
-        AuditLineSnapshot, AuditColumnKey, AuditDiscrepancy y AuditSnapshotComparator.
+        AuditLineSnapshot, AuditColumnKey, AuditColumnKind, AuditDiscrepancy, AuditFieldLabel
+        y AuditSnapshotComparator.
         La flecha de realizacion va del adaptador hacia el puerto (UML --|&gt;), con el triangulo
         hueco en el extremo del puerto, y su corredor vertical (x=1230) queda despejado.</desc>
 
@@ -116,7 +117,7 @@
   <text class="title-sub"    x="900" y="66" text-anchor="middle">
     Clean Architecture &#183; module <tspan font-weight="700">sales</tspan> (sub-module <tspan font-weight="700">note</tspan>) &#183; RF-7d &#183; Driven Adapter <tspan font-weight="700">wingest</tspan> (read-only) &#183; motor de auditoria compartido en <tspan font-weight="700">shared</tspan> (ADR-045)
   </text>
-  <text class="title-accent" x="900" y="88" text-anchor="middle">Source of truth: AGENTS.md &#167;8 + ADR-001, ADR-002, ADR-005, ADR-008, ADR-017, ADR-035, ADR-037, ADR-040, ADR-045, ADR-046, ADR-052, ADR-053</text>
+  <text class="title-accent" x="900" y="88" text-anchor="middle">Source of truth: AGENTS.md &#167;8 + ADR-001, ADR-002, ADR-005, ADR-008, ADR-035, ADR-037, ADR-040, ADR-045, ADR-046, ADR-050, ADR-052, ADR-053, ADR-058, ADR-059</text>
 
   <!-- ==================== FLOATING BOX 1 - DRIVING ADAPTER ==================== -->
   <g id="floating-controller">
@@ -146,7 +147,7 @@
       <text class="note-text" x="320" y="342">&#8226; POST /api/sales-notes/audit &#8594; 200 informe de discrepancias</text>
       <text class="note-text" x="920" y="342">&#8226; POST /api/sales-notes/audit/batch &#8594; 200 informe agregado</text>
       <text class="note-text" x="320" y="360">&#8226; 400 payload invalido &#183; 401 token ausente &#183; 503 fallo tecnico del ERP</text>
-      <text class="note-text" x="920" y="360">&#8226; 422 payment_method_not_found &#183; 422 validation (rango o nota)</text>
+      <text class="note-text" x="920" y="360">&#8226; 422 payment_method_not_found &#183; 422 validation (texto de observacion)</text>
       <text class="note-text" x="320" y="378">&#8226; una nota ausente en el ERP Externo NO es un error: es un informe</text>
       <text class="note-text" x="920" y="378">&#8226; la ventana del lote es inclusiva por dia sobre FECALB</text>
       <text class="note-text" x="320" y="396">&#8226; el controller se publica por erp.adapter=wingest, no por &#64;ConditionalOnBean</text>
@@ -165,7 +166,7 @@
     <g id="usecase-audit">
       <rect class="class-hero-box" x="140" y="510" width="520" height="270"/>
       <rect class="class-hero-header" x="140" y="510" width="520" height="32"/>
-      <text x="156" y="532" font-size="11" font-weight="700" fill="#ffffff" letter-spacing="0.6px">USE CASE &#183; PROTAGONIST &#183; &#171;@Bean&#187;</text>
+      <text x="156" y="532" font-size="11" font-weight="700" fill="#ffffff" letter-spacing="0.6px">USE CASE &#183; PROTAGONIST &#183; &#171;use-case&#187; &#187; final</text>
 
       <text class="class-name-hero" x="156" y="568">AuditSalesNoteUseCase</text>
       <text class="class-package"     x="156" y="586">com.digalco.erp.sales.note.application.usecase</text>
@@ -190,7 +191,7 @@
     <g id="usecase-audit-batch">
       <rect class="class-hero-box" x="680" y="510" width="480" height="270"/>
       <rect class="class-hero-header" x="680" y="510" width="480" height="32"/>
-      <text x="696" y="532" font-size="11" font-weight="700" fill="#ffffff" letter-spacing="0.6px">USE CASE &#183; PROTAGONIST &#183; &#171;@Bean&#187;</text>
+      <text x="696" y="532" font-size="11" font-weight="700" fill="#ffffff" letter-spacing="0.6px">USE CASE &#183; PROTAGONIST &#183; &#171;use-case&#187; &#187; final</text>
 
       <text class="class-name-hero" x="696" y="568">AuditSalesNoteBatchUseCase</text>
       <text class="class-package"     x="696" y="586">com.digalco.erp.sales.note.application.usecase</text>
@@ -208,7 +209,7 @@
       <text class="method-text" x="696" y="716" font-size="10">
         <tspan class="method-name">execute</tspan>(<tspan class="field-mod">SalesNoteAuditBatchRequestDto</tspan> request)
       </text>
-      <text class="note-text" x="696" y="736">&#8226; from &gt; to &#8594; InvalidSalesNoteValueException</text>
+      <text class="note-text" x="696" y="736">&#8226; from &gt; to &#8594; InvalidSalesNoteValueException &#8594; 400 validation</text>
       <text class="note-text" x="696" y="754">&#8226; itera el auditor: el informe es la suma de los informes</text>
       <text class="note-text" x="696" y="772">&#8226; unexpectedInErp: notas del ERP en el rango que Datom no envio</text>
     </g>
@@ -285,7 +286,7 @@
       <text class="method-text" x="712" y="1189" font-size="9">  resolve(<tspan class="field-mod">PaymentMethod</tspan> paymentMethod)</text>
       <text class="note-text" x="712" y="1211">&#8226; null &#8594; null: el catalogo no se consulta</text>
       <text class="note-text" x="712" y="1231">&#8226; NotFound &#8594; SalesNotePaymentMethodNotFoundException (422)</text>
-      <text class="note-text" x="712" y="1249">&#8226; Validation &#8594; InvalidSalesNoteValueException (422)</text>
+      <text class="note-text" x="712" y="1249">&#8226; Validation &#8594; InvalidSalesNoteValueException (400)</text>
     </g>
 
     <!-- 2g. Shared public API -->
@@ -350,6 +351,15 @@
         <text class="field-text" x="1222" y="1088" font-size="9.5">- exercise : Exercise</text>
         <text class="field-text" x="1222" y="1102" font-size="9.5">- number : NoteNumber</text>
       </g>
+    </g>
+    <!-- 2i. Wiring note (SalesNoteConfiguration) -->
+    <g id="wiring-note">
+      <text class="layer-subtitle-text" x="152" y="1056">wiring &#183; SalesNoteConfiguration (infrastructure.config)</text>
+      <text class="note-text" x="152" y="1078">&#8226; los beans se declaran ahi; la clase no lleva &#64;Bean (ADR-059)</text>
+      <text class="note-text" x="152" y="1098">&#8226; &#64;ConditionalOnBean(ErpSalesNoteGateway): sin adaptador</text>
+      <text class="note-text" x="152" y="1118">&#160;&#160;&#160;no arranca el endpoint (ADR-052)</text>
+      <text class="note-text" x="152" y="1138">&#8226; los beans de auditoria exigen ademas</text>
+      <text class="note-text" x="152" y="1158">&#160;&#160;&#160;&#64;ConditionalOnBean(ErpSalesNoteAuditGateway)</text>
     </g>
   </g>
 
@@ -474,7 +484,7 @@
       <text class="vocab-text" x="1264" y="1700">NOTE_MISSING_IN_ERP, NOTE_UNEXPECTED_IN_ERP,</text>
       <text class="vocab-text" x="1264" y="1718">LINE_MISSING_IN_ERP, LINE_UNEXPECTED_IN_ERP,</text>
       <text class="vocab-text" x="1264" y="1736">HEADER_FIELD_MISMATCH, LINE_FIELD_MISMATCH</text>
-      <text class="vocab-text" x="1252" y="1766"><tspan font-weight="700">AuditFieldLabel</tspan>.of(): "KEY" (cabecera)</text>
+      <text class="vocab-text" x="1252" y="1766"><tspan font-weight="700">AuditFieldLabel</tspan>.of(d): "KEY" (cabecera)</text>
       <text class="vocab-text" x="1264" y="1784">&#160;&#160;&#160;"lines[N].KEY" (linea)</text>
       <line class="class-sep" x1="1252" y1="1800" x2="1658" y2="1800"/>
       <text class="note-text" x="1252" y="1822">&#8226; el motor no se filtra al transporte: cada</text>
@@ -616,7 +626,7 @@
     <line class="arrow-depend" x1="580" y1="2398" x2="640" y2="2398" marker-end="url(#depend)"/>
     <text class="legend-text" x="650" y="2402">uses / depends</text>
 
-    <text class="legend-text" x="210" y="2432" font-style="italic">&#171;interface&#187; &#183; &#171;use-case&#187; &#183; &#171;adapter&#187; &#183; &#171;record&#187; &#183; &#171;enumeration&#187; &#183; &#171;enum&#187;</text>
+    <text class="legend-text" x="210" y="2432" font-style="italic">&#171;interface&#187; &#183; &#171;use-case&#187; &#183; &#171;class&#187; &#187; final &#183; &#171;adapter&#187; &#183; &#171;record&#187; &#183; &#171;enumeration&#187; &#183; &#171;enum&#187; &#183; &#171;aggregate-root&#187; &#183; &#171;entity&#187;</text>
 
     <text class="legend-title" x="880" y="2402">How to read</text>
     <text class="footer-text" x="880" y="2428">Arriba: quien llama (el controller de REST).</text>
@@ -624,6 +634,6 @@
     <text class="footer-text" x="880" y="2468">Abajo: el adaptador Wingest de solo lectura, que se enchufa en el puerto.</text>
   </g>
 
-  <text class="footer-text" x="1700" y="2505" text-anchor="end">v1.3 &#183; module sales.note &#183; RF-7d &#183; ADR-001 / 002 / 005 / 008 / 017 / 023 / 028 / 035 / 037 / 040 / 045 / 046 / 052 / 053</text>
+  <text class="footer-text" x="1700" y="2505" text-anchor="end">v1.4 &#183; module sales.note &#183; RF-7d &#183; ADR-001 / 002 / 005 / 008 / 023 / 028 / 035 / 037 / 040 / 045 / 046 / 050 / 052 / 053 / 058 / 059</text>
 
 </svg>
