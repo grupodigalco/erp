@@ -40,12 +40,12 @@ class CustomerAddressMapperTest {
     // ====================================================================
     // toEntity — address VO → Wingest address columns
     //
-    // Composes: cal1 (CustomerAddressFormatter.formatStreet),
+    // Composes: cal1 (shared AddressFormatter.formatStreet),
     // cal2 (address.city().value() truncated to 100), codpos (projection.postalCode()
     // when present, otherwise address.postalCode()),
     // and pob/estado/pais ONLY when the PostalCodeProjection is present.
-    // usuprop is delegated to CustomerUsupropFormatter — its coverage lives in
-    // CustomerUsupropFormatterTest, not here.
+    // usuprop is delegated to the shared UsupropFormatter — its coverage lives in
+    // shared's UsupropFormatterTest, not here.
     // ====================================================================
 
     @Nested
@@ -205,7 +205,7 @@ class CustomerAddressMapperTest {
     // MappingUtils.valueObjectOrNull: a blank column yields absence (null),
     // a present column yields the VO built by its validated factory. The
     // country is delegated to
-    // CountryColumnResolver.resolveCountry — the country-resolution branch is
+    // CountryColumnResolver.toDomain — the country-resolution branch is
     // covered by CountryColumnResolverTest; here we verify that
     // CustomerAddressMapper.toDomain PASSES the entity+projection and that the result
     // lands on address.country.
@@ -382,7 +382,7 @@ class CustomerAddressMapperTest {
                 false,
                 LegalName.create("EMPRESA TEST S.L."),
                 TradeName.create("EMPRESA TEST"),
-                Activity.of(List.of("EMPP")),
+                Activity.create(List.of("EMPP")),
                 null);
     }
 }

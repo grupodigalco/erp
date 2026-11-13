@@ -21,7 +21,6 @@ public class OtherCountryPostalCodeLookupStrategy extends AbstractPostalCodeLook
     @Override
     public boolean supports(Country country) {
         // Explicit rather than a true catch-all, so the factory dispatch does not depend on bean order.
-        return !"ES".equals(country.code().value())
-                && !"PT".equals(country.code().value());
+        return !WingestPostalCodeCountryPolicy.isStrict(country.code());
     }
 }

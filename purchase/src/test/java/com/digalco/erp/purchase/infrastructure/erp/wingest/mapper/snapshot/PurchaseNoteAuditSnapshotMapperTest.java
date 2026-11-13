@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.digalco.erp.purchase.domain.model.PurchaseNote;
 import com.digalco.erp.purchase.domain.model.PurchaseNoteLine;
-import com.digalco.erp.purchase.domain.model.vo.Channel;
 import com.digalco.erp.purchase.domain.model.vo.MonetaryAmount;
 import com.digalco.erp.purchase.domain.model.vo.PaymentMethodCode;
 import com.digalco.erp.purchase.domain.model.vo.PurchaseNoteId;
@@ -13,6 +12,7 @@ import com.digalco.erp.purchase.infrastructure.erp.wingest.entity.PurchaseNoteEn
 import com.digalco.erp.purchase.infrastructure.erp.wingest.entity.PurchaseNoteLineEntity;
 import com.digalco.erp.purchase.infrastructure.erp.wingest.mapper.PurchaseNoteEntityMapper;
 import com.digalco.erp.purchase.infrastructure.erp.wingest.mapper.PurchaseNoteLineEntityMapper;
+import com.digalco.erp.shared.application.audit.AuditColumnKey;
 import com.digalco.erp.shared.application.audit.AuditColumnKind;
 import com.digalco.erp.shared.application.audit.AuditDiscrepancy;
 import com.digalco.erp.shared.application.audit.AuditDiscrepancySeverity;
@@ -35,19 +35,20 @@ class PurchaseNoteAuditSnapshotMapperTest {
 
     private static final LocalDate ISSUE_DATE = LocalDate.of(2026, 3, 1);
 
-    private static final String CHANNEL = "B";
-
     private static final String PAYMENT_METHOD_CODE = "C1";
 
     private static final int PROVIDER_CODE = 42;
 
     // The 6 comparable columns of the header: the ones whose value comes from the payload.
-    private static final List<String> HEADER_COLUMNS = List.of(
-            "CODPRO", "FORPAG", "FECALB", "IMPBAS1", "IMPIVA1", "TOTFAC");
+    private static final List<AuditColumnKey> HEADER_COLUMNS = List.of(
+            AuditColumnKey.PROVIDER_CODE, AuditColumnKey.PAYMENT_METHOD, AuditColumnKey.ISSUE_DATE,
+            AuditColumnKey.TAX_BASE_1, AuditColumnKey.TAX_AMOUNT_1, AuditColumnKey.TOTAL_AMOUNT);
 
     // The 8 comparable columns of a line: the ones whose value comes from the payload.
-    private static final List<String> LINE_COLUMNS = List.of(
-            "NUMLIN", "CODART", "DESMOD", "CANPED", "CANSER", "PRE", "PRECOS", "SUBTOT");
+    private static final List<AuditColumnKey> LINE_COLUMNS = List.of(
+            AuditColumnKey.LINE_NUMBER, AuditColumnKey.ARTICLE_CODE, AuditColumnKey.LINE_DESCRIPTION,
+            AuditColumnKey.ORDERED_QUANTITY, AuditColumnKey.SHIPPED_QUANTITY, AuditColumnKey.UNIT_PRICE,
+            AuditColumnKey.UNIT_COST, AuditColumnKey.LINE_SUBTOTAL);
 
     @Test
     @DisplayName("The snapshot carries exactly the 6 comparable columns of the header")
@@ -75,11 +76,11 @@ class PurchaseNoteAuditSnapshotMapperTest {
     void only_the_description_of_a_line_is_truncatable() {
         AuditSnapshot snapshot = aSnapshot();
 
-        assertThat(snapshot.lines().get(0).columns().get("DESMOD").kind())
+        assertThat(snapshot.lines().get(0).columns().get(AuditColumnKey.LINE_DESCRIPTION).kind())
                 .isEqualTo(AuditColumnKind.TRUNCATABLE);
-        assertThat(snapshot.columns().get("TOTFAC").kind()).isEqualTo(AuditColumnKind.EXACT);
-        assertThat(snapshot.columns().get("CODPRO").kind()).isEqualTo(AuditColumnKind.EXACT);
-        assertThat(snapshot.lines().get(0).columns().get("PRE").kind()).isEqualTo(AuditColumnKind.EXACT);
+        assertThat(snapshot.columns().get(AuditColumnKey.TOTAL_AMOUNT).kind()).isEqualTo(AuditColumnKind.EXACT);
+        assertThat(snapshot.columns().get(AuditColumnKey.PROVIDER_CODE).kind()).isEqualTo(AuditColumnKind.EXACT);
+        assertThat(snapshot.lines().get(0).columns().get(AuditColumnKey.UNIT_PRICE).kind()).isEqualTo(AuditColumnKind.EXACT);
     }
 
     @Test
@@ -87,9 +88,9 @@ class PurchaseNoteAuditSnapshotMapperTest {
     void the_amounts_of_the_header_are_rendered_at_scale_six() {
         AuditSnapshot snapshot = aSnapshot();
 
-        assertThat(snapshot.columns().get("IMPBAS1").value()).matches("-?\\d+\\.\\d{6}");
-        assertThat(snapshot.columns().get("IMPIVA1").value()).matches("-?\\d+\\.\\d{6}");
-        assertThat(snapshot.columns().get("TOTFAC").value()).matches("-?\\d+\\.\\d{6}");
+        assertThat(snapshot.columns().get(AuditColumnKey.TAX_BASE_1).value()).matches("-?\\d+\\.\\d{6}");
+        assertThat(snapshot.columns().get(AuditColumnKey.TAX_AMOUNT_1).value()).matches("-?\\d+\\.\\d{6}");
+        assertThat(snapshot.columns().get(AuditColumnKey.TOTAL_AMOUNT).value()).matches("-?\\d+\\.\\d{6}");
     }
 
     @Test
@@ -97,11 +98,11 @@ class PurchaseNoteAuditSnapshotMapperTest {
     void the_quantities_and_the_amounts_of_a_line_are_rendered_at_scale_six() {
         AuditLineSnapshot line = aSnapshot().lines().get(0);
 
-        assertThat(line.columns().get("CANPED").value()).matches("-?\\d+\\.\\d{6}");
-        assertThat(line.columns().get("CANSER").value()).matches("-?\\d+\\.\\d{6}");
-        assertThat(line.columns().get("PRE").value()).matches("-?\\d+\\.\\d{6}");
-        assertThat(line.columns().get("PRECOS").value()).matches("-?\\d+\\.\\d{6}");
-        assertThat(line.columns().get("SUBTOT").value()).matches("-?\\d+\\.\\d{6}");
+        assertThat(line.columns().get(AuditColumnKey.ORDERED_QUANTITY).value()).matches("-?\\d+\\.\\d{6}");
+        assertThat(line.columns().get(AuditColumnKey.SHIPPED_QUANTITY).value()).matches("-?\\d+\\.\\d{6}");
+        assertThat(line.columns().get(AuditColumnKey.UNIT_PRICE).value()).matches("-?\\d+\\.\\d{6}");
+        assertThat(line.columns().get(AuditColumnKey.UNIT_COST).value()).matches("-?\\d+\\.\\d{6}");
+        assertThat(line.columns().get(AuditColumnKey.LINE_SUBTOTAL).value()).matches("-?\\d+\\.\\d{6}");
     }
 
     @Test
@@ -109,7 +110,7 @@ class PurchaseNoteAuditSnapshotMapperTest {
     void the_issue_date_is_rendered_as_the_day_it_belongs_to() {
         AuditSnapshot snapshot = aSnapshot();
 
-        assertThat(snapshot.columns().get("FECALB").value()).isEqualTo("2026-03-01");
+        assertThat(snapshot.columns().get(AuditColumnKey.ISSUE_DATE).value()).isEqualTo("2026-03-01");
     }
 
     @Test
@@ -129,8 +130,8 @@ class PurchaseNoteAuditSnapshotMapperTest {
 
         AuditSnapshot snapshot = PurchaseNoteAuditSnapshotMapper.toSnapshot(entity, List.of());
 
-        assertThat(snapshot.columns().get("TOTFAC").value()).isEqualTo("null");
-        assertThat(snapshot.columns().get("FORPAG").value()).isEqualTo("null");
+        assertThat(snapshot.columns().get(AuditColumnKey.TOTAL_AMOUNT).value()).isEqualTo("null");
+        assertThat(snapshot.columns().get(AuditColumnKey.PAYMENT_METHOD).value()).isEqualTo("null");
     }
 
     @Test
@@ -150,7 +151,7 @@ class PurchaseNoteAuditSnapshotMapperTest {
 
         assertThat(discrepancies).hasSize(1);
         assertThat(discrepancies.get(0).severity()).isEqualTo(AuditDiscrepancySeverity.WARNING);
-        assertThat(discrepancies.get(0).field()).isEqualTo("lines[1].DESMOD");
+        assertThat(discrepancies.get(0).field()).isEqualTo(AuditColumnKey.LINE_DESCRIPTION);
     }
 
     private AuditSnapshot aSnapshot() {
@@ -165,7 +166,6 @@ class PurchaseNoteAuditSnapshotMapperTest {
     private static PurchaseNote aNote() {
         return PurchaseNote.create(
                 PurchaseNoteId.create(EXERCISE, NOTE_NUMBER),
-                Channel.create(CHANNEL),
                 ISSUE_DATE,
                 Code.create(PROVIDER_CODE),
                 PaymentMethodCode.create(PAYMENT_METHOD_CODE),

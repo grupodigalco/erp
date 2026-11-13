@@ -1,9 +1,39 @@
 package com.digalco.erp.catalog.application.usecase;
 
 import com.digalco.erp.catalog.application.dto.ProductDto;
+import com.digalco.erp.catalog.application.mapper.ProductApplicationMapper;
+import com.digalco.erp.catalog.application.ports.ErpCatalogGateway;
+import com.digalco.erp.shared.application.ports.TechnicalError;
+import com.digalco.erp.catalog.domain.entities.Product;
+import com.digalco.erp.shared.domain.exception.DomainException;
 import com.digalco.erp.shared.result.Result;
 
-public interface SyncProductUseCase {
+public final class SyncProductUseCase {
 
-    Result<ProductDto, ProductSyncError> execute(ProductDto dto);
+    private final ErpCatalogGateway gateway;
+
+    public SyncProductUseCase(ErpCatalogGateway gateway) {
+        this.gateway = gateway;
+    }
+
+    public Result<ProductDto, ProductSyncError> execute(ProductDto dto) {
+        if (dto == null) {
+            return new Result.Error<>(new ProductSyncError.ValidationError(
+                    "Product DTO must not be null"));
+        }
+
+        final Product product;
+        try {
+            product = ProductApplicationMapper.toDomain(dto);
+        } catch (DomainException ex) {
+            return new Result.Error<>(new ProductSyncError.ValidationError(ex.getMessage()));
+        }
+
+        return switch (gateway.syncProduct(product)) {
+            case Result.Ok<Product, TechnicalError> ok ->
+                    new Result.Ok<>(ProductApplicationMapper.toDto(ok.value()));
+            case Result.Error<Product, TechnicalError> err ->
+                    new Result.Error<>(new ProductSyncError.TechnicalError(err.cause().message()));
+        };
+    }
 }

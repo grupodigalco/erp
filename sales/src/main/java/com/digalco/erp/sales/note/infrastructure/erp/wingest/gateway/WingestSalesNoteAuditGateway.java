@@ -3,7 +3,7 @@ package com.digalco.erp.sales.note.infrastructure.erp.wingest.gateway;
 import com.digalco.erp.sales.note.application.ports.ErpSalesNoteAuditGateway;
 import com.digalco.erp.sales.note.domain.entities.SalesNote;
 import com.digalco.erp.sales.note.domain.entities.SalesNoteLine;
-import com.digalco.erp.sales.note.domain.valueobjects.NoteNumber;
+import com.digalco.erp.sales.note.domain.valueobjects.SalesNoteId;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.entity.SalesNoteEntity;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.entity.SalesNoteLineEntity;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.SalesNoteDefaults;
@@ -15,10 +15,12 @@ import com.digalco.erp.sales.note.infrastructure.erp.wingest.repository.WingestS
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.repository.WingestSalesNoteLineJpaRepository;
 import com.digalco.erp.shared.application.audit.AuditSnapshot;
 import com.digalco.erp.shared.application.projection.PaymentMethodProjection;
-import com.digalco.erp.shared.domain.valueobjects.fiscal.Exercise;
+import com.digalco.erp.shared.infrastructure.erp.wingest.error.WingestSqlExceptionTranslator;
+import com.digalco.erp.shared.infrastructure.erp.wingest.mapping.WingestDateTranslator;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -53,7 +55,7 @@ public class WingestSalesNoteAuditGateway implements ErpSalesNoteAuditGateway {
     @Override
     @Transactional(readOnly = true)
     public AuditSnapshot expectedSnapshot(SalesNote note, PaymentMethodProjection paymentMethod) {
-        log.debug("expectedSnapshot exercise={} number={}", note.exercise().value(), note.number().value());
+        log.debug("expectedSnapshot exercise={} number={}", note.id().exercise().value(), note.id().number().value());
         // The expected side is built with the writers of the ERP, so the rules of truncation,
         // scale and currency are the ones of the real write path.
         SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(note, paymentMethod, ID_VENTA_DUMMY);
@@ -66,32 +68,42 @@ public class WingestSalesNoteAuditGateway implements ErpSalesNoteAuditGateway {
 
     @Override
     @Transactional(readOnly = true)
-    public Optional<AuditSnapshot> findSnapshot(Exercise exercise, NoteNumber number) {
-        log.debug("findSnapshot exercise={} number={}", exercise.value(), number.value());
-        // The natural key of the row is the channel, the exercise and the number: the billing
-        // series is an attribute of the row, never part of its identity. The ERP stores the
-        // exercise with two digits, so the lookup uses the stored form (ADR-037).
-        Integer storedExercise = SalesNoteIdentificationMapper.toStoredExercise(exercise);
-        return headerRepository
-                .findByIdCanAndIdEjealbAndIdNumalb(SalesNoteDefaults.CHANNEL, storedExercise, number.value())
-                .map(entity -> snapshotOf(entity, storedExercise, number.value()));
+    public Optional<AuditSnapshot> findSnapshot(SalesNoteId id) {
+        log.debug("findSnapshot exercise={} number={}", id.exercise().value(), id.number().value());
+        try {
+            // The natural key of the row is the channel, the exercise and the number: the billing
+            // series is an attribute of the row, never part of its identity. The ERP stores the
+            // exercise with two digits, so the lookup uses the stored form (ADR-037).
+            Integer storedExercise = SalesNoteIdentificationMapper.toStoredExercise(id.exercise());
+            return headerRepository
+                    .findByIdCanAndIdEjealbAndIdNumalb(SalesNoteDefaults.CHANNEL, storedExercise, id.number().value())
+                    .map(entity -> snapshotOf(entity, storedExercise, id.number().value()));
+        } catch (DataAccessException ex) {
+            throw WingestSqlExceptionTranslator.technicalFailure("sales.audit.snapshot", ex);
+        }
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<AuditSnapshot> findSnapshotsBetween(LocalDate from, LocalDate to) {
         log.debug("findSnapshotsBetween from={} to={}", from, to);
-        // The window is inclusive by day and the issue date is a datetime, so the last day is
-        // reached with the exclusive bound of the following day.
-        List<SalesNoteEntity> notes = headerRepository.findByIssueDateRange(SalesNoteDefaults.CHANNEL,
-                from.atStartOfDay(), to.plusDays(1).atStartOfDay());
-        List<AuditSnapshot> snapshots = new ArrayList<>(notes.size());
-        for (SalesNoteEntity note : notes) {
-            snapshots.add(snapshotOf(note, note.getId().getEjealb(), note.getId().getNumalb()));
+        try {
+            // The window is inclusive by day and the issue date is a datetime, so the last day is
+            // reached with the exclusive bound of the following day.
+            List<SalesNoteEntity> notes = headerRepository.findByIssueDateRange(SalesNoteDefaults.CHANNEL,
+                    WingestDateTranslator.toColumn(from), WingestDateTranslator.exclusiveUpperBound(to));
+            List<AuditSnapshot> snapshots = new ArrayList<>(notes.size());
+            for (SalesNoteEntity note : notes) {
+                snapshots.add(snapshotOf(note, note.getId().getEjealb(), note.getId().getNumalb()));
+            }
+            return snapshots;
+        } catch (DataAccessException ex) {
+            throw WingestSqlExceptionTranslator.technicalFailure("sales.audit.batch", ex);
         }
-        return snapshots;
     }
 
+    // A SQL failure of the ERP is a technical failure: the classifier of the shared module owns
+    // the category and the log, and the exception carries the classified message to the transport.
     // The snapshot of a row: the header and the lines of the note are read as they are stored.
     private AuditSnapshot snapshotOf(SalesNoteEntity entity, Integer storedExercise, Integer number) {
         List<SalesNoteLineEntity> lines = lineRepository

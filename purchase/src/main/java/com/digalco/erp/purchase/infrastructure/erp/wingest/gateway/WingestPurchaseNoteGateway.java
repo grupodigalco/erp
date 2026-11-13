@@ -15,10 +15,14 @@ import com.digalco.erp.purchase.infrastructure.erp.wingest.mapper.line.PurchaseN
 import com.digalco.erp.purchase.infrastructure.erp.wingest.repository.PurchaseNoteBillingStatus;
 import com.digalco.erp.purchase.infrastructure.erp.wingest.repository.WingestPurchaseNoteJpaRepository;
 import com.digalco.erp.purchase.infrastructure.erp.wingest.repository.WingestPurchaseNoteLineJpaRepository;
+import com.digalco.erp.shared.infrastructure.erp.wingest.counter.key.DomainCounterKey;
+import com.digalco.erp.shared.infrastructure.erp.wingest.counter.key.TechnicalSequenceKey;
 import com.digalco.erp.shared.infrastructure.erp.wingest.counter.service.WingestCounterService;
+import com.digalco.erp.shared.infrastructure.erp.wingest.error.WingestSqlExceptionTranslator;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -54,54 +58,66 @@ public class WingestPurchaseNoteGateway implements ErpPurchaseNoteGateway {
     @Transactional(readOnly = true)
     public boolean isAlreadyInvoiced(PurchaseNoteId id) {
         log.debug("isAlreadyInvoiced exercise={} number={}", id.exercise().value(), id.number().value());
-        // The natural key of the row is the channel, the exercise and the number. An absent row is
-        // not an invoiced note.
-        return billingStatus(id)
-                .map(PurchaseNoteBillingStatus::invoiced)
-                .orElse(false);
+        try {
+            // The natural key of the row is the channel, the exercise and the number. An absent row is
+            // not an invoiced note.
+            return billingStatus(id)
+                    .map(PurchaseNoteBillingStatus::invoiced)
+                    .orElse(false);
+        } catch (DataAccessException ex) {
+            throw WingestSqlExceptionTranslator.technicalFailure("purchase.status", ex);
+        }
     }
 
     @Override
     @Transactional(readOnly = true)
     public boolean exists(PurchaseNoteId id) {
         log.debug("exists exercise={} number={}", id.exercise().value(), id.number().value());
-        return headerRepository
-                .findByIdCanAndIdEjealbAndIdNumalb(PurchaseNoteDefaults.CHANNEL,
-                        PurchaseNoteIdentificationMapper.toStoredExercise(id.exercise()), id.number().value())
-                .isPresent();
+        try {
+            return headerRepository
+                    .findByIdCanAndIdEjealbAndIdNumalb(PurchaseNoteDefaults.CHANNEL,
+                            PurchaseNoteIdentificationMapper.toStoredExercise(id.exercise()), id.number().value())
+                    .isPresent();
+        } catch (DataAccessException ex) {
+            throw WingestSqlExceptionTranslator.technicalFailure("purchase.exists", ex);
+        }
     }
 
     @Override
     @Transactional
     public void delete(PurchaseNoteId id) {
         log.debug("delete exercise={} number={}", id.exercise().value(), id.number().value());
-        Integer storedExercise = PurchaseNoteIdentificationMapper.toStoredExercise(id.exercise());
-        Integer number = id.number().value();
-        Optional<PurchaseNoteEntity> header = headerRepository
-                .findByIdCanAndIdEjealbAndIdNumalb(PurchaseNoteDefaults.CHANNEL, storedExercise, number);
-        if (header.isEmpty()) {
-            // The adapter stays idempotent: the policy of the "not found" answer belongs to the
-            // use case, which owns the error contract of the capability.
-            return;
+        try {
+            Integer storedExercise = PurchaseNoteIdentificationMapper.toStoredExercise(id.exercise());
+            Integer number = id.number().value();
+            Optional<PurchaseNoteEntity> header = headerRepository
+                    .findByIdCanAndIdEjealbAndIdNumalb(PurchaseNoteDefaults.CHANNEL, storedExercise, number);
+            if (header.isEmpty()) {
+                // The adapter stays idempotent: the policy of the "not found" answer belongs to the
+                // use case, which owns the error contract of the capability.
+                return;
+            }
+            // The billing state is read again inside this transaction: a note invoiced after the
+            // validation of the use case must not be deleted.
+            if (billingStatus(id).map(PurchaseNoteBillingStatus::invoiced).orElse(false)) {
+                throw new PurchaseNoteAlreadyInvoicedException(id.exercise(), id.number());
+            }
+            // The lines go first: the line table holds a foreign key to the header table. They are
+            // looked up with the same exercise as the header, because the ERP stores the exercise
+            // with two digits.
+            List<PurchaseNoteLineEntity> lines = lineRepository
+                    .findByIdentificationCanAndIdentificationEjealbAndIdentificationNumalbOrderByIdentificationNumlinAsc(
+                            PurchaseNoteDefaults.CHANNEL, storedExercise, number);
+            if (!lines.isEmpty()) {
+                lineRepository.deleteAll(lines);
+                // The line rows must reach the database before the header row is removed: the schema
+                // cascade is a safety net, the ordered delete is the mechanism.
+                lineRepository.flush();
+            }
+            headerRepository.delete(header.get());
+        } catch (DataAccessException ex) {
+            throw WingestSqlExceptionTranslator.technicalFailure("purchase.delete", ex);
         }
-        // The billing state is read again inside this transaction: a note invoiced after the
-        // validation of the use case must not be deleted.
-        if (billingStatus(id).map(PurchaseNoteBillingStatus::invoiced).orElse(false)) {
-            throw new PurchaseNoteAlreadyInvoicedException(id.exercise(), id.number());
-        }
-        // The lines go first: the line table holds a foreign key to the header table. They are
-        // looked up with the same exercise as the header, because the ERP stores the exercise
-        // with two digits.
-        List<PurchaseNoteLineEntity> lines = lineRepository
-                .findByIdentificationCanAndIdentificationEjealbAndIdentificationNumalbOrderByIdentificationNumlinAsc(
-                        PurchaseNoteDefaults.CHANNEL, storedExercise, number);
-        if (!lines.isEmpty()) {
-            lineRepository.deleteAll(lines);
-            // The line rows must reach the database before the header row is removed: the schema
-            // cascade is a safety net, the ordered delete is the mechanism.
-            lineRepository.flush();
-        }
-        headerRepository.delete(header.get());
     }
 
     // The billing state of a note, read by its natural key. The rule "NUMFAC > 0 means invoiced"
@@ -116,22 +132,30 @@ public class WingestPurchaseNoteGateway implements ErpPurchaseNoteGateway {
     @Transactional
     public void save(PurchaseNote note) {
         log.debug("save exercise={} number={}", note.id().exercise().value(), note.id().number().value());
-        Integer storedExercise = PurchaseNoteIdentificationMapper.toStoredExercise(note.id().exercise());
-        Integer number = note.id().number().value();
-        Optional<PurchaseNoteEntity> stored = headerRepository
-                .findByIdCanAndIdEjealbAndIdNumalb(PurchaseNoteDefaults.CHANNEL, storedExercise, number);
-        if (stored.isEmpty()) {
-            create(note, storedExercise, number);
-            return;
+        try {
+            // The capacity of the payment method column is checked before anything else: the note is
+            // rejected before the lookup, before the counters are consumed and before a row is written.
+            PurchaseNoteEntityMapper.requireForpagCapacity(note.paymentMethodCode());
+            Integer storedExercise = PurchaseNoteIdentificationMapper.toStoredExercise(note.id().exercise());
+            Integer number = note.id().number().value();
+            Optional<PurchaseNoteEntity> stored = headerRepository
+                    .findByIdCanAndIdEjealbAndIdNumalb(PurchaseNoteDefaults.CHANNEL, storedExercise, number);
+            if (stored.isEmpty()) {
+                create(note, storedExercise, number);
+                return;
+            }
+            update(note, stored.get(), storedExercise, number);
+        } catch (DataAccessException ex) {
+            throw WingestSqlExceptionTranslator.technicalFailure("purchase.save", ex);
         }
-        update(note, stored.get(), storedExercise, number);
     }
 
     private void create(PurchaseNote note, Integer storedExercise, Integer number) {
         // The counters are consumed before the header is built: the advance is a bulk UPDATE
         // that clears the persistence context, so nothing may be pending in it (ADR-026).
-        long idCompra = counterService.nextPurchaseId(PurchaseNoteDefaults.USER_CODE);
-        counterService.advancePurchaseNote(storedExercise, number, PurchaseNoteDefaults.USER_CODE);
+        long idCompra = counterService.nextValue(TechnicalSequenceKey.forPurchaseId(), PurchaseNoteDefaults.USER_CODE);
+        counterService.ensureAndAdvance(DomainCounterKey.forPurchaseNote(storedExercise), number,
+                PurchaseNoteDefaults.USER_CODE);
         // The lines of the note take a single block of identifiers: one write for the whole note.
         List<Integer> lineIds = note.lines().isEmpty() ? List.of() : reserveLineIds(note.lines().size());
         PurchaseNoteEntity entity = PurchaseNoteEntityMapper.toEntity(note, idCompra);
@@ -237,7 +261,7 @@ public class WingestPurchaseNoteGateway implements ErpPurchaseNoteGateway {
     // identifiers it took. The column of the line holds an int, so the reserved values are
     // narrowed here.
     private List<Integer> reserveLineIds(int count) {
-        return counterService.nextLineIds(PurchaseNoteDefaults.USER_CODE, count).stream()
+        return counterService.nextLineIds(TechnicalSequenceKey.forLineId(), count, PurchaseNoteDefaults.USER_CODE).stream()
                 .map(Math::toIntExact)
                 .toList();
     }
@@ -253,7 +277,7 @@ public class WingestPurchaseNoteGateway implements ErpPurchaseNoteGateway {
     // The reconciliation pairs the lines by the number of line, which is the key the mapper
     // writes into NUMLIN.
     private Integer lineNumber(PurchaseNoteLine line) {
-        return PurchaseNoteLineIdentificationMapper.lineNumber(line);
+        return PurchaseNoteLineIdentificationMapper.toColumnNumber(line);
     }
 
     // A reconciliation that does not land exactly the expected lines is an incomplete
@@ -275,4 +299,5 @@ public class WingestPurchaseNoteGateway implements ErpPurchaseNoteGateway {
                     + " holds the lines " + actual + " instead of the expected " + expected);
         }
     }
+
 }

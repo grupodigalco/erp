@@ -1,6 +1,13 @@
 #!/usr/bin/env python3
 """Prints a sales note consistency audit report in a readable way.
 
+The report has two kinds of element and they do not share the same shape:
+  - a discrepancy of an audited note: scope, lineNumber, code, field, expectedValue,
+    actualValue and severity;
+  - a finding of the notes the external ERP holds in the audited range and that Datom
+    did not send: it is not a discrepancy (no column is compared), so it carries type
+    (the discrepancy code), documentKey and severity.
+
 Usage:
   render-report.py <report.json>            human readable report
   render-report.py <report.json> --counts   one line with the counts of the report
@@ -18,15 +25,22 @@ def load(path):
 def print_discrepancy(discrepancy, indent="      "):
     scope = discrepancy.get("scope") or "-"
     line = discrepancy.get("lineNumber")
-    where = f"{scope} línea {line}" if line is not None else f"{scope} cabecera"
+    if scope == "-" and discrepancy.get("type") is not None:
+        # A finding of unexpectedInErp: it is a document, not a header or a line.
+        where = "documento"
+    elif line is not None:
+        where = f"{scope} línea {line}"
+    else:
+        where = f"{scope} cabecera"
     field = discrepancy.get("field") or "-"
     expected = discrepancy.get("expectedValue")
     actual = discrepancy.get("actualValue")
     values = "-"
     if expected is not None or actual is not None:
         values = f"esperado {expected} / real {actual}"
+    code = code_of(discrepancy, "-")
     print(
-        f"{indent}{discrepancy.get('severity', '-'):7} {discrepancy.get('code', '-'):24} "
+        f"{indent}{discrepancy.get('severity', '-'):7} {code:24} "
         f"{where:22} {field:12} {values}"
     )
 
@@ -50,10 +64,15 @@ def print_report(report):
         print_results(report.get("results") or [], "albaranes enviados por Datom:")
         unexpected = report.get("unexpectedInErp") or []
         print(f"  albaranes que el ERP tiene y Datom no envió: {len(unexpected)}")
-        for discrepancy in unexpected:
-            print_discrepancy(discrepancy, indent="      ")
+        for finding in unexpected:
+            print_discrepancy(finding, indent="      ")
     else:
         print_results([report], "albarán auditado:")
+
+
+def code_of(element, default="?"):
+    # A discrepancy of a note carries "code"; a finding of unexpectedInErp carries "type".
+    return element.get("code") or element.get("type") or default
 
 
 def counts(report):
@@ -63,12 +82,12 @@ def counts(report):
     for result in results:
         for discrepancy in result.get("discrepancies") or []:
             total += 1
-            code = discrepancy.get("code", "?")
+            code = code_of(discrepancy)
             codes[code] = codes.get(code, 0) + 1
     unexpected = report.get("unexpectedInErp") or []
-    for discrepancy in unexpected:
+    for finding in unexpected:
         total += 1
-        code = discrepancy.get("code", "?")
+        code = code_of(finding)
         codes[code] = codes.get(code, 0) + 1
     summary = ",".join(f"{code}:{count}" for code, count in sorted(codes.items()))
     print(f"total={total} unexpected={len(unexpected)} codes={summary}")

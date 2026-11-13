@@ -25,7 +25,7 @@ class PaymentConditionsColumnTranslatorTest {
         @Test
         @DisplayName("a null payment method yields zero columns")
         void null_payment_method_yields_zero_columns() {
-            assertThat(PaymentConditionsColumnTranslator.numberOfPaymentsColumn(null)).isZero();
+            assertThat(PaymentConditionsColumnTranslator.numberOfPaymentsColumn((PaymentMethod) null)).isZero();
             assertThat(PaymentConditionsColumnTranslator.intervalColumn(null)).isZero();
         }
 
@@ -173,6 +173,81 @@ class PaymentConditionsColumnTranslatorTest {
 
             assertThat(days).isNotNull();
             assertThat(days.values()).extracting(PaymentDay::value).containsExactly(10);
+        }
+
+        @Test
+        @DisplayName("out-of-range day columns rehydrate the days verbatim without throwing")
+        void out_of_range_day_columns_rehydrate_the_days_without_throwing() {
+            PaymentDays days = PaymentConditionsColumnTranslator.paymentDays(0, 45);
+
+            assertThat(days).isNotNull();
+            assertThat(days.values())
+                    .as("a legacy row with a day outside 1..31 is rehydrated verbatim — the read never throws")
+                    .extracting(PaymentDay::value).containsExactly(45);
+        }
+
+        @Test
+        @DisplayName("two columns carrying the same day rehydrate both days without throwing")
+        void two_columns_with_the_same_day_rehydrate_both_days_without_throwing() {
+            PaymentDays days = PaymentConditionsColumnTranslator.paymentDays(15, 15);
+
+            assertThat(days).isNotNull();
+            assertThat(days.values())
+                    .as("a legacy row repeating a day keeps both columns — no day is lost")
+                    .extracting(PaymentDay::value).containsExactly(15, 15);
+        }
+    }
+
+    @Nested
+    @DisplayName("intervalDaysColumn / numberOfPaymentsColumn: the PRIPAG and NUMPAG columns back into the domain")
+    class CountAndIntervalReadSide {
+
+        @Test
+        @DisplayName("an absent PRIPAG column yields no interval days")
+        void absent_pripag_column_yields_no_interval_days() {
+            assertThat(PaymentConditionsColumnTranslator.intervalDaysColumn(null)).isNull();
+        }
+
+        @Test
+        @DisplayName("a zero PRIPAG column yields no interval days")
+        void zero_pripag_column_yields_no_interval_days() {
+            assertThat(PaymentConditionsColumnTranslator.intervalDaysColumn(0)).isNull();
+        }
+
+        @Test
+        @DisplayName("a present PRIPAG column carries the interval days verbatim")
+        void present_pripag_column_carries_the_interval_days() {
+            assertThat(PaymentConditionsColumnTranslator.intervalDaysColumn(30)).isEqualTo(30);
+        }
+
+        @Test
+        @DisplayName("a negative PRIPAG column reaches the value object unchanged")
+        void negative_pripag_column_reaches_the_value_object() {
+            assertThat(PaymentConditionsColumnTranslator.intervalDaysColumn(-5)).isEqualTo(-5);
+        }
+
+        @Test
+        @DisplayName("an absent NUMPAG column yields no number of payments")
+        void absent_numpag_column_yields_no_number_of_payments() {
+            assertThat(PaymentConditionsColumnTranslator.numberOfPaymentsColumn((Integer) null)).isNull();
+        }
+
+        @Test
+        @DisplayName("a zero NUMPAG column yields no number of payments")
+        void zero_numpag_column_yields_no_number_of_payments() {
+            assertThat(PaymentConditionsColumnTranslator.numberOfPaymentsColumn((Integer) 0)).isNull();
+        }
+
+        @Test
+        @DisplayName("a present NUMPAG column carries the number of payments verbatim")
+        void present_numpag_column_carries_the_number_of_payments() {
+            assertThat(PaymentConditionsColumnTranslator.numberOfPaymentsColumn((Integer) 2)).isEqualTo(2);
+        }
+
+        @Test
+        @DisplayName("a negative NUMPAG column reaches the value object unchanged")
+        void negative_numpag_column_reaches_the_value_object() {
+            assertThat(PaymentConditionsColumnTranslator.numberOfPaymentsColumn(Integer.valueOf(-5))).isEqualTo(-5);
         }
     }
 

@@ -21,12 +21,12 @@ public final class TipcliColumnResolver {
     private static final String ACTIVITY_INDIVIDUALS = "Particulares";
     private static final String ACTIVITY_DISTRIBUTION = "Distribución";
 
-    private static final Activity FALLBACK_ACTIVITY = Activity.of(Set.of(ACTIVITY_INDIVIDUALS));
+    private static final Activity FALLBACK_ACTIVITY = Activity.create(Set.of(ACTIVITY_INDIVIDUALS));
 
     private TipcliColumnResolver() {
     }
 
-    public static String resolve(CustomerTypeName customerType, CustomerIdentification id) {
+    public static String toColumn(CustomerTypeName customerType, CustomerIdentification id) {
         String typeValue = customerType != null ? customerType.value() : null;
         String regime = id.vatRegime() != null ? id.vatRegime().code() : null;
 
@@ -50,7 +50,7 @@ public final class TipcliColumnResolver {
         return "PAR";
     }
 
-    public static Activity resolveActivity(String tipcli) {
+    public static Activity toDomain(String tipcli) {
         if (tipcli == null) {
             return FALLBACK_ACTIVITY;
         }
@@ -59,11 +59,11 @@ public final class TipcliColumnResolver {
             return FALLBACK_ACTIVITY;
         }
         return switch (normalized.toUpperCase()) {
-            case TIPCLI_COL  -> Activity.of(Set.of(ACTIVITY_COL));
-            case TIPCLI_ORG  -> Activity.of(Set.of(ACTIVITY_ORG));
-            case TIPCLI_EMPP -> Activity.of(Set.of(ACTIVITY_EMPP));
-            case TIPCLI_PAR  -> Activity.of(Set.of(ACTIVITY_INDIVIDUALS));
-            case TIPCLI_DIS, TIPCLI_DIS2 -> Activity.of(Set.of(ACTIVITY_DISTRIBUTION));
+            case TIPCLI_COL  -> Activity.create(Set.of(ACTIVITY_COL));
+            case TIPCLI_ORG  -> Activity.create(Set.of(ACTIVITY_ORG));
+            case TIPCLI_EMPP -> Activity.create(Set.of(ACTIVITY_EMPP));
+            case TIPCLI_PAR  -> Activity.create(Set.of(ACTIVITY_INDIVIDUALS));
+            case TIPCLI_DIS, TIPCLI_DIS2 -> Activity.create(Set.of(ACTIVITY_DISTRIBUTION));
             default -> FALLBACK_ACTIVITY;
         };
     }

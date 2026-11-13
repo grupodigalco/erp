@@ -1,8 +1,8 @@
 package com.digalco.erp.shared.domain.valueobjects.fiscal;
 
-import com.digalco.erp.shared.domain.exception.DomainException;
+import com.digalco.erp.shared.domain.exception.MalformedPayloadException;
 
-public final class InvalidExerciseException extends DomainException {
+public final class InvalidExerciseException extends MalformedPayloadException {
 
     private final int value;
 

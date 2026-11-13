@@ -17,10 +17,12 @@ import com.digalco.erp.sales.note.domain.valueobjects.LineNumber;
 import com.digalco.erp.sales.note.domain.valueobjects.LineTaxInfo;
 import com.digalco.erp.sales.note.domain.valueobjects.NoteNumber;
 import com.digalco.erp.sales.note.domain.valueobjects.NoteReference;
+import com.digalco.erp.sales.note.domain.valueobjects.ObservationText;
 import com.digalco.erp.sales.note.domain.valueobjects.PackageCount;
 import com.digalco.erp.sales.note.domain.valueobjects.Quantity;
 import com.digalco.erp.sales.note.domain.valueobjects.References;
 import com.digalco.erp.sales.note.domain.valueobjects.SalesCustomer;
+import com.digalco.erp.sales.note.domain.valueobjects.SalesNoteId;
 import com.digalco.erp.sales.note.domain.valueobjects.ShippingDetails;
 import com.digalco.erp.sales.note.domain.valueobjects.TaxConfiguration;
 import com.digalco.erp.sales.note.domain.valueobjects.Tracking;
@@ -39,6 +41,7 @@ import com.digalco.erp.shared.domain.valueobjects.fiscal.Exercise;
 import com.digalco.erp.shared.domain.valueobjects.identity.Code;
 import com.digalco.erp.shared.domain.valueobjects.identity.ProductSku;
 import com.digalco.erp.shared.domain.valueobjects.money.Amount;
+import com.digalco.erp.shared.infrastructure.erp.wingest.mapping.WingestDateTranslator;
 import com.digalco.erp.shared.domain.valueobjects.money.Currency;
 import com.digalco.erp.shared.domain.valueobjects.name.AgentName;
 import com.digalco.erp.shared.domain.valueobjects.name.TradeName;
@@ -54,7 +57,6 @@ import com.digalco.erp.shared.domain.valueobjects.tax.ProductVatType;
 import com.digalco.erp.shared.domain.valueobjects.tax.VatRegime;
 import com.digalco.erp.shared.domain.valueobjects.tax.WithholdingRate;
 import com.digalco.erp.shared.domain.valueobjects.temporal.Date;
-import com.digalco.erp.shared.domain.valueobjects.text.ObservationText;
 import com.digalco.erp.shared.infrastructure.erp.wingest.commercial.WingestAgentCode;
 import com.digalco.erp.shared.infrastructure.erp.wingest.currency.CurrencyColumnCodes;
 import org.junit.jupiter.api.DisplayName;
@@ -289,9 +291,9 @@ class SalesNoteEntityMapperTest {
         void toEntity_widens_the_dates_to_start_of_day() {
             SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(aEuroNote(), ID_VENTA);
 
-            assertThat(entity.getDates().getFecalb()).isEqualTo(ISSUE_DATE.atStartOfDay());
-            assertThat(entity.getDates().getFecent()).isEqualTo(DELIVERY_DATE.atStartOfDay());
-            assertThat(entity.getDates().getFecped()).isEqualTo(ORDER_DATE.atStartOfDay());
+            assertThat(entity.getDates().getFecalb()).isEqualTo(WingestDateTranslator.toColumn(ISSUE_DATE));
+            assertThat(entity.getDates().getFecent()).isEqualTo(WingestDateTranslator.toColumn(DELIVERY_DATE));
+            assertThat(entity.getDates().getFecped()).isEqualTo(WingestDateTranslator.toColumn(ORDER_DATE));
         }
 
         @Test
@@ -299,7 +301,7 @@ class SalesNoteEntityMapperTest {
         void toEntity_falls_back_to_the_order_date_for_the_issue_date() {
             SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(aEuroNoteWithoutIssueDate(), ID_VENTA);
 
-            assertThat(entity.getDates().getFecalb()).isEqualTo(ORDER_DATE.atStartOfDay());
+            assertThat(entity.getDates().getFecalb()).isEqualTo(WingestDateTranslator.toColumn(ORDER_DATE));
         }
 
         @Test
@@ -307,7 +309,7 @@ class SalesNoteEntityMapperTest {
         void toEntity_falls_back_to_the_order_date_for_the_delivery_date() {
             SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(aEuroNoteWithoutDeliveryDate(), ID_VENTA);
 
-            assertThat(entity.getDates().getFecent()).isEqualTo(ORDER_DATE.atStartOfDay());
+            assertThat(entity.getDates().getFecent()).isEqualTo(WingestDateTranslator.toColumn(ORDER_DATE));
         }
     }
 
@@ -739,9 +741,9 @@ class SalesNoteEntityMapperTest {
         void to_domain_rehydrates_the_identification() {
             SalesNote note = SalesNoteEntityMapper.toDomain(SalesNoteEntityMapper.toEntity(aEuroNote(), ID_VENTA));
 
-            assertThat(note.exercise().value()).isEqualTo(STORED_EXERCISE);
+            assertThat(note.id().exercise().value()).isEqualTo(STORED_EXERCISE);
             assertThat(note.series()).isEqualTo(BillingSeries.MAIN);
-            assertThat(note.number().value()).isEqualTo(NOTE_NUMBER);
+            assertThat(note.id().number().value()).isEqualTo(NOTE_NUMBER);
         }
 
         @Test
@@ -963,11 +965,11 @@ class SalesNoteEntityMapperTest {
             SalesNoteEntityMapper.updateEntity(entity, anUpdatedEuroNote(), FORPAG_CODE);
 
             assertThat(entity.getDates().getFecalb())
-                    .isEqualTo(UPDATED_ISSUE_DATE.atStartOfDay());
+                    .isEqualTo(WingestDateTranslator.toColumn(UPDATED_ISSUE_DATE));
             assertThat(entity.getDates().getFecent())
-                    .isEqualTo(UPDATED_DELIVERY_DATE.atStartOfDay());
+                    .isEqualTo(WingestDateTranslator.toColumn(UPDATED_DELIVERY_DATE));
             assertThat(entity.getDates().getFecped())
-                    .isEqualTo(UPDATED_ORDER_DATE.atStartOfDay());
+                    .isEqualTo(WingestDateTranslator.toColumn(UPDATED_ORDER_DATE));
         }
 
         @Test
@@ -1175,9 +1177,9 @@ class SalesNoteEntityMapperTest {
 
             SalesNote composed = SalesNoteEntityMapper.withLines(header, List.of());
 
-            assertThat(composed.exercise().value()).isEqualTo(STORED_EXERCISE);
+            assertThat(composed.id().exercise().value()).isEqualTo(STORED_EXERCISE);
             assertThat(composed.series()).isEqualTo(BillingSeries.MAIN);
-            assertThat(composed.number().value()).isEqualTo(NOTE_NUMBER);
+            assertThat(composed.id().number().value()).isEqualTo(NOTE_NUMBER);
             assertThat(composed.customer().code().value()).isEqualTo(CUSTOMER_CODE);
             assertThat(composed.totals().total().value()).isEqualByComparingTo("231.00");
             assertThat(composed.taxConfiguration().vatRegime().code()).isEqualTo("RE");
@@ -1477,22 +1479,10 @@ class SalesNoteEntityMapperTest {
                                       PaymentMethod paymentMethod,
                                       BillingType billingType,
                                       DocumentObservations observations) {
-        return SalesNote.create(
-                Exercise.create(EXERCISE),
-                series,
-                NoteNumber.create(NOTE_NUMBER),
+        return SalesNote.create(SalesNoteId.create(Exercise.create(EXERCISE), NoteNumber.create(NOTE_NUMBER)), series,
                 dates,
-                references,
-                SalesCustomer.create(Code.create(CUSTOMER_CODE), TradeName.create("ACME")),
-                commercialAgent,
-                paymentMethod,
-                billingType,
-                taxConfiguration,
-                totals,
-                shippingDetails,
-                observations,
-                currency,
-                lines);
+                references, SalesCustomer.create(Code.create(CUSTOMER_CODE), TradeName.create("ACME")), commercialAgent,
+                paymentMethod, billingType, taxConfiguration, totals, shippingDetails, observations, currency, lines);
     }
 
     private static DocumentDates aDates(LocalDate issueDate, LocalDate deliveryDate) {

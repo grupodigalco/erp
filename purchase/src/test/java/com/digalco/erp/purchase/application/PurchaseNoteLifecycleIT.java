@@ -1,18 +1,14 @@
 package com.digalco.erp.purchase.application;
 
-import com.digalco.erp.catalog.application.usecase.LocateProductUseCaseImpl;
-import com.digalco.erp.purchase.application.dto.AuditPurchaseNoteCommand;
-import com.digalco.erp.purchase.application.dto.AuditPurchaseNoteLineCommand;
+import com.digalco.erp.catalog.application.usecase.ProductLocator;
 import com.digalco.erp.purchase.application.dto.DeletePurchaseNoteCommand;
-import com.digalco.erp.purchase.application.dto.Discrepancy;
-import com.digalco.erp.purchase.application.dto.PurchaseNoteAuditReport;
-import com.digalco.erp.purchase.application.dto.SyncPurchaseNoteCommand;
-import com.digalco.erp.purchase.application.dto.SyncPurchaseNoteLineCommand;
+import com.digalco.erp.purchase.application.dto.PurchaseNoteCommand;
+import com.digalco.erp.purchase.application.dto.PurchaseNoteLineCommand;
 import com.digalco.erp.purchase.application.error.PurchaseNoteDeleteError;
 import com.digalco.erp.purchase.application.error.PurchaseNoteSyncError;
-import com.digalco.erp.purchase.application.ports.ErpPaymentMethodReferenceGateway;
-import com.digalco.erp.purchase.application.ports.ErpProductReferenceGateway;
-import com.digalco.erp.purchase.application.ports.ErpProviderReferenceGateway;
+import com.digalco.erp.purchase.application.ports.ErpPurchasePaymentMethodReferenceGateway;
+import com.digalco.erp.purchase.application.ports.ErpPurchaseProductReferenceGateway;
+import com.digalco.erp.purchase.application.ports.ErpPurchaseProviderReferenceGateway;
 import com.digalco.erp.purchase.application.ports.ErpPurchaseNoteAuditGateway;
 import com.digalco.erp.purchase.application.ports.ErpPurchaseNoteGateway;
 import com.digalco.erp.purchase.application.usecase.AuditPurchaseNoteUseCase;
@@ -21,18 +17,22 @@ import com.digalco.erp.purchase.application.usecase.PurchaseNoteAuditor;
 import com.digalco.erp.purchase.application.usecase.SyncPurchaseNoteUseCase;
 import com.digalco.erp.purchase.domain.model.vo.PurchaseNoteId;
 import com.digalco.erp.purchase.domain.model.vo.PurchaseNoteNumber;
-import com.digalco.erp.purchase.infrastructure.erp.wingest.gateway.WingestPaymentMethodReferenceGateway;
-import com.digalco.erp.purchase.infrastructure.erp.wingest.gateway.WingestProviderReferenceGateway;
 import com.digalco.erp.purchase.infrastructure.erp.wingest.gateway.WingestPurchaseNoteAuditGateway;
 import com.digalco.erp.purchase.infrastructure.erp.wingest.gateway.WingestPurchaseNoteGateway;
 import com.digalco.erp.purchase.infrastructure.erp.wingest.mapper.PurchaseNoteDefaults;
-import com.digalco.erp.provider.application.usecase.LocateProviderUseCaseImpl;
+import com.digalco.erp.purchase.infrastructure.gateway.PaymentMethodReferenceGateway;
+import com.digalco.erp.purchase.infrastructure.gateway.ProductReferenceGateway;
+import com.digalco.erp.purchase.infrastructure.gateway.ProviderReferenceGateway;
+import com.digalco.erp.provider.application.usecase.ProviderLocator;
 import com.digalco.erp.provider.infrastructure.erp.wingest.gateway.WingestProviderGateway;
 import com.digalco.erp.shared.application.audit.AuditDiscrepancyCode;
-import com.digalco.erp.shared.application.usecase.LocatePaymentMethodUseCaseImpl;
+import com.digalco.erp.shared.application.audit.http.AuditDiscrepancyDto;
+import com.digalco.erp.shared.application.audit.http.AuditResultDto;
+import com.digalco.erp.shared.application.usecase.PaymentMethodLocator;
 import com.digalco.erp.shared.application.usecase.PostalCodeProjectionResolver;
 import com.digalco.erp.shared.domain.valueobjects.fiscal.Exercise;
-import com.digalco.erp.shared.infrastructure.erp.wingest.counter.entity.NewContadorEntityId;
+import com.digalco.erp.shared.infrastructure.erp.wingest.counter.key.DomainCounterKey;
+import com.digalco.erp.shared.infrastructure.erp.wingest.counter.key.TechnicalSequenceKey;
 import com.digalco.erp.shared.infrastructure.erp.wingest.counter.repository.WingestNewContadorJpaRepository;
 import com.digalco.erp.shared.infrastructure.erp.wingest.counter.service.WingestCounterService;
 import com.digalco.erp.shared.infrastructure.erp.wingest.paymentmethods.entity.PaymentMethodsEntity;
@@ -95,16 +95,17 @@ import static org.assertj.core.api.Assertions.tuple;
 @Import({
         WingestPurchaseNoteGateway.class,
         WingestPurchaseNoteAuditGateway.class,
-        WingestPaymentMethodReferenceGateway.class,
-        WingestProviderReferenceGateway.class,
-        // The two product reference adapters share the simple name: the catalog one owns the
-        // `articulo` lookup and the purchase one owns the port of the purchase module. The bean
-        // names do not collide because the purchase one is qualified with the module.
+        // The three reference adapters of purchase are vendor neutral (ADR-048): they delegate in the
+        // public application API of the module that owns the table.
+        ProviderReferenceGateway.class,
+        PaymentMethodReferenceGateway.class,
+        // The two product reference adapters do not share the simple name any more: the catalog one
+        // owns the `articulo` lookup and the purchase one owns the port of the purchase module.
         com.digalco.erp.catalog.infrastructure.erp.wingest.gateway.WingestProductReferenceGateway.class,
-        com.digalco.erp.purchase.infrastructure.erp.wingest.gateway.WingestProductReferenceGateway.class,
-        LocateProductUseCaseImpl.class,
-        LocateProviderUseCaseImpl.class,
-        LocatePaymentMethodUseCaseImpl.class,
+        ProductReferenceGateway.class,
+        ProductLocator.class,
+        ProviderLocator.class,
+        PaymentMethodLocator.class,
         WingestProviderGateway.class,
         WingestPaymentMethodGateway.class,
         WingestCounterService.class,
@@ -259,13 +260,13 @@ class PurchaseNoteLifecycleIT extends AbstractMssqlIT {
             em.flush();
             em.clear();
 
-            assertThat(counterRepository.findById(NewContadorEntityId.forPurchaseId()).orElseThrow().getNumero())
+            assertThat(counterRepository.findById(TechnicalSequenceKey.forPurchaseId().id()).orElseThrow().getNumero())
                     .as("the purchase identifier comes from the IDCOMPRA sequence")
                     .isEqualTo(1L);
-            assertThat(counterRepository.findById(NewContadorEntityId.forLineId()).orElseThrow().getNumero())
+            assertThat(counterRepository.findById(TechnicalSequenceKey.forLineId().id()).orElseThrow().getNumero())
                     .as("the two lines reserve a block of two line identifiers")
                     .isEqualTo(2L);
-            assertThat(counterRepository.findById(NewContadorEntityId.forPurchaseNote(STORED_EXERCISE))
+            assertThat(counterRepository.findById(DomainCounterKey.forPurchaseNote(STORED_EXERCISE).id())
                     .orElseThrow().getNumero())
                     .as("the note number sent by Datom advances the purchase note counter")
                     .isEqualTo((long) NOTE_NUMBER);
@@ -278,8 +279,8 @@ class PurchaseNoteLifecycleIT extends AbstractMssqlIT {
         @Test
         @DisplayName("the note is rejected when the provider does not exist in the ERP")
         void theNoteIsRejectedWhenTheProviderDoesNotExist() {
-            SyncPurchaseNoteCommand command = new SyncPurchaseNoteCommand(
-                    EXERCISE, NOTE_NUMBER, CHANNEL, ISSUE_DATE, 999999, PAYMENT_METHOD_CODE,
+            PurchaseNoteCommand command = new PurchaseNoteCommand(
+                    EXERCISE, NOTE_NUMBER, ISSUE_DATE, 999999, PAYMENT_METHOD_CODE,
                     new BigDecimal("50.00"), new BigDecimal("10.50"), new BigDecimal("60.50"),
                     aSyncCommand().lines());
 
@@ -317,10 +318,10 @@ class PurchaseNoteLifecycleIT extends AbstractMssqlIT {
             assertThat(intOf(after.get(0), "IDLINEA"))
                     .as("the line that survives the reconciliation keeps its line identifier")
                     .isEqualTo(intOf(before.get(0), "IDLINEA"));
-            assertThat(counterRepository.findById(NewContadorEntityId.forLineId()).orElseThrow().getNumero())
+            assertThat(counterRepository.findById(TechnicalSequenceKey.forLineId().id()).orElseThrow().getNumero())
                     .as("an idempotent synchronization reserves no new line identifier")
                     .isEqualTo(2L);
-            assertThat(counterRepository.findById(NewContadorEntityId.forPurchaseId()).orElseThrow().getNumero())
+            assertThat(counterRepository.findById(TechnicalSequenceKey.forPurchaseId().id()).orElseThrow().getNumero())
                     .as("an idempotent synchronization allocates no new purchase identifier")
                     .isEqualTo(1L);
         }
@@ -360,7 +361,7 @@ class PurchaseNoteLifecycleIT extends AbstractMssqlIT {
             assertThat(intOf(after.get(1), "IDLINEA"))
                     .as("the added line takes the identifier reserved by the counter")
                     .isEqualTo(3);
-            assertThat(counterRepository.findById(NewContadorEntityId.forLineId()).orElseThrow().getNumero())
+            assertThat(counterRepository.findById(TechnicalSequenceKey.forLineId().id()).orElseThrow().getNumero())
                     .as("the added line reserves one more line identifier")
                     .isEqualTo(3L);
 
@@ -444,7 +445,7 @@ class PurchaseNoteLifecycleIT extends AbstractMssqlIT {
             em.flush();
             em.clear();
 
-            PurchaseNoteAuditReport report = auditUseCase.execute(anAuditCommand());
+            AuditResultDto report = auditUseCase.execute(anAuditCommand());
 
             assertThat(report.documentKey()).isEqualTo(DOCUMENT_KEY);
             assertThat(report.discrepancies())
@@ -459,11 +460,11 @@ class PurchaseNoteLifecycleIT extends AbstractMssqlIT {
             em.flush();
             em.clear();
 
-            PurchaseNoteAuditReport report = auditUseCase.execute(anAuditCommandWithTotal(new BigDecimal("61.50")));
+            AuditResultDto report = auditUseCase.execute(anAuditCommandWithTotal(new BigDecimal("61.50")));
 
             assertThat(report.discrepancies())
-                    .extracting(Discrepancy::type, Discrepancy::field)
-                    .containsExactly(tuple(AuditDiscrepancyCode.HEADER_FIELD_MISMATCH, "TOTFAC"));
+                    .extracting(AuditDiscrepancyDto::code, AuditDiscrepancyDto::field)
+                    .containsExactly(tuple(AuditDiscrepancyCode.HEADER_FIELD_MISMATCH, "TOTAL_AMOUNT"));
         }
     }
 
@@ -513,11 +514,11 @@ class PurchaseNoteLifecycleIT extends AbstractMssqlIT {
 
         @Bean
         SyncPurchaseNoteUseCase syncPurchaseNoteUseCase(ErpPurchaseNoteGateway gateway,
-                                                        ErpProviderReferenceGateway providerValidation,
-                                                        ErpPaymentMethodReferenceGateway paymentMethodValidation,
-                                                        ErpProductReferenceGateway productValidation) {
-            return new SyncPurchaseNoteUseCase(gateway, providerValidation, paymentMethodValidation,
-                    productValidation);
+                                                        ErpPurchaseProviderReferenceGateway providerReference,
+                                                        ErpPurchasePaymentMethodReferenceGateway paymentMethodReference,
+                                                        ErpPurchaseProductReferenceGateway productReference) {
+            return new SyncPurchaseNoteUseCase(gateway, providerReference, paymentMethodReference,
+                    productReference);
         }
 
         @Bean
@@ -536,11 +537,10 @@ class PurchaseNoteLifecycleIT extends AbstractMssqlIT {
         }
     }
 
-    private static SyncPurchaseNoteCommand aSyncCommand() {
-        return new SyncPurchaseNoteCommand(
+    private static PurchaseNoteCommand aSyncCommand() {
+        return new PurchaseNoteCommand(
                 EXERCISE,
                 NOTE_NUMBER,
-                CHANNEL,
                 ISSUE_DATE,
                 PROVIDER_CODE,
                 PAYMENT_METHOD_CODE,
@@ -548,19 +548,18 @@ class PurchaseNoteLifecycleIT extends AbstractMssqlIT {
                 new BigDecimal("10.50"),
                 new BigDecimal("60.50"),
                 List.of(
-                        new SyncPurchaseNoteLineCommand(1, FIRST_SKU, new BigDecimal("2.000000"),
+                        new PurchaseNoteLineCommand(1, FIRST_SKU, new BigDecimal("2.000000"),
                                 new BigDecimal("15.00"), new BigDecimal("30.00"), "raw material"),
-                        new SyncPurchaseNoteLineCommand(2, SECOND_SKU, new BigDecimal("1.000000"),
+                        new PurchaseNoteLineCommand(2, SECOND_SKU, new BigDecimal("1.000000"),
                                 new BigDecimal("20.00"), new BigDecimal("20.00"), null)));
     }
 
     // The second payload of the note: the first line survives, the second one disappears and a
     // third one takes its place. The taxable base is the sum of the taxable amounts of the lines.
-    private static SyncPurchaseNoteCommand aSyncCommandWithModifiedLines() {
-        return new SyncPurchaseNoteCommand(
+    private static PurchaseNoteCommand aSyncCommandWithModifiedLines() {
+        return new PurchaseNoteCommand(
                 EXERCISE,
                 NOTE_NUMBER,
-                CHANNEL,
                 ISSUE_DATE,
                 PROVIDER_CODE,
                 PAYMENT_METHOD_CODE,
@@ -568,21 +567,20 @@ class PurchaseNoteLifecycleIT extends AbstractMssqlIT {
                 new BigDecimal("9.45"),
                 new BigDecimal("54.45"),
                 List.of(
-                        new SyncPurchaseNoteLineCommand(1, FIRST_SKU, new BigDecimal("2.000000"),
+                        new PurchaseNoteLineCommand(1, FIRST_SKU, new BigDecimal("2.000000"),
                                 new BigDecimal("15.00"), new BigDecimal("30.00"), "raw material"),
-                        new SyncPurchaseNoteLineCommand(3, SECOND_SKU, new BigDecimal("1.000000"),
+                        new PurchaseNoteLineCommand(3, SECOND_SKU, new BigDecimal("1.000000"),
                                 new BigDecimal("15.00"), new BigDecimal("15.00"), "replacement")));
     }
 
-    private static AuditPurchaseNoteCommand anAuditCommand() {
+    private static PurchaseNoteCommand anAuditCommand() {
         return anAuditCommandWithTotal(new BigDecimal("60.50"));
     }
 
-    private static AuditPurchaseNoteCommand anAuditCommandWithTotal(BigDecimal total) {
-        return new AuditPurchaseNoteCommand(
+    private static PurchaseNoteCommand anAuditCommandWithTotal(BigDecimal total) {
+        return new PurchaseNoteCommand(
                 EXERCISE,
                 NOTE_NUMBER,
-                CHANNEL,
                 ISSUE_DATE,
                 PROVIDER_CODE,
                 PAYMENT_METHOD_CODE,
@@ -590,9 +588,9 @@ class PurchaseNoteLifecycleIT extends AbstractMssqlIT {
                 new BigDecimal("10.50"),
                 total,
                 List.of(
-                        new AuditPurchaseNoteLineCommand(1, FIRST_SKU, new BigDecimal("2.000000"),
+                        new PurchaseNoteLineCommand(1, FIRST_SKU, new BigDecimal("2.000000"),
                                 new BigDecimal("15.00"), new BigDecimal("30.00"), "raw material"),
-                        new AuditPurchaseNoteLineCommand(2, SECOND_SKU, new BigDecimal("1.000000"),
+                        new PurchaseNoteLineCommand(2, SECOND_SKU, new BigDecimal("1.000000"),
                                 new BigDecimal("20.00"), new BigDecimal("20.00"), null)));
     }
 

@@ -32,6 +32,7 @@ import com.digalco.erp.sales.note.domain.exception.InvalidSalesNoteValueExceptio
 import com.digalco.erp.sales.note.domain.valueobjects.BillingSeries;
 import com.digalco.erp.sales.note.domain.valueobjects.LineDiscount;
 import com.digalco.erp.sales.note.domain.valueobjects.LineRole;
+import com.digalco.erp.sales.note.domain.valueobjects.SalesNoteId;
 import com.digalco.erp.sales.note.domain.valueobjects.VatExemption;
 import com.digalco.erp.shared.application.dto.CountryDto;
 import com.digalco.erp.shared.domain.valueobjects.money.Currency;
@@ -60,9 +61,9 @@ class SalesNoteDtoMapperTest {
         void toDomain_maps_every_header_field() {
             SalesNote note = mapper.toDomain(happyPathDto());
 
-            assertThat(note.exercise().value()).isEqualTo(2026);
+            assertThat(note.id().exercise().value()).isEqualTo(2026);
             assertThat(note.series()).isEqualTo(BillingSeries.MAIN);
-            assertThat(note.number().value()).isEqualTo(42);
+            assertThat(note.id().number().value()).isEqualTo(42);
             assertThat(note.dates().issueDate().value()).isEqualTo(LocalDate.of(2026, 1, 15));
             assertThat(note.dates().deliveryDate().value()).isEqualTo(LocalDate.of(2026, 1, 20));
             assertThat(note.dates().orderDate().value()).isEqualTo(LocalDate.of(2026, 1, 10));
@@ -108,18 +109,26 @@ class SalesNoteDtoMapperTest {
         @Test
         @DisplayName("maps a note without the optional blocks")
         void toDomain_maps_a_note_without_optional_blocks() {
-            SalesNote note = mapper.toDomain(emptyNoteDto());
+            SalesNote note = mapper.toDomain(noteDtoWithoutOptionalBlocks());
 
             assertThat(note.paymentMethod()).isNull();
             assertThat(note.billingType()).isNull();
             assertThat(note.commercialAgent()).isEmpty();
             assertThat(note.shippingDetails()).isNull();
-            assertThat(note.lines()).isEmpty();
+            assertThat(note.lines()).hasSize(1);
             assertThat(note.references().orderReference()).isNull();
             assertThat(note.references().customerOrderReference()).isNull();
             assertThat(note.references().webOrderReference()).isNull();
             assertThat(note.observations().publicObservations()).isNull();
             assertThat(note.observations().internalObservations()).isNull();
+        }
+
+        @Test
+        @DisplayName("rejects a note without lines")
+        void toDomain_rejects_a_note_without_lines() {
+            assertThatThrownBy(() -> mapper.toDomain(noteDtoWithoutLines()))
+                    .isInstanceOf(InvalidSalesNoteValueException.class)
+                    .hasMessageContaining("must contain at least one line");
         }
     }
 
@@ -533,8 +542,9 @@ class SalesNoteDtoMapperTest {
         @Test
         @DisplayName("maps the absent values to null instead of throwing")
         void toDto_maps_the_absent_values_to_null() {
-            SalesNote relaxed = new SalesNote(null, null, null, null, null, null, null, null, null, null,
-                    null, null, null, null, List.of());
+            SalesNote relaxed = new SalesNote(new SalesNoteId(null, null), null, null, null, null, null, null, null,
+                    null, null, null, null, null,
+                    List.of());
 
             SalesNoteDto dto = mapper.toDto(relaxed);
 
@@ -560,8 +570,9 @@ class SalesNoteDtoMapperTest {
         void toDto_maps_the_absent_values_of_a_line_to_null() {
             SalesNoteLine relaxed = new SalesNoteLine(null, null, null, null, null, null, null, null, null,
                     List.of(), List.of());
-            SalesNote note = new SalesNote(null, null, null, null, null, null, null, null, null, null, null,
-                    null, null, null, List.of(relaxed));
+            SalesNote note = new SalesNote(new SalesNoteId(null, null), null, null, null, null, null, null, null, null,
+                    null, null, null, null,
+                    List.of(relaxed));
 
             SalesNoteDto dto = mapper.toDto(note);
 
@@ -581,7 +592,7 @@ class SalesNoteDtoMapperTest {
         return noteDto(List.of(standaloneLine("10.00", "20.00", "2.000")), totals("40.00", "8.40", "48.40"));
     }
 
-    private static SalesNoteDto emptyNoteDto() {
+    private static SalesNoteDto noteDtoWithoutLines() {
         return new SalesNoteDto(
                 2026,
                 "MAIN",
@@ -599,6 +610,25 @@ class SalesNoteDtoMapperTest {
                 new SalesNoteObservationsDto(null, null),
                 currency(),
                 null);
+    }
+
+    private static SalesNoteDto noteDtoWithoutOptionalBlocks() {
+        return new SalesNoteDto(
+                2026,
+                "MAIN",
+                42,
+                dates(),
+                new SalesNoteReferencesDto(null, null, null),
+                new SalesNoteCustomerDto(1001, "Cliente Uno S.L."),
+                null,
+                null,
+                null,
+                new SalesNoteTaxConfigurationDto("R1", "NONE", List.of(), null),
+                totals("40.00", "8.40", "48.40"),
+                null,
+                new SalesNoteObservationsDto(null, null),
+                currency(),
+                List.of(standaloneLine("10.00", "20.00", "2.000")));
     }
 
     private static SalesNoteDto packDto() {

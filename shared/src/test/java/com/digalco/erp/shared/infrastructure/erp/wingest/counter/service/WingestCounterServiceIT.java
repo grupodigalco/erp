@@ -2,6 +2,8 @@ package com.digalco.erp.shared.infrastructure.erp.wingest.counter.service;
 
 import com.digalco.erp.shared.infrastructure.erp.wingest.SharedJpaTestConfiguration;
 import com.digalco.erp.shared.infrastructure.erp.wingest.counter.entity.NewContadorEntityId;
+import com.digalco.erp.shared.infrastructure.erp.wingest.counter.key.DomainCounterKey;
+import com.digalco.erp.shared.infrastructure.erp.wingest.counter.key.TechnicalSequenceKey;
 import com.digalco.erp.shared.infrastructure.erp.wingest.counter.repository.WingestNewContadorJpaRepository;
 import com.digalco.erp.testsupport.mssql.AbstractMssqlIT;
 import org.junit.jupiter.api.DisplayName;
@@ -38,19 +40,19 @@ class WingestCounterServiceIT extends AbstractMssqlIT {
     private JdbcTemplate jdbcTemplate;
 
     @Test
-    @DisplayName("advanceSalesNote() creates the missing row and ends holding the candidate number")
-    void advanceSalesNoteCreatesTheMissingRowHoldingTheCandidateNumber() {
-        NewContadorEntityId id = NewContadorEntityId.forSalesNote(2024);
+    @DisplayName("ensureAndAdvance() creates the missing row and ends holding the candidate number")
+    void ensureAndAdvanceCreatesTheMissingRowHoldingTheCandidateNumber() {
+        NewContadorEntityId id = DomainCounterKey.forSalesNote(2024).id();
 
-        service.advanceSalesNote(2024, 100L, "datom");
+        service.ensureAndAdvance(DomainCounterKey.forSalesNote(2024), 100L, "datom");
 
         assertThat(repository.findById(id).orElseThrow().getNumero()).isEqualTo(100L);
     }
 
     @Test
-    @DisplayName("advanceSalesNote() stores the row under the two digit fiscal exercise")
-    void advanceSalesNoteStoresTheRowUnderTheTwoDigitFiscalExercise() {
-        service.advanceSalesNote(2024, 100L, "datom");
+    @DisplayName("ensureAndAdvance() stores the row under the two digit fiscal exercise")
+    void ensureAndAdvanceStoresTheRowUnderTheTwoDigitFiscalExercise() {
+        service.ensureAndAdvance(DomainCounterKey.forSalesNote(2024), 100L, "datom");
 
         Integer eje = jdbcTemplate.queryForObject(
                 "SELECT EJE AS EJE FROM newcontador WHERE CAN = 'B' AND ELEMENTO = 'NUMALBCLI'",
@@ -62,72 +64,72 @@ class WingestCounterServiceIT extends AbstractMssqlIT {
     }
 
     @Test
-    @DisplayName("advanceSalesNote() advances the counter, ignores an out-of-order number and advances again")
-    void advanceSalesNoteAdvancesIgnoresOutOfOrderAndAdvancesAgain() {
-        NewContadorEntityId id = NewContadorEntityId.forPurchaseNote(2024);
+    @DisplayName("ensureAndAdvance() advances the counter, ignores an out-of-order number and advances again")
+    void ensureAndAdvanceAdvancesIgnoresOutOfOrderAndAdvancesAgain() {
+        NewContadorEntityId id = DomainCounterKey.forPurchaseNote(2024).id();
 
-        service.advancePurchaseNote(2024, 100L, "datom");
+        service.ensureAndAdvance(DomainCounterKey.forPurchaseNote(2024), 100L, "datom");
         assertThat(repository.findById(id).orElseThrow().getNumero()).isEqualTo(100L);
 
-        service.advancePurchaseNote(2024, 50L, "datom");
+        service.ensureAndAdvance(DomainCounterKey.forPurchaseNote(2024), 50L, "datom");
         assertThat(repository.findById(id).orElseThrow().getNumero()).isEqualTo(100L);
 
-        service.advancePurchaseNote(2024, 150L, "datom");
+        service.ensureAndAdvance(DomainCounterKey.forPurchaseNote(2024), 150L, "datom");
         assertThat(repository.findById(id).orElseThrow().getNumero()).isEqualTo(150L);
     }
 
     @Test
-    @DisplayName("advanceCustomer() ends holding the candidate number when the row does not exist yet")
-    void advanceCustomerCreatesTheMissingRowHoldingTheCandidateNumber() {
-        NewContadorEntityId id = NewContadorEntityId.forCustomer();
+    @DisplayName("ensureAndAdvance() ends holding the candidate number when the row does not exist yet")
+    void ensureAndAdvanceOnTheCustomerCounterHoldsTheCandidateNumber() {
+        NewContadorEntityId id = DomainCounterKey.forCustomer().id();
 
-        service.advanceCustomer(7L, "datom");
+        service.ensureAndAdvance(DomainCounterKey.forCustomer(), 7L, "datom");
 
         assertThat(repository.findById(id).orElseThrow().getNumero()).isEqualTo(7L);
     }
 
     @Test
-    @DisplayName("nextSalesId() creates the missing 'IDVENTA' key and returns 1")
-    void nextSalesIdCreatesTheMissingKeyAndReturnsOne() {
-        NewContadorEntityId id = NewContadorEntityId.forSalesId();
+    @DisplayName("nextValue() creates the missing 'IDVENTA' key and returns 1")
+    void nextValueCreatesTheMissingKeyAndReturnsOne() {
+        NewContadorEntityId id = TechnicalSequenceKey.forSalesId().id();
         assertThat(repository.findById(id))
                 .as("the technical sequence key must not exist before the first allocation")
                 .isEmpty();
 
-        long allocated = service.nextSalesId("datom");
+        long allocated = service.nextValue(TechnicalSequenceKey.forSalesId(), "datom");
 
         assertThat(allocated).isEqualTo(1L);
         assertThat(repository.findById(id).orElseThrow().getNumero()).isEqualTo(1L);
     }
 
     @Test
-    @DisplayName("nextSalesId() returns consecutive numbers on repeated calls")
-    void nextSalesIdReturnsConsecutiveNumbersOnRepeatedCalls() {
-        assertThat(service.nextSalesId("datom")).isEqualTo(1L);
-        assertThat(service.nextSalesId("datom")).isEqualTo(2L);
-        assertThat(service.nextSalesId("datom")).isEqualTo(3L);
+    @DisplayName("nextValue() returns consecutive numbers on repeated calls")
+    void nextValueReturnsConsecutiveNumbersOnRepeatedCalls() {
+        assertThat(service.nextValue(TechnicalSequenceKey.forSalesId(), "datom")).isEqualTo(1L);
+        assertThat(service.nextValue(TechnicalSequenceKey.forSalesId(), "datom")).isEqualTo(2L);
+        assertThat(service.nextValue(TechnicalSequenceKey.forSalesId(), "datom")).isEqualTo(3L);
     }
 
     @Test
-    @DisplayName("nextPurchaseId(), nextShippingLineId() and nextRelatedAccount() allocate on their own keys")
+    @DisplayName("the technical sequences allocate on their own keys")
     void theOtherTechnicalSequencesAllocateOnTheirOwnKeys() {
-        assertThat(service.nextPurchaseId("datom")).isEqualTo(1L);
-        assertThat(service.nextShippingLineId("datom")).isEqualTo(1L);
-        assertThat(service.nextRelatedAccount("datom")).isEqualTo(1L);
+        assertThat(service.nextValue(TechnicalSequenceKey.forPurchaseId(), "datom")).isEqualTo(1L);
+        assertThat(service.nextValue(TechnicalSequenceKey.forShippingLineId(), "datom")).isEqualTo(1L);
+        assertThat(service.nextValue(TechnicalSequenceKey.forRelatedAccount(), "datom")).isEqualTo(1L);
 
-        assertThat(service.nextPurchaseId("datom")).isEqualTo(2L);
-        assertThat(repository.findById(NewContadorEntityId.forShippingLineId())
+        assertThat(service.nextValue(TechnicalSequenceKey.forPurchaseId(), "datom")).isEqualTo(2L);
+        assertThat(repository.findById(TechnicalSequenceKey.forShippingLineId().id())
                 .orElseThrow().getNumero()).isEqualTo(1L);
-        assertThat(repository.findById(NewContadorEntityId.forRelatedAccount())
+        assertThat(repository.findById(TechnicalSequenceKey.forRelatedAccount().id())
                 .orElseThrow().getNumero()).isEqualTo(1L);
     }
 
     @Test
     @DisplayName("nextLineIds() reserves a consecutive block and advances the counter by the size of the block")
     void nextLineIdsReservesAConsecutiveBlockAndAdvancesTheCounter() {
-        NewContadorEntityId id = NewContadorEntityId.forLineId();
+        NewContadorEntityId id = TechnicalSequenceKey.forLineId().id();
 
-        List<Long> reserved = service.nextLineIds("datom", 3);
+        List<Long> reserved = service.nextLineIds(TechnicalSequenceKey.forLineId(), 3, "datom");
 
         assertThat(reserved).hasSize(3);
         assertThat(reserved.get(2) - reserved.get(0)).isEqualTo(2L);
@@ -137,8 +139,8 @@ class WingestCounterServiceIT extends AbstractMssqlIT {
     @Test
     @DisplayName("nextLineIds() continues the block after a previous reservation")
     void nextLineIdsContinuesTheBlockAfterAPreviousReservation() {
-        List<Long> first = service.nextLineIds("datom", 2);
-        List<Long> second = service.nextLineIds("datom", 2);
+        List<Long> first = service.nextLineIds(TechnicalSequenceKey.forLineId(), 2, "datom");
+        List<Long> second = service.nextLineIds(TechnicalSequenceKey.forLineId(), 2, "datom");
 
         assertThat(second.get(0)).isEqualTo(first.get(1) + 1);
         assertThat(second.get(1)).isEqualTo(first.get(1) + 2);
@@ -147,32 +149,37 @@ class WingestCounterServiceIT extends AbstractMssqlIT {
     @Test
     @DisplayName("nextLineIds() without lines reserves nothing")
     void nextLineIdsWithoutLinesReservesNothing() {
-        assertThat(service.nextLineIds("datom", 0)).isEmpty();
+        assertThat(service.nextLineIds(TechnicalSequenceKey.forLineId(), 0, "datom")).isEmpty();
     }
 
     @Test
-    @DisplayName("nextValue() continues from a number previously advanced by Datom on the same key")
-    void nextValueContinuesFromANumberPreviouslyAdvancedByDatom() {
-        NewContadorEntityId id = NewContadorEntityId.forSalesId();
+    @DisplayName("a domain counter and a technical sequence are independent rows")
+    void domainCounterAndTechnicalSequenceAreIndependentRows() {
+        NewContadorEntityId domainId = DomainCounterKey.forCustomer().id();
+        NewContadorEntityId technicalId = TechnicalSequenceKey.forSalesId().id();
 
-        service.ensureAndAdvance(id, 500L, "datom");
+        service.ensureAndAdvance(DomainCounterKey.forCustomer(), 500L, "datom");
 
-        assertThat(service.nextValue(id, "datom")).isEqualTo(501L);
+        assertThat(service.nextValue(TechnicalSequenceKey.forSalesId(), "datom"))
+                .as("the technical sequence starts from zero, the domain counter does not feed it")
+                .isEqualTo(1L);
+        assertThat(repository.findById(domainId).orElseThrow().getNumero()).isEqualTo(500L);
+        assertThat(repository.findById(technicalId).orElseThrow().getNumero()).isEqualTo(1L);
     }
 
     @Test
-    @DisplayName("nextSalesId() coexists with the Datom-owned customer counter without interfering")
-    void nextSalesIdCoexistsWithTheDatomOwnedCustomerCounter() {
-        service.advanceCustomer(100L, "datom");
+    @DisplayName("the technical sequence coexists with the Datom-owned customer counter without interfering")
+    void technicalSequenceCoexistsWithTheDatomOwnedCustomerCounter() {
+        service.ensureAndAdvance(DomainCounterKey.forCustomer(), 100L, "datom");
 
-        assertThat(service.nextSalesId("datom")).isEqualTo(1L);
-        assertThat(service.nextSalesId("datom")).isEqualTo(2L);
+        assertThat(service.nextValue(TechnicalSequenceKey.forSalesId(), "datom")).isEqualTo(1L);
+        assertThat(service.nextValue(TechnicalSequenceKey.forSalesId(), "datom")).isEqualTo(2L);
 
-        service.advanceCustomer(50L, "datom");
+        service.ensureAndAdvance(DomainCounterKey.forCustomer(), 50L, "datom");
 
-        assertThat(repository.findById(NewContadorEntityId.forCustomer()).orElseThrow().getNumero())
+        assertThat(repository.findById(DomainCounterKey.forCustomer().id()).orElseThrow().getNumero())
                 .as("an out-of-order Datom number must not move the customer counter")
                 .isEqualTo(100L);
-        assertThat(service.nextSalesId("datom")).isEqualTo(3L);
+        assertThat(service.nextValue(TechnicalSequenceKey.forSalesId(), "datom")).isEqualTo(3L);
     }
 }

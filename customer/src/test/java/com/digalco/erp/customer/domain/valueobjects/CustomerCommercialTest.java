@@ -3,9 +3,9 @@ package com.digalco.erp.customer.domain.valueobjects;
 import com.digalco.erp.shared.domain.valueobjects.money.Currency;
 import com.digalco.erp.shared.domain.valueobjects.name.AgentName;
 import com.digalco.erp.shared.domain.valueobjects.payment.BillingType;
-import com.digalco.erp.shared.domain.valueobjects.money.Currency;
 import com.digalco.erp.shared.domain.valueobjects.shipping.ShippingServiceName;
 import com.digalco.erp.shared.domain.valueobjects.shipping.TransportType;
+import com.digalco.erp.customer.domain.exception.InvalidCustomerException;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Test;
 import java.math.BigDecimal;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @DisplayName("CustomerCommercial composite VO")
 class CustomerCommercialTest {
@@ -26,14 +27,14 @@ class CustomerCommercialTest {
         void factory_preservesEveryComponent() {
             CustomerCommercial c = CustomerCommercial.create(
                     BillingType.MONTHLY,
-                    CreditRisk.of(new BigDecimal("1500.00")),
+                    CreditRisk.create(new BigDecimal("1500.00")),
                     CustomerTypeName.create("Cliente Final"),
                     AgentName.create("Zoca"),
                     TransportType.PAID,
                     ShippingServiceName.create("Servicio Normal"),
                     Currency.EUR);
             assertThat(c.billingType()).isEqualTo(BillingType.MONTHLY);
-            assertThat(c.creditRisk()).isEqualTo(CreditRisk.of(new BigDecimal("1500.00")));
+            assertThat(c.creditRisk()).isEqualTo(CreditRisk.create(new BigDecimal("1500.00")));
             assertThat(c.customerType()).isEqualTo(CustomerTypeName.create("Cliente Final"));
             assertThat(c.agent()).isEqualTo(AgentName.create("Zoca"));
             assertThat(c.transportType()).isEqualTo(TransportType.PAID);
@@ -56,9 +57,78 @@ class CustomerCommercialTest {
     }
 
     @Nested
+    @DisplayName("factory invariants — the fields with no ERP default")
+    class FactoryInvariants {
+
+        @Test
+        @DisplayName("null billingType → InvalidCustomerException(billingType)")
+        void nullBillingType_rejected() {
+            assertThatThrownBy(() -> CustomerCommercial.create(
+                    null,
+                    CreditRisk.create(new BigDecimal("1500.00")),
+                    CustomerTypeName.create("Cliente Final"),
+                    AgentName.create("Zoca"),
+                    TransportType.PAID,
+                    ShippingServiceName.create("Servicio Normal"),
+                    Currency.EUR))
+                    .isInstanceOf(InvalidCustomerException.class)
+                    .satisfies(ex -> assertThat(((InvalidCustomerException) ex).fieldName())
+                            .isEqualTo("billingType"));
+        }
+
+        @Test
+        @DisplayName("null creditRisk → InvalidCustomerException(creditRisk)")
+        void nullCreditRisk_rejected() {
+            assertThatThrownBy(() -> CustomerCommercial.create(
+                    BillingType.MONTHLY,
+                    null,
+                    CustomerTypeName.create("Cliente Final"),
+                    AgentName.create("Zoca"),
+                    TransportType.PAID,
+                    ShippingServiceName.create("Servicio Normal"),
+                    Currency.EUR))
+                    .isInstanceOf(InvalidCustomerException.class)
+                    .satisfies(ex -> assertThat(((InvalidCustomerException) ex).fieldName())
+                            .isEqualTo("creditRisk"));
+        }
+
+        @Test
+        @DisplayName("null currency → InvalidCustomerException(currency)")
+        void nullCurrency_rejected() {
+            assertThatThrownBy(() -> CustomerCommercial.create(
+                    BillingType.MONTHLY,
+                    CreditRisk.create(new BigDecimal("1500.00")),
+                    CustomerTypeName.create("Cliente Final"),
+                    AgentName.create("Zoca"),
+                    TransportType.PAID,
+                    ShippingServiceName.create("Servicio Normal"),
+                    null))
+                    .isInstanceOf(InvalidCustomerException.class)
+                    .satisfies(ex -> assertThat(((InvalidCustomerException) ex).fieldName())
+                            .isEqualTo("currency"));
+        }
+
+        @Test
+        @DisplayName("the fields with an ERP default stay optional (customerType, agent, transportType, shippingService)")
+        void defaultedFields_stayOptional() {
+            CustomerCommercial c = CustomerCommercial.create(
+                    BillingType.MONTHLY,
+                    CreditRisk.create(new BigDecimal("1500.00")),
+                    null,
+                    null,
+                    null,
+                    null,
+                    Currency.EUR);
+            assertThat(c.customerType()).isNull();
+            assertThat(c.agent()).isNull();
+            assertThat(c.transportType()).isNull();
+            assertThat(c.shippingService()).isNull();
+        }
+    }
+
+    @Nested
     @DisplayName("canonical construction (new CustomerCommercial(...))")
     class CanonicalConstruction {
-
         @Test
         @DisplayName("canonical constructor accepts all-nulls verbatim — Entity → Domain path")
         void canonicalCtor_acceptsAllNulls() {

@@ -13,16 +13,14 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.not;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
@@ -35,8 +33,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @SpringBootTest(classes = ProviderTestApplication.class)
 @AutoConfigureMockMvc
-@TestPropertySource(properties = "erp.security.token=local-dev-token-change-me")
-@Import(ProviderControllerSyncTest.TestBeans.class)
+@TestPropertySource(properties = {
+        "erp.security.token=local-dev-token-change-me",
+        "erp.adapter=wingest"
+})
 @DisplayName("ProviderController.sync")
 class ProviderControllerSyncTest {
 
@@ -50,14 +50,6 @@ class ProviderControllerSyncTest {
 
     @MockitoBean
     LocatePostalCodeUseCase locatePostalCodeUseCase;
-
-    @TestConfiguration
-    static class TestBeans {
-        @Bean
-        ProviderController providerController(SyncProviderUseCase useCase) {
-            return new ProviderController(useCase);
-        }
-    }
 
     @BeforeEach
     void resetMocks() {
@@ -141,7 +133,8 @@ class ProviderControllerSyncTest {
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(VALID_PAYLOAD))
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.identification.code").value(3366));
+                    .andExpect(jsonPath("$.identification.code").value(3366))
+                    .andExpect(jsonPath("$.registrationDate").value("15-01-2024 09:30:00"));
         }
 
         @Test
@@ -193,21 +186,22 @@ class ProviderControllerSyncTest {
         }
 
         @Test
-        @DisplayName("NotFound → 404")
-        void notFound_returns404() throws Exception {
+        @DisplayName("ValidationError → 422, never 404 (the sync endpoint is an upsert)")
+        void validation_neverReturns404() throws Exception {
             when(useCase.execute(any(ProviderDto.class)))
                     .thenReturn(new Result.Error<>(
-                            new ProviderSyncError.NotFound()));
+                            new ProviderSyncError.ValidationError("vatNumber invalido")));
 
             mvc.perform(post("/api/providers/sync")
                             .header("Authorization", "Bearer " + TOKEN)
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(VALID_PAYLOAD))
-                    .andExpect(status().isNotFound());
+                    .andExpect(status().isUnprocessableContent())
+                    .andExpect(status().is(not(equalTo(404))));
         }
 
         @Test
-        @DisplayName("TechnicalError → 503")
+        @DisplayName("TechnicalError → 503 with {error,message}")
         void technicalError_returns503() throws Exception {
             when(useCase.execute(any(ProviderDto.class)))
                     .thenReturn(new Result.Error<>(
@@ -217,7 +211,9 @@ class ProviderControllerSyncTest {
                             .header("Authorization", "Bearer " + TOKEN)
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(VALID_PAYLOAD))
-                    .andExpect(status().isServiceUnavailable());
+                    .andExpect(status().isServiceUnavailable())
+                    .andExpect(jsonPath("$.error").value("technical_error"))
+                    .andExpect(jsonPath("$.message").value("ERP down"));
         }
     }
 
@@ -550,51 +546,41 @@ class ProviderControllerSyncTest {
         }
 
         @Test
-        @DisplayName("unknown isoStatus value (outside IsoStatus enum) → 422 via the DomainException path")
-        void invalidIsoStatus_returns422() throws Exception {
-            // IsoStatus is a typed enum on the DTO; Jackson would refuse
-            // an unknown value with HttpMessageNotReadableException → 400
-            // BEFORE the use case runs. To exercise the 422 path we stub
-            // the use case with the DomainException-shaped message that
-            // the InvalidIsoStatusException / match-error mapper would
-            // bubble into ValidationError in production.
-            String mapperMessage = "Invalid isoStatus 'FOO': not one of [NONE, CERTIFICATE_APPROVED, HISTORY_APPROVED, TRIAL_APPROVED, REJECTED_APPROVED, REJECTED]";
+        @DisplayName("unknown isoStatus value (outside IsoStatus enum) → 400 with the canonical ErrorResponse")
+        void invalidIsoStatus_returns400() throws Exception {
+            // The ISO status travels as a wire token and the domain factory owns its
+            // parsing: an unknown token is a malformed payload (ADR-050), so the use
+            // case answers MalformedPayload and the controller maps it to 400.
+            String mapperMessage = "Invalid isoStatus 'FOO': unknown iso status";
             when(useCase.execute(any(ProviderDto.class)))
                     .thenReturn(new Result.Error<>(
-                            new ProviderSyncError.ValidationError(mapperMessage)));
+                            new ProviderSyncError.MalformedPayload(mapperMessage)));
 
-            // Payload intentionally omits the isoStatus mutation: the
-            // controller test does not exercise Jackson deserialization,
-            // it pins the use case → controller contract for 422.
             mvc.perform(post("/api/providers/sync")
                             .header("Authorization", "Bearer " + TOKEN)
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(VALID_PAYLOAD))
-                    .andExpect(status().isUnprocessableContent())
+                    .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.error").value("validation"))
                     .andExpect(jsonPath("$.message").value(containsString("Invalid isoStatus")))
                     .andExpect(jsonPath("$.message").value(containsString("FOO")));
         }
 
         @Test
-        @DisplayName("unknown providerType value (outside ProviderType enum) → 422 via the DomainException path")
-        void invalidProviderType_returns422() throws Exception {
-            // ProviderType is a typed enum on the DTO; same shape as
-            // isoStatus: Jackson would refuse with 400 BEFORE the use
-            // case. The stubbed use case represents the domain-side
-            // rejection path (a future migration that introduces an
-            // explicit string-based providerType field with its own
-            // factory would route through here).
-            String mapperMessage = "Invalid providerType 'XYZ': not one of [PROVIDER, CREDITOR, CARRIER]";
+        @DisplayName("unknown providerType value (outside ProviderType enum) → 400 with the canonical ErrorResponse")
+        void invalidProviderType_returns400() throws Exception {
+            // Same shape as the ISO status: the provider type travels as a wire token and
+            // the domain factory rejects an unknown one as a malformed payload.
+            String mapperMessage = "Invalid providerType 'XYZ': unknown provider type";
             when(useCase.execute(any(ProviderDto.class)))
                     .thenReturn(new Result.Error<>(
-                            new ProviderSyncError.ValidationError(mapperMessage)));
+                            new ProviderSyncError.MalformedPayload(mapperMessage)));
 
             mvc.perform(post("/api/providers/sync")
                             .header("Authorization", "Bearer " + TOKEN)
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(VALID_PAYLOAD))
-                    .andExpect(status().isUnprocessableContent())
+                    .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.error").value("validation"))
                     .andExpect(jsonPath("$.message").value(containsString("Invalid providerType")))
                     .andExpect(jsonPath("$.message").value(containsString("XYZ")));

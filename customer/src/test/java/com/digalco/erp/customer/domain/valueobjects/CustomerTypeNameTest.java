@@ -25,6 +25,13 @@ class CustomerTypeNameTest {
         }
 
         @Test
+        @DisplayName("the surrounding spaces of the value are trimmed")
+        void value_isTrimmed() {
+            assertThat(CustomerTypeName.create("  Cliente Final  ").value())
+                    .isEqualTo("Cliente Final");
+        }
+
+        @Test
         @DisplayName("null is accepted (field is optional)")
         void null_accepted() {
             assertThat(CustomerTypeName.create(null)).isNull();

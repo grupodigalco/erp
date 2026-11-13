@@ -12,19 +12,19 @@ class GroupCodeColumnTranslatorTest {
     @Test
     @DisplayName("GroupCode(1) projects to codter = '1'")
     void groupCode_value_1_projects_to_codter_1() {
-        assertThat(GroupCodeColumnTranslator.toColumn(GroupCode.of(1))).isEqualTo("1");
+        assertThat(GroupCodeColumnTranslator.toColumn(GroupCode.create(1))).isEqualTo("1");
     }
 
     @Test
     @DisplayName("GroupCode(42) projects to codter = '42'")
     void groupCode_value_42_projects_to_codter_42() {
-        assertThat(GroupCodeColumnTranslator.toColumn(GroupCode.of(42))).isEqualTo("42");
+        assertThat(GroupCodeColumnTranslator.toColumn(GroupCode.create(42))).isEqualTo("42");
     }
 
     @Test
     @DisplayName("GroupCode(12345) projects to codter = '12345'")
     void groupCode_value_12345_projects_to_codter_12345() {
-        assertThat(GroupCodeColumnTranslator.toColumn(GroupCode.of(12345))).isEqualTo("12345");
+        assertThat(GroupCodeColumnTranslator.toColumn(GroupCode.create(12345))).isEqualTo("12345");
     }
 
     @Test
@@ -69,7 +69,7 @@ class GroupCodeColumnTranslatorTest {
     @Test
     @DisplayName("GroupCode(42) round-trips through codter back to GroupCode(42) — full cycle")
     void groupCode_value_42_round_trips_through_codter() {
-        String codter = GroupCodeColumnTranslator.toColumn(GroupCode.of(42));
+        String codter = GroupCodeColumnTranslator.toColumn(GroupCode.create(42));
         GroupCode back = GroupCodeColumnTranslator.toDomain(codter);
 
         assertThat(back).isNotNull();

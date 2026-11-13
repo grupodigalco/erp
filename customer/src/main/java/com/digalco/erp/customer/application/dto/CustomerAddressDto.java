@@ -1,8 +1,10 @@
 package com.digalco.erp.customer.application.dto;
 
+import com.digalco.erp.customer.domain.exception.InvalidCustomerException;
 import com.digalco.erp.shared.domain.valueobjects.address.Address;
 import com.digalco.erp.shared.application.dto.CountryDto;
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.NotNull;
 
 @Schema(description = "Dirección postal del cliente (actualmente la de facturación; si en el futuro hay dirección de envío separada, se modelará como un segundo DTO anidado).")
 public record CustomerAddressDto(
@@ -31,7 +33,8 @@ public record CustomerAddressDto(
         @Schema(description = "Provincia o estado de la dirección postal. Datom es la fuente de verdad — el bridge NO deriva la provincia del código postal.", example = "A Coruña")
         String province,
 
-        @Schema(description = "País de la dirección postal (código ISO alpha-2 + nombre). Puede diferir del país fiscal del cliente (identification.country).", example = "ES")
+        @Schema(description = "País de la dirección postal (código ISO alpha-2 + nombre). Puede diferir del país fiscal del cliente (identification.country). Obligatorio cuando se envía la dirección: sin él el payload está mal formado (400).", example = "ES")
+        @NotNull
         CountryDto country
 ) {
 
@@ -53,6 +56,9 @@ public record CustomerAddressDto(
     }
 
     public Address toDomain() {
+        if (country == null) {
+            throw new InvalidCustomerException("billingAddress.country");
+        }
         return Address.create(
                 streetType,
                 streetName,

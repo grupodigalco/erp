@@ -26,9 +26,9 @@ public final class CommercialMapper {
         w.setTipfac(BillingTypeColumnTranslator.toColumn(commercial.billingType()));
         w.setRiecon(commercial.creditRisk().amount());
         w.setConrie(commercial.creditRisk().amount().signum() > 0);
-        w.setTippor(TipporColumnResolver.resolve(commercial.transportType(), commercial.shippingService()));
+        w.setTippor(TipporColumnResolver.toColumn(commercial.transportType(), commercial.shippingService()));
         w.setCodrep(AgentColumnTranslator.toColumn(commercial.agent()));
-        w.setTipcli(TipcliColumnResolver.resolve(commercial.customerType(), identification));
+        w.setTipcli(TipcliColumnResolver.toColumn(commercial.customerType(), identification));
     }
 
     public static CustomerCommercial toDomain(CustomerEntityCommercial commercial, Currency currency) {
@@ -43,7 +43,7 @@ public final class CommercialMapper {
                 currency);
     }
 
-    public static String resolveTipcli(CustomerTypeName customerType, CustomerIdentification id) {
-        return TipcliColumnResolver.resolve(customerType, id);
+    public static String toColumn(CustomerTypeName customerType, CustomerIdentification id) {
+        return TipcliColumnResolver.toColumn(customerType, id);
     }
 }

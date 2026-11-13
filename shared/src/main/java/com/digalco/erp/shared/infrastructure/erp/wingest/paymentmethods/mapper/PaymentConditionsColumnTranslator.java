@@ -21,6 +21,16 @@ public final class PaymentConditionsColumnTranslator {
         return paymentMethod.numberOfPayments().value();
     }
 
+    // A null or zero PRIPAG column means "not informed": the domain carries the absence.
+    public static Integer intervalDaysColumn(Integer pripag) {
+        return (pripag == null || pripag == 0) ? null : pripag;
+    }
+
+    // A null or zero NUMPAG column means "not informed": the domain carries the absence.
+    public static Integer numberOfPaymentsColumn(Integer numpag) {
+        return (numpag == null || numpag == 0) ? null : numpag;
+    }
+
     public static int intervalColumn(PaymentMethod paymentMethod) {
         if (paymentMethod == null || paymentMethod.intervalDays() == null) {
             return 0;
@@ -54,7 +64,14 @@ public final class PaymentConditionsColumnTranslator {
         if (raw.isEmpty()) {
             return null;
         }
-        return PaymentDays.of(raw);
+        // ADR-007 bypass: the days come from an already persisted row, so they are carried
+        // verbatim — the columns keep their order, a repeated day stays repeated and a day outside
+        // 1..31 is not rejected. The read path never throws on legacy data.
+        List<PaymentDay> days = new ArrayList<>(raw.size());
+        for (Integer day : raw) {
+            days.add(new PaymentDay(day));
+        }
+        return new PaymentDays(List.copyOf(days));
     }
 
     // The column pair holds at most two payment days: the guard against more than two days is

@@ -47,7 +47,7 @@ public class CustomerEntityPaymentMethod {
         this.numpag = 0;
 
         // CODDIV default is the Wingest empty-sentinel for EUR (base currency).
-        // USD → '002', GBP → '003'; see ColumnResolvers.resolveCoddiv.
+        // USD → '002', GBP → '003'; see ColumnResolvers.toColumn.
         this.coddiv = "   ";
 
         this.entpag = 0;

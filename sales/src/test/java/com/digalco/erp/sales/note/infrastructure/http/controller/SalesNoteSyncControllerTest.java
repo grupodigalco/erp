@@ -21,9 +21,11 @@ import com.digalco.erp.sales.note.application.usecase.SalesNoteProductNotFoundEx
 import com.digalco.erp.sales.note.application.usecase.SyncSalesNoteUseCase;
 import com.digalco.erp.sales.note.domain.exception.InvalidSalesNoteException;
 import com.digalco.erp.sales.note.domain.exception.InvalidSalesNoteValueException;
-import com.digalco.erp.sales.note.domain.valueobjects.NoteNumber;
-import com.digalco.erp.shared.domain.valueobjects.fiscal.Exercise;
+import com.digalco.erp.sales.note.domain.valueobjects.SalesNoteId;
+import com.digalco.erp.shared.domain.exception.TechnicalFailureException;
+import com.digalco.erp.shared.domain.valueobjects.fiscal.InvalidExerciseException;
 import com.digalco.erp.shared.infrastructure.security.ApplicationSecurityProperties;
+import com.digalco.erp.shared.infrastructure.http.GlobalExceptionHandler;
 import com.digalco.erp.shared.infrastructure.security.SecurityConfig;
 import com.digalco.erp.shared.infrastructure.security.SwaggerUserDetailsService;
 import org.junit.jupiter.api.DisplayName;
@@ -56,7 +58,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @WebMvcTest(SalesNoteSyncController.class)
 @AutoConfigureMockMvc
-@Import({SecurityConfig.class, SwaggerUserDetailsService.class, SalesNoteSyncControllerTest.TestBeans.class})
+@Import({SecurityConfig.class, SwaggerUserDetailsService.class,
+        GlobalExceptionHandler.class, SalesNoteSyncControllerTest.TestBeans.class})
 @EnableConfigurationProperties(ApplicationSecurityProperties.class)
 @TestPropertySource(properties = "erp.security.token=local-dev-token-change-me")
 @DisplayName("SalesNoteSyncController.sync")
@@ -187,8 +190,7 @@ class SalesNoteSyncControllerTest {
         @DisplayName("an already invoiced note returns 409 with {error,message}")
         void alreadyInvoiced_returns409() throws Exception {
             when(useCase.execute(any(SalesNoteDto.class)))
-                    .thenThrow(new SalesNoteAlreadyInvoicedException(Exercise.create(2026),
-                            NoteNumber.create(42)));
+                    .thenThrow(new SalesNoteAlreadyInvoicedException(SalesNoteId.create(2026, 42)));
 
             mvc.perform(post("/api/sales-notes/sync")
                             .header("Authorization", "Bearer " + TOKEN)
@@ -245,8 +247,8 @@ class SalesNoteSyncControllerTest {
         }
 
         @Test
-        @DisplayName("an invalid field value returns 422 naming the field")
-        void invalidValue_returns422NamingTheField() throws Exception {
+        @DisplayName("an invalid field value returns 400 naming the field")
+        void invalidValue_returns400NamingTheField() throws Exception {
             when(useCase.execute(any(SalesNoteDto.class)))
                     .thenThrow(new InvalidSalesNoteValueException("series", "UNKNOWN", "unknown series"));
 
@@ -254,14 +256,14 @@ class SalesNoteSyncControllerTest {
                             .header("Authorization", "Bearer " + TOKEN)
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(VALID_PAYLOAD))
-                    .andExpect(status().isUnprocessableContent())
+                    .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.error").value("validation"))
                     .andExpect(jsonPath("$.message").value(containsString("series")));
         }
 
         @Test
-        @DisplayName("an invalid sales note returns 422 with {error,message}")
-        void invalidSalesNote_returns422() throws Exception {
+        @DisplayName("an invalid sales note returns 400 with {error,message}")
+        void invalidSalesNote_returns400() throws Exception {
             when(useCase.execute(any(SalesNoteDto.class)))
                     .thenThrow(new InvalidSalesNoteException("customer"));
 
@@ -269,8 +271,23 @@ class SalesNoteSyncControllerTest {
                             .header("Authorization", "Bearer " + TOKEN)
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(VALID_PAYLOAD))
-                    .andExpect(status().isUnprocessableContent())
+                    .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.error").value("validation"));
+        }
+
+        @Test
+        @DisplayName("an exercise with three digits returns 400 with error validation")
+        void malformedExercise_returns400WithValidation() throws Exception {
+            when(useCase.execute(any(SalesNoteDto.class)))
+                    .thenThrow(new InvalidExerciseException(123, "must have 2 or 4 digits"));
+
+            mvc.perform(post("/api/sales-notes/sync")
+                            .header("Authorization", "Bearer " + TOKEN)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(VALID_PAYLOAD.replace("\"exercise\": 2026,", "\"exercise\": 123,")))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.error").value("validation"))
+                    .andExpect(jsonPath("$.message").value(containsString("123")));
         }
 
         @Test
@@ -286,6 +303,21 @@ class SalesNoteSyncControllerTest {
                     .andExpect(status().isUnprocessableContent())
                     .andExpect(jsonPath("$.error").value("validation"))
                     .andExpect(jsonPath("$.message").value(containsString("3")));
+        }
+
+        @Test
+        @DisplayName("a technical failure of the ERP returns 503 with error technical_error")
+        void technicalFailure_returns503WithTechnicalError() throws Exception {
+            when(useCase.execute(any(SalesNoteDto.class)))
+                    .thenThrow(new TechnicalFailureException("connectivity: db down"));
+
+            mvc.perform(post("/api/sales-notes/sync")
+                            .header("Authorization", "Bearer " + TOKEN)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(VALID_PAYLOAD))
+                    .andExpect(status().isServiceUnavailable())
+                    .andExpect(jsonPath("$.error").value("technical_error"))
+                    .andExpect(jsonPath("$.message").value(containsString("connectivity")));
         }
     }
 

@@ -13,10 +13,7 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -24,6 +21,7 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import com.digalco.erp.shared.application.usecase.LocatePostalCodeUseCase;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.not;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
@@ -36,8 +34,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @SpringBootTest(classes = CustomerTestApplication.class)
 @AutoConfigureMockMvc
-@TestPropertySource(properties = "erp.security.token=local-dev-token-change-me")
-@Import(CustomerControllerSyncTest.TestBeans.class)
+@TestPropertySource(properties = {
+        "erp.security.token=local-dev-token-change-me",
+        "erp.adapter=wingest"
+})
 @DisplayName("CustomerController.sync")
 class CustomerControllerSyncTest {
 
@@ -51,14 +51,6 @@ class CustomerControllerSyncTest {
 
     @MockitoBean
     LocatePostalCodeUseCase locatePostalCodeUseCase;
-
-    @TestConfiguration
-    static class TestBeans {
-        @Bean
-        CustomerController customerController(SyncCustomerUseCase useCase) {
-            return new CustomerController(useCase);
-        }
-    }
 
     @BeforeEach
     void resetMocks() {
@@ -145,7 +137,8 @@ class CustomerControllerSyncTest {
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(VALID_PAYLOAD))
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.identification.code").value(1));
+                    .andExpect(jsonPath("$.identification.code").value(1))
+                    .andExpect(jsonPath("$.registrationDate").value("15-01-2024 09:30:00"));
         }
 
         @Test
@@ -197,21 +190,22 @@ class CustomerControllerSyncTest {
         }
 
         @Test
-        @DisplayName("NotFound → 404")
-        void notFound_returns404() throws Exception {
+        @DisplayName("ValidationError → 422, never 404 (the sync endpoint is an upsert)")
+        void validation_neverReturns404() throws Exception {
             when(useCase.execute(any(CustomerDto.class)))
                     .thenReturn(new Result.Error<>(
-                            new CustomerSyncError.NotFound()));
+                            new CustomerSyncError.ValidationError("vatNumber invalido")));
 
             mvc.perform(post("/api/customers/sync")
                             .header("Authorization", "Bearer " + TOKEN)
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(VALID_PAYLOAD))
-                    .andExpect(status().isNotFound());
+                    .andExpect(status().isUnprocessableContent())
+                    .andExpect(status().is(not(equalTo(404))));
         }
 
         @Test
-        @DisplayName("TechnicalError → 503")
+        @DisplayName("TechnicalError → 503 with {error,message}")
         void technicalError_returns503() throws Exception {
             when(useCase.execute(any(CustomerDto.class)))
                     .thenReturn(new Result.Error<>(
@@ -221,7 +215,9 @@ class CustomerControllerSyncTest {
                             .header("Authorization", "Bearer " + TOKEN)
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(VALID_PAYLOAD))
-                    .andExpect(status().isServiceUnavailable());
+                    .andExpect(status().isServiceUnavailable())
+                    .andExpect(jsonPath("$.error").value("technical_error"))
+                    .andExpect(jsonPath("$.message").value("ERP down"));
         }
     }
 
@@ -322,6 +318,22 @@ class CustomerControllerSyncTest {
                             .header("Authorization", "Bearer " + TOKEN)
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(noIdentification))
+                    .andExpect(status().isBadRequest());
+
+            verify(useCase, never()).execute(any(CustomerDto.class));
+        }
+
+        @Test
+        @DisplayName("null country → 400, the use case never sees the payload")
+        void nullCountry_rejectedByValid() throws Exception {
+            String nullCountry = VALID_PAYLOAD.replaceAll(
+                    "\"country\"\\s*:\\s*\\{[^}]*\\}",
+                    "\"country\": null");
+
+            mvc.perform(post("/api/customers/sync")
+                            .header("Authorization", "Bearer " + TOKEN)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(nullCountry))
                     .andExpect(status().isBadRequest());
 
             verify(useCase, never()).execute(any(CustomerDto.class));
@@ -646,7 +658,7 @@ class CustomerControllerSyncTest {
             String payload = VALID_PAYLOAD.replace(
                     "\"groupCode\": null",
                     "\"groupCode\": 0");
-            // CustomerDtoMapper.toDomain → GroupCode.of(0)
+            // CustomerDtoMapper.toDomain → GroupCode.create(0)
             //   → InvalidGroupCodeException(0)
             String mapperMessage = "Invalid group code value: 0 (must be > 0)";
             when(useCase.execute(any(CustomerDto.class)))
@@ -671,7 +683,7 @@ class CustomerControllerSyncTest {
             String payload = VALID_PAYLOAD.replace(
                     "\"creditRisk\": 1500.00",
                     "\"creditRisk\": -100.00");
-            // CustomerDtoMapper.toDomain → CreditRisk.of(BigDecimal "-100.00")
+            // CustomerDtoMapper.toDomain → CreditRisk.create(BigDecimal "-100.00")
             //   → InvalidCreditRiskException("-100.00", "negative")
             String mapperMessage = "Invalid credit risk '-100.00': negative";
             when(useCase.execute(any(CustomerDto.class)))

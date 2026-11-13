@@ -1,8 +1,8 @@
 package com.digalco.erp.sales.note.domain.exception;
 
-import com.digalco.erp.shared.domain.exception.DomainException;
+import com.digalco.erp.shared.domain.exception.MalformedPayloadException;
 
-public final class InvalidSalesNoteException extends DomainException {
+public final class InvalidSalesNoteException extends MalformedPayloadException {
 
     private final String fieldName;
 

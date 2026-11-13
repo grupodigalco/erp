@@ -44,7 +44,7 @@ class WingestCategoryGatewayIT extends AbstractMssqlIT {
     void findByCategoryTextResolvesTheLaptopFamily() {
         CategoryProjection hit = gateway.findByCategoryText("Portátil").orElseThrow();
 
-        assertThat(hit.code()).isEqualTo("89170");
+        assertThat(hit.code().value()).isEqualTo("89170");
         assertThat(hit.description()).isEqualTo("Portátil");
     }
 
@@ -53,7 +53,7 @@ class WingestCategoryGatewayIT extends AbstractMssqlIT {
     void findByCategoryTextResolvesThePrinterFamily() {
         CategoryProjection hit = gateway.findByCategoryText("Impresora").orElseThrow();
 
-        assertThat(hit.code()).isEqualTo("89130");
+        assertThat(hit.code().value()).isEqualTo("89130");
         assertThat(hit.description()).isEqualTo("Impresora");
     }
 
@@ -62,18 +62,18 @@ class WingestCategoryGatewayIT extends AbstractMssqlIT {
     void findByCategoryTextBreaksTheTieByLowestFamilyCode() {
         CategoryProjection hit = gateway.findByCategoryText("Ordenador").orElseThrow();
 
-        assertThat(hit.code()).isEqualTo("89150");
+        assertThat(hit.code().value()).isEqualTo("89150");
     }
 
     @Test
     @DisplayName("CategoryCodeResolver.resolve('Inexistente') → the default code 00001")
     void resolverFallsBackToTheDefaultCodeWhenNothingMatches() {
-        assertThat(resolver.resolve("Inexistente")).isEqualTo("00001");
+        assertThat(resolver.resolve("Inexistente").value()).isEqualTo("00001");
     }
 
     @Test
     @DisplayName("CategoryCodeResolver.resolve('Portátil') → the family code 89170")
     void resolverReturnsTheMatchingFamilyCode() {
-        assertThat(resolver.resolve("Portátil")).isEqualTo("89170");
+        assertThat(resolver.resolve("Portátil").value()).isEqualTo("89170");
     }
 }

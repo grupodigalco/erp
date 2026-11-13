@@ -4,25 +4,33 @@
 |---|---|
 | **Módulo** | `sales` — subdominio `note` |
 | **Agregado** | `com.digalco.erp.sales.note.domain.entities.SalesNote` |
-| **Requisito** | RF-7 (sincronización del albarán de venta), RF-7b / RF-7c (validación y borrado) |
+| **Requisito** | RF-7 (sincronización del albarán de venta), RF-7b / RF-7c (validación y borrado), RF-7d (auditoría de consistencia) |
 | **Paquete** | `com.digalco.erp.sales.note.domain` |
-| **Estado** | Dominio implementado y verificado. La capa `infrastructure/` **no existe** (ver §6, marcado como *propuesta*). |
+| **Estado** | **Implementación completa**: dominio, casos de uso `sync` / `delete` / `audit`, adaptadores Wingest sobre `albfacca` / `albfacli`, contadores `IDVENTA` / `NUMALBCLI` / `IDLINEA`, controladores REST, mappers y tests. |
 | **Idioma** | prosa en castellano; identificadores, literales y mensajes en inglés (ADR-024) |
 | **Diagramas** | [`sales-note-overview.svg`](sales-note-overview.svg) · [`sales-note-header.svg`](sales-note-header.svg) · [`sales-note-lines.svg`](sales-note-lines.svg) |
-| **Documentos relacionados** | [`sales-note-aggregate-root-spec.md`](sales-note-aggregate-root-spec.md) (spec normativa de la raíz) · [`sales-note-postman-payloads.md`](sales-note-postman-payloads.md) (catálogo de payloads de prueba verificados) |
+| **Documentos relacionados** | [`sales-note-aggregate-root-spec.md`](sales-note-aggregate-root-spec.md) (spec normativa de la raíz) · [`sync-sales-note-usecase-ports.svg`](sync-sales-note-usecase-ports.svg) · [`delete-sales-note-usecase-ports.svg`](delete-sales-note-usecase-ports.svg) · [`audit-sales-notes-usecase-ports.svg`](audit-sales-notes-usecase-ports.svg) · [`sales-note-postman-payloads.md`](sales-note-postman-payloads.md) (catálogo de payloads de prueba verificados) · [`sales-note-audit-postman-payloads.md`](sales-note-audit-postman-payloads.md) (catálogo de payloads de la auditoría) |
+
+> **Alcance de este documento.** Describe el estado **real y verificable** del módulo
+> `sales/`. Ya **no** hay secciones de "propuesta" ni de "no implementado": la capa
+> `infrastructure/` existe, está cableada y está cubierta por pruebas unitarias, de slice
+> y de integración contra SQL Server real.
 
 ---
 
 ## 0. Diagramas
 
-El modelo se documenta en **tres diagramas complementarios**, cada uno con un foco
-propio. Ninguno de los tres duplica a los otros: entre los cubren completo.
+El modelo se documenta en **tres diagramas complementarios** del agregado y **tres
+diagramas de puertos y adaptadores** de los casos de uso. Ninguno duplica a los demás.
 
 | Diagrama | Foco | Qué muestra |
-|---|---|---|
-| [`sales-note-overview.svg`](sales-note-overview.svg) | **Estructural / alto nivel** | La forma del agregado sin ruido visual: `SalesNote` (raíz), `SalesNoteLine` (entidad interna) y los value objects estructurantes (`DocumentTotals`, `DocumentDates`, `DocumentCurrency`, `SalesCustomer`, `LineHierarchy`, `LineCommercialPricing`), con sus relaciones de composición y multiplicidades. **Sin listas de atributos ni de métodos.** |
+|---|---|
+| [`sales-note-overview.svg`](sales-note-overview.svg) | **Estructural / alto nivel** | La forma del agregado sin ruido visual: `SalesNote` (raíz), `SalesNoteLine` (entidad interna) y los value objects estructurantes (`SalesNoteId`, `DocumentDates`, `SalesCustomer`, `DocumentTotals`, `LineHierarchy`, `LineCommercialPricing`), con sus relaciones de composición y multiplicidades. La identidad es el VO tipado `SalesNoteId` (`exercise` + `number`); la serie de facturación es un atributo, no parte de la identidad (ADR-053). Atributos y tipos de cada caja, **sin métodos**. |
 | [`sales-note-header.svg`](sales-note-header.svg) | **Detalle de cabecera y totales** | La cabecera del documento y sus value objects satélite con atributos y tipos: identificación (`Exercise`, `BillingSeries`, `NoteNumber`), `DocumentDates`, `References`, `AgentName` (opcional), `SalesCustomer`, `DocumentCurrency` + `ExchangeRate`, `PaymentMethod` / `BillingType`, `DocumentObservations`, `ShippingDetails` (portes), `TaxConfiguration`, `DocumentTotals` y su desglose `VatBreakdownLine` (`0..*`: el desglose puede estar vacío cuando el documento no tiene líneas imponibles). |
-| [`sales-note-lines.svg`](sales-note-lines.svg) | **Detalle de líneas y trazabilidad** | `SalesNoteLine` con sus delegadores, la jerarquía (`LineHierarchy`, `LineNumber`, `LineRole`), la clasificación del producto (`ProductSku`, `LineDescription`, `Weight`, `IntrastatCode`), `Quantity` con soporte de signo, `WarrantyCoverage` / `WarrantyType`, la valoración comercial (`LineCommercialPricing`, `LineDiscount`, `LineDiscountKind`), la calificación fiscal (`LineTaxInfo`, `ProductVatType`) y la trazabilidad (`SerialNumber`, `BatchNumber`, `LineBatchAllocation`), con las notas de exclusión mutua, restricción por rol y reglas de signo en abonos. |
+| [`sales-note-lines.svg`](sales-note-lines.svg) | **Detalle de líneas y trazabilidad** | `SalesNoteLine` con sus 11 atributos, la jerarquía (`LineHierarchy`, `LineNumber`, `LineRole`), la clasificación del producto (`ProductSku`, `LineDescription`, `Weight`, `IntrastatCode`), `Quantity` con soporte de signo, `WarrantyCoverage` / `WarrantyType`, la valoración comercial (`LineCommercialPricing`, `LineDiscount`, `LineDiscountKind`), la calificación fiscal (`LineTaxInfo`, `ProductVatType`, `VatRate`) y la trazabilidad (`SerialNumber`, `BatchNumber`, `LineBatchAllocation`), con las notas de exclusión mutua, restricción por rol, reglas de signo en abonos y las invariantes de agregación sobre las líneas (A1–A14). |
+| [`sync-sales-note-usecase-ports.svg`](sync-sales-note-usecase-ports.svg) | **Puertos del caso de uso de sincronización** | `SyncSalesNoteUseCase`: driving adapter (`SalesNoteSyncController`), el caso de uso, sus colaboradores de aplicación (`SalesNoteDtoMapper`, `SalesNotePaymentMethodResolver`), los puertos de salida (`ErpSalesNoteGateway`, `LocateCustomerUseCase`, `LocateProductUseCase`, `LocatePaymentMethodUseCase`), la raíz del agregado `SalesNote` con su identidad tipada `SalesNoteId` (ADR-053) y los adaptadores Wingest (`albfacca` / `albfacli` / contadores). |
+| [`delete-sales-note-usecase-ports.svg`](delete-sales-note-usecase-ports.svg) | **Puertos del caso de uso de borrado** | `DeleteSalesNoteUseCase`: driving adapter (`SalesNoteDeleteController`), el caso de uso, el puerto `ErpSalesNoteGateway`, los value objects de identidad (`SalesNoteId` como VO tipado, `Exercise`, `NoteNumber`) y el adaptador Wingest con el borrado en cascada de `albfacli` → `albfacca`. |
+| [`audit-sales-notes-usecase-ports.svg`](audit-sales-notes-usecase-ports.svg) | **Puertos del caso de uso de auditoría** | `AuditSalesNoteUseCase` / `AuditSalesNoteBatchUseCase` (RF-7d, ADR-040; batch ADR-046): driving adapter (`SalesNoteAuditController`), el auditor `SalesNoteAuditor`, el puerto de auditoría `ErpSalesNoteAuditGateway` y su adaptador Wingest de **solo lectura**, con el motor de auditoría compartido de `shared` (`AuditSnapshot`, `AuditSnapshotComparator`, ADR-045) como capa de aplicación aparte. |
 
 > **Nota terminológica.** El diagrama de cabecera rotula el grupo de identificación
 > como *DocumentIdentifier* y el de líneas como *ProductDetails*, pero **ninguno de los
@@ -33,8 +41,9 @@ propio. Ninguno de los tres duplica a los otros: entre los cubren completo.
 >
 > **Identidad frente a atributos.** Los tres value objects de la identificación están
 > en la cabecera, pero **sólo `Exercise` + `NoteNumber` son la identidad** del
-> documento (§1.7, ADR-039): `BillingSeries` es un atributo ordinario de la fila,
-> nunca parte de su identidad.
+> documento (§1.7, ADR-039/ADR-053): `BillingSeries` es un atributo ordinario de la fila,
+> nunca parte de su identidad. La identidad se expone como un único VO tipado,
+> `SalesNoteId`, alcanzado por el accessor `id()`.
 
 ---
 
@@ -61,7 +70,7 @@ renombrar al llegar las líneas").
 
 | Motivo | Consecuencia en el código |
 |---|---|
-| La **identidad** del albarán es la clave natural `(exercise, number)` y vive en la cabecera. | `SalesNote.equals`/`hashCode` se apoyan **sólo** en esa pareja (§1.7). |
+| La **identidad** del albarán es la clave natural `(exercise, number)` y vive en la cabecera, dentro del VO tipado `SalesNoteId`. | `SalesNote.equals`/`hashCode` se apoyan **sólo** en ese VO (§1.7). |
 | La **integridad fiscal** sólo puede evaluarse con la cabecera y las líneas a la vez: la base imponible del desglose debe explicar la suma de los `lineTotal` agrupados por tipo de IVA (A12). | La comprobación vive en `SalesNote.requireTotalsCoherence`, no en `DocumentTotals`. |
 | La **integridad de la jerarquía de packs** es una regla *entre* líneas (cabecera de pack ↔ componentes ↔ padre). | Las invariantes A1–A9 viven en `SalesNote.requireLineHierarchy` / `requirePacks`. |
 | La **coherencia de divisa** es transversal: la divisa de la cabecera debe ser la de *todos* los importes, incluidos los de las líneas. | `SalesNote.requireLineCurrencies` + `requireTotalsCurrency` + `requireDocumentCurrency`. |
@@ -92,11 +101,12 @@ conjunto de invariantes que debe cumplirse para que el documento sea aceptable, 
 patrón de contraste `DocumentTotals.matches(...)` que permite comprobar, tras
 guardar, que lo releído de Wingest coincide **exactamente** con lo recibido de Datom.
 
-> **Estado actual**: este documento describe el **dominio**. El puerto
+> **Estado actual**: los cinco pasos del flujo **están implementados**. El puerto
 > `sales/src/main/java/com/digalco/erp/sales/note/application/ports/ErpSalesNoteGateway.java`
-> existe pero **está vacío** (no declara ningún método), y `sales/note/infrastructure/`
-> sólo contiene directorios `.gitkeep`. Los pasos 1–5 del flujo todavía **no** están
-> implementados.
+> declara cuatro operaciones (`findNoteStatus`, `create`, `update`, `delete`), y la capa
+> `sales/note/infrastructure/` está cableada con entidades JPA sobre `albfacca` /
+> `albfacli`, mappers, contadores, repositorios, adaptadores Wingest y controladores
+> REST. El detalle está en §6 y §7.
 
 ### 1.4 Responsabilidades del agregado
 
@@ -106,15 +116,17 @@ guardar, que lo releído de Wingest coincide **exactamente** con lo recibido de 
 | **Integridad de la jerarquía de packs** | A1–A9 (`requireLineHierarchy`, `requirePacks`) |
 | **Integridad de la trazabilidad** (seriales / lotes) | `SalesNoteLine.create` → `requireTraceabilityRules` (§4.6) |
 | **Coherencia de divisa** | A10 + `requireTotalsCurrency` + `requireDocumentCurrency` |
+| **Coherencia del signo de la cantidad** | A14 (`requireLineQuantitySigns`) — sólo la serie rectificativa admite cantidades negativas (ADR-054) |
+| **Contenido comercial mínimo** | A13 (`requireAtLeastOneLine`) — una nota sin líneas no se escribe |
 | **Aislamiento del dominio** | `domain/` no importa nada de `application/` ni de `infrastructure/`; es Java puro, sin Spring ni JPA |
 
 ### 1.5 Frontera del agregado: qué **no** es responsabilidad suya
 
 | No es responsabilidad del dominio | Dónde vive (o dónde viviría) |
 |---|---|
-| **Persistencia** (guardar, leer, mapear a filas del ERP) | `sales/note/infrastructure/` — hoy inexistente |
-| **Transporte HTTP** (DTO, controller, anotaciones Swagger) | `sales/note/application/dto/` y `sales/note/infrastructure/http/controller/` — hoy vacíos |
-| **Traducción de columnas Wingest** (nombres físicos, `char(N)` con padding, tipos SQL) | el mapper `Entity → Domain` / `Domain → Entity` de `infrastructure/` |
+| **Persistencia** (guardar, leer, mapear a filas del ERP) | `sales/note/infrastructure/erp/wingest/` — entidad JPA, repositorios, mappers y gateway (§6) |
+| **Transporte HTTP** (DTO, controller, anotaciones Swagger) | `sales/note/application/dto/` y `sales/note/infrastructure/http/controller/` (§7) |
+| **Traducción de columnas Wingest** (nombres físicos, `char(N)` con padding, tipos SQL) | los mappers `Entity ↔ Domain` de `infrastructure/erp/wingest/mapper/` (§6) |
 | **Resolución de IVA por código de régimen fiscal** (`R3`, `R4`, … → exento) | el adaptador. El dominio recibe la exención **como dato** (`VatExemption`), nunca la deriva del régimen. Ver el comentario de `TaxConfiguration.rateFor` y el follow-up 5 de `odd/tasks/sales-note-header-draft.md`. |
 | **Cálculo de importes desde cero** | el dominio **recibe** la foto ya liquidada de Datom y actúa como custodio de la coherencia aritmética. No recalcula bases ni cuotas: sólo las contrasta. |
 | **Búsqueda por Ejercicio + Número en Wingest** | el puerto `ErpSalesNoteGateway` y su adaptador |
@@ -146,7 +158,7 @@ relajado *por diseño*.
   `Optional.empty()`) o sub-VOs `null`. Por eso los **accesores delegados** de
   `SalesNoteLine` toleran `null` (§4.7).
 - `create(...)` garantiza todas las invariantes del objeto **y** las del agregado
-  (A1–A12 y las de cabecera).
+  (A1–A14 y las de cabecera).
 
 **Contrapartida documentada**: hay invariantes que **sólo** se garantizan por la vía
 validada. Un `SalesNoteLine` con rol de hijo y sin padre, construida por el constructor
@@ -154,7 +166,7 @@ canónico, **no** la viola (el VO `LineHierarchy.create` sí la viola). Ver §5.
 
 ### 1.7 Identidad natural
 
-La identidad del agregado es la pareja:
+La identidad del agregado es el VO tipado **`SalesNoteId`**, que compone la pareja:
 
 ```
 (Exercise exercise, NoteNumber number)
@@ -167,19 +179,37 @@ consecuencia, un albarán rectificativo que comparte ejercicio y número con otr
 existente es **el mismo documento** y lo sustituye, tal y como ya ocurría en la capa
 de persistencia, cuya clave tampoco incluye la serie.
 
-`equals` y `hashCode` se apoyan **exclusivamente** en esa pareja:
+Desde ADR-053 el agregado expone **un único accessor** para la identidad, `id()`, y
+los puertos y las excepciones de transporte **transportan el VO**, no la pareja suelta:
+
+```java
+public record SalesNoteId(Exercise exercise, NoteNumber number) {
+
+    public static SalesNoteId create(Exercise exercise, NoteNumber number) { ... }
+    public static SalesNoteId create(int exerciseValue, int numberValue) { ... }
+}
+```
+
+`SalesNoteId.create(...)` exige ambos componentes no nulos (`InvalidSalesNoteException`
+con `id.exercise` / `id.number`); el constructor canónico es el bypass de ADR-007.
+
+`equals` y `hashCode` se apoyan **exclusivamente** en ese VO:
 
 ```java
 @Override
-public boolean equals(Object o) {
-    return o instanceof SalesNote other
-            && Objects.equals(exercise, other.exercise)
-            && Objects.equals(number, other.number);
+public boolean equals(Object other) {
+    if (this == other) {
+        return true;
+    }
+    if (!(other instanceof SalesNote note)) {
+        return false;
+    }
+    return id == null ? note.id == null : id.equals(note.id);
 }
 
 @Override
 public int hashCode() {
-    return Objects.hash(exercise, number);
+    return id == null ? 0 : id.hashCode();
 }
 ```
 
@@ -194,6 +224,7 @@ contenido difiera; ése es precisamente el caso que la sincronización debe reso
 
 | VO | Componentes | Rol |
 |---|---|---|
+| `SalesNoteId` | `exercise` (`Exercise`), `number` (`NoteNumber`) | **Identidad** del documento (ADR-053); se alcanza por `id()` |
 | `BillingSeries` | enum sin miembros — el token de wire es el nombre de la constante | Serie de facturación: `MAIN`, `RECTIFYING`, `REVERSE_CHARGE` |
 | `NoteNumber` | `value` (`int`) | Número de albarán, > 0 |
 | `DocumentDates` | `issueDate`, `deliveryDate`, `orderDate` (`Date`) | Fechas del documento; sólo `orderDate` es obligatoria |
@@ -202,6 +233,7 @@ contenido difiera; ése es precisamente el caso que la sincronización debe reso
 | `SalesCustomer` | `code` (`Code`), `tradeName` (`TradeName`) | Cliente del albarán (desacoplado de `Customer`) |
 | `DocumentCurrency` | `currency` (`Currency`), `exchangeRate` (`ExchangeRate`) | Divisa del documento + tipo de cambio oficial |
 | `DocumentObservations` | `publicObservations`, `internalObservations` (`ObservationText`) | Observaciones del documento |
+| `ObservationText` | `value` (`String`) | Texto de observación, no vacío (VO **propio** del subdominio `note`) |
 | `ShippingDetails` | `transportType`, `deliveryAddress`, `carrier`, `packageCount`, `weight`, `tracking`, `freightCost` | Logística y portes |
 | `Carrier` | `code` (`Code`), `name` (`ShippingServiceName`) | Transportista |
 | `PackageCount` | `value` (`int`) | Número de bultos, > 0 |
@@ -253,19 +285,26 @@ contenido difiera; ése es precisamente el caso que la sincronización debe reso
 | `payment/BillingType` | — enum | Periodicidad: `DAILY`, `WEEKLY`, `MONTHLY`, `DEPOSIT30` |
 | `shipping/TransportType` | — enum | `PAID`, `DUE` — portes pagados / a portes |
 | `shipping/ShippingServiceName` | `value` (`String`) | Nombre del transportista |
-| `text/ObservationText` | `value` (`String`) | Texto de observación |
 | `temporal/Date` | `value` (`LocalDate`) | Fecha (formato `dd-MM-yyyy`) |
 | `address/Address` | `streetType`, `streetName`, `streetNumber`, `floor`, `apartment`, `city`, `postalCode`, `province`, `country` | Dirección de entrega |
+| `money/DecimalScales` | — constantes | Escala de dominio del dinero (2), escala de columna Wingest (6) y modo de redondeo `HALF_UP` (ADR-054) |
 
 ### 1.9 Excepciones de dominio
 
-Dos clases en `sales/.../note/domain/exception/`, ambas heredando de
-`com.digalco.erp.shared.domain.exception.DomainException`:
+Tres clases en `sales/.../note/domain/exception/`. Las dos primeras heredan de
+`com.digalco.erp.shared.domain.exception.MalformedPayloadException` (→ **400**, ADR-058);
+la tercera, de `com.digalco.erp.shared.domain.exception.DomainException` (→ **422**):
 
-| Excepción | Constructor | Semántica |
-|---|---|---|
-| `InvalidSalesNoteException` | `(String fieldName)` | Violación de **obligatoriedad**: el campo no puede ser `null`. Mensaje: `Invalid sales note: '<fieldName>' must not be null`. Expone `fieldName()`. |
-| `InvalidSalesNoteValueException` | `(String fieldName, String value, String reason)` | Violación de **rango, formato o coherencia**. Mensaje: `Invalid sales note: '<fieldName>' value '<value>': <reason>`. Expone `fieldName()`, `value()`, `reason()`. |
+| Excepción | Base canónica | Constructor | Semántica |
+|---|---|---|---|
+| `InvalidSalesNoteException` | `MalformedPayloadException` → 400 | `(String fieldName)` | Violación de **obligatoriedad**: el campo no puede ser `null`. Mensaje: `Invalid sales note: '<fieldName>' must not be null`. Expone `fieldName()`. |
+| `InvalidSalesNoteValueException` | `MalformedPayloadException` → 400 | `(String fieldName, String value, String reason)` | Violación de **rango, formato o coherencia**. Mensaje: `Invalid sales note: '<fieldName>' value '<value>': <reason>`. Expone `fieldName()`, `value()`, `reason()`. |
+| `InvalidObservationTextException` | `DomainException` → 422 | `(String value, String reason)` | Texto de observación vacío o en blanco. Mensaje: `Invalid observation text '<value>': <reason>`. Expone `value()`, `reason()`. |
+
+> **Por qué 400 y no 422.** Las dos primeras excepciones describen un **payload
+> malformado**: el documento que Datom envió no cumple la forma que el contrato exige.
+> ADR-050 eleva ese caso a 400 en todo el puente, y la taxonomía canónica de ADR-058 lo
+> fija con el marcador `MalformedPayloadException`.
 
 El detalle del `fieldName` no es decorativo: es lo que permite al mapper y al caso de uso
 saber **qué** campo del documento falló, sin parsear el mensaje.
@@ -274,16 +313,15 @@ saber **qué** campo del documento falló, sin parsear el mensaje.
 
 ## 2. Estructura y anatomía de la cabecera
 
-`SalesNote` tiene **15 campos** y expone un accessor por cada uno:
+`SalesNote` tiene **14 campos** y expone un accessor por cada uno:
 
 ```java
 public final class SalesNote {
 
     private static final BigDecimal ZERO = new BigDecimal("0.00");
 
-    private final Exercise exercise;
+    private final SalesNoteId id;
     private final BillingSeries series;
-    private final NoteNumber number;
     private final DocumentDates dates;
     private final References references;
     private final SalesCustomer customer;
@@ -298,10 +336,15 @@ public final class SalesNote {
     private final List<SalesNoteLine> lines;
 ```
 
-Los **obligatorios** en `SalesNote.create(...)` son: `exercise`, `series`, `number`,
-`dates`, `references`, `observations`, `customer`, `taxConfiguration`, `currency` y
-`totals`. Los **opcionales** son: `commercialAgent` (nullable), `paymentMethod`,
-`billingType` y `shippingDetails`.
+Los **obligatorios** en `SalesNote.create(...)` son: `id`, `series`, `dates`,
+`references`, `observations`, `customer`, `taxConfiguration`, `currency` y `totals` (9).
+Los **opcionales** son: `commercialAgent` (nullable), `paymentMethod`, `billingType` y
+`shippingDetails`. `lines` es obligatorio **en contenido**: `null` se normaliza a
+`List.of()`, pero una lista vacía se rechaza por A13.
+
+> **El ejercicio y el número ya no son campos sueltos.** Desde ADR-053 ambos viajan
+> dentro del VO `SalesNoteId`, y el agregado expone **un solo accessor** de identidad,
+> `id()`. El resto de los campos —serie, fechas, cliente, totales, líneas— es estado.
 
 ### 2.1 Identificación
 
@@ -310,6 +353,7 @@ objects independientes:
 
 | Pieza | Tipo | Regla | Validada por |
 |---|---|---|---|
+| `SalesNoteId` | `note/.../valueobjects/SalesNoteId` | VO tipado que compone `Exercise` + `NoteNumber` (ADR-053) | `SalesNoteId.create` (`InvalidSalesNoteException`) |
 | `Exercise` | `shared/.../fiscal/Exercise` | `int` con 2 o 4 dígitos (la forma de 2 dígitos la normaliza la infraestructura) | `Exercise.create` (`InvalidExerciseException`) |
 | `BillingSeries` | enum propio `note` | token de wire `MAIN`, `RECTIFYING` o `REVERSE_CHARGE` | `SalesNoteDtoMapper.enumValue` |
 | `NoteNumber` | `note` | `int` > 0 | `NoteNumber.create` |
@@ -335,9 +379,9 @@ que es su único propietario.
 
 `NoteNumber` es un `record` simple con un único invariante (`value > 0`).
 
-**Consecuencia para la identidad**: `equals`/`hashCode` de `SalesNote` usan la pareja
-`(exercise, number)` y sólo esa pareja (§1.7). Una diferencia en `dates`, `customer`,
-`totals` o `lines` no altera la identidad del albarán.
+**Consecuencia para la identidad**: `equals`/`hashCode` de `SalesNote` usan el VO
+`SalesNoteId` —es decir, la pareja `(exercise, number)`— y sólo esa pareja (§1.7). Una
+diferencia en `dates`, `customer`, `totals` o `lines` no altera la identidad del albarán.
 
 ### 2.2 Fechas — `DocumentDates`
 
@@ -446,8 +490,8 @@ Ambos son **opcionales** en `SalesNote.create(...)`.
 - `internalObservations` — uso operativo interno.
 
 Ambas son opcionales; `DocumentObservations.empty()` devuelve la constante con ambos
-componentes `null`. `ObservationText` (`shared/.../text/ObservationText`) rechaza `null`
-y blanco.
+componentes `null`. `ObservationText` (`note/.../valueobjects/ObservationText`, VO **propio**
+del subdominio) rechaza `null` y blanco con `InvalidObservationTextException`.
 
 Este concepto se llama **observaciones** y no "notas" por el renombrado documentado en
 `odd/tasks/sales-note-rename-observations.md`: en el subdominio `sales/note` el lexema
@@ -472,7 +516,7 @@ Este concepto se llama **observaciones** y no "notas" por el renombrado document
 `shippingDetails.transportType` / `shippingDetails.deliveryAddress` cuando falta uno de
 los dos obligatorios.
 
-`ShippingDetails.freightVatType()` devuelve **siempre** `ProductVatType.NORMAL`. Es una
+`ShippingDetails.freightVatType()` devuelve **siempre** `ProductVatType.STANDARD`. Es una
 decisión de modelo: el porte se liquida al tipo general. Esa constante es la que usa el
 agregado para tolerar la diferencia de portes en A12 (§5, A12).
 
@@ -859,10 +903,15 @@ calcula el desglose de cabecera (§3.4).
 
 ### 4.6 Trazabilidad logística
 
-`SerialNumber` y `BatchNumber` son VOs equivalentes: `record ...(String value)`, con
-`create(...)` que rechaza `null` (`InvalidSalesNoteException`), vacío o en blanco
-(`"must not be empty"`) y cualquier valor que contenga un espacio (`"must not contain
-spaces"`).
+`SerialNumber` y `BatchNumber` comparten forma (`record ...(String value)`) pero **no**
+son equivalentes en sus reglas: `create(...)` de ambos rechaza `null`
+(`InvalidSalesNoteException`), vacío o en blanco (`"must not be empty"`).
+
+- `SerialNumber` rechaza además cualquier **espacio en blanco**
+  (`"must not contain whitespace"`) y los caracteres **coma** y **punto y coma**
+  (`"must not contain a comma or a semicolon"`): un número de serie es un código
+  atómico y esos caracteres son el delimitador de la columna física.
+- `BatchNumber` rechaza únicamente el **espacio** (`"must not contain spaces"`).
 
 `LineBatchAllocation` (`record LineBatchAllocation(BatchNumber batchNumber, Quantity
 quantity)`): `create(...)` exige ambos no nulos y rechaza la cantidad **cero**
@@ -931,9 +980,9 @@ Lo mismo aplica al constructor canónico, que normaliza `intrastatCode == null` 
 
 ---
 
-## 5. Catálogo de invariantes del agregado (A1..A12)
+## 5. Catálogo de invariantes del agregado (A1..A14)
 
-Las doce invariantes de jerarquía, divisa y cuadre se validan **todas** en
+Las catorce invariantes de jerarquía, divisa, cuadre y signo se validan **todas** en
 `SalesNote.create(...)`, en el fichero
 `sales/src/main/java/com/digalco/erp/sales/note/domain/entities/SalesNote.java`.
 
@@ -953,6 +1002,8 @@ Todas lanzan `InvalidSalesNoteValueException`.
 | **A10** | Todas las líneas usan la **divisa de la cabecera**. | `requireLineCurrencies` | `lines` | `"must use the document currency '<X>'"` |
 | **A11** | Una línea `PACK_HEADER` tiene `lineTotal` **cero**. | `requirePackHeaderTotals` | `lines` | `"a pack header must have a zero line total"` |
 | **A12** | La Σ de `lineTotal` agrupada por `vatType` cuadra con la base del desglose de `DocumentTotals`, tolerando exactamente el coste de portes en el tipo de IVA del porte. | `requireTotalsCoherence` + `isFreightDifference` | `lines` | `"does not match the sum of the line totals '<suma>'"` |
+| **A13** | El documento tiene **al menos una línea**. | `requireAtLeastOneLine` | `lines` | `"must contain at least one line"` |
+| **A14** | Sólo la serie `RECTIFYING` admite **cantidades de línea negativas**. | `requireLineQuantitySigns` | `lines` | `"must not be negative because the billing series '<SERIE>' is not a rectifying series"` |
 
 **A3 y los ciclos.** La precedencia numérica hace que los ciclos sean
 **estructuralmente imposibles**: una cadena de padres estrictamente decreciente no
@@ -1001,14 +1052,26 @@ private static boolean isFreightDifference(BigDecimal difference, ShippingDetail
 
 Es decir: la diferencia se tolera **sólo** si (a) el documento tiene coste de portes,
 (b) el tipo de IVA de la diferencia es el tipo del porte (`freightVatType()`, siempre
-`NORMAL`), y (c) el valor absoluto de la diferencia es exactamente el coste de portes.
+`STANDARD`), y (c) el valor absoluto de la diferencia es exactamente el coste de portes.
 Sin coste de portes configurado, cualquier diferencia se rechaza.
+
+**A13 — al menos una línea.** Un albarán sin líneas no transporta contenido comercial:
+no hay producto, ni cantidad, ni importe. La regla se aplica en la **vía validada**
+(`create`); el bypass la tolera porque la rehidratación construye la cabecera **antes**
+de cargar sus líneas, y una cabecera vacía no debe fallar al leerse.
+
+**A14 — el signo de la cantidad es una propiedad del documento.** Una cantidad negativa
+significa un abono, y un abono sólo tiene sentido en la serie rectificativa
+(`BillingSeries.RECTIFYING`). Por eso la regla vive en el **agregado** y no en el value
+object `Quantity` (que admite negativos, ADR-054): `Quantity` no sabe de qué serie forma
+parte la línea. El bypass no la aplica, de modo que una fila legacy con cantidad negativa
+sigue siendo legible.
 
 ### 5.1 Invariantes de cabecera validadas por el agregado
 
 | Regla | Dónde | Mensaje |
 |---|---|---|
-| Los diez sub-VOs obligatorios no son `null` (`exercise`, `series`, `number`, `dates`, `references`, `observations`, `customer`, `taxConfiguration`, `currency`, `totals`) | `requireNonNull` | `InvalidSalesNoteException(fieldName)` → `"Invalid sales note: '<campo>' must not be null"` |
+| Los nueve sub-VOs obligatorios no son `null` (`id`, `series`, `dates`, `references`, `observations`, `customer`, `taxConfiguration`, `currency`, `totals`) | `requireNonNull` | `InvalidSalesNoteException(fieldName)` → `"Invalid sales note: '<campo>' must not be null"` |
 | **Divisa de los totales** = divisa del documento | `requireTotalsCurrency` | `"must use the document currency '<X>'"` |
 | **Divisa del coste de portes** = divisa del documento | `requireDocumentCurrency(shippingDetails.freightCost(), …)` | `"must use the document currency '<X>'"` |
 | **Divisa de la base y del importe de la retención** = divisa del documento | `requireDocumentCurrency(withholding.base()/amount(), …)` | `"must use the document currency '<X>'"` |
@@ -1067,7 +1130,7 @@ anteriores. En particular:
 
 | Invariante | ¿La garantiza el bypass? | Consecuencia |
 |---|---|---|
-| A1–A12 (jerarquía, packs, divisa, cuadre) | **No** | Un `SalesNote` hidratado puede tener una jerarquía inválida. |
+| A1–A14 (jerarquía, packs, divisa, cuadre, signo, mínimo de líneas) | **No** | Un `SalesNote` hidratado puede tener una jerarquía inválida. |
 | Rol de hijo **sin** padre | **No** | `LineHierarchy.create` sí lo rechaza (`"a PACK_COMPONENT line requires a parent line number"`), pero una `SalesNoteLine` construida por el constructor canónico con un `LineHierarchy` malformado **no** la viola, y hoy el agregado tampoco la rechaza. **Limitación conocida** (follow-up 5 de `odd/tasks/sales-note-lines-hierarchy.md`). |
 | `isMainComponent` en un rol que no es componente | **No** | Idéntico razonamiento. |
 | SERIES/lotes mutuos o contados mal | **No** | `SalesNoteLine.create` valida; el bypass no. |
@@ -1098,176 +1161,426 @@ Consecuencia directa y ya resuelta: una línea de abono con cantidad negativa si
 pudiendo llevar trazabilidad — series (`|quantity|`) y lotes (suma con signo) — porque
 esas reglas no dependen de la positividad del importe.
 
+> **El signo de la cantidad sí está acotado.** Aunque el *importe* de la línea no puede
+> ser negativo, la *cantidad* sí puede serlo, y sólo en la serie rectificativa: es lo que
+> garantiza **A14** (`requireLineQuantitySigns`). Un abono es, por tanto, un albarán
+> rectificativo con cantidades negativas, no un albarán normal con importes negativos.
+
 ---
 
-## 6. Mapeo y persistencia plana hacia Wingest
+## 6. Persistencia real en Wingest
 
-> ## Estado: propuesta — no implementado
->
-> **Todo el contenido de esta sección es diseño propuesto.** La capa
-> `sales/src/main/java/com/digalco/erp/sales/note/infrastructure/` **no existe**:
-> contiene únicamente directorios vacíos con `.gitkeep`
-> (`config/`, `erp/wingest/adapter/`, `erp/wingest/entity/`, `erp/wingest/mapper/`,
-> `erp/wingest/repository/`, `http/controller/`). El puerto
-> `ErpSalesNoteGateway` es una **interfaz vacía**, sin un solo método:
->
-> ```java
-> package com.digalco.erp.sales.note.application.ports;
->
-> public interface ErpSalesNoteGateway {
-> }
-> ```
->
-> No hay entidad JPA, ni mapper, ni adaptador, ni DTO, ni controller, ni tests de
-> integración para RF-7. **Ningún nombre de columna de esta sección debe considerarse
-> un hecho verificado**: son convenciones propuestas, pendientes de contrastar contra
-> el esquema real de Wingest.
+### 6.1 Topología
 
-### 6.1 La cabecera + N líneas planas
+```
+albfacca  ──1:N──▶  albfacli
+(CAN, EJEALB, NUMALB)   (CAN, EJEALB, NUMALB) + NUMLIN + IDLINEA
+```
 
-El ERP externo guarda el albarán como **una cabecera y N líneas** en dos tablas planas.
-La consecuencia de diseño es central: **la jerarquía de packs, las ampliaciones de
-taller y las garantías no tienen columna propia**. El modelo de dominio, en cambio,
-tiene una jerarquía rica (`LineHierarchy` con rol, padre y componente principal). Hay
-por tanto que **codificar** esa jerarquía en el almacenamiento plano.
-
-### 6.2 El `lineNumber` correlativo
-
-En Wingest la numeración de línea es un **correlativo físico** (1, 2, 3… dentro del
-albarán). En el dominio, `LineNumber` es la **clave jerárquica estable**: de ella
-dependen las invariantes A1–A9.
-
-**Requisito de mapeo propuesto**: el mapper debe escribir las líneas en **orden
-ascendente de `lineNumber`** y hacer que ese correlativo físico **coincida** con el
-número de línea de dominio; alternativamente, persistir el número de línea de dominio
-en una columna de metadatos si el correlativo físico no puede coincidir con él (por
-ejemplo, si el ERP reserva números para líneas que el puente no emite).
-
-Escribir en orden ascendente es **imprescindible**: A9 exige que el componente
-principal de un pack sea el de **menor** número de línea, y el ERP no conoce esa
-jerarquía.
-
-### 6.3 Codificación de metadatos en el campo libre `comentar`
-
-**Propuesta**: codificar el `LineRole` en la columna de texto libre `comentar` de la
-línea, con un prefijo que evita colisionar con texto libre del usuario.
-
-| Código | `LineRole` |
-|---|---|
-| `STD` | `STANDALONE` |
-| `PACK_HDR` | `PACK_HEADER` |
-| `PACK_ITEM` | `PACK_COMPONENT` |
-| `WORKSHOP_EXT` | `WORKSHOP_EXTENSION` |
-| `WARRANTY_EXT` | `WARRANTY_EXTENSION` |
-
-**Por qué `comentar`.** `comentar` es el nombre físico de la columna libre en Wingest y
-este proyecto **ya lo usa así** en `catalog`: los campos `comentar` y `comentar2` de la
-tabla `articulo` aparecen en
-`catalog/src/main/java/com/digalco/erp/catalog/infrastructure/erp/wingest/entity/ProductEntity.java`.
-Reutilizar la misma columna mantiene la convención del ERP y evita inventar un campo
-nuevo en el lado externo.
-
-**Descompresión tolerante.** La lectura de `comentar` debe ser **tolerante**: un valor
-desconocido, vacío o ausente se trata como `STD` (línea standalone) o se rechaza, según
-la decisión de la capa de mapeo. La recomendación es **tratarlo como `STD`** por
-defecto, porque es el único rol que no exige ninguna información adicional (ni padre,
-ni componente principal) y, por tanto, el único que se puede reconstruir sin ambigüedad
-cuando falta el metadato.
-
-**Otros campos que necesitarían columna propia o codificación equivalente**: el agente
-comercial, las tres referencias (`orderReference`, `customerOrderReference`,
-`webOrderReference`) y las dos observaciones (`publicObservations`,
-`internalObservations`). Ninguno de ellos cabe en el espacio de `comentar` junto con el
-código de rol sin ambigüedad.
-
-### 6.4 Indivisibilidad comercial de los packs
-
-**Propuesta**: un pack se persiste como **su cabecera (importe cero) más sus
-componentes**. El ERP debe recalcular el total del pack **a partir de sus componentes**,
-nunca al revés: si el ERP recalculara el total desde la cabecera, el importe del pack
-quedaría duplicado (cabecera + componentes) y el A11 se rompería en el round-trip.
-
-**Requisito de round-trip**: la relectura debe devolver **el mismo conjunto de líneas**
-con el **mismo `parentLineNumber` implícito**. Con la codificación de §6.3, eso exige
-reconstruir la jerarquía desde los códigos de rol, lo que a su vez exige que el orden
-de las líneas se preserve (el padre precede a los hijos por el correlativo ascendente).
-
-### 6.5 Devoluciones y abonos
-
-**Propuesta**: una devolución se modela como un **documento nuevo** en la serie
-rectificativa (`BillingSeries.RECTIFYING`), **no** como líneas negativas del mismo
-albarán.
-
-Motivo (§5.5): `Amount` es no negativo, de modo que un `lineTotal` negativo es
-irrepresentable en el modelo actual. Modelar el abono con líneas negativas exigiría un
-VO monetario firmado que todavía no existe.
-
-**Integralidad**: la devolución debe ser **íntegra** — si se devuelve un pack, se
-devuelven la cabecera del pack **y todos** sus componentes. Una devolución parcial de
-un pack (algunos componentes, no todos) violaría A7 y dejaría el pack huérfano en el
-documento rectificativo. La devolución **debe** ir con refacturación.
-
-### 6.6 Tabla resumen "concepto de dominio ↔ columna física"
-
-La columna "columna física / convención" de esta tabla es **una propuesta**. Ninguna
-columna ha sido verificada contra el esquema de Wingest.
-
-| Concepto de dominio | Columna física / convención (propuesta) | Notas |
+| Entidad JPA | Tabla | Clave primaria |
 |---|---|---|
-| `Exercise` | Ejercicio del albarán | Parte de la clave de búsqueda "Ejercicio + Número" |
-| `BillingSeries` | Código de serie (`1`, `2`, `3`) | `BillingSeriesColumnTranslator.toColumn(...)` |
-| `NoteNumber` | Número del albarán | Parte de la clave de búsqueda |
-| `DocumentDates.orderDate` | Fecha del pedido | Única fecha obligatoria |
-| `DocumentDates.issueDate` | Fecha de emisión | Opcional |
-| `DocumentDates.deliveryDate` | Fecha de entrega | Opcional |
-| `References.*` | Columna propia por referencia (propuesta) | Tres columnas o una tabla auxiliar |
-| `SalesCustomer.code` | Código de cliente | — |
-| `SalesCustomer.tradeName` | Nombre comercial del cliente | Derivado: puede no hacer falta persistirlo |
-| `commercialAgent` | Columna propia (propuesta) | `Optional<AgentName>` |
-| `PaymentMethod` | Forma de pago + días + intervalo + nº de pagos | `shared/.../payment/PaymentMethod` |
-| `BillingType` | Periodicidad de facturación | `shared/.../payment/BillingType` |
-| `TaxConfiguration.vatRegime` | Régimen fiscal | `VatRegime.code()` (`[A-Z0-9]{2}`) |
-| `TaxConfiguration.vatExemption` | Columna de exención | Mapeo régimen → exención **en el adaptador** |
-| `DocumentVatRates` | Tipos de IVA del documento | Tabla de tipos por categoría |
-| `Withholding` | Tipo + base + importe de retención | Base e importe opcionales por diseño |
-| `DocumentTotals.taxableBase` | Base imponible | Escala 2 |
-| `DocumentTotals.taxAmount` | Cuota total de IVA | Escala 2 |
-| `DocumentTotals.withholdingAmount` | Retención total | Escala 2, cero implícito |
-| `DocumentTotals.total` | Total del albarán | Escala 2 |
-| `DocumentTotals.breakdown` | Detalle de IVA por categoría | Una fila por `ProductVatType` |
-| `DocumentCurrency.currency` | Divisa del documento | `Currency` |
-| `DocumentCurrency.exchangeRate` | Tipo de cambio oficial | Dato de cabecera, no conversión |
-| `ShippingDetails.transportType` | Tipo de porte (`PAID` / `DUE`) | Convención **sin contrastar** con el ERP |
-| `ShippingDetails.deliveryAddress` | Dirección de entrega | `Address` de `shared` |
-| `ShippingDetails.carrier` | Transportista (código + nombre) | `Carrier` |
-| `ShippingDetails.packageCount` | Número de bultos | `PackageCount` |
-| `ShippingDetails.weight` | Peso del envío | `Weight` (`kilograms`) |
-| `ShippingDetails.tracking` | Seguimiento (código + URL) | `Tracking` |
-| `ShippingDetails.freightCost` | Coste de portes | `Amount`; debe coincidir con la divisa del documento |
-| `DocumentObservations.publicObservations` | Observaciones públicas | `ObservationText` |
-| `DocumentObservations.internalObservations` | Observaciones internas | `ObservationText` |
-| `SalesNoteLine.hierarchy.lineNumber` | Correlativo físico de línea | Orden ascendente obligatorio (§6.2) |
-| `SalesNoteLine.hierarchy.role` | `comentar` con prefijo (§6.3) | `STD` / `PACK_HDR` / `PACK_ITEM` / `WORKSHOP_EXT` / `WARRANTY_EXT` |
-| `SalesNoteLine.hierarchy.parentLineNumber` | **Derivado** del correlativo + rol | No hay columna propia: se reconstruye |
-| `SalesNoteLine.hierarchy.isMainComponent` | **Derivado** (primer componente del pack) | No hay columna propia |
-| `SalesNoteLine.sku` | SKU del producto | `ProductSku` (≤ 20) |
-| `SalesNoteLine.description` | Descripción de la línea | `LineDescription` (≤ 250, **provisional**) |
-| `SalesNoteLine.weight` | Peso de la línea | `Weight` |
-| `SalesNoteLine.intrastatCode` | Código Intrastat / partida arancelaria | `Optional<IntrastatCode>` (≤ 12, **provisional**) |
-| `SalesNoteLine.quantity` | Cantidad | Escala 3; admite negativos |
-| `SalesNoteLine.warranty` | Tipo de garantía + días | `WarrantyType` + `int` |
-| `SalesNoteLine.pricing.unitCost` | Coste unitario | `Amount` |
-| `SalesNoteLine.pricing.unitPrice` | Precio unitario | `Amount` |
-| `SalesNoteLine.pricing.discount` | Descuento | `LineDiscountKind` + pasos / importe fijo |
-| `SalesNoteLine.pricing.lineTotal` | Importe de la línea | Calculado; `PACK_HEADER` → 0 |
-| `SalesNoteLine.taxInfo.vatType` | Categoría de IVA de la línea | `ProductVatTypeColumnTranslator.toColumn(...)` |
-| `SalesNoteLine.taxInfo.vatRate` | Tipo impositivo de la línea | `VatRate` |
-| `SalesNoteLine.serialNumbers` | Números de serie | Trazabilidad unitaria |
-| `SalesNoteLine.batches` | Asignaciones de lote | Trazabilidad por lote |
+| `SalesNoteEntity` | `albfacca` | `@EmbeddedId SalesNoteEntityId` → `(CAN, EJEALB, NUMALB)` |
+| `SalesNoteLineEntity` | `albfacli` | `@Id @GeneratedValue(IDENTITY) IDRECNO` |
+
+La entidad de cabecera se descompone en **11 `@Embeddable`** por bloques: `id`,
+`identification`, `billing`, `audit`, `dates`, `commercialConditions`, `shipping`,
+`references`, `taxConfiguration`, `totals` y `foreignCurrency`. La de línea, en **6**:
+`identification`, `headerData`, `item`, `pricing`, `logistics` y `traceability`.
+
+La entidad de línea tiene además una navegación `@ManyToOne(fetch = LAZY)` a la cabecera,
+construida con `@JoinColumn(..., insertable = false, updatable = false)`: es de **solo
+lectura**, porque `CAN` / `EJEALB` / `NUMALB` son columnas escribibles que pertenecen al
+`@Embedded` de identificación. No hay ninguna colección `@OneToMany` en el módulo: la
+cabecera y sus líneas se persisten y se releen por separado.
+
+El canal es una **constante de integración**: `SalesNoteDefaults.CHANNEL = "B"`. El
+ejercicio se almacena **siempre con dos dígitos** (`toStoredExercise(exercise)` =
+`value % 100`, ADR-037), tanto al escribir como al consultar.
+
+### 6.2 Mapeo de la cabecera — "concepto de dominio ↔ columna física"
+
+| Concepto | Columna | Origen del valor |
+|---|---|---|
+| Canal | `CAN` | **Constante** `SalesNoteDefaults.CHANNEL = "B"` |
+| Ejercicio | `EJEALB` | `toStoredExercise(exercise)` = `value % 100` (ADR-037) |
+| Número de albarán | `NUMALB` | `id.number().value()` |
+| Código de cliente | `CODCLI` | `customer.code().value()` |
+| Serie de facturación | `SERFAC` | `BillingSeriesColumnTranslator.toColumn(...)` — `1`/`2`/`3` (ADR-042) |
+| Ejercicio de facturación | `EJEFAC` | **Constante** `0` — el puente nunca factura |
+| Número de factura | `NUMFAC` | **Constante** `0` — una nota nace *no facturada* (ADR-025) |
+| Fecha de emisión | `FECALB` | `dates.issueDate()`, con repliegue a `orderDate` |
+| Fecha de entrega | `FECENT` | `dates.deliveryDate()` |
+| Fecha de pedido | `FECPED` | `dates.orderDate()` |
+| Usuario | `CODUSU` | **Constante** `USER_CODE = "TML"` |
+| Operario | `CODOPE` | **Constante** `OPERATOR_CODE = 0` |
+| Semana | `SEMANA` | Semana ISO de la fecha de emisión, con repliegue a la de pedido |
+| Flag de comunicación | `COMUNICA` | **Constante** `"0"` |
+| Identificador técnico de venta | `IDVENTA` | **Contador** `IDVENTA` (ADR-026) |
+| Referencia web | `WEBNUM` | Referencia web del documento, o `0` si no es numérica |
+| Forma de pago | `FORPAG` | `PaymentMethodProjection.paymentMethodCode()` (ADR-028) |
+| Tipo de facturación | `TIPFAC` | `BillingType` |
+| Nº de pagos | `NUMPAG` | `paymentMethod.numberOfPayments()` |
+| Intervalo de pago | `PRIPAG` / `ENTPAG` | `paymentMethod.intervalDays()` |
+| Días de pago | `DIAPAG1` / `DIAPAG2` | `paymentMethod.paymentDays()` — Wingest admite **2** como máximo |
+| Tarifa de cliente | `TARCLI` | **Constante** `0` |
+| Agente comercial | `CODREP` | `AgentColumnTranslator.toColumn(...)`, con `NONE = 4` (ADR-027) |
+| Referencia del pedido | `SUPED` | `references.orderReference()`, truncada a 30 |
+| Observaciones públicas | `OBSERVA` | `observations.publicObservations()` |
+| Observaciones internas | `OBSINT` | `observations.internalObservations()` |
+| Nº de líneas | `ULTLIN` | `lines.size()` |
+| Régimen fiscal | `REGIVA` | `VatRegime.code()` — tradujo por `VatRegimeColumnTranslator` (ADR-043) |
+| Exención de IVA | `IVAOBS` | `TaxConfiguration.vatExemption()` |
+| Tipos impositivos 1..4 | `TPCIVA1`..`TPCIVA4` | `DocumentVatRates`, por tramo (`SalesNoteVatTramos`) |
+| Tipo impositivo 5 | `TPCIVA5` | ídem |
+| Tipos de retención 1..4 | `TPCREC1`..`TPCREC4` | `Withholding.rate()` |
+| Tipo de retención 5 | `TPCREC5` | ídem |
+| Bases exentas 1..4 | `ESIMPBAS1`..`ESIMPBAS4` | Marcadores del bloque de exenciones |
+| Divisa | `CODDIV` | `CurrencyColumnCodes` |
+| Tipo de cambio | `ULTVAL` | `DocumentCurrency.exchangeRate()` |
+| Base imponible por tramo 1..5 | `IMPBAS1`..`IMPBAS5` | `DocumentTotals.breakdown()`, agregado por tramo |
+| Cuota de IVA por tramo 1..5 | `IMPIVA1`..`IMPIVA5` | ídem |
+| Base de retención | `IMPBASIRPF` | `Withholding.base()` |
+| Cuota de retención 1..5 | `IMPREC1`..`IMPREC5` | `Withholding.amount()` |
+| Retención total | `IMPIRPF` | `totals.withholdingAmount()` |
+| Tipo impositivo de la retención | `TANIRPF` | `Withholding.rate()` |
+| Neto | `NETO` | `totals.taxableBase()` |
+| Total del albarán | `TOTFAC` | `totals.total()` |
+| Bloque de divisa extranjera | `TOTDIV`, `DESPRODIV`, `GASFINDIV`, `IMPPORDIV`, `PUNVERDIV`, `IMPIRPFDIV`, `IBIRPFDIV`, `IMPBASnDIV`, `IMPIVAnDIV`, `IMPRECnDIV` | `SalesNoteForeignCurrencyMapper` (importes convertidos con `SalesNoteCurrencyConversion`) |
+
+> **Los importes se escriben en la moneda base.** `SalesNoteTotalsMapper` convierte con
+> `SalesNoteCurrencyConversion.toBaseCurrency(...)` a la **escala de columna** de Wingest
+> (6 decimales, ADR-054), mientras que el dominio conserva la escala 2. El bloque `DIV`
+> guarda la contrapartida en divisa extranjera.
+
+> **Los días de pago tienen un techo físico.** `DIAPAG1` / `DIAPAG2` son `numeric(2,0)`
+> y Wingest admite como máximo **2** días de pago. La guarda vive en
+> `WingestSalesNotePaymentDaysValidator` (`MAX_DIAPAG_WINGEST = 2`) y lanza
+> `SalesNotePaymentDaysExceededException` → **422**, antes de escribir la columna.
+
+### 6.3 Mapeo de la línea — "concepto de dominio ↔ columna física"
+
+| Concepto | Columna | Origen del valor |
+|---|---|---|
+| Identificador de fila | `IDRECNO` | **La base de datos** — `int IDENTITY`, la entidad no lo asigna |
+| Canal | `CAN` | **Constante** `"B"` — el de su cabecera |
+| Ejercicio | `EJEALB` | `toStoredExercise(note.id().exercise())` |
+| Número de albarán | `NUMALB` | `note.id().number().value()` |
+| Número de línea | `NUMLIN` | `hierarchy.lineNumber()` — la clave de emparejamiento |
+| Identificador de línea | `IDLINEA` | **Contador** `IDLINEA` (ADR-026) |
+| Código de cliente | `CODCLI` | el de la cabecera |
+| Usuario | `CODUSU` | **Constante** `"TML"` |
+| Referencia del cliente | `NUMPEDCLI` | `references.customerOrderReference()` |
+| Agente comercial | `CODREP` | `AgentColumnTranslator` (ADR-027) |
+| Código de artículo | `CODART` | `sku()` |
+| Descripción | `DESMOD` | `description()`, truncada a 100 |
+| **Metadatos de jerarquía** | `COMENTAR` | `LineCommentCodec.encode(...)` — §6.4 |
+| Cantidad | `CANPED` | `quantity()` a escala 6 |
+| Cantidad servida | `CANSER` | `quantity()` a escala 6 — el mismo valor |
+| Almacén | `CODALM` | **Constante** `""` |
+| Precio | `PREVEN` | `pricing.unitPrice()` |
+| Coste | `PRECOS` | `pricing.unitCost()` |
+| Descuento | `TANDTO` | `pricing.discount()`, a escala 2 |
+| Importe de línea | `SUBTOT` | `pricing.lineTotal()` |
+| Neto de línea | `NETO` | `pricing.lineTotal()` |
+| Tipo de IVA del artículo | `TIPIVAART` | `ProductVatTypeColumnTranslator.toColumn(...)` (ADR-042) |
+| Números de serie | `SERIE` | `serialNumbers()` |
+| Bloque de divisa extranjera de la línea | `PREDIV`, `SUBTOTDIV`, `PUNVERDIV` | conversión de la línea a divisa extranjera |
+| Fechas de línea | `FECENT`, `FECCAD`, `FECGAR` | `warranty` (entrega / caducidad / garantía) |
+| Ubicación | `UBICA` | — |
+| Peso | `PESO` | `weight()` |
+
+> **La jerarquía no tiene columna propia.** Ni `parentLineNumber` ni `isMainComponent`
+> tienen columna: viajan codificados dentro de `COMENTAR` (§6.4), y la relectura los
+> reconstruye.
+
+### 6.4 La jerarquía de líneas dentro de `COMENTAR`
+
+La columna `COMENTAR` de `albfacli` es el **campo libre** del ERP externo, y es donde el
+bridge guarda la jerarquía de packs. El formato **real** no es un prefijo de texto: es un
+**envoltorio JSON** escrito por `LineCommentCodec` (Jackson 3):
+
+```json
+{"role":"PACK_COMPONENT","parentLineNumber":3,"mainComponent":true}
+```
+
+| Campo JSON | Tipo | Origen |
+|---|---|---|
+| `role` | `LineRole.name()` | `STANDALONE`, `PACK_HEADER`, `PACK_COMPONENT`, `WORKSHOP_EXTENSION`, `WARRANTY_EXTENSION` |
+| `parentLineNumber` | `int` o `null` | `hierarchy.parentLineNumber()` |
+| `mainComponent` | `boolean` | `hierarchy.isMainComponent()` |
+
+**Una línea sin información jerárquica escribe la cadena vacía.** Si el rol es
+`STANDALONE`, no hay padre y no es componente principal, el codec escribe `""` y deja la
+columna libre limpia para el usuario.
+
+**La lectura es tolerante.** `LineCommentCodec.decode(...)` **nunca lanza**: un valor
+que no es JSON, no es un objeto, o no se puede parsear devuelve `Optional.empty()` y el
+caller cae en la estrategia legacy. Un `role` desconocido, ausente o en blanco se
+interpreta como `STANDALONE`.
+
+**La normalización es explícita.** `LineHierarchyMetadata.coherent(metadata, lineNumber)`
+degrada a `STANDALONE` un rol de hijo sin padre, y descarta un padre cuyo número no es
+menor que el de la línea; `isMainComponent` sólo sobrevive en un `PACK_COMPONENT`, y un
+`PACK_HEADER` se queda siempre sin padre.
+
+**Dos estrategias de rehidratación.** `LineHierarchyRehydrationResolver` decide **por
+nota**, no por línea:
+
+| Estrategia | Cuándo | Qué hace |
+|---|---|---|
+| `ModernJsonLineHierarchyStrategy` | **alguna** línea de la nota trae un envoltorio JSON | decodifica el envoltorio de cada línea |
+| `LegacySkuReferenceLineHierarchyStrategy` | ninguna línea trae envoltorio | el padre se resuelve **cruzando líneas**: el `COMENTAR` de la hija contiene el `CODART` del padre |
+
+En el formato legacy, la línea cuyo `COMENTAR` coincide con un `CODART` ya registrado se
+convierte en `PACK_HEADER`, y sus daughters en `WORKSHOP_EXTENSION` con
+`parentLineNumber` = el `NUMLIN` del padre; el resto queda como `STANDALONE`.
+
+### 6.5 Los tres contadores (ADR-026)
+
+El módulo de venta usa **las dos familias** de contadores de `newcontador`, y el
+compilador impide mezclarlas porque son tipos distintos:
+
+| Contador | Familia | Tipo | Clave | Cómo lo asigna el puente |
+|---|---|---|---|---|
+| `IDVENTA` | **Secuencia técnica** de Wingest | `TechnicalSequenceKey.forSalesId()` | `("ZZ", 99, "IDVENTA")` | `nextValue` → `increment` atómico. **No** lo conoce Datom, y **no** es idempotente |
+| `NUMALBCLI` | **Contador de dominio** de Datom | `DomainCounterKey.forSalesNote(storedExercise)` | `("B", <ejercicio 2 dígitos>, "NUMALBCLI")` | `ensureAndAdvance` — sólo avanza si el número recibido es **mayor**. El puente **nunca** genera un `+1` |
+| `IDLINEA` | **Secuencia técnica** de Wingest | `TechnicalSequenceKey.forLineId()` | `("ZZ", 99, "IDLINEA")` | `nextLineIds(count)` — reserva **un bloque** de identificadores en una única escritura atómica |
+
+> **Por qué `NUMALBCLI` es un contador de dominio.** El número del albarán lo posee
+> Datom. El puente lo transporta y **avanza el contador almacenado** para que la próxima
+> serie que Datom asigne no colisione.
+
+> **Por qué `IDLINEA` se reserva en bloque.** Las líneas de una nota se insertan de
+> golpe: reservar N identificadores en una sola escritura atómica es más barato y evita
+> que dos sincronizaciones concurrentes intercalen identificadores.
+
+> **`IDVENTA` no es una señal de facturación.** Es un identificador técnico de Wingest;
+> la señal de facturado es exclusivamente `NUMFAC > 0` (ADR-025).
+
+### 6.6 Reconciliación de las líneas
+
+La actualización de una nota existente **no borra y reescribe** las líneas: las
+**reconcilia por número de línea**.
+
+```
+entrantes:   [1, 2, 4]
+almacenadas: [1, 2, 3]
+                    ──► la 3 se elimina; la 4 es nueva y recibe un IDLINEA reservado
+```
+
+| Situación | Comportamiento |
+|---|---|
+| La línea sobrevive | Conserva su `IDRECNO` **y** su `IDLINEA`; sólo se reescribe su contenido |
+| La línea desaparece | Se borra ella sola (`deleteAll` del subconjunto), nunca el bloque entero |
+| La línea es nueva | Recibe un `IDLINEA` del bloque reservado |
+| No hay líneas nuevas | **No se reserva ningún identificador** |
+
+Y al final, el gateway **verifica** la reconciliación en lugar de asumirla: vuelve a
+leer las líneas y compara las listas de `NUMLIN` ordenadas; si no coinciden, lanza
+`IllegalStateException` en lugar de devolver un estado inconsistente.
+
+### 6.7 Creación frente a actualización
+
+| | Creación | Actualización |
+|---|---|---|
+| Cuándo | la clave `(CAN, EJEALB, NUMALB)` no está en el ERP | la clave está |
+| Contadores | consume `IDVENTA`, avanza `NUMALBCLI` y reserva el bloque de `IDLINEA` | **no toca `IDVENTA` ni `NUMALBCLI`** (salvo que haya líneas nuevas, que reservan `IDLINEA`) |
+| Cabecera | `saveAndFlush` — la cabecera debe existir antes que las líneas (FK) | `save` sobre la fila cargada: conserva `CAN`, `EJEALB`, `NUMALB`, `EJEFAC`, `NUMFAC` e `IDVENTA` |
+| Líneas | inserción de todas | reconciliación por `NUMLIN` (§6.6) |
+| Estado de facturación | se relee y se aborta con `SalesNoteAlreadyInvoicedException` si `NUMFAC > 0` | se relee y se aborta con `SalesNoteAlreadyInvoicedException` si `NUMFAC > 0` |
+
+El gateway devuelve **el albarán rehidratado** (el estado que el ERP realmente tiene),
+no la entrada: ese es el patrón de ADR-035.
+
+### 6.8 Borrado en cascada
+
+`DeleteSalesNoteUseCase` y `WingestSalesNoteGateway.delete` implementan el orden que
+exige la FK de `albfacli` → `albfacca`:
+
+```
+1. exists(id)            → si no existe: 404, sin tocar nada
+2. isAlreadyInvoiced(id)  → si está facturada: 409
+3. releer el estado de facturación DENTRO de la transacción de borrado
+4. borrar las líneas  (deleteAll + flush)
+5. borrar la cabecera
+```
+
+El paso 3 es la **revalidación** que exige RF-7c: entre la validación preliminar y el
+borrado, la nota puede haberse facturado. Y el orden de la lectura del estado es
+deliberado: la ausencia de la nota se comprueba **primero**, porque una fila ausente no
+tiene número de factura y su estado de facturación es siempre "no facturada"; un 409
+sobre una nota que no existe sería un diagnóstico equivocado.
+
+La cascada del esquema es una **red de seguridad**, no el mecanismo: el mecanismo es el
+borrado ordenado.
+
+### 6.9 Devoluciones y abonos
+
+Una devolución se modela como un **documento nuevo** en la serie rectificativa
+(`BillingSeries.RECTIFYING`), **no** como líneas negativas del mismo albarán.
+
+Motivo (§5.5): `Amount` es no negativo → un `lineTotal` negativo es irrepresentable.
+Lo que sí es representable es la **cantidad** negativa, y sólo en la serie rectificativa
+(A14). Un albarán normal con cantidad negativa se rechaza.
+
+**Integralidad**: si se devuelve un pack, se devuelven la cabecera **y todos** sus
+componentes. Una devolución parcial violaría A7 y dejaría el pack huérfano. La
+devolución **debe** ir con refacturación.
 
 ---
 
-## 7. Riesgos, follow-ups y deuda conocida
+## 7. Casos de uso y contrato HTTP
+
+### 7.1 Puertos
+
+`sales/note/application/ports/` contiene **dos** interfaces:
+
+| Puerto | Métodos | Implementación | ¿Depende del vendor? |
+|---|---|---|---|
+| `ErpSalesNoteGateway` | `findNoteStatus`, `create`, `update`, `delete` | `WingestSalesNoteGateway` | **Sí** (`erp.adapter=wingest`) |
+| `ErpSalesNoteAuditGateway` | `expectedSnapshot`, `findSnapshot`, `findSnapshotsBetween` | `WingestSalesNoteAuditGateway` | **Sí** (`erp.adapter=wingest`) |
+
+A diferencia de `purchase`, el módulo de venta **no** declara puertos de referencia
+propios: consume directamente las **APIs públicas** de los módulos dueños, desde la
+capa `application` y sin atarse al selector de vendor (ADR-031, ADR-032, ADR-033):
+
+| API pública consumida | Módulo | Uso |
+|---|---|---|
+| `LocateCustomerUseCase.locate(Code)` | `customer` | Existencia del cliente del albarán |
+| `LocateProductUseCase.existsBySku(ProductSku)` | `catalog` | Existencia de **todos** los artículos de las líneas |
+| `LocatePaymentMethodUseCase.locate(String)` | `shared` | Existencia de la forma de pago, vía `SalesNotePaymentMethodResolver` |
+
+`sales/pom.xml` declara `erp-bridge-shared`, `erp-bridge-customer` y
+`erp-bridge-catalog`; **no** depende de `erp-bridge-provider`.
+
+### 7.2 Casos de uso
+
+Los cuatro casos de uso son **clases concretas** sin interfaz propia (ADR-059):
+
+| Caso de uso | Fichero | Puerto(s) de salida | Resultado |
+|---|---|---|---|
+| `SyncSalesNoteUseCase` | `application/usecase/` | `ErpSalesNoteGateway` + `LocateCustomerUseCase` + `LocateProductUseCase` + `LocatePaymentMethodUseCase` | `SalesNoteDto` — el albarán **rehidratado** (ADR-035) |
+| `DeleteSalesNoteUseCase` | `application/usecase/` | `ErpSalesNoteGateway` | `void` — el controller responde **204** |
+| `AuditSalesNoteUseCase` | `application/usecase/` | `ErpSalesNoteAuditGateway` (vía `SalesNoteAuditor`) | `AuditResultDto` — el contrato canónico de `shared/application/audit/http/` (ADR-062) |
+| `AuditSalesNoteBatchUseCase` | `application/usecase/` | `ErpSalesNoteAuditGateway` (vía `SalesNoteAuditor`) | `AuditBatchResultDto` — el mismo contrato canónico (ADR-062) |
+
+`SalesNoteAuditor` es un colaborador de aplicación (no un caso de uso) que encapsula la
+comparación de snapshots; el caso de uso por lotes lo **orquesta**, no lo reimplementa
+(ADR-046).
+
+**El orden de las guardas del `sync` es deliberado** y es el mismo en el caso de uso y
+en el adapter:
+
+1. `SalesNote.create(...)` — el dominio valida A1–A14.
+2. **Facturación**: si la nota existe y `NUMFAC > 0` → `SalesNoteAlreadyInvoicedException`.
+   Esta guarda **gana** a todas las comprobaciones de referencia.
+3. **Cliente**: `SalesNoteCustomerNotFoundException` → 422.
+4. **Forma de pago**: `SalesNotePaymentMethodNotFoundException` → 422.
+5. **Producto**: `SalesNoteProductNotFoundException` → 422, con la lista de todos los
+   SKU que no existen.
+6. Crear o actualizar según exista o no la clave natural, y devolver el albarán
+   rehidratado.
+
+Ninguna referencia inexistente deja fila escrita: la comprobación es **anterior** al
+gateway.
+
+**El borrado** comprueba en este orden: 404 (no existe) → 409 (facturada) → borrado.
+El rango invertido del `audit/batch` se rechaza **antes de tocar el ERP**, con
+`InvalidSalesNoteValueException` → **400**.
+
+### 7.3 El vocabulario de errores
+
+El módulo de venta **no** usa un `Result<T, E>` propio: proyecta las excepciones
+canónicas de `shared/domain/exception/` (ADR-058) y las traduce en el
+`@RestControllerAdvice` global `shared/infrastructure/http/GlobalExceptionHandler`.
+
+| Excepción | Base canónica | HTTP | `error` |
+|---|---|---|---|
+| `InvalidSalesNoteException` | `MalformedPayloadException` | 400 | `validation` |
+| `InvalidSalesNoteValueException` | `MalformedPayloadException` | 400 | `validation` |
+| `SalesNoteNotFoundException` | `NotFoundException` | 404 | `not_found` |
+| `SalesNoteAlreadyInvoicedException` | `ConflictException` | 409 | `already_invoiced` |
+| `SalesNoteCustomerNotFoundException` | `MissingReferenceException` | 422 | `customer_not_found` |
+| `SalesNotePaymentMethodNotFoundException` | `MissingReferenceException` | 422 | `payment_method_not_found` |
+| `SalesNoteProductNotFoundException` | `MissingReferenceException` | 422 | `product_not_found` |
+| `InvalidObservationTextException` | `DomainException` | 422 | `validation` |
+| `SalesNotePaymentDaysExceededException` | `DomainException` | 422 | `validation` |
+| `SalesNotePaymentMethodLookupException` | `TechnicalFailureException` | 503 | `technical_error` |
+
+Los **fallos SQL** de Wingest los clasifica un único traductor,
+`shared/infrastructure/erp/wingest/error/WingestSqlExceptionTranslator`, que los
+convierte en `TechnicalFailureException` → **503** `technical_error`, marca la
+transacción como *rollback-only* y emite **un único** `log.error` con la causa
+(ADR-056).
+
+> **Un fallo de catálogo no es un fallo de negocio.** Un error técnico al buscar la forma
+> de pago no es `payment_method_not_found`: es `SalesNotePaymentMethodLookupException`
+> → **503**. Confundir ambos convertiría un incidente de infraestructura en un "dato
+> inexistente".
+
+### 7.4 Endpoints
+
+Los tres controllers se publican con
+`@ConditionalOnProperty(name = "erp.adapter", havingValue = "wingest")` (ADR-052): un
+fallo de cableado rompe el arranque en lugar de borrar el endpoint en silencio del
+OpenAPI.
+
+| Método | Ruta | Éxito | Errores |
+|---|---|---|---|
+| `POST` | `/api/sales-notes/sync` | 200 `SalesNoteDto` (el albarán **rehidratado**) | 400 `validation` · 409 `already_invoiced` · 422 `customer_not_found` / `payment_method_not_found` / `product_not_found` / `validation` · 503 `technical_error` |
+| `DELETE` | `/api/sales-notes/{exercise}/{number}` | 204 sin cuerpo | 400 `validation` · 404 `not_found` · 409 `already_invoiced` · 422 `validation` · 503 `technical_error` |
+| `POST` | `/api/sales-notes/audit` | 200 `AuditResultDto` | 400 `validation` · 422 `validation` · 503 `technical_error` |
+| `POST` | `/api/sales-notes/audit/batch` | 200 `AuditBatchResultDto` | 400 `validation` (rango invertido) · 422 `validation` · 503 `technical_error` |
+
+Todos ellos exigen `Bearer` token: sin él, **401** (lo aporta Spring Security, no el
+`GlobalExceptionHandler`).
+
+> **El borrado devuelve 204, no 200.** A diferencia de la sincronización, el borrado no
+> transporta ninguna identidad de vuelta.
+
+> **El 404 es imposible en el `sync`.** La clave natural es la identidad del documento:
+> si no existe, se **crea**. Sólo el `delete` puede devolver 404.
+
+### 7.5 La auditoría de consistencia
+
+El motor de auditoría es **compartido**: vive en `shared/application/audit/`
+(`AuditSnapshot`, `AuditSnapshotComparator`, ADR-045) y lo usan `sales` (RF-7d) y
+`purchase` (RF-8d). El módulo `sales` aporta el **snapshot**: una proyección de **56
+columnas de cabecera** y **17 columnas de línea**, con claves **semánticas**
+(`AuditColumnKey`), nunca con nombres físicos.
+
+**El lado esperado se construye con los escritores reales del ERP**
+(`SalesNoteEntityMapper.toEntity(...)` y `SalesNoteLineEntityMapper.toEntity(...)`),
+de modo que ambos lados de la comparación están normalizados exactamente igual. Por eso
+la auditoría puede informar de cualquier divergencia sin escribir nada.
+
+**La auditoría es de solo lectura.** `WingestSalesNoteAuditGateway` no escribe ninguna
+fila, no borra ninguna y **no reserva ningún contador**: usa un `ID_VENTA_DUMMY = 0L` y
+un `ID_LINEA_DUMMY = 0` al construir el lado esperado.
+
+| Discrepancia | Significado |
+|---|---|
+| `NOTE_MISSING_IN_ERP` | El albarán no está en el ERP externo. Es un **informe**, no un error (RF-7d) |
+| `NOTE_UNEXPECTED_IN_ERP` | El ERP externo tiene un albarán en el rango que Datom no envió (sólo batch) |
+| `HEADER_FIELD_MISMATCH` | Una columna de cabecera difiere |
+| `LINE_FIELD_MISMATCH` | Una columna de línea difiere |
+| `LINE_MISSING_IN_ERP` | Datom envió una línea que el ERP externo no tiene |
+| `LINE_UNEXPECTED_IN_ERP` | El ERP externo tiene una línea que Datom no envió |
+
+El rango del batch es **inclusivo por día** y la consulta es **semiabierta**
+(`>= from` y `< toExclusive`), de modo que el último día del rango se alcanza completo.
+El canal queda fijado a `CAN = 'B'`, de modo que una ventana que cruza la frontera de
+año se resuelve por la **fecha de emisión**, nunca por el ejercicio.
+
+**El contrato HTTP de la auditoría es canónico y compartido con `purchase`** (ADR-062): los
+cuatro DTOs que lo definen (`AuditResultDto`, `AuditDiscrepancyDto`, `AuditBatchResultDto`,
+`AuditUnexpectedNoteDto`) viven en `shared/application/audit/http/`. El JSON de `sales` **no
+cambió**: los componentes se trasladaron en el mismo orden, y un `record` de Java fija el
+orden de las propiedades del JSON.
+
+---
+
+## 8. Riesgos, follow-ups y deuda conocida
 
 | # | Tema | Descripción | Origen |
 |---|---|---|---|
@@ -1277,20 +1590,26 @@ columna ha sido verificada contra el esquema de Wingest.
 | R4 | **Techo de `IntrastatCode` (12)** | Provisional, pendiente de contrastar con la columna real de Wingest. | follow-up 3 |
 | R5 | **`Weight.ZERO` en los portes** | Decidir si el peso de un bulto puede ser cero o debe ser nulo. `ShippingDetails.weight` es opcional, y `Weight.ZERO` es un valor legítimo. | follow-up 4 |
 | R6 | **Línea hija sin padre en el camino de bypass** | El agregado no la rechaza (§5.4). Decidir si `SalesNote.create` debe validarla, dado que `LineHierarchy.create` sí lo hace. | follow-up 5 |
-| R7 | **Cobertura de la infraestructura de persistencia** | No existe `sales/note/infrastructure/`: falta la entidad JPA, el mapper `Domain ↔ Entity`, el adaptador JDBC, el contrato real de `ErpSalesNoteGateway` (hoy vacío) y el DTO + controller. | §6 |
-| R8 | **Tests de integración de RF-7** | No hay ningún `*IT` para el albarán: falta el IT contra SQL Server real (Testcontainers) que cubra create/update y la relectura con `DocumentTotals.matches(...)`. | §6, §8 |
 | R9 | **ADR de la divisa del documento** | El invariante de coherencia de divisa del agregado y la regla "el euro es la moneda de referencia" son decisiones arquitectónicas que aún **no** están en `docs/architecture/adr/`. | `odd/tasks/sales-note-currency-support.md`, follow-up 1 |
 | R10 | **Comparación posicional del desglose** | `DocumentTotals.matches(...)` compara el desglose por posición: el mismo conjunto en otro orden se reporta como distinto. | `odd/tasks/sales-note-totals-and-breakdown.md`, hallazgo R3-2 |
 | R11 | **`DocumentVatRates` por bypass puede sostener un `Map` mutable** | Sólo `create(...)` devuelve una copia inmutable; el constructor canónico guarda el mapa tal cual. | `odd/tasks/sales-note-header-draft.md`, follow-up 2 |
 | R12 | **Consistencia base/importe de IRPF** | `Withholding` no verifica `amount == base × rate`. Decisión deliberada: el importe redondeado del ERP puede no coincidir con el cálculo exacto. | `odd/tasks/sales-note-header-draft.md`, follow-up 1 |
 | R13 | **`DocumentTotals.create` con `Amount.value() == null`** | Puede fallar con `NullPointerException` en vez de `InvalidSalesNoteValueException`. Hoy es inalcanzable por la vía validada, pero el bypass lo hace posible. | `odd/tasks/sales-note-totals-and-breakdown.md`, hallazgo R3-1 |
 | R14 | **Reglas de orden entre fechas** | `DocumentDates` no impide que `issueDate` sea anterior a `orderDate`. No hay evidencia de negocio para afirmarlo. | `odd/tasks/sales-note-group-header-vos.md`, follow-up 1 |
+| **R15** | **La serie rectificativa es la única que admite cantidades negativas** | A14 ata el signo de la cantidad a la serie. Es correcto, pero significa que Datom **debe** enviar el abono en serie `RECTIFYING`: un abono enviado en serie `MAIN` se rechaza con 400. | §5, A14 |
+| **R16** | **El número de días de pago está limitado por Wingest a 2** | `DIAPAG1` / `DIAPAG2` son `numeric(2,0)`. La guarda `WingestSalesNotePaymentDaysValidator` lanza `SalesNotePaymentDaysExceededException` → 422. El dominio **no** conoce ese techo: es una restricción física del ERP. | §6.2 |
+| **R17** | **El desglose de IVA se agrupa en 5 tramos físicos** | `SalesNoteVatTramos` mapea los 5 `ProductVatType` a los 5 tramos de `IMPBASn` / `IMPIVAn`. Si el ERP invirtiera el orden de los tramos, el mapeo dejaría de ser simétrico. | §6.2 |
+| **R18** | **La jerarquía de líneas vive en una columna de texto libre** | `COMENTAR` es el único sitio donde cabe `role` + `parentLineNumber` + `mainComponent`. Un usuario que edite la columna a mano desde el ERP rompe la rehidratación; el resolver degrada a `STANDALONE` en lugar de fallar. | §6.4 |
+| **R19** | **El formato legacy de `COMENTAR` se infiere por nota** | `LineHierarchyRehydrationResolver` decide la estrategia mirando **todas** las líneas de la nota. Una nota **mixta** (una línea con envoltorio y otra sin él) se interpreta con la estrategia moderna, y la línea sin envoltorio pierde su jerarquía. | §6.4 |
+| **R20** | **La auditoría compara 56 + 17 columnas, no el documento entero** | La superficie auditable es una **proyección** de la cabecera y de la línea. Columnas no incluidas (p. ej. `CODALM`, `UBICA`) pueden divergir sin que la auditoría lo detecte. | §7.5 |
+| **R21** | **El rango del batch se resuelve por fecha de emisión, no por ejercicio** | La consulta filtra por `FECALB` con ventana semiabierta y canal fijo `CAN = 'B'`. Un albarán con fecha de emisión fuera del rango no se audita aunque su ejercicio caiga dentro. | §7.5 |
+| **R22** | **La serie rectificativa es un documento nuevo, no una mutación** | Un abono **no** son líneas negativas del mismo albarán: es otro documento con su propio número. La consecuencia operativa es que Datom debe reservar un número nuevo. | §6.9 |
 
 ---
 
-## 8. Verificación y trazabilidad
+## 9. Verificación y trazabilidad
 
-### 8.1 Ficheros del dominio documentados
+### 9.1 Ficheros del dominio documentados
 
 **Entidades y excepciones** (`sales/src/main/java/com/digalco/erp/sales/note/domain/`):
 
@@ -1299,6 +1618,7 @@ entities/SalesNote.java
 entities/SalesNoteLine.java
 exception/InvalidSalesNoteException.java
 exception/InvalidSalesNoteValueException.java
+exception/InvalidObservationTextException.java
 ```
 
 **Value objects** (`sales/src/main/java/com/digalco/erp/sales/note/domain/valueobjects/`):
@@ -1310,8 +1630,9 @@ DocumentTotals.java          DocumentVatRates.java        LineBatchAllocation.ja
 LineCommercialPricing.java   LineDescription.java         LineDiscount.java
 LineHierarchy.java           LineNumber.java              LineRole.java
 LineTaxInfo.java             NoteNumber.java              NoteReference.java
-PackageCount.java            Quantity.java                References.java
-SalesCustomer.java           SerialNumber.java            ShippingDetails.java
+ObservationText.java         PackageCount.java            Quantity.java
+References.java              SalesCustomer.java           SalesNoteId.java
+SerialNumber.java            ShippingDetails.java
 TaxConfiguration.java        Tracking.java
 VatBreakdownLine.java        VatExemption.java            VatRate.java
 WarrantyCoverage.java        WarrantyType.java            Weight.java
@@ -1326,19 +1647,20 @@ address/Address.java            fiscal/Exercise.java
 fiscal/IntrastatCode.java      identity/Code.java
 identity/ProductSku.java
 money/Amount.java               money/Currency.java
-money/ExchangeRate.java         name/AgentName.java
-name/TradeName.java             payment/BillingType.java
-payment/PaymentMethod.java      payment/PaymentMethodName.java
+money/DecimalScales.java       money/ExchangeRate.java
+name/AgentName.java             name/TradeName.java
+payment/BillingType.java        payment/PaymentMethod.java
+payment/PaymentMethodName.java
 shipping/ShippingServiceName.java  shipping/TransportType.java
 tax/ProductVatType.java         tax/VatRegime.java
 tax/WithholdingRate.java        temporal/Date.java
-text/ObservationText.java
 ```
 
 **Puertos** (`sales/src/main/java/com/digalco/erp/sales/note/application/ports/`):
 
 ```
-ErpSalesNoteGateway.java   (interfaz vacía — sin métodos)
+ErpSalesNoteGateway.java        findNoteStatus · create · update · delete
+ErpSalesNoteAuditGateway.java   expectedSnapshot · findSnapshot · findSnapshotsBetween
 ```
 
 **Documentos de diseño previos** (`odd/tasks/`):
@@ -1350,16 +1672,43 @@ sales-note-rename-observations.md   sales-note-lines-hierarchy.md
 sales-note-line-serials-and-batches.md  sales-note-totals-and-breakdown.md
 ```
 
-**ADRs relevantes** (`docs/architecture/adr/`):
+**ADRs que gobiernan este módulo** (`docs/architecture/adr/`):
 
 ```
-ADR-007-two-path-vo-construction.md   (doble vía de construcción)
-ADR-009-politica-truncado-campos-sync-erp.md   (truncado round-trip vs derivado)
-ADR-012-jpa-upsert-natural-pk.md       (UPSERT por clave natural)
-ADR-024-english-only-codebase-language-convention.md   (idioma del código)
+ADR-007-two-path-vo-construction.md                          doble vía de construcción
+ADR-009-politica-truncado-campos-sync-erp.md                 truncado round-trip vs derivado
+ADR-012-jpa-upsert-natural-pk.md                             UPSERT por clave natural
+ADR-024-english-only-codebase-language-convention.md         idioma del código
+ADR-025-estado-facturacion-albaranes-wingest.md              NUMFAC > 0 significa facturado
+ADR-026-dualidad-contadores-wingest.md                       las dos familias de contadores
+ADR-027-unificacion-agente-comercial-codrep.md               el catálogo CODREP y su NONE = 4
+ADR-029-reserva-bloque-idlinea-reconciliacion-lineas-albaran.md  reserva de IDLINEA y reconciliación por NUMLIN
+ADR-031-verificacion-existencia-cliente-antes-de-persistir-albaran.md  guarda de cliente
+ADR-032-verificacion-existencia-forma-pago-antes-de-persistir-albaran.md  guarda de forma de pago
+ADR-033-verificacion-existencia-articulo-antes-de-persistir-albaran.md  guarda de artículo
+ADR-034-persistencia-jerarquia-lineas-albaran-comentar.md     la jerarquía en COMENTAR
+ADR-035-respuesta-sincronizacion-albaran-rehidratado.md      el sync devuelve la nota rehidratada
+ADR-036-eliminacion-albaran-venta-wingest.md                  RF-7c: el borrado
+ADR-037-notacion-ejercicio-fiscal-wingest.md                 el ejercicio se almacena con 2 dígitos
+ADR-039-identidad-agregado-sales-note.md                     la identidad es (exercise, number)
+ADR-040-auditoria-consistencia-albaran-venta-wingest.md       RF-7d: la auditoría
+ADR-042-decouple-wire-contracts-from-wingest-physical-codes.md  los códigos físicos viven en el traductor
+ADR-043-vat-regime-value-object-y-traductor-canonico.md      el régimen fiscal y su traductor
+ADR-045-auditoria-consistencia-albaran-compra-wingest.md     motor de auditoría compartido
+ADR-046-auditoria-por-lotes-albaran-compra-wingest.md        RF-7d batch
+ADR-050-http-error-contract-standardization.md               el contrato HTTP uniforme
+ADR-052-controller-publication-by-erp-adapter.md             publicación por @ConditionalOnProperty
+ADR-053-identidad-albaran-venta-vo-y-invariantes-del-agregado.md  la identidad es el VO SalesNoteId
+ADR-054-politica-escala-redondeo-monetario.md                escalas, redondeo, importes no negativos
+ADR-056-clasificacion-canonica-fallos-sql-wingest.md         503 technical_error
+ADR-058-taxonomia-canonica-de-excepciones-y-contrato-http-global.md  400 / 422 / 404 / 409 / 503
+ADR-059-convencion-de-casos-de-uso-sin-interfaces-ficticias.md  casos de uso como clases concretas
+ADR-060-convencion-nombres-mappers-y-traductores.md         vocabulario de nombres de los mappers
+ADR-061-contrato-fechas-en-formato-espanol-en-el-borde-rest.md  fechas dd-MM-yyyy en el borde REST
+ADR-062-contrato-http-canonico-de-auditoria-compartido.md  el contrato HTTP de auditoría, compartido con purchase
 ```
 
-### 8.2 Trazabilidad invariante ↔ test
+### 9.2 Trazabilidad invariante ↔ test
 
 Ficheros de test en
 `sales/src/test/java/com/digalco/erp/sales/note/domain/`.
@@ -1423,9 +1772,23 @@ Ficheros de test en
 | `Withholding` | `valueobjects/WithholdingTest.java` | Retención |
 | `DocumentTotals` | `valueobjects/DocumentTotalsTest.java` | Las cuatro igualdades, `matches`, `usesCurrency` |
 | `VatBreakdownLine` | `valueobjects/VatBreakdownLineTest.java` | Divisa, signo, total, línea no vacía |
+| `SalesNoteId` | `valueobjects/SalesNoteIdTest.java` | Identidad tipada: ejercicio y número no nulos |
+| `ObservationText` | `valueobjects/...` (cubierto por `DocumentObservationsTest`) | Texto de observación no vacío |
+| **A13** — al menos una línea | `entities/SalesNoteLinesIntegrityTest.java` | `a_note_without_lines_is_rejected`, `a_note_with_a_null_line_list_is_rejected`, `the_bypass_constructor_accepts_a_note_without_lines` |
+| **A14** — signo de la cantidad según la serie | `entities/SalesNoteQuantitySignTest.java` | `a_main_document_rejects_a_line_with_a_negative_quantity`, `a_reverse_charge_document_rejects_a_line_with_a_negative_quantity`, `a_rectifying_document_accepts_a_line_with_a_negative_quantity`, `the_bypass_constructor_tolerates_a_line_with_a_negative_quantity` |
+| Contrato HTTP del `sync` | `infrastructure/http/controller/SalesNoteSyncControllerTest.java` | 200 con la nota rehidratada · 400 · 401 · 409 · 422 · 503 |
+| Contrato HTTP del borrado | `infrastructure/http/controller/SalesNoteDeleteControllerTest.java` | 204 · 400 · 404 · 409 · 422 · 503 |
+| Contrato HTTP de la auditoría | `infrastructure/http/controller/SalesNoteAuditControllerTest.java` | 200 con el informe · 400 · 422 · 503 |
+| Puertos y adaptador Wingest | `infrastructure/erp/wingest/gateway/WingestSalesNoteGatewayTest.java` | Estado, contadores, reconciliación, borrado en cascada, fallos técnicos |
+| Jerarquía en `COMENTAR` | `infrastructure/erp/wingest/metadata/LineCommentCodecTest.java` | Envoltorio JSON y lectura tolerante |
+| Estrategias de rehidratación | `infrastructure/erp/wingest/mapper/hierarchy/` | Formato moderno y formato legacy |
+| Contrato de columnas | `infrastructure/erp/wingest/entity/SalesNoteHeaderColumnContractTest.java`, `SalesNoteLineColumnContractTest.java` | El mapeo JPA contra el DDL real de Wingest |
+| Iteración contra SQL Server real | `application/usecase/SyncSalesNoteUseCaseIT.java`, `infrastructure/erp/wingest/gateway/WingestSalesNoteGatewayIT.java`, `WingestSalesNoteAuditGatewayIT.java` | Create/update, rehidratación, rango de auditoría |
+| Aislamiento del dominio | `sales/src/test/java/com/digalco/erp/sales/architecture/DomainFrameworkPurityTest.java` | `domain/` no referencia frameworks |
+| Precisión decimal | `sales/src/test/java/com/digalco/erp/sales/architecture/PrecisionGuardTest.java` | Ningún `BigDecimal` construido desde `double` |
 | Arquitectura de la capa `application` | `sales/src/test/java/com/digalco/erp/sales/architecture/ApplicationLayerDependencyTest.java` | Guard de dependencias |
 
-### 8.3 Comando de verificación
+### 9.3 Comando de verificación
 
 ```bash
 ./mvnw -pl sales test

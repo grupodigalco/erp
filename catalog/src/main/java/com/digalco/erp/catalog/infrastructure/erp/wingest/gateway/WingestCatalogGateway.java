@@ -1,12 +1,14 @@
 package com.digalco.erp.catalog.infrastructure.erp.wingest.gateway;
 
 import com.digalco.erp.catalog.application.ports.ErpCatalogGateway;
-import com.digalco.erp.catalog.application.ports.TechnicalError;
 import com.digalco.erp.catalog.domain.entities.Product;
 import com.digalco.erp.catalog.infrastructure.erp.wingest.entity.ProductEntity;
 import com.digalco.erp.catalog.infrastructure.erp.wingest.mapper.ProductEntityMapper;
 import com.digalco.erp.catalog.infrastructure.erp.wingest.repository.WingestProductJpaRepository;
+import com.digalco.erp.shared.application.ports.TechnicalError;
 import com.digalco.erp.shared.application.usecase.CategoryCodeResolver;
+import com.digalco.erp.shared.domain.valueobjects.category.CategoryCode;
+import com.digalco.erp.shared.infrastructure.erp.wingest.error.WingestSqlExceptionTranslator;
 import com.digalco.erp.shared.result.Result;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -36,8 +38,8 @@ public class WingestCatalogGateway implements ErpCatalogGateway {
     public Result<Product, TechnicalError> syncProduct(Product product) {
         log.debug("syncProduct sku={}", product.sku().value());
         try {
-            String codfam = categoryCodeResolver.resolve(product.category().value());
-            ProductEntity entity = ProductEntityMapper.toEntity(product, codfam);
+            CategoryCode categoryCode = categoryCodeResolver.resolve(product.category().value());
+            ProductEntity entity = ProductEntityMapper.toEntity(product, categoryCode);
             jpaRepository.save(entity);
 
             String codart = entity.getCodart();
@@ -50,8 +52,7 @@ public class WingestCatalogGateway implements ErpCatalogGateway {
                             "Product " + codart + " missing after save (UPSERT should always leave a row)"));
             return new Result.Ok<>(ProductEntityMapper.toDomain(reloaded, product));
         } catch (DataAccessException ex) {
-            return new Result.Error<>(new TechnicalError.PersistenceFailure(
-                    ex.getMostSpecificCause().getMessage()));
+            return new Result.Error<>(WingestSqlExceptionTranslator.handle("catalog.syncProduct", ex));
         }
     }
 }

@@ -1,6 +1,7 @@
 package com.digalco.erp.purchase.domain.model;
 
-import com.digalco.erp.purchase.domain.model.vo.Channel;
+import com.digalco.erp.purchase.domain.exception.InvalidPurchaseNoteException;
+import com.digalco.erp.purchase.domain.exception.InvalidPurchaseNoteValueException;
 import com.digalco.erp.purchase.domain.model.vo.MonetaryAmount;
 import com.digalco.erp.purchase.domain.model.vo.PaymentMethodCode;
 import com.digalco.erp.purchase.domain.model.vo.PurchaseNoteId;
@@ -16,7 +17,6 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class PurchaseNoteTest {
@@ -39,28 +39,29 @@ class PurchaseNoteTest {
 
     @Test
     void purchase_note_id_rejects_a_null_exercise() {
-        assertThatIllegalArgumentException()
-                .isThrownBy(() -> PurchaseNoteId.create((Exercise) null, PurchaseNoteNumber.create(7)))
-                .withMessage("purchase note id must have an exercise");
+        assertThatThrownBy(() -> PurchaseNoteId.create((Exercise) null, PurchaseNoteNumber.create(7)))
+                .isInstanceOf(InvalidPurchaseNoteException.class)
+                .hasMessage("purchase note id must have an exercise");
     }
 
     @Test
     void purchase_note_id_rejects_a_null_number() {
-        assertThatIllegalArgumentException()
-                .isThrownBy(() -> PurchaseNoteId.create(Exercise.create(26), null))
-                .withMessage("purchase note id must have a number");
+        assertThatThrownBy(() -> PurchaseNoteId.create(Exercise.create(26), null))
+                .isInstanceOf(InvalidPurchaseNoteException.class)
+                .hasMessage("purchase note id must have a number");
     }
 
     @Test
     void purchase_note_number_with_zero_is_rejected() {
-        assertThatIllegalArgumentException()
-                .isThrownBy(() -> PurchaseNoteNumber.create(0))
-                .withMessage("purchase note number must be greater than 0");
+        assertThatThrownBy(() -> PurchaseNoteNumber.create(0))
+                .isInstanceOf(InvalidPurchaseNoteValueException.class)
+                .hasMessage("purchase note number must be greater than 0");
     }
 
     @Test
     void purchase_note_number_with_negative_value_is_rejected() {
-        assertThatIllegalArgumentException().isThrownBy(() -> PurchaseNoteNumber.create(-1));
+        assertThatThrownBy(() -> PurchaseNoteNumber.create(-1))
+                .isInstanceOf(InvalidPurchaseNoteValueException.class);
     }
 
     @Test
@@ -70,22 +71,18 @@ class PurchaseNoteTest {
 
     @Test
     void payment_method_code_with_blank_value_is_rejected() {
-        assertThatIllegalArgumentException().isThrownBy(() -> PaymentMethodCode.create(" "));
+        assertThatThrownBy(() -> PaymentMethodCode.create(" "))
+                .isInstanceOf(InvalidPurchaseNoteValueException.class);
     }
 
     @Test
-    void payment_method_code_longer_than_two_characters_is_rejected() {
-        assertThatIllegalArgumentException().isThrownBy(() -> PaymentMethodCode.create("ABC"));
+    void payment_method_code_longer_than_two_characters_is_accepted() {
+        assertThat(PaymentMethodCode.create("ABC").value()).isEqualTo("ABC");
     }
 
     @Test
-    void channel_with_blank_value_is_rejected() {
-        assertThatIllegalArgumentException().isThrownBy(() -> Channel.create(" "));
-    }
-
-    @Test
-    void channel_longer_than_two_characters_is_rejected() {
-        assertThatIllegalArgumentException().isThrownBy(() -> Channel.create("ABC"));
+    void payment_method_code_is_trimmed() {
+        assertThat(PaymentMethodCode.create("  C1  ").value()).isEqualTo("C1");
     }
 
     @Test
@@ -105,7 +102,8 @@ class PurchaseNoteTest {
 
     @Test
     void monetary_amount_with_null_value_is_rejected() {
-        assertThatIllegalArgumentException().isThrownBy(() -> MonetaryAmount.create(null));
+        assertThatThrownBy(() -> MonetaryAmount.create(null))
+                .isInstanceOf(InvalidPurchaseNoteValueException.class);
     }
 
     @Test
@@ -115,7 +113,8 @@ class PurchaseNoteTest {
 
     @Test
     void quantity_with_null_value_is_rejected() {
-        assertThatIllegalArgumentException().isThrownBy(() -> Quantity.create(null));
+        assertThatThrownBy(() -> Quantity.create(null))
+                .isInstanceOf(InvalidPurchaseNoteValueException.class);
     }
 
     @Test
@@ -133,10 +132,8 @@ class PurchaseNoteTest {
     void purchase_note_with_line_sum_different_from_taxable_base_is_rejected() {
         PurchaseNoteId id = PurchaseNoteId.create(26, 7);
 
-        assertThatIllegalArgumentException()
-                .isThrownBy(() -> PurchaseNote.create(
+        assertThatThrownBy(() -> PurchaseNote.create(
                         id,
-                        Channel.create("B"),
                         LocalDate.of(2026, 3, 1),
                         Code.create(42),
                         PaymentMethodCode.create("C1"),
@@ -144,18 +141,17 @@ class PurchaseNoteTest {
                         MonetaryAmount.create(new BigDecimal("12.00")),
                         MonetaryAmount.create(new BigDecimal("111.00")),
                         List.of(line(1, "10.00"), line(2, "20.00"))))
-                .withMessageContaining("30.00")
-                .withMessageContaining("99.00");
+                .isInstanceOf(InvalidPurchaseNoteException.class)
+                .hasMessageContaining("30.00")
+                .hasMessageContaining("99.00");
     }
 
     @Test
     void purchase_note_without_lines_is_rejected() {
         PurchaseNoteId id = PurchaseNoteId.create(26, 7);
 
-        assertThatIllegalArgumentException()
-                .isThrownBy(() -> PurchaseNote.create(
+        assertThatThrownBy(() -> PurchaseNote.create(
                         id,
-                        Channel.create("B"),
                         LocalDate.of(2026, 3, 1),
                         Code.create(42),
                         PaymentMethodCode.create("C1"),
@@ -163,17 +159,16 @@ class PurchaseNoteTest {
                         MonetaryAmount.create(new BigDecimal("0.00")),
                         MonetaryAmount.create(new BigDecimal("0.00")),
                         List.of()))
-                .withMessage("a purchase note must have at least one line");
+                .isInstanceOf(InvalidPurchaseNoteException.class)
+                .hasMessage("a purchase note must have at least one line");
     }
 
     @Test
     void purchase_note_with_null_taxable_base_is_rejected() {
         PurchaseNoteId id = PurchaseNoteId.create(26, 7);
 
-        assertThatIllegalArgumentException()
-                .isThrownBy(() -> PurchaseNote.create(
+        assertThatThrownBy(() -> PurchaseNote.create(
                         id,
-                        Channel.create("B"),
                         LocalDate.of(2026, 3, 1),
                         Code.create(42),
                         PaymentMethodCode.create("C1"),
@@ -181,7 +176,8 @@ class PurchaseNoteTest {
                         MonetaryAmount.create(new BigDecimal("6.30")),
                         MonetaryAmount.create(new BigDecimal("36.30")),
                         List.of(line(1, "10.00"), line(2, "20.00"))))
-                .withMessageContaining("taxableBase");
+                .isInstanceOf(InvalidPurchaseNoteException.class)
+                .hasMessageContaining("taxableBase");
     }
 
     @Test
@@ -191,7 +187,6 @@ class PurchaseNoteTest {
 
         PurchaseNote note = new PurchaseNote(
                 id,
-                Channel.create("B"),
                 LocalDate.of(2026, 3, 1),
                 Code.create(42),
                 PaymentMethodCode.create("C1"),
@@ -227,7 +222,6 @@ class PurchaseNoteTest {
     private PurchaseNote validNote() {
         return PurchaseNote.create(
                 PurchaseNoteId.create(26, 7),
-                Channel.create("B"),
                 LocalDate.of(2026, 3, 1),
                 Code.create(42),
                 PaymentMethodCode.create("C1"),

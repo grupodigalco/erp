@@ -8,6 +8,7 @@ import com.digalco.erp.purchase.infrastructure.erp.wingest.entity.PurchaseNoteLi
 import com.digalco.erp.purchase.infrastructure.erp.wingest.repository.PurchaseNoteBillingStatus;
 import com.digalco.erp.purchase.infrastructure.erp.wingest.repository.WingestPurchaseNoteJpaRepository;
 import com.digalco.erp.purchase.infrastructure.erp.wingest.repository.WingestPurchaseNoteLineJpaRepository;
+import com.digalco.erp.shared.infrastructure.erp.wingest.counter.key.TechnicalSequenceKey;
 import com.digalco.erp.shared.infrastructure.erp.wingest.counter.service.WingestCounterService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -24,6 +25,7 @@ import java.util.concurrent.atomic.AtomicLong;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
@@ -59,8 +61,8 @@ class WingestPurchaseNoteGatewaySliceTest {
 
     @BeforeEach
     void setUp() {
-        when(counterService.nextPurchaseId(anyString())).thenReturn(ALLOCATED_ID_COMPRA);
-        when(counterService.nextLineIds(anyString(), anyInt())).thenAnswer(invocation -> {
+        when(counterService.nextValue(any(TechnicalSequenceKey.class), anyString())).thenReturn(ALLOCATED_ID_COMPRA);
+        when(counterService.nextLineIds(any(TechnicalSequenceKey.class), anyInt(), anyString())).thenAnswer(invocation -> {
             int count = invocation.getArgument(1);
             List<Long> reserved = new ArrayList<>();
             for (int index = 0; index < count; index++) {

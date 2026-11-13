@@ -48,8 +48,8 @@ public final class CustomerEntityMapper {
                 PaymentMethodMapper.toDomain(entity.getPaymentMethod(), paymentMethodName(paymentMethodProjection)),
                 CustomerAddressMapper.toDomain(entity, postalProjection),
                 ContactMapper.toDomain(entity.getContact()),
-                OthersMapper.resolveRegistrationDate(entity.getOthersFields()),
-                OthersMapper.resolveNotes(entity.getOthersFields()),
+                OthersMapper.toDomainRegistrationDate(entity.getOthersFields()),
+                OthersMapper.toDomainNotes(entity.getOthersFields()),
                 !entity.getOthersFields().isBloquear());
     }
 

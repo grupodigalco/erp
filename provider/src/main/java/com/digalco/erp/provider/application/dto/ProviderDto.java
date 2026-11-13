@@ -3,7 +3,6 @@ package com.digalco.erp.provider.application.dto;
 import com.digalco.erp.provider.domain.entities.Provider;
 import com.digalco.erp.shared.domain.valueobjects.temporal.DateTime;
 import com.digalco.erp.shared.domain.valueobjects.temporal.RegistrationDate;
-import com.fasterxml.jackson.annotation.JsonFormat;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
@@ -37,9 +36,8 @@ public record ProviderDto(
         ProviderContactDto contact,
 
         @NotNull
-        @Schema(description = "Fecha de alta del proveedor en Datom (obligatoria: el bridge rechaza nulls con 422)",
+        @Schema(description = "Fecha de alta del proveedor en Datom (obligatoria: el bridge rechaza nulls con 422, dd-MM-yyyy HH:mm:ss)",
                 example = "15-01-2024 09:30:00", type = "string", requiredMode = Schema.RequiredMode.REQUIRED)
-        @JsonFormat(pattern = DateTime.FORMAT)
         LocalDateTime registrationDate,
 
         @Schema(description = "Observaciones o notas libres del proveedor (sin límite de longitud)")

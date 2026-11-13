@@ -11,23 +11,26 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.digalco.erp.purchase.application.dto.AuditPurchaseNoteBatchCommand;
-import com.digalco.erp.purchase.application.dto.AuditPurchaseNoteCommand;
-import com.digalco.erp.purchase.application.dto.Discrepancy;
-import com.digalco.erp.purchase.application.dto.PurchaseNoteAuditReport;
-import com.digalco.erp.purchase.application.dto.PurchaseNoteBatchAuditReport;
-import com.digalco.erp.purchase.application.dto.UnexpectedPurchaseNote;
+import com.digalco.erp.purchase.application.dto.PurchaseNoteCommand;
+import com.digalco.erp.purchase.application.error.InvalidAuditBatchRangeException;
 import com.digalco.erp.purchase.application.usecase.AuditPurchaseNoteBatchUseCase;
 import com.digalco.erp.purchase.application.usecase.AuditPurchaseNoteUseCase;
+import com.digalco.erp.purchase.domain.exception.InvalidPurchaseNoteValueException;
 import com.digalco.erp.shared.application.audit.AuditDiscrepancyCode;
 import com.digalco.erp.shared.application.audit.AuditDiscrepancyScope;
 import com.digalco.erp.shared.application.audit.AuditDiscrepancySeverity;
+import com.digalco.erp.shared.application.audit.http.AuditBatchResultDto;
+import com.digalco.erp.shared.application.audit.http.AuditDiscrepancyDto;
+import com.digalco.erp.shared.application.audit.http.AuditResultDto;
+import com.digalco.erp.shared.application.audit.http.AuditUnexpectedNoteDto;
 import com.digalco.erp.shared.domain.exception.DomainException;
+import com.digalco.erp.shared.domain.exception.TechnicalFailureException;
 import com.digalco.erp.shared.domain.valueobjects.fiscal.InvalidExerciseException;
 import com.digalco.erp.shared.domain.valueobjects.identity.InvalidCodeException;
 import com.digalco.erp.shared.infrastructure.security.ApplicationSecurityProperties;
+import com.digalco.erp.shared.infrastructure.http.GlobalExceptionHandler;
 import com.digalco.erp.shared.infrastructure.security.SecurityConfig;
 import com.digalco.erp.shared.infrastructure.security.SwaggerUserDetailsService;
-import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
@@ -48,7 +51,8 @@ import org.springframework.test.web.servlet.MockMvc;
 
 @WebMvcTest(PurchaseNoteAuditController.class)
 @AutoConfigureMockMvc
-@Import({SecurityConfig.class, SwaggerUserDetailsService.class, PurchaseNoteAuditControllerTest.TestBeans.class})
+@Import({SecurityConfig.class, SwaggerUserDetailsService.class,
+        GlobalExceptionHandler.class, PurchaseNoteAuditControllerTest.TestBeans.class})
 @EnableConfigurationProperties(ApplicationSecurityProperties.class)
 @TestPropertySource(properties = "erp.security.token=local-dev-token-change-me")
 @DisplayName("PurchaseNoteAuditController.audit")
@@ -60,8 +64,8 @@ class PurchaseNoteAuditControllerTest {
 
     private static final String VALID_BATCH_PAYLOAD = """
             {
-              "startDate": "01-03-2026",
-              "endDate": "31-03-2026",
+              "from": "01-03-2026",
+              "to": "31-03-2026",
               "notes": [
                 {
                   "exercise": 2026,
@@ -136,8 +140,8 @@ class PurchaseNoteAuditControllerTest {
         @Test
         @DisplayName("a consistent note returns 200 with an empty list of discrepancies")
         void consistentNote_returns200WithNoDiscrepancies() throws Exception {
-            when(useCase.execute(any(AuditPurchaseNoteCommand.class)))
-                    .thenReturn(new PurchaseNoteAuditReport(DOCUMENT_KEY, List.of()));
+            when(useCase.execute(any(PurchaseNoteCommand.class)))
+                    .thenReturn(new AuditResultDto(DOCUMENT_KEY, List.of()));
 
             mvc.perform(post("/api/purchase-notes/audit")
                             .header("Authorization", "Bearer " + TOKEN)
@@ -147,10 +151,10 @@ class PurchaseNoteAuditControllerTest {
                     .andExpect(jsonPath("$.documentKey").value(DOCUMENT_KEY))
                     .andExpect(jsonPath("$.discrepancies").isEmpty());
 
-            ArgumentCaptor<AuditPurchaseNoteCommand> captor =
-                    ArgumentCaptor.forClass(AuditPurchaseNoteCommand.class);
+            ArgumentCaptor<PurchaseNoteCommand> captor =
+                    ArgumentCaptor.forClass(PurchaseNoteCommand.class);
             verify(useCase).execute(captor.capture());
-            AuditPurchaseNoteCommand command = captor.getValue();
+            PurchaseNoteCommand command = captor.getValue();
             assertThat(command.exercise()).isEqualTo(2026);
             assertThat(command.noteNumber()).isEqualTo(100);
             assertThat(command.issueDate()).isEqualTo(LocalDate.of(2026, 3, 1));
@@ -162,18 +166,18 @@ class PurchaseNoteAuditControllerTest {
             assertThat(command.lines()).hasSize(1);
             assertThat(command.lines().get(0).lineNumber()).isEqualTo(1);
             assertThat(command.lines().get(0).productCode()).isEqualTo("ART-1");
-            assertThat(command.channel()).isEqualTo("B");
         }
 
         @Test
         @DisplayName("a note with discrepancies returns 200 with the list of discrepancies")
         void noteWithDiscrepancies_returns200WithTheDiscrepancies() throws Exception {
-            when(useCase.execute(any(AuditPurchaseNoteCommand.class)))
-                    .thenReturn(new PurchaseNoteAuditReport(DOCUMENT_KEY, List.of(new Discrepancy(
+            when(useCase.execute(any(PurchaseNoteCommand.class)))
+                    .thenReturn(new AuditResultDto(DOCUMENT_KEY, List.of(new AuditDiscrepancyDto(
+                            DOCUMENT_KEY,
                             AuditDiscrepancyScope.HEADER,
                             null,
                             AuditDiscrepancyCode.HEADER_FIELD_MISMATCH,
-                            "TOTFAC",
+                            "TOTAL_AMOUNT",
                             "36.300000",
                             "37.300000",
                             AuditDiscrepancySeverity.ERROR))));
@@ -186,8 +190,9 @@ class PurchaseNoteAuditControllerTest {
                     .andExpect(jsonPath("$.documentKey").value(DOCUMENT_KEY))
                     .andExpect(jsonPath("$.discrepancies.length()").value(1))
                     .andExpect(jsonPath("$.discrepancies[0].scope").value("HEADER"))
-                    .andExpect(jsonPath("$.discrepancies[0].type").value("HEADER_FIELD_MISMATCH"))
-                    .andExpect(jsonPath("$.discrepancies[0].field").value("TOTFAC"))
+                    .andExpect(jsonPath("$.discrepancies[0].code").value("HEADER_FIELD_MISMATCH"))
+                    .andExpect(jsonPath("$.discrepancies[0].documentKey").value(DOCUMENT_KEY))
+                    .andExpect(jsonPath("$.discrepancies[0].field").value("TOTAL_AMOUNT"))
                     .andExpect(jsonPath("$.discrepancies[0].expectedValue").value("36.300000"))
                     .andExpect(jsonPath("$.discrepancies[0].actualValue").value("37.300000"))
                     .andExpect(jsonPath("$.discrepancies[0].severity").value("ERROR"));
@@ -201,7 +206,7 @@ class PurchaseNoteAuditControllerTest {
         @Test
         @DisplayName("an invalid exercise returns 400 with {error,message}")
         void invalidExercise_returns400WithValidation() throws Exception {
-            when(useCase.execute(any(AuditPurchaseNoteCommand.class)))
+            when(useCase.execute(any(PurchaseNoteCommand.class)))
                     .thenThrow(new InvalidExerciseException(123, "must have 2 or 4 digits"));
 
             mvc.perform(post("/api/purchase-notes/audit")
@@ -216,8 +221,8 @@ class PurchaseNoteAuditControllerTest {
         @Test
         @DisplayName("a malformed value of the payload returns 400 with {error,message}")
         void malformedValue_returns400WithValidation() throws Exception {
-            when(useCase.execute(any(AuditPurchaseNoteCommand.class)))
-                    .thenThrow(new IllegalArgumentException("monetary amount must not be null"));
+            when(useCase.execute(any(PurchaseNoteCommand.class)))
+                    .thenThrow(new InvalidPurchaseNoteValueException("monetary amount must not be null"));
 
             mvc.perform(post("/api/purchase-notes/audit")
                             .header("Authorization", "Bearer " + TOKEN)
@@ -229,16 +234,16 @@ class PurchaseNoteAuditControllerTest {
         }
 
         @Test
-        @DisplayName("a domain rule violation returns 422 with {error,message}")
-        void domainRuleViolation_returns422WithValidation() throws Exception {
-            when(useCase.execute(any(AuditPurchaseNoteCommand.class)))
+        @DisplayName("a malformed code returns 400 with {error,message}")
+        void malformedCode_returns400WithValidation() throws Exception {
+            when(useCase.execute(any(PurchaseNoteCommand.class)))
                     .thenThrow(new InvalidCodeException(0));
 
             mvc.perform(post("/api/purchase-notes/audit")
                             .header("Authorization", "Bearer " + TOKEN)
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(VALID_PAYLOAD))
-                    .andExpect(status().isUnprocessableContent())
+                    .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.error").value("validation"))
                     .andExpect(jsonPath("$.message").value(containsString("Invalid code value")));
         }
@@ -246,7 +251,7 @@ class PurchaseNoteAuditControllerTest {
         @Test
         @DisplayName("an unexpected domain error returns 422 with {error,message}")
         void unexpectedDomainError_returns422WithValidation() throws Exception {
-            when(useCase.execute(any(AuditPurchaseNoteCommand.class)))
+            when(useCase.execute(any(PurchaseNoteCommand.class)))
                     .thenThrow(new DomainException("boom") {
                     });
 
@@ -257,6 +262,21 @@ class PurchaseNoteAuditControllerTest {
                     .andExpect(status().isUnprocessableContent())
                     .andExpect(jsonPath("$.error").value("validation"))
                     .andExpect(jsonPath("$.message").value(containsString("boom")));
+        }
+
+        @Test
+        @DisplayName("a technical failure of the ERP returns 503 with error technical_error")
+        void technicalFailure_returns503WithTechnicalError() throws Exception {
+            when(useCase.execute(any(PurchaseNoteCommand.class)))
+                    .thenThrow(new TechnicalFailureException("connectivity: db down"));
+
+            mvc.perform(post("/api/purchase-notes/audit")
+                            .header("Authorization", "Bearer " + TOKEN)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(VALID_PAYLOAD))
+                    .andExpect(status().isServiceUnavailable())
+                    .andExpect(jsonPath("$.error").value("technical_error"))
+                    .andExpect(jsonPath("$.message").value(containsString("connectivity")));
         }
     }
 
@@ -273,7 +293,7 @@ class PurchaseNoteAuditControllerTest {
                             .content("{\"exercise\": 2026,"))
                     .andExpect(status().isBadRequest());
 
-            verify(useCase, never()).execute(any(AuditPurchaseNoteCommand.class));
+            verify(useCase, never()).execute(any(PurchaseNoteCommand.class));
         }
 
         @Test
@@ -285,7 +305,7 @@ class PurchaseNoteAuditControllerTest {
                             .content(VALID_PAYLOAD.replace("\"vatAmount\": 6.30,", "")))
                     .andExpect(status().isBadRequest());
 
-            verify(useCase, never()).execute(any(AuditPurchaseNoteCommand.class));
+            verify(useCase, never()).execute(any(PurchaseNoteCommand.class));
         }
     }
 
@@ -311,45 +331,48 @@ class PurchaseNoteAuditControllerTest {
         @DisplayName("a batch returns 200 with the aggregated report")
         void batch_returns200WithTheAggregatedReport() throws Exception {
             when(batchUseCase.execute(any(AuditPurchaseNoteBatchCommand.class)))
-                    .thenReturn(new PurchaseNoteBatchAuditReport(
+                    .thenReturn(new AuditBatchResultDto(
                             LocalDate.of(2026, 3, 1),
                             LocalDate.of(2026, 3, 31),
-                            List.of(new PurchaseNoteAuditReport(DOCUMENT_KEY, List.of())),
-                            List.of(new UnexpectedPurchaseNote(
-                                    AuditDiscrepancyCode.NOTE_UNEXPECTED_IN_ERP,
-                                    "26/000200",
-                                    "B",
-                                    26,
-                                    200,
-                                    LocalDate.of(2026, 3, 5),
-                                    42,
-                                    new BigDecimal("60.50")))));
+                            List.of(new AuditResultDto(DOCUMENT_KEY, List.of(new AuditDiscrepancyDto(
+                                    DOCUMENT_KEY,
+                                    AuditDiscrepancyScope.HEADER,
+                                    null,
+                                    AuditDiscrepancyCode.HEADER_FIELD_MISMATCH,
+                                    "TOTAL_AMOUNT",
+                                    "36.300000",
+                                    "37.300000",
+                                    AuditDiscrepancySeverity.ERROR)))),
+                            List.of(AuditUnexpectedNoteDto.unexpectedInErp("26/000200"))));
 
             mvc.perform(post("/api/purchase-notes/audit/batch")
                             .header("Authorization", "Bearer " + TOKEN)
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(VALID_BATCH_PAYLOAD))
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.startDate").value("2026-03-01"))
-                    .andExpect(jsonPath("$.endDate").value("2026-03-31"))
-                    .andExpect(jsonPath("$.reports.length()").value(1))
-                    .andExpect(jsonPath("$.reports[0].documentKey").value(DOCUMENT_KEY))
+                    .andExpect(jsonPath("$.from").value("01-03-2026"))
+                    .andExpect(jsonPath("$.to").value("31-03-2026"))
+                    .andExpect(jsonPath("$.results.length()").value(1))
+                    .andExpect(jsonPath("$.results[0].documentKey").value(DOCUMENT_KEY))
+                    .andExpect(jsonPath("$.results[0].discrepancies[0].code").value("HEADER_FIELD_MISMATCH"))
+                    .andExpect(jsonPath("$.results[0].discrepancies[0].documentKey").value(DOCUMENT_KEY))
                     .andExpect(jsonPath("$.unexpectedInErp.length()").value(1))
                     .andExpect(jsonPath("$.unexpectedInErp[0].type").value("NOTE_UNEXPECTED_IN_ERP"))
                     .andExpect(jsonPath("$.unexpectedInErp[0].documentKey").value("26/000200"))
-                    .andExpect(jsonPath("$.unexpectedInErp[0].CAN").value("B"))
-                    .andExpect(jsonPath("$.unexpectedInErp[0].EJEALB").value(26))
-                    .andExpect(jsonPath("$.unexpectedInErp[0].NUMALB").value(200))
-                    .andExpect(jsonPath("$.unexpectedInErp[0].FECALB").value("2026-03-05"))
-                    .andExpect(jsonPath("$.unexpectedInErp[0].CODPRO").value(42))
-                    .andExpect(jsonPath("$.unexpectedInErp[0].TOTFAC").value(60.50));
+                    .andExpect(jsonPath("$.unexpectedInErp[0].severity").value("WARNING"))
+                    .andExpect(jsonPath("$.unexpectedInErp[0].CAN").doesNotExist())
+                    .andExpect(jsonPath("$.unexpectedInErp[0].EJEALB").doesNotExist())
+                    .andExpect(jsonPath("$.unexpectedInErp[0].NUMALB").doesNotExist())
+                    .andExpect(jsonPath("$.unexpectedInErp[0].FECALB").doesNotExist())
+                    .andExpect(jsonPath("$.unexpectedInErp[0].CODPRO").doesNotExist())
+                    .andExpect(jsonPath("$.unexpectedInErp[0].TOTFAC").doesNotExist());
 
             ArgumentCaptor<AuditPurchaseNoteBatchCommand> captor =
                     ArgumentCaptor.forClass(AuditPurchaseNoteBatchCommand.class);
             verify(batchUseCase).execute(captor.capture());
             AuditPurchaseNoteBatchCommand command = captor.getValue();
-            assertThat(command.startDate()).isEqualTo(LocalDate.of(2026, 3, 1));
-            assertThat(command.endDate()).isEqualTo(LocalDate.of(2026, 3, 31));
+            assertThat(command.from()).isEqualTo(LocalDate.of(2026, 3, 1));
+            assertThat(command.to()).isEqualTo(LocalDate.of(2026, 3, 31));
             assertThat(command.notes()).hasSize(1);
             assertThat(command.notes().get(0).noteNumber()).isEqualTo(100);
         }
@@ -358,8 +381,8 @@ class PurchaseNoteAuditControllerTest {
         @DisplayName("an inverted range returns 400 with {error,message}")
         void invertedRange_returns400WithValidation() throws Exception {
             when(batchUseCase.execute(any(AuditPurchaseNoteBatchCommand.class)))
-                    .thenThrow(new IllegalArgumentException(
-                            "batch audit end date must not be earlier than the start date"));
+                    .thenThrow(new InvalidAuditBatchRangeException(
+                            "batch audit 'to' must not be earlier than 'from'"));
 
             mvc.perform(post("/api/purchase-notes/audit/batch")
                             .header("Authorization", "Bearer " + TOKEN)
@@ -367,7 +390,22 @@ class PurchaseNoteAuditControllerTest {
                             .content(VALID_BATCH_PAYLOAD))
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.error").value("validation"))
-                    .andExpect(jsonPath("$.message").value(containsString("batch audit end date")));
+                    .andExpect(jsonPath("$.message").value(containsString("batch audit 'to'")));
+        }
+
+        @Test
+        @DisplayName("a technical failure of the ERP returns 503 with error technical_error")
+        void technicalFailure_returns503WithTechnicalError() throws Exception {
+            when(batchUseCase.execute(any(AuditPurchaseNoteBatchCommand.class)))
+                    .thenThrow(new TechnicalFailureException("connectivity: db down"));
+
+            mvc.perform(post("/api/purchase-notes/audit/batch")
+                            .header("Authorization", "Bearer " + TOKEN)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(VALID_BATCH_PAYLOAD))
+                    .andExpect(status().isServiceUnavailable())
+                    .andExpect(jsonPath("$.error").value("technical_error"))
+                    .andExpect(jsonPath("$.message").value(containsString("connectivity")));
         }
 
         @Test
@@ -376,7 +414,7 @@ class PurchaseNoteAuditControllerTest {
             mvc.perform(post("/api/purchase-notes/audit/batch")
                             .header("Authorization", "Bearer " + TOKEN)
                             .contentType(MediaType.APPLICATION_JSON)
-                            .content("{\"startDate\": \"01-03-2026\","))
+                            .content("{\"from\": \"01-03-2026\","))
                     .andExpect(status().isBadRequest());
 
             verify(batchUseCase, never()).execute(any(AuditPurchaseNoteBatchCommand.class));

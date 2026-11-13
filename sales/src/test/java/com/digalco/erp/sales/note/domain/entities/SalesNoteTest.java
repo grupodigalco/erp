@@ -12,6 +12,7 @@ import com.digalco.erp.sales.note.domain.valueobjects.LineDiscount;
 import com.digalco.erp.sales.note.domain.valueobjects.LineHierarchy;
 import com.digalco.erp.sales.note.domain.valueobjects.LineNumber;
 import com.digalco.erp.sales.note.domain.valueobjects.LineTaxInfo;
+import com.digalco.erp.sales.note.domain.valueobjects.ObservationText;
 import com.digalco.erp.sales.note.domain.valueobjects.Quantity;
 import com.digalco.erp.sales.note.domain.valueobjects.DocumentCurrency;
 import com.digalco.erp.sales.note.domain.valueobjects.DocumentDates;
@@ -22,6 +23,7 @@ import com.digalco.erp.sales.note.domain.valueobjects.NoteNumber;
 import com.digalco.erp.sales.note.domain.valueobjects.NoteReference;
 import com.digalco.erp.sales.note.domain.valueobjects.References;
 import com.digalco.erp.sales.note.domain.valueobjects.SalesCustomer;
+import com.digalco.erp.sales.note.domain.valueobjects.SalesNoteId;
 import com.digalco.erp.sales.note.domain.valueobjects.ShippingDetails;
 import com.digalco.erp.sales.note.domain.valueobjects.TaxConfiguration;
 import com.digalco.erp.sales.note.domain.valueobjects.VatBreakdownLine;
@@ -35,7 +37,6 @@ import com.digalco.erp.shared.domain.valueobjects.fiscal.Exercise;
 import com.digalco.erp.shared.domain.valueobjects.identity.Code;
 import com.digalco.erp.shared.domain.valueobjects.identity.ProductSku;
 import com.digalco.erp.shared.domain.valueobjects.money.ExchangeRate;
-import com.digalco.erp.shared.domain.valueobjects.text.ObservationText;
 import com.digalco.erp.shared.domain.valueobjects.money.Amount;
 import com.digalco.erp.shared.domain.valueobjects.money.Currency;
 import com.digalco.erp.shared.domain.valueobjects.name.AgentName;
@@ -128,9 +129,9 @@ class SalesNoteTest {
             base = base.add(freightCost.value());
         }
         DocumentTotals totals = totalsFor(taxConfiguration, documentCurrency, base);
-        return SalesNote.create(exercise, series, number, dates, references, customer, null, null,
-                BillingType.MONTHLY, taxConfiguration, totals,
-                shippingDetails, observations, currency, lines(documentCurrency, "100.00"));
+        return SalesNote.create(SalesNoteId.create(exercise, number), series, dates, references, customer, null, null,
+                BillingType.MONTHLY, taxConfiguration, totals, shippingDetails, observations, currency,
+                lines(documentCurrency, "100.00"));
     }
 
     // The lines of a fixture always explain the taxable base of the document, so the aggregate
@@ -198,9 +199,9 @@ class SalesNoteTest {
     void create_with_mandatory_sub_value_objects_exposes_them_through_accessors() {
         SalesNote note = validNote(LocalDate.of(2024, 1, 15));
 
-        assertThat(note.exercise()).isEqualTo(exercise());
+        assertThat(note.id().exercise()).isEqualTo(exercise());
         assertThat(note.series()).isEqualTo(BillingSeries.MAIN);
-        assertThat(note.number()).isEqualTo(number());
+        assertThat(note.id().number()).isEqualTo(number());
         assertThat(note.dates()).isEqualTo(dates(LocalDate.of(2024, 1, 15)));
         assertThat(note.references()).isEqualTo(references());
         assertThat(note.observations()).isEqualTo(observations());
@@ -287,10 +288,9 @@ class SalesNoteTest {
     @Test
     @DisplayName("create with a null document currency is rejected")
     void create_with_null_document_currency_is_rejected() {
-        assertThatThrownBy(() -> SalesNote.create(exercise(), BillingSeries.MAIN, number(),
-                dates(LocalDate.of(2024, 1, 15)), references(), customer(), null, null, BillingType.MONTHLY,
-                taxConfiguration(), validTotals(), null, observations(), null,
-                lines(Currency.EUR, "100.00")))
+        assertThatThrownBy(() -> SalesNote.create(SalesNoteId.create(exercise(), number()), BillingSeries.MAIN, dates(LocalDate.of(2024, 1, 15)),
+                references(), customer(), null, null, BillingType.MONTHLY, taxConfiguration(), validTotals(), null,
+                observations(), null, lines(Currency.EUR, "100.00")))
                 .isInstanceOf(InvalidSalesNoteException.class)
                 .hasMessageContaining("currency");
     }
@@ -300,9 +300,10 @@ class SalesNoteTest {
     void create_accepts_null_optional_fields() {
         DocumentDates dates = DocumentDates.create(null, null, Date.of(LocalDate.of(2024, 1, 15)));
 
-        SalesNote note = SalesNote.create(exercise(), BillingSeries.MAIN, number(), dates,
-                References.empty(), customer(), null, null, null, taxConfiguration(), validTotals(), null,
-                DocumentObservations.empty(), DocumentCurrency.euro(), lines(Currency.EUR, "100.00"));
+        SalesNote note = SalesNote.create(SalesNoteId.create(exercise(), number()), BillingSeries.MAIN, dates,
+                References.empty(), customer(),
+                null, null, null, taxConfiguration(), validTotals(), null, DocumentObservations.empty(),
+                DocumentCurrency.euro(), lines(Currency.EUR, "100.00"));
 
         assertThat(note.dates().issueDate()).isNull();
         assertThat(note.dates().deliveryDate()).isNull();
@@ -400,6 +401,9 @@ class SalesNoteTest {
         SalesNote first = validNote(LocalDate.of(2024, 1, 15));
         SalesNote second = validNote(LocalDate.of(2024, 2, 20));
 
+        assertThat(first.id()).isEqualTo(second.id());
+        assertThat(first.id().exercise()).isEqualTo(exercise());
+        assertThat(first.id().number()).isEqualTo(number());
         assertThat(first).isEqualTo(second);
         assertThat(first.hashCode()).isEqualTo(second.hashCode());
     }
@@ -411,6 +415,7 @@ class SalesNoteTest {
         SalesNote second = create(exercise(), BillingSeries.MAIN, NoteNumber.create(16),
                 dates(LocalDate.of(2024, 1, 15)), references(), observations(), customer(), taxConfiguration());
 
+        assertThat(first.id()).isNotEqualTo(second.id());
         assertThat(first).isNotEqualTo(second);
     }
 
@@ -441,8 +446,8 @@ class SalesNoteTest {
     @Test
     @DisplayName("the toString of a bypass built note does not fail on null fields")
     void toString_of_bypass_built_note_does_not_fail_on_null_fields() {
-        SalesNote note = new SalesNote(null, null, null, null, null, null, null, null, null, null, null,
-                null, null, null, null);
+        SalesNote note = new SalesNote(new SalesNoteId(null, null), null, null, null, null, null, null, null, null,
+                null, null, null, null, null);
 
         assertThat(note.toString()).contains("SalesNote{");
     }
@@ -452,10 +457,10 @@ class SalesNoteTest {
     void create_with_a_commercial_agent_exposes_it_through_the_accessor() {
         AgentName agent = AgentName.create("DIGALCO");
 
-        SalesNote note = SalesNote.create(exercise(), BillingSeries.MAIN, number(),
-                dates(LocalDate.of(2024, 1, 15)), references(), customer(), agent, null, BillingType.MONTHLY,
-                taxConfiguration(), validTotals(), null, observations(), DocumentCurrency.euro(),
-                lines(Currency.EUR, "100.00"));
+        SalesNote note = SalesNote.create(SalesNoteId.create(exercise(), number()), BillingSeries.MAIN,
+                dates(LocalDate.of(2024, 1, 15)),
+                references(), customer(), agent, null, BillingType.MONTHLY, taxConfiguration(), validTotals(), null,
+                observations(), DocumentCurrency.euro(), lines(Currency.EUR, "100.00"));
 
         assertThat(note.commercialAgent()).contains(AgentName.create("DIGALCO"));
     }
@@ -474,10 +479,10 @@ class SalesNoteTest {
     void create_with_a_commercial_agent_without_a_value_exposes_an_empty_commercial_agent() {
         AgentName legacyAgent = new AgentName(null);
 
-        SalesNote note = SalesNote.create(exercise(), BillingSeries.MAIN, number(),
-                dates(LocalDate.of(2024, 1, 15)), references(), customer(), legacyAgent, null,
-                BillingType.MONTHLY, taxConfiguration(), validTotals(), null, observations(),
-                DocumentCurrency.euro(), lines(Currency.EUR, "100.00"));
+        SalesNote note = SalesNote.create(SalesNoteId.create(exercise(), number()), BillingSeries.MAIN,
+                dates(LocalDate.of(2024, 1, 15)),
+                references(), customer(), legacyAgent, null, BillingType.MONTHLY, taxConfiguration(), validTotals(),
+                null, observations(), DocumentCurrency.euro(), lines(Currency.EUR, "100.00"));
 
         assertThat(note.commercialAgent()).isEmpty();
     }
@@ -542,10 +547,10 @@ class SalesNoteTest {
 
     private static SalesNote createWithTotals(DocumentTotals totals, TaxConfiguration taxConfiguration,
                                               DocumentCurrency currency) {
-        return SalesNote.create(exercise(), BillingSeries.MAIN, number(), dates(LocalDate.of(2024, 1, 15)),
+        return SalesNote.create(SalesNoteId.create(exercise(), number()), BillingSeries.MAIN,
+                dates(LocalDate.of(2024, 1, 15)),
                 references(), customer(), null, null, BillingType.MONTHLY, taxConfiguration, totals, null,
                 observations(), currency,
-                totals == null ? List.of()
-                        : lines(currency.currency(), totals.taxableBase().value().toPlainString()));
+                totals == null ? List.of() : lines(currency.currency(), totals.taxableBase().value().toPlainString()));
     }
 }

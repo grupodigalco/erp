@@ -7,7 +7,7 @@
 | **Promoción** | Aceptado el 2026-10-20 tras la unificación DRY del read path de códigos postales y del mapeo de errores de sync (rama `refactor/unify-postal-code-read-path`, base `fix/wingest-postal-code-redesign` @ `a0369bc`). Originado en una observación del usuario: el bridge es un puente entre Datom y un ERP Externo que puede cambiar, de modo que localizar un código postal debe ser una capacidad agnóstica del ERP, con una implementación distinta por ERP. Referencia operativa: [`odd/tasks/postal-code-read-path-unification.md`](../../odd/tasks/postal-code-read-path-unification.md). |
 | **Alcance** | `shared/` (capacidad genérica de lookup + políticas por país re-escopadas al adaptador Wingest + textos de mensaje de sync) + `customer/` y `provider/` (consumo de la regla de país, read path y mappers de error). |
 | **Decisiones relacionadas** | [ADR-004](./ADR-004-coexistencia-multiples-adaptadores-erp-externo.md) (coexistencia de ERPs — un ERP activo por despliegue); [ADR-005](./ADR-005-cross-erp-lookup-adapter-convention.md) (convención de lookup cross-ERP y subárbol de `shared/`); [ADR-008](./ADR-008-erp-gateway-naming-convention.md) (naming `Erp*Gateway` / `<Vendor>*Gateway`; su §2.3 fijó la forma del selector, sustituida por ADR-018); [ADR-018](./ADR-018-selector-unico-de-adaptador-erp.md) (**selector global `erp.adapter`** — resuelve la deuda de §4.3 y actualiza el ejemplo de código de §1.2 y §2.4); [ADR-013](./ADR-013-customer-sync-use-case-orchestration.md) y [ADR-014](./ADR-014-provider-sync-use-case-orchestration.md) (orquestación del sync en el use case; §5.4 difiere la promoción de las jerarquías `<Módulo>SyncError` a `shared/`); [ADR-016](./ADR-016-per-country-postal-code-lookup-contract.md) (**este ADR actualiza su §2.4**: el árbol de las strategies por país cambia de `shared/application/strategy/` al subárbol Wingest). |
-| **Actualizado** | Inicial. No hay versión anterior. |
+| **Actualizado** | 2026-11-09 — enmienda: la clasificación de países con política propia pasa a tener una **casa única** (`WingestPostalCodeCountryPolicy`) y las constantes de código de país viven en el value object `CountryCode`. Ver §8. |
 
 ---
 
@@ -66,6 +66,7 @@ shared/
         └── postalcodes/
             ├── repository/WingestPostalCodeGateway.java
             ├── strategy/                            ← AHORA AQUÍ
+            │   ├── WingestPostalCodeCountryPolicy.java  (clasificación de países)
             │   ├── SpainPostalCodeLookupStrategy.java
             │   ├── PortugalPostalCodeLookupStrategy.java
             │   └── OtherCountryPostalCodeLookupStrategy.java
@@ -244,3 +245,64 @@ resueltas **no se borran** (son el rastro de lo que se decidió).
 ---
 
 *Fin de ADR-017. Estado: ACCEPTED.*
+
+---
+
+## 8. Enmienda (2026-11-09): la clasificación de países, en casa única
+
+§3.1 ya-era la **decisión** correcta (la política por país es un hecho sobre los datos de
+Wingest, no una verdad del dominio de códigos postales, y por eso vive en el subárbol del
+vendor). Lo que faltaba era la **casa única** dentro de ese subárbol: la regla "qué países
+tienen política propia" estaba escrita en tres clases del adaptador.
+
+| Clase | Expresión anterior |
+|---|---|
+| `SpainPostalCodeLookupStrategy` | `"ES".equals(country.code().value())` |
+| `PortugalPostalCodeLookupStrategy` | `"PT".equals(country.code().value())` |
+| `OtherCountryPostalCodeLookupStrategy` | `!"ES".equals(...) && !"PT".equals(...)` — **lista negativa** |
+
+La lista negativa era la forma de duplicación más frágil: un país con política propia
+nuevo obligaba a editar **tres** sitios, y olvidar uno convertía al nuevo país en un
+"resto" con fallback al país.
+
+### 8.1 Qué cambia
+
+1. **`CountryCode` gana la constante canónica de Portugal.** El value object del dominio
+   compartido ya declaraba `SPAIN = create("ES")`; ahora declara también
+   `PORTUGAL = create("PT")`. Los literales `"ES"` y `"PT"` dejan de existir en el
+   adaptador y sólo viven en la declaración de las constantes. No se añade ningún método
+   de lookup nuevo: `create(...)` ya es la factoría validada y el constructor canónico el
+   bypass (ADR-007).
+
+2. **Nace `WingestPostalCodeCountryPolicy`** en
+   `shared/infrastructure/erp/wingest/postalcodes/strategy/`, con el conjunto de países con
+   política propia (`SPAIN`, `PORTUGAL`) y el predicado `isStrict(CountryCode)`.
+
+3. **Las tres strategies consultan la política o su constante canónica**: España y Portugal
+   se identifican con `CountryCode.SPAIN` / `CountryCode.PORTUGAL`; el resto se define por
+   **exclusión** (`!isStrict(...)`), de modo que la lista negativa desaparece.
+
+### 8.2 Precisión de vocabulario
+
+`isStrict` significa **"este país tiene política propia de código postal"** (ES y PT);
+el resto de países usa la política de fallback al país. **No** significa "este país no hace
+fallback": esa asimetría entre ES y PT **no cambia** y sigue viviendo donde ADR-016 §2.3
+la|colocó — en el `fallback(...)` de cada strategy (ES devuelve `NotFound` sin fallback; PT
+hace fallback al país). La política **clasifica**; no decide el fallback.
+
+### 8.3 Comportamiento preservado
+
+| Comportamiento | Estado |
+|---|---|
+| ES estricto (sin fallback al país) | preservado |
+| PT con fallback al país | preservado |
+| Resto de países con fallback al país | preservado |
+| `LocatePostalCodeUseCase.locate(Country, String)` | preservado (misma firma, mismo `Result`) |
+| Puerto `ErpPostalCodeGateway` con 2 métodos | preservado |
+
+Una única diferencia, de robustez y no de comportamiento observable: un `country.code()`
+nulo antes lanzaba `NullPointerException` (al invocar `.value()` sobre `null`) y ahora se
+clasifica como "país sin política propia" (fallback). Un país sin código no se puede
+resolver en el ERP de todos modos.
+
+Tracking: [`odd/tasks/task-09-postal-code-strict-country-policy.md`](../../../odd/tasks/task-09-postal-code-strict-country-policy.md).

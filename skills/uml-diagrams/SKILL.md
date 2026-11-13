@@ -15,7 +15,7 @@ description: >
 license: Apache-2.0
 metadata:
   author: gentle-ai
-  version: "1.0"
+  version: "1.1"
 ---
 
 # UML Diagrams (erp bridge)
@@ -24,7 +24,7 @@ metadata:
 
 ## Core Principle
 
-A UML diagram is a **view of the code that already exists**, never a design sketch of something wished for. Every class, field, type and multiplicity drawn comes from the real source: if the domain has no `DocumentIdentifier` value object, the diagram does not show a `DocumentIdentifier` class — it shows the three value objects that really compose the identity. The diagram is also a **readable artifact, not a complete one**: it shows the focal structure with the minimum detail needed to understand it, and the density is controlled by splitting into several diagrams rather than by shrinking the font. Delivery is **fast and iterative**: agree the scope with the user in one exchange, write the SVG by hand, and let the user validate — do not spend the budget on self-validation loops.
+A UML diagram is a **view of the code that already exists**, never a design sketch of something wished for. Every class, field, type and multiplicity drawn comes from the real source: if the domain has no `DocumentIdentifier` value object, the diagram does not show a `DocumentIdentifier` class — it shows the three value objects that really compose the identity. The diagram is also a **complete view of the flow at one level of abstraction**: it carries every participant the flow needs — ports, adapters, the aggregate, the public APIs of the collaborating modules — while the structural noise (mappers, auxiliary DTOs, internal value objects) is collapsed into the box that owns it. The density is controlled by the level of abstraction, never by shrinking the font and never by silently dropping real participants. Delivery is **fast and iterative**: agree the scope with the user in one exchange, write the SVG by hand, and let the user validate — do not spend the budget on self-validation loops.
 
 ## Scoring
 
@@ -33,7 +33,7 @@ Score each diagnostic 0 (fail) / 1 (warn) / 2 (pass). Pass band: **7/7**.
 | # | Diagnostic | Pass criterion | How to verify |
 |---|------------|----------------|---------------|
 | 1 | Diagram shows a class, field or type that does not exist in the code | Every drawn name is greppable in the module's `domain/` (or in `shared/domain/valueobjects/`) | `grep -rn "class <Name>\|record <Name>\|enum <Name>" <module>/src/main/java` returns a hit for every box |
-| 2 | One diagram carries several foci (aggregate + header + line detail) or more than ~10 boxes | One focus per diagram; the detail is split into sibling diagrams | Count the boxes: ≤ 10, and every box serves the same question the diagram answers |
+| 2 | One diagram carries several unrelated foci, or a secondary relation forces connectors across the main flow | One focus per diagram; secondary collaborators are collapsed as attributes unless a detail view is requested | Read the diagram: every box serves the question it answers, and no connector crosses the main flow |
 | 3 | Layout is not top-down (focal class not on top) | Focal class on top; its direct relations in a band below; satellites of those below that | Read the coordinates: focal class has the smallest `y` |
 | 4 | Connectors zigzag, cross each other, overlap text, or arrows lack a legible head | Straight runs or one clean orthogonal elbow; no line crosses a box or a label | Render once and look; arrowheads are `marker-end` triangles, composition is a **4-vertex** filled diamond |
 | 5 | The level of detail or the layout was decided unilaterally by the agent | Scope **and** layout proposed in plain text and confirmed by the user before the SVG was written | The turn before the file was written contains the plain-text proposal and the user's answer |
@@ -42,22 +42,31 @@ Score each diagnostic 0 (fail) / 1 (warn) / 2 (pass). Pass band: **7/7**.
 
 **Pass band: 7/7.** Anything below is a reject before delivery. Re-run after every redraw.
 
-### 1. Scope the diagram before drawing it
+### 1. Scope and granularity of the diagram
 
-**Core concept:** one diagram answers one question. The question decides the boxes, the level of detail and the file name — not the other way round.
+**Core concept:** one diagram answers one question. The question decides the participants, the level of detail and the file name — not the other way round. There is **no fixed cap on the number of boxes**: a diagram is complete when it carries every participant the flow needs, and its complexity is controlled by the **level of abstraction** it chooses, never by cutting real structure away to fit a budget.
 
-| Question the diagram answers | Typical focal class | Boxes | Attribute detail |
+**Granularity — the default is General; Detail is drawn on request:**
+
+- **General (architecture / full-flow view — the default).** Draw every principal participant of the use case: the driving adapter, the use cases, the inbound and outbound ports, the driven adapters, the domain aggregate, and the public APIs of the collaborating modules. **Do not draw structural noise.** Secondary collaborators — mappers, auxiliary DTOs, internal value objects, enum vocabularies — are **not** independent boxes with their own connectors; they appear as attributes or internal dependencies of the class that owns them (`- mapper: SalesNoteDtoMapper` in the attribute compartment) or as compact notes.
+- **Detail (specific / zoom view).** Only when the user explicitly asks for a detail view of one component or subflow are the types the general view collapsed — internal VOs, enums, secondary collaborators — expanded into external boxes with their own relations.
+
+**Readability wins over the completeness of the graph.** When showing a secondary relation would force a connector to cross the main flow in a general view, collapse it as an internal attribute instead of adding a connector that muddies the graph: the relation stays in the diagram, only the arrow disappears. Splitting into a detail view is the remedy when the **user** asks for it, never an automatic escape from a diagram that got busy.
+
+| Question the diagram answers | Typical focal class | Participants drawn | Attribute detail |
 |---|---|---|---|
-| What is the shape of the aggregate? | the aggregate root | 5–10 | names only, or a short list on the root |
-| How is one side of the document built? | the focal VO / entity | 8–12 | names + types |
-| How does a rule hold across objects? | the rule owner | 4–8 | names + types + multiplicities |
+| What is the shape of the aggregate? | the aggregate root | the aggregate, its entities and the VOs that compose it | names only, or a short list on the root |
+| How is one side of the document built? | the focal VO / entity | the focal type, the collaborators it owns and the ports it uses | names + types |
+| How does a rule hold across objects? | the rule owner | the owner and the types it judges | names + types + multiplicities |
 
-**Why it works:** a diagram that tries to be exhaustive is a diagram nobody reads. The cost of a complete picture is paid by the reader on every open; splitting it into three focused diagrams pays it once per question.
+**Why this works:** the reader needs the whole flow, not a curated excerpt — a diagram that omits a port or an adapter makes the architecture look simpler than it is. The noise is removed by **collapsing internal types into the box that owns them**, which keeps every participant of the flow while the labels stay readable and the main path stays traceable.
 
 **Anti-patterns:**
 
-- ❌ One diagram with the aggregate root, all its value objects, all satellites and all enums (54 boxes) — the density makes every label unreadable and the structure invisible.
-- ❌ Reusing an existing diagram's layout for a different question without re-checking the box count.
+- ❌ Drawing every internal type of every collaborator as its own box — the graph becomes unreadable and the main flow disappears. Collapse them as attributes of their owner.
+- ❌ Inventing a box budget and dropping real participants to fit it — the diagram then lies about the structure. Reduce the noise, not the structure.
+- ❌ Adding a secondary connector that crosses the main flow to show a marginal relation — collapse it as an internal attribute instead.
+- ❌ Reusing an existing diagram's layout for a different question without re-checking the participants and their relations.
 - ❌ Silently deciding the level of detail ("I assumed you wanted the full model") — that decision belongs to the user.
 
 ### 2. Fidelity to the code
@@ -141,7 +150,7 @@ Copy-paste skeleton: [`references/uml-svg-template.md`](references/uml-svg-templ
 **Anti-patterns:**
 
 - ❌ A second palette introduced "for this diagram only".
-- ❌ Attribute text at 9–10 px to fit a crowded box — widen the box or split the diagram instead.
+- ❌ Attribute text at 9–10 px to fit a crowded box — widen the box or collapse the noise into attributes; a detail view only on request.
 - ❌ Type text overflowing the box border — shorten it with a smaller `<tspan>` for the generic part, or widen the box.
 
 ### 5. Speed, interaction and validation

@@ -21,6 +21,8 @@ contra el ERP Externo y expone una API REST síncrona a Datom.
 > - [`docs/architecture/adr/ADR-032`](docs/architecture/adr/ADR-032-verificacion-existencia-forma-pago-antes-de-persistir-albaran.md) — verificación de la existencia de la forma de pago en Wingest antes de persistir un albarán de venta (422 `payment_method_not_found`); la proyección del catálogo viaja de la capa de aplicación a la persistencia.
 > - [`docs/architecture/adr/ADR-033`](docs/architecture/adr/ADR-033-verificacion-existencia-articulo-antes-de-persistir-albaran.md) — verificación de la existencia de los artículos de las líneas de un albarán de venta en `articulo` de Wingest antes de persistirlo (422 `product_not_found`); `sales` consume la API pública de `catalog`.
 > - [`docs/architecture/adr/ADR-034`](docs/architecture/adr/ADR-034-persistencia-jerarquia-lineas-albaran-comentar.md) — persistencia y rehidratación de la jerarquía de líneas del albarán (packs, extensiones) en `albfacli.COMENTAR`: envelope JSON en el formato moderno y referencia a `CODART` en el formato histórico, con patrón Estrategia; la Partida Arancelaria se desacopla de la columna porque Datom es su única fuente de verdad.
+> - [`docs/architecture/adr/ADR-060`](docs/architecture/adr/ADR-060-convencion-nombres-mappers-y-traductores.md) — vocabulario canónico de nombres en mappers y traductores: el verbo dice la dirección (`toDomain`, `toEntity`, `updateEntity`, `toDto`, `toCommand`, `toProjection`, `toSnapshot`, `toColumn`).
+> - [`docs/architecture/adr/ADR-061`](docs/architecture/adr/ADR-061-contrato-fechas-en-formato-espanol-en-el-borde-rest.md) — contrato de fechas en formato español (`dd-MM-yyyy`) único en el borde REST: una sola política en `shared/infrastructure/http/RestDateSerializationConfiguration` y ningún DTO declara `@JsonFormat` de fecha. **Rompe el contrato publicado con Datom en las fechas de los endpoints de auditoría.**
 
 ## Estado
 
@@ -49,6 +51,24 @@ referencia, ADR-005):
 `customer` 544, `provider` 444, `app` 8, `test-support` 8). Los casos
 ejecutados son más: los `@ParameterizedTest` se expanden por fila. La suite de
 integración requiere Docker (ADR-019/ADR-020).
+
+### Cambios de contrato para Datom (2026-11-10, Lote 7 de la auditoría)
+
+Dos cambios del contrato REST que el bridge publica a Datom **rompen** el contrato anterior.
+Datom debe migrar antes de desplegar el bridge actualizado:
+
+| Cambio | Antes | Ahora | ADR |
+|---|---|---|---|
+| **Fechas de los endpoints de auditoría** (`POST /api/sales-notes/audit/batch` y `POST /api/purchase-notes/audit/batch`) | ISO `yyyy-MM-dd`, por defecto del framework | **Formato español canónico**: `dd-MM-yyyy` | [ADR-061](docs/architecture/adr/ADR-061-contrato-fechas-en-formato-espanol-en-el-borde-rest.md) |
+| **Hallazgos `unexpectedInErp` de la auditoría de albaranes de venta** (`POST /api/sales-notes/audit/batch`) | Cada elemento era una discrepancia con cinco componentes permanentemente nulos (`scope`, `lineNumber`, `field`, `expectedValue`, `actualValue`) y el campo `code` | Cada elemento es un hallazgo con `type`, `documentKey` y `severity` | [ADR-040 §6.2 E2](docs/architecture/adr/ADR-040-auditoria-consistencia-albaran-venta-wingest.md) |
+
+El resto del contrato REST **no cambia**: la fecha de alta del cliente y del proveedor, las fechas
+del albarán de venta y la fecha de emisión del albarán de compra ya viajaban en formato español y
+siguen viajando así. Lo que cambia es que **todo el contrato habla ahora un único formato**:
+`dd-MM-yyyy` para una fecha y `dd-MM-yyyy HH:mm:ss` para una fecha-hora.
+
+Una fecha con un formato distinto del canónico se rechaza con **400** (`validation`): el bridge
+no la convierte en silencio, porque inventaría un valor que el consumidor no envió.
 
 ### Dónde vive la documentación de cada cambio
 

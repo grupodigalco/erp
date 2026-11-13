@@ -6,13 +6,13 @@ import com.digalco.erp.sales.note.domain.valueobjects.LineCommercialPricing;
 import com.digalco.erp.sales.note.domain.valueobjects.SerialNumber;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.entity.SalesNoteLineEntity;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.entity.SalesNoteLineEntityTraceability;
-import com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.SalesNoteDefaults;
 import com.digalco.erp.shared.domain.valueobjects.money.Amount;
 import com.digalco.erp.shared.domain.valueobjects.money.Currency;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
+import com.digalco.erp.shared.domain.valueobjects.money.DecimalScales;
 
 public final class SalesNoteLineTraceabilityMapper {
 
@@ -44,11 +44,11 @@ public final class SalesNoteLineTraceabilityMapper {
         // PUNVERDIV is an amount column and the domain has no source for it (D6): the honest
         // value is zero. The exchange rate travels in ULTVAL of the header and in
         // DocumentCurrency, so nobody should turn this column back into a rate.
-        target.setPunverdiv(SalesNoteDefaults.zero(SalesNoteDefaults.AMOUNT_SCALE));
+        target.setPunverdiv(DecimalScales.zero(DecimalScales.COLUMN_SCALE));
     }
 
     private static void clearForeignCurrency(SalesNoteLineEntityTraceability target) {
-        BigDecimal zero = SalesNoteDefaults.zero(SalesNoteDefaults.AMOUNT_SCALE);
+        BigDecimal zero = DecimalScales.zero(DecimalScales.COLUMN_SCALE);
         target.setPrediv(zero);
         target.setSubtotdiv(zero);
         target.setPunverdiv(zero);
@@ -93,8 +93,8 @@ public final class SalesNoteLineTraceabilityMapper {
 
     private static BigDecimal amount(Amount value) {
         if (value == null || value.value() == null) {
-            return SalesNoteDefaults.zero(SalesNoteDefaults.AMOUNT_SCALE);
+            return DecimalScales.zero(DecimalScales.COLUMN_SCALE);
         }
-        return SalesNoteDefaults.scale(value.value(), SalesNoteDefaults.AMOUNT_SCALE);
+        return DecimalScales.scale(value.value(), DecimalScales.COLUMN_SCALE);
     }
 }

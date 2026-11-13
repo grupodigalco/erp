@@ -22,35 +22,35 @@ class CreditRiskTest {
         @Test
         @DisplayName("boundary 0.00 is accepted (inclusive)")
         void zero_accepted() {
-            assertThat(CreditRisk.of(new BigDecimal("0.00")).amount())
+            assertThat(CreditRisk.create(new BigDecimal("0.00")).amount())
                     .isEqualByComparingTo("0.00");
         }
 
         @Test
         @DisplayName("typical value 1500.00 preserved as 1500.00 (scale 2)")
         void typicalValue_preserved() {
-            assertThat(CreditRisk.of(new BigDecimal("1500.00")).amount())
+            assertThat(CreditRisk.create(new BigDecimal("1500.00")).amount())
                     .isEqualByComparingTo("1500.00");
         }
 
         @Test
         @DisplayName("1-decimal input is normalised to scale 2 (1500.5 → 1500.50)")
         void oneDecimal_normalisedToScale2() {
-            assertThat(CreditRisk.of(new BigDecimal("1500.5")).amount())
+            assertThat(CreditRisk.create(new BigDecimal("1500.5")).amount())
                     .isEqualByComparingTo("1500.50");
         }
 
         @Test
         @DisplayName("scale-0 input 0 is normalised to 0.00")
         void zeroInput_normalisedToScale2() {
-            assertThat(CreditRisk.of(BigDecimal.ZERO).amount())
+            assertThat(CreditRisk.create(BigDecimal.ZERO).amount())
                     .isEqualByComparingTo("0.00");
         }
 
         @Test
         @DisplayName("null is accepted (field is optional)")
         void null_accepted() {
-            assertThat(CreditRisk.of(null)).isNull();
+            assertThat(CreditRisk.create(null)).isNull();
         }
     }
 
@@ -62,7 +62,7 @@ class CreditRiskTest {
         @ValueSource(strings = {"-0.01", "-1.00", "-1500.00"})
         @DisplayName("amount < 0 → InvalidCreditRiskException(reason=\"negative\")")
         void negative_rejected(String candidate) {
-            assertThatThrownBy(() -> CreditRisk.of(new BigDecimal(candidate)))
+            assertThatThrownBy(() -> CreditRisk.create(new BigDecimal(candidate)))
                     .isInstanceOf(InvalidCreditRiskException.class)
                     .satisfies(ex -> assertThat(((InvalidCreditRiskException) ex).reason())
                             .isEqualTo("negative"));
@@ -72,7 +72,7 @@ class CreditRiskTest {
         @ValueSource(strings = {"1500.001", "1500.555", "0.0001"})
         @DisplayName("scale > 2 → InvalidCreditRiskException(reason=\"scale\")")
         void tooManyDecimals_rejected(String candidate) {
-            assertThatThrownBy(() -> CreditRisk.of(new BigDecimal(candidate)))
+            assertThatThrownBy(() -> CreditRisk.create(new BigDecimal(candidate)))
                     .isInstanceOf(InvalidCreditRiskException.class)
                     .satisfies(ex -> assertThat(((InvalidCreditRiskException) ex).reason())
                             .isEqualTo("scale"));
@@ -86,8 +86,8 @@ class CreditRiskTest {
         @Test
         @DisplayName("two CreditRisk with the same amount are equal")
         void equality_byValue() {
-            CreditRisk a = CreditRisk.of(new BigDecimal("1500.00"));
-            CreditRisk b = CreditRisk.of(new BigDecimal("1500.00"));
+            CreditRisk a = CreditRisk.create(new BigDecimal("1500.00"));
+            CreditRisk b = CreditRisk.create(new BigDecimal("1500.00"));
             assertThat(a).isEqualTo(b);
             assertThat(a.hashCode()).isEqualTo(b.hashCode());
         }
@@ -95,8 +95,18 @@ class CreditRiskTest {
         @Test
         @DisplayName("two CreditRisk with different amounts are not equal")
         void inequality_byValue() {
-            assertThat(CreditRisk.of(new BigDecimal("1500.00")))
-                    .isNotEqualTo(CreditRisk.of(new BigDecimal("2500.00")));
+            assertThat(CreditRisk.create(new BigDecimal("1500.00")))
+                    .isNotEqualTo(CreditRisk.create(new BigDecimal("2500.00")));
+        }
+
+        @Test
+        @DisplayName("equality is numeric: a bypass instance with scale 1 equals a factory instance with scale 2")
+        void equality_isNumeric_acrossConstructionPaths() {
+            CreditRisk factoryBuilt = CreditRisk.create(new BigDecimal("1500.50"));
+            CreditRisk bypassBuilt = new CreditRisk(new BigDecimal("1500.5"));
+            assertThat(factoryBuilt).isEqualTo(bypassBuilt);
+            assertThat(bypassBuilt).isEqualTo(factoryBuilt);
+            assertThat(factoryBuilt.hashCode()).isEqualTo(bypassBuilt.hashCode());
         }
     }
 

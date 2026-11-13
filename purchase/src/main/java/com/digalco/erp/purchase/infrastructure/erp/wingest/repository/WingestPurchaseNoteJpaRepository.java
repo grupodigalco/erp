@@ -27,19 +27,20 @@ public interface WingestPurchaseNoteJpaRepository extends JpaRepository<Purchase
                                                                                          @Param("ejealb") Integer ejealb,
                                                                                          @Param("numalb") Integer numalb);
 
-    // The headers of the notes the ERP holds inside a window of issue dates. The projection reads
-    // six header columns and no lines: the detection of the unexpected notes does not need them.
+    // The natural keys of the notes the ERP holds inside a window of issue dates. The projection
+    // reads only the columns of the key and no lines: the detection of the unexpected notes does
+    // not need anything else, and the physical columns of the ERP never leave the adapter.
     // The window is half open, so the last day of the range is reached complete.
     @Query("""
-            select new com.digalco.erp.purchase.infrastructure.erp.wingest.repository.PurchaseNoteHeaderRow(
-                e.id.can, e.id.ejealb, e.id.numalb, e.dates.fecalb, e.identification.codpro, e.totals.totfac)
+            select new com.digalco.erp.purchase.infrastructure.erp.wingest.repository.PurchaseNoteDocumentKeyRow(
+                e.id.ejealb, e.id.numalb)
             from PurchaseNoteEntity e
             where e.id.can = :can
               and e.dates.fecalb >= :from
               and e.dates.fecalb < :toExclusive
             order by e.dates.fecalb asc
             """)
-    List<PurchaseNoteHeaderRow> findByIssueDateRange(@Param("can") String can,
-                                                      @Param("from") LocalDateTime from,
-                                                      @Param("toExclusive") LocalDateTime toExclusive);
+    List<PurchaseNoteDocumentKeyRow> findByIssueDateRange(@Param("can") String can,
+                                                          @Param("from") LocalDateTime from,
+                                                          @Param("toExclusive") LocalDateTime toExclusive);
 }

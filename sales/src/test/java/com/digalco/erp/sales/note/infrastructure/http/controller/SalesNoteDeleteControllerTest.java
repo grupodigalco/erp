@@ -4,9 +4,12 @@ import com.digalco.erp.sales.note.application.usecase.DeleteSalesNoteUseCase;
 import com.digalco.erp.sales.note.application.usecase.SalesNoteAlreadyInvoicedException;
 import com.digalco.erp.sales.note.application.usecase.SalesNoteNotFoundException;
 import com.digalco.erp.sales.note.domain.valueobjects.NoteNumber;
+import com.digalco.erp.sales.note.domain.valueobjects.SalesNoteId;
 import com.digalco.erp.shared.domain.exception.DomainException;
+import com.digalco.erp.shared.domain.exception.TechnicalFailureException;
 import com.digalco.erp.shared.domain.valueobjects.fiscal.Exercise;
 import com.digalco.erp.shared.infrastructure.security.ApplicationSecurityProperties;
+import com.digalco.erp.shared.infrastructure.http.GlobalExceptionHandler;
 import com.digalco.erp.shared.infrastructure.security.SecurityConfig;
 import com.digalco.erp.shared.infrastructure.security.SwaggerUserDetailsService;
 import org.junit.jupiter.api.DisplayName;
@@ -34,7 +37,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @WebMvcTest(SalesNoteDeleteController.class)
 @AutoConfigureMockMvc
-@Import({SecurityConfig.class, SwaggerUserDetailsService.class, SalesNoteDeleteControllerTest.TestBeans.class})
+@Import({SecurityConfig.class, SwaggerUserDetailsService.class,
+        GlobalExceptionHandler.class, SalesNoteDeleteControllerTest.TestBeans.class})
 @EnableConfigurationProperties(ApplicationSecurityProperties.class)
 @TestPropertySource(properties = "erp.security.token=local-dev-token-change-me")
 @DisplayName("SalesNoteDeleteController.delete")
@@ -70,7 +74,7 @@ class SalesNoteDeleteControllerTest {
                     .andExpect(jsonPath("$").doesNotExist());
 
             // The exercise and the number reach the use case in the order the route carries them.
-            verify(useCase).execute(Exercise.create(2026), NoteNumber.create(42));
+            verify(useCase).execute(SalesNoteId.create(Exercise.create(2026), NoteNumber.create(42)));
         }
 
         @Test
@@ -80,7 +84,7 @@ class SalesNoteDeleteControllerTest {
                             .header("Authorization", "Bearer " + TOKEN))
                     .andExpect(status().isNoContent());
 
-            verify(useCase).execute(Exercise.create(26), NoteNumber.create(42));
+            verify(useCase).execute(SalesNoteId.create(Exercise.create(26), NoteNumber.create(42)));
         }
 
         @Test
@@ -90,7 +94,7 @@ class SalesNoteDeleteControllerTest {
                             .header("Authorization", "Bearer " + TOKEN))
                     .andExpect(status().isNoContent());
 
-            verify(useCase).execute(Exercise.create(2026), NoteNumber.create(42));
+            verify(useCase).execute(SalesNoteId.create(Exercise.create(2026), NoteNumber.create(42)));
         }
     }
 
@@ -101,8 +105,8 @@ class SalesNoteDeleteControllerTest {
         @Test
         @DisplayName("an already invoiced note returns 409 with {error,message}")
         void alreadyInvoiced_returns409() throws Exception {
-            doThrow(new SalesNoteAlreadyInvoicedException(Exercise.create(2026), NoteNumber.create(42)))
-                    .when(useCase).execute(any(), any());
+            doThrow(new SalesNoteAlreadyInvoicedException(SalesNoteId.create(2026, 42)))
+                    .when(useCase).execute(any());
 
             mvc.perform(delete("/api/sales-notes/2026/42")
                             .header("Authorization", "Bearer " + TOKEN))
@@ -114,7 +118,7 @@ class SalesNoteDeleteControllerTest {
         @Test
         @DisplayName("an unknown note returns 404 with {error,message}")
         void unknownNote_returns404() throws Exception {
-            doThrow(new SalesNoteNotFoundException(2026, 42)).when(useCase).execute(any(), any());
+            doThrow(new SalesNoteNotFoundException(2026, 42)).when(useCase).execute(any());
 
             mvc.perform(delete("/api/sales-notes/2026/42")
                             .header("Authorization", "Bearer " + TOKEN))
@@ -127,7 +131,7 @@ class SalesNoteDeleteControllerTest {
         @DisplayName("an unexpected domain error returns 422 with error validation")
         void unexpectedDomainError_returns422() throws Exception {
             doThrow(new DomainException("boom") {
-            }).when(useCase).execute(any(), any());
+            }).when(useCase).execute(any());
 
             mvc.perform(delete("/api/sales-notes/2026/42")
                             .header("Authorization", "Bearer " + TOKEN))
@@ -144,13 +148,13 @@ class SalesNoteDeleteControllerTest {
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.error").value("validation"));
 
-            verify(useCase, never()).execute(any(), any());
+            verify(useCase, never()).execute(any());
         }
 
         @Test
         @DisplayName("a syntactically valid exercise whose note does not exist returns 404 with error not_found")
         void validExerciseWithAnUnknownNote_returns404() throws Exception {
-            doThrow(new SalesNoteNotFoundException(26, 42)).when(useCase).execute(any(), any());
+            doThrow(new SalesNoteNotFoundException(26, 42)).when(useCase).execute(any());
 
             mvc.perform(delete("/api/sales-notes/26/42")
                             .header("Authorization", "Bearer " + TOKEN))
@@ -167,7 +171,20 @@ class SalesNoteDeleteControllerTest {
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.error").value("validation"));
 
-            verify(useCase, never()).execute(any(), any());
+            verify(useCase, never()).execute(any());
+        }
+
+        @Test
+        @DisplayName("a technical failure of the ERP returns 503 with error technical_error")
+        void technicalFailure_returns503WithTechnicalError() throws Exception {
+            doThrow(new TechnicalFailureException("connectivity: db down"))
+                    .when(useCase).execute(any());
+
+            mvc.perform(delete("/api/sales-notes/2026/42")
+                            .header("Authorization", "Bearer " + TOKEN))
+                    .andExpect(status().isServiceUnavailable())
+                    .andExpect(jsonPath("$.error").value("technical_error"))
+                    .andExpect(jsonPath("$.message").value(containsString("connectivity")));
         }
     }
 

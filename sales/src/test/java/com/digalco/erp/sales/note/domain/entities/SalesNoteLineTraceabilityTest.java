@@ -38,7 +38,9 @@ class SalesNoteLineTraceabilityTest {
     private static final WarrantyCoverage WARRANTY = WarrantyCoverage.none();
 
     // The pricing is built with a unit quantity because a credit note carries a negative line
-    // quantity and a negative line amount is not representable.
+    // quantity and a negative line amount is not representable. The sign of the quantity belongs
+    // to the document: the aggregate rejects a negative quantity unless the billing series is
+    // RECTIFYING (ADR-054), so a line alone carries it without complaint.
     private static final LineCommercialPricing PRICING = LineCommercialPricing.create(
             Amount.create(new BigDecimal("20.00"), Currency.EUR),
             Amount.create(new BigDecimal("50.00"), Currency.EUR),

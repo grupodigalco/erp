@@ -13,7 +13,7 @@ import java.time.temporal.ChronoUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@DisplayName("ProviderOthersMapper (audit ts/comts + bloquear mirror + obs collapse + resolveRegistrationDate + resolveNotes)")
+@DisplayName("ProviderOthersMapper (audit ts/comts + bloquear mirror + obs collapse + toDomainRegistrationDate + toDomainNotes)")
 class ProviderOthersMapperTest {
 
     // ====================================================================
@@ -201,7 +201,7 @@ class ProviderOthersMapperTest {
     }
 
     // ====================================================================
-    // resolveRegistrationDate — bypass canonical (ADR-007)
+    // toDomain — bypass canonical (ADR-007)
     //
     // The provider entity has no fecalt column. The natural source for
     // "registration date" is `ts` (the create-time audit stamp), which is
@@ -210,20 +210,20 @@ class ProviderOthersMapperTest {
     // ====================================================================
 
     @Nested
-    @DisplayName("resolveRegistrationDate: ts → RegistrationDate (bypass canonical)")
+    @DisplayName("toDomain: ts → RegistrationDate (bypass canonical)")
     class ResolveRegistrationDate {
 
         @Test
         @DisplayName("ts persisted on the entity projects into registrationDate().dateTime().value()")
-        void resolveRegistrationDate_persists_ts_into_dateTime_value() {
+        void toDomain_persists_ts_into_dateTime_value() {
             LocalDateTime stored = LocalDateTime.of(2024, 6, 15, 9, 30);
             ProviderEntity entity = new ProviderEntity();
             entity.getOthersFields().setTs(stored);
 
-            RegistrationDate registrationDate = ProviderOthersMapper.resolveRegistrationDate(entity.getOthersFields());
+            RegistrationDate registrationDate = ProviderOthersMapper.toDomainRegistrationDate(entity.getOthersFields());
 
             assertThat(registrationDate)
-                    .as("resolveRegistrationDate must return a non-null VO when ts is set")
+                    .as("toDomain must return a non-null VO when ts is set")
                     .isNotNull();
             assertThat(registrationDate.dateTime().value())
                     .as("the VO carries the persisted ts verbatim (no validation re-run)")
@@ -232,7 +232,7 @@ class ProviderOthersMapperTest {
     }
 
     // ====================================================================
-    // resolveNotes — obs → notes (blank/null/whitespace collapse to null)
+    // toDomain — obs → notes (blank/null/whitespace collapse to null)
     //
     // The read path derives notes from the value persisted in OBS. A blank
     // OBS (DDL default, never written) collapses to null — different from the
@@ -241,49 +241,49 @@ class ProviderOthersMapperTest {
     // ====================================================================
 
     @Nested
-    @DisplayName("resolveNotes: obs → notes (blank/null/whitespace collapse to null)")
+    @DisplayName("toDomain: obs → notes (blank/null/whitespace collapse to null)")
     class ResolveNotes {
 
         @Test
         @DisplayName("OBS with content projects verbatim into notes")
-        void resolveNotes_obs_with_content_projects_to_notes() {
+        void toDomain_obs_with_content_projects_to_notes() {
             ProviderEntity entity = new ProviderEntity();
             entity.getOthersFields().setObs("Proveedor VIP, contactar por la mañana");
 
-            assertThat(ProviderOthersMapper.resolveNotes(entity.getOthersFields()))
+            assertThat(ProviderOthersMapper.toDomainNotes(entity.getOthersFields()))
                     .as("OBS content must project into notes verbatim")
                     .isEqualTo("Proveedor VIP, contactar por la mañana");
         }
 
         @Test
         @DisplayName("OBS blank ('') collapses to null (DDL default / never written)")
-        void resolveNotes_blank_obs_collapses_to_null() {
+        void toDomain_blank_obs_collapses_to_null() {
             ProviderEntity entity = new ProviderEntity();
             entity.getOthersFields().setObs("");
 
-            assertThat(ProviderOthersMapper.resolveNotes(entity.getOthersFields()))
+            assertThat(ProviderOthersMapper.toDomainNotes(entity.getOthersFields()))
                     .as("A blank OBS must NOT surface as '' — collapse to null on the read path")
                     .isNull();
         }
 
         @Test
         @DisplayName("OBS whitespace-only ('   ') collapses to null (treat as 'no notes')")
-        void resolveNotes_whitespace_obs_collapses_to_null() {
+        void toDomain_whitespace_obs_collapses_to_null() {
             ProviderEntity entity = new ProviderEntity();
             entity.getOthersFields().setObs("   ");
 
-            assertThat(ProviderOthersMapper.resolveNotes(entity.getOthersFields()))
+            assertThat(ProviderOthersMapper.toDomainNotes(entity.getOthersFields()))
                     .as("Whitespace-only OBS must collapse to null — isBlank() is the trigger")
                     .isNull();
         }
 
         @Test
         @DisplayName("OBS null collapses to null (defensivo)")
-        void resolveNotes_null_obs_collapses_to_null() {
+        void toDomain_null_obs_collapses_to_null() {
             ProviderEntity entity = new ProviderEntity();
             entity.getOthersFields().setObs(null);
 
-            assertThat(ProviderOthersMapper.resolveNotes(entity.getOthersFields()))
+            assertThat(ProviderOthersMapper.toDomainNotes(entity.getOthersFields()))
                     .as("A null OBS must collapse to null — no NPE on the read path")
                     .isNull();
         }

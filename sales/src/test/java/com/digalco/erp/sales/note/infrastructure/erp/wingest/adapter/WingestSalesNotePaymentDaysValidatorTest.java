@@ -2,6 +2,7 @@ package com.digalco.erp.sales.note.infrastructure.erp.wingest.adapter;
 
 import com.digalco.erp.sales.note.application.usecase.SalesNotePaymentDaysExceededException;
 import com.digalco.erp.sales.note.domain.entities.SalesNote;
+import com.digalco.erp.sales.note.domain.valueobjects.SalesNoteId;
 import com.digalco.erp.shared.domain.valueobjects.payment.BillingType;
 import com.digalco.erp.shared.domain.valueobjects.payment.NumberOfPayments;
 import com.digalco.erp.shared.domain.valueobjects.payment.PaymentDays;
@@ -81,7 +82,8 @@ class WingestSalesNotePaymentDaysValidatorTest {
     }
 
     private static SalesNote aNote(PaymentMethod paymentMethod) {
-        return new SalesNote(null, null, null, null, null, null, Optional.empty(), paymentMethod,
-                BillingType.MONTHLY, null, null, null, null, null, List.of());
+        return new SalesNote(new SalesNoteId(null, null), null, null, null, null, Optional.empty(), paymentMethod,
+                BillingType.MONTHLY,
+                null, null, null, null, null, List.of());
     }
 }

@@ -1,6 +1,6 @@
 package com.digalco.erp.catalog.infrastructure.erp.wingest.gateway;
 
-import com.digalco.erp.catalog.application.ports.TechnicalError;
+import com.digalco.erp.shared.application.ports.TechnicalError;
 import com.digalco.erp.catalog.domain.entities.Product;
 import com.digalco.erp.catalog.domain.valueobjects.ProductType;
 import com.digalco.erp.catalog.infrastructure.erp.wingest.entity.ProductEntity;
@@ -8,6 +8,7 @@ import com.digalco.erp.catalog.infrastructure.erp.wingest.mapper.ProductEntityMa
 import com.digalco.erp.catalog.infrastructure.erp.wingest.repository.WingestProductJpaRepository;
 import com.digalco.erp.catalog.infrastructure.erp.wingest.testutil.ProductMother;
 import com.digalco.erp.shared.application.usecase.CategoryCodeResolver;
+import com.digalco.erp.shared.domain.valueobjects.category.CategoryCode;
 import com.digalco.erp.shared.result.Result;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -43,8 +44,8 @@ class WingestCatalogGatewayTest {
     @DisplayName("happyPathReturnsTheReloadedProduct: the saved row is re-read and projected")
     void happyPathReturnsTheReloadedProduct() {
         Product input = ProductMother.aValidProduct().withSku("SKU-42").build();
-        when(categoryCodeResolver.resolve(eq("HERRAMIENTAS"))).thenReturn("00007");
-        ProductEntity saved = ProductEntityMapper.toEntity(input, "00007");
+        when(categoryCodeResolver.resolve(eq("HERRAMIENTAS"))).thenReturn(CategoryCode.create("00007"));
+        ProductEntity saved = ProductEntityMapper.toEntity(input, CategoryCode.create("00007"));
         when(jpaRepository.save(any(ProductEntity.class))).thenReturn(saved);
         when(jpaRepository.findById(eq("SKU-42"))).thenReturn(Optional.of(saved));
 
@@ -60,7 +61,7 @@ class WingestCatalogGatewayTest {
     @DisplayName("persistenceFailureBecomesATechnicalError: DataAccessException -> Result.Error")
     void persistenceFailureBecomesATechnicalError() {
         Product input = ProductMother.aValidProduct().build();
-        when(categoryCodeResolver.resolve(eq("HERRAMIENTAS"))).thenReturn("00007");
+        when(categoryCodeResolver.resolve(eq("HERRAMIENTAS"))).thenReturn(CategoryCode.create("00007"));
         when(jpaRepository.save(any(ProductEntity.class)))
                 .thenThrow(new DataAccessResourceFailureException("connection refused"));
 
@@ -69,15 +70,15 @@ class WingestCatalogGatewayTest {
         assertThat(result).isInstanceOf(Result.Error.class);
         TechnicalError cause = ((Result.Error<Product, TechnicalError>) result).cause();
         assertThat(cause).isInstanceOf(TechnicalError.PersistenceFailure.class);
-        assertThat(cause.message()).contains("connection refused");
+        assertThat(cause.message()).contains("connectivity").contains("connection refused");
     }
 
     @Test
     @DisplayName("theCategoryResolverIsConsultedWithTheCategoryText: the CODFAM comes from the resolver")
     void theCategoryResolverIsConsultedWithTheCategoryText() {
         Product input = ProductMother.aValidProduct().withCategory("PINTURAS").build();
-        when(categoryCodeResolver.resolve(eq("PINTURAS"))).thenReturn("00012");
-        ProductEntity saved = ProductEntityMapper.toEntity(input, "00012");
+        when(categoryCodeResolver.resolve(eq("PINTURAS"))).thenReturn(CategoryCode.create("00012"));
+        ProductEntity saved = ProductEntityMapper.toEntity(input, CategoryCode.create("00012"));
         when(jpaRepository.save(any(ProductEntity.class))).thenReturn(saved);
         when(jpaRepository.findById(eq("PROD-0001"))).thenReturn(Optional.of(saved));
 
@@ -108,8 +109,8 @@ class WingestCatalogGatewayTest {
     @DisplayName("theProductTypeDrivesThePersistedFlags: the entity carries SER / MATPRIM")
     void theProductTypeDrivesThePersistedFlags() {
         Product input = ProductMother.aValidProduct().withType(ProductType.SERVICE).build();
-        when(categoryCodeResolver.resolve(eq("HERRAMIENTAS"))).thenReturn("00007");
-        ProductEntity saved = ProductEntityMapper.toEntity(input, "00007");
+        when(categoryCodeResolver.resolve(eq("HERRAMIENTAS"))).thenReturn(CategoryCode.create("00007"));
+        ProductEntity saved = ProductEntityMapper.toEntity(input, CategoryCode.create("00007"));
         when(jpaRepository.save(any(ProductEntity.class))).thenReturn(saved);
         when(jpaRepository.findById(eq("PROD-0001"))).thenReturn(Optional.of(saved));
 

@@ -1,7 +1,8 @@
 package com.digalco.erp.customer.infrastructure.erp.wingest.adapter;
 
 import com.digalco.erp.customer.application.ports.ErpCustomerGateway;
-import com.digalco.erp.customer.application.ports.TechnicalError;
+import com.digalco.erp.customer.application.ports.ErpCustomerReferenceGateway;
+import com.digalco.erp.shared.application.ports.TechnicalError;
 import com.digalco.erp.customer.application.projection.CustomerReferenceProjection;
 import com.digalco.erp.customer.domain.entities.Customer;
 import com.digalco.erp.customer.infrastructure.erp.wingest.entity.CustomerEntity;
@@ -9,7 +10,6 @@ import com.digalco.erp.customer.infrastructure.erp.wingest.entity.CustomerEntity
 import com.digalco.erp.customer.infrastructure.erp.wingest.testutil.CustomerMother;
 import com.digalco.erp.shared.application.projection.PaymentMethodProjection;
 import com.digalco.erp.shared.application.projection.PostalCodeProjection;
-import com.digalco.erp.shared.application.usecase.PostalCodeProjectionResolver;
 import com.digalco.erp.shared.domain.valueobjects.identity.Code;
 import com.digalco.erp.shared.infrastructure.config.SharedConfiguration;
 import com.digalco.erp.shared.infrastructure.erp.wingest.postalcodes.config.WingestPostalCodeLookupConfiguration;
@@ -70,10 +70,8 @@ class WingestCustomerGatewayIT extends AbstractMssqlIT {
     static class TestConfig {
 
         @Bean
-        WingestCustomerGateway wingestCustomerGateway(
-                PostalCodeProjectionResolver postalCodeProjectionResolver,
-                WingestCustomerJpaRepository jpaRepository) {
-            return new WingestCustomerGateway(postalCodeProjectionResolver, jpaRepository);
+        WingestCustomerGateway wingestCustomerGateway(WingestCustomerJpaRepository jpaRepository) {
+            return new WingestCustomerGateway(jpaRepository);
         }
     }
 
@@ -81,10 +79,13 @@ class WingestCustomerGatewayIT extends AbstractMssqlIT {
     private ErpCustomerGateway gateway;
 
     @Autowired
+    private ErpCustomerReferenceGateway referenceGateway;
+
+    @Autowired
     private TestEntityManager em;
 
     @Nested
-    @DisplayName("persistence (insert / update / findByCode)")
+    @DisplayName("persistence (insert / update)")
     class Persistence {
 
         @Test
@@ -147,48 +148,6 @@ class WingestCustomerGatewayIT extends AbstractMssqlIT {
                     .isEqualTo(PM_PROJECTION.description());
         }
 
-        @Test
-        @DisplayName("findByCode returns Optional.of(Customer) when the row exists")
-        void findByCodeReturnsCustomerWhenExists() {
-            em.persistAndFlush(CustomerEntityMother.aValidCustomer()
-                    .withCodcli(1234567)
-                    .withNom("EXISTING NOM")
-                    .withCif("B12345678")
-                    .build());
-            em.clear();
-
-            Optional<Customer> result = gateway.findByCode(Code.create(1234567));
-
-            assertThat(result).isPresent();
-            assertThat(result.get().identification().code().value()).isEqualTo(1234567);
-            assertThat(result.get().identification().legalName().value()).isEqualTo("EXISTING NOM");
-        }
-
-        @Test
-        @DisplayName("findByCode → the payment-method name is absent (no ERP reference resolved on the read path)")
-        void findByCodeKeepsThePaymentMethodNameAbsent() {
-            em.persistAndFlush(CustomerEntityMother.aValidCustomer()
-                    .withCodcli(1234569)
-                    .withNom("EXISTING NOM")
-                    .withCif("B12345678")
-                    .build());
-            em.clear();
-
-            Optional<Customer> result = gateway.findByCode(Code.create(1234569));
-
-            assertThat(result).isPresent();
-            assertThat(result.get().paymentMethod().paymentMethod())
-                    .as("the read path resolves no ERP reference — the name is absent, not an empty value object")
-                    .isNull();
-        }
-
-        @Test
-        @DisplayName("findByCode returns Optional.empty() when the row does not exist")
-        void findByCodeReturnsEmptyWhenNotExists() {
-            Optional<Customer> result = gateway.findByCode(Code.create(9999999));
-
-            assertThat(result).isEmpty();
-        }
     }
 
     @Nested
@@ -206,7 +165,7 @@ class WingestCustomerGatewayIT extends AbstractMssqlIT {
             em.clear();
 
             Optional<CustomerReferenceProjection> result =
-                    gateway.findReferenceByCode(Code.create(1234567));
+                    referenceGateway.findReferenceByCode(Code.create(1234567));
 
             assertThat(result).isPresent();
             assertThat(result.get().code()).isEqualTo(1234567);
@@ -217,7 +176,7 @@ class WingestCustomerGatewayIT extends AbstractMssqlIT {
         @DisplayName("findReferenceByCode returns Optional.empty() when the customer does not exist")
         void findReferenceByCodeReturnsEmptyWhenNotExists() {
             Optional<CustomerReferenceProjection> result =
-                    gateway.findReferenceByCode(Code.create(9999999));
+                    referenceGateway.findReferenceByCode(Code.create(9999999));
 
             assertThat(result).isEmpty();
         }

@@ -7,6 +7,7 @@ import com.digalco.erp.purchase.infrastructure.erp.wingest.entity.PurchaseNoteLi
 import com.digalco.erp.purchase.infrastructure.erp.wingest.mapper.PurchaseNoteDefaults;
 
 import java.math.BigDecimal;
+import com.digalco.erp.shared.domain.valueobjects.money.DecimalScales;
 
 public final class PurchaseNoteLinePricingMapper {
 
@@ -25,7 +26,7 @@ public final class PurchaseNoteLinePricingMapper {
         target.setPrecos(amount(line == null ? null : line.unitPrice()));
         target.setSubtot(amount(line == null ? null : line.taxableAmount()));
         // The domain carries no discount, so the column keeps the zero of the statement.
-        target.setTandto(PurchaseNoteDefaults.zero(PurchaseNoteDefaults.DISCOUNT_SCALE));
+        target.setTandto(DecimalScales.zero(PurchaseNoteDefaults.DISCOUNT_PERCENTAGE_SCALE));
         target.setTipivaart(VAT_CATEGORY);
     }
 
@@ -33,8 +34,8 @@ public final class PurchaseNoteLinePricingMapper {
     // nullable and the read path must always find a number in it.
     private static BigDecimal amount(MonetaryAmount value) {
         if (value == null || value.value() == null) {
-            return PurchaseNoteDefaults.zero(PurchaseNoteDefaults.AMOUNT_SCALE);
+            return DecimalScales.zero(DecimalScales.COLUMN_SCALE);
         }
-        return PurchaseNoteDefaults.scale(value.value(), PurchaseNoteDefaults.AMOUNT_SCALE);
+        return DecimalScales.scale(value.value(), DecimalScales.COLUMN_SCALE);
     }
 }

@@ -3,8 +3,7 @@ package com.digalco.erp.sales.note.application.dto;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import com.digalco.erp.shared.infrastructure.http.RestDateSerializationConfiguration;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
@@ -13,12 +12,22 @@ import java.time.LocalDate;
 import java.util.Set;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.json.JsonMapper;
 
 class SalesNoteDtoTest {
 
-    private final ObjectMapper objectMapper = new ObjectMapper().findAndRegisterModules();
+    // The bridge serves with Jackson 3 and the shared REST date policy (ADR-061), so the test
+    // deserializes with the very same mapper instead of the Jackson 2 that springdoc drags in.
+    private final JsonMapper objectMapper = restDateMapper();
 
     private final Validator validator = Validation.buildDefaultValidatorFactory().getValidator();
+
+    private static JsonMapper restDateMapper() {
+        JsonMapper.Builder builder = JsonMapper.builder();
+        new RestDateSerializationConfiguration().restDateSerializationCustomizer().customize(builder);
+        return builder.build();
+    }
 
     @Test
     @DisplayName("A complete payload is deserialized into the sales note DTO")
@@ -340,7 +349,7 @@ class SalesNoteDtoTest {
                 """;
 
         assertThatThrownBy(() -> objectMapper.readValue(json, SalesNoteDto.class))
-                .isInstanceOf(JsonProcessingException.class);
+                .isInstanceOf(JacksonException.class);
     }
 
     @Test

@@ -69,8 +69,8 @@ class CategoriesConfigurationSmokeTest {
         em.persistAndFlush(toolsFamily);
         em.clear();
 
-        assertThat(categoryCodeResolver.resolve("HERRAMIENTAS")).isEqualTo("00007");
-        assertThat(categoryCodeResolver.resolve("CATEGORIA SIN FAMILIA")).isEqualTo("00001");
-        assertThat(categoryCodeResolver.resolve("")).isEqualTo("00001");
+        assertThat(categoryCodeResolver.resolve("HERRAMIENTAS").value()).isEqualTo("00007");
+        assertThat(categoryCodeResolver.resolve("CATEGORIA SIN FAMILIA").value()).isEqualTo("00001");
+        assertThat(categoryCodeResolver.resolve("").value()).isEqualTo("00001");
     }
 }

@@ -1,6 +1,5 @@
 package com.digalco.erp.purchase.application.ports;
 
-import com.digalco.erp.purchase.application.dto.PurchaseNoteHeader;
 import com.digalco.erp.purchase.domain.model.PurchaseNote;
 import com.digalco.erp.purchase.domain.model.vo.PurchaseNoteNumber;
 import com.digalco.erp.shared.application.audit.AuditSnapshot;
@@ -18,10 +17,13 @@ public interface ErpPurchaseNoteAuditGateway {
     AuditSnapshot expectedSnapshot(PurchaseNote note);
 
     // The snapshot of the note as the external ERP holds it. Empty means the note is not there:
-    // it is looked up by its natural key, the channel, the exercise and the number.
+    // it is looked up by its natural key, the fixed channel of the external ERP, the exercise and
+    // the number.
     Optional<AuditSnapshot> findSnapshot(Exercise exercise, PurchaseNoteNumber number);
 
-    // The headers of the purchase notes the external ERP holds inside a date window, ordered by
-    // issue date. Read only: the audit never writes a row and never reserves a counter.
-    List<PurchaseNoteHeader> findByDateRange(LocalDate startDate, LocalDate endDate);
+    // The natural keys of the purchase notes the external ERP holds inside a date window, ordered
+    // by issue date. Only the key travels out of the adapter: the physical columns of the ERP are
+    // never part of the contract of the bridge. Read only: the audit never writes a row and
+    // never reserves a counter.
+    List<String> findDocumentKeysByDateRange(LocalDate from, LocalDate to);
 }

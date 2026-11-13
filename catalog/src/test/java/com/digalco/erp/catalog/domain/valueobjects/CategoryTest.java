@@ -33,9 +33,17 @@ class CategoryTest {
     }
 
     @Test
-    @DisplayName("create keeps surrounding spaces untouched")
-    void create_keeps_surrounding_spaces_untouched() {
-        assertThat(Category.create(" Electrónica ").value()).isEqualTo(" Electrónica ");
+    @DisplayName("create trims the surrounding spaces of the value")
+    void create_trims_surrounding_spaces() {
+        assertThat(Category.create(" Electrónica ").value()).isEqualTo("Electrónica");
+    }
+
+    @Test
+    @DisplayName("create with a blank value made of spaces only is rejected")
+    void create_with_spaces_only_value_is_rejected() {
+        assertThatThrownBy(() -> Category.create("   "))
+                .isInstanceOf(InvalidCategoryException.class)
+                .hasMessage("Invalid category '   ': must not be blank");
     }
 
     @Test
@@ -48,5 +56,11 @@ class CategoryTest {
     @DisplayName("canonical constructor accepts blank without validating")
     void canonical_constructor_accepts_blank_without_validating() {
         assertThat(new Category("").value()).isEmpty();
+    }
+
+    @Test
+    @DisplayName("canonical constructor does NOT trim — the bypass keeps the raw value")
+    void canonical_constructor_does_not_trim() {
+        assertThat(new Category(" Electrónica ").value()).isEqualTo(" Electrónica ");
     }
 }

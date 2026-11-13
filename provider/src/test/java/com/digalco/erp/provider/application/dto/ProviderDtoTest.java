@@ -1,7 +1,6 @@
 package com.digalco.erp.provider.application.dto;
 
 import com.digalco.erp.provider.domain.entities.Provider;
-import com.digalco.erp.provider.domain.valueobjects.IsoStatus;
 import com.digalco.erp.provider.domain.valueobjects.ProviderType;
 import com.digalco.erp.provider.testutil.Provider3366;
 import com.digalco.erp.shared.application.dto.CountryDto;
@@ -35,7 +34,7 @@ class ProviderDtoTest {
 
     private static ProviderCommercialDto commercialDto() {
         return new ProviderCommercialDto(
-                ProviderType.PROVIDER, IsoStatus.NONE, null,
+                "PROVIDER", "NONE", null,
                 TransportType.PAID, null, "EUR");
     }
 

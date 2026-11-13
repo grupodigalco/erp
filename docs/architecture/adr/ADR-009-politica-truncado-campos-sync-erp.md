@@ -8,6 +8,7 @@
 | **Fecha** | 2026-10-01 |
 | **Alcance** | Todos los módulos de negocio (`customer/`, `provider/`, `catalog/`, `sales/`, `purchasing/`) — cada adapter al ERP Externo aplica esta política |
 | **Implementación de referencia** | `customer/` — `WingestCustomerGateway.save()` con `CustomerEntityMapper.CIF_MAX = 20` y `resolveCif(...)` |
+| **Segunda implementación** | `purchase/` — `PurchaseNoteEntityMapper.FORPAG_MAX = 2` y `requireForpagCapacity(...)` (§2.9) |
 | **Decisiones relacionadas** | [ADR-001](./ADR-001-patrón-comunicacion-persistencia-bridge-erp.md) §2.2 (bridge stateless), [ADR-004](./ADR-004-coexistencia-multiples-adaptadores-erp-externo.md) (multi-ERP), [ADR-006](./ADR-006-open-country-code-in-customer-sync.md) (VatNumber como carrier puro) |
 
 ---
@@ -61,6 +62,7 @@ Para cada campo que el mapper proyecta del dominio a la entidad JPA:
 ### 2.3 Dónde NO se encode
 
 - **Dominio**: `VatNumber`, `IBAN`, `BIC` futuros — todos carrier puros, sin length check (ADR-006 lo establece para `VatNumber`; el mismo principio aplica a cualquier futuro VO de identificador fiscal).
+  - **Incumplimiento corregido (TASK-05)**: `purchase/` declaraba `PaymentMethodCode.MAX_LENGTH = 2` en el dominio, que es el ancho físico de `albfaccp.FORPAG char(2)`. Corregido en §2.9: el cap vive en el mapper y el VO del dominio no conoce ningún ancho del ERP. El mismo trabajo eliminó el VO de dominio `Channel`, que modelaba la columna `CAN char(2)` con su propio cap (ver [ADR-049](./ADR-049-exclusion-del-canal-fisico-del-dominio-del-albaran-de-compra.md)).
 - **DTO** (`application/dto/*Dto.java`): sin `@Size(max=...)` en round-trip fields. El cap es del ERP Externo, no de Datom; el DTO es contrato con Datom, no con Wingest. Poner `@Size` allí rechazaría VATs válidos que sí caben en Wingest tras la composición (caso PT + 18 chars = "PT" + 18 = 20).
 - **Use case** (`application/usecase/*UseCase.java`): sin checks de longitud. El use case queda libre de ERP-specific concerns (mismo principio que `paymentDays.size() <= 2`, que vive en el adapter).
 
@@ -145,6 +147,35 @@ replica tal cual. El dominio no carga con un `IBAN_MAX` ni un `BIC_MAX`.
 > cliente todavía. Cuando aterricen, este ADR se actualiza con la
 > entrada concreta y la columna DDL de referencia. La **forma** se
 > fija aquí para que el implementador no re-debate el principio.
+
+### 2.9 Aplicación actual — `purchase/` (RF-8): el código de forma de pago
+
+`purchase` sincroniza el albarán de compra hacia `albfaccp`. El único campo del albarán con cap
+físico es el código de forma de pago:
+
+| Campo | Clase | Cap | Cómo se enforce |
+|---|---|---|---|
+| `paymentMethodCode` (`albfaccp.FORPAG`) | **Round-trip** | 2 (`char(2)`) | `PurchaseNoteEntityMapper.requireForpagCapacity(...)`, invocada por `WingestPurchaseNoteGateway.save(...)` como primera operación |
+
+Decisiones:
+
+1. **`FORPAG` es round-trip.** La forma de pago viaja impresa en la factura que produce Wingest:
+   un código truncado cambiaría la forma de pago de un documento legal. El exceso se **rechaza
+   con 422**, nunca se trunca (§2.1).
+2. **El cap vive en el mapper** (§2.2.1): `PurchaseNoteEntityMapper.FORPAG_MAX = 2` espeja el
+   `@Column(name = "FORPAG", nullable = false, length = 2)` de `PurchaseNoteEntityCommercialConditions`.
+3. **La guarda la invoca el adaptador, no la proyección** (§2.2.3 y §3.3): el mapper es un proyector
+   puro y `requireForpagCapacity(...)` es una operación explícita que `WingestPurchaseNoteGateway.save(...)`
+   ejecuta **antes** del lookup, antes de consumir contadores y antes de escribir (§3.4).
+4. **La guarda no vive dentro de `toEntity`/`updateEntity`**: el lado *esperado* del audit se
+   construye con los writers reales (`WingestPurchaseNoteAuditGateway.expectedSnapshot`, ADR-045),
+   así que una proyección que lanzara rompería el audit en lugar de reportar la discrepancia.
+5. **El dominio es un carrier puro** (§2.3): `purchase.domain.model.vo.PaymentMethodCode` conserva
+   la validación de no nulo / no blanco / trim y no declara ningún ancho. El cap de §2.9 y la
+   excepción que lo acompaña viven en la capa de infraestructura.
+6. **El error es mappable a 422**: `PaymentMethodCodeTooLongException extends DomainException`, y el
+   controlador del sync mapea `DomainException` → 422 `validation`. El mensaje sigue la forma de
+   §2.4 (campo, cap, longitud actual, "no se puede truncar") y **no hace eco del valor crudo**.
 
 ## 3. Justificación
 

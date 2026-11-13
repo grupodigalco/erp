@@ -75,7 +75,7 @@ public final class CustomerMother {
     private IdentificationType identificationType = IdentificationType.NIF_CIF_NIE;
     private GroupCode groupCode = null;
     private String city = "A Coruña";
-    private Activity activity = Activity.of(List.of("EMPP"));
+    private Activity activity = Activity.create(List.of("EMPP"));
 
     private CustomerMother() {
     }
@@ -102,11 +102,6 @@ public final class CustomerMother {
     public CustomerMother withFiscalCountryCode(String fiscalCountryCode) {
         this.fiscalCountryCode = fiscalCountryCode;
         return this;
-    }
-
-    
-    private static ResidenceType residenceFor(String fiscalCountryCode) {
-        return "ES".equals(fiscalCountryCode) ? ResidenceType.SPAIN : ResidenceType.EU;
     }
 
     public CustomerMother withPaymentMethodName(String paymentMethodName) {
@@ -322,7 +317,7 @@ private CustomerIdentification buildIdentification() {
     private CustomerCommercial buildCommercial() {
         return CustomerCommercial.create(
                 billingType,
-                CreditRisk.of(new BigDecimal("1500.00")),
+                CreditRisk.create(new BigDecimal("1500.00")),
                 CustomerTypeName.create("Cliente Final"),
                 AgentName.create("Zoca"),
                 TransportType.PAID,

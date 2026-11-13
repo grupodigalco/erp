@@ -6,8 +6,8 @@ import com.digalco.erp.sales.note.application.usecase.DeleteSalesNoteUseCase;
 import com.digalco.erp.sales.note.application.usecase.ExternalSalesNoteStatus;
 import com.digalco.erp.sales.note.application.usecase.SalesNoteAlreadyInvoicedException;
 import com.digalco.erp.sales.note.domain.entities.SalesNote;
-import com.digalco.erp.sales.note.domain.valueobjects.BillingSeries;
 import com.digalco.erp.sales.note.domain.valueobjects.NoteNumber;
+import com.digalco.erp.sales.note.domain.valueobjects.SalesNoteId;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.entity.SalesNoteEntity;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.entity.SalesNoteLineEntity;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.SalesNoteDefaults;
@@ -15,7 +15,8 @@ import com.digalco.erp.sales.note.infrastructure.erp.wingest.repository.WingestS
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.repository.WingestSalesNoteLineJpaRepository;
 import com.digalco.erp.shared.application.projection.PaymentMethodProjection;
 import com.digalco.erp.shared.domain.valueobjects.fiscal.Exercise;
-import com.digalco.erp.shared.infrastructure.erp.wingest.counter.entity.NewContadorEntityId;
+import com.digalco.erp.shared.infrastructure.erp.wingest.counter.key.DomainCounterKey;
+import com.digalco.erp.shared.infrastructure.erp.wingest.counter.key.TechnicalSequenceKey;
 import com.digalco.erp.shared.infrastructure.erp.wingest.counter.repository.WingestNewContadorJpaRepository;
 import com.digalco.erp.shared.infrastructure.erp.wingest.counter.service.WingestCounterService;
 import com.digalco.erp.shared.infrastructure.erp.wingest.paymentmethods.entity.PaymentMethodsEntity;
@@ -184,12 +185,12 @@ class WingestSalesNoteGatewayIT extends AbstractMssqlIT {
             assertThat(header.getAudit().getIdventa())
                     .as("the sale identifier comes from the IDVENTA sequence, never from the domain")
                     .isEqualTo(1L);
-            assertThat(counterRepository.findById(NewContadorEntityId.forSalesId()).orElseThrow().getNumero())
+            assertThat(counterRepository.findById(TechnicalSequenceKey.forSalesId().id()).orElseThrow().getNumero())
                     .isEqualTo(1L);
-            assertThat(counterRepository.findById(NewContadorEntityId.forLineId()).orElseThrow().getNumero())
+            assertThat(counterRepository.findById(TechnicalSequenceKey.forLineId().id()).orElseThrow().getNumero())
                     .as("the two lines reserve a block of two line identifiers")
                     .isEqualTo(2L);
-            assertThat(counterRepository.findById(NewContadorEntityId.forSalesNote(STORED_EXERCISE))
+            assertThat(counterRepository.findById(DomainCounterKey.forSalesNote(STORED_EXERCISE).id())
                     .orElseThrow().getNumero())
                     .as("the note number sent by Datom advances the note counter")
                     .isEqualTo((long) NOTE_NUMBER);
@@ -500,7 +501,7 @@ class WingestSalesNoteGatewayIT extends AbstractMssqlIT {
             em.clear();
 
             Optional<ExternalSalesNoteStatus> status =
-                    gateway.findNoteStatus(EXERCISE_KEY, NOTE_NUMBER_KEY);
+                    gateway.findNoteStatus(SalesNoteId.create(EXERCISE_KEY, NOTE_NUMBER_KEY));
 
             assertThat(status).isPresent();
             assertThat(status.get().exists()).isTrue();
@@ -518,7 +519,7 @@ class WingestSalesNoteGatewayIT extends AbstractMssqlIT {
             em.clear();
 
             Optional<ExternalSalesNoteStatus> status =
-                    gateway.findNoteStatus(EXERCISE_KEY, NOTE_NUMBER_KEY);
+                    gateway.findNoteStatus(SalesNoteId.create(EXERCISE_KEY, NOTE_NUMBER_KEY));
 
             assertThat(status).isPresent();
             assertThat(status.get().invoiced()).isTrue();
@@ -533,13 +534,13 @@ class WingestSalesNoteGatewayIT extends AbstractMssqlIT {
             em.flush();
             em.clear();
 
-            assertThat(gateway.findNoteStatus(EXERCISE_KEY, NOTE_NUMBER_KEY)).isPresent();
+            assertThat(gateway.findNoteStatus(SalesNoteId.create(EXERCISE_KEY, NOTE_NUMBER_KEY))).isPresent();
         }
 
         @Test
         @DisplayName("findNoteStatus returns empty for a note that does not exist")
         void findNoteStatusReturnsEmptyForAnUnknownNote() {
-            assertThat(gateway.findNoteStatus(EXERCISE_KEY, NOTE_NUMBER_KEY)).isEmpty();
+            assertThat(gateway.findNoteStatus(SalesNoteId.create(EXERCISE_KEY, NOTE_NUMBER_KEY))).isEmpty();
         }
     }
 
@@ -554,7 +555,7 @@ class WingestSalesNoteGatewayIT extends AbstractMssqlIT {
             em.flush();
             em.clear();
 
-            gateway.delete(EXERCISE_KEY, NOTE_NUMBER_KEY);
+            gateway.delete(SalesNoteId.create(EXERCISE_KEY, NOTE_NUMBER_KEY));
             em.flush();
             em.clear();
 
@@ -569,7 +570,7 @@ class WingestSalesNoteGatewayIT extends AbstractMssqlIT {
         @Test
         @DisplayName("delete of a note that does not exist touches nothing and does not fail")
         void deleteOfAnUnknownNoteTouchesNothing() {
-            assertThatCode(() -> gateway.delete(EXERCISE_KEY, NOTE_NUMBER_KEY)).doesNotThrowAnyException();
+            assertThatCode(() -> gateway.delete(SalesNoteId.create(EXERCISE_KEY, NOTE_NUMBER_KEY))).doesNotThrowAnyException();
 
             em.flush();
             em.clear();
@@ -586,7 +587,7 @@ class WingestSalesNoteGatewayIT extends AbstractMssqlIT {
             em.flush();
             em.clear();
 
-            gateway.delete(EXERCISE_KEY, NOTE_NUMBER_KEY);
+            gateway.delete(SalesNoteId.create(EXERCISE_KEY, NOTE_NUMBER_KEY));
             em.flush();
             em.clear();
 
@@ -615,12 +616,12 @@ class WingestSalesNoteGatewayIT extends AbstractMssqlIT {
 
             DeleteSalesNoteUseCase useCase = new DeleteSalesNoteUseCase(gateway);
 
-            assertThatThrownBy(() -> useCase.execute(EXERCISE_KEY, NOTE_NUMBER_KEY))
+            assertThatThrownBy(() -> useCase.execute(SalesNoteId.create(EXERCISE_KEY, NOTE_NUMBER_KEY)))
                     .isInstanceOf(SalesNoteAlreadyInvoicedException.class);
 
             // The adapter carries its own defensive gate: a note invoiced after the validation
             // is not erased either.
-            assertThatThrownBy(() -> gateway.delete(EXERCISE_KEY, NOTE_NUMBER_KEY))
+            assertThatThrownBy(() -> gateway.delete(SalesNoteId.create(EXERCISE_KEY, NOTE_NUMBER_KEY)))
                     .isInstanceOf(SalesNoteAlreadyInvoicedException.class);
 
             em.flush();
@@ -673,10 +674,10 @@ class WingestSalesNoteGatewayIT extends AbstractMssqlIT {
             em.flush();
             em.clear();
 
-            assertThat(gateway.findNoteStatus(EXERCISE_KEY, NOTE_NUMBER_KEY))
+            assertThat(gateway.findNoteStatus(SalesNoteId.create(EXERCISE_KEY, NOTE_NUMBER_KEY)))
                     .as("the note is found with the four digit exercise Datom sent")
                     .isPresent();
-            assertThat(gateway.findNoteStatus(Exercise.create(STORED_EXERCISE), NOTE_NUMBER_KEY))
+            assertThat(gateway.findNoteStatus(SalesNoteId.create(Exercise.create(STORED_EXERCISE), NOTE_NUMBER_KEY)))
                     .as("the note is found with the two digit exercise too")
                     .isPresent();
         }
@@ -689,7 +690,7 @@ class WingestSalesNoteGatewayIT extends AbstractMssqlIT {
             em.flush();
             em.clear();
 
-            gateway.delete(Exercise.create(STORED_EXERCISE), NOTE_NUMBER_KEY);
+            gateway.delete(SalesNoteId.create(Exercise.create(STORED_EXERCISE), NOTE_NUMBER_KEY));
             em.flush();
             em.clear();
 

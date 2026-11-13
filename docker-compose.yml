@@ -33,15 +33,17 @@ services:
     container_name: erp-db-init-dev
     env_file:
       - .env
+    volumes:
+      - ./test-support/src/main/resources/seed/wingest-schema.sql:/init/wingest-schema.sql:ro
     command:
       - /bin/sh
       - -c
       - >-
-        /opt/mssql-tools/bin/sqlcmd
-        -S sqlserver
-        -U sa
-        -P "$$DB_PASSWORD"
-        -Q "IF NOT EXISTS (SELECT name FROM sys.databases WHERE name = N'$$DB_NAME') CREATE DATABASE [$$DB_NAME];"
+        /opt/mssql-tools/bin/sqlcmd -b -S sqlserver -U sa -P "$$DB_PASSWORD" -Q "IF NOT EXISTS (SELECT name FROM sys.databases WHERE name = N'$$DB_NAME') CREATE DATABASE [$$DB_NAME];" &&
+        RAW=$(/opt/mssql-tools/bin/sqlcmd -b -S sqlserver -U sa -P "$$DB_PASSWORD" -d "$$DB_NAME" -h -1 -W -Q "SET NOCOUNT ON; SELECT COUNT(*) FROM sys.tables WHERE name = 'newcontador';") &&
+        COUNT=$(printf '%s\n' "$$RAW" | grep -E '^[0-9]+$' | head -1);
+        if [ -z "$$COUNT" ]; then echo "ERROR: could not determine whether the Wingest schema is initialized in '$$DB_NAME'."; exit 1; fi;
+        if [ "$$COUNT" = "0" ]; then echo "Initializing the Wingest schema in '$$DB_NAME' from /init/wingest-schema.sql..."; /opt/mssql-tools/bin/sqlcmd -b -S sqlserver -U sa -P "$$DB_PASSWORD" -d "$$DB_NAME" -i /init/wingest-schema.sql; else echo "Wingest schema already initialized in '$$DB_NAME' (table 'newcontador' exists); skipping DDL."; fi
     depends_on:
       sqlserver:
         condition: service_healthy

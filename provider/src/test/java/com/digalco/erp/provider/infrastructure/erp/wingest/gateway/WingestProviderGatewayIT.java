@@ -1,19 +1,12 @@
 package com.digalco.erp.provider.infrastructure.erp.wingest.gateway;
 
 import com.digalco.erp.provider.application.ports.ErpProviderGateway;
-import com.digalco.erp.provider.application.ports.TechnicalError;
+import com.digalco.erp.shared.application.ports.TechnicalError;
 import com.digalco.erp.provider.domain.entities.Provider;
 import com.digalco.erp.provider.infrastructure.erp.wingest.entity.ProviderEntity;
-import com.digalco.erp.provider.infrastructure.erp.wingest.mapper.ProviderEntityMapper;
 import com.digalco.erp.provider.infrastructure.erp.wingest.repository.WingestProviderJpaRepository;
 import com.digalco.erp.provider.infrastructure.erp.wingest.testutil.ProviderMother;
 import com.digalco.erp.provider.testutil.Provider3366;
-import com.digalco.erp.shared.application.projection.PaymentMethodProjection;
-import com.digalco.erp.shared.application.projection.PostalCodeProjection;
-import com.digalco.erp.shared.application.usecase.PostalCodeProjectionResolver;
-import com.digalco.erp.shared.domain.valueobjects.address.ResidenceType;
-import com.digalco.erp.shared.domain.valueobjects.identity.Code;
-import com.digalco.erp.shared.domain.valueobjects.identity.IdentificationType;
 import com.digalco.erp.shared.infrastructure.config.SharedConfiguration;
 import com.digalco.erp.shared.infrastructure.erp.wingest.paymentmethods.repository.WingestPaymentMethodGateway;
 import com.digalco.erp.shared.infrastructure.erp.wingest.postalcodes.config.WingestPostalCodeLookupConfiguration;
@@ -39,7 +32,6 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 
 import java.util.Map;
-import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -70,10 +62,8 @@ class WingestProviderGatewayIT extends AbstractMssqlIT {
     static class TestConfig {
 
         @Bean
-        WingestProviderGateway wingestProviderGateway(
-                PostalCodeProjectionResolver postalCodeProjectionResolver,
-                WingestProviderJpaRepository jpaRepository) {
-            return new WingestProviderGateway(postalCodeProjectionResolver, jpaRepository);
+        WingestProviderGateway wingestProviderGateway(WingestProviderJpaRepository jpaRepository) {
+            return new WingestProviderGateway(jpaRepository);
         }
     }
 
@@ -100,7 +90,7 @@ class WingestProviderGatewayIT extends AbstractMssqlIT {
     }
 
     @Nested
-    @DisplayName("persistence (insert / update / findByCode)")
+    @DisplayName("persistence (insert / update)")
     class Persistence {
 
         @Test
@@ -167,40 +157,6 @@ class WingestProviderGatewayIT extends AbstractMssqlIT {
                     .isEqualTo(Provider3366.PAYMENT_METHOD.description());
         }
 
-        @Test
-        @DisplayName("findByCode returns Optional.of(Provider) when the row exists")
-        void findByCodeReturnsProviderWhenExists() {
-            em.persistAndFlush(seedEntity(3370, "EXISTING NOM"));
-            em.clear();
-
-            Optional<Provider> result = gateway.findByCode(Code.create(3370));
-
-            assertThat(result).isPresent();
-            assertThat(result.get().identification().code().value()).isEqualTo(3370);
-            assertThat(result.get().identification().legalName().value()).isEqualTo("EXISTING NOM");
-        }
-
-        @Test
-        @DisplayName("findByCode → the payment-method name is absent (no ERP reference resolved on the read path)")
-        void findByCodeKeepsThePaymentMethodNameAbsent() {
-            em.persistAndFlush(seedEntity(3371, "EXISTING NOM"));
-            em.clear();
-
-            Optional<Provider> result = gateway.findByCode(Code.create(3371));
-
-            assertThat(result).isPresent();
-            assertThat(result.get().paymentMethod().paymentMethod())
-                    .as("the read path resolves no ERP reference — the name is absent, not an empty value object")
-                    .isNull();
-        }
-
-        @Test
-        @DisplayName("findByCode returns Optional.empty() when the row does not exist")
-        void findByCodeReturnsEmptyWhenNotExists() {
-            Optional<Provider> result = gateway.findByCode(Code.create(9999999));
-
-            assertThat(result).isEmpty();
-        }
     }
 
     @Nested
@@ -213,63 +169,6 @@ class WingestProviderGatewayIT extends AbstractMssqlIT {
             assertThat(countProviderRows(Provider3366.CODE))
                     .as("the seeded provider 3366 is committed outside the test transaction")
                     .isEqualTo(1L);
-        }
-
-        @Test
-        @DisplayName("findByCode on the seeded provider → the aggregate the bridge rehydrates from the real row")
-        void findByCodeReturnsTheRehydratedAggregateOfTheSeededProvider() {
-            Optional<Provider> result = gateway.findByCode(Code.create(Provider3366.CODE));
-
-            assertThat(result).isPresent();
-            Provider provider = result.get();
-
-            assertThat(provider.identification().code().value()).isEqualTo(Provider3366.CODE);
-            assertThat(provider.identification().legalName().value()).isEqualTo(Provider3366.LEGAL_NAME);
-            assertThat(provider.identification().vatNumber().value())
-                    .as("the DE prefix of the physical CIF column is stripped by the read path")
-                    .isEqualTo(Provider3366.VAT_NUMBER);
-            assertThat(provider.identification().vatNumber().code().value())
-                    .isEqualTo(Provider3366.COUNTRY_CODE);
-            assertThat(provider.identification().country().code().value()).isEqualTo(Provider3366.COUNTRY_CODE);
-            assertThat(provider.identification().country().name()).isEqualTo(Provider3366.COUNTRY_NAME);
-            assertThat(provider.identification().residenceType()).isEqualTo(ResidenceType.EU);
-            assertThat(provider.identification().identificationType()).isEqualTo(IdentificationType.NIF_IVA);
-
-            assertThat(provider.billingAddress()).isNotNull();
-            assertThat(provider.billingAddress().postalCode().value()).isEqualTo(Provider3366.POSTAL_CODE);
-            assertThat(provider.billingAddress().province().value()).isEqualTo(Provider3366.PROVINCE);
-            assertThat(provider.billingAddress().country().code().value()).isEqualTo(Provider3366.COUNTRY_CODE);
-            assertThat(provider.billingAddress().country().name()).isEqualTo(Provider3366.COUNTRY_NAME);
-
-            assertThat(provider.contact()).isNotNull();
-            assertThat(provider.contact().phone().subscriberNumber()).isEqualTo(Provider3366.PHONE);
-            assertThat(provider.contact().phone().prefix())
-                    .as("the real row has no international prefix in TEL1")
-                    .isNull();
-            assertThat(provider.contact().email().value()).isEqualTo(Provider3366.EMAIL);
-        }
-
-        @Test
-        @DisplayName("findByCode on the seeded provider → the city and the shipping service rehydrate, the VAT regime stays absent")
-        void findByCodeRehydratesTheCityAndTheShippingServiceAndLeavesTheVatRegimeAbsent() {
-            Optional<Provider> result = gateway.findByCode(Code.create(Provider3366.CODE));
-
-            assertThat(result).isPresent();
-            Provider provider = result.get();
-
-            assertThat(provider.billingAddress().city())
-                    .as("the seeded Wingest row stores the city in CALL2 — the write path projects it there")
-                    .isNotNull();
-            assertThat(provider.billingAddress().city().value())
-                    .isEqualTo(Provider3366.CITY);
-            assertThat(provider.commercial().shippingService())
-                    .as("the seeded Wingest row stores the 'Portes Pagados' label in TIPPOR")
-                    .isNotNull();
-            assertThat(provider.commercial().shippingService().value())
-                    .isEqualTo(Provider3366.SHIPPING_SERVICE);
-            assertThat(provider.identification().vatRegime())
-                    .as("the real Wingest row stores an empty REGIVA — the VAT regime is absent, not an empty code")
-                    .isNull();
         }
 
         @Test
@@ -312,16 +211,6 @@ class WingestProviderGatewayIT extends AbstractMssqlIT {
                 .createQuery("SELECT COUNT(p) FROM ProviderEntity p WHERE p.codpro = :code", Long.class)
                 .setParameter("code", code)
                 .getSingleResult();
-    }
-
-    private ProviderEntity seedEntity(int code, String nom) {
-        Provider seed = ProviderMother.aValidProvider()
-                .withCode(code)
-                .withLegalName(nom)
-                .build();
-        return ProviderEntityMapper.toEntity(seed,
-                Provider3366.PAYMENT_METHOD.paymentMethodCode(),
-                Provider3366.POPULATION);
     }
 
     private static int intOf(Map<String, Object> row, String column) {

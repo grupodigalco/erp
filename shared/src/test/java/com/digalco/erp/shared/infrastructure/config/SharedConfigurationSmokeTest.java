@@ -81,15 +81,15 @@ class SharedConfigurationSmokeTest {
     }
 
     @Test
-    @DisplayName("the postal-codes bean is the cascade-orchestrating impl")
-    void beanIsTheImpl() {
-        // The use case bean is LocatePostalCodeUseCaseImpl (the orchestrator),
+    @DisplayName("the postal-codes bean is the cascade-orchestrating locator")
+    void beanIsTheLocator() {
+        // The use case bean is PostalCodeLocator (the orchestrator),
         // not a stub of the interface. The port adapter is a separate bean.
         assertThat(useCase.getClass().getSimpleName())
-                .isEqualTo("LocatePostalCodeUseCaseImpl");
+                .isEqualTo("PostalCodeLocator");
         // The payment-methods use case bean is the single-step orchestrator.
         assertThat(paymentMethodUseCase.getClass().getSimpleName())
-                .isEqualTo("LocatePaymentMethodUseCaseImpl");
+                .isEqualTo("PaymentMethodLocator");
     }
 
     @Test

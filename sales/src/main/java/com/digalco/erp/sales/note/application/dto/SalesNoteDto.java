@@ -71,7 +71,7 @@ public record SalesNoteDto(
         SalesNoteCurrencyDto currency,
 
         @Valid
-        @Schema(description = "Líneas del albarán (puede estar vacía)")
+        @Schema(description = "Líneas del albarán (obligatorio: al menos una línea; un albarán sin líneas se rechaza)")
         List<SalesNoteLineDto> lines
 ) {
 }

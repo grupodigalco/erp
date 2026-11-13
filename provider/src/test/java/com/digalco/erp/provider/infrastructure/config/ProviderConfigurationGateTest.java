@@ -2,9 +2,10 @@ package com.digalco.erp.provider.infrastructure.config;
 
 import com.digalco.erp.provider.application.ports.CifValidatorPort;
 import com.digalco.erp.provider.application.ports.ErpProviderGateway;
+import com.digalco.erp.provider.application.ports.ErpProviderReferenceGateway;
 import com.digalco.erp.provider.application.ports.PaymentDaysValidatorPort;
+import com.digalco.erp.provider.application.usecase.LocateProviderUseCase;
 import com.digalco.erp.provider.application.usecase.SyncProviderUseCase;
-import com.digalco.erp.provider.application.usecase.SyncProviderUseCaseImpl;
 import com.digalco.erp.shared.application.usecase.LocatePaymentMethodUseCase;
 import com.digalco.erp.shared.application.usecase.LocatePostalCodeUseCase;
 import org.junit.jupiter.api.DisplayName;
@@ -21,6 +22,7 @@ class ProviderConfigurationGateTest {
     private final ApplicationContextRunner contextRunner = new ApplicationContextRunner()
             .withUserConfiguration(ProviderConfiguration.class)
             .withBean(ErpProviderGateway.class, () -> mock(ErpProviderGateway.class))
+            .withBean(ErpProviderReferenceGateway.class, () -> mock(ErpProviderReferenceGateway.class))
             .withBean(CifValidatorPort.class, () -> mock(CifValidatorPort.class))
             .withBean(PaymentDaysValidatorPort.class, () -> mock(PaymentDaysValidatorPort.class))
             .withBean(LocatePaymentMethodUseCase.class, () -> mock(LocatePaymentMethodUseCase.class))
@@ -77,11 +79,20 @@ class ProviderConfigurationGateTest {
         }
 
         @Test
-        @DisplayName("the exposed bean is the SyncProviderUseCaseImpl produced by the @Bean method")
-        void exposedBeanIsTheUseCaseImpl() {
+        @DisplayName("exposes a single LocateProviderUseCase bean named 'locateProviderUseCase'")
+        void exposesLocateProviderUseCaseBean() {
+            contextRunner.run(context -> {
+                assertThat(context).hasSingleBean(LocateProviderUseCase.class);
+                assertThat(context).hasBean("locateProviderUseCase");
+            });
+        }
+
+        @Test
+        @DisplayName("the exposed bean is the SyncProviderUseCase produced by the @Bean method")
+        void exposedBeanIsTheUseCase() {
             contextRunner.run(context -> {
                 SyncProviderUseCase bean = context.getBean(SyncProviderUseCase.class);
-                assertThat(bean).isInstanceOf(SyncProviderUseCaseImpl.class);
+                assertThat(bean.getClass().getSimpleName()).isEqualTo("SyncProviderUseCase");
             });
         }
 

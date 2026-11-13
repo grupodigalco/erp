@@ -337,7 +337,7 @@ class OthersMapperTest {
     }
 
     // ====================================================================
-    // resolveRegistrationDate — bypass canonical (ADR-007)
+    // toDomain — bypass canonical (ADR-007)
     //
     // The read path does NOT re-validate the date. RegistrationDate.of() rejects
     // future timestamps; the bypass route `new RegistrationDate(dateTime)`
@@ -346,22 +346,22 @@ class OthersMapperTest {
     // ====================================================================
 
     @Nested
-    @DisplayName("resolveRegistrationDate: fecalt → RegistrationDate (bypass canonical)")
+    @DisplayName("toDomain: fecalt → RegistrationDate (bypass canonical)")
     class ResolveRegistrationDate {
 
         @Test
         @DisplayName("fecalt persisted on the entity projects into customer.registrationDate().dateTime().value()")
-        void resolveRegistrationDate_persists_fecalt_into_dateTime_value() {
+        void toDomain_persists_fecalt_into_dateTime_value() {
             LocalDateTime stored = LocalDateTime.of(2024, 6, 15, 9, 30);
             CustomerEntity entity = CustomerEntityMother.aValidCustomer()
                     .withCodcli(1700201)
                     .withFecalt(stored)
                     .build();
 
-            RegistrationDate registrationDate = OthersMapper.resolveRegistrationDate(entity.getOthersFields());
+            RegistrationDate registrationDate = OthersMapper.toDomainRegistrationDate(entity.getOthersFields());
 
             assertThat(registrationDate)
-                    .as("resolveRegistrationDate must return a non-null VO when fecalt is set")
+                    .as("toDomain must return a non-null VO when fecalt is set")
                     .isNotNull();
             assertThat(registrationDate.dateTime().value())
                     .as("the VO carries the persisted fecalt verbatim (no validation re-run)")
@@ -370,7 +370,7 @@ class OthersMapperTest {
 
         @Test
         @DisplayName("Future fecalt survives the read path (bypass canonical — RegistrationDate.of would reject)")
-        void resolveRegistrationDate_bypass_canonical_preserves_future_timestamps() {
+        void toDomain_bypass_canonical_preserves_future_timestamps() {
             // Force a fecalt 50 years in the future. RegistrationDate.of(...)
             // would throw InvalidRegistrationDateException; the bypass
             // canonical `new RegistrationDate(...)` does not.
@@ -380,7 +380,7 @@ class OthersMapperTest {
                     .withFecalt(future)
                     .build();
 
-            RegistrationDate registrationDate = OthersMapper.resolveRegistrationDate(entity.getOthersFields());
+            RegistrationDate registrationDate = OthersMapper.toDomainRegistrationDate(entity.getOthersFields());
 
             assertThat(registrationDate.dateTime().value())
                     .as("read path tolerates a future fecalt — only RegistrationDate.of() rejects future timestamps")
@@ -389,7 +389,7 @@ class OthersMapperTest {
     }
 
     // ====================================================================
-    // resolveNotes — obs → customer.notes() (null/blank/whitespace collapse to null)
+    // toDomain — obs → customer.notes() (null/blank/whitespace collapse to null)
     //
     // The read path derives notes from the value persisted in OBS. A blank OBS
     // (DDL default, never written) collapses to null — unlike the
@@ -398,57 +398,57 @@ class OthersMapperTest {
     // ====================================================================
 
     @Nested
-    @DisplayName("resolveNotes: obs → notes (blank/null/whitespace collapse to null)")
+    @DisplayName("toDomain: obs → notes (blank/null/whitespace collapse to null)")
     class ResolveNotes {
 
         @Test
         @DisplayName("OBS with content projects verbatim into notes")
-        void resolveNotes_obs_with_content_projects_to_notes() {
+        void toDomain_obs_with_content_projects_to_notes() {
             CustomerEntity entity = CustomerEntityMother.aValidCustomer()
                     .withCodcli(1700301)
                     .withObs("Cliente VIP, contactar por la mañana")
                     .build();
 
-            assertThat(OthersMapper.resolveNotes(entity.getOthersFields()))
+            assertThat(OthersMapper.toDomainNotes(entity.getOthersFields()))
                     .as("OBS content must project into notes verbatim")
                     .isEqualTo("Cliente VIP, contactar por la mañana");
         }
 
         @Test
         @DisplayName("OBS blank ('') collapses to null (DDL default / never written)")
-        void resolveNotes_blank_obs_collapses_to_null() {
+        void toDomain_blank_obs_collapses_to_null() {
             CustomerEntity entity = CustomerEntityMother.aValidCustomer()
                     .withCodcli(1700302)
                     .withObs("")
                     .build();
 
-            assertThat(OthersMapper.resolveNotes(entity.getOthersFields()))
+            assertThat(OthersMapper.toDomainNotes(entity.getOthersFields()))
                     .as("A blank OBS must NOT surface as '' — collapse to null on the read path")
                     .isNull();
         }
 
         @Test
         @DisplayName("OBS whitespace-only ('   ') collapses to null (treat as 'no notes')")
-        void resolveNotes_whitespace_obs_collapses_to_null() {
+        void toDomain_whitespace_obs_collapses_to_null() {
             CustomerEntity entity = CustomerEntityMother.aValidCustomer()
                     .withCodcli(1700303)
                     .withObs("   ")
                     .build();
 
-            assertThat(OthersMapper.resolveNotes(entity.getOthersFields()))
+            assertThat(OthersMapper.toDomainNotes(entity.getOthersFields()))
                     .as("Whitespace-only OBS must collapse to null — isBlank() is the trigger")
                     .isNull();
         }
 
         @Test
         @DisplayName("OBS null collapses to null (defensive)")
-        void resolveNotes_null_obs_collapses_to_null() {
+        void toDomain_null_obs_collapses_to_null() {
             CustomerEntity entity = CustomerEntityMother.aValidCustomer()
                     .withCodcli(1700304)
                     .withObs(null)
                     .build();
 
-            assertThat(OthersMapper.resolveNotes(entity.getOthersFields()))
+            assertThat(OthersMapper.toDomainNotes(entity.getOthersFields()))
                     .as("A null OBS must collapse to null — no NPE on the read path")
                     .isNull();
         }

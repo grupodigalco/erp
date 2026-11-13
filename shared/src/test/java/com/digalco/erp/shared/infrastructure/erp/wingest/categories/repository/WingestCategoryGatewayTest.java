@@ -1,6 +1,7 @@
 package com.digalco.erp.shared.infrastructure.erp.wingest.categories.repository;
 
 import com.digalco.erp.shared.application.projection.CategoryProjection;
+import com.digalco.erp.shared.domain.exception.TechnicalFailureException;
 import com.digalco.erp.shared.infrastructure.erp.wingest.categories.entity.FamilyEntity;
 import com.digalco.erp.shared.infrastructure.erp.wingest.categories.entity.FamilyEntityMother;
 import com.digalco.erp.shared.infrastructure.erp.wingest.categories.mapper.FamilyEntityMapper;
@@ -52,7 +53,7 @@ class WingestCategoryGatewayTest {
 
         assertThat(result).isPresent();
         CategoryProjection p = result.get();
-        assertThat(p.code()).isEqualTo("00007");
+        assertThat(p.code().value()).isEqualTo("00007");
         assertThat(p.name()).isEqualTo("Herramientas");
         assertThat(p.description()).isEqualTo("HERRAMIENTAS electricas");
 
@@ -71,7 +72,7 @@ class WingestCategoryGatewayTest {
         Optional<CategoryProjection> result = adapter.findByCategoryText("HERRAMIENTAS");
 
         assertThat(result).isPresent();
-        assertThat(result.get().code()).isEqualTo("00007");
+        assertThat(result.get().code().value()).isEqualTo("00007");
         assertThat(result.get()).isEqualTo(FamilyEntityMapper.toProjection(entity));
     }
 
@@ -89,14 +90,16 @@ class WingestCategoryGatewayTest {
     }
 
     @Test
-    @DisplayName("runtimeExceptionFromRepositoryPropagates: DataAccessException propagates unchecked")
-    void runtimeExceptionFromRepositoryPropagates() {
+    @DisplayName("dataAccessFailure_becomesTechnicalFailure: the repository failure is translated into a TechnicalFailureException")
+    void dataAccessFailure_becomesTechnicalFailure() {
         DataAccessException boom = new DataAccessResourceFailureException("connection refused");
         when(repository.findFirstByDesadiContainingOrderByCodfamAsc(eq("HERRAMIENTAS")))
                 .thenThrow(boom);
 
         assertThatThrownBy(() -> adapter.findByCategoryText("HERRAMIENTAS"))
-                .isSameAs(boom);
+                .isInstanceOf(TechnicalFailureException.class)
+                .hasMessageContaining("connectivity")
+                .hasMessageContaining("connection refused");
 
         verify(repository, times(1)).findFirstByDesadiContainingOrderByCodfamAsc("HERRAMIENTAS");
     }

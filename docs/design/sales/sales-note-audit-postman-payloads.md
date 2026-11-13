@@ -5,11 +5,12 @@
 | **Módulo** | `sales` — subdominio `note` |
 | **Endpoints** | `POST /api/sales-notes/audit` · `POST /api/sales-notes/audit/batch` |
 | **Requisito** | RF-7d (auditoría de consistencia del albarán de venta) |
-| **Decisión** | [ADR-040](../../../architecture/adr/ADR-040-auditoria-consistencia-albaran-venta-wingest.md) |
+| **Decisión** | [ADR-040](../../../docs/architecture/adr/ADR-040-auditoria-consistencia-albaran-venta-wingest.md) |
 | **Paquete** | `com.digalco.erp.sales.note.infrastructure.http.controller` |
-| **Estado** | Payloads **verificados en vivo** contra la aplicación con perfil `test` (H2 + `data.sql`), 2026-11-05 |
+| **Estado** | Payloads **verificados en vivo** contra la aplicación con perfil `test` (H2 + `data.sql`), 2026-11-05. **Re-auditado contra el código vigente** (2026-11-12) tras la auditoría SOLID & DRY: el motor de auditoría es ahora **compartido** (`shared/application/audit/`), el contrato de errores es el canónico (ADR-050 / ADR-058) y **las fechas viajan en `dd-MM-yyyy` en todo el borde REST** (ADR-061) — también en `from`/`to` del lote, que antes eran ISO |
 | **Idioma** | prosa en castellano; identificadores, literales y mensajes en inglés (ADR-024) |
-| **Alcance** | El payload unitario (idéntico y con discrepancia) y el payload por lotes (camino feliz y camino con discrepancias), con las **respuestas observadas** de cada llamada |
+| **Alcance** | El payload unitario (idéntico y con discrepancia) y el payload por lotes (camino feliz y camino con discrepancias), con las **respuestas observadas** de cada llamada y la **tabla de status HTTP de error** (§0.4) |
+| **Decisiones cerradas** | ADR-040 (la auditoría de ventas) · ADR-045 (el motor de auditoría compartido en `shared/application/audit/`) · ADR-046 (el lote por lotes, gemelo de compra) · ADR-050 / ADR-058 (contrato HTTP canónico) · ADR-053 (identidad tipada `SalesNoteId`) · ADR-061 (fechas `dd-MM-yyyy` en el borde REST) · ADR-024 (idioma del código) · ADR-025 (facturación) · ADR-026 (contadores) · ADR-054 (escala y redondeo del dinero) |
 | **Script** | [`scripts/seed-and-test-sales-audit.sh`](../../../scripts/seed-and-test-sales-audit.sh) — siembra, audita y **deja los albaranes vivos en la base de datos** |
 
 ---
@@ -22,7 +23,7 @@ bridge compara**: los mismos albaranes, enviados otra vez, pero como **lado espe
 confrontación contra lo que el ERP tiene almacenado.
 
 La auditoría es la capacidad que le devuelve a Datom la respuesta a la pregunta *"¿lo que yo creo
-que he guardado es lo que hay guardad en el ERP?"*, sin escribir nada:
+que he guardado es lo que hay guardado en el ERP?"*, sin escribir nada:
 
 | | `POST /api/sales-notes/sync` | `POST /api/sales-notes/audit` |
 |---|---|---|
@@ -32,13 +33,20 @@ que he guardado es lo que hay guardad en el ERP?"*, sin escribir nada:
 
 ### 0.1 Mapa de la documentación de `sales/note`
 
-| Artefacto | Foco |
-|---|---|
-| [`sales-note-domain-design.md`](sales-note-domain-design.md) | Documento integral del subdominio |
-| [`sales-note-aggregate-root-spec.md`](sales-note-aggregate-root-spec.md) | Especificación normativa de la raíz del agregado |
-| [`sales-note-postman-payloads.md`](sales-note-postman-payloads.md) | Payloads de **sincronización**: los cinco `LineRole` y las invariantes de jerarquía |
-| **`sales-note-audit-postman-payloads.md`** (este fichero) | Payloads de **auditoría**: unitario y por lotes, con sus respuestas observadas |
-| [ADR-040](../../../architecture/adr/ADR-040-auditoria-consistencia-albaran-venta-wingest.md) | La decisión: dos endpoints, comparación por columna, vocabulario de discrepancias |
+| Artefacto | Foco | Cuándo consultarlo |
+|---|---|---|
+| [`sales-note-domain-design.md`](sales-note-domain-design.md) | Documento **integral** del subdominio: aggregate root, entidad de línea, VOs de cabecera y de línea, liquidación fiscal, invariantes, persistencia real en Wingest y contrato HTTP | Lectura completa del subdominio |
+| [`sales-note-aggregate-root-spec.md`](sales-note-aggregate-root-spec.md) | **Especificación técnica normativa de la raíz**: identidad (`SalesNoteId`, ADR-053), ciclo de vida, consolidación fiscal, invariantes de agregación | Cuando el cambio afecta a la cabecera o a las reglas entre cabecera y líneas |
+| [`sales-note-postman-payloads.md`](sales-note-postman-payloads.md) | **Catálogo de payloads de sincronización**: los cinco `LineRole` y las invariantes de jerarquía | Pruebas manuales del endpoint de escritura y referencia de qué se persiste en `COMENTAR` |
+| **`sales-note-audit-postman-payloads.md`** (este fichero) | **Catálogo de payloads de auditoría**: unitario y por lotes, con sus respuestas observadas y la tabla de status de error | Pruebas manuales de la auditoría y referencia del vocabulario de discrepancias |
+| [`audit-sales-notes-usecase-ports.svg`](audit-sales-notes-usecase-ports.svg) | Puertos y adaptadores de la **auditoría** (unitaria y por lotes): controller, casos de uso, auditor, motor de comparación y el puerto de salida | Modificar la auditoría |
+| [`sync-sales-note-usecase-ports.svg`](sync-sales-note-usecase-ports.svg) | Puertos y adaptadores del caso de uso de **sincronización** | Modificar el camino de escritura |
+| [`delete-sales-note-usecase-ports.svg`](delete-sales-note-usecase-ports.svg) | Puertos y adaptadores del caso de uso de **borrado** | Modificar el borrado |
+| [`sales-note-overview.svg`](sales-note-overview.svg) | Forma del agregado sin ruido | Orientación en 30 segundos |
+| [`sales-note-header.svg`](sales-note-header.svg) | Detalle de cabecera y totales | Modificar un VO de cabecera |
+| [`sales-note-lines.svg`](sales-note-lines.svg) | Detalle de `SalesNoteLine`: jerarquía, producto, valoración, fiscalidad y trazabilidad | Modificar una línea |
+| [ADR-040](../../../docs/architecture/adr/ADR-040-auditoria-consistencia-albaran-venta-wingest.md) | La decisión: dos endpoints, comparación por columna, vocabulario de discrepancias | Conocer el porqué del diseño de la auditoría |
+| [ADR-045](../../../docs/architecture/adr/ADR-045-auditoria-consistencia-albaran-compra-wingest.md) · [ADR-046](../../../docs/architecture/adr/ADR-046-auditoria-por-lotes-albaran-compra-wingest.md) | El **motor de auditoría compartido** (`shared/application/audit/`) y el lote por lotes de compra, gemelo del de ventas | Modificar el motor, el comparador o el contrato del lote |
 
 ### 0.2 El contrato de la auditoría, en cinco reglas
 
@@ -47,12 +55,27 @@ que he guardado es lo que hay guardad en el ERP?"*, sin escribir nada:
 2. **El cuerpo por lotes es `{from, to, notes}`**: un rango de fechas **y** la lista de albaranes
    que Datom ha enviado. El rango es lo que permite encontrar las notas que el ERP tiene y Datom
    no envió.
-3. **Los dos rangos de fechas no usan el mismo formato**: el rango del lote es ISO (`yyyy-MM-dd`,
-   `LocalDate`) y las fechas del albarán son `dd-MM-yyyy` (`Date.FORMAT`).
-4. **La respuesta es siempre `200`**, tenga o no discrepancias: un informe con diferencias es un
-   informe correcto. `400`/`422` son para un payload inválido, no para un documento incoherente.
+3. **Todas las fechas del contrato viajan en `dd-MM-yyyy`**, las del albarán y las del rango por
+   lotes: desde ADR-061 el borde REST tiene **una sola** convención de fecha
+   (`shared/infrastructure/http/RestDateSerializationConfiguration`) y ningún DTO declara su
+   propio formato. `from`/`to` son `LocalDate`, así que viajan como `01-11-2026`, no como
+   `2026-11-01`. *Ojo:* esto es sólo el **borde REST**; dentro del informe, el valor de una
+   columna de fecha comparada sigue siendo el **texto de la instantánea** (`yyyy-MM-dd`, el día al
+   que pertenece la columna), porque es un valor comparado y no un campo del contrato.
+4. **La respuesta del informe es siempre `200`**, tenga o no discrepancias: un informe con
+   diferencias es un informe correcto. Los errores siguen la taxonomía canónica (ADR-050 /
+   ADR-058) y están en §0.4: `400` para un payload malformado o una invariante del documento,
+   `422` sólo para una regla de negocio (forma de pago inexistente, texto de observación
+   inválido) y `503` para un fallo técnico del ERP.
 5. **La auditoría es de sólo lectura**: no borra nada, no avanza ningún contador y no modifica el
-   estado de facturación de la nota.
+   estado de facturación de la nota. El único catálogo que consulta es el de **formas de pago**
+   (para reconstruir el lado esperado); el resto de lo que lee es la fila almacenada.
+
+> **Dónde vive la comparación.** Desde ADR-045 el motor es **compartido**: `sales` y `purchase`
+> usan el mismo comparador puro, `shared/application/audit/AuditSnapshotComparator`, sobre
+> instantáneas (`AuditSnapshot`) con **claves semánticas** de columna (`AuditColumnKey`). El
+> nombre físico de la columna de Wingest es asunto del adaptador de cada módulo y nunca sale de
+> él.
 
 ### 0.3 El vocabulario de las discrepancias
 
@@ -61,12 +84,51 @@ que he guardado es lo que hay guardad en el ERP?"*, sin escribir nada:
 | `NOTE_MISSING_IN_ERP` | cabecera | `ERROR` | Datom envió la nota y el ERP **no** la tiene |
 | `NOTE_UNEXPECTED_IN_ERP` | cabecera | `WARNING` | El ERP tiene la nota y Datom **no** la envió (puede ser de otro canal) |
 | `LINE_MISSING_IN_ERP` | línea | `ERROR` | Datom envió la línea y el ERP no la tiene |
-| `LINE_UNEXPECTED_IN_ERP` | línea | `ERROR` | El ERP tiene la línea y Datom no la envió |
-| `HEADER_FIELD_MISMATCH` | cabecera | `ERROR` | La columna comparada de la cabecera difiere |
-| `LINE_FIELD_MISMATCH` | línea | `ERROR` | La columna comparada de la línea difiere |
+| `LINE_UNEXPECTED_IN_ERP` | línea | `WARNING` | El ERP tiene la línea y Datom no la envió |
+| `HEADER_FIELD_MISMATCH` | cabecera | `ERROR` o `WARNING` | La columna comparada de la cabecera difiere |
+| `LINE_FIELD_MISMATCH` | línea | `ERROR` o `WARNING` | La columna comparada de la línea difiere |
 
-El `field` es el **nombre de la columna física** comparada (`TOTFAC`, `lines[3].PREVEN`), no el
-nombre del campo del JSON: la auditoría compara columnas, no agregados (ADR-040 §2.4).
+El `field` es la **clave semántica** de la columna comparada (`TOTAL_AMOUNT`, `lines[3].UNIT_PRICE`),
+no el nombre del campo del JSON ni el nombre de la columna física del ERP: la auditoría compara
+columnas, no agregados (ADR-040 §2.4 y §6.1). La columna física de Wingest (`TOTFAC`,
+`PREVEN`…) se traduce en el adaptador de cada módulo y no viaja en el contrato.
+
+Dos matices que la tabla no puede expresar y que el código sí:
+
+- **`ERROR` o `WARNING` en las discrepancias de columna.** El comparador compartido marca la
+  severidad según el tipo de la columna (`AuditColumnKind`): una columna **truncable** —de las
+  que la escritura recorta (`SHIPPING_TYPE`, `TRACKING_NUMBER`, `WEB_TRACKING_NUMBER`,
+  `ORDER_REFERENCE`, `LINE_DESCRIPTION`, `LINE_COMMENT`)— produce `WARNING`, porque una diferencia
+  ahí puede ser el recorte y no un fallo del documento; el resto produce `ERROR`. `LINE_COMMENT`
+  es truncable por un motivo aparte (ADR-034): una fila anterior a la jerarquía guarda el
+  `CODART` del padre en vez del sobre, y la estrategia legacy resuelve esa jerarquía entre
+  líneas, algo que un productor por línea no puede hacer.
+- **`LINE_UNEXPECTED_IN_ERP` es `WARNING`, no `ERROR`**: igual que la nota inesperada, una línea
+  de más puede ser de otro canal o de otra factura y no es un error del bridge.
+
+### 0.4 Los status HTTP de la auditoría
+
+El mapeo vive en el `@RestControllerAdvice` global
+`shared/infrastructure/http/GlobalExceptionHandler` (ADR-058) y no en el controller. El cuerpo de
+error es siempre el `ErrorResponse` canónico: `{"error": ..., "message": ...}`
+(ADR-050), salvo el `401`, que lo emite el filtro de seguridad sin cuerpo.
+
+| Situación | Status | `error` | De dónde sale |
+|---|---|---|---|
+| Cuerpo ausente, JSON malformado o una fecha que no parsea en `dd-MM-yyyy` | `400` | `validation` | `HttpMessageNotReadableException` |
+| Campo obligatorio ausente o con tipo inválido (Bean Validation) | `400` | `validation` | `MethodArgumentNotValidException` |
+| Invariante del albarán: ejercicio, número, serie, moneda, jerarquía de líneas, base imponible que no cuadra, total que no es `base + IVA − retención`… | `400` | `validation` | `MalformedPayloadException` → `InvalidSalesNoteException` / `InvalidSalesNoteValueException` |
+| Rango por lotes invertido (`from` posterior a `to`) | `400` | `validation` | `InvalidSalesNoteValueException` (lanza `AuditSalesNoteBatchUseCase` **antes** de tocar el ERP) |
+| Forma de pago que no existe en el ERP Externo | `422` | `payment_method_not_found` | `MissingReferenceException` → `SalesNotePaymentMethodNotFoundException` |
+| Texto de observación en blanco (`InvalidObservationTextException`, la única `DomainException` del módulo) | `422` | `validation` | `DomainException` → `GlobalExceptionHandler`. **En la práctica no se dispara desde estos endpoints**: el mapper de DTO normaliza una observación en blanco a *ausente* antes de llamar a la fábrica del VO |
+| Sin cabecera `Authorization: Bearer` o con un token inválido | `401` | — (sin cuerpo) | filtro de seguridad (`/api/sales-notes/**` exige autenticación) |
+| Fallo SQL contra el ERP: timeout, conexión, error de integridad | `503` | `technical_error` | `TechnicalFailureException` → `WingestSqlExceptionTranslator` |
+
+> **La diferencia que más confunde:** un documento *incoherente* (una base imponible que no cuadra
+> con sus líneas) es un **400** — el payload es inválido — y **no** un `422`. El `422` queda
+> reservado a las reglas de negocio del ERP (una forma de pago que no existe) y al texto de
+> observación inválido. Un informe con discrepancias, en cambio, **nunca** es un error: es un
+> `200` con la lista de diferencias.
 
 ---
 
@@ -77,10 +139,12 @@ nombre del campo del JSON: la auditoría compara columnas, no agregados (ADR-040
 ```bash
 export JAVA_HOME=/opt/homebrew/opt/openjdk/libexec/openjdk.jdk/Contents/Home
 export PATH="$JAVA_HOME/bin:$PATH"
-./mvnw -pl app spring-boot:run
+./mvnw -pl app spring-boot:run -Dspring-boot.run.profiles=test
 ```
 
-El perfil activo es `test`: **H2 en memoria** con el seed de `data.sql`, así que el cliente `205`,
+El perfil **`test`** hay que activarlo **explícitamente**: `application.yml` no declara ningún
+perfil activo por defecto. Ese perfil es el que aporta el **H2 en memoria** con el seed de
+`data.sql`, el puerto **8086** y el token `local-dev-token-change-me`, así que el cliente `205`,
 la forma de pago `Recibo a la Vista` y los artículos del catálogo existen de verdad.
 
 | Cabecera | Valor |
@@ -94,18 +158,25 @@ la forma de pago `Recibo a la Vista` y los artículos del catálogo existen de v
 scripts/seed-and-test-sales-audit.sh
 ```
 
-El script **siembra** los tres albaranes del catálogo, lanza **las cinco auditorías** de este
-documento y **no borra nada**: al terminar, los albaranes `9101`, `9103` y `9105` siguen en la base
-de datos de la aplicación en marcha, listos para seguir probando desde Postman.
+El script **siembra** los tres albaranes del catálogo (tres `POST /api/sales-notes/sync`), lanza
+**las cuatro auditorías** de este documento (unitaria idéntica, lote camino feliz, unitaria con
+cabecera discrepante y lote con discrepancias) y **no borra nada**: al terminar, los albaranes
+`9101`, `9103` y `9105` siguen en la base de datos de la aplicación en marcha, listos para seguir
+probando desde Postman.
 
 | Variable | Por defecto | Para qué |
 |---|---|---|
-| `BASE_URL` | sondea `http://localhost:8086` y luego `http://localhost:8080` | URL base del bridge (el perfil `test` escucha en el **8086**) |
+| `BASE_URL` | sondea `http://localhost:8086` (el puerto del perfil `test`), luego `http://localhost:8085` y `http://localhost:8080`; si no encuentra ninguno, se queda con el `8086` | URL base del bridge. Con el perfil `test` el sondeo ya encuentra la aplicación, pero se puede fijar igualmente: `BASE_URL=http://localhost:8086` |
 | `ERP_TOKEN` | `local-dev-token-change-me` | Token Bearer de la API |
 
 ```bash
-BASE_URL=http://localhost:8080 ERP_TOKEN=mi-token scripts/seed-and-test-sales-audit.sh
+BASE_URL=http://localhost:8086 ERP_TOKEN=mi-token scripts/seed-and-test-sales-audit.sh
 ```
+
+> **Los scripts están alineados con el contrato vigente.** `build-payloads.py` escribe el rango
+> del lote en `dd-MM-yyyy` (ADR-061) y `render-report.py` lee `type` en los hallazgos de
+> `unexpectedInErp` (que no son discrepancias), de modo que las **cuatro** auditorías del script
+> responden `200` y sus comprobaciones pasan con el contrato real.
 
 > **Los datos viven en la memoria de la aplicación.** Con el perfil `test` la base de datos es un
 > H2 en memoria: los albaranes sembrados desaparecen cuando la aplicación se para. Para datos
@@ -120,9 +191,12 @@ curl -s -X POST "http://localhost:8086/api/sales-notes/audit" \
   --data-binary @scripts/sales-audit/payloads/note-9101.json
 ```
 
-Los payloads de este documento están también, en JSON, en
-[`scripts/sales-audit/payloads/`](../../../scripts/sales-audit/payloads/) y los que se generan
-mutando los de base, en [`scripts/sales-audit/build-payloads.py`](../../../scripts/sales-audit/build-payloads.py).
+Los tres payloads base de este documento están también, en JSON, en
+[`scripts/sales-audit/payloads/`](../../../scripts/sales-audit/payloads/) (`note-9101.json`,
+`note-9103.json`, `note-9105.json`), y los **mutados** (`audit-9101-header.json`,
+`audit-9103-line.json`, `batch-happy.json`, `batch-mutated.json`) los genera
+[`scripts/sales-audit/build-payloads.py`](../../../scripts/sales-audit/build-payloads.py) a
+partir de los base, en un directorio temporal.
 
 ---
 
@@ -137,7 +211,7 @@ la auditoría compara documentos que ya se han verificado contra el endpoint de 
 | `9103` | **C** | `PACK_HEADER`, `PACK_COMPONENT`, `WORKSHOP_EXTENSION` | 5 líneas, una de taller — el caso de la **línea discrepante** |
 | `9105` | **E** | los **cinco** roles | 7 líneas — el caso del **albarán que el ERP tiene y Datom no envía** |
 
-Los tres se emiten el `03-11-2026`, así que el rango `2026-11-01 .. 2026-11-30` los cubre a todos.
+Los tres se emiten el `03-11-2026`, así que el rango `01-11-2026 .. 30-11-2026` los cubre a todos.
 
 ---
 
@@ -309,8 +383,26 @@ El payload es **exactamente** el que se sembró (`note-9101.json`).
 ```
 
 `discrepancies` vacía significa que **cada columna comparable del albarán que Datom envía coincide
-con la fila almacenada**: cabecera (`TOTFAC`, `IMPBAS1`, `IMPIVA1`, `TPCIVA1`…), líneas
-(`PREVEN`, `CANPED`, `SUBTOT`, `NETO`…) y metadatos (`FECALB`, `SERIE`, `COMENTAR`…).
+con la fila almacenada**: cabecera (`TOTAL_AMOUNT`, `TAX_BASE_1`, `TAX_AMOUNT_1`, `TAX_RATE_1`…), líneas
+(`UNIT_PRICE`, `ORDERED_QUANTITY`, `LINE_SUBTOTAL`, `LINE_NET_AMOUNT`…) y metadatos (`ISSUE_DATE`,
+`SERIAL_NUMBERS`, `LINE_COMMENT`…).
+
+El motor compartido compara **56 columnas de cabecera y 17 de línea** por documento. Los valores
+que viajan en `expectedValue`/`actualValue` son **texto**, con la escala de la columna del ERP:
+
+| Tipo de columna | Escala | Ejemplo |
+|---|---|---|
+| Importes y cantidades (`numeric(19,6)`) | 6 decimales | `"255.150000"`, `"2.000000"` |
+| Tipo de IVA (`TPCIVA%`) | 3 decimales | `"21.000"` |
+| Tipo de retención | 2 decimales | `"15.00"` |
+| Tipo de cambio | 8 decimales | `"1.00000000"` |
+| Porcentaje de descuento de línea | 2 decimales | `"5.00"` |
+| Fechas (texto de la instantánea) | día ISO | `"2026-11-03"` |
+
+> La escala es la **de la columna**, no la del dominio: el dinero del dominio vive con dos
+> decimales (ADR-054) y la cantidad de `sales` con tres, pero el informe compara lo que hay en la
+> columna, que es `numeric(19,6)`. Por eso `TOTAL_AMOUNT` sale como `"1470.150000"` y el tipo de
+> IVA como `"21.000"`.
 
 ### 3.2 Caso con discrepancia — la cabecera dice otra cosa
 
@@ -479,7 +571,7 @@ La mutación es **de cabecera**: el albarán declara un IVA del **20 %** en luga
       "scope": "HEADER",
       "lineNumber": null,
       "code": "HEADER_FIELD_MISMATCH",
-      "field": "TPCIVA1",
+      "field": "TAX_RATE_1",
       "expectedValue": "20.000",
       "actualValue": "21.000",
       "severity": "ERROR"
@@ -489,7 +581,7 @@ La mutación es **de cabecera**: el albarán declara un IVA del **20 %** en luga
       "scope": "HEADER",
       "lineNumber": null,
       "code": "HEADER_FIELD_MISMATCH",
-      "field": "IMPIVA1",
+      "field": "TAX_AMOUNT_1",
       "expectedValue": "243.000000",
       "actualValue": "255.150000",
       "severity": "ERROR"
@@ -499,7 +591,7 @@ La mutación es **de cabecera**: el albarán declara un IVA del **20 %** en luga
       "scope": "HEADER",
       "lineNumber": null,
       "code": "HEADER_FIELD_MISMATCH",
-      "field": "TOTFAC",
+      "field": "TOTAL_AMOUNT",
       "expectedValue": "1458.000000",
       "actualValue": "1470.150000",
       "severity": "ERROR"
@@ -510,9 +602,9 @@ La mutación es **de cabecera**: el albarán declara un IVA del **20 %** en luga
 
 | Columna | Esperado (Datom) | Real (ERP) | Por qué difiere |
 |---|---|---|---|
-| `TPCIVA1` | `20.000` | `21.000` | El tipo de IVA de la cabecera es 20 % en vez de 21 % |
-| `IMPIVA1` | `243.000000` | `255.150000` | El importe del IVA es el 20 % de `1215.00` y no el 21 % |
-| `TOTFAC` | `1458.000000` | `1470.150000` | **El total de la cabecera** es la base + el IVA |
+| `TAX_RATE_1` | `20.000` | `21.000` | El tipo de IVA de la cabecera es 20 % en vez de 21 % |
+| `TAX_AMOUNT_1` | `243.000000` | `255.150000` | El importe del IVA es el 20 % de `1215.00` y no el 21 % |
+| `TOTAL_AMOUNT` | `1458.000000` | `1470.150000` | **El total de la cabecera** es la base + el IVA |
 
 > **Por qué la mutación toca también los totales.** El dominio rechaza un albarán cuya base
 > imponible no cuadre con la suma de los importes de sus líneas, y cuyo total no sea
@@ -565,13 +657,13 @@ curl -s -X POST "http://localhost:8086/api/sales-notes/audit" \
 
 ### 4.1 Camino feliz — el lote entero concuerda
 
-Rango `2026-11-01 .. 2026-11-30` (cubre la fecha de emisión `03-11-2026` de los tres albaranes) y
+Rango `01-11-2026 .. 30-11-2026` (cubre la fecha de emisión `03-11-2026` de los tres albaranes) y
 los **tres albaranes idénticos** a los sembrados.
 
 ```json
 {
-  "from": "2026-11-01",
-  "to": "2026-11-30",
+  "from": "01-11-2026",
+  "to": "30-11-2026",
   "notes": [
     {
       "exercise": 2026,
@@ -1252,8 +1344,8 @@ los **tres albaranes idénticos** a los sembrados.
 
 ```json
 {
-  "from": "2026-11-01",
-  "to": "2026-11-30",
+  "from": "01-11-2026",
+  "to": "30-11-2026",
   "results": [
     {
       "documentKey": "26/009101",
@@ -1282,8 +1374,8 @@ línea 3 del `9103` con otro precio y otra cantidad, y **el `9105` omitido** del
 
 ```json
 {
-  "from": "2026-11-01",
-  "to": "2026-11-30",
+  "from": "01-11-2026",
+  "to": "30-11-2026",
   "notes": [
     {
       "exercise": 2026,
@@ -1676,8 +1768,8 @@ línea 3 del `9103` con otro precio y otra cantidad, y **el `9105` omitido** del
 
 ```json
 {
-  "from": "2026-11-01",
-  "to": "2026-11-30",
+  "from": "01-11-2026",
+  "to": "30-11-2026",
   "results": [
     {
       "documentKey": "26/009101",
@@ -1687,7 +1779,7 @@ línea 3 del `9103` con otro precio y otra cantidad, y **el `9105` omitido** del
           "scope": "HEADER",
           "lineNumber": null,
           "code": "HEADER_FIELD_MISMATCH",
-          "field": "TPCIVA1",
+          "field": "TAX_RATE_1",
           "expectedValue": "20.000",
           "actualValue": "21.000",
           "severity": "ERROR"
@@ -1697,7 +1789,7 @@ línea 3 del `9103` con otro precio y otra cantidad, y **el `9105` omitido** del
           "scope": "HEADER",
           "lineNumber": null,
           "code": "HEADER_FIELD_MISMATCH",
-          "field": "IMPIVA1",
+          "field": "TAX_AMOUNT_1",
           "expectedValue": "243.000000",
           "actualValue": "255.150000",
           "severity": "ERROR"
@@ -1707,7 +1799,7 @@ línea 3 del `9103` con otro precio y otra cantidad, y **el `9105` omitido** del
           "scope": "HEADER",
           "lineNumber": null,
           "code": "HEADER_FIELD_MISMATCH",
-          "field": "TOTFAC",
+          "field": "TOTAL_AMOUNT",
           "expectedValue": "1458.000000",
           "actualValue": "1470.150000",
           "severity": "ERROR"
@@ -1722,7 +1814,7 @@ línea 3 del `9103` con otro precio y otra cantidad, y **el `9105` omitido** del
           "scope": "HEADER",
           "lineNumber": null,
           "code": "HEADER_FIELD_MISMATCH",
-          "field": "IMPBAS1",
+          "field": "TAX_BASE_1",
           "expectedValue": "1380.000000",
           "actualValue": "1300.000000",
           "severity": "ERROR"
@@ -1732,7 +1824,7 @@ línea 3 del `9103` con otro precio y otra cantidad, y **el `9105` omitido** del
           "scope": "HEADER",
           "lineNumber": null,
           "code": "HEADER_FIELD_MISMATCH",
-          "field": "IMPIVA1",
+          "field": "TAX_AMOUNT_1",
           "expectedValue": "289.800000",
           "actualValue": "273.000000",
           "severity": "ERROR"
@@ -1742,7 +1834,7 @@ línea 3 del `9103` con otro precio y otra cantidad, y **el `9105` omitido** del
           "scope": "HEADER",
           "lineNumber": null,
           "code": "HEADER_FIELD_MISMATCH",
-          "field": "TOTFAC",
+          "field": "TOTAL_AMOUNT",
           "expectedValue": "1669.800000",
           "actualValue": "1573.000000",
           "severity": "ERROR"
@@ -1752,7 +1844,7 @@ línea 3 del `9103` con otro precio y otra cantidad, y **el `9105` omitido** del
           "scope": "LINE",
           "lineNumber": 3,
           "code": "LINE_FIELD_MISMATCH",
-          "field": "lines[3].CANPED",
+          "field": "lines[3].ORDERED_QUANTITY",
           "expectedValue": "2.000000",
           "actualValue": "1.000000",
           "severity": "ERROR"
@@ -1762,7 +1854,7 @@ línea 3 del `9103` con otro precio y otra cantidad, y **el `9105` omitido** del
           "scope": "LINE",
           "lineNumber": 3,
           "code": "LINE_FIELD_MISMATCH",
-          "field": "lines[3].PREVEN",
+          "field": "lines[3].UNIT_PRICE",
           "expectedValue": "70.000000",
           "actualValue": "60.000000",
           "severity": "ERROR"
@@ -1772,7 +1864,7 @@ línea 3 del `9103` con otro precio y otra cantidad, y **el `9105` omitido** del
           "scope": "LINE",
           "lineNumber": 3,
           "code": "LINE_FIELD_MISMATCH",
-          "field": "lines[3].SUBTOT",
+          "field": "lines[3].LINE_SUBTOTAL",
           "expectedValue": "140.000000",
           "actualValue": "60.000000",
           "severity": "ERROR"
@@ -1782,7 +1874,7 @@ línea 3 del `9103` con otro precio y otra cantidad, y **el `9105` omitido** del
           "scope": "LINE",
           "lineNumber": 3,
           "code": "LINE_FIELD_MISMATCH",
-          "field": "lines[3].NETO",
+          "field": "lines[3].LINE_NET_AMOUNT",
           "expectedValue": "140.000000",
           "actualValue": "60.000000",
           "severity": "ERROR"
@@ -1792,13 +1884,8 @@ línea 3 del `9103` con otro precio y otra cantidad, y **el `9105` omitido** del
   ],
   "unexpectedInErp": [
     {
+      "type": "NOTE_UNEXPECTED_IN_ERP",
       "documentKey": "26/009105",
-      "scope": "HEADER",
-      "lineNumber": null,
-      "code": "NOTE_UNEXPECTED_IN_ERP",
-      "field": null,
-      "expectedValue": null,
-      "actualValue": null,
       "severity": "WARNING"
     }
   ]
@@ -1809,16 +1896,16 @@ Qué está marcando cada discrepancia:
 
 | Documento | Ámbito | Columna | Esperado | Real | Por qué |
 |---|---|---|---|---|---|
-| `26/009101` | cabecera | `TPCIVA1` | `20.000` | `21.000` | Tipo de IVA distinto |
-| `26/009101` | cabecera | `IMPIVA1` | `243.000000` | `255.150000` | Importe del IVA distinto |
-| `26/009101` | cabecera | `TOTFAC` | `1458.000000` | `1470.150000` | **Total de cabecera** distinto |
-| `26/009103` | cabecera | `IMPBAS1` | `1380.000000` | `1300.000000` | La base imponible arrastra el cambio de la línea |
-| `26/009103` | cabecera | `IMPIVA1` | `289.800000` | `273.000000` | El IVA arrastra el cambio de la base |
-| `26/009103` | cabecera | `TOTFAC` | `1669.800000` | `1573.000000` | El total arrastra el cambio de la base |
-| `26/009103` | línea 3 | `lines[3].CANPED` | `2.000000` | `1.000000` | **Cantidad** de la línea distinta |
-| `26/009103` | línea 3 | `lines[3].PREVEN` | `70.000000` | `60.000000` | **Precio** de la línea distinto |
-| `26/009103` | línea 3 | `lines[3].SUBTOT` | `140.000000` | `60.000000` | Importe de la línea (`precio × cantidad`) distinto |
-| `26/009103` | línea 3 | `lines[3].NETO` | `140.000000` | `60.000000` | Neto de la línea distinto |
+| `26/009101` | cabecera | `TAX_RATE_1` | `20.000` | `21.000` | Tipo de IVA distinto |
+| `26/009101` | cabecera | `TAX_AMOUNT_1` | `243.000000` | `255.150000` | Importe del IVA distinto |
+| `26/009101` | cabecera | `TOTAL_AMOUNT` | `1458.000000` | `1470.150000` | **Total de cabecera** distinto |
+| `26/009103` | cabecera | `TAX_BASE_1` | `1380.000000` | `1300.000000` | La base imponible arrastra el cambio de la línea |
+| `26/009103` | cabecera | `TAX_AMOUNT_1` | `289.800000` | `273.000000` | El IVA arrastra el cambio de la base |
+| `26/009103` | cabecera | `TOTAL_AMOUNT` | `1669.800000` | `1573.000000` | El total arrastra el cambio de la base |
+| `26/009103` | línea 3 | `lines[3].ORDERED_QUANTITY` | `2.000000` | `1.000000` | **Cantidad** de la línea distinta |
+| `26/009103` | línea 3 | `lines[3].UNIT_PRICE` | `70.000000` | `60.000000` | **Precio** de la línea distinto |
+| `26/009103` | línea 3 | `lines[3].LINE_SUBTOTAL` | `140.000000` | `60.000000` | Importe de la línea (`precio × cantidad`) distinto |
+| `26/009103` | línea 3 | `lines[3].LINE_NET_AMOUNT` | `140.000000` | `60.000000` | Neto de la línea distinto |
 | `26/009105` | cabecera | — | — | — | **`NOTE_UNEXPECTED_IN_ERP`** (`WARNING`): el ERP lo tiene y Datom no lo envió |
 
 > **La mutación de una línea fuerza la de la cabecera.** La línea 3 del `9103` es la ampliación de
@@ -1831,17 +1918,27 @@ Qué está marcando cada discrepancia:
 > haberse creado en Wingest por otro canal: no es un error del bridge, es una diferencia de
 > inventario entre las dos aplicaciones. Por eso vive en `unexpectedInErp`, **fuera** de los
 > informes por albarán, y no en `discrepancies` (ADR-040 §2.7 y §2.11).
+>
+> Y por eso su elemento **no es una discrepancia**: no se compara ninguna columna, así que no
+> tiene `scope`, `lineNumber`, `field`, `expectedValue` ni `actualValue`. Es un **hallazgo** con
+> tres campos —`type`, `documentKey` y `severity`— y el contrato de `sales` lo declara así a
+> propósito, para que el transport de un módulo no exponga el motor compartido.
 
 ### 4.3 La forma de la respuesta por lotes
 
 | Campo | Qué es |
 |---|---|
-| `from` / `to` | El rango auditado, tal y como llegó |
-| `results` | **Un informe por albarán enviado**, con la misma forma que el unitario |
-| `unexpectedInErp` | Las notas que el ERP tiene en el rango y Datom no envió |
+| `from` / `to` | El rango auditado, en `dd-MM-yyyy` (ADR-061) |
+| `results` | **Un informe por albarán enviado**, con la misma forma que el unitario: `documentKey` + `discrepancies` |
+| `unexpectedInErp` | Las notas que el ERP tiene en el rango y Datom no envió. Cada elemento es un **hallazgo**, no una discrepancia: `type`, `documentKey` y `severity` |
 
 El informe por lotes **es la suma de los informes unitarios** más el paso de "notas de más": el
-lote no reimplementa la comparación (ADR-040 §2.11).
+lote no reimplementa la comparación (ADR-040 §2.11, ADR-046).
+
+La **ventana** del lote es inclusiva por día y está anclada a la **fecha de emisión** (`FECALB`),
+no al ejercicio: una ventana que cruce el cambio de año se resuelve por la fecha de emisión. El
+rango invertido (`from` posterior a `to`) se rechaza con un **`400` `validation`** antes de
+llegar al ERP (§0.4).
 
 ---
 
@@ -1853,13 +1950,18 @@ de ahí, sin sembrar nada más:
 | Prueba | Payload | Respuesta esperada |
 |---|---|---|
 | Auditar el `9101` sembrado | `note-9101.json` | `discrepancies: []` |
-| Auditar el `9103` sembrado | `note-9103.json` | `discrepancias: []` |
-| Auditar el `9105` sembrado | `note-9105.json` | `discrepancias: []` |
-| Auditar el `9101` mutado | `audit-9101-header.json` | 3 `HEADER_FIELD_MISMATCH` (`TPCIVA1`, `IMPIVA1`, `TOTFAC`) |
-| Auditar el `9103` mutado | `audit-9103-line.json` | 4 `LINE_FIELD_MISMATCH` + 3 `HEADER_FIELD_MISMATCH` |
+| Auditar el `9103` sembrado | `note-9103.json` | `discrepancies: []` |
+| Auditar el `9105` sembrado | `note-9105.json` | `discrepancies: []` |
+| Auditar el `9101` mutado | `audit-9101-header.json` | 3 `HEADER_FIELD_MISMATCH` (`TAX_RATE_1`, `TAX_AMOUNT_1`, `TOTAL_AMOUNT`) |
+| Auditar el `9103` mutado | `audit-9103-line.json` | 4 `LINE_FIELD_MISMATCH` + 3 `HEADER_FIELD_MISMATCH` (`TAX_BASE_1`, `TAX_AMOUNT_1`, `TOTAL_AMOUNT`) |
 | Auditar un albarán inexistente | `note-9105.json` con `number: 9999` | `NOTE_MISSING_IN_ERP` |
 | Lote con el `9105` omitido | `batch-mutated.json` | `unexpectedInErp` con `26/009105` |
 | Borrar un albarán y reauditarlo | `DELETE /api/sales-notes/{exercise}/{number}` (RF-7c) | `NOTE_MISSING_IN_ERP` |
+
+Los tres `note-*.json` están en
+[`scripts/sales-audit/payloads/`](../../../scripts/sales-audit/payloads/); los mutados
+(`audit-9101-header.json`, `audit-9103-line.json`, `batch-happy.json`, `batch-mutated.json`) los
+genera [`scripts/sales-audit/build-payloads.py`](../../../scripts/sales-audit/build-payloads.py).
 
 Ojo con el borrado: `DELETE` sí **elimina** la fila, y a partir de ahí el albarán desaparece de la
 base de datos y de la ventana del lote. El script no borra nada; ese borrado es una decisión
@@ -1871,9 +1973,11 @@ manual.
 
 | Detalle | Valor |
 |---|---|
-| Puerto | El perfil `test` escucha en el **8086** (`app/src/main/resources/application-test.yml`). El script sondea el 8086 y el 8080, y `BASE_URL` lo fija |
-| Token | `local-dev-token-change-me` (`erp.security.token`) |
+| Puerto | El perfil `test` escucha en el **8086** (`app/src/main/resources/application-test.yml`). El script sondea el **8086** primero, y después el 8085 y el 8080; `BASE_URL` lo fija |
+| Token | `local-dev-token-change-me` (`erp.security.token`). Sin `Authorization: Bearer` la respuesta es un **`401`** sin cuerpo (§0.4) |
 | Base de datos | H2 **en memoria** con `ddl-auto: create-drop`: al parar la aplicación, los albaranes sembrados desaparecen |
-| Contador `IDVENTA` | La auditoría **no lo avanza**: el lado esperado se construye con un identificador ficticio y esa columna no se compara |
-| `SERFAC` | La serie de facturación es un **atributo**, nunca parte de la identidad: no aparece en el informe |
+| Fechas | Todo el borde REST usa `dd-MM-yyyy` (ADR-061), también `from`/`to` del lote. Dentro del informe, el valor de una columna de fecha es el día ISO (`2026-11-03`) |
+| Contador `IDVENTA` | La auditoría **no lo avanza**: el lado esperado se construye con un identificador ficticio (`0`) y esa columna no se compara |
+| `SERFAC` | La serie de facturación es un **atributo**, nunca parte de la identidad: la clave del documento (`26/009101`) no la lleva, pero **sí se compara** como la columna semántica `BILLING_SERIES` |
 | `EJEFAC` / `NUMFAC` | Los pone Wingest al facturar: **nunca** se comparan (ADR-025) |
+| `NUMLIN` | Es el número de línea con el que se emparejan las líneas de los dos lados; no es un contador de Wingest y por eso no se avanza (ADR-029) |

@@ -4,9 +4,9 @@ import com.digalco.erp.shared.application.ports.ErpPaymentMethodGateway;
 import com.digalco.erp.shared.application.strategy.PostalCodeLookupStrategy;
 import com.digalco.erp.shared.application.strategy.PostalCodeLookupStrategyFactory;
 import com.digalco.erp.shared.application.usecase.LocatePaymentMethodUseCase;
-import com.digalco.erp.shared.application.usecase.LocatePaymentMethodUseCaseImpl;
 import com.digalco.erp.shared.application.usecase.LocatePostalCodeUseCase;
-import com.digalco.erp.shared.application.usecase.LocatePostalCodeUseCaseImpl;
+import com.digalco.erp.shared.application.usecase.PaymentMethodLocator;
+import com.digalco.erp.shared.application.usecase.PostalCodeLocator;
 import com.digalco.erp.shared.application.usecase.PostalCodeProjectionResolver;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -24,7 +24,7 @@ public class SharedConfiguration {
 
     @Bean
     public LocatePostalCodeUseCase locatePostalCodeUseCase(PostalCodeLookupStrategyFactory factory) {
-        return new LocatePostalCodeUseCaseImpl(factory);
+        return new PostalCodeLocator(factory);
     }
 
     @Bean
@@ -34,6 +34,6 @@ public class SharedConfiguration {
 
     @Bean
     public LocatePaymentMethodUseCase locatePaymentMethodUseCase(ErpPaymentMethodGateway gateway) {
-        return new LocatePaymentMethodUseCaseImpl(gateway);
+        return new PaymentMethodLocator(gateway);
     }
 }

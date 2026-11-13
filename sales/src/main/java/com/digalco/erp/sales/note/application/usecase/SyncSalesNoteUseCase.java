@@ -37,9 +37,9 @@ public final class SyncSalesNoteUseCase {
     public SalesNoteDto execute(SalesNoteDto dto) {
         SalesNote note = mapper.toDomain(dto);
         Optional<ExternalSalesNoteStatus> status =
-                gateway.findNoteStatus(note.exercise(), note.number());
+                gateway.findNoteStatus(note.id());
         if (status.isPresent() && status.get().invoiced()) {
-            throw new SalesNoteAlreadyInvoicedException(note.exercise(), note.number());
+            throw new SalesNoteAlreadyInvoicedException(note.id());
         }
         if (locateCustomerUseCase.locate(note.customer().code()).isEmpty()) {
             throw new SalesNoteCustomerNotFoundException(note.customer().code().value());

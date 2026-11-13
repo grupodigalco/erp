@@ -5,9 +5,9 @@ import com.digalco.erp.sales.note.domain.valueobjects.DocumentDates;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.entity.SalesNoteEntity;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.entity.SalesNoteEntityDates;
 import com.digalco.erp.shared.domain.valueobjects.temporal.Date;
+import com.digalco.erp.shared.infrastructure.erp.wingest.mapping.WingestDateTranslator;
 
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 
 public final class SalesNoteDatesMapper {
 
@@ -31,22 +31,22 @@ public final class SalesNoteDatesMapper {
         LocalDate deliveryDate = deliveryDate(dates);
         LocalDate orderDate = orderDate(dates);
         if (issueDate != null) {
-            target.setFecalb(issueDate.atStartOfDay());
+            target.setFecalb(WingestDateTranslator.toColumn(issueDate));
         }
         if (deliveryDate != null) {
-            target.setFecent(deliveryDate.atStartOfDay());
+            target.setFecent(WingestDateTranslator.toColumn(deliveryDate));
         }
         if (orderDate != null) {
-            target.setFecped(orderDate.atStartOfDay());
+            target.setFecped(WingestDateTranslator.toColumn(orderDate));
         }
     }
 
     public static DocumentDates toDomain(SalesNoteEntity entity) {
         SalesNoteEntityDates dates = entity.getDates();
         return new DocumentDates(
-                Date.of(localDate(dates.getFecalb())),
-                Date.of(localDate(dates.getFecent())),
-                Date.of(localDate(dates.getFecped())));
+                Date.of(WingestDateTranslator.toDomain(dates.getFecalb())),
+                Date.of(WingestDateTranslator.toDomain(dates.getFecent())),
+                Date.of(WingestDateTranslator.toDomain(dates.getFecped())));
     }
 
     private static LocalDate issueDate(DocumentDates dates) {
@@ -70,9 +70,5 @@ public final class SalesNoteDatesMapper {
             return null;
         }
         return dates.orderDate().value();
-    }
-
-    private static LocalDate localDate(LocalDateTime dateTime) {
-        return dateTime == null ? null : dateTime.toLocalDate();
     }
 }

@@ -7,8 +7,6 @@ import com.digalco.erp.provider.application.dto.ProviderDto;
 import com.digalco.erp.provider.application.dto.ProviderIdentificationDto;
 import com.digalco.erp.provider.application.dto.ProviderPaymentMethodDto;
 import com.digalco.erp.provider.application.usecase.SyncProviderUseCase;
-import com.digalco.erp.provider.domain.valueobjects.IsoStatus;
-import com.digalco.erp.provider.domain.valueobjects.ProviderType;
 import com.digalco.erp.provider.testutil.Provider3366;
 import com.digalco.erp.shared.application.dto.CountryDto;
 import com.digalco.erp.shared.domain.valueobjects.address.ResidenceType;
@@ -35,7 +33,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @SpringBootTest(classes = ProviderTestApplication.class)
 @AutoConfigureMockMvc
-@TestPropertySource(properties = "erp.security.token=local-dev-token-change-me")
+@TestPropertySource(properties = {
+        "erp.security.token=local-dev-token-change-me",
+        "erp.adapter=wingest"
+})
 class ProviderControllerSecurityTest {
 
     private static final String TOKEN = "local-dev-token-change-me";
@@ -60,7 +61,7 @@ class ProviderControllerSecurityTest {
                         null, BigDecimal.ZERO, false,
                         Provider3366.LEGAL_NAME, Provider3366.TRADE_NAME),
                 new ProviderCommercialDto(
-                        ProviderType.PROVIDER, IsoStatus.NONE,
+                        "PROVIDER", "NONE",
                         null, TransportType.PAID, null, "EUR"),
                 new ProviderPaymentMethodDto(Provider3366.PAYMENT_METHOD_NAME, null, null, null),
                 new ProviderAddressDto(

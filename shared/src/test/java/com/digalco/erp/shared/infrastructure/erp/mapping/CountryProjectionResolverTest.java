@@ -2,12 +2,10 @@ package com.digalco.erp.shared.infrastructure.erp.mapping;
 
 import com.digalco.erp.shared.application.projection.PostalCodeProjection;
 import com.digalco.erp.shared.domain.valueobjects.geography.Country;
-import com.digalco.erp.shared.domain.valueobjects.geography.InvalidCountryException;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @DisplayName("CountryProjectionResolver (PostalCodeProjection → Country)")
 class CountryProjectionResolverTest {
@@ -39,13 +37,16 @@ class CountryProjectionResolverTest {
     }
 
     @Test
-    @DisplayName("projection with an invalid alpha-2 ('ESP') → InvalidCountryException")
-    void projection_with_invalid_alpha2_throws_InvalidCountryException() {
+    @DisplayName("projection with an invalid alpha-2 ('ESP') → the code is carried verbatim, without throwing")
+    void projection_with_invalid_alpha2_carries_the_code_verbatim() {
         PostalCodeProjection projection = new PostalCodeProjection(
                 "15010", "A Coruña", "A Coruña", "España", "ESP");
 
-        assertThatThrownBy(() -> CountryProjectionResolver.toCountry(projection))
-                .isInstanceOf(InvalidCountryException.class);
+        Country country = CountryProjectionResolver.toCountry(projection);
+
+        assertThat(country.code().value())
+                .as("a legacy row with a malformed alpha-2 is rehydrated verbatim — the read never throws")
+                .isEqualTo("ESP");
     }
 
     @Test
@@ -57,7 +58,7 @@ class CountryProjectionResolverTest {
         Country country = CountryProjectionResolver.toCountry(projection);
 
         assertThat(country.code().value())
-                .as("CountryCode.create normalises the alpha-2 — trim + uppercase")
+                .as("the mapper normalises the alpha-2 — trim + uppercase")
                 .isEqualTo("PT");
     }
 }

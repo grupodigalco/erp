@@ -1,12 +1,15 @@
 package com.digalco.erp.purchase.infrastructure.erp.wingest.gateway;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-import com.digalco.erp.purchase.application.dto.PurchaseNoteHeader;
 import com.digalco.erp.purchase.domain.model.PurchaseNote;
 import com.digalco.erp.purchase.domain.model.vo.PurchaseNoteNumber;
 import com.digalco.erp.purchase.infrastructure.erp.wingest.PurchaseNoteMother;
@@ -16,18 +19,20 @@ import com.digalco.erp.purchase.infrastructure.erp.wingest.mapper.PurchaseNoteDe
 import com.digalco.erp.purchase.infrastructure.erp.wingest.mapper.PurchaseNoteEntityMapper;
 import com.digalco.erp.purchase.infrastructure.erp.wingest.mapper.PurchaseNoteLineEntityMapper;
 import com.digalco.erp.purchase.infrastructure.erp.wingest.mapper.snapshot.PurchaseNoteAuditSnapshotMapper;
-import com.digalco.erp.purchase.infrastructure.erp.wingest.repository.PurchaseNoteHeaderRow;
+import com.digalco.erp.purchase.infrastructure.erp.wingest.repository.PurchaseNoteDocumentKeyRow;
 import com.digalco.erp.purchase.infrastructure.erp.wingest.repository.WingestPurchaseNoteJpaRepository;
 import com.digalco.erp.purchase.infrastructure.erp.wingest.repository.WingestPurchaseNoteLineJpaRepository;
 import com.digalco.erp.shared.application.audit.AuditSnapshot;
+import com.digalco.erp.shared.domain.exception.TechnicalFailureException;
 import com.digalco.erp.shared.domain.valueobjects.fiscal.Exercise;
-import java.math.BigDecimal;
+import com.digalco.erp.shared.infrastructure.erp.wingest.mapping.WingestDateTranslator;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.dao.DataAccessResourceFailureException;
 
 @DisplayName("WingestPurchaseNoteAuditGateway — the read only Wingest adapter of the audit port")
 class WingestPurchaseNoteAuditGatewayTest {
@@ -126,43 +131,79 @@ class WingestPurchaseNoteAuditGatewayTest {
 
     @Test
     @DisplayName("The range lookup uses the fixed channel and the half open window of the range")
-    void findByDateRange_uses_the_fixed_channel_and_the_half_open_window() {
+    void findDocumentKeysByDateRange_uses_the_fixed_channel_and_the_half_open_window() {
         when(headerRepository.findByIssueDateRange(CHANNEL, LocalDate.of(2026, 3, 1).atStartOfDay(),
                 LocalDate.of(2026, 3, 5).plusDays(1).atStartOfDay()))
                 .thenReturn(List.of());
 
-        gateway.findByDateRange(LocalDate.of(2026, 3, 1), LocalDate.of(2026, 3, 5));
+        gateway.findDocumentKeysByDateRange(LocalDate.of(2026, 3, 1), LocalDate.of(2026, 3, 5));
 
-        verify(headerRepository).findByIssueDateRange(CHANNEL, LocalDate.of(2026, 3, 1).atStartOfDay(),
-                LocalDate.of(2026, 3, 5).plusDays(1).atStartOfDay());
+        verify(headerRepository).findByIssueDateRange(CHANNEL, WingestDateTranslator.toColumn(LocalDate.of(2026, 3, 1)),
+                WingestDateTranslator.exclusiveUpperBound(LocalDate.of(2026, 3, 5)));
     }
 
     @Test
-    @DisplayName("The range lookup maps the row into a header with the document key of the note")
-    void findByDateRange_maps_the_row_into_a_header_with_the_document_key() {
+    @DisplayName("A range that ends on the last representable day does not fail")
+    void findDocumentKeysByDateRange_accepts_the_last_representable_day() {
+        when(headerRepository.findByIssueDateRange(eq(CHANNEL), any(LocalDateTime.class),
+                any(LocalDateTime.class))).thenReturn(List.of());
+
+        assertThatCode(() -> gateway.findDocumentKeysByDateRange(LocalDate.of(2026, 3, 1), LocalDate.MAX))
+                .doesNotThrowAnyException();
+
+        verify(headerRepository).findByIssueDateRange(CHANNEL, LocalDate.of(2026, 3, 1).atStartOfDay(),
+                LocalDateTime.MAX);
+    }
+
+    @Test
+    @DisplayName("The range lookup maps the row into the document key of the note")
+    void findDocumentKeysByDateRange_maps_the_row_into_the_document_key() {
         when(headerRepository.findByIssueDateRange(CHANNEL, LocalDate.of(2026, 3, 1).atStartOfDay(),
                 LocalDate.of(2026, 3, 5).plusDays(1).atStartOfDay()))
-                .thenReturn(List.of(new PurchaseNoteHeaderRow(CHANNEL, STORED_EXERCISE, NOTE_NUMBER,
-                        LocalDateTime.of(2026, 3, 1, 0, 0), 42, new BigDecimal("60.500000"))));
+                .thenReturn(List.of(new PurchaseNoteDocumentKeyRow(STORED_EXERCISE, NOTE_NUMBER)));
 
-        List<PurchaseNoteHeader> headers = gateway.findByDateRange(LocalDate.of(2026, 3, 1),
+        List<String> documentKeys = gateway.findDocumentKeysByDateRange(LocalDate.of(2026, 3, 1),
                 LocalDate.of(2026, 3, 5));
 
-        assertThat(headers).containsExactly(new PurchaseNoteHeader(
-                "26/000100", CHANNEL, STORED_EXERCISE, NOTE_NUMBER, LocalDate.of(2026, 3, 1), 42,
-                new BigDecimal("60.500000")));
+        assertThat(documentKeys).containsExactly("26/000100");
     }
 
     @Test
     @DisplayName("The range lookup reads only the header rows")
-    void findByDateRange_reads_only_the_header_rows() {
+    void findDocumentKeysByDateRange_reads_only_the_header_rows() {
         when(headerRepository.findByIssueDateRange(CHANNEL, LocalDate.of(2026, 3, 1).atStartOfDay(),
                 LocalDate.of(2026, 3, 5).plusDays(1).atStartOfDay()))
                 .thenReturn(List.of());
 
-        gateway.findByDateRange(LocalDate.of(2026, 3, 1), LocalDate.of(2026, 3, 5));
+        gateway.findDocumentKeysByDateRange(LocalDate.of(2026, 3, 1), LocalDate.of(2026, 3, 5));
 
         verifyNoInteractions(lineRepository);
+    }
+
+    @Test
+    @DisplayName("A technical failure of the ERP while the snapshot is read is reported as a technical failure")
+    void findSnapshot_reports_a_technical_failure_of_the_erp() {
+        when(headerRepository.findByIdCanAndIdEjealbAndIdNumalb(CHANNEL, STORED_EXERCISE, NOTE_NUMBER))
+                .thenThrow(new DataAccessResourceFailureException("db down"));
+
+        assertThatThrownBy(() -> gateway.findSnapshot(Exercise.create(2026), PurchaseNoteNumber.create(NOTE_NUMBER)))
+                .isInstanceOf(TechnicalFailureException.class)
+                .hasMessageContaining("connectivity")
+                .hasMessageContaining("db down");
+    }
+
+    @Test
+    @DisplayName("A technical failure of the ERP while the range is read is reported as a technical failure")
+    void findDocumentKeysByDateRange_reports_a_technical_failure_of_the_erp() {
+        when(headerRepository.findByIssueDateRange(CHANNEL, LocalDate.of(2026, 3, 1).atStartOfDay(),
+                LocalDate.of(2026, 3, 5).plusDays(1).atStartOfDay()))
+                .thenThrow(new DataAccessResourceFailureException("db down"));
+
+        assertThatThrownBy(() -> gateway.findDocumentKeysByDateRange(LocalDate.of(2026, 3, 1),
+                LocalDate.of(2026, 3, 5)))
+                .isInstanceOf(TechnicalFailureException.class)
+                .hasMessageContaining("connectivity")
+                .hasMessageContaining("db down");
     }
 
     private PurchaseNoteEntity aStoredNote() {

@@ -7,7 +7,9 @@
 | **Alcance** | `shared/`: **motor de auditoría compartido** en `shared/application/audit/` (vocabulario cerrado de discrepancias, contrato de instantánea, resultado y comparador puro). `sales/`: **migración** al motor compartido, sin cambio de contrato HTTP. `purchase/`: comando de entrada (`AuditPurchaseNoteCommand`), mapper de aplicación (`PurchaseNoteCommandMapper`), puerto de auditoría (`ErpPurchaseNoteAuditGateway`), auditor (`PurchaseNoteAuditor`), caso de uso (`AuditPurchaseNoteUseCase`), DTO del informe (`PurchaseNoteAuditReport`, `Discrepancy`), productor de instantáneas (`PurchaseNoteAuditSnapshotMapper`), adaptador Wingest de **sólo lectura** (`WingestPurchaseNoteAuditGateway`), cableado (`PurchaseNoteAuditConfiguration`) y el endpoint `POST /api/purchase-notes/audit`. `customer/`, `provider/`, `catalog/` y `app/`: sin cambios de producción. |
 | **Modifica** | No modifica ADR-001 a ADR-044. **Aplica** ADR-001 (el bridge es sin estado: lo que sabe de Datom es el payload que Datom envía), ADR-002 §5 (Clean Architecture), ADR-005/ADR-023 (un saber consumido por dos módulos vive en `shared/`, en la capa de aplicación), ADR-008/ADR-018 (nombre del puerto y del adaptador, selector global `erp.adapter`), ADR-009 (truncado: el lado esperado se compara ya truncado), ADR-025 (`EJEFAC`/`NUMFAC` nunca se comparan por igualdad), ADR-026 (`IDCOMPRA` e `IDLINEA` son secuencias técnicas de Wingest), ADR-029 (el emparejamiento de líneas es por `NUMLIN`), ADR-037/038/039 (el ejercicio se almacena en dos dígitos; la clave natural es `(CAN, EJEALB, NUMALB)`; `SERFAC` es un atributo, nunca identidad) y ADR-040 (la gemela de esta ADR en `sales/`). |
 | **Decisiones relacionadas** | [ADR-001](./ADR-001-patrón-comunicacion-persistencia-bridge-erp.md) §2 (puente sin estado); [ADR-005](./ADR-005-cross-erp-lookup-adapter-convention.md) (saber compartido por dos módulos → `shared/`); [ADR-023](./ADR-023-reference-data-projections-in-application-layer.md) (la capa de aplicación no importa `infrastructure`); [ADR-025](./ADR-025-estado-facturacion-albaranes-wingest.md) §2 (el estado de facturación lo pone Wingest); [ADR-026](./ADR-026-dualidad-contadores-wingest.md) (`IDCOMPRA` no es un contador de dominio); [ADR-029](./ADR-029-reserva-bloque-idlinea-reconciliacion-lineas-albaran.md) (el emparejamiento por `NUMLIN`); [ADR-037](./ADR-037-notacion-ejercicio-fiscal-wingest.md) (el ejercicio en dos dígitos); [ADR-040](./ADR-040-auditoria-consistencia-albaran-venta-wingest.md) (la gemela de esta ADR en `sales/`); |
+| **Enmiendas** | §6 E1 — el motor compartido es vendor-neutral y la columna comparada se nombra con clave semántica (`AuditColumnKey`), no con el nombre de la columna física. |
 | **Tracking** | [`odd/tasks/purchase-audit-single-purchase-note.md`](../../../odd/tasks/purchase-audit-single-purchase-note.md) |
+| **Nota (2026-11-09)** | El comando de entrada `AuditPurchaseNoteCommand` que nombra el §Alcance fue **unificado** después con su gemelo de sincronización en el command canónico `PurchaseNoteCommand` (auditoría SOLID & DRY, TASK-07); la política de construcción del agregado (`VALIDATED` / `BYPASS`) sustituye a la duplicación de tipos. Ver [ADR-007](./ADR-007-two-path-vo-construction.md) §7. |
 
 ---
 
@@ -89,14 +91,21 @@ El motor se **extrae** a `shared/application/audit/` y ambos módulos lo usan:
 | `AuditDiscrepancySeverity` | enum | `ERROR`, `WARNING` |
 | `AuditColumnKind` | enum | `EXACT`, `TRUNCATABLE` |
 | `AuditColumn` | record | `(String value, AuditColumnKind kind)` |
-| `AuditLineSnapshot` | record | `(int lineNumber, Map<String, AuditColumn> columns)` |
-| `AuditSnapshot` | record | `(String documentKey, Map<String, AuditColumn> columns, List<AuditLineSnapshot> lines)` |
+| `AuditLineSnapshot` | record | `(int lineNumber, Map<AuditColumnKey, AuditColumn> columns)` |
+| `AuditSnapshot` | record | `(String documentKey, Map<AuditColumnKey, AuditColumn> columns, List<AuditLineSnapshot> lines)` |
 | `AuditDiscrepancy` | record | `(documentKey, scope, lineNumber, code, field, expectedValue, actualValue, severity)` |
 | `AuditSnapshotComparator` | clase final | `static List<AuditDiscrepancy> compare(AuditSnapshot expected, AuditSnapshot actual)` |
 
+> **Enmendado por §6.1 (E1):** los mapas de columnas del motor son
+> `Map<AuditColumnKey, AuditColumn>` (no `Map<String, AuditColumn>`) y el
+> `AuditDiscrepancy.field` es un `AuditColumnKey` (no un `String` con el
+> nombre de la columna física). El enum `AuditColumnKey` es vendor-neutral:
+> no menciona ningún nombre de columna de ningún ERP.
+
 El motor es **agnóstico de ERP**: no conoce ningún nombre de columna de
 Wingest. Empareja líneas por número de línea y nombra la columna de línea
-como `lines[<n>].<COLUMN>`.
+como `lines[<n>].<CLAVE>`, donde `<CLAVE>` es la clave semántica
+(`AuditColumnKey`).
 
 La capa de aplicación de `shared/` **no importa nada de Spring ni de
 Swagger**: los tipos son Java puro. La consequence es que los enumerados
@@ -158,6 +167,11 @@ del escritor en memoria.
 ### 2.5 El conjunto comparable: sólo las columnas con origen en el payload
 
 Se comparan **las columnas cuyo valor tiene origen en el payload de Datom**.
+
+> **Enmendado por §6.1 (E1):** este conjunto de columnas comparables **no
+> cambia**; lo que cambia es **cómo se identifica** la columna en el
+> informe: por clave semántica (`AuditColumnKey`), no por nombre de columna
+> física. La traducción vive en el mapper de infraestructura.
 
 **Cabecera (`albfaccp`)** — 6 columnas:
 
@@ -363,3 +377,60 @@ comparten.
    facturación, ni las filas.
 9. El motor de auditoría vive **una sola vez**, en `shared/`, y tanto `sales`
    como `purchase` lo usan.
+
+---
+
+## 6. Enmiendas
+
+### 6.1 E1 — El motor compartido es vendor-neutral y la columna se nombra con clave semántica
+
+> **Enmienda:** §2.1 (los tipos del motor), §2.4 (la comparación es de
+> columnas físicas), §2.5 (el conjunto comparable) y §2.7 (un albarán
+> ausente es un informe). **No cambia** el conjunto comparable de columnas
+> (6 de cabecera + 8 de línea en `purchase/`), ni la granularidad de la
+> comparación, ni la forma del contrato HTTP.
+
+**Decisión enmendada.** El `field` de `Discrepancy` —el DTO del informe de
+`purchase/`— deja de contener el **nombre de la columna física** de Wingest y
+pasa a contener la **clave semántica** de la columna comparada, con la misma
+gramática:
+
+| Antes (nombre físico) | Ahora (clave semántica) |
+|---|---|
+| `"TOTFAC"` | `"TOTAL_AMOUNT"` |
+| `"CODPRO"` | `"PROVIDER_CODE"` |
+| `"FORPAG"` | `"PAYMENT_METHOD"` |
+| `"FECALB"` | `"ISSUE_DATE"` |
+| `"IMPBAS1"` | `"TAX_BASE_1"` |
+| `"IMPIVA1"` | `"TAX_AMOUNT_1"` |
+| `"lines[1].PRE"` | `"lines[1].UNIT_PRICE"` |
+| `"lines[1].SUBTOT"` | `"lines[1].LINE_SUBTOTAL"` |
+
+**Por qué.** El motor compartido es **vendor-neutral**: el `field` es parte
+del contrato REST público (RF-8d) y, por ADR-042, ese contrato habla **sólo
+tokens semánticos en inglés**. Exponer `TOTFAC` ataba el contrato de Datom al
+alfabeto de Wingest.
+
+**Cómo.** Los mapas de columnas del motor van tipados por `AuditColumnKey`
+(`AuditSnapshot.columns` y `AuditLineSnapshot.columns` son
+`Map<AuditColumnKey, AuditColumn>`), el `AuditDiscrepancy.field` es un
+`AuditColumnKey`, y el renderizado del `field` público (`KEY` en cabecera,
+`lines[N].KEY` en línea) vive en un solo sitio,
+`AuditFieldLabel.of(...)`, en el motor compartido. Ningún módulo
+reimplementa la gramática.
+
+**Dónde vive la traducción.** El nombre físico de la columna **desaparece de
+la clave del mapa**, pero no del adaptador:
+`purchase/.../wingest/mapper/snapshot/PurchaseNoteAuditSnapshotMapper.java`
+sigue leyendo los getters de la entidad —`getCodpro()`, `getTotfac()`…— y
+**traduce** cada columna física a su clave semántica al construir la
+instantánea. La traducción es del **adaptador**, nunca del motor: cambiar de
+ERP no toca el motor compartido.
+
+**Consecuencia para el consumidor.** El `field` del contrato es un cambio
+**del valor** (columna física → clave semántica), no de su forma: el JSON
+sigue siendo una `String` con `KEY` en cabecera y `lines[N].KEY` en línea.
+
+**Alcance.** `UnexpectedPurchaseNote` (lote de compra, ADR-046) conserva sus
+columnas físicas por decisión explícita de ADR-046 §2.5 y **no** entra en
+esta enmienda.

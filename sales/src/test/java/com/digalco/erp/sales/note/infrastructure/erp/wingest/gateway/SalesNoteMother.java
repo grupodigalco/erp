@@ -18,10 +18,12 @@ import com.digalco.erp.sales.note.domain.valueobjects.LineNumber;
 import com.digalco.erp.sales.note.domain.valueobjects.LineTaxInfo;
 import com.digalco.erp.sales.note.domain.valueobjects.NoteNumber;
 import com.digalco.erp.sales.note.domain.valueobjects.NoteReference;
+import com.digalco.erp.sales.note.domain.valueobjects.ObservationText;
 import com.digalco.erp.sales.note.domain.valueobjects.PackageCount;
 import com.digalco.erp.sales.note.domain.valueobjects.Quantity;
 import com.digalco.erp.sales.note.domain.valueobjects.References;
 import com.digalco.erp.sales.note.domain.valueobjects.SalesCustomer;
+import com.digalco.erp.sales.note.domain.valueobjects.SalesNoteId;
 import com.digalco.erp.sales.note.domain.valueobjects.ShippingDetails;
 import com.digalco.erp.sales.note.domain.valueobjects.SerialNumber;
 import com.digalco.erp.sales.note.domain.valueobjects.TaxConfiguration;
@@ -49,7 +51,6 @@ import com.digalco.erp.shared.domain.valueobjects.shipping.TransportType;
 import com.digalco.erp.shared.domain.valueobjects.tax.ProductVatType;
 import com.digalco.erp.shared.domain.valueobjects.tax.VatRegime;
 import com.digalco.erp.shared.domain.valueobjects.temporal.Date;
-import com.digalco.erp.shared.domain.valueobjects.text.ObservationText;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -265,25 +266,17 @@ final class SalesNoteMother {
                                       DocumentCurrency currency) {
         TaxConfiguration taxConfiguration = TaxConfiguration.create(VatRegime.of("RE"), VatExemption.NONE,
                 aVatRates(), null);
-        return SalesNote.create(
-                Exercise.create(exercise),
-                series,
-                NoteNumber.create(noteNumber),
+        return SalesNote.create(SalesNoteId.create(Exercise.create(exercise), NoteNumber.create(noteNumber)), series,
                 DocumentDates.create(Date.of(ISSUE_DATE), Date.of(DELIVERY_DATE), Date.of(ORDER_DATE)),
                 References.create(NoteReference.create("ORDER-1"), NoteReference.create("12345"),
                         NoteReference.create("WEB-1")),
-                SalesCustomer.create(Code.create(CUSTOMER_CODE), TradeName.create(CUSTOMER_TRADE_NAME)),
-                null,
-                PaymentMethod.create(PaymentMethodName.create(paymentMethodName),
-                        PaymentDays.of(List.of(10, 20)), PaymentIntervalDays.create(30), NumberOfPayments.create(2)),
-                BillingType.MONTHLY,
-                taxConfiguration,
-                totals,
-                aShipping(),
+                SalesCustomer.create(Code.create(CUSTOMER_CODE), TradeName.create(CUSTOMER_TRADE_NAME)), null,
+                PaymentMethod.create(PaymentMethodName.create(paymentMethodName), PaymentDays.of(List.of(10, 20)),
+                        PaymentIntervalDays.create(30), NumberOfPayments.create(2)),
+                BillingType.MONTHLY, taxConfiguration, totals, aShipping(),
                 DocumentObservations.create(ObservationText.create("public observation"),
                         ObservationText.create("internal observation")),
-                currency,
-                lines);
+                currency, lines);
     }
 
     private static DocumentVatRates aVatRates() {

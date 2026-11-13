@@ -18,10 +18,12 @@ import com.digalco.erp.sales.note.domain.valueobjects.LineRole;
 import com.digalco.erp.sales.note.domain.valueobjects.LineTaxInfo;
 import com.digalco.erp.sales.note.domain.valueobjects.NoteNumber;
 import com.digalco.erp.sales.note.domain.valueobjects.NoteReference;
+import com.digalco.erp.sales.note.domain.valueobjects.ObservationText;
 import com.digalco.erp.sales.note.domain.valueobjects.PackageCount;
 import com.digalco.erp.sales.note.domain.valueobjects.Quantity;
 import com.digalco.erp.sales.note.domain.valueobjects.References;
 import com.digalco.erp.sales.note.domain.valueobjects.SalesCustomer;
+import com.digalco.erp.sales.note.domain.valueobjects.SalesNoteId;
 import com.digalco.erp.sales.note.domain.valueobjects.ShippingDetails;
 import com.digalco.erp.sales.note.domain.valueobjects.TaxConfiguration;
 import com.digalco.erp.sales.note.domain.valueobjects.Tracking;
@@ -50,7 +52,6 @@ import com.digalco.erp.shared.domain.valueobjects.shipping.TransportType;
 import com.digalco.erp.shared.domain.valueobjects.tax.ProductVatType;
 import com.digalco.erp.shared.domain.valueobjects.tax.VatRegime;
 import com.digalco.erp.shared.domain.valueobjects.temporal.Date;
-import com.digalco.erp.shared.domain.valueobjects.text.ObservationText;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -600,34 +601,24 @@ class LineHierarchyRoundTripTest {
                 amount("0.00", currency), amount("242.00", currency),
                 List.of(new VatBreakdownLine(ProductVatType.STANDARD, VatRate.create(new BigDecimal("21.00")),
                         amount("200.00", currency), amount("42.00", currency), amount("242.00", currency))));
-        return SalesNote.create(
-                Exercise.create(EXERCISE),
+        return SalesNote.create(SalesNoteId.create(Exercise.create(EXERCISE), NoteNumber.create(NOTE_NUMBER)),
                 BillingSeries.MAIN,
-                NoteNumber.create(NOTE_NUMBER),
                 DocumentDates.create(Date.of(ISSUE_DATE), Date.of(ISSUE_DATE), Date.of(ORDER_DATE)),
-                References.create(
-                        NoteReference.create("ORDER-1"),
-                        NoteReference.create(CUSTOMER_ORDER_REFERENCE),
+                References.create( NoteReference.create("ORDER-1"), NoteReference.create(CUSTOMER_ORDER_REFERENCE),
                         NoteReference.create("12345")),
-                SalesCustomer.create(Code.create(CUSTOMER_CODE), TradeName.create("ACME")),
-                null,
-                PaymentMethod.create(PaymentMethodName.create("Transfer"),
-                        PaymentDays.of(List.of(10, 20)), PaymentIntervalDays.create(30),
-                        NumberOfPayments.create(2)),
+                SalesCustomer.create(Code.create(CUSTOMER_CODE), TradeName.create("ACME")), null,
+                PaymentMethod.create(PaymentMethodName.create("Transfer"), PaymentDays.of(List.of(10, 20)),
+                        PaymentIntervalDays.create(30), NumberOfPayments.create(2)),
                 BillingType.MONTHLY,
                 TaxConfiguration.create(VatRegime.of("RE"), VatExemption.NONE,
-                        DocumentVatRates.create(Map.of(ProductVatType.STANDARD,
-                                VatRate.create(new BigDecimal("21.00")))), null),
-                totals,
-                ShippingDetails.create(
-                        TransportType.PAID,
-                        Address.create("CALLE", "Principal", "1", null, null, "A Coruña", "15010", "A Coruña",
-                                "ES", "España"),
-                        Carrier.create(Code.create(7), ShippingServiceName.create("SEUR")),
-                        PackageCount.create(2),
-                        Weight.create(new BigDecimal("2.500")),
-                        Tracking.create("TRK-123", "https://tracking.example.com/1"),
+                        DocumentVatRates.create(Map.of(ProductVatType.STANDARD, VatRate.create(new BigDecimal("21.00")))),
                         null),
+                totals,
+                ShippingDetails.create( TransportType.PAID,
+                        Address.create("CALLE", "Principal", "1", null, null, "A Coruña", "15010", "A Coruña", "ES", "España"),
+                        Carrier.create(Code.create(7), ShippingServiceName.create("SEUR")), PackageCount.create(2),
+                        Weight.create(new BigDecimal("2.500")),
+                        Tracking.create("TRK-123", "https://tracking.example.com/1"), null),
                 DocumentObservations.create(ObservationText.create("public observation"),
                         ObservationText.create("internal observation")),
                 DocumentCurrency.create(currency, BigDecimal.ONE),

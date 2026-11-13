@@ -12,11 +12,11 @@ import io.swagger.v3.oas.annotations.media.Schema;
 @Schema(description = ProviderSchemaDescriptions.PROVIDER_COMMERCIAL_DESC)
 public record ProviderCommercialDto(
 
-        @Schema(description = "Tipo de proveedor (PROVIDER, CREDITOR, CARRIER)", example = "PROVIDER")
-        ProviderType providerType,
+        @Schema(description = "Tipo de proveedor (PROVIDER, CREDITOR, CARRIER). Token de dominio en inglés; un valor desconocido se rechaza con 400.", example = "PROVIDER")
+        String providerType,
 
-        @Schema(description = "Estado ISO del proveedor (NONE, CERTIFICATE_APPROVED, HISTORY_APPROVED, TRIAL_APPROVED, REJECTED_APPROVED, REJECTED)", example = "NONE")
-        IsoStatus isoStatus,
+        @Schema(description = "Estado ISO del proveedor (NONE, CERTIFICATE_APPROVED, HISTORY_APPROVED, TRIAL_APPROVED, REJECTED_APPROVED, REJECTED). Token de dominio en inglés; un valor desconocido se rechaza con 400.", example = "NONE")
+        String isoStatus,
 
         @Schema(description = "Agente comercial del proveedor", example = "Zoca")
         String agent,
@@ -36,8 +36,8 @@ public record ProviderCommercialDto(
 
     public static ProviderCommercialDto from(ProviderCommercial commercial) {
         return new ProviderCommercialDto(
-                commercial.providerType(),
-                commercial.isoStatus(),
+                commercial.providerType() == null ? null : commercial.providerType().name(),
+                commercial.isoStatus() == null ? null : commercial.isoStatus().name(),
                 commercial.agent() == null ? null : commercial.agent().value(),
                 commercial.transportType(),
                 commercial.shippingService() == null ? null : commercial.shippingService().value(),
@@ -49,8 +49,8 @@ public record ProviderCommercialDto(
         String rawCurrency = currencyCode == null ? "EUR" : currencyCode;
         Currency resolvedCurrency = Currency.fromCode(rawCurrency);
         return ProviderCommercial.create(
-                providerType,
-                isoStatus,
+                providerType == null ? null : ProviderType.parse(providerType),
+                IsoStatus.parse(isoStatus),
                 AgentName.create(agent),
                 transportType,
                 ShippingServiceName.create(shippingService),

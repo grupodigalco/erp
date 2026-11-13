@@ -14,16 +14,21 @@ import com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.SalesNoteDef
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.currency.SalesNoteForeignCurrencyMapper;
 import com.digalco.erp.shared.domain.valueobjects.money.Amount;
 import com.digalco.erp.shared.domain.valueobjects.money.Currency;
+import com.digalco.erp.shared.domain.valueobjects.money.DecimalScales;
 import com.digalco.erp.shared.domain.valueobjects.tax.ProductVatType;
 import com.digalco.erp.shared.infrastructure.erp.wingest.tax.ProductVatTypeColumnTranslator;
 
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.util.List;
+import com.digalco.erp.shared.domain.valueobjects.money.DecimalScales;
 
 public final class SalesNoteLinePricingMapper {
 
-    private static final int DISCOUNT_SCALE = 2;
+    // The precision of the intermediate division of a discount step. It is a computation
+    // precision, not a scale of a stored value: the percentage written in the column carries two
+    // decimals and the amounts carry the money scale (ADR-054).
+    private static final int DIVISION_PRECISION = 10;
+
     private static final BigDecimal HUNDRED = new BigDecimal("100");
 
     private SalesNoteLinePricingMapper() {
@@ -70,10 +75,10 @@ public final class SalesNoteLinePricingMapper {
         // The read path uses the bypass constructors: a legacy row must never fail the
         // rehydration because of an amount or a discount (ADR-007).
         return new LineCommercialPricing(
-                new Amount(cost.setScale(DISCOUNT_SCALE, RoundingMode.HALF_UP), currency),
-                new Amount(price.setScale(DISCOUNT_SCALE, RoundingMode.HALF_UP), currency),
+                new Amount(DecimalScales.scale(cost, DecimalScales.MONEY_SCALE), currency),
+                new Amount(DecimalScales.scale(price, DecimalScales.MONEY_SCALE), currency),
                 toDomainDiscount(pricing.getTandto()),
-                new Amount(total.setScale(DISCOUNT_SCALE, RoundingMode.HALF_UP), currency));
+                new Amount(DecimalScales.scale(total, DecimalScales.MONEY_SCALE), currency));
     }
 
     // A legacy row written by an older bridge version holds no amount in the "div" columns, so the
@@ -105,16 +110,16 @@ public final class SalesNoteLinePricingMapper {
 
     private static BigDecimal amount(Amount value) {
         if (value == null || value.value() == null) {
-            return SalesNoteDefaults.zero(SalesNoteDefaults.AMOUNT_SCALE);
+            return DecimalScales.zero(DecimalScales.COLUMN_SCALE);
         }
-        return SalesNoteDefaults.scale(value.value(), SalesNoteDefaults.AMOUNT_SCALE);
+        return DecimalScales.scale(value.value(), DecimalScales.COLUMN_SCALE);
     }
 
     // The base currency amount of the line: the document amount divided by the exchange rate.
     private static BigDecimal baseAmount(Amount documentAmount, BigDecimal exchangeRate) {
         BigDecimal value = amount(documentAmount);
         return SalesNoteCurrencyConversion.toBaseCurrency(value, exchangeRate,
-                SalesNoteDefaults.AMOUNT_SCALE);
+                DecimalScales.COLUMN_SCALE);
     }
 
     // The document currency amount of a column that stores the base currency. Without an exchange
@@ -124,24 +129,26 @@ public final class SalesNoteLinePricingMapper {
             return null;
         }
         return SalesNoteCurrencyConversion.toDocumentCurrency(baseAmount, exchangeRate,
-                SalesNoteDefaults.AMOUNT_SCALE);
+                DecimalScales.COLUMN_SCALE);
     }
 
     // TANDTO is a percentage, so only a percentage discount can be written in it: a fixed amount
     // discount has no percentage and is written as zero instead of an invented figure.
     private static BigDecimal discountPercentage(LineCommercialPricing pricing) {
         if (pricing == null || pricing.discount() == null) {
-            return SalesNoteDefaults.zero(DISCOUNT_SCALE);
+            return DecimalScales.zero(SalesNoteDefaults.DISCOUNT_PERCENTAGE_SCALE);
         }
         LineDiscount discount = pricing.discount();
         if (discount.kind() != LineDiscount.LineDiscountKind.PERCENTAGE_CASCADE) {
-            return SalesNoteDefaults.zero(DISCOUNT_SCALE);
+            return DecimalScales.zero(SalesNoteDefaults.DISCOUNT_PERCENTAGE_SCALE);
         }
         BigDecimal remaining = BigDecimal.ONE;
         for (BigDecimal step : discount.percentageSteps()) {
-            remaining = remaining.multiply(BigDecimal.ONE.subtract(step.divide(HUNDRED, 10, RoundingMode.HALF_UP)));
+            remaining = remaining.multiply(BigDecimal.ONE.subtract(
+                    step.divide(HUNDRED, DIVISION_PRECISION, DecimalScales.ROUNDING_MODE)));
         }
-        return SalesNoteDefaults.scale(BigDecimal.ONE.subtract(remaining).multiply(HUNDRED), DISCOUNT_SCALE);
+        return DecimalScales.scale(BigDecimal.ONE.subtract(remaining).multiply(HUNDRED),
+                SalesNoteDefaults.DISCOUNT_PERCENTAGE_SCALE);
     }
 
     private static LineDiscount toDomainDiscount(BigDecimal percentage) {

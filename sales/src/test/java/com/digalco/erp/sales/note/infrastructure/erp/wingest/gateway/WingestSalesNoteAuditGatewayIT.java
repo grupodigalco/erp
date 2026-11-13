@@ -20,10 +20,12 @@ import com.digalco.erp.sales.note.domain.valueobjects.LineNumber;
 import com.digalco.erp.sales.note.domain.valueobjects.LineTaxInfo;
 import com.digalco.erp.sales.note.domain.valueobjects.NoteNumber;
 import com.digalco.erp.sales.note.domain.valueobjects.NoteReference;
+import com.digalco.erp.sales.note.domain.valueobjects.ObservationText;
 import com.digalco.erp.sales.note.domain.valueobjects.PackageCount;
 import com.digalco.erp.sales.note.domain.valueobjects.Quantity;
 import com.digalco.erp.sales.note.domain.valueobjects.References;
 import com.digalco.erp.sales.note.domain.valueobjects.SalesCustomer;
+import com.digalco.erp.sales.note.domain.valueobjects.SalesNoteId;
 import com.digalco.erp.sales.note.domain.valueobjects.ShippingDetails;
 import com.digalco.erp.sales.note.domain.valueobjects.TaxConfiguration;
 import com.digalco.erp.sales.note.domain.valueobjects.Tracking;
@@ -33,6 +35,7 @@ import com.digalco.erp.sales.note.domain.valueobjects.VatRate;
 import com.digalco.erp.sales.note.domain.valueobjects.WarrantyCoverage;
 import com.digalco.erp.sales.note.domain.valueobjects.Weight;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.SalesNoteDefaults;
+import com.digalco.erp.shared.application.audit.AuditColumnKey;
 import com.digalco.erp.shared.application.audit.AuditSnapshot;
 import com.digalco.erp.shared.application.audit.AuditSnapshotComparator;
 import com.digalco.erp.shared.application.projection.PaymentMethodProjection;
@@ -54,7 +57,6 @@ import com.digalco.erp.shared.domain.valueobjects.shipping.TransportType;
 import com.digalco.erp.shared.domain.valueobjects.tax.ProductVatType;
 import com.digalco.erp.shared.domain.valueobjects.tax.VatRegime;
 import com.digalco.erp.shared.domain.valueobjects.temporal.Date;
-import com.digalco.erp.shared.domain.valueobjects.text.ObservationText;
 import com.digalco.erp.shared.infrastructure.erp.wingest.counter.service.WingestCounterService;
 import com.digalco.erp.shared.infrastructure.erp.wingest.paymentmethods.entity.PaymentMethodsEntity;
 import com.digalco.erp.shared.infrastructure.erp.wingest.paymentmethods.repository.WingestPaymentMethodGateway;
@@ -233,7 +235,7 @@ class WingestSalesNoteAuditGatewayIT extends AbstractMssqlIT {
 
     @Test
     @DisplayName("a note written by the bridge has no discrepancy with the snapshot of the writer")
-    // The euro note writes the currency sentinel of the char(3) column CODDIV, so the read side
+    // The euro note writes the currency sentinel of the char(3) currency column, so the read side
     // holds it trimmed and the written side holds it padded: the comparator strips the padding
     // of the char(n) columns, and that is where the two sides meet.
     void aNoteWrittenByTheBridgeHasNoDiscrepancyWithTheSnapshotOfTheWriter() {
@@ -244,7 +246,7 @@ class WingestSalesNoteAuditGatewayIT extends AbstractMssqlIT {
 
         AuditSnapshot expected = auditGateway.expectedSnapshot(SalesNoteMother.aNote(), projection());
         Optional<AuditSnapshot> actual =
-                auditGateway.findSnapshot(Exercise.create(SalesNoteMother.EXERCISE), NoteNumber.create(NOTE_NUMBER));
+                auditGateway.findSnapshot(SalesNoteId.create(Exercise.create(SalesNoteMother.EXERCISE), NoteNumber.create(NOTE_NUMBER)));
 
         assertThat(actual).isPresent();
         assertThat(actual.orElseThrow().documentKey())
@@ -261,7 +263,7 @@ class WingestSalesNoteAuditGatewayIT extends AbstractMssqlIT {
     @Test
     @DisplayName("the snapshot of a stored note is the snapshot the writer builds for the same note")
     void theSnapshotOfAStoredNoteIsTheSnapshotTheWriterBuildsForTheSameNote() {
-        // The note in dollars carries no currency sentinel in a char(3) column, so both sides of
+        // The note in dollars carries no currency sentinel in the char(3) currency column, so both sides of
         // the comparison hold exactly the same value in every comparable column.
         gateway.create(SalesNoteMother.aUsdNote(), projection());
 
@@ -270,7 +272,7 @@ class WingestSalesNoteAuditGatewayIT extends AbstractMssqlIT {
 
         AuditSnapshot expected = auditGateway.expectedSnapshot(SalesNoteMother.aUsdNote(), projection());
         Optional<AuditSnapshot> actual =
-                auditGateway.findSnapshot(Exercise.create(SalesNoteMother.EXERCISE), NoteNumber.create(NOTE_NUMBER));
+                auditGateway.findSnapshot(SalesNoteId.create(Exercise.create(SalesNoteMother.EXERCISE), NoteNumber.create(NOTE_NUMBER)));
 
         assertThat(actual).isPresent();
         assertThat(actual.orElseThrow())
@@ -284,8 +286,7 @@ class WingestSalesNoteAuditGatewayIT extends AbstractMssqlIT {
     @Test
     @DisplayName("findSnapshot returns empty for a note that does not exist")
     void findSnapshotReturnsEmptyForANoteThatDoesNotExist() {
-        assertThat(auditGateway.findSnapshot(Exercise.create(SalesNoteMother.EXERCISE),
-                NoteNumber.create(UNKNOWN_NOTE_NUMBER))).isEmpty();
+        assertThat(auditGateway.findSnapshot(SalesNoteId.create(Exercise.create(SalesNoteMother.EXERCISE), NoteNumber.create(UNKNOWN_NOTE_NUMBER)))).isEmpty();
     }
 
     @Test
@@ -297,13 +298,13 @@ class WingestSalesNoteAuditGatewayIT extends AbstractMssqlIT {
         em.clear();
 
         Optional<AuditSnapshot> snapshot =
-                auditGateway.findSnapshot(Exercise.create(SalesNoteMother.EXERCISE), NoteNumber.create(NOTE_NUMBER));
+                auditGateway.findSnapshot(SalesNoteId.create(Exercise.create(SalesNoteMother.EXERCISE), NoteNumber.create(NOTE_NUMBER)));
 
         assertThat(snapshot).isPresent();
         assertThat(snapshot.orElseThrow().documentKey())
                 .as("Datom sent a four digit exercise and Wingest stores two digits")
                 .isEqualTo("26/000100");
-        assertThat(snapshot.orElseThrow().columns().get("EJEALB").value())
+        assertThat(snapshot.orElseThrow().columns().get(AuditColumnKey.EXERCISE).value())
                 .as("the comparable column of the exercise carries the stored form")
                 .isEqualTo(String.valueOf(STORED_EXERCISE));
     }
@@ -338,36 +339,28 @@ class WingestSalesNoteAuditGatewayIT extends AbstractMssqlIT {
                 amount("121.00", currency),
                 List.of(VatBreakdownLine.create(ProductVatType.STANDARD, VatRate.create(new BigDecimal("21.00")),
                         amount("100.00", currency), amount("21.00", currency), amount("121.00", currency))));
-        return SalesNote.create(
-                Exercise.create(exercise),
+        return SalesNote.create(SalesNoteId.create(Exercise.create(exercise), NoteNumber.create(noteNumber)),
                 BillingSeries.MAIN,
-                NoteNumber.create(noteNumber),
                 DocumentDates.create(Date.of(issueDate), Date.of(issueDate.plusDays(2)),
                         Date.of(issueDate.minusDays(9))),
                 References.create(NoteReference.create("ORDER-1"), NoteReference.create("12345"),
                         NoteReference.create("WEB-1")),
-                SalesCustomer.create(Code.create(CUSTOMER_CODE), TradeName.create("GRUPO DIGALCO")),
-                null,
+                SalesCustomer.create(Code.create(CUSTOMER_CODE), TradeName.create("GRUPO DIGALCO")), null,
                 PaymentMethod.create(PaymentMethodName.create(SalesNoteMother.PAYMENT_METHOD_NAME),
                         PaymentDays.of(List.of(10, 20)), PaymentIntervalDays.create(30), NumberOfPayments.create(2)),
                 BillingType.MONTHLY,
                 TaxConfiguration.create(VatRegime.of("RE"), VatExemption.NONE,
-                        DocumentVatRates.create(Map.of(ProductVatType.STANDARD,
-                                VatRate.create(new BigDecimal("21.00")))), null),
-                totals,
-                ShippingDetails.create(
-                        TransportType.PAID,
-                        Address.create("CALLE", "Principal", "1", null, null, "A Coruña", "15010", "A Coruña",
-                                "ES", "España"),
-                        Carrier.create(Code.create(7), ShippingServiceName.create("SEUR")),
-                        PackageCount.create(2),
-                        Weight.create(new BigDecimal("2.500")),
-                        Tracking.create("TRK-123", "https://tracking.example.com/1"),
+                        DocumentVatRates.create(Map.of(ProductVatType.STANDARD, VatRate.create(new BigDecimal("21.00")))),
                         null),
+                totals,
+                ShippingDetails.create( TransportType.PAID,
+                        Address.create("CALLE", "Principal", "1", null, null, "A Coruña", "15010", "A Coruña", "ES", "España"),
+                        Carrier.create(Code.create(7), ShippingServiceName.create("SEUR")), PackageCount.create(2),
+                        Weight.create(new BigDecimal("2.500")),
+                        Tracking.create("TRK-123", "https://tracking.example.com/1"), null),
                 DocumentObservations.create(ObservationText.create("public observation"),
                         ObservationText.create("internal observation")),
-                DocumentCurrency.euro(),
-                List.of(line));
+                DocumentCurrency.euro(), List.of(line));
     }
 
     private static Amount amount(String value, Currency currency) {

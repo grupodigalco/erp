@@ -364,3 +364,108 @@ The bypass contract for every VO is locked in by a `@Nested`
 `BypassConstruction` test class. Any future change that re-introduces
 validation in the canonical constructor must break these tests and
 trigger an ADR revision.
+
+---
+
+## 7. Amendment (2026-11-09): the construction path as an explicit parameter
+
+The two paths are not only a convention about *which* constructor a mapper
+calls — the choice between them can be a **runtime decision**. The purchase
+note flows make it explicit.
+
+`purchase/` builds the same `PurchaseNote` aggregate in two flows:
+
+| Flow | Construction | Why |
+|---|---|---|
+| Synchronization (`SyncPurchaseNoteUseCase`) | `PurchaseNote.create(...)` (validated) | A taxable base that does not match the sum of the lines is a **payload to reject** (422). |
+| Audit (`AuditPurchaseNoteUseCase`, `AuditPurchaseNoteBatchUseCase`) | `new PurchaseNote(...)` (canonical bypass) | The very same mismatch is a **discrepancy to report**, not a payload to reject (ADR-045 §2.10). |
+
+Before this amendment the choice was hidden in two overloads of
+`PurchaseNoteCommandMapper.toDomain(...)` — one per command type — and that
+forced the payload types themselves to be duplicated: a Sync copy and an
+Audit copy of the same note, byte for byte. The amendment makes the choice a
+**parameter** of a single mapper method:
+
+```java
+public enum Construction { VALIDATED, BYPASS }
+
+public static PurchaseNote toDomain(PurchaseNoteCommand command, Construction construction)
+```
+
+Three consequences:
+
+1. **The payload types are no longer duplicated.** The sync and the audit
+   flows share one HTTP DTO and one application command. The flow is a *use*
+   of the payload, not its identity.
+2. **The construction path is declared by the use case that owns the flow**,
+   not inferred from the name of a type.
+3. **No third construction path is introduced.** `PurchaseNote.ofBypass(...)`
+   was considered and **rejected**: §3.1 already states that the canonical
+   constructor *is* the bypass, and that aliases (`fromStorage`, `rehydrate`,
+   `unsafe`, `bypass`) are over-decoration. The bypass stays
+   `new PurchaseNote(...)`.
+
+The value objects inside the aggregate are still built with their validated
+factories in **both** flows, so an absent amount or a blank product code
+remains a malformed payload in the audit as well; only the aggregate-level
+invariants (empty lines, base versus sum of the lines) are relaxed by the
+bypass.
+
+Tracking: [`odd/tasks/task-07-purchase-payload-command-unification.md`](../../../odd/tasks/task-07-purchase-payload-command-unification.md).
+
+## 8. Amendment (2026-11-09): read-path bypass discipline
+
+Every module's rehydration path — the mapper that turns an already
+persisted Wingest row (Entity) back into the domain — must build its value
+objects with the **canonical constructor**, never with a validated factory.
+§3.1 already states that the canonical constructor *is* the bypass; this
+amendment fixes the rule as an obligation of every read path and enumerates
+the points that were still using a validated factory.
+
+### 8.1 The rule
+
+> A legacy row must never make the read throw.
+
+A row that was legal when it was written cannot mutate to satisfy an
+invariant introduced later, and the bridge is stateless (ADR-001 §2.2): it
+cannot repair it either. So the rehydration path carries the persisted
+value **verbatim** and lets Datom decide what to do with the mismatch
+(§3.7). The validated factories (`X.create(...)`, `X.of(...)`) stay on the
+**DTO → Domain** path only.
+
+### 8.2 The eight points fixed by TASK-20
+
+| Module | Point | Was | Now |
+|---|---|---|---|
+| `sales` | `SalesNoteShippingMapper` — `PESO` | `Weight.create(...)` | `new Weight(...)` |
+| `sales` | `SalesNoteShippingMapper` — `IMPPOR` / `GASFINDIV` | `Amount.create(...)` | `new Amount(...)` |
+| `sales` | `SalesNoteTotalsMapper` — `NETO` / `TOTFAC` / tramos | `Amount.create(...)` | `new Amount(...)` |
+| `sales` | `SalesNoteTotalsMapper` — `TANIRPF` | `WithholdingRate.of(...)` | `new WithholdingRate(...)` |
+| `sales` | `SalesNoteCommercialConditionsMapper` — `PRIPAG` / `NUMPAG` | `PaymentIntervalDays.create(...)`, `NumberOfPayments.create(...)` | `new PaymentIntervalDays(...)`, `new NumberOfPayments(...)` |
+| `customer` | `PaymentMethodMapper` — `PRIPAG` / `NUMPAG` | `PaymentIntervalDays.create(...)`, `NumberOfPayments.create(...)` | `new PaymentIntervalDays(...)`, `new NumberOfPayments(...)` |
+| `provider` | `ProviderPaymentMethodMapper` — `PRIPAG` / `NUMPAG` | `PaymentIntervalDays.create(...)`, `NumberOfPayments.create(...)` | `new PaymentIntervalDays(...)`, `new NumberOfPayments(...)` |
+| `shared` | `PaymentConditionsColumnTranslator.paymentDays(...)` — `DIAPAG1` / `DIAPAG2` | `PaymentDays.of(...)` | `new PaymentDays(List.of(new PaymentDay(d)))` |
+| `shared` | `CountryProjectionResolver.toCountry(...)` — alpha-2 | `CountryCode.create(...)` | `new CountryCode(...)` |
+
+The write paths are untouched: `intervalDaysColumn(...)` /
+`numberOfPaymentsColumn(...)`, `PaymentDays.of(...)` on the DTO → Domain
+path and the `CountryCode.create(...)` of the DTO → Domain mappers keep
+validating, so a malformed payload from Datom is still rejected (422).
+
+### 8.3 The payment days representation
+
+`PaymentDays.of(...)` sorted, de-duplicated and range-checked its input.
+The bypass keeps the **column order** (`DIAPAG1` then `DIAPAG2`), keeps a
+**repeated day repeated** and keeps a day **outside 1..31** as it is: no
+day is dropped, none is reordered, and the read never throws. This is the
+semantics the canonical constructor already documents
+(`shared/src/test/java/com/digalco/erp/shared/domain/valueobjects/payment/PaymentDaysTest.java`).
+
+### 8.4 The normalisation that stays in the mapper
+
+Bypassing `CountryCode.create(...)` also bypasses its `trim()` +
+`uppercase()` normalisation, so the mapper keeps it: normalisation of a
+persisted column is the mapper's job (§3.2), validation is the value
+object's job (§2 of the `vo-construction` skill).
+
+Tracking: [`odd/tasks/task-20-read-path-bypass-and-category-code.md`](../../../odd/tasks/task-20-read-path-bypass-and-category-code.md).

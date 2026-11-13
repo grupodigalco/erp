@@ -33,11 +33,13 @@ public final class ProductApplicationMapper {
     }
 
     // The "no customs" default is a mapper policy and not a value object invariant (ADR-007
-    // §3.2), so the sentinel is built through the bypass constructor; any other value goes
-    // through the validated factory, which rejects a malformed heading with a 422.
+    // §3.2), but the DTO -> Domain path is the validated one (ADR-007 §3.3): the default is
+    // built through the validated factory, which accepts it because "1" is a valid heading.
+    // Any other value goes through the same factory, which rejects a malformed heading
+    // with a 422.
     private static IntrastatCode intrastatCode(String raw) {
         if (raw == null || raw.isBlank()) {
-            return new IntrastatCode(IntrastatCode.NO_CUSTOMS);
+            return IntrastatCode.create(IntrastatCode.NO_CUSTOMS);
         }
         return IntrastatCode.create(raw);
     }

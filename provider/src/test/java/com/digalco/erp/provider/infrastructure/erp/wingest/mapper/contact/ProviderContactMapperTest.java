@@ -1,6 +1,7 @@
 package com.digalco.erp.provider.infrastructure.erp.wingest.mapper.contact;
 
 import com.digalco.erp.provider.infrastructure.erp.wingest.entity.ProviderEntity;
+import com.digalco.erp.provider.infrastructure.erp.wingest.mapper.ProviderColumnResolvers;
 import com.digalco.erp.provider.testutil.Provider3366;
 import com.digalco.erp.shared.domain.valueobjects.contact.Contact;
 import com.digalco.erp.shared.domain.valueobjects.contact.Email;
@@ -16,8 +17,21 @@ import static org.assertj.core.api.Assertions.assertThat;
 @DisplayName("ProviderContactMapper (tel1 localNumber + tel2 always empty + email/percon truncation + bypass read path)")
 class ProviderContactMapperTest {
 
-    private static final int EMAIL_MAX = 100;
-    private static final int PERCON_MAX = 100;
+    private static final int EMAIL_MAX = ProviderContactMapper.EMAIL_MAX;
+    private static final int PERCON_MAX = ProviderContactMapper.PERCON_MAX;
+
+    @Test
+    @DisplayName("The module owns its own column caps — percon is varchar(100) here and cif is varchar(20)")
+    void module_owns_the_column_caps() {
+        assertThat(ProviderContactMapper.PERCON_MAX)
+                .as("PERCON is varchar(100) in the provider table — the cap lives in the owning module")
+                .isEqualTo(100);
+        assertThat(ProviderContactMapper.EMAIL_MAX).isEqualTo(100);
+        assertThat(ProviderContactMapper.TEL1_MAX).isEqualTo(20);
+        assertThat(ProviderColumnResolvers.CIF_MAX)
+                .as("CIF is varchar(20) in the provider table — the cap lives in the owning module")
+                .isEqualTo(20);
+    }
 
     // ====================================================================
     // toEntity — Contact VO → ProviderEntityContact
@@ -26,7 +40,7 @@ class ProviderContactMapperTest {
     //   - tel1   ← contact.phone().localNumber()                       (prefix discarded)
     //   - tel2   ← ""                                                 (the provider has a single PhoneNumber; no tel2)
     //   - email  ← MappingUtils.truncate(contact.email(), EMAIL_MAX=100)
-    //   - percon ← MappingUtils.truncate(ProviderContactNameFormatter.format(...), PERCON_MAX=100)
+    //   - percon ← ContactColumnTranslator.format(...) with PERCON_MAX=100
     // contact == null is a no-op (no NPE, no silent write).
     // ====================================================================
 
@@ -117,7 +131,7 @@ class ProviderContactMapperTest {
         }
 
         @Test
-        @DisplayName("first + ' ' + last > 100 chars → percon composed by ProviderContactNameFormatter, then truncated to exactly 100 chars (PERCON_MAX)")
+        @DisplayName("first + ' ' + last > 100 chars → percon composed by the shared ContactColumnTranslator, then truncated to exactly 100 chars (PERCON_MAX)")
         void toEntity_percon_composed_and_truncated_to_100_chars() {
             String longFirst = "a".repeat(110);
             String last = "b";

@@ -10,19 +10,21 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import com.digalco.erp.purchase.application.dto.AuditPurchaseNoteCommand;
-import com.digalco.erp.purchase.application.dto.AuditPurchaseNoteLineCommand;
-import com.digalco.erp.purchase.application.dto.Discrepancy;
-import com.digalco.erp.purchase.application.dto.PurchaseNoteAuditReport;
+import com.digalco.erp.purchase.application.dto.PurchaseNoteCommand;
+import com.digalco.erp.purchase.application.dto.PurchaseNoteLineCommand;
 import com.digalco.erp.purchase.application.ports.ErpPurchaseNoteAuditGateway;
+import com.digalco.erp.purchase.domain.exception.InvalidPurchaseNoteValueException;
 import com.digalco.erp.purchase.domain.model.vo.PurchaseNoteNumber;
 import com.digalco.erp.shared.application.audit.AuditColumn;
+import com.digalco.erp.shared.application.audit.AuditColumnKey;
 import com.digalco.erp.shared.application.audit.AuditColumnKind;
 import com.digalco.erp.shared.application.audit.AuditDiscrepancyCode;
 import com.digalco.erp.shared.application.audit.AuditDiscrepancyScope;
 import com.digalco.erp.shared.application.audit.AuditDiscrepancySeverity;
 import com.digalco.erp.shared.application.audit.AuditLineSnapshot;
 import com.digalco.erp.shared.application.audit.AuditSnapshot;
+import com.digalco.erp.shared.application.audit.http.AuditDiscrepancyDto;
+import com.digalco.erp.shared.application.audit.http.AuditResultDto;
 import com.digalco.erp.shared.domain.valueobjects.fiscal.Exercise;
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -64,7 +66,7 @@ class AuditPurchaseNoteUseCaseTest {
         when(gateway.findSnapshot(any(), any()))
                 .thenReturn(Optional.of(snapshot(DOCUMENT_KEY, headerColumns(), List.of(line(1, lineColumns())))));
 
-        PurchaseNoteAuditReport report = useCase.execute(aCommand());
+        AuditResultDto report = useCase.execute(aCommand());
 
         assertThat(report.documentKey()).isEqualTo(DOCUMENT_KEY);
         assertThat(report.discrepancies()).isEmpty();
@@ -75,18 +77,18 @@ class AuditPurchaseNoteUseCaseTest {
     void execute_reports_a_note_absent_from_the_external_erp() {
         when(gateway.findSnapshot(any(), any())).thenReturn(Optional.empty());
 
-        PurchaseNoteAuditReport report = useCase.execute(aCommand());
+        AuditResultDto report = useCase.execute(aCommand());
 
         assertThat(report.documentKey()).isEqualTo(DOCUMENT_KEY);
         assertThat(report.discrepancies())
                 .extracting(
-                        Discrepancy::scope,
-                        Discrepancy::lineNumber,
-                        Discrepancy::type,
-                        Discrepancy::field,
-                        Discrepancy::expectedValue,
-                        Discrepancy::actualValue,
-                        Discrepancy::severity)
+                        AuditDiscrepancyDto::scope,
+                        AuditDiscrepancyDto::lineNumber,
+                        AuditDiscrepancyDto::code,
+                        AuditDiscrepancyDto::field,
+                        AuditDiscrepancyDto::expectedValue,
+                        AuditDiscrepancyDto::actualValue,
+                        AuditDiscrepancyDto::severity)
                 .containsExactly(tuple(
                         AuditDiscrepancyScope.HEADER,
                         null,
@@ -100,25 +102,25 @@ class AuditPurchaseNoteUseCaseTest {
     @Test
     @DisplayName("reports a differing header column as HEADER_FIELD_MISMATCH")
     void execute_reports_a_differing_header_column_as_header_field_mismatch() {
-        Map<String, AuditColumn> actualColumns = headerColumns();
-        actualColumns.put("TOTFAC", exact("61.500000"));
+        Map<AuditColumnKey, AuditColumn> actualColumns = headerColumns();
+        actualColumns.put(AuditColumnKey.TOTAL_AMOUNT, exact("61.500000"));
         when(gateway.findSnapshot(any(), any()))
                 .thenReturn(Optional.of(snapshot(DOCUMENT_KEY, actualColumns, List.of(line(1, lineColumns())))));
 
-        PurchaseNoteAuditReport report = useCase.execute(aCommand());
+        AuditResultDto report = useCase.execute(aCommand());
 
         assertThat(report.discrepancies())
                 .extracting(
-                        Discrepancy::scope,
-                        Discrepancy::type,
-                        Discrepancy::field,
-                        Discrepancy::expectedValue,
-                        Discrepancy::actualValue,
-                        Discrepancy::severity)
+                        AuditDiscrepancyDto::scope,
+                        AuditDiscrepancyDto::code,
+                        AuditDiscrepancyDto::field,
+                        AuditDiscrepancyDto::expectedValue,
+                        AuditDiscrepancyDto::actualValue,
+                        AuditDiscrepancyDto::severity)
                 .containsExactly(tuple(
                         AuditDiscrepancyScope.HEADER,
                         AuditDiscrepancyCode.HEADER_FIELD_MISMATCH,
-                        "TOTFAC",
+                        "TOTAL_AMOUNT",
                         "36.300000",
                         "61.500000",
                         AuditDiscrepancySeverity.ERROR));
@@ -127,27 +129,27 @@ class AuditPurchaseNoteUseCaseTest {
     @Test
     @DisplayName("reports a differing line column as LINE_FIELD_MISMATCH")
     void execute_reports_a_differing_line_column_as_line_field_mismatch() {
-        Map<String, AuditColumn> actualLineColumns = lineColumns();
-        actualLineColumns.put("PRE", exact("16.000000"));
+        Map<AuditColumnKey, AuditColumn> actualLineColumns = lineColumns();
+        actualLineColumns.put(AuditColumnKey.UNIT_PRICE, exact("16.000000"));
         when(gateway.findSnapshot(any(), any()))
                 .thenReturn(Optional.of(snapshot(DOCUMENT_KEY, headerColumns(),
                         List.of(line(1, actualLineColumns)))));
 
-        PurchaseNoteAuditReport report = useCase.execute(aCommand());
+        AuditResultDto report = useCase.execute(aCommand());
 
         assertThat(report.discrepancies())
                 .extracting(
-                        Discrepancy::scope,
-                        Discrepancy::lineNumber,
-                        Discrepancy::type,
-                        Discrepancy::field,
-                        Discrepancy::expectedValue,
-                        Discrepancy::actualValue)
+                        AuditDiscrepancyDto::scope,
+                        AuditDiscrepancyDto::lineNumber,
+                        AuditDiscrepancyDto::code,
+                        AuditDiscrepancyDto::field,
+                        AuditDiscrepancyDto::expectedValue,
+                        AuditDiscrepancyDto::actualValue)
                 .containsExactly(tuple(
                         AuditDiscrepancyScope.LINE,
                         1,
                         AuditDiscrepancyCode.LINE_FIELD_MISMATCH,
-                        "lines[1].PRE",
+                        "lines[1].UNIT_PRICE",
                         "15.000000",
                         "16.000000"));
     }
@@ -158,15 +160,15 @@ class AuditPurchaseNoteUseCaseTest {
         when(gateway.findSnapshot(any(), any()))
                 .thenReturn(Optional.of(snapshot(DOCUMENT_KEY, headerColumns(), List.of())));
 
-        PurchaseNoteAuditReport report = useCase.execute(aCommand());
+        AuditResultDto report = useCase.execute(aCommand());
 
         assertThat(report.discrepancies())
                 .extracting(
-                        Discrepancy::scope,
-                        Discrepancy::lineNumber,
-                        Discrepancy::type,
-                        Discrepancy::field,
-                        Discrepancy::severity)
+                        AuditDiscrepancyDto::scope,
+                        AuditDiscrepancyDto::lineNumber,
+                        AuditDiscrepancyDto::code,
+                        AuditDiscrepancyDto::field,
+                        AuditDiscrepancyDto::severity)
                 .containsExactly(tuple(
                         AuditDiscrepancyScope.LINE,
                         1,
@@ -184,14 +186,14 @@ class AuditPurchaseNoteUseCaseTest {
                 .thenReturn(Optional.of(snapshot(DOCUMENT_KEY, headerColumns(),
                         List.of(line(7, lineColumns())))));
 
-        PurchaseNoteAuditReport report = useCase.execute(aCommand());
+        AuditResultDto report = useCase.execute(aCommand());
 
         assertThat(report.discrepancies())
                 .extracting(
-                        Discrepancy::scope,
-                        Discrepancy::lineNumber,
-                        Discrepancy::type,
-                        Discrepancy::severity)
+                        AuditDiscrepancyDto::scope,
+                        AuditDiscrepancyDto::lineNumber,
+                        AuditDiscrepancyDto::code,
+                        AuditDiscrepancyDto::severity)
                 .containsExactly(tuple(
                         AuditDiscrepancyScope.LINE,
                         7,
@@ -216,7 +218,7 @@ class AuditPurchaseNoteUseCaseTest {
         when(gateway.findSnapshot(any(), any()))
                 .thenReturn(Optional.of(snapshot("99/999999", headerColumns(), List.of(line(1, lineColumns())))));
 
-        PurchaseNoteAuditReport report = useCase.execute(aCommand());
+        AuditResultDto report = useCase.execute(aCommand());
 
         InOrder order = inOrder(gateway);
         order.verify(gateway).expectedSnapshot(any());
@@ -229,20 +231,19 @@ class AuditPurchaseNoteUseCaseTest {
     void execute_audits_an_inconsistent_taxable_base_instead_of_rejecting_it() {
         when(gateway.findSnapshot(any(), any()))
                 .thenReturn(Optional.of(snapshot(DOCUMENT_KEY, headerColumns(), List.of(line(1, lineColumns())))));
-        AuditPurchaseNoteCommand command = new AuditPurchaseNoteCommand(
+        PurchaseNoteCommand command = new PurchaseNoteCommand(
                 EXERCISE,
                 NOTE_NUMBER,
-                null,
                 ISSUE_DATE,
                 42,
                 "C1",
                 new BigDecimal("99.00"),
                 new BigDecimal("6.30"),
                 new BigDecimal("105.30"),
-                List.of(new AuditPurchaseNoteLineCommand(1, "ART-1", new BigDecimal("2.000000"),
+                List.of(new PurchaseNoteLineCommand(1, "ART-1", new BigDecimal("2.000000"),
                         new BigDecimal("15.00"), new BigDecimal("30.00"), "raw material")));
 
-        PurchaseNoteAuditReport report = useCase.execute(command);
+        AuditResultDto report = useCase.execute(command);
 
         assertThat(report.documentKey()).isEqualTo(DOCUMENT_KEY);
     }
@@ -250,66 +251,64 @@ class AuditPurchaseNoteUseCaseTest {
     @Test
     @DisplayName("rejects a malformed payload and never consults the external ERP")
     void execute_rejects_a_malformed_payload_and_never_consults_the_external_erp() {
-        AuditPurchaseNoteCommand command = new AuditPurchaseNoteCommand(
+        PurchaseNoteCommand command = new PurchaseNoteCommand(
                 EXERCISE,
                 NOTE_NUMBER,
-                null,
                 ISSUE_DATE,
                 42,
                 "C1",
                 null,
                 new BigDecimal("6.30"),
                 new BigDecimal("36.30"),
-                List.of(new AuditPurchaseNoteLineCommand(1, "ART-1", new BigDecimal("2.000000"),
+                List.of(new PurchaseNoteLineCommand(1, "ART-1", new BigDecimal("2.000000"),
                         new BigDecimal("15.00"), new BigDecimal("30.00"), "raw material")));
 
         assertThatThrownBy(() -> useCase.execute(command))
-                .isInstanceOf(IllegalArgumentException.class);
+                .isInstanceOf(InvalidPurchaseNoteValueException.class);
 
         verify(gateway, never()).expectedSnapshot(any());
         verify(gateway, never()).findSnapshot(any(), any());
     }
 
-    private static AuditPurchaseNoteCommand aCommand() {
-        return new AuditPurchaseNoteCommand(
+    private static PurchaseNoteCommand aCommand() {
+        return new PurchaseNoteCommand(
                 EXERCISE,
                 NOTE_NUMBER,
-                null,
                 ISSUE_DATE,
                 42,
                 "C1",
                 new BigDecimal("30.00"),
                 new BigDecimal("6.30"),
                 new BigDecimal("36.30"),
-                List.of(new AuditPurchaseNoteLineCommand(1, "ART-1", new BigDecimal("2.000000"),
+                List.of(new PurchaseNoteLineCommand(1, "ART-1", new BigDecimal("2.000000"),
                         new BigDecimal("15.00"), new BigDecimal("30.00"), "raw material")));
     }
 
-    private static Map<String, AuditColumn> headerColumns() {
-        Map<String, AuditColumn> columns = new LinkedHashMap<>();
-        columns.put("CODPRO", exact("42"));
-        columns.put("FORPAG", exact("C1"));
-        columns.put("FECALB", exact("2026-03-01"));
-        columns.put("IMPBAS1", exact("30.000000"));
-        columns.put("IMPIVA1", exact("6.300000"));
-        columns.put("TOTFAC", exact("36.300000"));
+    private static Map<AuditColumnKey, AuditColumn> headerColumns() {
+        Map<AuditColumnKey, AuditColumn> columns = new LinkedHashMap<>();
+        columns.put(AuditColumnKey.PROVIDER_CODE, exact("42"));
+        columns.put(AuditColumnKey.PAYMENT_METHOD, exact("C1"));
+        columns.put(AuditColumnKey.ISSUE_DATE, exact("2026-03-01"));
+        columns.put(AuditColumnKey.TAX_BASE_1, exact("30.000000"));
+        columns.put(AuditColumnKey.TAX_AMOUNT_1, exact("6.300000"));
+        columns.put(AuditColumnKey.TOTAL_AMOUNT, exact("36.300000"));
         return columns;
     }
 
-    private static Map<String, AuditColumn> lineColumns() {
-        Map<String, AuditColumn> columns = new LinkedHashMap<>();
-        columns.put("NUMLIN", exact("1"));
-        columns.put("CODART", exact("ART-1"));
-        columns.put("DESMOD", new AuditColumn("raw material", AuditColumnKind.TRUNCATABLE));
-        columns.put("CANPED", exact("2.000000"));
-        columns.put("CANSER", exact("2.000000"));
-        columns.put("PRE", exact("15.000000"));
-        columns.put("PRECOS", exact("15.000000"));
-        columns.put("SUBTOT", exact("30.000000"));
+    private static Map<AuditColumnKey, AuditColumn> lineColumns() {
+        Map<AuditColumnKey, AuditColumn> columns = new LinkedHashMap<>();
+        columns.put(AuditColumnKey.LINE_NUMBER, exact("1"));
+        columns.put(AuditColumnKey.ARTICLE_CODE, exact("ART-1"));
+        columns.put(AuditColumnKey.LINE_DESCRIPTION, new AuditColumn("raw material", AuditColumnKind.TRUNCATABLE));
+        columns.put(AuditColumnKey.ORDERED_QUANTITY, exact("2.000000"));
+        columns.put(AuditColumnKey.SHIPPED_QUANTITY, exact("2.000000"));
+        columns.put(AuditColumnKey.UNIT_PRICE, exact("15.000000"));
+        columns.put(AuditColumnKey.UNIT_COST, exact("15.000000"));
+        columns.put(AuditColumnKey.LINE_SUBTOTAL, exact("30.000000"));
         return columns;
     }
 
-    private static AuditLineSnapshot line(int lineNumber, Map<String, AuditColumn> columns) {
+    private static AuditLineSnapshot line(int lineNumber, Map<AuditColumnKey, AuditColumn> columns) {
         return new AuditLineSnapshot(lineNumber, columns);
     }
 
@@ -318,7 +317,7 @@ class AuditPurchaseNoteUseCaseTest {
     }
 
     private static AuditSnapshot snapshot(
-            String documentKey, Map<String, AuditColumn> columns, List<AuditLineSnapshot> lines) {
+            String documentKey, Map<AuditColumnKey, AuditColumn> columns, List<AuditLineSnapshot> lines) {
         return new AuditSnapshot(documentKey, columns, lines);
     }
 }

@@ -5,9 +5,11 @@ import com.digalco.erp.purchase.infrastructure.erp.wingest.entity.PurchaseNoteLi
 import com.digalco.erp.purchase.infrastructure.erp.wingest.mapper.PurchaseNoteDefaults;
 import com.digalco.erp.purchase.infrastructure.erp.wingest.mapper.identification.PurchaseNoteDocumentKeyMapper;
 import com.digalco.erp.shared.application.audit.AuditColumn;
+import com.digalco.erp.shared.application.audit.AuditColumnKey;
 import com.digalco.erp.shared.application.audit.AuditColumnKind;
 import com.digalco.erp.shared.application.audit.AuditLineSnapshot;
 import com.digalco.erp.shared.application.audit.AuditSnapshot;
+import com.digalco.erp.shared.infrastructure.erp.wingest.mapping.WingestDateTranslator;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -15,6 +17,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import com.digalco.erp.shared.domain.valueobjects.money.DecimalScales;
 
 // The builder of the audit snapshot of a purchase note. The expected side and the actual side go
 // through this same builder, so both are normalized in exactly the same way and the comparison
@@ -41,15 +44,17 @@ public final class PurchaseNoteAuditSnapshotMapper {
     }
 
     // The 6 comparable columns of the header: the ones whose value comes from the payload of
-    // Datom. The identity, the invoice state and the write only columns stay out.
-    private static Map<String, AuditColumn> headerColumns(PurchaseNoteEntity entity) {
-        Map<String, AuditColumn> columns = new LinkedHashMap<>();
-        columns.put("CODPRO", exact(integer(entity.getIdentification().getCodpro())));
-        columns.put("FORPAG", exact(text(entity.getCommercialConditions().getForpag())));
-        columns.put("FECALB", exact(date(entity.getDates().getFecalb())));
-        columns.put("IMPBAS1", exact(amount(entity.getTotals().getImpbas1())));
-        columns.put("IMPIVA1", exact(amount(entity.getTotals().getImpiva1())));
-        columns.put("TOTFAC", exact(amount(entity.getTotals().getTotfac())));
+    // Datom. The identity, the invoice state and the write only columns stay out. The map keys
+    // are the semantic keys of the shared audit engine: the physical name of the column is the
+    // business of this adapter only.
+    private static Map<AuditColumnKey, AuditColumn> headerColumns(PurchaseNoteEntity entity) {
+        Map<AuditColumnKey, AuditColumn> columns = new LinkedHashMap<>();
+        columns.put(AuditColumnKey.PROVIDER_CODE, exact(integer(entity.getIdentification().getCodpro())));
+        columns.put(AuditColumnKey.PAYMENT_METHOD, exact(text(entity.getCommercialConditions().getForpag())));
+        columns.put(AuditColumnKey.ISSUE_DATE, exact(date(entity.getDates().getFecalb())));
+        columns.put(AuditColumnKey.TAX_BASE_1, exact(amount(entity.getTotals().getImpbas1())));
+        columns.put(AuditColumnKey.TAX_AMOUNT_1, exact(amount(entity.getTotals().getImpiva1())));
+        columns.put(AuditColumnKey.TOTAL_AMOUNT, exact(amount(entity.getTotals().getTotfac())));
         return columns;
     }
 
@@ -65,24 +70,25 @@ public final class PurchaseNoteAuditSnapshotMapper {
     }
 
     // The 8 comparable columns of a line: the ones whose value comes from the payload of Datom.
+    // The map keys are the semantic keys of the shared audit engine, never the physical name.
     private static AuditLineSnapshot toLineSnapshot(PurchaseNoteLineEntity line) {
-        Map<String, AuditColumn> columns = new LinkedHashMap<>();
+        Map<AuditColumnKey, AuditColumn> columns = new LinkedHashMap<>();
         Integer lineNumber = line.getIdentification().getNumlin();
-        columns.put("NUMLIN", exact(integer(lineNumber)));
-        columns.put("CODART", exact(text(line.getItem().getCodart())));
-        columns.put("DESMOD", truncatable(text(line.getItem().getDesmod())));
-        columns.put("CANPED", exact(quantity(line.getItem().getCanped())));
-        columns.put("CANSER", exact(quantity(line.getItem().getCanser())));
-        columns.put("PRE", exact(amount(line.getPricing().getPre())));
-        columns.put("PRECOS", exact(amount(line.getPricing().getPrecos())));
-        columns.put("SUBTOT", exact(amount(line.getPricing().getSubtot())));
+        columns.put(AuditColumnKey.LINE_NUMBER, exact(integer(lineNumber)));
+        columns.put(AuditColumnKey.ARTICLE_CODE, exact(text(line.getItem().getCodart())));
+        columns.put(AuditColumnKey.LINE_DESCRIPTION, truncatable(text(line.getItem().getDesmod())));
+        columns.put(AuditColumnKey.ORDERED_QUANTITY, exact(quantity(line.getItem().getCanped())));
+        columns.put(AuditColumnKey.SHIPPED_QUANTITY, exact(quantity(line.getItem().getCanser())));
+        columns.put(AuditColumnKey.UNIT_PRICE, exact(amount(line.getPricing().getPre())));
+        columns.put(AuditColumnKey.UNIT_COST, exact(amount(line.getPricing().getPrecos())));
+        columns.put(AuditColumnKey.LINE_SUBTOTAL, exact(amount(line.getPricing().getSubtot())));
         return new AuditLineSnapshot(lineNumber == null ? 0 : lineNumber, columns);
     }
 
     // The amounts travel at the scale of the column of the ERP, so both sides of a comparison
     // carry the same number of decimals.
     private static String amount(BigDecimal value) {
-        return scaled(value, PurchaseNoteDefaults.AMOUNT_SCALE);
+        return scaled(value, DecimalScales.COLUMN_SCALE);
     }
 
     private static String quantity(BigDecimal value) {
@@ -93,7 +99,7 @@ public final class PurchaseNoteAuditSnapshotMapper {
         if (value == null) {
             return "null";
         }
-        return PurchaseNoteDefaults.scale(value, scale).toPlainString();
+        return DecimalScales.scale(value, scale).toPlainString();
     }
 
     // The dates travel as the day they belong to: the writer stores the start of the day and the
@@ -102,7 +108,7 @@ public final class PurchaseNoteAuditSnapshotMapper {
         if (value == null) {
             return "null";
         }
-        return value.toLocalDate().toString();
+        return WingestDateTranslator.toSnapshotText(value);
     }
 
     private static String integer(Integer value) {

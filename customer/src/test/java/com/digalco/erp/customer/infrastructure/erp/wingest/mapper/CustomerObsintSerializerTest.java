@@ -49,12 +49,12 @@ class CustomerObsintSerializerTest {
     //   - contact null  → fullname/email/phone collapse to "" (the rest are kept)
     //   - country       → ALWAYS address.country().name() from the Datom domain (not the projection)
     //   - phone         → ALWAYS PhoneNumber.localNumber() (prefix discarded)
-    //   - address       → CustomerAddressFormatter.formatStreet(...) over the sub-VOs
+    //   - address       → shared AddressFormatter.formatStreet(...) over the sub-VOs
     //   - city/postcode → address.city().value() / postalCode().value() verbatim
     //   - state         → address.province().value()  (domain province, not the projection)
     //   - iso           → address.country().code().value()
     //   - company/nif   → identification.legalName().value() / vatNumber().value()
-    //   - fullname      → ContactNameFormatter.format(first, last) — last null/blank → first
+    //   - fullname      → shared ContactNameFormatter.format(first, last) — last null/blank → first
     // ====================================================================
 
     private static final JsonMapper MAPPER = JsonMapper.builder().build();
@@ -209,7 +209,7 @@ class CustomerObsintSerializerTest {
                 false,
                 LegalName.create("EMPRESA TEST S.L."),
                 TradeName.create("EMPRESA TEST"),
-                Activity.of(List.of("EMPP")),
+                Activity.create(List.of("EMPP")),
                 null);
     }
 }

@@ -1,0 +1,502 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg xmlns="http://www.w3.org/2000/svg"
+     viewBox="0 0 1840 1380"
+     width="1840" height="1380"
+     font-family="Inter, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+
+  <title>Provider Sync Flow — Class Diagram (Clean Architecture)</title>
+  <desc>Diagrama de clases del flujo de sincronizacion de proveedor en el modulo provider (adaptador Wingest). Cuatro swimlanes: Presentation, Application, Domain, Persistence. Caso de uso concreto sin interfaz (ADR-059), controller publicado con @ConditionalOnProperty (ADR-052), puerto de escritura separado del de lectura (ADR-051) y API publica LocateProviderUseCase consumida por purchase (ADR-047).</desc>
+
+  <style type="text/css"><![CDATA[
+    .lane-bg            { stroke: #d8dde3; stroke-width: 1; }
+    .lane-title-text    { font-size: 14px; font-weight: 700; letter-spacing: 0.4px; }
+    .lane-subtitle-text { font-size: 11px; fill: #6a737d; font-style: italic; }
+    .class-box          { stroke: #aab2bc; stroke-width: 1.2; fill: #ffffff; }
+    .class-header-bg    { fill: #f3f6fa; }
+    .class-stereotype   { font-size: 10.5px; font-style: italic; fill: #6a737d; }
+    .class-name         { font-size: 13.5px; font-weight: 700; fill: #1a2330; }
+    .class-name-italic  { font-size: 13.5px; font-weight: 700; font-style: italic; fill: #1a2330; }
+    .class-package      { font-size: 9.5px; fill: #6a737d; font-family: 'JetBrains Mono', 'Menlo', 'Consolas', monospace; }
+    .class-sep          { stroke: #d0d6dc; stroke-width: 1; }
+    .field-text         { font-size: 10.5px; fill: #24292e; font-family: 'JetBrains Mono', 'Menlo', 'Consolas', monospace; }
+    .method-text        { font-size: 10.5px; fill: #24292e; font-family: 'JetBrains Mono', 'Menlo', 'Consolas', monospace; }
+    .annotation-text    { font-size: 9.5px; font-style: italic; fill: #6a737d; }
+    .section-label      { font-size: 9px; font-weight: 600; fill: #8a929c; letter-spacing: 0.6px; text-transform: uppercase; }
+    .title-main         { font-size: 22px; font-weight: 700; fill: #1a2330; }
+    .title-sub          { font-size: 12.5px; fill: #5a6470; }
+    .arrow-depend       { stroke: #6a737d; stroke-width: 1.4; stroke-dasharray: 5 3; fill: none; }
+    .arrow-implement    { stroke: #2e6a9a; stroke-width: 1.4; fill: none; }
+    .arrow-association  { stroke: #4a4a4a; stroke-width: 1.4; fill: none; }
+    .arrow-label        { font-size: 9.5px; fill: #5a6470; font-style: italic; }
+    .step-num           { font-size: 10px; font-weight: 700; fill: #ffffff; }
+    .step-num-bg        { fill: #2e6a9a; stroke: #ffffff; stroke-width: 1.5; }
+    .legend-box         { fill: #ffffff; stroke: #aab2bc; stroke-width: 1; }
+    .legend-text        { font-size: 11px; fill: #24292e; }
+    .legend-title       { font-size: 11px; font-weight: 700; fill: #1a2330; }
+    .footer-text        { font-size: 10.5px; fill: #6a737d; font-style: italic; }
+  ]]></style>
+
+  <defs>
+    <!-- Dependency: dashed line with filled arrowhead -->
+    <marker id="arrow-depend"
+            viewBox="0 0 10 10" refX="9" refY="5"
+            markerUnits="strokeWidth" markerWidth="9" markerHeight="9"
+            orient="auto">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#6a737d"/>
+    </marker>
+
+    <!-- Implementation: solid line with hollow (open) triangle -->
+    <marker id="arrow-implement"
+            viewBox="0 0 14 14" refX="12" refY="7"
+            markerUnits="strokeWidth" markerWidth="13" markerHeight="13"
+            orient="auto">
+      <path d="M 0 0 L 14 7 L 0 14 L 3 7 z" fill="#ffffff" stroke="#2e6a9a" stroke-width="1.4"/>
+    </marker>
+
+    <!-- Association: solid line with filled arrowhead -->
+    <marker id="arrow-association"
+            viewBox="0 0 10 10" refX="9" refY="5"
+            markerUnits="strokeWidth" markerWidth="9" markerHeight="9"
+            orient="auto">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#4a4a4a"/>
+    </marker>
+
+    <!-- Step number circle -->
+    <symbol id="step-circle" viewBox="-12 -12 24 24">
+      <circle cx="0" cy="0" r="11" class="step-num-bg"/>
+    </symbol>
+
+    <!-- Subtle drop shadow for class boxes -->
+    <filter id="box-shadow" x="-10%" y="-10%" width="120%" height="120%">
+      <feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="#000000" flood-opacity="0.07"/>
+    </filter>
+  </defs>
+
+  <!-- ============== BACKGROUND ============== -->
+  <rect x="0" y="0" width="1840" height="1380" fill="#fafbfc"/>
+
+  <!-- ============== HEADER ============== -->
+  <text x="30" y="42" class="title-main">Diagrama de Clases — Flujo de Sincronización de Proveedor</text>
+  <text x="30" y="64" class="title-sub">Módulo provider  ·  Adaptador Wingest  ·  Clean Architecture (4 capas)  ·  RF-5 sync endpoint</text>
+
+  <!-- ============== LEGEND (top-right) ============== -->
+  <g transform="translate(1300, 18)">
+    <rect x="0" y="0" width="470" height="68" rx="6" ry="6" class="legend-box"/>
+    <text x="14" y="20" class="legend-title">Leyenda de relaciones</text>
+
+    <!-- implements -->
+    <line x1="18" y1="36" x2="68" y2="36" class="arrow-implement" marker-end="url(#arrow-implement)"/>
+    <text x="80" y="40" class="legend-text">«interface» implementación</text>
+
+    <!-- dependency -->
+    <line x1="18" y1="52" x2="68" y2="52" class="arrow-depend" marker-end="url(#arrow-depend)"/>
+    <text x="80" y="56" class="legend-text">dependencia / uso (discontinua)</text>
+
+    <!-- association -->
+    <line x1="262" y1="36" x2="312" y2="36" class="arrow-association" marker-end="url(#arrow-association)"/>
+    <text x="324" y="40" class="legend-text">asociación / produce</text>
+
+    <text x="324" y="56" class="legend-text" fill="#6a737d">paso (1-5)</text>
+  </g>
+
+  <!-- ============== LANE BACKGROUNDS ============== -->
+  <!-- Lane 1: Infrastructure — Presentation / Entrypoints -->
+  <rect x="20" y="92" width="420" height="1230" rx="12" ry="12" fill="#eef4fb" class="lane-bg"/>
+  <rect x="20" y="92" width="420" height="38" rx="12" ry="12" fill="#d8e5f3"/>
+  <rect x="20" y="118" width="420" height="12" fill="#d8e5f3"/>
+  <text x="40" y="116" class="lane-title-text" fill="#1a3a5f">Infrastructure — Presentation / Entrypoints</text>
+
+  <!-- Lane 2: Application Layer -->
+  <rect x="460" y="92" width="420" height="1230" rx="12" ry="12" fill="#f5eefb" class="lane-bg"/>
+  <rect x="460" y="92" width="420" height="38" rx="12" ry="12" fill="#e3d4f0"/>
+  <rect x="460" y="118" width="420" height="12" fill="#e3d4f0"/>
+  <text x="480" y="116" class="lane-title-text" fill="#4a2960">Application Layer</text>
+
+  <!-- Lane 3: Domain Layer -->
+  <rect x="900" y="92" width="420" height="1230" rx="12" ry="12" fill="#eff7f1" class="lane-bg"/>
+  <rect x="900" y="92" width="420" height="38" rx="12" ry="12" fill="#d4e8d8"/>
+  <rect x="900" y="118" width="420" height="12" fill="#d4e8d8"/>
+  <text x="920" y="116" class="lane-title-text" fill="#1f4f2a">Domain Layer</text>
+
+  <!-- Lane 4: Infrastructure — Persistence (Wingest) -->
+  <rect x="1340" y="92" width="480" height="1230" rx="12" ry="12" fill="#eff4f7" class="lane-bg"/>
+  <rect x="1340" y="92" width="480" height="38" rx="12" ry="12" fill="#d0e0e8"/>
+  <rect x="1340" y="118" width="480" height="12" fill="#d0e0e8"/>
+  <text x="1360" y="116" class="lane-title-text" fill="#1e4a5f">Infrastructure — Persistence (Wingest)</text>
+
+
+  <!-- =============================================================== -->
+  <!-- ============== CLASS BOXES                                   = -->
+  <!-- =============================================================== -->
+
+
+  <!-- =========================================================== -->
+  <!-- LANE 1 :: ProviderController                                -->
+  <!-- =========================================================== -->
+  <g transform="translate(32, 330)" filter="url(#box-shadow)">
+    <rect x="0" y="0" width="400" height="300" rx="8" ry="8" class="class-box"/>
+    <path d="M 0 8 Q 0 0 8 0 L 392 0 Q 400 0 400 8 L 400 56 L 0 56 Z" class="class-header-bg"/>
+    <text x="200" y="20" class="class-stereotype" text-anchor="middle">«@RestController»</text>
+    <text x="200" y="40" class="class-name" text-anchor="middle">ProviderController</text>
+    <line x1="0" y1="56" x2="400" y2="56" class="class-sep"/>
+    <text x="200" y="72" class="class-package" text-anchor="middle">com.digalco.erp.provider.infrastructure.http.controller</text>
+    <line x1="0" y1="84" x2="400" y2="84" class="class-sep"/>
+    <text x="14" y="104" class="annotation-text">@RequestMapping("/api/providers")</text>
+    <text x="14" y="124" class="annotation-text">@ConditionalOnProperty(name = "erp.adapter", havingValue = "wingest")</text>
+    <line x1="14" y1="136" x2="386" y2="136" stroke="#e8ecef" stroke-width="0.8"/>
+    <text x="14" y="156" class="method-text">+ sync(dto: ProviderDto): ResponseEntity&lt;?&gt;</text>
+    <text x="14" y="174" class="method-text">@PostMapping("/sync") → ResultMapper.toResponse()</text>
+    <text x="14" y="192" class="method-text">log.info("sync {}", LogSanitizer.sanitize(dto))</text>
+    <line x1="14" y1="204" x2="386" y2="204" stroke="#e8ecef" stroke-width="0.8"/>
+    <text x="14" y="224" class="annotation-text">400 malformed (token de dominio desconocido)</text>
+    <text x="14" y="242" class="annotation-text">422 validation · 503 technical_error</text>
+    <text x="14" y="262" class="annotation-text">cuerpo ErrorResponse (shared)</text>
+    <text x="14" y="282" class="annotation-text">@ApiResponses: 200 · 400 · 401 · 422 · 503</text>
+  </g>
+
+  <!-- ProviderConfiguration — cableado de beans del modulo -->
+  <text x="32" y="700" class="section-label">ProviderConfiguration</text>
+  <text x="32" y="718" class="annotation-text">@Configuration · @ConditionalOnBean(ErpProviderGateway.class)</text>
+  <text x="32" y="734" class="annotation-text">registra SyncProviderUseCase y LocateProviderUseCase como @Bean</text>
+
+
+  <!-- =========================================================== -->
+  <!-- LANE 2 :: LocateProviderUseCase (API publica)                -->
+  <!-- =========================================================== -->
+  <g transform="translate(500, 150)" filter="url(#box-shadow)">
+    <rect x="0" y="0" width="360" height="170" rx="8" ry="8" class="class-box"/>
+    <path d="M 0 8 Q 0 0 8 0 L 352 0 Q 360 0 360 8 L 360 56 L 0 56 Z" class="class-header-bg"/>
+    <text x="180" y="20" class="class-stereotype" text-anchor="middle">«interface»  (API pública consumida por purchase/ — ADR-047)</text>
+    <text x="180" y="40" class="class-name-italic" text-anchor="middle">LocateProviderUseCase</text>
+    <line x1="0" y1="56" x2="360" y2="56" class="class-sep"/>
+    <text x="180" y="72" class="class-package" text-anchor="middle">com.digalco.erp.provider.application.usecase</text>
+    <line x1="0" y1="84" x2="360" y2="84" class="class-sep"/>
+    <text x="14" y="104" class="method-text">+ existsByCode(code: Code): boolean</text>
+    <text x="14" y="122" class="annotation-text">no devuelve proyección: sólo existencia del proveedor</text>
+    <text x="14" y="140" class="annotation-text">ProviderLocator (final class) implements LocateProviderUseCase</text>
+    <text x="14" y="156" class="annotation-text">delega en ErpProviderReferenceGateway.existsByCode(code)</text>
+  </g>
+
+
+  <!-- =========================================================== -->
+  <!-- LANE 2 :: ErpProviderGateway (interface)                    -->
+  <!-- =========================================================== -->
+  <g transform="translate(500, 340)" filter="url(#box-shadow)">
+    <rect x="0" y="0" width="360" height="190" rx="8" ry="8" class="class-box"/>
+    <path d="M 0 8 Q 0 0 8 0 L 352 0 Q 360 0 360 8 L 360 56 L 0 56 Z" class="class-header-bg"/>
+    <text x="180" y="20" class="class-stereotype" text-anchor="middle">«interface»  (puerto de salida)</text>
+    <text x="180" y="40" class="class-name-italic" text-anchor="middle">ErpProviderGateway</text>
+    <line x1="0" y1="56" x2="360" y2="56" class="class-sep"/>
+    <text x="180" y="72" class="class-package" text-anchor="middle">com.digalco.erp.provider.application.ports</text>
+    <line x1="0" y1="84" x2="360" y2="84" class="class-sep"/>
+    <text x="14" y="104" class="method-text">+ save(provider: Provider,</text>
+    <text x="14" y="119" class="method-text">    pmProjection: PaymentMethodProjection,</text>
+    <text x="14" y="134" class="method-text">    postalProjection: PostalCodeProjection)</text>
+    <text x="14" y="149" class="method-text">    : Result&lt;Provider, TechnicalError&gt;</text>
+    <line x1="14" y1="161" x2="346" y2="161" stroke="#e8ecef" stroke-width="0.8"/>
+    <text x="14" y="181" class="annotation-text">solo escritura — la lectura vive en</text>
+    <text x="14" y="196" class="annotation-text">ErpProviderReferenceGateway (ADR-051)</text>
+  </g>
+
+
+  <!-- =========================================================== -->
+  <!-- LANE 2 :: SyncProviderUseCase (clase concreta)              -->
+  <!-- =========================================================== -->
+  <g transform="translate(500, 570)" filter="url(#box-shadow)">
+    <rect x="0" y="0" width="360" height="350" rx="8" ry="8" class="class-box"/>
+    <path d="M 0 8 Q 0 0 8 0 L 352 0 Q 360 0 360 8 L 360 56 L 0 56 Z" class="class-header-bg"/>
+    <text x="180" y="20" class="class-stereotype" text-anchor="middle">«final class»  (sin interfaz — ADR-059)</text>
+    <text x="180" y="40" class="class-name" text-anchor="middle">SyncProviderUseCase</text>
+    <line x1="0" y1="56" x2="360" y2="56" class="class-sep"/>
+    <text x="180" y="72" class="class-package" text-anchor="middle">com.digalco.erp.provider.application.usecase</text>
+    <line x1="0" y1="84" x2="360" y2="84" class="class-sep"/>
+    <text x="14" y="100" class="field-text">- gateway: ErpProviderGateway</text>
+    <text x="14" y="116" class="field-text">- cifValidator: CifValidatorPort</text>
+    <text x="14" y="132" class="field-text">- paymentDaysValidator: PaymentDaysValidatorPort</text>
+    <text x="14" y="148" class="field-text" style="font-size:10px">- locatePaymentMethodUseCase: LocatePaymentMethodUseCase</text>
+    <text x="14" y="164" class="field-text" style="font-size:10px">- locatePostalCodeUseCase: LocatePostalCodeUseCase</text>
+    <text x="14" y="180" class="field-text">- mapper: ProviderDtoMapper · SyncErrorMapper</text>
+    <line x1="14" y1="192" x2="346" y2="192" stroke="#e8ecef" stroke-width="0.8"/>
+    <text x="14" y="212" class="method-text">+ execute(dto: ProviderDto)</text>
+    <text x="14" y="228" class="method-text">    : Result&lt;ProviderDto, ProviderSyncError&gt;</text>
+    <text x="14" y="250" class="annotation-text">toDomain ⇒ MalformedPayloadException → MalformedPayload (400)</text>
+    <text x="14" y="268" class="annotation-text">DomainException → ValidationError (422)</text>
+    <text x="14" y="286" class="annotation-text">preflight cifValidator → paymentDaysValidator → ValidationError</text>
+    <text x="14" y="304" class="annotation-text">resuelve PaymentMethodProjection / PostalCodeProjection (shared)</text>
+    <text x="14" y="322" class="annotation-text">el código postal sólo se resuelve si hay billingAddress</text>
+    <text x="14" y="340" class="annotation-text">gateway.save(...) ⇒ TechnicalError → TechnicalError (503)</text>
+  </g>
+
+
+  <!-- =========================================================== -->
+  <!-- LANE 2 :: ProviderDto (record)                              -->
+  <!-- =========================================================== -->
+  <g transform="translate(500, 950)" filter="url(#box-shadow)">
+    <rect x="0" y="0" width="360" height="330" rx="8" ry="8" class="class-box"/>
+    <path d="M 0 8 Q 0 0 8 0 L 352 0 Q 360 0 360 8 L 360 56 L 0 56 Z" class="class-header-bg"/>
+    <text x="180" y="20" class="class-stereotype" text-anchor="middle">«record»  ·  cuerpo de la petición HTTP</text>
+    <text x="180" y="40" class="class-name" text-anchor="middle">ProviderDto</text>
+    <line x1="0" y1="56" x2="360" y2="56" class="class-sep"/>
+    <text x="180" y="72" class="class-package" text-anchor="middle">com.digalco.erp.provider.application.dto</text>
+    <line x1="0" y1="84" x2="360" y2="84" class="class-sep"/>
+    <text x="14" y="101" class="field-text">- identification: ProviderIdentificationDto</text>
+    <text x="14" y="117" class="field-text">- commercial: ProviderCommercialDto</text>
+    <text x="14" y="133" class="field-text">- paymentMethod: ProviderPaymentMethodDto</text>
+    <text x="14" y="149" class="field-text">- billingAddress: ProviderAddressDto?</text>
+    <text x="14" y="165" class="field-text">- contact: ProviderContactDto?</text>
+    <text x="14" y="181" class="field-text">- registrationDate: LocalDateTime</text>
+    <text x="14" y="197" class="field-text">- notes: String</text>
+    <text x="14" y="213" class="field-text">- active: boolean</text>
+    <line x1="14" y1="225" x2="346" y2="225" stroke="#e8ecef" stroke-width="0.8"/>
+    <text x="14" y="245" class="method-text">+ toDomain(): Provider</text>
+    <text x="14" y="264" class="annotation-text">ProviderDtoMapper.toDomain(dto) reutiliza esa fábrica</text>
+    <text x="14" y="284" class="annotation-text">@Valid · @NotNull en sub-DTOs · sin @JsonFormat</text>
+    <text x="14" y="302" class="annotation-text">fechas dd-MM-yyyy (ADR-061) · @Schema por campo</text>
+  </g>
+
+
+  <!-- =========================================================== -->
+  <!-- LANE 3 :: Provider (domain aggregate)                       -->
+  <!-- =========================================================== -->
+  <g transform="translate(940, 470)" filter="url(#box-shadow)">
+    <rect x="0" y="0" width="340" height="330" rx="8" ry="8" class="class-box"/>
+    <path d="M 0 8 Q 0 0 8 0 L 332 0 Q 340 0 340 8 L 340 56 L 0 56 Z" class="class-header-bg"/>
+    <text x="170" y="20" class="class-stereotype" text-anchor="middle">«domain aggregate»  ·  pure Java</text>
+    <text x="170" y="40" class="class-name" text-anchor="middle">Provider</text>
+    <line x1="0" y1="56" x2="340" y2="56" class="class-sep"/>
+    <text x="170" y="72" class="class-package" text-anchor="middle">com.digalco.erp.provider.domain.entities</text>
+    <line x1="0" y1="84" x2="340" y2="84" class="class-sep"/>
+    <text x="14" y="101" class="field-text">- identification: ProviderIdentification</text>
+    <text x="14" y="117" class="field-text">- commercial: ProviderCommercial</text>
+    <text x="14" y="133" class="field-text">- paymentMethod: PaymentMethod (shared)</text>
+    <text x="14" y="149" class="field-text">- billingAddress: Address (shared, opcional)</text>
+    <text x="14" y="165" class="field-text">- contact: Contact (shared, opcional)</text>
+    <text x="14" y="181" class="field-text">- registrationDate: RegistrationDate (shared)</text>
+    <text x="14" y="197" class="field-text">- notes: String</text>
+    <text x="14" y="213" class="field-text">- active: boolean</text>
+    <line x1="14" y1="225" x2="326" y2="225" stroke="#e8ecef" stroke-width="0.8"/>
+    <text x="14" y="245" class="method-text">+ static create(...): Provider</text>
+    <text x="14" y="264" class="annotation-text">valida identification, commercial, paymentMethod</text>
+    <text x="14" y="282" class="annotation-text">y registrationDate no nulos (InvalidProviderException)</text>
+    <text x="14" y="300" class="annotation-text">equals/hashCode sobre identification.code()</text>
+    <text x="14" y="318" class="annotation-text">dominio sin imports de framework (ADR-002 §5.4)</text>
+  </g>
+
+
+  <!-- =========================================================== -->
+  <!-- LANE 3 :: ProviderType (enum, módulo provider)              -->
+  <!-- =========================================================== -->
+  <g transform="translate(945, 860)" filter="url(#box-shadow)">
+    <rect x="0" y="0" width="175" height="200" rx="8" ry="8" class="class-box"/>
+    <path d="M 0 8 Q 0 0 8 0 L 167 0 Q 175 0 175 8 L 175 56 L 0 56 Z" class="class-header-bg"/>
+    <text x="87" y="20" class="class-stereotype" text-anchor="middle">«enum»  ·  dominio</text>
+    <text x="87" y="40" class="class-name" text-anchor="middle" style="font-size:12px">ProviderType</text>
+    <line x1="0" y1="56" x2="175" y2="56" class="class-sep"/>
+    <text x="87" y="72" class="class-package" text-anchor="middle" style="font-size:8.5px">provider.domain.valueobjects</text>
+    <line x1="0" y1="84" x2="175" y2="84" class="class-sep"/>
+    <text x="12" y="104" class="field-text" style="font-size:9.5px">PROVIDER</text>
+    <text x="12" y="120" class="field-text" style="font-size:9.5px">CREDITOR</text>
+    <text x="12" y="136" class="field-text" style="font-size:9.5px">CARRIER</text>
+    <text x="12" y="158" class="annotation-text" style="font-size:8.5px">token = nombre de la</text>
+    <text x="12" y="170" class="annotation-text" style="font-size:8.5px">constante (inglés)</text>
+    <text x="12" y="188" class="annotation-text" style="font-size:8.5px">columna ACREEDOR</text>
+  </g>
+
+
+  <!-- =========================================================== -->
+  <!-- LANE 3 :: IsoStatus (enum, módulo provider)                 -->
+  <!-- =========================================================== -->
+  <g transform="translate(1135, 860)" filter="url(#box-shadow)">
+    <rect x="0" y="0" width="175" height="200" rx="8" ry="8" class="class-box"/>
+    <path d="M 0 8 Q 0 0 8 0 L 167 0 Q 175 0 175 8 L 175 56 L 0 56 Z" class="class-header-bg"/>
+    <text x="87" y="20" class="class-stereotype" text-anchor="middle">«enum»  ·  dominio</text>
+    <text x="87" y="40" class="class-name" text-anchor="middle" style="font-size:12px">IsoStatus</text>
+    <line x1="0" y1="56" x2="175" y2="56" class="class-sep"/>
+    <text x="87" y="72" class="class-package" text-anchor="middle" style="font-size:8.5px">provider.domain.valueobjects</text>
+    <line x1="0" y1="84" x2="175" y2="84" class="class-sep"/>
+    <text x="12" y="100" class="field-text" style="font-size:9px">NONE</text>
+    <text x="12" y="114" class="field-text" style="font-size:9px">CERTIFICATE_APPROVED</text>
+    <text x="12" y="128" class="field-text" style="font-size:9px">HISTORY_APPROVED</text>
+    <text x="12" y="142" class="field-text" style="font-size:9px">TRIAL_APPROVED</text>
+    <text x="12" y="156" class="field-text" style="font-size:9px">REJECTED_APPROVED</text>
+    <text x="12" y="170" class="field-text" style="font-size:9px">REJECTED</text>
+    <text x="12" y="188" class="annotation-text" style="font-size:8.5px">columna ESTISO</text>
+  </g>
+
+
+  <!-- =========================================================== -->
+  <!-- LANE 4 :: WingestProviderGateway (adapter)                  -->
+  <!-- =========================================================== -->
+  <g transform="translate(1380, 150)" filter="url(#box-shadow)">
+    <rect x="0" y="0" width="400" height="300" rx="8" ry="8" class="class-box"/>
+    <path d="M 0 8 Q 0 0 8 0 L 392 0 Q 400 0 400 8 L 400 56 L 0 56 Z" class="class-header-bg"/>
+    <text x="200" y="20" class="class-stereotype" text-anchor="middle">«@Component»  ·  erp.adapter=wingest</text>
+    <text x="200" y="40" class="class-name" text-anchor="middle">WingestProviderGateway</text>
+    <line x1="0" y1="56" x2="400" y2="56" class="class-sep"/>
+    <text x="200" y="72" class="class-package" text-anchor="middle">com.digalco.erp.provider.infrastructure.erp.wingest.gateway</text>
+    <line x1="0" y1="84" x2="400" y2="84" class="class-sep"/>
+    <text x="14" y="103" class="annotation-text">implements ErpProviderGateway, ErpProviderReferenceGateway</text>
+    <text x="14" y="119" class="field-text">- jpaRepository: WingestProviderJpaRepository</text>
+    <line x1="14" y1="131" x2="386" y2="131" stroke="#e8ecef" stroke-width="0.8"/>
+    <text x="14" y="151" class="method-text">+ save(provider, pmProjection, postalProjection)</text>
+    <text x="14" y="167" class="method-text">    : Result&lt;Provider, TechnicalError&gt;  @Transactional</text>
+    <text x="14" y="188" class="method-text">+ existsByCode(code: Code): boolean</text>
+    <text x="14" y="204" class="method-text">    @Transactional(readOnly = true)</text>
+    <line x1="14" y1="232" x2="386" y2="232" stroke="#e8ecef" stroke-width="0.8"/>
+    <text x="14" y="252" class="annotation-text">DataAccessException → WingestSqlExceptionTranslator</text>
+    <text x="14" y="268" class="annotation-text">(shared) → TechnicalError (503) / TechnicalFailureException</text>
+    <text x="14" y="288" class="annotation-text">reload tras el save (UPSERT, ADR-012)</text>
+  </g>
+
+
+  <!-- =========================================================== -->
+  <!-- LANE 4 :: ProviderEntityMapper                              -->
+  <!-- =========================================================== -->
+  <g transform="translate(1380, 490)" filter="url(#box-shadow)">
+    <rect x="0" y="0" width="400" height="250" rx="8" ry="8" class="class-box"/>
+    <path d="M 0 8 Q 0 0 8 0 L 392 0 Q 400 0 400 8 L 400 56 L 0 56 Z" class="class-header-bg"/>
+    <text x="200" y="20" class="class-stereotype" text-anchor="middle">«final utility class»  ·  static methods</text>
+    <text x="200" y="40" class="class-name" text-anchor="middle">ProviderEntityMapper</text>
+    <line x1="0" y1="56" x2="400" y2="56" class="class-sep"/>
+    <text x="200" y="72" class="class-package" text-anchor="middle">com.digalco.erp.provider.infrastructure.erp.wingest.mapper</text>
+    <line x1="0" y1="84" x2="400" y2="84" class="class-sep"/>
+    <text x="14" y="104" class="method-text">+ static toEntity(provider: Provider, forpagCode: String,</text>
+    <text x="14" y="119" class="method-text">    postalProjection: PostalCodeProjection): ProviderEntity</text>
+    <line x1="14" y1="131" x2="386" y2="131" stroke="#e8ecef" stroke-width="0.8"/>
+    <text x="14" y="151" class="method-text">+ static toDomain(entity: ProviderEntity,</text>
+    <text x="14" y="166" class="method-text">    pmProjection: PaymentMethodProjection,</text>
+    <text x="14" y="181" class="method-text">    postalProjection: PostalCodeProjection): Provider</text>
+    <text x="14" y="200" class="annotation-text">delega en los 6 mappers por bloque (ADR-060):</text>
+    <text x="14" y="216" class="annotation-text">IdentificationMapper · CommercialMapper · PaymentMethodMapper</text>
+    <text x="14" y="232" class="annotation-text">ProviderAddressMapper · ContactMapper · OthersMapper</text>
+  </g>
+
+
+  <!-- =========================================================== -->
+  <!-- LANE 4 :: ProviderEntity (@Entity JPA)                      -->
+  <!-- =========================================================== -->
+  <g transform="translate(1380, 780)" filter="url(#box-shadow)">
+    <rect x="0" y="0" width="400" height="290" rx="8" ry="8" class="class-box"/>
+    <path d="M 0 8 Q 0 0 8 0 L 392 0 Q 400 0 400 8 L 400 56 L 0 56 Z" class="class-header-bg"/>
+    <text x="200" y="20" class="class-stereotype" text-anchor="middle">«@Entity»  ·  @Table(name = "proveedo")</text>
+    <text x="200" y="40" class="class-name" text-anchor="middle">ProviderEntity</text>
+    <line x1="0" y1="56" x2="400" y2="56" class="class-sep"/>
+    <text x="200" y="72" class="class-package" text-anchor="middle">com.digalco.erp.provider.infrastructure.erp.wingest.entity</text>
+    <line x1="0" y1="84" x2="400" y2="84" class="class-sep"/>
+    <text x="14" y="103" class="field-text">- @Id @Column(name = "CODPRO", nullable = false)</text>
+    <text x="14" y="119" class="field-text">    precision = 7, scale = 0  →  codpro: Integer</text>
+    <text x="14" y="137" class="field-text">- @Embedded identification: ProviderEntityIdentification</text>
+    <text x="14" y="153" class="field-text">- @Embedded commercial: ProviderEntityCommercial</text>
+    <text x="14" y="169" class="field-text">- @Embedded paymentMethod: ProviderEntityPaymentMethod</text>
+    <text x="14" y="185" class="field-text">- @Embedded contact: ProviderEntityContact</text>
+    <text x="14" y="201" class="field-text">- @Embedded address: ProviderEntityAddress</text>
+    <text x="14" y="217" class="field-text">- @Embedded othersFields: ProviderEntityOthersFields</text>
+    <line x1="14" y1="229" x2="386" y2="229" stroke="#e8ecef" stroke-width="0.8"/>
+    <text x="14" y="249" class="annotation-text">NOM · CIF · TIPODNI · TIPIVACL2 · TIPIVA · REGIVA</text>
+    <text x="14" y="267" class="annotation-text">TANIRPF · TANGASFIN · CODTER | ESTISO · ACREEDOR · TIPPOR</text>
+    <text x="14" y="285" class="annotation-text">FORPAG · DIAPAG1/2 · PRIPAG · ENTPAG · NUMPAG · CODDIV</text>
+  </g>
+
+
+  <!-- =========================================================== -->
+  <!-- LANE 4 :: WingestProviderJpaRepository                      -->
+  <!-- =========================================================== -->
+  <g transform="translate(1380, 1090)" filter="url(#box-shadow)">
+    <rect x="0" y="0" width="400" height="120" rx="8" ry="8" class="class-box"/>
+    <path d="M 0 8 Q 0 0 8 0 L 392 0 Q 400 0 400 8 L 400 56 L 0 56 Z" class="class-header-bg"/>
+    <text x="200" y="20" class="class-stereotype" text-anchor="middle">«interface»  ·  Spring Data JPA</text>
+    <text x="200" y="40" class="class-name-italic" text-anchor="middle">WingestProviderJpaRepository</text>
+    <line x1="0" y1="56" x2="400" y2="56" class="class-sep"/>
+    <text x="200" y="72" class="class-package" text-anchor="middle">com.digalco.erp.provider.infrastructure.erp.wingest.repository</text>
+    <line x1="0" y1="84" x2="400" y2="84" class="class-sep"/>
+    <text x="14" y="106" class="method-text">extends JpaRepository&lt;ProviderEntity, Integer&gt;</text>
+  </g>
+
+
+  <!-- =============================================================== -->
+  <!-- ============== ARROWS (relationships)                       = -->
+  <!-- =============================================================== -->
+
+
+  <!-- A1: ProviderController ..depends on..> SyncProviderUseCase (concrete class, ADR-059) -->
+  <path d="M 432 600 L 500 600" class="arrow-depend" marker-end="url(#arrow-depend)"/>
+  <text x="466" y="588" class="arrow-label" text-anchor="middle">ejecuta</text>
+  <circle cx="466" cy="600" r="9" class="step-num-bg"/>
+  <text x="466" y="603.5" class="step-num" text-anchor="middle">1</text>
+
+
+  <!-- A2: LocateProviderUseCase ..depends on..> WingestProviderGateway (existencia) -->
+  <path d="M 860 220 L 1380 220" class="arrow-depend" marker-end="url(#arrow-depend)"/>
+  <text x="1110" y="212" class="arrow-label" text-anchor="middle">existsByCode(code)</text>
+
+
+  <!-- A3: SyncProviderUseCase ..depends on..> ErpProviderGateway (puerto de salida) -->
+  <path d="M 700 570 L 700 532" class="arrow-depend" marker-end="url(#arrow-depend)"/>
+  <text x="712" y="555" class="arrow-label">usa el puerto de salida</text>
+  <circle cx="700" cy="551" r="9" class="step-num-bg"/>
+  <text x="700" y="554.5" class="step-num" text-anchor="middle">3</text>
+
+
+  <!-- A4: ErpProviderGateway ..|> WingestProviderGateway (implements, cruza la lane de dominio) -->
+  <path d="M 860 350 L 1380 350" class="arrow-implement" marker-end="url(#arrow-implement)"/>
+  <text x="1110" y="342" class="arrow-label" text-anchor="middle">«implements»</text>
+
+
+  <!-- A5: SyncProviderUseCase ..depends on..> Provider (Domain) -->
+  <path d="M 860 720 L 940 680" class="arrow-depend" marker-end="url(#arrow-depend)"/>
+  <circle cx="890" cy="705" r="9" class="step-num-bg"/>
+  <text x="890" y="708.5" class="step-num" text-anchor="middle">2</text>
+
+
+  <!-- A6: ProviderDto ..depends on..> Provider (Domain)  (toDomain, entra por la izquierda) -->
+  <path d="M 860 1190 L 905 1190 L 905 790 L 940 790" class="arrow-depend" marker-end="url(#arrow-depend)"/>
+  <text x="882" y="1182" class="arrow-label" text-anchor="middle">toDomain()</text>
+
+
+  <!-- A7: WingestProviderGateway ..depends on..> ProviderEntityMapper (vertical lane 4) -->
+  <path d="M 1580 450 L 1580 490" class="arrow-depend" marker-end="url(#arrow-depend)"/>
+  <circle cx="1580" cy="470" r="9" class="step-num-bg"/>
+  <text x="1580" y="473.5" class="step-num" text-anchor="middle">4</text>
+
+
+  <!-- A8: ProviderEntityMapper --> ProviderEntity (association / produces) -->
+  <path d="M 1580 740 L 1580 780" class="arrow-association" marker-end="url(#arrow-association)"/>
+  <text x="1598" y="765" class="arrow-label">toEntity()</text>
+
+
+  <!-- A9: WingestProviderGateway ..depends on..> WingestProviderJpaRepository (borde derecho lane 4) -->
+  <path d="M 1800 280 L 1800 1150 L 1784 1150" class="arrow-depend" marker-end="url(#arrow-depend)"/>
+  <text x="1812" y="700" class="arrow-label" transform="rotate(90 1812 700)" text-anchor="middle">jpaRepository.save + findById</text>
+  <circle cx="1800" cy="700" r="9" class="step-num-bg"/>
+  <text x="1800" y="703.5" class="step-num" text-anchor="middle">5</text>
+
+
+  <!-- A10: WingestProviderJpaRepository --> ProviderEntity (manages / typed-by) -->
+  <path d="M 1580 1090 L 1580 1072" class="arrow-association" marker-end="url(#arrow-association)"/>
+  <text x="1598" y="1086" class="arrow-label">gestiona</text>
+
+
+  <!-- A11: ProviderEntityMapper ..depends on..> Provider (Domain)  (consume Provider en toEntity) -->
+  <path d="M 1380 580 L 1282 580" class="arrow-depend" marker-end="url(#arrow-depend)"/>
+  <text x="1331" y="572" class="arrow-label" text-anchor="middle">lee (toDomain)</text>
+
+
+  <!-- A12: Provider ..depends on..> ProviderType (enum del dominio) -->
+  <path d="M 1032 800 L 1032 858" class="arrow-depend" marker-end="url(#arrow-depend)"/>
+  <text x="1042" y="834" class="arrow-label">ProviderCommercial</text>
+
+
+  <!-- A13: Provider ..depends on..> IsoStatus (enum del dominio) -->
+  <path d="M 1222 800 L 1222 858" class="arrow-depend" marker-end="url(#arrow-depend)"/>
+  <text x="1232" y="834" class="arrow-label">ProviderCommercial</text>
+
+
+  <!-- =============================================================== -->
+  <!-- ============== FOOTER                                        = -->
+  <!-- =============================================================== -->
+  <text x="30" y="1345" class="footer-text">
+    <tspan x="30" dy="0">Diagrama para inspección arquitectónica del módulo provider tras la auditoría SOLID &amp; DRY: SyncProviderUseCase es una clase concreta sin interfaz (ADR-059), el controller se publica con @ConditionalOnProperty(name = "erp.adapter", havingValue = "wingest") (ADR-052) y ErpProviderGateway queda como puerto de solo escritura, con la lectura en ErpProviderReferenceGateway (ADR-051).</tspan>
+    <tspan x="30" dy="18">Particularidades del módulo provider: la tabla Wingest es "proveedo" con clave natural CODPRO (no hay contadores ni identificadores técnicos); la API pública LocateProviderUseCase devuelve sólo existencia (boolean existsByCode) y la consume el módulo purchase (ADR-047); los tokens de dominio providerType e isoStatus son los nombres de las constantes en inglés y un valor desconocido se rechaza con 400.</tspan>
+  </text>
+
+</svg>

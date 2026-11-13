@@ -62,6 +62,7 @@ public interface WingestNewContadorJpaRepository extends JpaRepository<NewContad
 
     // Reads the stored number straight from the column, without materialising
     // the entity.
+    @Transactional(readOnly = true)
     @Query("SELECT c.numero FROM NewContadorEntity c WHERE c.id = :id")
     Optional<Long> findNumeroById(@Param("id") NewContadorEntityId id);
 }

@@ -1,7 +1,7 @@
 package com.digalco.erp.catalog.infrastructure.http.controller;
 
 import com.digalco.erp.catalog.application.ports.ErpCatalogGateway;
-import com.digalco.erp.catalog.application.ports.TechnicalError;
+import com.digalco.erp.shared.application.ports.TechnicalError;
 import com.digalco.erp.catalog.domain.entities.Product;
 import com.digalco.erp.catalog.infrastructure.erp.wingest.testutil.ProductMother;
 import com.digalco.erp.shared.result.Result;

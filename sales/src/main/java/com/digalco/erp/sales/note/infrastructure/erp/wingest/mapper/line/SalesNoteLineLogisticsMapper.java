@@ -8,13 +8,14 @@ import com.digalco.erp.sales.note.domain.valueobjects.WarrantyType;
 import com.digalco.erp.sales.note.domain.valueobjects.Weight;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.entity.SalesNoteLineEntity;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.entity.SalesNoteLineEntityLogistics;
-import com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.SalesNoteDefaults;
+import com.digalco.erp.shared.infrastructure.erp.wingest.mapping.WingestDateTranslator;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
+import com.digalco.erp.shared.domain.valueobjects.money.DecimalScales;
 
 public final class SalesNoteLineLogisticsMapper {
 
@@ -31,9 +32,9 @@ public final class SalesNoteLineLogisticsMapper {
         SalesNoteLineEntityLogistics target = entity.getLogistics();
         LocalDate issueDate = issueDate(note);
         if (issueDate != null) {
-            target.setFecent(issueDate.atStartOfDay());
-            target.setFeccad(issueDate.atStartOfDay());
-            target.setFecgar(issueDate.plusDays(warrantyDays(line)).atStartOfDay());
+            target.setFecent(WingestDateTranslator.toColumn(issueDate));
+            target.setFeccad(WingestDateTranslator.toColumn(issueDate));
+            target.setFecgar(WingestDateTranslator.toColumn(issueDate, warrantyDays(line)));
         }
         target.setUbica(LOCATION_FLAG);
         target.setPeso(weight(line));
@@ -53,7 +54,8 @@ public final class SalesNoteLineLogisticsMapper {
         if (fecent == null || fecgar == null) {
             return WarrantyCoverage.none();
         }
-        long days = ChronoUnit.DAYS.between(fecent.toLocalDate(), fecgar.toLocalDate());
+        long days = ChronoUnit.DAYS.between(WingestDateTranslator.toDomain(fecent),
+                WingestDateTranslator.toDomain(fecgar));
         if (days <= 0) {
             return WarrantyCoverage.none();
         }
@@ -83,8 +85,8 @@ public final class SalesNoteLineLogisticsMapper {
 
     private static BigDecimal weight(SalesNoteLine line) {
         if (line == null || line.weight() == null || line.weight().kilograms() == null) {
-            return SalesNoteDefaults.zero(SalesNoteDefaults.AMOUNT_SCALE);
+            return DecimalScales.zero(DecimalScales.COLUMN_SCALE);
         }
-        return SalesNoteDefaults.scale(line.weight().kilograms(), SalesNoteDefaults.AMOUNT_SCALE);
+        return DecimalScales.scale(line.weight().kilograms(), DecimalScales.COLUMN_SCALE);
     }
 }

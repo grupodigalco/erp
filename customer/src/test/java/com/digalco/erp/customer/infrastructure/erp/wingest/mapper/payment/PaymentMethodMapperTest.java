@@ -353,6 +353,48 @@ class PaymentMethodMapperTest {
             assertThat(pm.numberOfPayments()).isNotNull();
             assertThat(pm.numberOfPayments().value()).isEqualTo(1);
         }
+        @Test
+        @DisplayName("an absent pripag column leaves the interval absent")
+        void toDomain_absent_pripag_leaves_the_interval_absent() {
+            CustomerEntity entity = CustomerEntityMother.aValidCustomer().build();
+            entity.getPaymentMethod().setPripag(null);
+
+            PaymentMethod pm = PaymentMethodMapper.toDomain(entity.getPaymentMethod(), null);
+
+            assertThat(pm.intervalDays())
+                    .as("a null pripag is 'not informed' — the domain carries the absence")
+                    .isNull();
+        }
+
+        @Test
+        @DisplayName("a negative pripag column rehydrates the interval without throwing")
+        void toDomain_negative_pripag_rehydrates_the_interval_without_throwing() {
+            CustomerEntity entity = CustomerEntityMother.aValidCustomer()
+                    .withPripag(-5)
+                    .build();
+
+            PaymentMethod pm = PaymentMethodMapper.toDomain(entity.getPaymentMethod(), null);
+
+            assertThat(pm.intervalDays()).isNotNull();
+            assertThat(pm.intervalDays().value())
+                    .as("a legacy row with a negative interval is rehydrated verbatim — the read never throws")
+                    .isEqualTo(-5);
+        }
+
+        @Test
+        @DisplayName("a negative numpag column rehydrates the number of payments without throwing")
+        void toDomain_negative_numpag_rehydrates_the_number_of_payments_without_throwing() {
+            CustomerEntity entity = CustomerEntityMother.aValidCustomer()
+                    .withNumpag(-5)
+                    .build();
+
+            PaymentMethod pm = PaymentMethodMapper.toDomain(entity.getPaymentMethod(), null);
+
+            assertThat(pm.numberOfPayments()).isNotNull();
+            assertThat(pm.numberOfPayments().value())
+                    .as("a legacy row with a negative number of payments is rehydrated verbatim — the read never throws")
+                    .isEqualTo(-5);
+        }
     }
 
     @Nested

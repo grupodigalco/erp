@@ -2,12 +2,13 @@ package com.digalco.erp.shared.application.usecase;
 
 import com.digalco.erp.shared.application.ports.ErpCategoryGateway;
 import com.digalco.erp.shared.application.projection.CategoryProjection;
+import com.digalco.erp.shared.domain.valueobjects.category.CategoryCode;
 
 import java.util.Optional;
 
 public final class CategoryCodeResolver {
 
-    public static final String DEFAULT_CATEGORY_CODE = "00001";
+    public static final CategoryCode DEFAULT_CATEGORY_CODE = CategoryCode.create("00001");
 
     private final ErpCategoryGateway categoryGateway;
 
@@ -15,7 +16,7 @@ public final class CategoryCodeResolver {
         this.categoryGateway = categoryGateway;
     }
 
-    public String resolve(String categoryText) {
+    public CategoryCode resolve(String categoryText) {
         if (categoryText == null || categoryText.isBlank()) {
             return DEFAULT_CATEGORY_CODE;
         }

@@ -1,32 +1,32 @@
 package com.digalco.erp.catalog.infrastructure.http.controller;
 
 import com.digalco.erp.catalog.application.dto.ProductDto;
-import com.digalco.erp.catalog.application.ports.ErpCatalogGateway;
 import com.digalco.erp.catalog.application.usecase.ProductSyncError;
 import com.digalco.erp.catalog.application.usecase.SyncProductUseCase;
+import com.digalco.erp.shared.infrastructure.http.ErrorResponse;
 import com.digalco.erp.shared.infrastructure.http.ResultMapper;
 import com.digalco.erp.shared.infrastructure.util.LogSanitizer;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.LinkedHashMap;
-import java.util.Map;
-
 @Tag(name = "catalog", description = "Sincronización de productos con el ERP Externo")
 @RestController
 @RequestMapping("/api/products")
-@ConditionalOnBean(ErpCatalogGateway.class)
+@ConditionalOnProperty(name = "erp.adapter", havingValue = "wingest")
 public class ProductController {
 
     private static final Logger log = LoggerFactory.getLogger(ProductController.class);
@@ -45,9 +45,10 @@ public class ProductController {
             @ApiResponse(responseCode = "200", description = "Producto sincronizado"),
             @ApiResponse(responseCode = "400", description = "Payload inválido o incompleto"),
             @ApiResponse(responseCode = "401", description = "Token Bearer ausente o inválido"),
-            @ApiResponse(responseCode = "404", description = "Producto no encontrado"),
-            @ApiResponse(responseCode = "422", description = "Error de validación de regla de negocio"),
-            @ApiResponse(responseCode = "503", description = "ERP Externo no disponible")
+            @ApiResponse(responseCode = "422", description = "Error de validación de regla de negocio",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
+            @ApiResponse(responseCode = "503", description = "ERP Externo no disponible",
+                    content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     })
     @PostMapping("/sync")
     public ResponseEntity<?> sync(@Valid @RequestBody ProductDto dto) {
@@ -62,16 +63,12 @@ public class ProductController {
 
     private static ResponseEntity<?> toHttpResponse(ProductSyncError error) {
         return switch (error) {
-            case ProductSyncError.ValidationError v -> validationErrorResponse(v.message());
-            case ProductSyncError.NotFound n -> ResponseEntity.notFound().build();
-            case ProductSyncError.TechnicalError t -> ResponseEntity.status(503).build();
+            case ProductSyncError.ValidationError v ->
+                    ResponseEntity.status(HttpStatus.UNPROCESSABLE_CONTENT)
+                            .body(new ErrorResponse("validation", v.message()));
+            case ProductSyncError.TechnicalError t ->
+                    ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                            .body(new ErrorResponse("technical_error", t.message()));
         };
-    }
-
-    private static ResponseEntity<Map<String, Object>> validationErrorResponse(String message) {
-        Map<String, Object> body = new LinkedHashMap<>();
-        body.put("error", "validation");
-        body.put("message", message);
-        return ResponseEntity.status(422).body(body);
     }
 }

@@ -5,15 +5,19 @@ import com.digalco.erp.shared.domain.valueobjects.address.Address;
 import com.digalco.erp.customer.domain.valueobjects.CustomerIdentification;
 import com.digalco.erp.customer.infrastructure.erp.wingest.entity.CustomerEntity;
 import com.digalco.erp.customer.infrastructure.erp.wingest.entity.CustomerEntityAddress;
-import com.digalco.erp.customer.infrastructure.erp.wingest.mapper.CustomerAddressFormatter;
 import com.digalco.erp.customer.infrastructure.erp.wingest.mapper.identification.CountryColumnResolver;
 import com.digalco.erp.shared.domain.valueobjects.address.City;
 import com.digalco.erp.shared.domain.valueobjects.address.PostalCode;
 import com.digalco.erp.shared.domain.valueobjects.address.Province;
 import com.digalco.erp.shared.domain.valueobjects.address.StreetName;
 import com.digalco.erp.shared.infrastructure.erp.mapping.MappingUtils;
+import com.digalco.erp.shared.infrastructure.erp.wingest.mapping.AddressFormatter;
+import com.digalco.erp.shared.infrastructure.erp.wingest.mapping.UsupropFormatter;
 
 public final class CustomerAddressMapper {
+
+    // Cap mirrors @Column(length=100) on CustomerEntityAddress.cal1
+    public static final int CAL1_MAX = 100;
 
     private static final int CAL2_MAX = 100;
     private static final int POB_MAX = 50;
@@ -31,12 +35,13 @@ public final class CustomerAddressMapper {
             return;
         }
         CustomerEntityAddress w = entity.getAddress();
-        w.setCal1(CustomerAddressFormatter.formatStreet(
+        w.setCal1(AddressFormatter.formatStreet(
                 address.streetType()    == null ? null : address.streetType().value(),
                 address.streetName()    == null ? null : address.streetName().value(),
                 address.streetNumber()  == null ? null : address.streetNumber().value(),
                 address.floor()         == null ? null : address.floor().value(),
-                address.apartment()     == null ? null : address.apartment().value()));
+                address.apartment()     == null ? null : address.apartment().value(),
+                CAL1_MAX));
         w.setCal2(MappingUtils.truncate(address.city().value(), CAL2_MAX));
         String postalCode = projection != null
                 ? projection.postalCode()
@@ -49,7 +54,7 @@ public final class CustomerAddressMapper {
             w.setEstado(MappingUtils.truncate(projection.province(), ESTADO_MAX));
             w.setPais(MappingUtils.truncate(projection.country(), PAIS_MAX));
         }
-        w.setUsuprop(CustomerUsupropFormatter.format(
+        w.setUsuprop(UsupropFormatter.format(
                 identification.legalName().value(),
                 w.getCal1(),
                 address.postalCode().value(),
@@ -69,6 +74,6 @@ public final class CustomerAddressMapper {
                 MappingUtils.valueObjectOrNull(w.getCal2(), City::create),
                 MappingUtils.valueObjectOrNull(w.getCodpos(), PostalCode::create),
                 MappingUtils.valueObjectOrNull(provinceSource, Province::create),
-                CountryColumnResolver.resolveCountry(entity, projection));
+                CountryColumnResolver.toDomain(entity, projection));
     }
 }

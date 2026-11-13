@@ -2,6 +2,7 @@ package com.digalco.erp.shared.infrastructure.erp.wingest.counter.entity;
 
 import com.digalco.erp.shared.infrastructure.erp.wingest.SharedJpaTestConfiguration;
 import com.digalco.erp.shared.infrastructure.erp.wingest.converter.TrimmedStringConverter;
+import com.digalco.erp.shared.infrastructure.erp.wingest.counter.key.DomainCounterKey;
 import com.digalco.erp.shared.infrastructure.erp.wingest.testutil.SqlCapture;
 import com.digalco.erp.testsupport.mssql.AbstractMssqlIT;
 import jakarta.persistence.Column;
@@ -10,9 +11,6 @@ import jakarta.persistence.EmbeddedId;
 import jakarta.persistence.Version;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.Arguments;
-import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
@@ -26,7 +24,6 @@ import java.lang.reflect.Field;
 import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -154,47 +151,12 @@ class NewContadorEntityMappingIT extends AbstractMssqlIT {
     @Test
     @DisplayName("the note counter keys store the fiscal exercise in its two digit form")
     void noteCounterKeysStoreTheFiscalExerciseInItsTwoDigitForm() {
-        assertThat(NewContadorEntityId.forSalesNote(2024).getEje())
+        assertThat(DomainCounterKey.forSalesNote(2024).id().getEje())
                 .as("the counter key carries the exercise the way Wingest stores it")
                 .isEqualTo(24);
-        assertThat(NewContadorEntityId.forPurchaseNote(2077).getEje()).isEqualTo(77);
-        assertThat(NewContadorEntityId.forSalesNote(26).getEje())
+        assertThat(DomainCounterKey.forPurchaseNote(2077).id().getEje()).isEqualTo(77);
+        assertThat(DomainCounterKey.forSalesNote(26).id().getEje())
                 .as("an exercise that is already two digits is left untouched")
                 .isEqualTo(26);
-    }
-
-    @ParameterizedTest(name = "{0} resolves to CAN={1}, EJE={2}, ELEMENTO={3}")
-    @MethodSource("counterKeyFactories")
-    @DisplayName("each static factory resolves to its expected CAN/EJE/ELEMENTO triple")
-    void counterKeyFactoriesResolveExpectedTriples(
-            String factory, String expectedCan, int expectedEje, String expectedElemento) {
-
-        NewContadorEntityId id = switch (factory) {
-            case "forSalesNote" -> NewContadorEntityId.forSalesNote(2024);
-            case "forPurchaseNote" -> NewContadorEntityId.forPurchaseNote(2024);
-            case "forCustomer" -> NewContadorEntityId.forCustomer();
-            case "forProvider" -> NewContadorEntityId.forProvider();
-            case "forSalesId" -> NewContadorEntityId.forSalesId();
-            case "forPurchaseId" -> NewContadorEntityId.forPurchaseId();
-            case "forShippingLineId" -> NewContadorEntityId.forShippingLineId();
-            case "forRelatedAccount" -> NewContadorEntityId.forRelatedAccount();
-            default -> throw new IllegalArgumentException("Unknown factory: " + factory);
-        };
-
-        assertThat(id.getCan()).isEqualTo(expectedCan);
-        assertThat(id.getEje()).isEqualTo(expectedEje);
-        assertThat(id.getElemento()).isEqualTo(expectedElemento);
-    }
-
-    static Stream<Arguments> counterKeyFactories() {
-        return Stream.of(
-                Arguments.of("forSalesNote", "B", 24, "NUMALBCLI"),
-                Arguments.of("forPurchaseNote", "B", 24, "NUMALBPRO"),
-                Arguments.of("forCustomer", "ZZ", 99, "CODCLI"),
-                Arguments.of("forProvider", "ZZ", 99, "CODPRO"),
-                Arguments.of("forSalesId", "ZZ", 99, "IDVENTA"),
-                Arguments.of("forPurchaseId", "ZZ", 99, "IDCOMPRA"),
-                Arguments.of("forShippingLineId", "ZZ", 99, "IDENVLIN"),
-                Arguments.of("forRelatedAccount", "ZZ", 99, "ACUENREL"));
     }
 }

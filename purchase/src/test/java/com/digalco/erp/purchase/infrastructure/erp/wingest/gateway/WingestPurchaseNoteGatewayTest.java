@@ -1,7 +1,7 @@
 package com.digalco.erp.purchase.infrastructure.erp.wingest.gateway;
 
+import com.digalco.erp.purchase.application.error.PaymentMethodCodeTooLongException;
 import com.digalco.erp.purchase.application.usecase.PurchaseNoteAlreadyInvoicedException;
-import com.digalco.erp.purchase.domain.model.PurchaseNote;
 import com.digalco.erp.purchase.domain.model.vo.PurchaseNoteId;
 import com.digalco.erp.purchase.domain.model.vo.PurchaseNoteNumber;
 import com.digalco.erp.purchase.infrastructure.erp.wingest.PurchaseNoteMother;
@@ -12,13 +12,17 @@ import com.digalco.erp.purchase.infrastructure.erp.wingest.mapper.PurchaseNoteDe
 import com.digalco.erp.purchase.infrastructure.erp.wingest.repository.PurchaseNoteBillingStatus;
 import com.digalco.erp.purchase.infrastructure.erp.wingest.repository.WingestPurchaseNoteJpaRepository;
 import com.digalco.erp.purchase.infrastructure.erp.wingest.repository.WingestPurchaseNoteLineJpaRepository;
+import com.digalco.erp.shared.domain.exception.TechnicalFailureException;
 import com.digalco.erp.shared.domain.valueobjects.fiscal.Exercise;
+import com.digalco.erp.shared.infrastructure.erp.wingest.counter.key.DomainCounterKey;
+import com.digalco.erp.shared.infrastructure.erp.wingest.counter.key.TechnicalSequenceKey;
 import com.digalco.erp.shared.infrastructure.erp.wingest.counter.service.WingestCounterService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InOrder;
+import org.springframework.dao.DataAccessResourceFailureException;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -65,7 +69,7 @@ class WingestPurchaseNoteGatewayTest {
     @BeforeEach
     void reserveLineIdentifiersByDefault() {
         // The counter hands back a consecutive block of the size the adapter asks for.
-        lenient().when(counterService.nextLineIds(anyString(), anyInt()))
+        lenient().when(counterService.nextLineIds(any(TechnicalSequenceKey.class), anyInt(), anyString()))
                 .thenAnswer(invocation -> LongStream.rangeClosed(1L, invocation.<Integer>getArgument(1))
                         .boxed().toList());
     }
@@ -162,11 +166,12 @@ class WingestPurchaseNoteGatewayTest {
     @DisplayName("The creation allocates the purchase identifier and writes it into the header")
     void save_of_a_note_that_does_not_exist_allocates_the_purchase_identifier() {
         givenTheNoteDoesNotExist();
-        when(counterService.nextPurchaseId(PurchaseNoteDefaults.USER_CODE)).thenReturn(ALLOCATED_ID_COMPRA);
+        when(counterService.nextValue(TechnicalSequenceKey.forPurchaseId(), PurchaseNoteDefaults.USER_CODE))
+                .thenReturn(ALLOCATED_ID_COMPRA);
 
         gateway.save(PurchaseNoteMother.aNote());
 
-        verify(counterService).nextPurchaseId(PurchaseNoteDefaults.USER_CODE);
+        verify(counterService).nextValue(TechnicalSequenceKey.forPurchaseId(), PurchaseNoteDefaults.USER_CODE);
         assertThat(savedHeader().getAudit().getIdcompra()).isEqualTo(ALLOCATED_ID_COMPRA);
     }
 
@@ -177,21 +182,38 @@ class WingestPurchaseNoteGatewayTest {
 
         gateway.save(PurchaseNoteMother.aNote());
 
-        verify(counterService).advancePurchaseNote(STORED_EXERCISE, PurchaseNoteMother.NOTE_NUMBER,
-                PurchaseNoteDefaults.USER_CODE);
+        verify(counterService).ensureAndAdvance(DomainCounterKey.forPurchaseNote(STORED_EXERCISE),
+                PurchaseNoteMother.NOTE_NUMBER, PurchaseNoteDefaults.USER_CODE);
     }
 
     @Test
     @DisplayName("The creation reserves a single block of line identifiers for every line")
     void save_of_a_note_that_does_not_exist_reserves_a_single_block_of_line_identifiers() {
         givenTheNoteDoesNotExist();
-        when(counterService.nextLineIds(PurchaseNoteDefaults.USER_CODE, 2)).thenReturn(List.of(11L, 12L));
+        when(counterService.nextLineIds(TechnicalSequenceKey.forLineId(), 2, PurchaseNoteDefaults.USER_CODE))
+                .thenReturn(List.of(11L, 12L));
 
         gateway.save(PurchaseNoteMother.aNote());
 
-        verify(counterService).nextLineIds(PurchaseNoteDefaults.USER_CODE, 2);
+        verify(counterService).nextLineIds(TechnicalSequenceKey.forLineId(), 2, PurchaseNoteDefaults.USER_CODE);
         assertThat(savedLines().get(0).getIdentification().getIdlinea()).isEqualTo(11);
         assertThat(savedLines().get(1).getIdentification().getIdlinea()).isEqualTo(12);
+    }
+
+    @Test
+    @DisplayName("The save of a note whose payment method code exceeds the ERP capacity fails and writes nothing")
+    void save_of_a_note_with_an_oversized_payment_method_code_fails_and_writes_nothing() {
+        givenTheNoteDoesNotExist();
+
+        assertThatThrownBy(() -> gateway.save(PurchaseNoteMother.aNoteWithAnOversizedPaymentMethodCode()))
+                .isInstanceOf(PaymentMethodCodeTooLongException.class)
+                .hasMessageContaining("2")
+                .hasMessageContaining("3")
+                .hasMessageNotContaining("ABC");
+
+        verify(headerRepository, never()).save(any(PurchaseNoteEntity.class));
+        verify(headerRepository, never()).saveAndFlush(any(PurchaseNoteEntity.class));
+        verify(lineRepository, never()).saveAll(any());
     }
 
     @Test
@@ -258,11 +280,12 @@ class WingestPurchaseNoteGatewayTest {
     void save_of_an_existing_note_gives_the_added_lines_a_new_identifier() {
         givenTheNoteExists(aStoredNote());
         stubPersistedLines(List.of(aStoredLine(1, 10, 5)));
-        when(counterService.nextLineIds(PurchaseNoteDefaults.USER_CODE, 1)).thenReturn(List.of(77L));
+        when(counterService.nextLineIds(TechnicalSequenceKey.forLineId(), 1, PurchaseNoteDefaults.USER_CODE))
+                .thenReturn(List.of(77L));
 
         gateway.save(PurchaseNoteMother.aNote());
 
-        verify(counterService).nextLineIds(PurchaseNoteDefaults.USER_CODE, 1);
+        verify(counterService).nextLineIds(TechnicalSequenceKey.forLineId(), 1, PurchaseNoteDefaults.USER_CODE);
         assertThat(savedLines().get(0).getIdentification().getIdlinea()).isEqualTo(5);
         assertThat(savedLines().get(1).getIdentification().getIdlinea()).isEqualTo(77);
     }
@@ -275,7 +298,7 @@ class WingestPurchaseNoteGatewayTest {
 
         gateway.save(PurchaseNoteMother.aNote());
 
-        verify(counterService, never()).nextLineIds(anyString(), anyInt());
+        verify(counterService, never()).nextLineIds(any(TechnicalSequenceKey.class), anyInt(), anyString());
         verify(lineRepository, never()).deleteAll(any());
     }
 
@@ -287,8 +310,8 @@ class WingestPurchaseNoteGatewayTest {
 
         gateway.save(PurchaseNoteMother.aNote());
 
-        verify(counterService, never()).nextPurchaseId(anyString());
-        verify(counterService, never()).advancePurchaseNote(anyInt(), anyLong(), anyString());
+        verify(counterService, never()).nextValue(any(TechnicalSequenceKey.class), anyString());
+        verify(counterService, never()).ensureAndAdvance(any(DomainCounterKey.class), anyLong(), anyString());
     }
 
     @Test
@@ -388,10 +411,34 @@ class WingestPurchaseNoteGatewayTest {
 
         gateway.delete(PurchaseNoteId.create(26, 100));
 
-        verify(counterService, never()).nextPurchaseId(anyString());
-        verify(counterService, never()).advancePurchaseNote(anyInt(), anyLong(), anyString());
+        verify(counterService, never()).nextValue(any(TechnicalSequenceKey.class), anyString());
+        verify(counterService, never()).ensureAndAdvance(any(DomainCounterKey.class), anyLong(), anyString());
         // The block of line identifiers is a counter too: the deletion reserves nothing.
-        verify(counterService, never()).nextLineIds(anyString(), anyInt());
+        verify(counterService, never()).nextLineIds(any(TechnicalSequenceKey.class), anyInt(), anyString());
+    }
+
+    @Test
+    @DisplayName("The save reports a technical failure with the category and the cause of the SQL error")
+    void save_reports_a_technical_failure() {
+        when(headerRepository.findByIdCanAndIdEjealbAndIdNumalb(CHANNEL, STORED_EXERCISE,
+                PurchaseNoteMother.NOTE_NUMBER)).thenThrow(new DataAccessResourceFailureException("db down"));
+
+        assertThatThrownBy(() -> gateway.save(PurchaseNoteMother.aNote()))
+                .isInstanceOf(TechnicalFailureException.class)
+                .hasMessageContaining("connectivity")
+                .hasMessageContaining("db down");
+    }
+
+    @Test
+    @DisplayName("The deletion reports a technical failure with the category and the cause of the SQL error")
+    void delete_reports_a_technical_failure() {
+        when(headerRepository.findByIdCanAndIdEjealbAndIdNumalb(CHANNEL, STORED_EXERCISE,
+                PurchaseNoteMother.NOTE_NUMBER)).thenThrow(new DataAccessResourceFailureException("db down"));
+
+        assertThatThrownBy(() -> gateway.delete(PurchaseNoteId.create(26, 100)))
+                .isInstanceOf(TechnicalFailureException.class)
+                .hasMessageContaining("connectivity")
+                .hasMessageContaining("db down");
     }
 
     private void givenTheNoteDoesNotExist() {

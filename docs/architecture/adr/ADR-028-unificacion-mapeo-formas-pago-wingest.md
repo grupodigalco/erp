@@ -235,3 +235,51 @@ validador.
   `./mvnw -pl sales test` → `BUILD SUCCESS`, `Tests run: 471, Failures: 0,
   Errors: 0`, incluido el guard de arquitectura `ApplicationLayerDependencyTest`
   (6/6).
+
+---
+
+## 5. Enmienda (2026-11-09): la simetría declarada se completa en la lectura
+
+La propiedad 2 de §2.1 —«**Es simétrico.** La misma regla sirve para escribir y para
+leer, de modo que el round trip no puede derivar»— estaba **incumplida** para la familia
+`NUMPAG` / `PRIPAG`: el traductor declaraba los métodos de escritura
+(`numberOfPaymentsColumn(PaymentMethod)`, `intervalColumn(PaymentMethod)`) y la lectura de
+los días de pago (`paymentDays(diapag1, diapag2)`), pero **no** la lectura de `NUMPAG` y
+`PRIPAG`.
+
+Esa lectura —«una columna `null` o `0` significa "no informado", luego el value object de
+dominio es `null` (ausencia), no un valor cero»— estaba escrita, literalmente, en **tres**
+mappers de módulo: `customer/…/mapper/payment/PaymentMethodMapper`,
+`provider/…/mapper/payment/ProviderPaymentMethodMapper` y
+`sales/…/mapper/commercial/SalesNoteCommercialConditionsMapper`. El coste no era
+estético: `sales/` no tenía el test del colapso a `null` que los otros dos sí tenían, que
+es exactamente el hueco que deja una regla duplicada.
+
+### 5.1 Los métodos canónicos de lectura
+
+`PaymentConditionsColumnTranslator` gana los dos métodos de lectura:
+
+- `intervalDaysColumn(Integer pripag)` → `PRIPAG`, `null` si la columna es `null` o `0`.
+- `numberOfPaymentsColumn(Integer numpag)` → `NUMPAG`, `null` si la columna es `null` o `0`.
+
+El tipo de retorno es `Integer` (la ausencia se representa con `null`), igual que ya hace
+`paymentDays(Integer, Integer)`. El write path devuelve `int` porque `0` es el default
+físico de la columna; el read path devuelve `Integer` porque `null` es la ausencia de
+dominio. Los dos sentidos comparten nombre **y** semántica: el mismo valor de columna.
+
+> `numberOfPaymentsColumn` queda, por tanto, **sobrecargado** (`PaymentMethod` para
+> escribir, `Integer` para leer). Es intencional: el par escribir/leer de una columna es
+> una sola regla. La consecuencia es que una llamada con un `null` literal es ambigua
+> para el compilador y exige un cast explícito (`(PaymentMethod) null`).
+
+### 5.2 Los tres mappers delegan
+
+`customer/`, `provider/` y `sales/` delegan en el traductor y desaparece el switch local
+`!= null && != 0`. Los value objects (`PaymentIntervalDays`, `NumberOfPayments`) **siguen
+validando su invariante** (skill `vo-construction` §2): el traductor traduce, no valida. Un
+valor negativo sigue llegando al value object y sigue siendo rechazado por él, igual que
+antes.
+
+El comportamiento observable no cambia: `null` → `null`, `0` → `null`, `n` → `n`.
+
+Tracking: [`odd/tasks/task-08-payment-conditions-read-symmetry.md`](../../../odd/tasks/task-08-payment-conditions-read-symmetry.md).

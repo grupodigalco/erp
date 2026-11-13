@@ -277,7 +277,7 @@ class CommercialMapperTest {
             String agentName, BillingType billingType, String shippingServiceValue) {
         return new CustomerCommercial(
                 billingType,
-                CreditRisk.of(new BigDecimal("1500.00")),
+                CreditRisk.create(new BigDecimal("1500.00")),
                 CustomerTypeName.create("Cliente Final"),
                 AgentName.create(agentName),
                 TransportType.PAID,
@@ -289,7 +289,7 @@ class CommercialMapperTest {
             String customerTypeValue, BillingType billingType, String shippingServiceValue) {
         return new CustomerCommercial(
                 billingType,
-                CreditRisk.of(new BigDecimal("1500.00")),
+                CreditRisk.create(new BigDecimal("1500.00")),
                 CustomerTypeName.create(customerTypeValue),
                 AgentName.create("Zoca"),
                 TransportType.PAID,
@@ -301,7 +301,7 @@ class CommercialMapperTest {
             BigDecimal creditRiskAmount) {
         return new CustomerCommercial(
                 BillingType.MONTHLY,
-                CreditRisk.of(creditRiskAmount),
+                CreditRisk.create(creditRiskAmount),
                 CustomerTypeName.create("Cliente Final"),
                 AgentName.create("Zoca"),
                 TransportType.PAID,
@@ -323,7 +323,7 @@ class CommercialMapperTest {
                 taxInvestment,
                 LegalName.create("EMPRESA TEST S.L."),
                 TradeName.create("EMPRESA TEST"),
-                Activity.of(List.of("EMPP")),
+                Activity.create(List.of("EMPP")),
                 null);
     }
 

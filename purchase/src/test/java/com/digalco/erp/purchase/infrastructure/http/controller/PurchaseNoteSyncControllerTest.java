@@ -1,16 +1,19 @@
 package com.digalco.erp.purchase.infrastructure.http.controller;
 
-import com.digalco.erp.purchase.application.dto.SyncPurchaseNoteCommand;
+import com.digalco.erp.purchase.application.dto.PurchaseNoteCommand;
+import com.digalco.erp.purchase.application.error.PaymentMethodCodeTooLongException;
 import com.digalco.erp.purchase.application.error.PurchaseNoteSyncError;
 import com.digalco.erp.purchase.application.usecase.PurchaseNoteAlreadyInvoicedException;
 import com.digalco.erp.purchase.application.usecase.SyncPurchaseNoteUseCase;
 import com.digalco.erp.purchase.domain.model.vo.PaymentMethodCode;
 import com.digalco.erp.purchase.domain.model.vo.PurchaseNoteId;
 import com.digalco.erp.purchase.domain.model.vo.PurchaseNoteNumber;
+import com.digalco.erp.shared.domain.exception.TechnicalFailureException;
 import com.digalco.erp.shared.domain.valueobjects.fiscal.Exercise;
 import com.digalco.erp.shared.domain.valueobjects.identity.Code;
 import com.digalco.erp.shared.domain.valueobjects.identity.InvalidCodeException;
 import com.digalco.erp.shared.infrastructure.security.ApplicationSecurityProperties;
+import com.digalco.erp.shared.infrastructure.http.GlobalExceptionHandler;
 import com.digalco.erp.shared.infrastructure.security.SecurityConfig;
 import com.digalco.erp.shared.infrastructure.security.SwaggerUserDetailsService;
 import com.digalco.erp.shared.result.Result;
@@ -44,7 +47,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @WebMvcTest(PurchaseNoteSyncController.class)
 @AutoConfigureMockMvc
-@Import({SecurityConfig.class, SwaggerUserDetailsService.class, PurchaseNoteSyncControllerTest.TestBeans.class})
+@Import({SecurityConfig.class, SwaggerUserDetailsService.class,
+        GlobalExceptionHandler.class, PurchaseNoteSyncControllerTest.TestBeans.class})
 @EnableConfigurationProperties(ApplicationSecurityProperties.class)
 @TestPropertySource(properties = "erp.security.token=local-dev-token-change-me")
 @DisplayName("PurchaseNoteSyncController.sync")
@@ -104,7 +108,7 @@ class PurchaseNoteSyncControllerTest {
         @Test
         @DisplayName("a valid purchase note returns 200 with the synchronized note identity")
         void validPurchaseNote_returns200WithTheSynchronizedIdentity() throws Exception {
-            when(useCase.execute(any(SyncPurchaseNoteCommand.class)))
+            when(useCase.execute(any(PurchaseNoteCommand.class)))
                     .thenReturn(new Result.Ok<>(PurchaseNoteId.create(2026, 42)));
 
             mvc.perform(post("/api/purchase-notes/sync")
@@ -115,9 +119,9 @@ class PurchaseNoteSyncControllerTest {
                     .andExpect(jsonPath("$.exercise").value(2026))
                     .andExpect(jsonPath("$.number").value(42));
 
-            ArgumentCaptor<SyncPurchaseNoteCommand> captor = ArgumentCaptor.forClass(SyncPurchaseNoteCommand.class);
+            ArgumentCaptor<PurchaseNoteCommand> captor = ArgumentCaptor.forClass(PurchaseNoteCommand.class);
             verify(useCase).execute(captor.capture());
-            SyncPurchaseNoteCommand command = captor.getValue();
+            PurchaseNoteCommand command = captor.getValue();
             assertThat(command.exercise()).isEqualTo(2026);
             assertThat(command.noteNumber()).isEqualTo(42);
             assertThat(command.providerCode()).isEqualTo(42);
@@ -131,7 +135,6 @@ class PurchaseNoteSyncControllerTest {
             assertThat(command.lines().get(0).productCode()).isEqualTo("ART-1");
             assertThat(command.lines().get(1).lineNumber()).isEqualTo(2);
             assertThat(command.lines().get(1).productCode()).isEqualTo("ART-2");
-            assertThat(command.channel()).isEqualTo("B");
         }
     }
 
@@ -142,7 +145,7 @@ class PurchaseNoteSyncControllerTest {
         @Test
         @DisplayName("an already invoiced note returns 409 with {error,message}")
         void alreadyInvoiced_returns409() throws Exception {
-            when(useCase.execute(any(SyncPurchaseNoteCommand.class)))
+            when(useCase.execute(any(PurchaseNoteCommand.class)))
                     .thenReturn(new Result.Error<>(
                             new PurchaseNoteSyncError.AlreadyInvoiced(PurchaseNoteId.create(2026, 42))));
 
@@ -156,9 +159,25 @@ class PurchaseNoteSyncControllerTest {
         }
 
         @Test
+        @DisplayName("a payment method code longer than the ERP capacity returns 422 with error validation")
+        void anOversizedPaymentMethodCode_returns422WithValidation() throws Exception {
+            when(useCase.execute(any(PurchaseNoteCommand.class)))
+                    .thenThrow(new PaymentMethodCodeTooLongException(2, 3));
+
+            mvc.perform(post("/api/purchase-notes/sync")
+                            .header("Authorization", "Bearer " + TOKEN)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(VALID_PAYLOAD))
+                    .andExpect(status().isUnprocessableContent())
+                    .andExpect(jsonPath("$.error").value("validation"))
+                    .andExpect(jsonPath("$.message").value(containsString("2")))
+                    .andExpect(jsonPath("$.message").value(containsString("3")));
+        }
+
+        @Test
         @DisplayName("an unknown provider returns 422 with error provider_not_found")
         void unknownProvider_returns422WithProviderNotFound() throws Exception {
-            when(useCase.execute(any(SyncPurchaseNoteCommand.class)))
+            when(useCase.execute(any(PurchaseNoteCommand.class)))
                     .thenReturn(new Result.Error<>(
                             new PurchaseNoteSyncError.ProviderNotFound(Code.create(42))));
 
@@ -174,7 +193,7 @@ class PurchaseNoteSyncControllerTest {
         @Test
         @DisplayName("an unknown payment method returns 422 with error payment_method_not_found")
         void unknownPaymentMethod_returns422WithPaymentMethodNotFound() throws Exception {
-            when(useCase.execute(any(SyncPurchaseNoteCommand.class)))
+            when(useCase.execute(any(PurchaseNoteCommand.class)))
                     .thenReturn(new Result.Error<>(
                             new PurchaseNoteSyncError.PaymentMethodNotFound(PaymentMethodCode.create("C1"))));
 
@@ -190,7 +209,7 @@ class PurchaseNoteSyncControllerTest {
         @Test
         @DisplayName("an unknown product returns 422 with error product_not_found")
         void unknownProduct_returns422WithProductNotFound() throws Exception {
-            when(useCase.execute(any(SyncPurchaseNoteCommand.class)))
+            when(useCase.execute(any(PurchaseNoteCommand.class)))
                     .thenReturn(new Result.Error<>(new PurchaseNoteSyncError.ProductNotFound("ART-2")));
 
             mvc.perform(post("/api/purchase-notes/sync")
@@ -205,7 +224,7 @@ class PurchaseNoteSyncControllerTest {
         @Test
         @DisplayName("a broken domain invariant returns 422 with error validation")
         void brokenDomainInvariant_returns422WithValidation() throws Exception {
-            when(useCase.execute(any(SyncPurchaseNoteCommand.class)))
+            when(useCase.execute(any(PurchaseNoteCommand.class)))
                     .thenReturn(new Result.Error<>(new PurchaseNoteSyncError.DomainValidationError(
                             "purchase note taxable base 99.00 does not match the sum of its lines 30.00")));
 
@@ -221,7 +240,7 @@ class PurchaseNoteSyncControllerTest {
         @Test
         @DisplayName("an already invoiced exception thrown by the use case returns 409 with error already_invoiced")
         void alreadyInvoicedException_returns409() throws Exception {
-            when(useCase.execute(any(SyncPurchaseNoteCommand.class)))
+            when(useCase.execute(any(PurchaseNoteCommand.class)))
                     .thenThrow(new PurchaseNoteAlreadyInvoicedException(
                             Exercise.create(2026), PurchaseNoteNumber.create(42)));
 
@@ -235,18 +254,65 @@ class PurchaseNoteSyncControllerTest {
         }
 
         @Test
-        @DisplayName("a domain exception thrown by the use case returns 422 with error validation")
-        void domainException_returns422WithValidation() throws Exception {
-            when(useCase.execute(any(SyncPurchaseNoteCommand.class)))
+        @DisplayName("a malformed code thrown by the use case returns 400 with error validation")
+        void malformedCode_returns400WithValidation() throws Exception {
+            when(useCase.execute(any(PurchaseNoteCommand.class)))
                     .thenThrow(new InvalidCodeException(0));
 
             mvc.perform(post("/api/purchase-notes/sync")
                             .header("Authorization", "Bearer " + TOKEN)
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(VALID_PAYLOAD))
-                    .andExpect(status().isUnprocessableContent())
+                    .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.error").value("validation"))
                     .andExpect(jsonPath("$.message").value(containsString("Invalid code value")));
+        }
+
+        @Test
+        @DisplayName("a technical failure of the ERP returns 503 with error technical_error")
+        void technicalFailure_returns503WithTechnicalError() throws Exception {
+            when(useCase.execute(any(PurchaseNoteCommand.class)))
+                    .thenThrow(new TechnicalFailureException("connectivity: db down"));
+
+            mvc.perform(post("/api/purchase-notes/sync")
+                            .header("Authorization", "Bearer " + TOKEN)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(VALID_PAYLOAD))
+                    .andExpect(status().isServiceUnavailable())
+                    .andExpect(jsonPath("$.error").value("technical_error"))
+                    .andExpect(jsonPath("$.message").value(containsString("connectivity")));
+        }
+
+        @Test
+        @DisplayName("an exercise with three digits returns 400 with error validation")
+        void malformedExercise_returns400WithValidation() throws Exception {
+            when(useCase.execute(any(PurchaseNoteCommand.class)))
+                    .thenReturn(new Result.Error<>(new PurchaseNoteSyncError.MalformedPayload(
+                            "Invalid exercise '123': must have 2 or 4 digits")));
+
+            mvc.perform(post("/api/purchase-notes/sync")
+                            .header("Authorization", "Bearer " + TOKEN)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(VALID_PAYLOAD.replace("\"exercise\": 2026,", "\"exercise\": 123,")))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.error").value("validation"))
+                    .andExpect(jsonPath("$.message").value(containsString("123")));
+        }
+
+        @Test
+        @DisplayName("a note number that is not greater than zero returns 400 with error validation")
+        void nonPositiveNoteNumber_returns400WithValidation() throws Exception {
+            when(useCase.execute(any(PurchaseNoteCommand.class)))
+                    .thenReturn(new Result.Error<>(new PurchaseNoteSyncError.MalformedPayload(
+                            "purchase note number must be greater than 0")));
+
+            mvc.perform(post("/api/purchase-notes/sync")
+                            .header("Authorization", "Bearer " + TOKEN)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(VALID_PAYLOAD.replace("\"number\": 42,", "\"number\": 0,")))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.error").value("validation"))
+                    .andExpect(jsonPath("$.message").value("purchase note number must be greater than 0"));
         }
     }
 
@@ -263,7 +329,7 @@ class PurchaseNoteSyncControllerTest {
                             .content("{\"exercise\": 2026,"))
                     .andExpect(status().isBadRequest());
 
-            verify(useCase, never()).execute(any(SyncPurchaseNoteCommand.class));
+            verify(useCase, never()).execute(any(PurchaseNoteCommand.class));
         }
 
         @Test
@@ -275,7 +341,7 @@ class PurchaseNoteSyncControllerTest {
                             .content(VALID_PAYLOAD.replace("\"providerCode\": 42,", "")))
                     .andExpect(status().isBadRequest());
 
-            verify(useCase, never()).execute(any(SyncPurchaseNoteCommand.class));
+            verify(useCase, never()).execute(any(PurchaseNoteCommand.class));
         }
     }
 

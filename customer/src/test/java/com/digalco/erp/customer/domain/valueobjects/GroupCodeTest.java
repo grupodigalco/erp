@@ -12,31 +12,31 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class GroupCodeTest {
 
     @Nested
-    @DisplayName("factory: of(Integer)")
+    @DisplayName("factory: create(Integer)")
     class Factory {
 
         @Test
         @DisplayName("null → null (customer does not belong to a group)")
         void null_passesThrough() {
-            assertThat(GroupCode.of(null)).isNull();
+            assertThat(GroupCode.create(null)).isNull();
         }
 
         @Test
         @DisplayName("positive integer → wraps the value")
         void positive_wrapsValue() {
-            assertThat(GroupCode.of(12345)).isEqualTo(new GroupCode(12345));
+            assertThat(GroupCode.create(12345)).isEqualTo(new GroupCode(12345));
         }
 
         @Test
         @DisplayName("1 → wraps (boundary, smallest legal value)")
         void one_wrapsValue() {
-            assertThat(GroupCode.of(1)).isEqualTo(new GroupCode(1));
+            assertThat(GroupCode.create(1)).isEqualTo(new GroupCode(1));
         }
 
         @Test
         @DisplayName("Integer.MAX_VALUE → wraps (no DDL overflow on varchar(12))")
         void maxInt_wrapsValue() {
-            assertThat(GroupCode.of(Integer.MAX_VALUE))
+            assertThat(GroupCode.create(Integer.MAX_VALUE))
                     .isEqualTo(new GroupCode(Integer.MAX_VALUE));
         }
     }
@@ -48,21 +48,21 @@ class GroupCodeTest {
         @Test
         @DisplayName("0 → InvalidGroupCodeException")
         void zero_throws() {
-            assertThatThrownBy(() -> GroupCode.of(0))
+            assertThatThrownBy(() -> GroupCode.create(0))
                     .isInstanceOf(InvalidGroupCodeException.class);
         }
 
         @Test
         @DisplayName("-1 → InvalidGroupCodeException")
         void negative_throws() {
-            assertThatThrownBy(() -> GroupCode.of(-1))
+            assertThatThrownBy(() -> GroupCode.create(-1))
                     .isInstanceOf(InvalidGroupCodeException.class);
         }
 
         @Test
         @DisplayName("Integer.MIN_VALUE → InvalidGroupCodeException")
         void minInt_throws() {
-            assertThatThrownBy(() -> GroupCode.of(Integer.MIN_VALUE))
+            assertThatThrownBy(() -> GroupCode.create(Integer.MIN_VALUE))
                     .isInstanceOf(InvalidGroupCodeException.class);
         }
     }

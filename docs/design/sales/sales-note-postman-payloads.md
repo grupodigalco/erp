@@ -6,10 +6,10 @@
 | **Endpoint** | `POST /api/sales-notes/sync` |
 | **Requisito** | RF-7 (sincronización del albarán de venta) |
 | **Paquete** | `com.digalco.erp.sales.note.infrastructure.http.controller` |
-| **Estado** | Payloads **verificados en vivo** contra la aplicación con perfil `test` (H2 + `data.sql`), 2026-11-04 |
+| **Estado** | Payloads **verificados en vivo** contra la aplicación con perfil `test` (H2 + `data.sql`), 2026-11-04. Los status de error se han **actualizado** a la taxonomía vigente (ADR-050 / ADR-058): las invariantes del dominio responden **400**, no 422 (ver §1.4 y §5) |
 | **Idioma** | prosa en castellano; identificadores, literales y mensajes en inglés (ADR-024) |
-| **Alcance** | Catálogo de payloads JSON que cubren los cinco `LineRole` (`STANDALONE`, `PACK_HEADER`, `PACK_COMPONENT`, `WORKSHOP_EXTENSION`, `WARRANTY_EXTENSION`) con **datos reales del seed**, las reglas de Datom sobre los artículos `AMP*` (§0.2), el **descuento de línea** (caso I) y las invariantes de jerarquía y trazabilidad que el agregado rechaza (casos X) |
-| **Decisiones cerradas** | ADR-031 (existencia del cliente), ADR-032 (existencia de la forma de pago), ADR-033 (existencia de los artículos), ADR-034 (jerarquía de líneas en `albfacli.COMENTAR`) |
+| **Alcance** | Catálogo de payloads JSON que cubren los cinco `LineRole` (`STANDALONE`, `PACK_HEADER`, `PACK_COMPONENT`, `WORKSHOP_EXTENSION`, `WARRANTY_EXTENSION`) con **datos reales del seed**, las reglas de Datom sobre los artículos `AMP*` (§0.2), el **descuento de línea** (caso I) y las invariantes de jerarquía, de contenido (A13) y de trazabilidad que el agregado rechaza (casos X) |
+| **Decisiones cerradas** | ADR-031 (existencia del cliente), ADR-032 (existencia de la forma de pago), ADR-033 (existencia de los artículos), ADR-034 (jerarquía de líneas en `albfacli.COMENTAR`), ADR-041/ADR-042 (token de wire de la serie), ADR-053 (identidad tipada `SalesNoteId`), ADR-050/ADR-058 (contrato HTTP canónico) |
 
 ---
 
@@ -33,10 +33,13 @@ Los datos que el endpoint exige y que este documento usa **sólo** del seed
 
 | Artefacto | Foco | Cuándo consultarlo |
 |---|---|---|
-| [`sales-note-domain-design.md`](sales-note-domain-design.md) | Documento **integral** del subdominio: aggregate root, entidad de línea, 30 VOs, liquidación fiscal, invariantes A1..A12 | Lectura completa del subdominio |
-| [`sales-note-aggregate-root-spec.md`](sales-note-aggregate-root-spec.md) | **Especificación técnica normativa de la raíz**: identidad, ciclo de vida, consolidación fiscal, invariantes de agregación | Cuando el cambio afecta a la cabecera o a las reglas entre cabecera y líneas |
+| [`sales-note-domain-design.md`](sales-note-domain-design.md) | Documento **integral** del subdominio: aggregate root, entidad de línea, VOs de cabecera y de línea (incluida la identidad tipada `SalesNoteId`), liquidación fiscal, invariantes A1..A14, persistencia real en Wingest y contrato HTTP | Lectura completa del subdominio |
+| [`sales-note-aggregate-root-spec.md`](sales-note-aggregate-root-spec.md) | **Especificación técnica normativa de la raíz**: identidad (`SalesNoteId`, ADR-053), ciclo de vida, consolidación fiscal, invariantes de agregación | Cuando el cambio afecta a la cabecera o a las reglas entre cabecera y líneas |
 | **`sales-note-postman-payloads.md`** (este fichero) | **Catálogo de payloads JSON** verificados contra el endpoint: los cinco `LineRole` y las invariantes de jerarquía | Pruebas manuales (Postman / `curl`) y referencia de qué se persiste en `COMENTAR` |
 | [`sales-note-audit-postman-payloads.md`](sales-note-audit-postman-payloads.md) | **Catálogo de payloads de la auditoría de consistencia** (RF-7d): unitario y por lotes, con sus respuestas observadas | Contrastar lo que Datom envía con lo que el ERP tiene almacenado |
+| [`sync-sales-note-usecase-ports.svg`](sync-sales-note-usecase-ports.svg) | Puertos y adaptadores del caso de uso de **sincronización**: controller, caso de uso, mapper, colaboradores y los cuatro puertos de salida | Modificar el camino de escritura |
+| [`delete-sales-note-usecase-ports.svg`](delete-sales-note-usecase-ports.svg) | Puertos y adaptadores del caso de uso de **borrado** | Modificar el borrado |
+| [`audit-sales-notes-usecase-ports.svg`](audit-sales-notes-usecase-ports.svg) | Puertos y adaptadores de la **auditoría** (unitaria y por lotes) | Modificar la auditoría |
 | [`sales-note-overview.svg`](sales-note-overview.svg) | Forma del agregado sin ruido | Orientación en 30 segundos |
 | [`sales-note-header.svg`](sales-note-header.svg) | Detalle de cabecera y totales | Modificar un VO de cabecera |
 | [`sales-note-lines.svg`](sales-note-lines.svg) | Detalle de `SalesNoteLine`: jerarquía, producto, valoración, fiscalidad y trazabilidad | Modificar una línea |
@@ -144,7 +147,8 @@ no la request devuelta tal cual.
 ```
 
 El patrón es el canónico de los módulos hermanos (`customer`, `provider`, `catalog`):
-`save → findById → toDomain(reloaded) → toDto → 200`.
+el gateway **devuelve el albarán rehidratado** (`create` / `update` leen de vuelta lo que
+el ERP tiene) y el caso de uso lo mapea a DTO → **200** (ADR-035).
 
 > **El cuerpo no es idéntico a la request.** El ERP externo no conserva algunos campos, así que
 > vuelven como ausentes: `customer.tradeName`, `references.customerOrderReference`,
@@ -163,11 +167,26 @@ El patrón es el canónico de los módulos hermanos (`customer`, `provider`, `ca
 | Situación | Status | Cuerpo |
 |---|---|---|
 | Sin `Authorization` | **401** | — |
+| JSON malformado o campo obligatorio ausente | **400** | `{"error":"validation","message":"..."}` |
 | Cliente inexistente | **422** | `{"error":"customer_not_found","message":"Customer 999999 does not exist in the external ERP"}` |
 | Forma de pago inexistente | **422** | `{"error":"payment_method_not_found","message":"Payment method '...' does not exist in the external ERP"}` |
 | Artículo inexistente | **422** | `{"error":"product_not_found","message":"Products ... do not exist in the external ERP"}` |
-| Invariante de jerarquía, de trazabilidad o de totales | **422** | `{"error":"validation","message":"Invalid sales note: ..."}` |
+| Más de 2 días de pago (Wingest no admite más) | **422** | `{"error":"validation","message":"Wingest sólo soporta hasta 2 días de pago (albarán tiene N)"}` |
+| Invariante de jerarquía, de trazabilidad o de totales | **400** | `{"error":"validation","message":"Invalid sales note: ..."}` |
 | Albarán ya facturado | **409** | `{"error":"already_invoiced","message":"..."}` |
+| Fallo técnico (SQL de Wingest o catálogo) | **503** | `{"error":"technical_error","message":"..."}` |
+
+> **Por qué las invariantes del dominio responden 400 y no 422.** `InvalidSalesNoteException`
+> e `InvalidSalesNoteValueException` heredan de `MalformedPayloadException`: describen un
+> **payload malformado**, no un invariante de negocio roto. ADR-050 hace obligatorio ese
+> matiz en todo el bridge y ADR-058 lo fija en la taxonomía canónica de
+> `shared/domain/exception/`. El mapeo a HTTP vive **exclusivamente** en el
+> `@RestControllerAdvice` global `shared/infrastructure/http/GlobalExceptionHandler`: ningún
+> controller contiene un `try/catch`.
+>
+> Los **422** quedan reservados para los fallos de **referencia** (`customer_not_found`,
+> `payment_method_not_found`, `product_not_found`) y para los `DomainException` con código
+> propio, como el exceso de días de pago.
 
 ---
 
@@ -179,7 +198,7 @@ obligatorios lo son por Bean Validation (`@NotNull` / `@NotBlank`).
 | Campo | Tipo | Obligatorio | Notas |
 |---|---|---|---|
 | `exercise` | `Integer` | sí | Ejercicio fiscal, entre 1900 y 2100 |
-| `series` | `Integer` | sí | `1` MAIN · `2` RECTIFYING · `3` REVERSE_CHARGE |
+| `series` | `String` | sí | El token de wire **es el nombre de la constante**: `MAIN` · `RECTIFYING` · `REVERSE_CHARGE` (ADR-041/ADR-042). Los códigos físicos `1`/`2`/`3` de la columna `SERFAC` **no** viajan por el contrato |
 | `number` | `Integer` | sí | Mayor que 0 |
 | `dates` | `SalesNoteDatesDto` | sí | Fechas en **`dd-MM-yyyy`** (`Date.FORMAT`); sólo `orderDate` es obligatoria |
 | `references` | `SalesNoteReferencesDto` | sí | Las tres referencias son opcionales |
@@ -187,12 +206,12 @@ obligatorios lo son por Bean Validation (`@NotNull` / `@NotBlank`).
 | `commercialAgent` | `String` | no | Nombre del agente comercial |
 | `paymentMethod` | `SalesNotePaymentMethodDto` | no | `paymentMethod` es el **nombre exacto** de la forma de pago del catálogo |
 | `billingType` | `String` | no | `DAILY` · `WEEKLY` · `MONTHLY` · `DEPOSIT30` |
-| `taxConfiguration` | `SalesNoteTaxConfigurationDto` | sí | `vatRegime` (2 caracteres `[A-Z0-9]`), `vatExemption` (`NONE` · `EXEMPT`), `vatRates` |
-| `totals` | `SalesNoteTotalsDto` | sí | **Liquidados por Datom**: deben cuadrar con las líneas |
+| `taxConfiguration` | `SalesNoteTaxConfigurationDto` | sí | `vatRegime` (2 caracteres `[A-Z0-9]`), `vatExemption` (`NONE` · `EXEMPT`), `vatRates` y `withholding` (`SalesNoteWithholdingDto`: `rate` obligatorio, `base` y `amount` opcionales; bloque **opcional**, si se omite el documento no lleva retención) |
+| `totals` | `SalesNoteTotalsDto` | sí | **Liquidados por Datom**: deben cuadrar con las líneas. `breakdown` es la lista de `SalesNoteVatBreakdownLineDto` (`vatType`, `percentage`, `taxableBase`, `taxAmount`, `totalAmount`) |
 | `shippingDetails` | `SalesNoteShippingDetailsDto` | no | `transportType` (`PAID` · `DUE`), dirección, transportista, bultos, peso, seguimiento, portes |
 | `observations` | `SalesNoteObservationsDto` | sí | Ambas opcionales |
 | `currency` | `SalesNoteCurrencyDto` | sí | `EUR` · `GBP` · `USD` + tipo de cambio |
-| `lines` | `List<SalesNoteLineDto>` | no | Puede ir vacía |
+| `lines` | `List<SalesNoteLineDto>` | sí | Con **al menos una** línea: una nota vacía no tiene contenido comercial y el agregado la rechaza (A13, `must contain at least one line`) |
 
 Cada línea (`SalesNoteLineDto`) lleva `hierarchy`, `sku`, `description`, `weight`, `quantity`,
 `warranty`, `pricing` y `taxInfo` obligatorios; `intrastatCode`, `serialNumbers` y `batches`
@@ -296,13 +315,13 @@ literal:
 | **H** | 9108 | `STANDALONE`, `WARRANTY_EXTENSION` | **200** |
 | **I** | 9116 | `STANDALONE` | **200** |
 | **J** | 9117 | `STANDALONE` | **200** |
-| **X1** | 9109 | `PACK_HEADER` | **422 `validation` — `a pack header requires at least one pack component`** |
-| **X2** | 9110 | `STANDALONE`, `PACK_COMPONENT` | **422 `validation` — `the parent of a pack component must be a pack header`** |
-| **X3** | 9111 | `PACK_HEADER`, `PACK_COMPONENT` | **422 `validation` — `a pack header requires exactly one main component`** |
-| **X4** | 9112 | `STANDALONE`, `WORKSHOP_EXTENSION` | **422 `validation` — `orphan line: the parent line does not exist`** |
-| **X5** | 9113 | `PACK_HEADER`, `PACK_COMPONENT`, `WORKSHOP_EXTENSION` | **422 `validation` — `the parent of an extension must be a standalone line or a pack component`** |
-| **X6** | 9114 | `STANDALONE`, `WORKSHOP_EXTENSION` | **422 `validation` — `a WORKSHOP_EXTENSION line must not carry serial numbers`** |
-| **X7** | 9115 | `STANDALONE` | **422 `validation` — `must contain exactly one serial number per unit of the line quantity`** |
+| **X1** | 9109 | `PACK_HEADER` | **400 `validation` — `a pack header requires at least one pack component`** |
+| **X2** | 9110 | `STANDALONE`, `PACK_COMPONENT` | **400 `validation` — `the parent of a pack component must be a pack header`** |
+| **X3** | 9111 | `PACK_HEADER`, `PACK_COMPONENT` | **400 `validation` — `a pack header requires exactly one main component`** |
+| **X4** | 9112 | `STANDALONE`, `WORKSHOP_EXTENSION` | **400 `validation` — `orphan line: the parent line does not exist`** |
+| **X5** | 9113 | `PACK_HEADER`, `PACK_COMPONENT`, `WORKSHOP_EXTENSION` | **400 `validation` — `the parent of an extension must be a standalone line or a pack component`** |
+| **X6** | 9114 | `STANDALONE`, `WORKSHOP_EXTENSION` | **400 `validation` — `a WORKSHOP_EXTENSION line must not carry serial numbers`** |
+| **X7** | 9115 | `STANDALONE` | **400 `validation` — `must contain exactly one serial number per unit of the line quantity`** |
 
 > El caso **I** usa el albarán `9116` y el caso **J** el `9117` —los siguientes de la serie— para
 > **no renumerar** los casos de error `X1..X7` (`9109..9115`), que ya están verificados tal cual.
@@ -324,6 +343,14 @@ Las invariantes viven en `SalesNote.requireLineHierarchy` / `requirePacks` (spec
 | El componente principal es la **primera** línea del pack | `the main component of a pack must be the first line of the pack` |
 | Una cabecera de pack **no lleva importe** (precio `0.00`) | `a pack header must have a zero line total` |
 | La base del desglose de IVA es la suma de los importes de línea | `does not match the sum of the line totals '…'` |
+
+Las tres reglas del agregado que **no** son de jerarquía pero condicionan los payloads:
+
+| Regla | Error cuando se incumple |
+|---|---|
+| El documento tiene **al menos una** línea (**A13**) | `must contain at least one line` |
+| Sólo la serie `RECTIFYING` admite **cantidades de línea negativas** (**A14**) | `must not be negative because the billing series 'MAIN' is not a rectifying series` |
+| El signo de la cantidad lo gobierna la **serie del documento**, no la línea | (misma regla que A14, evaluada por el agregado) |
 
 Además, `mainComponent` sólo puede ser `true` en un `PACK_COMPONENT`: un `STANDALONE` con
 `mainComponent: true` lo rechaza el propio VO `LineHierarchy`.
@@ -359,7 +386,7 @@ Además, `mainComponent` sólo puede ser `true` en un `PACK_COMPONENT`: un `STAN
   incluidas, a cero) y debe coincidir con el desglose de IVA.
 - La **garantía** de una línea se persiste como `FECGAR = issueDate + warranty.days`. El tipo
   (`STANDARD`, `EXTENDED`…) no se persiste: Wingest sólo guarda la fecha de vencimiento y la
-  lectura devuelve siempre `STANDARD` (ADR-007).
+  lectura rehidrata siempre `STANDARD` (`SalesNoteLineLogisticsMapper.toDomainWarranty`).
 
 ---
 
@@ -368,7 +395,7 @@ Además, `mainComponent` sólo puede ser `true` en un `PACK_COMPONENT`: un `STAN
 Dos líneas **independientes**: un equipo base y un ratón. Ninguna línea cuelga de otra y
 ninguna es una ampliación.
 
-**Resultado observado:** `200` (el cuerpo es el albarán rehidratado)`
+**Resultado observado:** `200` (el cuerpo es el albarán rehidratado)
 
 ### Payload — `number` 9101
 
@@ -533,7 +560,7 @@ precio `0.00`, es un contenedor) y las líneas 2, 3 y 4 son sus componentes. La 
 **componente principal** (`mainComponent: true`) y por tanto debe ser la de número de línea más
 bajo del pack.
 
-**Resultado observado:** `200` (el cuerpo es el albarán rehidratado)`
+**Resultado observado:** `200` (el cuerpo es el albarán rehidratado)
 
 ### Payload — `number` 9102
 
@@ -756,7 +783,7 @@ Una **ampliación de taller** (`AMP00014`, cambio de disco) colgando del **compo
 del pack** —el ordenador—, no de la cabecera. Ésta es la forma real del artículo `AMP*`: hijo del
 producto al que amplía.
 
-**Resultado observado:** `200` (el cuerpo es el albarán rehidratado)`
+**Resultado observado:** `200` (el cuerpo es el albarán rehidratado)
 
 ### Payload — `number` 9103
 
@@ -1004,7 +1031,7 @@ producto al que amplía.
 Una **extensión de garantía** (`AMP00025`) colgando del **componente principal del pack**. La
 extensión es un artículo `AMP*` con padre: nunca una línea suelta.
 
-**Resultado observado:** `200` (el cuerpo es el albarán rehidratado)`
+**Resultado observado:** `200` (el cuerpo es el albarán rehidratado)
 
 ### Payload — `number` 9104
 
@@ -1262,7 +1289,7 @@ garantía, y un kit cuyo ordenador lleva dentro su ampliación de taller.
   1 RATUSB  Ratón USB
 ```
 
-**Resultado observado:** `200` (el cuerpo es el albarán rehidratado)`
+**Resultado observado:** `200` (el cuerpo es el albarán rehidratado)
 
 ### Payload — `number` 9105
 
@@ -1574,7 +1601,7 @@ taller (`AMP00014`), y el monitor, el teclado y el ratón son el resto de compon
   1 RATUSB  Ratón USB
 ```
 
-**Resultado observado:** `200` (el cuerpo es el albarán rehidratado)`
+**Resultado observado:** `200` (el cuerpo es el albarán rehidratado)
 
 ### Payload — `number` 9106
 
@@ -1853,7 +1880,7 @@ taller (`AMP00014`), y el monitor, el teclado y el ratón son el resto de compon
 impresora. Demuestra que la compatibilidad de una ampliación es una regla de Datom, no del
 bridge: el payload sólo tiene que respectar la forma del árbol.
 
-**Resultado observado:** `200` (el cuerpo es el albarán rehidratado)`
+**Resultado observado:** `200` (el cuerpo es el albarán rehidratado)
 
 ### Payload — `number` 9107
 
@@ -2024,10 +2051,11 @@ Dos cosas que este caso deja claras:
 
 - La **extensión no lleva números de serie**, aunque le corresponda una por unidad ampliada: una
   línea de extensión no es trazable (§3.2). Los seriales viajan en la línea de la impresora.
-- Los seriales de una misma línea se guardan **en una sola columna**, separados por `;`
-  (§4.1). El round-trip es simétrico: la lectura parte el texto por `;`.
+- Los seriales de una misma línea se guardan **en una sola columna**, separados por `,`
+  (§4.1). El round-trip es simétrico **en la escritura**: la lectura es tolerante y parte el
+  texto por `[,;]`, de modo que también acepta las filas que el bridge escribió con `;`.
 
-**Resultado observado:** `200` (el cuerpo es el albarán rehidratado)`
+**Resultado observado:** `200` (el cuerpo es el albarán rehidratado)
 
 ### Payload — `number` 9108
 
@@ -2225,7 +2253,7 @@ descuentan `14.50` y dejan `85.50`. Con un solo paso (`[10.00]`) el descuento es
 
 Los totales **deben** cuadrar con la suma de los importes de línea: `SalesNote.requireTotalsCoherence`
 compara la base imponible del desglose con la suma de las líneas y devuelve
-`422 validation — does not match the sum of the line totals '190.00'` si no coinciden.
+`400 validation — does not match the sum of the line totals '190.00'` si no coinciden.
 
 ### Qué valida este caso en Postman
 
@@ -2625,7 +2653,7 @@ correcto.
 
 Una cabecera de pack **sin ningún componente**. El desglose de IVA se declara con base no nula a propósito: si fuese cero, el rechazo lo produciría la validación del desglose y no la regla del pack.
 
-**Resultado observado:** `422 `validation` — `a pack header requires at least one pack component``
+**Resultado observado:** `400` `validation` — `a pack header requires at least one pack component`
 
 ### Payload — `number` 9109
 
@@ -2756,7 +2784,7 @@ Una cabecera de pack **sin ningún componente**. El desglose de IVA se declara c
 
 Un `PACK_COMPONENT` cuyo padre es una línea `STANDALONE`. El padre de un componente debe ser **la cabecera de su pack**.
 
-**Resultado observado:** `422 `validation` — `the parent of a pack component must be a pack header``
+**Resultado observado:** `400` `validation` — `the parent of a pack component must be a pack header`
 
 ### Payload — `number` 9110
 
@@ -2920,7 +2948,7 @@ Un `PACK_COMPONENT` cuyo padre es una línea `STANDALONE`. El padre de un compon
 
 Dos `PACK_COMPONENT` con `mainComponent: true` en el mismo pack. Un pack admite **exactamente uno**.
 
-**Resultado observado:** `422 `validation` — `a pack header requires exactly one main component``
+**Resultado observado:** `400` `validation` — `a pack header requires exactly one main component`
 
 ### Payload — `number` 9111
 
@@ -3111,7 +3139,7 @@ Dos `PACK_COMPONENT` con `mainComponent: true` en el mismo pack. Un pack admite 
 
 Una `WORKSHOP_EXTENSION` que apunta a una línea 9 que **no existe** en el albarán.
 
-**Resultado observado:** `422 `validation` — `orphan line: the parent line does not exist``
+**Resultado observado:** `400` `validation` — `orphan line: the parent line does not exist`
 
 ### Payload — `number` 9112
 
@@ -3271,7 +3299,7 @@ Una `WORKSHOP_EXTENSION` que apunta a una línea 9 que **no existe** en el albar
 
 Una `WORKSHOP_EXTENSION` que cuelga de la **cabecera** del pack. Una extensión sólo puede colgar de una línea `STANDALONE` o de un `PACK_COMPONENT`.
 
-**Resultado observado:** `422 `validation` — `the parent of an extension must be a standalone line or a pack component``
+**Resultado observado:** `400` `validation` — `the parent of an extension must be a standalone line or a pack component`
 
 ### Payload — `number` 9113
 
@@ -3459,7 +3487,7 @@ Una `WORKSHOP_EXTENSION` que cuelga de la **cabecera** del pack. Una extensión 
 Una `WORKSHOP_EXTENSION` que lleva números de serie. Una línea de extensión describe trabajo o
 cobertura, **no unidades físicas**: no puede ser trazable.
 
-**Resultado observado:** `422 `validation` — `a WORKSHOP_EXTENSION line must not carry serial numbers``
+**Resultado observado:** `400` `validation` — `a WORKSHOP_EXTENSION line must not carry serial numbers`
 
 ### Payload — `number` 9114
 
@@ -3623,7 +3651,7 @@ cobertura, **no unidades físicas**: no puede ser trazable.
 Una línea `STANDALONE` de **dos unidades** con **un solo** número de serie. Una línea con
 números de serie lleva exactamente uno por unidad.
 
-**Resultado observado:** `422 `validation` — `must contain exactly one serial number per unit of the line quantity``
+**Resultado observado:** `400` `validation` — `must contain exactly one serial number per unit of the line quantity`
 
 ### Payload — `number` 9115
 
@@ -3829,16 +3857,25 @@ La línea de extensión queda con la `SERIE` **vacía**: es el efecto de la regl
 | Payload H (dos unidades de impresora con dos números de serie) | **200** |
 | Payload I (descuento porcentual 10 %) | **200** |
 | Payload J (descuento en cascada 10 % + 5 %) | **200** |
-| Payload X1 (cabecera de pack sin componentes) | **422** `a pack header requires at least one pack component` |
-| Payload X2 (componente de pack con padre standalone) | **422** `the parent of a pack component must be a pack header` |
-| Payload X3 (dos componentes principales) | **422** `a pack header requires exactly one main component` |
-| Payload X4 (extensión huérfana) | **422** `orphan line: the parent line does not exist` |
-| Payload X5 (extensión sobre la cabecera del pack) | **422** `the parent of an extension must be a standalone line or a pack component` |
-| Payload X6 (extensión con números de serie) | **422** `a WORKSHOP_EXTENSION line must not carry serial numbers` |
-| Payload X7 (un número de serie para dos unidades) | **422** `must contain exactly one serial number per unit of the line quantity` |
+| Payload X1 (cabecera de pack sin componentes) | **400** `a pack header requires at least one pack component` |
+| Payload X2 (componente de pack con padre standalone) | **400** `the parent of a pack component must be a pack header` |
+| Payload X3 (dos componentes principales) | **400** `a pack header requires exactly one main component` |
+| Payload X4 (extensión huérfana) | **400** `orphan line: the parent line does not exist` |
+| Payload X5 (extensión sobre la cabecera del pack) | **400** `the parent of an extension must be a standalone line or a pack component` |
+| Payload X6 (extensión con números de serie) | **400** `a WORKSHOP_EXTENSION line must not carry serial numbers` |
+| Payload X7 (un número de serie para dos unidades) | **400** `must contain exactly one serial number per unit of the line quantity` |
 
 Todos los payloads se ejecutaron contra la aplicación arrancada con `./mvnw -pl app
 spring-boot:run` (perfil `test`, H2 + `data.sql`) el **2026-11-04**.
+
+> **Nota sobre el status de los casos X.** Los casos `X1..X7` se observaron con **422** en
+> esa fecha. Con la taxonomía canónica vigente (ADR-050 y ADR-058) las invariantes del
+> dominio son `MalformedPayloadException` y responden **400 `validation`**: es el estado
+> que devuelve hoy el endpoint y el que fijan los tests de contrato
+> (`SalesNoteSyncControllerTest.invalidValue_returns400NamingTheField`,
+> `invalidSalesNote_returns400`). Los **422** quedan para los fallos de referencia
+> (`customer_not_found`, `payment_method_not_found`, `product_not_found`) y para los
+> `DomainException` con código propio.
 
 > **Nota sobre el caso X1.** El desglose de IVA se declara con base no nula a propósito. Con base
 > cero, el rechazo lo produce la validación del desglose

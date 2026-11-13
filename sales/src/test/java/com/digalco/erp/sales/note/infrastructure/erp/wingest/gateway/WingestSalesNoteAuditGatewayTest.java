@@ -3,17 +3,22 @@ package com.digalco.erp.sales.note.infrastructure.erp.wingest.gateway;
 import com.digalco.erp.sales.note.domain.entities.SalesNote;
 import com.digalco.erp.sales.note.domain.entities.SalesNoteLine;
 import com.digalco.erp.sales.note.domain.valueobjects.NoteNumber;
+import com.digalco.erp.sales.note.domain.valueobjects.SalesNoteId;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.entity.SalesNoteEntity;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.entity.SalesNoteLineEntity;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.SalesNoteEntityMapper;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.SalesNoteLineEntityMapper;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.repository.WingestSalesNoteJpaRepository;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.repository.WingestSalesNoteLineJpaRepository;
+import com.digalco.erp.shared.application.audit.AuditColumnKey;
 import com.digalco.erp.shared.application.audit.AuditSnapshot;
 import com.digalco.erp.shared.application.projection.PaymentMethodProjection;
+import com.digalco.erp.shared.domain.exception.TechnicalFailureException;
 import com.digalco.erp.shared.domain.valueobjects.fiscal.Exercise;
+import com.digalco.erp.shared.infrastructure.erp.wingest.mapping.WingestDateTranslator;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.dao.DataAccessResourceFailureException;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -21,6 +26,8 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
@@ -55,7 +62,7 @@ class WingestSalesNoteAuditGatewayTest {
 
         assertThat(snapshot.documentKey()).isEqualTo("26/000100");
         assertThat(snapshot.columns()).hasSize(56);
-        assertThat(snapshot.columns().get("CODCLI").value()).isEqualTo("205");
+        assertThat(snapshot.columns().get(AuditColumnKey.CUSTOMER_CODE).value()).isEqualTo("205");
         assertThat(snapshot.lines()).hasSize(2);
         assertThat(snapshot.lines().get(0).columns()).hasSize(17);
     }
@@ -75,7 +82,7 @@ class WingestSalesNoteAuditGatewayTest {
         when(headerRepository.findByIdCanAndIdEjealbAndIdNumalb(CHANNEL, STORED_EXERCISE, NOTE_NUMBER))
                 .thenReturn(Optional.empty());
 
-        assertThat(gateway.findSnapshot(Exercise.create(2026), NoteNumber.create(NOTE_NUMBER))).isEmpty();
+        assertThat(gateway.findSnapshot(SalesNoteId.create(Exercise.create(2026), NoteNumber.create(NOTE_NUMBER)))).isEmpty();
     }
 
     @Test
@@ -84,7 +91,7 @@ class WingestSalesNoteAuditGatewayTest {
         when(headerRepository.findByIdCanAndIdEjealbAndIdNumalb(CHANNEL, STORED_EXERCISE, NOTE_NUMBER))
                 .thenReturn(Optional.empty());
 
-        gateway.findSnapshot(Exercise.create(2026), NoteNumber.create(NOTE_NUMBER));
+        gateway.findSnapshot(SalesNoteId.create(Exercise.create(2026), NoteNumber.create(NOTE_NUMBER)));
 
         verify(headerRepository).findByIdCanAndIdEjealbAndIdNumalb(CHANNEL, STORED_EXERCISE, NOTE_NUMBER);
     }
@@ -94,8 +101,7 @@ class WingestSalesNoteAuditGatewayTest {
     void the_snapshot_of_a_stored_note_carries_the_columns_and_the_lines() {
         stubStoredNote(SalesNoteMother.aNote());
 
-        Optional<AuditSnapshot> snapshot = gateway.findSnapshot(Exercise.create(2026),
-                NoteNumber.create(NOTE_NUMBER));
+        Optional<AuditSnapshot> snapshot = gateway.findSnapshot(SalesNoteId.create(Exercise.create(2026), NoteNumber.create(NOTE_NUMBER)));
 
         assertThat(snapshot).isPresent();
         assertThat(snapshot.get().documentKey()).isEqualTo("26/000100");
@@ -114,8 +120,21 @@ class WingestSalesNoteAuditGatewayTest {
 
         gateway.findSnapshotsBetween(from, to);
 
-        verify(headerRepository).findByIssueDateRange(CHANNEL, from.atStartOfDay(),
-                to.plusDays(1).atStartOfDay());
+        verify(headerRepository).findByIssueDateRange(CHANNEL, WingestDateTranslator.toColumn(from),
+                WingestDateTranslator.exclusiveUpperBound(to));
+    }
+
+    @Test
+    @DisplayName("A range that ends on the last representable day does not fail")
+    void the_range_of_the_audit_accepts_the_last_representable_day() {
+        when(headerRepository.findByIssueDateRange(eq(CHANNEL), any(LocalDateTime.class),
+                any(LocalDateTime.class))).thenReturn(List.of());
+
+        assertThatCode(() -> gateway.findSnapshotsBetween(LocalDate.of(2026, 3, 1), LocalDate.MAX))
+                .doesNotThrowAnyException();
+
+        verify(headerRepository).findByIssueDateRange(CHANNEL, LocalDate.of(2026, 3, 1).atStartOfDay(),
+                LocalDateTime.MAX);
     }
 
     @Test
@@ -146,8 +165,7 @@ class WingestSalesNoteAuditGatewayTest {
         stubStoredNote(note);
 
         AuditSnapshot expected = gateway.expectedSnapshot(note, projection());
-        AuditSnapshot actual = gateway.findSnapshot(Exercise.create(2026),
-                NoteNumber.create(NOTE_NUMBER)).orElseThrow();
+        AuditSnapshot actual = gateway.findSnapshot(SalesNoteId.create(Exercise.create(2026), NoteNumber.create(NOTE_NUMBER))).orElseThrow();
 
         assertThat(actual).isEqualTo(expected);
     }
@@ -158,12 +176,37 @@ class WingestSalesNoteAuditGatewayTest {
         stubStoredNote(SalesNoteMother.aNote());
 
         gateway.expectedSnapshot(SalesNoteMother.aNote(), projection());
-        gateway.findSnapshot(Exercise.create(2026), NoteNumber.create(NOTE_NUMBER));
+        gateway.findSnapshot(SalesNoteId.create(Exercise.create(2026), NoteNumber.create(NOTE_NUMBER)));
 
         verify(headerRepository, never()).save(any(SalesNoteEntity.class));
         verify(lineRepository, never()).save(any(SalesNoteLineEntity.class));
         verify(lineRepository, never()).saveAll(any());
         verify(lineRepository, never()).deleteAll(any());
+    }
+
+    @Test
+    @DisplayName("A technical failure of the ERP while the snapshot is read is reported as a technical failure")
+    void a_technical_failure_while_the_snapshot_is_read_is_reported_as_a_technical_failure() {
+        when(headerRepository.findByIdCanAndIdEjealbAndIdNumalb(CHANNEL, STORED_EXERCISE, NOTE_NUMBER))
+                .thenThrow(new DataAccessResourceFailureException("db down"));
+
+        assertThatThrownBy(() -> gateway.findSnapshot(
+                SalesNoteId.create(Exercise.create(2026), NoteNumber.create(NOTE_NUMBER))))
+                .isInstanceOf(TechnicalFailureException.class)
+                .hasMessageContaining("connectivity")
+                .hasMessageContaining("db down");
+    }
+
+    @Test
+    @DisplayName("A technical failure of the ERP while the range is read is reported as a technical failure")
+    void a_technical_failure_while_the_range_is_read_is_reported_as_a_technical_failure() {
+        when(headerRepository.findByIssueDateRange(eq(CHANNEL), any(LocalDateTime.class), any(LocalDateTime.class)))
+                .thenThrow(new DataAccessResourceFailureException("db down"));
+
+        assertThatThrownBy(() -> gateway.findSnapshotsBetween(LocalDate.of(2026, 3, 1), LocalDate.of(2026, 3, 31)))
+                .isInstanceOf(TechnicalFailureException.class)
+                .hasMessageContaining("connectivity")
+                .hasMessageContaining("db down");
     }
 
     private void stubStoredNote(SalesNote note) {

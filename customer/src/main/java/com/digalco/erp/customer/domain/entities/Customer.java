@@ -1,12 +1,15 @@
 package com.digalco.erp.customer.domain.entities;
 
 import com.digalco.erp.shared.domain.valueobjects.address.Address;
+import com.digalco.erp.shared.domain.valueobjects.identity.Code;
 import com.digalco.erp.customer.domain.valueobjects.CustomerCommercial;
 import com.digalco.erp.shared.domain.valueobjects.contact.Contact;
 import com.digalco.erp.customer.domain.valueobjects.CustomerIdentification;
 import com.digalco.erp.shared.domain.valueobjects.payment.PaymentMethod;
 import com.digalco.erp.customer.domain.exception.InvalidCustomerException;
 import com.digalco.erp.shared.domain.valueobjects.temporal.RegistrationDate;
+
+import java.util.Objects;
 
 public final class Customer {
 
@@ -95,22 +98,28 @@ public final class Customer {
     @Override
     public boolean equals(Object o) {
         return o instanceof Customer other
-                && this.identification.code().equals(other.identification.code());
+                && Objects.equals(identificationCode(), other.identificationCode());
     }
 
     @Override
     public int hashCode() {
-        return identification.code().hashCode();
+        return Objects.hashCode(identificationCode());
     }
 
     @Override
     public String toString() {
-        return "Customer{code=" + identification.code().value()
-                + ", legalName=" + (identification.legalName() == null ? null : identification.legalName().value())
-                + ", tradeName=" + (identification.tradeName() == null ? null : identification.tradeName().value())
-                + ", vatNumber=" + identification.vatNumber().value()
-                + ", billingType=" + commercial.billingType()
-                + ", paymentMethod=" + (paymentMethod.paymentMethod() == null ? null : paymentMethod.paymentMethod().value())
+        return "Customer{code=" + (identificationCode() == null ? null : identificationCode().value())
+                + ", legalName=" + (identification == null || identification.legalName() == null ? null : identification.legalName().value())
+                + ", tradeName=" + (identification == null || identification.tradeName() == null ? null : identification.tradeName().value())
+                + ", vatNumber=" + (identification == null || identification.vatNumber() == null ? null : identification.vatNumber().value())
+                + ", billingType=" + (commercial == null ? null : commercial.billingType())
+                + ", paymentMethod=" + (paymentMethod == null || paymentMethod.paymentMethod() == null ? null : paymentMethod.paymentMethod().value())
                 + ", active=" + active + "}";
+    }
+
+    // The bypass constructor tolerates a null identification, so the identity accessors never
+    // dereference it (ADR-007 §3.1).
+    private Code identificationCode() {
+        return identification == null ? null : identification.code();
     }
 }

@@ -1,13 +1,16 @@
 package com.digalco.erp.sales.note.infrastructure.http.controller;
 
+import com.digalco.erp.shared.infrastructure.http.RestDateSerializationConfiguration;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.context.annotation.Import;
 
 // Test bootstrap for the sales web slice. The scanned base packages
-// deliberately exclude the controller package: the controller carries
-// @ConditionalOnBean(ErpSalesNoteGateway.class), which cannot be satisfied in
-// the slice, so it is registered explicitly by the test's own configuration.
+// deliberately exclude the controller package and the controller is registered
+// explicitly by the test's own configuration: a manually registered @Bean is
+// not subject to the class-level @ConditionalOnProperty of the controller.
 @SpringBootApplication(scanBasePackages = {
         "com.digalco.erp.sales.note.application"
 })
+@Import(RestDateSerializationConfiguration.class)
 class SalesNoteTestApplication {
 }

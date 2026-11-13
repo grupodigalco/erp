@@ -11,12 +11,12 @@ import com.digalco.erp.shared.infrastructure.erp.wingest.identification.CountryC
 
 public final class CountryColumnResolver {
 
-    public static CountryCode resolveCountryCode(CustomerEntity entity) {
+    public static CountryCode toDomain(CustomerEntity entity) {
         CustomerEntityIdentification id = entity.getIdentification();
         return CountryCodeResolver.resolve(id.getTipivacl2(), id.getCif());
     }
 
-    public static Country resolveCountry(CustomerEntity entity, PostalCodeProjection postalProjection) {
+    public static Country toDomain(CustomerEntity entity, PostalCodeProjection postalProjection) {
         if (postalProjection != null) {
             return CountryProjectionResolver.toCountry(postalProjection);
         }

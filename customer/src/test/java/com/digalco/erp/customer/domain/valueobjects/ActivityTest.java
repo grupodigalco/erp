@@ -21,30 +21,45 @@ class ActivityTest {
         @Test
         @DisplayName("single-element list produces a singleton set (\"Empresa\")")
         void singleton_accepted() {
-            Activity activity = Activity.of(List.of("Empresa"));
+            Activity activity = Activity.create(List.of("Empresa"));
             assertThat(activity.values()).containsExactly("Empresa");
         }
 
         @Test
-        @DisplayName("multi-entry list preserved (and deduped if duplicates appear)")
+        @DisplayName("multi-entry list preserved in insertion order")
         void multipleEntries_accepted() {
-            Activity activity = Activity.of(List.of("Empresa", "Organismo Público", "Distribuidor"));
+            Activity activity = Activity.create(List.of("Empresa", "Organismo Público", "Distribuidor"));
             assertThat(activity.values())
-                    .containsExactlyInAnyOrder("Empresa", "Organismo Público", "Distribuidor");
+                    .containsExactly("Empresa", "Organismo Público", "Distribuidor");
         }
 
         @Test
         @DisplayName("duplicates in the input are collapsed (Set semantics)")
         void duplicatesCollapsed() {
-            Activity activity = Activity.of(List.of("Empresa", "Empresa", "Empresa"));
+            Activity activity = Activity.create(List.of("Empresa", "Empresa", "Empresa"));
             assertThat(activity.values()).containsExactly("Empresa");
         }
 
         @Test
-        @DisplayName("entry with leading/trailing spaces kept verbatim (no trim)")
-        void padded_keptVerbatim() {
-            Activity activity = Activity.of(List.of("  Particular  "));
-            assertThat(activity.values()).containsExactly("  Particular  ");
+        @DisplayName("entry with leading/trailing spaces is trimmed")
+        void padded_trimmed() {
+            Activity activity = Activity.create(List.of("  Particular  "));
+            assertThat(activity.values()).containsExactly("Particular");
+        }
+
+        @Test
+        @DisplayName("the first occurrence of a repeated entry wins its position")
+        void firstOccurrenceKeepsItsPosition() {
+            Activity activity = Activity.create(List.of("Empresa", "Distribuidor", "Empresa"));
+            assertThat(activity.values()).containsExactly("Empresa", "Distribuidor");
+        }
+
+        @Test
+        @DisplayName("the stored set is unmodifiable")
+        void storedSetIsUnmodifiable() {
+            Activity activity = Activity.create(List.of("Empresa"));
+            assertThatThrownBy(() -> activity.values().add("Distribuidor"))
+                    .isInstanceOf(UnsupportedOperationException.class);
         }
     }
 
@@ -55,7 +70,7 @@ class ActivityTest {
         @Test
         @DisplayName("present entry returns true")
         void present_returnsTrue() {
-            Activity activity = Activity.of(List.of("Empresa", "Distribuidor"));
+            Activity activity = Activity.create(List.of("Empresa", "Distribuidor"));
             assertThat(activity.hasActivity("Empresa")).isTrue();
             assertThat(activity.hasActivity("Distribuidor")).isTrue();
         }
@@ -63,14 +78,14 @@ class ActivityTest {
         @Test
         @DisplayName("absent entry returns false")
         void absent_returnsFalse() {
-            Activity activity = Activity.of(List.of("Empresa"));
+            Activity activity = Activity.create(List.of("Empresa"));
             assertThat(activity.hasActivity("Distribuidor")).isFalse();
         }
 
         @Test
         @DisplayName("null argument returns false (no NPE)")
         void nullArg_returnsFalse() {
-            Activity activity = Activity.of(List.of("Empresa"));
+            Activity activity = Activity.create(List.of("Empresa"));
             assertThat(activity.hasActivity(null)).isFalse();
         }
     }
@@ -82,7 +97,7 @@ class ActivityTest {
         @Test
         @DisplayName("null collection throws InvalidNameException with fieldName=activity")
         void nullCollection_rejected() {
-            assertThatThrownBy(() -> Activity.of(null))
+            assertThatThrownBy(() -> Activity.create(null))
                     .isInstanceOf(InvalidNameException.class)
                     .satisfies(ex -> assertThat(((InvalidNameException) ex).fieldName())
                             .isEqualTo("activity"));
@@ -91,7 +106,7 @@ class ActivityTest {
         @Test
         @DisplayName("empty collection throws InvalidNameException")
         void empty_rejected() {
-            assertThatThrownBy(() -> Activity.of(List.of()))
+            assertThatThrownBy(() -> Activity.create(List.of()))
                     .isInstanceOf(InvalidNameException.class)
                     .satisfies(ex -> assertThat(((InvalidNameException) ex).fieldName())
                             .isEqualTo("activity"));
@@ -100,7 +115,7 @@ class ActivityTest {
         @Test
         @DisplayName("entry containing only whitespace throws InvalidNameException")
         void blankEntry_rejected() {
-            assertThatThrownBy(() -> Activity.of(List.of("   ")))
+            assertThatThrownBy(() -> Activity.create(List.of("   ")))
                     .isInstanceOf(InvalidNameException.class);
         }
 
@@ -110,7 +125,7 @@ class ActivityTest {
             List<String> withNull = new java.util.ArrayList<>();
             withNull.add("Empresa");
             withNull.add(null);
-            assertThatThrownBy(() -> Activity.of(withNull))
+            assertThatThrownBy(() -> Activity.create(withNull))
                     .isInstanceOf(InvalidNameException.class);
         }
     }
@@ -118,8 +133,8 @@ class ActivityTest {
     @Test
     @DisplayName("Two Activity instances with the same entries are equal (record semantics)")
     void equality_byValue() {
-        Activity a1 = Activity.of(List.of("Particular", "Empresa"));
-        Activity a2 = Activity.of(List.of("Empresa", "Particular"));
+        Activity a1 = Activity.create(List.of("Particular", "Empresa"));
+        Activity a2 = Activity.create(List.of("Empresa", "Particular"));
         assertThat(a1).isEqualTo(a2);
         assertThat(a1.hashCode()).isEqualTo(a2.hashCode());
     }

@@ -18,9 +18,9 @@ public final class SalesNoteLineIdentificationMapper {
     public static void toEntity(SalesNoteLineEntity entity, SalesNoteLine line, SalesNote note, int idlinea) {
         SalesNoteLineEntityIdentification target = entity.getIdentification();
         target.setCan(SalesNoteDefaults.CHANNEL);
-        target.setEjealb(SalesNoteIdentificationMapper.toStoredExercise(note.exercise()));
-        target.setNumalb(note.number().value());
-        target.setNumlin(lineNumber(line));
+        target.setEjealb(SalesNoteIdentificationMapper.toStoredExercise(note.id().exercise()));
+        target.setNumalb(note.id().number().value());
+        target.setNumlin(toColumnNumber(line));
         target.setIdlinea(idlinea);
     }
 
@@ -36,7 +36,7 @@ public final class SalesNoteLineIdentificationMapper {
 
     // The number of line the mapper writes into NUMLIN: the reconciliation of the gateway pairs
     // the lines by this key, so both have to agree on it.
-    public static Integer lineNumber(SalesNoteLine line) {
+    public static Integer toColumnNumber(SalesNoteLine line) {
         if (line == null || line.hierarchy() == null || line.hierarchy().lineNumber() == null) {
             return 0;
         }

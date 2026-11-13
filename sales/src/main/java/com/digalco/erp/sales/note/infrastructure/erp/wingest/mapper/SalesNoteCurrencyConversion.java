@@ -2,6 +2,7 @@ package com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import com.digalco.erp.shared.domain.valueobjects.money.DecimalScales;
 
 // The single owner of the currency conversion of the note (D8). The columns without the "div"
 // suffix hold the amounts of the base currency (EUR) and the columns with the "div" suffix hold
@@ -18,7 +19,7 @@ public final class SalesNoteCurrencyConversion {
             return null;
         }
         if (exchangeRate == null || exchangeRate.signum() == 0) {
-            return SalesNoteDefaults.scale(documentAmount, scale);
+            return DecimalScales.scale(documentAmount, scale);
         }
         return documentAmount.divide(exchangeRate, scale, RoundingMode.HALF_UP);
     }
@@ -31,7 +32,7 @@ public final class SalesNoteCurrencyConversion {
             return null;
         }
         if (exchangeRate == null || exchangeRate.signum() == 0) {
-            return SalesNoteDefaults.scale(baseAmount, scale);
+            return DecimalScales.scale(baseAmount, scale);
         }
         return baseAmount.multiply(exchangeRate).setScale(scale, RoundingMode.HALF_UP);
     }

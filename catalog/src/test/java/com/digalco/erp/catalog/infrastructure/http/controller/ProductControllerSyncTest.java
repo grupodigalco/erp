@@ -112,20 +112,6 @@ class ProductControllerSyncTest {
         }
 
         @Test
-        @DisplayName("NotFound → 404")
-        void notFound_returns404() throws Exception {
-            when(useCase.execute(any(ProductDto.class)))
-                    .thenReturn(new Result.Error<>(
-                            new ProductSyncError.NotFound()));
-
-            mvc.perform(post("/api/products/sync")
-                            .header("Authorization", "Bearer " + TOKEN)
-                            .contentType(MediaType.APPLICATION_JSON)
-                            .content(VALID_PAYLOAD))
-                    .andExpect(status().isNotFound());
-        }
-
-        @Test
         @DisplayName("TechnicalError → 503")
         void technicalError_returns503() throws Exception {
             when(useCase.execute(any(ProductDto.class)))
@@ -137,6 +123,55 @@ class ProductControllerSyncTest {
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(VALID_PAYLOAD))
                     .andExpect(status().isServiceUnavailable());
+        }
+
+        @Test
+        @DisplayName("TechnicalError → 503 with {error:technical_error,message}")
+        void technicalError_returns503WithCanonicalBody() throws Exception {
+            when(useCase.execute(any(ProductDto.class)))
+                    .thenReturn(new Result.Error<>(
+                            new ProductSyncError.TechnicalError("erp down")));
+
+            mvc.perform(post("/api/products/sync")
+                            .header("Authorization", "Bearer " + TOKEN)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(VALID_PAYLOAD))
+                    .andExpect(status().isServiceUnavailable())
+                    .andExpect(jsonPath("$.error").value("technical_error"))
+                    .andExpect(jsonPath("$.message").value("erp down"));
+        }
+
+        @Test
+        @DisplayName("ValidationError → 422 with {error:validation,message}")
+        void validation_returns422WithCanonicalBody() throws Exception {
+            when(useCase.execute(any(ProductDto.class)))
+                    .thenReturn(new Result.Error<>(
+                            new ProductSyncError.ValidationError("Invalid sku: must not be blank")));
+
+            mvc.perform(post("/api/products/sync")
+                            .header("Authorization", "Bearer " + TOKEN)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(VALID_PAYLOAD))
+                    .andExpect(status().isUnprocessableContent())
+                    .andExpect(jsonPath("$.error").value("validation"))
+                    .andExpect(jsonPath("$.message").value(containsString("must not be blank")));
+        }
+
+        @Test
+        @DisplayName("ValidationError → 422 and never 404")
+        void validation_neverReturns404() throws Exception {
+            when(useCase.execute(any(ProductDto.class)))
+                    .thenReturn(new Result.Error<>(
+                            new ProductSyncError.ValidationError("Invalid sku: must not be blank")));
+
+            var response = mvc.perform(post("/api/products/sync")
+                            .header("Authorization", "Bearer " + TOKEN)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(VALID_PAYLOAD))
+                    .andExpect(status().isUnprocessableContent())
+                    .andReturn();
+
+            assertThat(response.getResponse().getStatus()).isNotEqualTo(404);
         }
     }
 

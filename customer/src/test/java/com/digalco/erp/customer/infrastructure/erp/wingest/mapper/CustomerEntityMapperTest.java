@@ -35,12 +35,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 // null/blank collapse, "absent" sentinels, etc.) lives in the dedicated
 // test classes under mapper.identification/, mapper.commercial/,
 // mapper.address/, mapper.contact/, mapper.payment/, mapper.others/, and
-// the top-level MappingUtils/CustomerAddressFormatter/CustomerObsintSerializer
+// the top-level MappingUtils/AddressFormatter/CustomerObsintSerializer
 // tests. This file asserts only that:
 //   - the seams (toEntity, toDomain, toEntity*) wire through to their per-column
 //     collaborators without throwing and write SOMETHING observable, and
-//   - the public APIs the gateway consumes from ColumnResolvers (resolveCif)
-//     still delegate correctly; resolveCoddiv is also exercised here because
+//   - the public APIs the gateway consumes from ColumnResolvers (toColumn)
+//     still delegate correctly; toColumn is also exercised here because
 //     no production caller owns it.
 class CustomerEntityMapperTest {
 
@@ -333,7 +333,7 @@ class CustomerEntityMapperTest {
     }
 
     @Nested
-    @DisplayName("resolveCif and CIF_MAX (vatNumber → cif, DDL cap) — public API consumed by WingestCustomerGateway")
+    @DisplayName("toColumn and CIF_MAX (vatNumber → cif, DDL cap) — public API consumed by WingestCustomerGateway")
     class CifComposition {
 
         @Test
@@ -345,7 +345,7 @@ class CustomerEntityMapperTest {
         @Test
         @DisplayName("ES → cif = vatNumber.value() without a country prefix")
         void es_storesVatVerbatim() {
-            String cif = ColumnResolvers.resolveCif(
+            String cif = ColumnResolvers.toColumn(
                     identificationWithCountry(Country.create("ES", "España"), ResidenceType.SPAIN, "B12345678"));
             assertThat(cif).isEqualTo("B12345678");
         }
@@ -353,7 +353,7 @@ class CustomerEntityMapperTest {
         @Test
         @DisplayName("PT → cif = 'PT' + vatNumber.value() (alpha-2 prefix)")
         void pt_prefixesCountryCode() {
-            String cif = ColumnResolvers.resolveCif(
+            String cif = ColumnResolvers.toColumn(
                     identificationWithCountry(Country.create("PT", "Portugal"), ResidenceType.EU, "123456789"));
             assertThat(cif).isEqualTo("PT123456789");
         }
@@ -361,7 +361,7 @@ class CustomerEntityMapperTest {
         @Test
         @DisplayName("IT → cif = 'IT' + vatNumber.value() (alpha-2 prefix)")
         void it_prefixesCountryCode() {
-            String cif = ColumnResolvers.resolveCif(
+            String cif = ColumnResolvers.toColumn(
                     identificationWithCountry(Country.create("IT", "Italia"), ResidenceType.EU, "12345678901"));
             assertThat(cif).isEqualTo("IT12345678901");
         }
@@ -370,7 +370,7 @@ class CustomerEntityMapperTest {
         @DisplayName("ES vat of exactly 20 chars → cif of 20 chars = CIF_MAX (does not exceed)")
         void esVatAtLimitFitsExactly() {
             String vat = "X".repeat(ColumnResolvers.CIF_MAX);
-            String cif = ColumnResolvers.resolveCif(
+            String cif = ColumnResolvers.toColumn(
                     identificationWithCountry(Country.create("ES", "España"), ResidenceType.SPAIN, vat));
             assertThat(cif).hasSize(ColumnResolvers.CIF_MAX).isEqualTo(vat);
             assertThat(cif.length()).isLessThanOrEqualTo(ColumnResolvers.CIF_MAX);
@@ -380,7 +380,7 @@ class CustomerEntityMapperTest {
         @DisplayName("ES vat of 21 chars → cif of 21 chars exceeds CIF_MAX (reported case)")
         void esVatOverLimitExceedsCap() {
             String vat = "X".repeat(ColumnResolvers.CIF_MAX + 1);
-            String cif = ColumnResolvers.resolveCif(
+            String cif = ColumnResolvers.toColumn(
                     identificationWithCountry(Country.create("ES", "España"), ResidenceType.SPAIN, vat));
             assertThat(cif).hasSize(ColumnResolvers.CIF_MAX + 1);
             assertThat(cif.length()).isGreaterThan(ColumnResolvers.CIF_MAX);
@@ -390,7 +390,7 @@ class CustomerEntityMapperTest {
         @DisplayName("PT vat of 19 chars → composed cif of 21 chars exceeds CIF_MAX (the prefix adds 2)")
         void ptComposedVatExceedsCapEvenWhenVatFits() {
             String vat = "Y".repeat(19);
-            String cif = ColumnResolvers.resolveCif(
+            String cif = ColumnResolvers.toColumn(
                     identificationWithCountry(Country.create("PT", "Portugal"), ResidenceType.EU, vat));
             assertThat(cif).hasSize(21).isEqualTo("PT" + vat);
             assertThat(cif.length()).isGreaterThan(ColumnResolvers.CIF_MAX);
@@ -400,7 +400,7 @@ class CustomerEntityMapperTest {
         @DisplayName("PT vat of 18 chars → composed cif of 20 chars = CIF_MAX (does not exceed)")
         void ptComposedVatAtLimitFits() {
             String vat = "Y".repeat(18);
-            String cif = ColumnResolvers.resolveCif(
+            String cif = ColumnResolvers.toColumn(
                     identificationWithCountry(Country.create("PT", "Portugal"), ResidenceType.EU, vat));
             assertThat(cif).hasSize(ColumnResolvers.CIF_MAX).isEqualTo("PT" + vat);
             assertThat(cif.length()).isLessThanOrEqualTo(ColumnResolvers.CIF_MAX);
@@ -408,17 +408,17 @@ class CustomerEntityMapperTest {
     }
 
     @Nested
-    @DisplayName("resolveCoddiv: Currency → 3-char Wingest code (smoke of delegation)")
+    @DisplayName("toColumn: Currency → 3-char Wingest code (smoke of delegation)")
     class ResolveCoddivPublicApi {
 
         @Test
         @DisplayName("every Currency value delegates to a non-null 3-char Wingest code")
-        void resolveCoddivCoversAllCurrencyValues() {
+        void toColumnCoversAllCurrencyValues() {
             for (Currency c : Currency.values()) {
-                String wingestCode = ColumnResolvers.resolveCoddiv(c);
+                String wingestCode = ColumnResolvers.toColumn(c);
 
                 assertThat(wingestCode)
-                        .as("resolveCoddiv(%s) must return a non-null, 3-char Wingest code", c)
+                        .as("toColumn(%s) must return a non-null, 3-char Wingest code", c)
                         .isNotNull()
                         .hasSize(3);
             }
@@ -486,7 +486,7 @@ class CustomerEntityMapperTest {
                 false,
                 LegalName.create("EMPRESA TEST S.L."),
                 TradeName.create("EMPRESA TEST"),
-                Activity.of(List.of("EMPP")),
+                Activity.create(List.of("EMPP")),
                 null);
     }
 }

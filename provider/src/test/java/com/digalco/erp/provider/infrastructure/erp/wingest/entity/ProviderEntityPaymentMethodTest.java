@@ -20,7 +20,7 @@ class ProviderEntityPaymentMethodTest {
         assertThat(pm.getNumpag()).isZero();
         // CODDIV sentinel for EUR (base currency). '   ' = 3 spaces;
         // the TrimmedStringConverter trims it on read/write; the mapper uses
-        // ColumnResolvers.resolveCoddiv (EUR → '   ', USD → '002', GBP → '003').
+        // ColumnResolvers.toColumn (EUR → '   ', USD → '002', GBP → '003').
         assertThat(pm.getCoddiv()).isEqualTo("   ");
     }
 }

@@ -9,23 +9,32 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.digalco.erp.catalog.infrastructure.erp.wingest.testutil.ProductEntityMother;
 import com.digalco.erp.sales.note.application.dto.SalesNoteAuditBatchRequestDto;
-import com.digalco.erp.sales.note.application.dto.SalesNoteAuditResultDto;
+import com.digalco.erp.shared.application.audit.http.AuditResultDto;
 import com.digalco.erp.sales.note.application.dto.SalesNoteCurrencyDto;
 import com.digalco.erp.sales.note.application.dto.SalesNoteCustomerDto;
 import com.digalco.erp.sales.note.application.dto.SalesNoteDatesDto;
-import com.digalco.erp.sales.note.application.dto.SalesNoteDiscrepancyDto;
+import com.digalco.erp.shared.application.audit.http.AuditDiscrepancyDto;
+import com.digalco.erp.shared.application.audit.http.AuditUnexpectedNoteDto;
 import com.digalco.erp.sales.note.application.dto.SalesNoteDto;
+import com.digalco.erp.sales.note.application.dto.SalesNoteLineDto;
+import com.digalco.erp.sales.note.application.dto.SalesNoteLineHierarchyDto;
+import com.digalco.erp.sales.note.application.dto.SalesNoteLinePricingDto;
+import com.digalco.erp.sales.note.application.dto.SalesNoteLineTaxInfoDto;
 import com.digalco.erp.sales.note.application.dto.SalesNoteObservationsDto;
 import com.digalco.erp.sales.note.application.dto.SalesNotePaymentMethodDto;
 import com.digalco.erp.sales.note.application.dto.SalesNoteReferencesDto;
 import com.digalco.erp.sales.note.application.dto.SalesNoteTaxConfigurationDto;
 import com.digalco.erp.sales.note.application.dto.SalesNoteTotalsDto;
+import com.digalco.erp.sales.note.application.dto.SalesNoteVatBreakdownLineDto;
+import com.digalco.erp.sales.note.application.dto.SalesNoteWarrantyDto;
 import com.digalco.erp.sales.note.application.mapper.SalesNoteDtoMapper;
 import com.digalco.erp.sales.note.application.ports.ErpSalesNoteAuditGateway;
 import com.digalco.erp.sales.note.domain.entities.SalesNote;
 import com.digalco.erp.sales.note.domain.exception.InvalidSalesNoteValueException;
 import com.digalco.erp.shared.application.audit.AuditColumn;
+import com.digalco.erp.shared.application.audit.AuditColumnKey;
 import com.digalco.erp.shared.application.audit.AuditColumnKind;
 import com.digalco.erp.shared.application.audit.AuditDiscrepancyCode;
 import com.digalco.erp.shared.application.audit.AuditDiscrepancyScope;
@@ -76,16 +85,17 @@ class AuditSalesNoteBatchUseCaseTest {
         when(gateway.expectedSnapshot(any(), any()))
                 .thenAnswer(invocation -> {
                     SalesNote note = invocation.getArgument(0);
-                    return snapshot(key(note.number().value()), columns("CODCLI", "00001"), List.of());
+                    return snapshot(key(note.id().number().value()), columns(AuditColumnKey.CUSTOMER_CODE, "00001"),
+                            List.of());
                 });
-        when(gateway.findSnapshot(any(), any())).thenReturn(Optional.empty());
+        when(gateway.findSnapshot(any())).thenReturn(Optional.empty());
         when(gateway.findSnapshotsBetween(any(), any()))
                 .thenAnswer(invocation -> {
                     LocalDate from = invocation.getArgument(0);
                     LocalDate to = invocation.getArgument(1);
                     return erpNotes.stream()
                             .filter(note -> !note.issueDate().isBefore(from) && !note.issueDate().isAfter(to))
-                            .map(note -> snapshot(note.documentKey(), columns("CODCLI", "00001"), List.of()))
+                            .map(note -> snapshot(note.documentKey(), columns(AuditColumnKey.CUSTOMER_CODE, "00001"), List.of()))
                             .toList();
                 });
     }
@@ -93,28 +103,28 @@ class AuditSalesNoteBatchUseCaseTest {
     @Test
     @DisplayName("lists one result per note, in the order Datom sent them")
     void execute_lists_one_result_per_note_in_the_order_datom_sent_them() {
-        List<SalesNoteAuditResultDto> results = useCase.execute(request(List.of(noteDto(42), noteDto(77)))).results();
+        List<AuditResultDto> results = useCase.execute(request(List.of(noteDto(42), noteDto(77)))).results();
 
-        assertThat(results).extracting(SalesNoteAuditResultDto::documentKey)
+        assertThat(results).extracting(AuditResultDto::documentKey)
                 .containsExactly(key(42), key(77));
     }
 
     @Test
     @DisplayName("reports a note absent from the external ERP as NOTE_MISSING_IN_ERP")
     void execute_reports_a_note_absent_from_the_external_erp() {
-        List<SalesNoteAuditResultDto> results = useCase.execute(request(List.of(noteDto(42)))).results();
+        List<AuditResultDto> results = useCase.execute(request(List.of(noteDto(42)))).results();
 
         assertThat(results).hasSize(1);
         assertThat(results.get(0).discrepancies())
                 .extracting(
-                        SalesNoteDiscrepancyDto::documentKey,
-                        SalesNoteDiscrepancyDto::code,
-                        SalesNoteDiscrepancyDto::scope,
-                        SalesNoteDiscrepancyDto::lineNumber,
-                        SalesNoteDiscrepancyDto::field,
-                        SalesNoteDiscrepancyDto::expectedValue,
-                        SalesNoteDiscrepancyDto::actualValue,
-                        SalesNoteDiscrepancyDto::severity)
+                        AuditDiscrepancyDto::documentKey,
+                        AuditDiscrepancyDto::code,
+                        AuditDiscrepancyDto::scope,
+                        AuditDiscrepancyDto::lineNumber,
+                        AuditDiscrepancyDto::field,
+                        AuditDiscrepancyDto::expectedValue,
+                        AuditDiscrepancyDto::actualValue,
+                        AuditDiscrepancyDto::severity)
                 .containsExactly(tuple(
                         key(42),
                         AuditDiscrepancyCode.NOTE_MISSING_IN_ERP,
@@ -131,26 +141,16 @@ class AuditSalesNoteBatchUseCaseTest {
     void execute_reports_a_note_the_external_erp_holds_inside_the_range_and_datom_did_not_send() {
         erpNotes.add(new ErpNote(key(99), LocalDate.of(2026, 1, 20)));
 
-        List<SalesNoteDiscrepancyDto> unexpected = useCase.execute(request(List.of(noteDto(42)))).unexpectedInErp();
+        List<AuditUnexpectedNoteDto> unexpected = useCase.execute(request(List.of(noteDto(42)))).unexpectedInErp();
 
         assertThat(unexpected)
                 .extracting(
-                        SalesNoteDiscrepancyDto::documentKey,
-                        SalesNoteDiscrepancyDto::code,
-                        SalesNoteDiscrepancyDto::scope,
-                        SalesNoteDiscrepancyDto::lineNumber,
-                        SalesNoteDiscrepancyDto::field,
-                        SalesNoteDiscrepancyDto::expectedValue,
-                        SalesNoteDiscrepancyDto::actualValue,
-                        SalesNoteDiscrepancyDto::severity)
+                        AuditUnexpectedNoteDto::type,
+                        AuditUnexpectedNoteDto::documentKey,
+                        AuditUnexpectedNoteDto::severity)
                 .containsExactly(tuple(
-                        key(99),
                         AuditDiscrepancyCode.NOTE_UNEXPECTED_IN_ERP,
-                        AuditDiscrepancyScope.HEADER,
-                        null,
-                        null,
-                        null,
-                        null,
+                        key(99),
                         AuditDiscrepancySeverity.WARNING));
     }
 
@@ -159,7 +159,7 @@ class AuditSalesNoteBatchUseCaseTest {
     void execute_reports_no_unexpected_note_when_the_external_erp_holds_a_note_datom_did_send() {
         erpNotes.add(new ErpNote(key(42), LocalDate.of(2026, 1, 15)));
 
-        List<SalesNoteDiscrepancyDto> unexpected = useCase.execute(request(List.of(noteDto(42)))).unexpectedInErp();
+        List<AuditUnexpectedNoteDto> unexpected = useCase.execute(request(List.of(noteDto(42)))).unexpectedInErp();
 
         assertThat(unexpected).isEmpty();
     }
@@ -169,7 +169,7 @@ class AuditSalesNoteBatchUseCaseTest {
     void execute_reports_no_unexpected_note_for_a_note_the_external_erp_holds_outside_the_range() {
         erpNotes.add(new ErpNote(key(99), LocalDate.of(2026, 2, 10)));
 
-        List<SalesNoteDiscrepancyDto> unexpected = useCase.execute(request(List.of(noteDto(42)))).unexpectedInErp();
+        List<AuditUnexpectedNoteDto> unexpected = useCase.execute(request(List.of(noteDto(42)))).unexpectedInErp();
 
         assertThat(unexpected).isEmpty();
     }
@@ -193,7 +193,7 @@ class AuditSalesNoteBatchUseCaseTest {
                 .hasMessageContaining("to");
 
         verify(gateway, never()).expectedSnapshot(any(), any());
-        verify(gateway, never()).findSnapshot(any(), any());
+        verify(gateway, never()).findSnapshot(any());
         verify(gateway, never()).findSnapshotsBetween(any(), any());
     }
 
@@ -202,13 +202,13 @@ class AuditSalesNoteBatchUseCaseTest {
     void execute_reports_a_note_of_another_exercise_as_unexpected_even_when_the_number_is_the_same() {
         erpNotes.add(new ErpNote(key(25, 42), LocalDate.of(2026, 1, 20)));
 
-        List<SalesNoteDiscrepancyDto> unexpected = useCase.execute(request(List.of(noteDto(42)))).unexpectedInErp();
+        List<AuditUnexpectedNoteDto> unexpected = useCase.execute(request(List.of(noteDto(42)))).unexpectedInErp();
 
         assertThat(unexpected)
                 .extracting(
-                        SalesNoteDiscrepancyDto::documentKey,
-                        SalesNoteDiscrepancyDto::code)
-                .containsExactly(tuple(key(25, 42), AuditDiscrepancyCode.NOTE_UNEXPECTED_IN_ERP));
+                        AuditUnexpectedNoteDto::type,
+                        AuditUnexpectedNoteDto::documentKey)
+                .containsExactly(tuple(AuditDiscrepancyCode.NOTE_UNEXPECTED_IN_ERP, key(25, 42)));
     }
 
     @Test
@@ -216,13 +216,13 @@ class AuditSalesNoteBatchUseCaseTest {
     void execute_reports_every_note_of_the_range_as_unexpected_when_datom_sent_none() {
         erpNotes.add(new ErpNote(key(99), LocalDate.of(2026, 1, 20)));
 
-        List<SalesNoteDiscrepancyDto> unexpected = useCase.execute(request(List.of())).unexpectedInErp();
+        List<AuditUnexpectedNoteDto> unexpected = useCase.execute(request(List.of())).unexpectedInErp();
 
         assertThat(unexpected)
                 .extracting(
-                        SalesNoteDiscrepancyDto::documentKey,
-                        SalesNoteDiscrepancyDto::code)
-                .containsExactly(tuple(key(99), AuditDiscrepancyCode.NOTE_UNEXPECTED_IN_ERP));
+                        AuditUnexpectedNoteDto::type,
+                        AuditUnexpectedNoteDto::documentKey)
+                .containsExactly(tuple(AuditDiscrepancyCode.NOTE_UNEXPECTED_IN_ERP, key(99)));
     }
 
     private static SalesNoteAuditBatchRequestDto request(List<SalesNoteDto> notes) {
@@ -249,22 +249,45 @@ class AuditSalesNoteBatchUseCaseTest {
                 new SalesNotePaymentMethodDto(SalesNoteDtoMother.PAYMENT_METHOD_NAME, List.of(10, 20), 30, 2),
                 null,
                 new SalesNoteTaxConfigurationDto("R1", "NONE", List.of(), null),
-                new SalesNoteTotalsDto(new BigDecimal("0.00"), new BigDecimal("0.00"),
-                        new BigDecimal("0.00"), new BigDecimal("0.00"), List.of()),
+                totalsWithOneLine(),
                 null,
                 new SalesNoteObservationsDto(null, null),
                 new SalesNoteCurrencyDto("EUR", new BigDecimal("1.000000")),
+                List.of(noteLineDto()));
+    }
+
+    // The totals of a note with one line: the line explains the whole taxable base, so the
+    // aggregate coherence rules hold for the fixture of this test.
+    private static SalesNoteTotalsDto totalsWithOneLine() {
+        return new SalesNoteTotalsDto(new BigDecimal("100.00"), new BigDecimal("21.00"),
+                new BigDecimal("0.00"), new BigDecimal("121.00"),
+                List.of(new SalesNoteVatBreakdownLineDto("STANDARD", new BigDecimal("21.00"),
+                        new BigDecimal("100.00"), new BigDecimal("21.00"), new BigDecimal("121.00"))));
+    }
+
+    private static SalesNoteLineDto noteLineDto() {
+        return new SalesNoteLineDto(
+                new SalesNoteLineHierarchyDto(1, "STANDALONE", null, null),
+                ProductEntityMother.CANONICAL_SKU,
+                "Producto A",
+                new BigDecimal("1.000"),
+                null,
+                new BigDecimal("1"),
+                new SalesNoteWarrantyDto("NONE", 0),
+                new SalesNoteLinePricingDto(new BigDecimal("60.00"), new BigDecimal("100.00"), null),
+                new SalesNoteLineTaxInfoDto("STANDARD", new BigDecimal("21.00")),
+                List.of(),
                 List.of());
     }
 
-    private static Map<String, AuditColumn> columns(String name, String value) {
-        Map<String, AuditColumn> columns = new LinkedHashMap<>();
-        columns.put(name, new AuditColumn(value, AuditColumnKind.EXACT));
+    private static Map<AuditColumnKey, AuditColumn> columns(AuditColumnKey key, String value) {
+        Map<AuditColumnKey, AuditColumn> columns = new LinkedHashMap<>();
+        columns.put(key, new AuditColumn(value, AuditColumnKind.EXACT));
         return columns;
     }
 
     private static AuditSnapshot snapshot(
-            String documentKey, Map<String, AuditColumn> columns, List<AuditLineSnapshot> lines) {
+            String documentKey, Map<AuditColumnKey, AuditColumn> columns, List<AuditLineSnapshot> lines) {
         return new AuditSnapshot(documentKey, columns, lines);
     }
 

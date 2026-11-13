@@ -41,7 +41,7 @@ class TipcliColumnResolverTest {
     @Test
     @DisplayName("Distribution + R1 + taxInvestment → 'DIS2'")
     void customerType_Distribution_with_R1_and_taxInvestment_projects_to_DIS2() {
-        String tipcli = TipcliColumnResolver.resolve(
+        String tipcli = TipcliColumnResolver.toColumn(
                 customerType("Distribución"),
                 identification(VatRegime.of("R1"), true));
 
@@ -51,7 +51,7 @@ class TipcliColumnResolverTest {
     @Test
     @DisplayName("Distribution + R2 + taxInvestment → 'DIS2'")
     void customerType_Distribution_with_R2_and_taxInvestment_projects_to_DIS2() {
-        String tipcli = TipcliColumnResolver.resolve(
+        String tipcli = TipcliColumnResolver.toColumn(
                 customerType("Distribución"),
                 identification(VatRegime.of("R2"), true));
 
@@ -61,7 +61,7 @@ class TipcliColumnResolverTest {
     @Test
     @DisplayName("Distribution + R1 without taxInvestment → 'DIS' (not DIS2)")
     void customerType_Distribution_with_R1_no_investment_projects_to_DIS() {
-        String tipcli = TipcliColumnResolver.resolve(
+        String tipcli = TipcliColumnResolver.toColumn(
                 customerType("Distribución"),
                 identification(VatRegime.of("R1"), false));
 
@@ -73,7 +73,7 @@ class TipcliColumnResolverTest {
     @Test
     @DisplayName("Distribution + R3 + taxInvestment → 'DIS' (R3 is outside the R1/R2 range)")
     void customerType_Distribution_with_R3_falls_back_to_DIS() {
-        String tipcli = TipcliColumnResolver.resolve(
+        String tipcli = TipcliColumnResolver.toColumn(
                 customerType("Distribución"),
                 identification(VatRegime.of("R3"), true));
 
@@ -85,7 +85,7 @@ class TipcliColumnResolverTest {
     @Test
     @DisplayName("Distribution is evaluated before the activities: if it applies, the activities do not matter")
     void customerType_Distribution_overrides_activity_precedence() {
-        String tipcli = TipcliColumnResolver.resolve(
+        String tipcli = TipcliColumnResolver.toColumn(
                 customerType("Distribución"),
                 identification(VatRegime.of("R1"), false, List.of("COL", "ORG", "EMPP")));
 
@@ -102,7 +102,7 @@ class TipcliColumnResolverTest {
     @Test
     @DisplayName("R2 + any activity → 'EMPP' (precedence over activities)")
     void vatRegime_R2_overrides_activity_precedence_with_EMPP() {
-        String tipcli = TipcliColumnResolver.resolve(
+        String tipcli = TipcliColumnResolver.toColumn(
                 customerType("Any other value"),
                 identification(VatRegime.of("R2"), false, List.of("COL", "ORG")));
 
@@ -119,7 +119,7 @@ class TipcliColumnResolverTest {
     @Test
     @DisplayName("COL wins over EMPP and Individuals")
     void activity_COL_overrides_EMPP_and_Individuals() {
-        String tipcli = TipcliColumnResolver.resolve(
+        String tipcli = TipcliColumnResolver.toColumn(
                 customerType("Any other value"),
                 identification(VatRegime.of("R1"), false, List.of("COL", "EMPP", "Particulares")));
 
@@ -129,7 +129,7 @@ class TipcliColumnResolverTest {
     @Test
     @DisplayName("COL wins over ORG and EMPP")
     void activity_COL_overrides_ORG_and_EMPP() {
-        String tipcli = TipcliColumnResolver.resolve(
+        String tipcli = TipcliColumnResolver.toColumn(
                 customerType("Any other value"),
                 identification(VatRegime.of("R1"), false, List.of("COL", "ORG", "EMPP")));
 
@@ -139,7 +139,7 @@ class TipcliColumnResolverTest {
     @Test
     @DisplayName("COL wins over ORG and Individuals")
     void activity_COL_overrides_ORG_and_Individuals() {
-        String tipcli = TipcliColumnResolver.resolve(
+        String tipcli = TipcliColumnResolver.toColumn(
                 customerType("Any other value"),
                 identification(VatRegime.of("R1"), false, List.of("ORG", "COL", "Particulares")));
 
@@ -149,7 +149,7 @@ class TipcliColumnResolverTest {
     @Test
     @DisplayName("ORG wins over EMPP and Individuals")
     void activity_ORG_overrides_EMPP_and_Individuals() {
-        String tipcli = TipcliColumnResolver.resolve(
+        String tipcli = TipcliColumnResolver.toColumn(
                 customerType("Any other value"),
                 identification(VatRegime.of("R1"), false, List.of("ORG", "EMPP", "Particulares")));
 
@@ -159,7 +159,7 @@ class TipcliColumnResolverTest {
     @Test
     @DisplayName("EMPP when it is the only one left (without COL, ORG, Individuals)")
     void activity_EMPP_alone_projects_to_EMPP() {
-        String tipcli = TipcliColumnResolver.resolve(
+        String tipcli = TipcliColumnResolver.toColumn(
                 customerType("Any other value"),
                 identification(VatRegime.of("R1"), false, List.of("EMPP")));
 
@@ -169,7 +169,7 @@ class TipcliColumnResolverTest {
     @Test
     @DisplayName("Individuals → 'PAR' (without COL, ORG, EMPP)")
     void activity_Individuals_projects_to_PAR() {
-        String tipcli = TipcliColumnResolver.resolve(
+        String tipcli = TipcliColumnResolver.toColumn(
                 customerType("Any other value"),
                 identification(VatRegime.of("R1"), false, List.of("Particulares")));
 
@@ -179,7 +179,7 @@ class TipcliColumnResolverTest {
     @Test
     @DisplayName("Unrecognized activity → 'PAR' (default fallback)")
     void activity_unknown_value_falls_back_to_PAR() {
-        String tipcli = TipcliColumnResolver.resolve(
+        String tipcli = TipcliColumnResolver.toColumn(
                 customerType("Any other value"),
                 identification(VatRegime.of("R1"), false, List.of("Distribuidor")));
 
@@ -191,10 +191,10 @@ class TipcliColumnResolverTest {
     @Test
     @DisplayName("COL in any position of the Set: precedence does not depend on insertion order")
     void activity_COL_wins_regardless_of_insertion_order() {
-        String firstPos = TipcliColumnResolver.resolve(
+        String firstPos = TipcliColumnResolver.toColumn(
                 customerType("Any other value"),
                 identification(VatRegime.of("R1"), false, List.of("COL", "EMPP")));
-        String lastPos = TipcliColumnResolver.resolve(
+        String lastPos = TipcliColumnResolver.toColumn(
                 customerType("Any other value"),
                 identification(VatRegime.of("R1"), false, List.of("EMPP", "COL")));
 
@@ -211,34 +211,34 @@ class TipcliColumnResolverTest {
     // --------------------------------------------------------------------
 
     @Nested
-    @DisplayName("resolveActivity (read path — tipcli → Activity)")
+    @DisplayName("toDomain (read path — tipcli → Activity)")
     class ResolveActivity {
 
         @Test
         @DisplayName("tipcli 'COL' → Activity with only 'COL'")
         void tipcli_COL_projects_to_Activity_COL() {
-            assertThat(TipcliColumnResolver.resolveActivity("COL").values())
+            assertThat(TipcliColumnResolver.toDomain("COL").values())
                     .containsExactly("COL");
         }
 
         @Test
         @DisplayName("tipcli 'ORG' → Activity with only 'ORG'")
         void tipcli_ORG_projects_to_Activity_ORG() {
-            assertThat(TipcliColumnResolver.resolveActivity("ORG").values())
+            assertThat(TipcliColumnResolver.toDomain("ORG").values())
                     .containsExactly("ORG");
         }
 
         @Test
         @DisplayName("tipcli 'EMPP' → Activity with only 'EMPP'")
         void tipcli_EMPP_projects_to_Activity_EMPP() {
-            assertThat(TipcliColumnResolver.resolveActivity("EMPP").values())
+            assertThat(TipcliColumnResolver.toDomain("EMPP").values())
                     .containsExactly("EMPP");
         }
 
         @Test
         @DisplayName("tipcli 'PAR' → Activity with 'Particulares' (canonical domain label)")
         void tipcli_PAR_projects_to_Activity_Individuals() {
-            assertThat(TipcliColumnResolver.resolveActivity("PAR").values())
+            assertThat(TipcliColumnResolver.toDomain("PAR").values())
                     .as("'PAR' is the Wingest code for Particulares — the write path resolves Activity('Particulares') → 'PAR'")
                     .containsExactly("Particulares");
         }
@@ -246,7 +246,7 @@ class TipcliColumnResolverTest {
         @Test
         @DisplayName("tipcli 'DIS' → Activity with 'Distribución' (origin: CustomerTypeName)")
         void tipcli_DIS_projects_to_Activity_Distribution() {
-            assertThat(TipcliColumnResolver.resolveActivity("DIS").values())
+            assertThat(TipcliColumnResolver.toDomain("DIS").values())
                     .as("'DIS' originates from the CustomerTypeName='Distribución' branch on the write path")
                     .containsExactly("Distribución");
         }
@@ -254,7 +254,7 @@ class TipcliColumnResolverTest {
         @Test
         @DisplayName("tipcli 'DIS2' → Activity with 'Distribución' (DIS2 = DIS + investment)")
         void tipcli_DIS2_projects_to_Activity_Distribution() {
-            assertThat(TipcliColumnResolver.resolveActivity("DIS2").values())
+            assertThat(TipcliColumnResolver.toDomain("DIS2").values())
                     .as("'DIS2' is a 'DIS' with the taxInvestment flag — still 'Distribución' at the domain layer")
                     .containsExactly("Distribución");
         }
@@ -262,7 +262,7 @@ class TipcliColumnResolverTest {
         @Test
         @DisplayName("tipcli in lowercase + padding → normalizes and resolves (tolerant of DDL char(N))")
         void tipcli_lowercase_with_padding_normalizes_and_resolves() {
-            assertThat(TipcliColumnResolver.resolveActivity(" col ").values())
+            assertThat(TipcliColumnResolver.toDomain(" col ").values())
                     .as("DDL char(N) padding is tolerated — ' col ' / 'COL' / ' col' are equivalent")
                     .containsExactly("COL");
         }
@@ -270,14 +270,14 @@ class TipcliColumnResolverTest {
         @Test
         @DisplayName("tipcli ' par ' (case-fold + trim) → Activity with 'Particulares'")
         void tipcli_PAR_lowercase_padded_normalizes_and_resolves() {
-            assertThat(TipcliColumnResolver.resolveActivity(" par ").values())
+            assertThat(TipcliColumnResolver.toDomain(" par ").values())
                     .containsExactly("Particulares");
         }
 
         @Test
         @DisplayName("empty tipcli (DDL NOT NULL default '') → fallback 'Particulares' (defensive, no NPE)")
         void tipcli_empty_falls_back_to_Individuals() {
-            assertThat(TipcliColumnResolver.resolveActivity("").values())
+            assertThat(TipcliColumnResolver.toDomain("").values())
                     .as("Empty tipcli must NOT throw — collapses to the symmetric fallback matching the write-path default 'PAR'")
                     .containsExactly("Particulares");
         }
@@ -285,7 +285,7 @@ class TipcliColumnResolverTest {
         @Test
         @DisplayName("null tipcli (defensive) → fallback 'Particulares' (no NPE)")
         void tipcli_null_falls_back_to_Individuals() {
-            assertThat(TipcliColumnResolver.resolveActivity(null).values())
+            assertThat(TipcliColumnResolver.toDomain(null).values())
                     .as("Null tipcli must NOT throw NPE — symmetric fallback mirrors write-path default")
                     .containsExactly("Particulares");
         }
@@ -293,7 +293,7 @@ class TipcliColumnResolverTest {
         @Test
         @DisplayName("unknown tipcli (e.g. 'XXX') → fallback 'Particulares' (OCP-friendly)")
         void tipcli_unknown_value_falls_back_to_Individuals() {
-            assertThat(TipcliColumnResolver.resolveActivity("XXX").values())
+            assertThat(TipcliColumnResolver.toDomain("XXX").values())
                     .as("Unrecognized tipcli codes must collapse to a coherent default — never silently mapped to EMPP or COL")
                     .containsExactly("Particulares");
         }
@@ -327,7 +327,7 @@ class TipcliColumnResolverTest {
                 taxInvestment,
                 LegalName.create("EMPRESA TEST S.L."),
                 TradeName.create("EMPRESA TEST"),
-                Activity.of(activities),
+                Activity.create(activities),
                 null);
     }
 }

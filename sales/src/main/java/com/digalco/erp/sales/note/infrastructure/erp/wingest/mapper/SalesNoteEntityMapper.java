@@ -3,6 +3,7 @@ package com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper;
 import com.digalco.erp.sales.note.domain.entities.SalesNote;
 import com.digalco.erp.sales.note.domain.entities.SalesNoteLine;
 import com.digalco.erp.sales.note.domain.valueobjects.DocumentCurrency;
+import com.digalco.erp.sales.note.domain.valueobjects.SalesNoteId;
 import com.digalco.erp.sales.note.domain.valueobjects.Withholding;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.entity.SalesNoteEntity;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.entity.SalesNoteEntityForeignCurrency;
@@ -101,9 +102,11 @@ public final class SalesNoteEntityMapper {
         Withholding withholding = SalesNoteTotalsMapper.toDomainWithholding(totals, foreignCurrency,
                 currency.currency());
         return new SalesNote(
-                SalesNoteIdentificationMapper.toDomainExercise(entity),
+                // The read path uses the bypass constructor of the identity: a stored row may
+                // carry an exercise or a number outside the validated range (ADR-007).
+                new SalesNoteId(SalesNoteIdentificationMapper.toDomainExercise(entity),
+                        SalesNoteIdentificationMapper.toDomainNumber(entity)),
                 SalesNoteIdentificationMapper.toDomainSeries(entity),
-                SalesNoteIdentificationMapper.toDomainNumber(entity),
                 SalesNoteDatesMapper.toDomain(entity),
                 SalesNoteReferencesMapper.toDomain(entity),
                 SalesNoteIdentificationMapper.toDomainCustomer(entity),
@@ -127,9 +130,8 @@ public final class SalesNoteEntityMapper {
     // relaxed snapshot that may not satisfy the validating factory.
     public static SalesNote withLines(SalesNote header, List<SalesNoteLine> lines) {
         return new SalesNote(
-                header.exercise(),
+                header.id(),
                 header.series(),
-                header.number(),
                 header.dates(),
                 header.references(),
                 header.customer(),

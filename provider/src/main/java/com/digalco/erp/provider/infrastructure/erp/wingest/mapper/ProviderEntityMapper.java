@@ -49,8 +49,8 @@ public final class ProviderEntityMapper {
                 ProviderPaymentMethodMapper.toDomain(entity.getPaymentMethod(), paymentMethodName(paymentMethodProjection)),
                 ProviderAddressMapper.toDomain(entity, postalProjection),
                 ProviderContactMapper.toDomain(entity.getContact()),
-                ProviderOthersMapper.resolveRegistrationDate(entity.getOthersFields()),
-                ProviderOthersMapper.resolveNotes(entity.getOthersFields()),
+                ProviderOthersMapper.toDomainRegistrationDate(entity.getOthersFields()),
+                ProviderOthersMapper.toDomainNotes(entity.getOthersFields()),
                 !entity.getOthersFields().isBloquear());
     }
 

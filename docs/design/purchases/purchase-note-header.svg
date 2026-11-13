@@ -1,0 +1,314 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2240 1180" width="2240" height="1180"
+     font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+
+  <title>PurchaseNote — cabecera del albaran</title>
+  <desc>Detalle de la cabecera del documento y sus value objects satelite, con la liquidacion
+        economica en la columna derecha. Disposicion en tres columnas: la cabecera del documento
+        a la izquierda, la raiz del agregado en el centro y la liquidacion a la derecha. La
+        identidad del documento es el value object tipado PurchaseNoteId (exercise + number).
+        El detalle de las lineas vive en purchase-note-lines.svg.</desc>
+
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#475569"/>
+    </marker>
+  </defs>
+
+  <style type="text/css"><![CDATA[
+    .canvas      { fill: #F8FAFC; }
+    .box         { stroke-width: 2; }
+    .box-root    { fill: #E0F2FE; stroke: #0284C7; }
+    .box-vo      { fill: #F0FDF4; stroke: #16A34A; }
+    .box-shared  { fill: #F0FDF4; stroke: #16A34A; stroke-dasharray: 6 4; }
+    .box-jdk     { fill: #FFFFFF; stroke: #64748B; stroke-dasharray: 6 4; }
+    .box-policy  { fill: #FFFFFF; stroke: #475569; stroke-dasharray: 6 4; }
+    .box-entity  { fill: #FEF9C3; stroke: #CA8A04; }
+    .frame       { fill: none; stroke: #D6DCE4; stroke-width: 1.2; stroke-dasharray: 6 5; }
+    .frame-title { font-size: 14px; font-weight: 700; fill: #4A5560; }
+    .frame-sub   { font-size: 11px; font-style: italic; fill: #8A939C; }
+    .stereotype  { font-size: 11.5px; font-style: italic; fill: #64748B; }
+    .name-root   { font-size: 16px; font-weight: 700; fill: #0F172A; }
+    .name-vo     { font-size: 15.5px; font-weight: 700; fill: #14532D; }
+    .name-ent    { font-size: 15.5px; font-weight: 700; fill: #713F12; }
+    .attr        { font-size: 12px; fill: #334155; }
+    .attr-note   { font-size: 10.5px; fill: #64748B; }
+    .sep         { stroke: #CBD5E1; stroke-width: 1; }
+    .link        { fill: none; stroke: #475569; stroke-width: 1.8; }
+    .card        { font-size: 12.5px; fill: #475569; }
+    .column      { font-size: 12.5px; font-weight: 700; fill: #64748B; letter-spacing: 0.6px; }
+    .panel       { fill: #FFFFFF; stroke: #CBD5E1; stroke-width: 1; }
+    .panel-title { font-size: 12.5px; font-weight: 700; fill: #334155; }
+    .panel-text  { font-size: 11.5px; fill: #475569; }
+    .legend-text { font-size: 11.5px; fill: #475569; }
+    .h1          { font-size: 19px; font-weight: 700; fill: #0F172A; }
+    .h2          { font-size: 12.5px; fill: #64748B; }
+  ]]></style>
+
+  <rect class="canvas" x="0" y="0" width="2240" height="1180"/>
+
+  <!-- ==================================================== TITULO -->
+  <g id="titulo">
+    <text class="h1" x="30" y="42">PurchaseNote — cabecera del albaran</text>
+    <text class="h2" x="30" y="64">La cabecera del documento y sus value objects satelite a la izquierda, la raiz del agregado en el centro y la liquidacion economica a la derecha. El detalle de las lineas vive en purchase-note-lines.svg.</text>
+  </g>
+
+  <!-- ==================================================== ROTULOS DE COLUMNA -->
+  <g id="columnas">
+    <text class="column" x="290" y="100" text-anchor="middle">CABECERA DEL DOCUMENTO</text>
+    <text class="column" x="1745" y="100" text-anchor="middle">LIQUIDACION ECONOMICA</text>
+  </g>
+
+  <!-- ==================================================== LEYENDA -->
+  <g id="leyenda">
+    <rect class="panel" x="680" y="130" width="510" height="210" rx="8"/>
+    <text class="panel-title" x="696" y="154">Leyenda</text>
+
+    <rect class="box box-root" x="696" y="170" width="34" height="20" rx="4"/>
+    <text class="legend-text" x="742" y="185">Aggregate root</text>
+
+    <rect class="box box-vo" x="696" y="202" width="34" height="20" rx="4"/>
+    <text class="legend-text" x="742" y="217">Value object (modulo purchase)</text>
+
+    <rect class="box box-shared" x="696" y="234" width="34" height="20" rx="4"/>
+    <text class="legend-text" x="742" y="249">Value object compartido (shared/)</text>
+
+    <rect class="box box-jdk" x="696" y="266" width="34" height="20" rx="4"/>
+    <text class="legend-text" x="742" y="281">Tipo JDK (java.time)</text>
+
+    <rect class="box box-policy" x="696" y="298" width="34" height="20" rx="4"/>
+    <text class="legend-text" x="742" y="313">Clase de politica (shared/)</text>
+
+    <polygon points="956,170 966,180 956,190 946,180" fill="#0284C7" stroke="#0284C7"/>
+    <text class="legend-text" x="978" y="185">Composicion (copia defensiva)</text>
+
+    <path class="link" d="M 940 212 L 978 212" marker-end="url(#arrow)"/>
+    <text class="legend-text" x="990" y="217">Asociacion</text>
+
+    <text class="legend-text" x="960" y="252">Multiplicidades: 1 · 0..1 · 0..*</text>
+    <text class="legend-text" x="960" y="284">I..III: agrupadores, no son tipos</text>
+  </g>
+
+  <!-- ==================================================== GRUPOS DE LA COLUMNA IZQUIERDA -->
+  <g id="grupos">
+    <rect class="frame" x="60" y="120" width="460" height="350" rx="12"/>
+    <text class="frame-title" x="76" y="144">I. Identificacion</text>
+    <text class="frame-sub" x="76" y="162">agrupador visual, no es un tipo del dominio</text>
+
+    <rect class="frame" x="60" y="490" width="460" height="250" rx="12"/>
+    <text class="frame-title" x="76" y="514">II. Datos y proveedor</text>
+    <text class="frame-sub" x="76" y="532">agrupador visual, no es un tipo del dominio</text>
+
+    <rect class="frame" x="60" y="760" width="460" height="170" rx="12"/>
+    <text class="frame-title" x="76" y="784">III. Comercial</text>
+    <text class="frame-sub" x="76" y="802">agrupador visual, no es un tipo del dominio</text>
+  </g>
+
+  <!-- ==================================================== CAJAS: COLUMNA IZQUIERDA -->
+  <g id="cabecera-clases">
+
+    <g id="box-purchasenoteid">
+      <rect class="box box-vo" x="80" y="178" width="420" height="103" rx="8"/>
+      <text class="stereotype" x="94" y="200">«Value Object»</text>
+      <text class="name-vo" x="94" y="222">PurchaseNoteId</text>
+      <line class="sep" x1="92" y1="230" x2="488" y2="230"/>
+      <text class="attr" x="94" y="250">- exercise : Exercise</text>
+      <text class="attr" x="94" y="269">- number : PurchaseNoteNumber</text>
+    </g>
+
+    <g id="box-exercise">
+      <rect class="box box-shared" x="80" y="345" width="205" height="84" rx="8"/>
+      <text class="stereotype" x="94" y="367">«Value Object · shared»</text>
+      <text class="name-vo" x="94" y="389">Exercise</text>
+      <line class="sep" x1="92" y1="397" x2="273" y2="397"/>
+      <text class="attr" x="94" y="417">- value : int   «2 o 4 dig»</text>
+    </g>
+
+    <g id="box-purchasenotenumber">
+      <rect class="box box-vo" x="295" y="345" width="205" height="84" rx="8"/>
+      <text class="stereotype" x="309" y="367">«Value Object»</text>
+      <text class="name-vo" x="309" y="389">PurchaseNoteNumber</text>
+      <line class="sep" x1="307" y1="397" x2="488" y2="397"/>
+      <text class="attr" x="309" y="417">- value : int   «&gt; 0»</text>
+    </g>
+
+    <g id="box-localdate">
+      <rect class="box box-jdk" x="80" y="530" width="420" height="84" rx="8"/>
+      <text class="stereotype" x="94" y="552">«Tipo JDK · java.time»</text>
+      <text class="name-vo" x="94" y="574">LocalDate</text>
+      <line class="sep" x1="92" y1="582" x2="488" y2="582"/>
+      <text class="attr" x="94" y="602">- issueDate : LocalDate   «obligatorio»</text>
+    </g>
+
+    <g id="box-code">
+      <rect class="box box-shared" x="80" y="630" width="420" height="84" rx="8"/>
+      <text class="stereotype" x="94" y="652">«Value Object · shared»</text>
+      <text class="name-vo" x="94" y="674">Code</text>
+      <line class="sep" x1="92" y1="682" x2="488" y2="682"/>
+      <text class="attr" x="94" y="702">- value : int   «&gt; 0»</text>
+      <text class="attr-note" x="94" y="712">codigo del proveedor: providerCode</text>
+    </g>
+
+    <g id="box-paymentmethodcode">
+      <rect class="box box-vo" x="80" y="800" width="420" height="84" rx="8"/>
+      <text class="stereotype" x="94" y="822">«Value Object»</text>
+      <text class="name-vo" x="94" y="844">PaymentMethodCode</text>
+      <line class="sep" x1="92" y1="852" x2="488" y2="852"/>
+      <text class="attr" x="94" y="872">- value : String   «no en blanco»</text>
+    </g>
+
+  </g>
+
+  <!-- ==================================================== CAJA CENTRAL: PurchaseNote -->
+  <g id="box-purchasenote">
+    <rect class="box box-root" x="680" y="380" width="510" height="160" rx="10"/>
+    <text class="stereotype" x="700" y="402">«Aggregate Root»</text>
+    <text class="name-root" x="700" y="424">PurchaseNote</text>
+    <line class="sep" x1="692" y1="432" x2="1178" y2="432"/>
+
+    <text class="attr" x="700" y="452">id: PurchaseNoteId</text>
+    <text class="attr" x="700" y="473">issueDate: LocalDate</text>
+    <text class="attr" x="700" y="494">providerCode: Code</text>
+    <text class="attr" x="700" y="515">paymentMethodCode: PaymentMethodCode</text>
+
+    <text class="attr" x="960" y="452">taxableBase: MonetaryAmount</text>
+    <text class="attr" x="960" y="473">vatAmount: MonetaryAmount</text>
+    <text class="attr" x="960" y="494">totalAmount: MonetaryAmount</text>
+    <text class="attr" x="960" y="515">lines: List&lt;PurchaseNoteLine&gt;</text>
+  </g>
+
+  <g id="box-purchasenoteline">
+    <rect class="box box-entity" x="680" y="640" width="510" height="160" rx="8"/>
+    <text class="stereotype" x="700" y="662">«Entity»</text>
+    <text class="name-ent" x="700" y="684">PurchaseNoteLine</text>
+    <line class="sep" x1="692" y1="692" x2="1178" y2="692"/>
+    <text class="attr" x="700" y="712">- lineNumber : int</text>
+    <text class="attr" x="700" y="731">- productCode : String</text>
+    <text class="attr" x="700" y="750">- quantity : Quantity</text>
+    <text class="attr" x="960" y="712">- unitPrice : MonetaryAmount</text>
+    <text class="attr" x="960" y="731">- taxableAmount : MonetaryAmount</text>
+    <text class="attr" x="960" y="750">- description : String</text>
+    <line class="sep" x1="692" y1="768" x2="1178" y2="768"/>
+    <text class="attr-note" x="700" y="788">detalle completo en purchase-note-lines.svg</text>
+  </g>
+
+  <!-- ==================================================== CAJAS: COLUMNA DERECHA -->
+  <g id="fiscal-clases">
+
+    <g id="box-monetaryamount">
+      <rect class="box box-vo" x="1330" y="160" width="420" height="141" rx="8"/>
+      <text class="stereotype" x="1344" y="182">«Value Object»</text>
+      <text class="name-vo" x="1344" y="204">MonetaryAmount</text>
+      <line class="sep" x1="1342" y1="212" x2="1738" y2="212"/>
+      <text class="attr" x="1344" y="232">- value : BigDecimal</text>
+      <text class="attr-note" x="1344" y="251">«escala de dominio 2, &gt;= 0, HALF_UP»</text>
+      <text class="attr-note" x="1344" y="270">tres instancias en la cabecera:</text>
+      <text class="attr-note" x="1344" y="289">taxableBase, vatAmount y totalAmount</text>
+    </g>
+
+    <g id="box-decimalscales">
+      <rect class="box box-policy" x="1330" y="330" width="420" height="141" rx="8"/>
+      <text class="stereotype" x="1344" y="352">«Clase de politica · shared»</text>
+      <text class="name-vo" x="1344" y="374">DecimalScales</text>
+      <line class="sep" x1="1342" y1="382" x2="1738" y2="382"/>
+      <text class="attr" x="1344" y="402">- MONEY_SCALE : int = 2</text>
+      <text class="attr" x="1344" y="421">- COLUMN_SCALE : int = 6</text>
+      <text class="attr" x="1344" y="440">- ROUNDING_MODE : HALF_UP</text>
+      <text class="attr-note" x="1344" y="459">politica de escala compartida (ADR-054)</text>
+    </g>
+
+  </g>
+
+  <!-- ==================================================== CONECTORES: TENEDOR IZQUIERDO -->
+  <g id="tenedor-izquierdo">
+    <path class="link" d="M 600 229 L 600 842"/>
+
+    <path class="link" d="M 600 229 L 505 229" marker-end="url(#arrow)"/>
+    <text class="card" x="530" y="221">1</text>
+
+    <path class="link" d="M 600 572 L 505 572" marker-end="url(#arrow)"/>
+    <text class="card" x="530" y="564">1</text>
+
+    <path class="link" d="M 600 672 L 505 672" marker-end="url(#arrow)"/>
+    <text class="card" x="530" y="664">1</text>
+
+    <path class="link" d="M 600 842 L 505 842" marker-end="url(#arrow)"/>
+    <text class="card" x="530" y="834">1</text>
+
+    <path class="link" d="M 680 460 L 600 460" marker-end="url(#arrow)"/>
+    <circle cx="600" cy="460" r="5" fill="#475569"/>
+  </g>
+
+  <!-- ==================================================== CONECTORES: COMPOSICION DE LA IDENTIDAD -->
+  <g id="composicion-identidad">
+    <polygon points="290,281 300,291 290,301 280,291" fill="#0284C7" stroke="#0284C7"/>
+    <path class="link" d="M 290 301 L 290 318"/>
+    <path class="link" d="M 182 318 L 397 318"/>
+    <path class="link" d="M 182 318 L 182 342" marker-end="url(#arrow)"/>
+    <text class="card" x="190" y="336">1</text>
+    <path class="link" d="M 397 318 L 397 342" marker-end="url(#arrow)"/>
+    <text class="card" x="405" y="336">1</text>
+  </g>
+
+  <!-- ==================================================== CONECTORES: COMPOSICION DE LAS LINEAS -->
+  <g id="composicion-lineas">
+    <polygon points="935,540 945,550 935,560 925,550" fill="#0284C7" stroke="#0284C7"/>
+    <path class="link" d="M 935 560 L 935 635" marker-end="url(#arrow)"/>
+    <text class="card" x="943" y="630">1..*</text>
+  </g>
+
+  <!-- ==================================================== CONECTORES: TENEDOR DERECHO -->
+  <g id="tenedor-derecho">
+    <path class="link" d="M 1270 230 L 1270 460"/>
+
+    <path class="link" d="M 1270 230 L 1325 230" marker-end="url(#arrow)"/>
+    <text class="card" x="1278" y="222">3</text>
+
+    <path class="link" d="M 1270 400 L 1325 400" marker-end="url(#arrow)"/>
+    <text class="card" x="1278" y="392">1</text>
+
+    <path class="link" d="M 1190 460 L 1270 460" marker-end="url(#arrow)"/>
+    <circle cx="1270" cy="460" r="5" fill="#475569"/>
+  </g>
+
+  <!-- ==================================================== NOTAS -->
+  <g id="notas">
+    <rect class="panel" x="680" y="850" width="510" height="290" rx="8"/>
+    <text class="panel-title" x="696" y="874">Coherencia de la cabecera (validada por PurchaseNote.create)</text>
+    <text class="panel-text" x="696" y="896">Ocho campos son obligatorios: id, issueDate, providerCode,</text>
+    <text class="panel-text" x="696" y="915">paymentMethodCode, taxableBase, vatAmount, totalAmount y lines.</text>
+    <text class="panel-text" x="696" y="934">lines no puede estar vacia: create exige al menos una linea.</text>
+    <text class="panel-text" x="696" y="953">taxableBase debe coincidir con la suma de los taxableAmount de las lineas.</text>
+    <text class="panel-text" x="696" y="972">La identidad es el VO tipado PurchaseNoteId (exercise + number): el resto</text>
+    <text class="panel-text" x="696" y="991">de los atributos es estado, no identidad.</text>
+    <text class="panel-text" x="696" y="1010">MonetaryAmount no admite importes negativos: el albaran de compra no tiene</text>
+    <text class="panel-text" x="696" y="1029">serie de credito ni de rectificacion (ADR-054).</text>
+    <text class="panel-text" x="696" y="1048">El constructor canonico no valida: create es la unica via con reglas.</text>
+    <text class="panel-text" x="696" y="1067">PaymentMethodCode es un carrier puro del codigo: el limite de dos caracteres</text>
+    <text class="panel-text" x="696" y="1086">(FORPAG) lo aplica el adaptador, no el dominio (ADR-009).</text>
+    <text class="panel-text" x="696" y="1105">Exercise admite 2 digitos (10-99) o 4 digitos (1000-9999).</text>
+
+    <rect class="panel" x="1310" y="560" width="830" height="280" rx="8"/>
+    <text class="panel-title" x="1326" y="584">Liquidacion economica — reglas de los value objects</text>
+    <text class="panel-text" x="1326" y="606">MonetaryAmount: escala de dominio 2 (MONEY_SCALE) con HALF_UP; los negativos</text>
+    <text class="panel-text" x="1326" y="625">se rechazan y la igualdad es numerica (independiente de la escala).</text>
+    <text class="panel-text" x="1326" y="644">DecimalScales es la politica de escala compartida: fija MONEY_SCALE = 2</text>
+    <text class="panel-text" x="1326" y="663">(dominio) y COLUMN_SCALE = 6 (columna fisica), que no son lo mismo (ADR-054).</text>
+    <text class="panel-text" x="1326" y="682">Exercise: 2 o 4 digitos.</text>
+    <text class="panel-text" x="1326" y="701">Code: entero positivo; es el codigo del proveedor.</text>
+    <text class="panel-text" x="1326" y="720">PaymentMethodCode: no admite blanco y se recorta.</text>
+    <text class="panel-text" x="1326" y="739">Quantity: escala 6 propia del modulo purchase, distinta de la escala 3 de</text>
+    <text class="panel-text" x="1326" y="758">ventas (ADR-054).</text>
+    <text class="panel-text" x="1326" y="777">issueDate es un LocalDate de java.time: el dominio de compra no lo envuelve</text>
+    <text class="panel-text" x="1326" y="796">en un value object propio.</text>
+
+    <rect class="panel" x="60" y="960" width="460" height="170" rx="8"/>
+    <text class="panel-title" x="76" y="984">Excepciones del dominio</text>
+    <text class="panel-text" x="76" y="1006">InvalidPurchaseNoteException: invariante del agregado</text>
+    <text class="panel-text" x="76" y="1025">(DomainException, 422).</text>
+    <text class="panel-text" x="76" y="1052">InvalidPurchaseNoteValueException: valor invalido</text>
+    <text class="panel-text" x="76" y="1071">(MalformedPayloadException, 400).</text>
+    <text class="panel-text" x="76" y="1098">La compra no declara series de venta: no hay BillingSeries.</text>
+  </g>
+
+</svg>

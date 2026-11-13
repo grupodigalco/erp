@@ -1,6 +1,6 @@
 package com.digalco.erp.purchase.domain.model;
 
-import com.digalco.erp.purchase.domain.model.vo.Channel;
+import com.digalco.erp.purchase.domain.exception.InvalidPurchaseNoteException;
 import com.digalco.erp.purchase.domain.model.vo.MonetaryAmount;
 import com.digalco.erp.purchase.domain.model.vo.PaymentMethodCode;
 import com.digalco.erp.purchase.domain.model.vo.PurchaseNoteId;
@@ -12,7 +12,6 @@ import java.util.List;
 public final class PurchaseNote {
 
     private final PurchaseNoteId id;
-    private final Channel channel;
     private final LocalDate issueDate;
     private final Code providerCode;
     private final PaymentMethodCode paymentMethodCode;
@@ -21,11 +20,10 @@ public final class PurchaseNote {
     private final MonetaryAmount totalAmount;
     private final List<PurchaseNoteLine> lines;
 
-    public PurchaseNote(PurchaseNoteId id, Channel channel, LocalDate issueDate, Code providerCode,
+    public PurchaseNote(PurchaseNoteId id, LocalDate issueDate, Code providerCode,
                         PaymentMethodCode paymentMethodCode, MonetaryAmount taxableBase, MonetaryAmount vatAmount,
                         MonetaryAmount totalAmount, List<PurchaseNoteLine> lines) {
         this.id = id;
-        this.channel = channel;
         this.issueDate = issueDate;
         this.providerCode = providerCode;
         this.paymentMethodCode = paymentMethodCode;
@@ -35,12 +33,11 @@ public final class PurchaseNote {
         this.lines = lines == null ? List.of() : List.copyOf(lines);
     }
 
-    public static PurchaseNote create(PurchaseNoteId id, Channel channel, LocalDate issueDate, Code providerCode,
+    public static PurchaseNote create(PurchaseNoteId id, LocalDate issueDate, Code providerCode,
                                       PaymentMethodCode paymentMethodCode, MonetaryAmount taxableBase,
                                       MonetaryAmount vatAmount, MonetaryAmount totalAmount,
                                       List<PurchaseNoteLine> lines) {
         requireNonNull(id, "id");
-        requireNonNull(channel, "channel");
         requireNonNull(issueDate, "issueDate");
         requireNonNull(providerCode, "providerCode");
         requireNonNull(paymentMethodCode, "paymentMethodCode");
@@ -49,23 +46,23 @@ public final class PurchaseNote {
         requireNonNull(totalAmount, "totalAmount");
 
         if (lines == null || lines.isEmpty()) {
-            throw new IllegalArgumentException("a purchase note must have at least one line");
+            throw new InvalidPurchaseNoteException("a purchase note must have at least one line");
         }
 
         MonetaryAmount lineSum = sumLineTaxableAmounts(lines);
         if (taxableBase.compareTo(lineSum) != 0) {
-            throw new IllegalArgumentException(
+            throw new InvalidPurchaseNoteException(
                     "purchase note taxable base " + taxableBase.value() + " does not match the sum of its lines "
                             + lineSum.value());
         }
 
-        return new PurchaseNote(id, channel, issueDate, providerCode, paymentMethodCode, taxableBase, vatAmount,
+        return new PurchaseNote(id, issueDate, providerCode, paymentMethodCode, taxableBase, vatAmount,
                 totalAmount, lines);
     }
 
     private static void requireNonNull(Object value, String fieldName) {
         if (value == null) {
-            throw new IllegalArgumentException("purchase note " + fieldName + " must not be null");
+            throw new InvalidPurchaseNoteException("purchase note " + fieldName + " must not be null");
         }
     }
 
@@ -79,10 +76,6 @@ public final class PurchaseNote {
 
     public PurchaseNoteId id() {
         return id;
-    }
-
-    public Channel channel() {
-        return channel;
     }
 
     public LocalDate issueDate() {
@@ -132,7 +125,7 @@ public final class PurchaseNote {
 
     @Override
     public String toString() {
-        return "PurchaseNote{id=" + id + ", channel=" + channel + ", issueDate=" + issueDate + ", providerCode="
+        return "PurchaseNote{id=" + id + ", issueDate=" + issueDate + ", providerCode="
                 + providerCode + ", paymentMethodCode=" + paymentMethodCode + ", taxableBase=" + taxableBase
                 + ", vatAmount=" + vatAmount + ", totalAmount=" + totalAmount + ", lines=" + lines + '}';
     }

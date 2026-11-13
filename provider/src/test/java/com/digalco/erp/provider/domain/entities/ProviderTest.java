@@ -321,6 +321,42 @@ class ProviderTest {
     }
 
     @Nested
+    @DisplayName("null-safety of the identity accessors")
+    class NullSafety {
+
+        @Test
+        @DisplayName("toString() on a bypass instance without identification does not throw")
+        void toString_doesNotThrowWithoutIdentification() {
+            Provider p = new Provider(null, null, null, null, null, null, null, true);
+            assertThat(p.toString()).startsWith("Provider{");
+        }
+
+        @Test
+        @DisplayName("equals() on a bypass instance without identification does not throw")
+        void equals_doesNotThrowWithoutIdentification() {
+            Provider a = new Provider(null, null, null, null, null, null, null, true);
+            Provider b = new Provider(null, null, null, null, null, null, null, false);
+            assertThat(a).isEqualTo(b);
+        }
+
+        @Test
+        @DisplayName("hashCode() on a bypass instance without identification does not throw")
+        void hashCode_doesNotThrowWithoutIdentification() {
+            Provider a = new Provider(null, null, null, null, null, null, null, true);
+            Provider b = new Provider(null, null, null, null, null, null, null, false);
+            assertThat(a.hashCode()).isEqualTo(b.hashCode());
+        }
+
+        @Test
+        @DisplayName("a bypass instance without identification is not equal to a provider with a code")
+        void bypassWithoutIdentification_differsFromProviderWithCode() {
+            Provider withoutId = new Provider(null, null, null, null, null, null, null, true);
+            Provider withId = new Provider(identification(), null, null, null, null, null, null, true);
+            assertThat(withoutId).isNotEqualTo(withId);
+        }
+    }
+
+    @Nested
     @DisplayName("bypass construction (new Provider(...))")
     class BypassConstruction {
 

@@ -12,9 +12,10 @@ public record Category(String value) {
         if (value == null) {
             throw new InvalidCategoryException(value, "must not be null");
         }
-        if (value.isBlank()) {
+        String trimmed = value.trim();
+        if (trimmed.isBlank()) {
             throw new InvalidCategoryException(value, "must not be blank");
         }
-        return new Category(value);
+        return new Category(trimmed);
     }
 }

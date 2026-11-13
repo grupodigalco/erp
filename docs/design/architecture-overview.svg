@@ -6,7 +6,7 @@
 
   <title>ERP Bridge &#8212; Vista Arquitect&#243;nica de Alto Nivel (Zoom Out)</title>
   <desc>Vista de alto nivel del proyecto ERP Bridge: monolito modular con Clean Architecture por modulo,
-        puente stateless entre Datom (fuente de verdad) y el ERP externo (Wingest via JDBC / SQLpyme via REST).</desc>
+        puente stateless entre Datom (fuente de verdad) y el ERP externo (Wingest via JDBC).</desc>
 
   <style type="text/css"><![CDATA[
     /* --- canvas --- */
@@ -120,7 +120,7 @@
   <!-- ============== HEADER ============== -->
   <text x="30" y="42" class="title-main">ERP Bridge &#8212; Vista Arquitect&#243;nica de Alto Nivel (Zoom Out)</text>
   <text x="30" y="64" class="title-sub">Monolito modular &#183; Clean Architecture dentro de cada m&#243;dulo &#183; Puente stateless entre Datom y el ERP Externo</text>
-  <text x="30" y="84" class="title-accent">Fuente de verdad: AGENTS.md &#167;2&#8211;&#167;3 &#183; ADR-001 / 002 / 005 / 018 / 019 / 020 / 021 / 022 / 023</text>
+  <text x="30" y="84" class="title-accent">Fuente de verdad: AGENTS.md &#167;2&#8211;&#167;3 &#183; ADR-001 / 002 / 005 / 018 / 019 / 020 / 023 / 045 / 052 / 058 / 061</text>
 
   <!-- ============== LEGEND (top-right) ============== -->
   <g id="legend">
@@ -136,8 +136,8 @@
     <rect x="1116" y="70" width="16" height="12" rx="3" ry="3" fill="#eff7f1" stroke="#b3d4bd" stroke-width="1"/>
     <text x="1140" y="80" class="legend-text">m&#243;dulo activo</text>
 
-    <rect x="1250" y="70" width="16" height="12" rx="3" ry="3" fill="#fcfcfd" stroke="#b9c0c8" stroke-width="1" stroke-dasharray="4 3"/>
-    <text x="1274" y="80" class="legend-text">m&#243;dulo planeado</text>
+    <rect x="1250" y="70" width="16" height="12" rx="3" ry="3" fill="#f4f5f7" stroke="#c8cdd3" stroke-width="1"/>
+    <text x="1274" y="80" class="legend-text">sistema externo</text>
 
     <rect x="1410" y="70" width="16" height="12" rx="3" ry="3" fill="#fbfcfe" stroke="#c2c9d1" stroke-width="1" stroke-dasharray="4 3"/>
     <text x="1434" y="80" class="legend-text">detalle (zoom in)</text>
@@ -180,7 +180,7 @@
   <g id="erp-bridge">
     <rect x="320" y="110" width="900" height="660" rx="14" ry="14" class="bridge-box"/>
     <text x="342" y="140" class="bridge-title">ERP BRIDGE &#8212; MONOLITO MODULAR</text>
-    <text x="342" y="160" class="bridge-subtitle">Un &#250;nico proceso desplegable &#183; un artefacto Maven por m&#243;dulo &#183; sin base de datos propia &#183; un m&#243;dulo de negocio nunca importa a otro</text>
+    <text x="342" y="160" class="bridge-subtitle">Un &#250;nico proceso desplegable &#183; un artefacto Maven por m&#243;dulo &#183; sin base de datos propia &#183; un m&#243;dulo nunca importa el infrastructure de otro</text>
 
     <!-- ==== app/ entrypoint ==== -->
     <g class="box-shadow">
@@ -188,8 +188,8 @@
       <path d="M 342 188 Q 342 180 350 180 L 1190 180 Q 1198 180 1198 188 L 1198 206 L 342 206 Z" class="layer-infra-hd"/>
       <text x="358" y="199" class="section-label" fill="#1a3a5f">Entry point</text>
       <text x="358" y="228" class="box-mono">app/</text>
-      <text x="410" y="228" class="bullet-text">Configuraci&#243;n Spring Boot &#183; seguridad &#183; wiring de beans (los &#64;RestController viven en cada m&#243;dulo de negocio)</text>
-      <text x="358" y="244" class="bullet-text-muted">context-path /api/v1 &#183; OpenAPI: /api/v1/v3/api-docs &#183; Swagger UI: /api/v1/swagger-ui.html</text>
+      <text x="410" y="228" class="bullet-text">Arranque Spring Boot &#183; &#64;EntityScan y &#64;EnableJpaRepositories por m&#243;dulo &#183; wiring de beans (los &#64;RestController viven en cada m&#243;dulo de negocio)</text>
+      <text x="358" y="244" class="bullet-text-muted">sin context-path &#183; endpoints /api/** &#183; OpenAPI: /v3/api-docs &#183; Swagger UI: /swagger-ui.html &#183; autenticaci&#243;n por token</text>
     </g>
 
     <!-- ==== modules label ==== -->
@@ -210,6 +210,8 @@
       <text x="364" y="412" class="tag-text" fill="#4a2960">application</text>
       <rect x="358" y="418" width="138" height="13" rx="3" ry="3" class="layer-dom-bg" stroke="#b3d4bd" stroke-width="0.8"/>
       <text x="364" y="428" class="tag-text" fill="#1f4f2a">domain</text>
+      <text x="358" y="445" class="bullet-text-muted">verifica CIF y plazo de pago</text>
+      <text x="358" y="460" class="bullet-text-muted">pendiente: borrado (RF-4b/4c)</text>
     </g>
 
     <!-- ============ MODULE: provider/ (active) ============ -->
@@ -227,57 +229,65 @@
       <text x="538" y="412" class="tag-text" fill="#4a2960">application</text>
       <rect x="532" y="418" width="138" height="13" rx="3" ry="3" class="layer-dom-bg" stroke="#b3d4bd" stroke-width="0.8"/>
       <text x="538" y="428" class="tag-text" fill="#1f4f2a">domain</text>
+      <text x="532" y="445" class="bullet-text-muted">verifica CIF y plazo de pago</text>
+      <text x="532" y="460" class="bullet-text-muted">pendiente: borrado (RF-5b/5c)</text>
     </g>
 
-    <!-- ============ MODULE: catalog/ (planned) ============ -->
-    <g opacity="0.55">
-      <rect x="696" y="298" width="158" height="172" rx="8" ry="8" class="box-planned"/>
-      <path d="M 696 306 Q 696 298 704 298 L 846 298 Q 854 298 854 306 L 854 322 L 696 322 Z" fill="#f0f2f4"/>
+    <!-- ============ MODULE: catalog/ (active) ============ -->
+    <g class="box-shadow">
+      <rect x="696" y="298" width="158" height="172" rx="8" ry="8" class="box"/>
+      <path d="M 696 306 Q 696 298 704 298 L 846 298 Q 854 298 854 306 L 854 322 L 696 322 Z" class="layer-infra-hd"/>
       <text x="706" y="314" class="box-mono">catalog/</text>
       <text x="706" y="336" class="box-mono-sm">RF-6</text>
-      <rect x="706" y="344" width="76" height="15" rx="7.5" ry="7.5" class="badge-planned-bg"/>
-      <text x="744" y="355" class="badge-planned-tx" text-anchor="middle">PLANEADO</text>
-      <text x="706" y="377" class="bullet-text-sm">Cat&#225;logo de productos</text>
-      <rect x="706" y="386" width="138" height="13" rx="3" ry="3" fill="#f6f7f8" stroke="#d4d8dc" stroke-width="0.8"/>
-      <text x="712" y="396" class="tag-text">infrastructure</text>
-      <rect x="706" y="402" width="138" height="13" rx="3" ry="3" fill="#f6f7f8" stroke="#d4d8dc" stroke-width="0.8"/>
-      <text x="712" y="412" class="tag-text">application</text>
-      <rect x="706" y="418" width="138" height="13" rx="3" ry="3" fill="#f6f7f8" stroke="#d4d8dc" stroke-width="0.8"/>
-      <text x="712" y="428" class="tag-text">domain</text>
+      <rect x="706" y="344" width="94" height="15" rx="7.5" ry="7.5" class="badge-active-bg"/>
+      <text x="753" y="355" class="badge-active-tx" text-anchor="middle">ACTIVO / READY</text>
+      <text x="706" y="377" class="bullet-text-sm">Sincronizaci&#243;n de producto</text>
+      <rect x="706" y="386" width="138" height="13" rx="3" ry="3" class="layer-infra-bg" stroke="#b9cfe3" stroke-width="0.8"/>
+      <text x="712" y="396" class="tag-text" fill="#1a3a5f">infrastructure</text>
+      <rect x="706" y="402" width="138" height="13" rx="3" ry="3" class="layer-app-bg" stroke="#d0bfe2" stroke-width="0.8"/>
+      <text x="712" y="412" class="tag-text" fill="#4a2960">application</text>
+      <rect x="706" y="418" width="138" height="13" rx="3" ry="3" class="layer-dom-bg" stroke="#b3d4bd" stroke-width="0.8"/>
+      <text x="712" y="428" class="tag-text" fill="#1f4f2a">domain</text>
+      <text x="706" y="445" class="bullet-text-muted">categor&#237;a y familia (CODFAM)</text>
+      <text x="706" y="460" class="bullet-text-muted">pendiente: borrado (RF-6b/6c)</text>
     </g>
 
-    <!-- ============ MODULE: sales/ (planned) ============ -->
-    <g opacity="0.55">
-      <rect x="870" y="298" width="158" height="172" rx="8" ry="8" class="box-planned"/>
-      <path d="M 870 306 Q 870 298 878 298 L 1020 298 Q 1028 298 1028 306 L 1028 322 L 870 322 Z" fill="#f0f2f4"/>
+    <!-- ============ MODULE: sales/ (active) ============ -->
+    <g class="box-shadow">
+      <rect x="870" y="298" width="158" height="172" rx="8" ry="8" class="box"/>
+      <path d="M 870 306 Q 870 298 878 298 L 1020 298 Q 1028 298 1028 306 L 1028 322 L 870 322 Z" class="layer-infra-hd"/>
       <text x="880" y="314" class="box-mono">sales/</text>
       <text x="880" y="336" class="box-mono-sm">RF-1 &#183; RF-3 &#183; RF-7</text>
-      <rect x="880" y="344" width="76" height="15" rx="7.5" ry="7.5" class="badge-planned-bg"/>
-      <text x="918" y="355" class="badge-planned-tx" text-anchor="middle">PLANEADO</text>
-      <text x="880" y="377" class="bullet-text-sm">Ventas</text>
-      <rect x="880" y="386" width="138" height="13" rx="3" ry="3" fill="#f6f7f8" stroke="#d4d8dc" stroke-width="0.8"/>
-      <text x="886" y="396" class="tag-text">infrastructure</text>
-      <rect x="880" y="402" width="138" height="13" rx="3" ry="3" fill="#f6f7f8" stroke="#d4d8dc" stroke-width="0.8"/>
-      <text x="886" y="412" class="tag-text">application</text>
-      <rect x="880" y="418" width="138" height="13" rx="3" ry="3" fill="#f6f7f8" stroke="#d4d8dc" stroke-width="0.8"/>
-      <text x="886" y="428" class="tag-text">domain</text>
+      <rect x="880" y="344" width="94" height="15" rx="7.5" ry="7.5" class="badge-active-bg"/>
+      <text x="927" y="355" class="badge-active-tx" text-anchor="middle">ACTIVO / READY</text>
+      <text x="880" y="377" class="bullet-text-sm">Albar&#225;n de venta</text>
+      <rect x="880" y="386" width="138" height="13" rx="3" ry="3" class="layer-infra-bg" stroke="#b9cfe3" stroke-width="0.8"/>
+      <text x="886" y="396" class="tag-text" fill="#1a3a5f">infrastructure</text>
+      <rect x="880" y="402" width="138" height="13" rx="3" ry="3" class="layer-app-bg" stroke="#d0bfe2" stroke-width="0.8"/>
+      <text x="886" y="412" class="tag-text" fill="#4a2960">application</text>
+      <rect x="880" y="418" width="138" height="13" rx="3" ry="3" class="layer-dom-bg" stroke="#b3d4bd" stroke-width="0.8"/>
+      <text x="886" y="428" class="tag-text" fill="#1f4f2a">domain</text>
+      <text x="880" y="445" class="bullet-text-muted">sync &#183; borrado &#183; auditor&#237;a</text>
+      <text x="880" y="460" class="bullet-text-muted">pendiente: factura (RF-1/RF-3)</text>
     </g>
 
-    <!-- ============ MODULE: purchasing/ (planned) ============ -->
-    <g opacity="0.55">
-      <rect x="1044" y="298" width="158" height="172" rx="8" ry="8" class="box-planned"/>
-      <path d="M 1044 306 Q 1044 298 1052 298 L 1194 298 Q 1202 298 1202 306 L 1202 322 L 1044 322 Z" fill="#f0f2f4"/>
-      <text x="1054" y="314" class="box-mono">purchasing/</text>
+    <!-- ============ MODULE: purchase/ (active) ============ -->
+    <g class="box-shadow">
+      <rect x="1044" y="298" width="158" height="172" rx="8" ry="8" class="box"/>
+      <path d="M 1044 306 Q 1044 298 1052 298 L 1194 298 Q 1202 298 1202 306 L 1202 322 L 1044 322 Z" class="layer-infra-hd"/>
+      <text x="1054" y="314" class="box-mono">purchase/</text>
       <text x="1054" y="336" class="box-mono-sm">RF-2 &#183; RF-8</text>
-      <rect x="1054" y="344" width="76" height="15" rx="7.5" ry="7.5" class="badge-planned-bg"/>
-      <text x="1092" y="355" class="badge-planned-tx" text-anchor="middle">PLANEADO</text>
-      <text x="1054" y="377" class="bullet-text-sm">Compras</text>
-      <rect x="1054" y="386" width="138" height="13" rx="3" ry="3" fill="#f6f7f8" stroke="#d4d8dc" stroke-width="0.8"/>
-      <text x="1060" y="396" class="tag-text">infrastructure</text>
-      <rect x="1054" y="402" width="138" height="13" rx="3" ry="3" fill="#f6f7f8" stroke="#d4d8dc" stroke-width="0.8"/>
-      <text x="1060" y="412" class="tag-text">application</text>
-      <rect x="1054" y="418" width="138" height="13" rx="3" ry="3" fill="#f6f7f8" stroke="#d4d8dc" stroke-width="0.8"/>
-      <text x="1060" y="428" class="tag-text">domain</text>
+      <rect x="1054" y="344" width="94" height="15" rx="7.5" ry="7.5" class="badge-active-bg"/>
+      <text x="1101" y="355" class="badge-active-tx" text-anchor="middle">ACTIVO / READY</text>
+      <text x="1054" y="377" class="bullet-text-sm">Albar&#225;n de compra</text>
+      <rect x="1054" y="386" width="138" height="13" rx="3" ry="3" class="layer-infra-bg" stroke="#b9cfe3" stroke-width="0.8"/>
+      <text x="1060" y="396" class="tag-text" fill="#1a3a5f">infrastructure</text>
+      <rect x="1054" y="402" width="138" height="13" rx="3" ry="3" class="layer-app-bg" stroke="#d0bfe2" stroke-width="0.8"/>
+      <text x="1060" y="412" class="tag-text" fill="#4a2960">application</text>
+      <rect x="1054" y="418" width="138" height="13" rx="3" ry="3" class="layer-dom-bg" stroke="#b3d4bd" stroke-width="0.8"/>
+      <text x="1060" y="428" class="tag-text" fill="#1f4f2a">domain</text>
+      <text x="1054" y="445" class="bullet-text-muted">sync &#183; borrado &#183; auditor&#237;a</text>
+      <text x="1054" y="460" class="bullet-text-muted">pendiente: factura (RF-2)</text>
     </g>
 
     <!-- ==== shared/ cross-cutting ==== -->
@@ -288,19 +298,23 @@
       <text x="440" y="505" class="box-title">shared/</text>
       <text x="522" y="505" class="box-subtitle">kernel transversal &#183; no es un m&#243;dulo de negocio: lo consumen los bounded contexts</text>
 
-      <rect x="358" y="520" width="270" height="46" rx="6" ry="6" fill="#ffffff" stroke="#c8d4dc" stroke-width="1"/>
+      <rect x="358" y="520" width="200" height="46" rx="6" ry="6" fill="#ffffff" stroke="#c8d4dc" stroke-width="1"/>
       <text x="370" y="539" class="bullet-text-sm" font-weight="700" fill="#1e4a5f">Result&lt;T, E&gt; + errores base</text>
-      <text x="370" y="555" class="bullet-text-muted">errores esperados sin excepciones</text>
+      <text x="370" y="555" class="bullet-text-muted">taxonom&#237;a can&#243;nica + handler global</text>
 
-      <rect x="638" y="520" width="270" height="46" rx="6" ry="6" fill="#ffffff" stroke="#c8d4dc" stroke-width="1"/>
-      <text x="650" y="539" class="bullet-text-sm" font-weight="700" fill="#1e4a5f">Adaptadores ERP transversales</text>
-      <text x="650" y="555" class="bullet-text-muted">c&#243;digos postales, formas de pago (ADR-005)</text>
+      <rect x="568" y="520" width="200" height="46" rx="6" ry="6" fill="#ffffff" stroke="#c8d4dc" stroke-width="1"/>
+      <text x="580" y="539" class="bullet-text-sm" font-weight="700" fill="#1e4a5f">Adaptadores ERP Wingest</text>
+      <text x="580" y="555" class="bullet-text-muted">CP, formas de pago, IVA, contadores</text>
 
-      <rect x="918" y="520" width="272" height="46" rx="6" ry="6" fill="#ffffff" stroke="#c8d4dc" stroke-width="1"/>
-      <text x="930" y="539" class="bullet-text-sm" font-weight="700" fill="#1e4a5f">Proyecciones de lookup (CP y forma de pago)</text>
-      <text x="930" y="555" class="bullet-text-muted">shared/application/projection/ (ADR-023)</text>
+      <rect x="778" y="520" width="200" height="46" rx="6" ry="6" fill="#ffffff" stroke="#c8d4dc" stroke-width="1"/>
+      <text x="790" y="539" class="bullet-text-sm" font-weight="700" fill="#1e4a5f">Proyecciones y auditor&#237;a</text>
+      <text x="790" y="555" class="bullet-text-muted">application/projection/ + audit/</text>
 
-      <text x="358" y="584" class="bullet-text-muted">Value Objects usados por &#8805;2 m&#243;dulos viven en shared/domain/valueobjects/ &#183; un m&#243;dulo de negocio nunca importa a otro.</text>
+      <rect x="988" y="520" width="200" height="46" rx="6" ry="6" fill="#ffffff" stroke="#c8d4dc" stroke-width="1"/>
+      <text x="1000" y="539" class="bullet-text-sm" font-weight="700" fill="#1e4a5f">Seguridad y contrato HTTP</text>
+      <text x="1000" y="555" class="bullet-text-muted">token + basic auth, fechas dd-MM-yyyy</text>
+
+      <text x="358" y="584" class="bullet-text-muted">Value Objects usados por &#8805;2 m&#243;dulos viven en shared/domain/valueobjects/ &#183; un m&#243;dulo consume de otro solo su API p&#251;blica de aplicaci&#243;n (ADR-031/047).</text>
     </g>
 
     <!-- ==== test-support/ ==== -->
@@ -314,7 +328,7 @@
       <text x="358" y="652" class="bullet-text-sm">&#8226; MSSQL Singleton: un solo contenedor para todo el reactor (ADR-019/020)</text>
       <text x="358" y="670" class="bullet-text-sm">&#8226; Una base de datos por m&#243;dulo, recreada en cada arranque &#8594; aislamiento real</text>
       <text x="358" y="688" class="bullet-text-sm">&#8226; Base @DynamicPropertySource + provisioning de base de datos por m&#243;dulo</text>
-      <text x="358" y="706" class="bullet-text-muted">&#8226; Los *IT de shared/, provider/ y customer/ corren contra SQL Server real; H2 solo en tests de slice.</text>
+      <text x="358" y="706" class="bullet-text-muted">&#8226; Los *IT de los seis m&#243;dulos corren contra SQL Server real; H2 solo en slice.</text>
 
       <rect x="780" y="644" width="125" height="24" rx="5" ry="5" fill="#ffffff" stroke="#c8cdd3" stroke-width="1"/>
       <text x="842" y="660" class="box-mono-sm" font-size="8" text-anchor="middle">erp_bridge_it_shared</text>
@@ -322,7 +336,13 @@
       <text x="977" y="660" class="box-mono-sm" font-size="8" text-anchor="middle">erp_bridge_it_provider</text>
       <rect x="1050" y="644" width="125" height="24" rx="5" ry="5" fill="#ffffff" stroke="#c8cdd3" stroke-width="1"/>
       <text x="1112" y="660" class="box-mono-sm" font-size="8" text-anchor="middle">erp_bridge_it_customer</text>
-      <text x="780" y="690" class="bullet-text-muted">una BD por m&#243;dulo dentro del mismo contenedor</text>
+      <rect x="780" y="672" width="125" height="24" rx="5" ry="5" fill="#ffffff" stroke="#c8cdd3" stroke-width="1"/>
+      <text x="842" y="688" class="box-mono-sm" font-size="8" text-anchor="middle">erp_bridge_it_catalog</text>
+      <rect x="915" y="672" width="125" height="24" rx="5" ry="5" fill="#ffffff" stroke="#c8cdd3" stroke-width="1"/>
+      <text x="977" y="688" class="box-mono-sm" font-size="8" text-anchor="middle">erp_bridge_it_sales</text>
+      <rect x="1050" y="672" width="125" height="24" rx="5" ry="5" fill="#ffffff" stroke="#c8cdd3" stroke-width="1"/>
+      <text x="1112" y="688" class="box-mono-sm" font-size="8" text-anchor="middle">erp_bridge_it_purchase</text>
+      <text x="780" y="708" class="bullet-text-muted">una BD por m&#243;dulo dentro del mismo contenedor</text>
     </g>
   </g>
 
@@ -342,7 +362,7 @@
     <rect x="1400" y="262" width="72" height="15" rx="7.5" ry="7.5" class="badge-external-bg"/>
     <text x="1436" y="273" class="badge-external-tx" text-anchor="middle">JDBC</text>
     <text x="1330" y="298" class="bullet-text-sm">&#8226; mssql-jdbc 13.4 &#183; base de datos real</text>
-    <text x="1330" y="314" class="bullet-text-sm">&#8226; clientes, proveedores, art&#237;culos</text>
+    <text x="1330" y="314" class="bullet-text-sm">&#8226; clientes, proveedores, art&#237;culos, albaranes</text>
     <text x="1330" y="330" class="bullet-text-sm">&#8226; &#250;nico consumidor JDBC del proyecto</text>
     <text x="1330" y="348" class="bullet-text-muted">&#8226; UPSERT por natural PK (ADR-012)</text>
 
@@ -350,9 +370,9 @@
     <text x="1330" y="388" class="box-title">SQLpyme</text>
     <rect x="1394" y="372" width="66" height="15" rx="7.5" ry="7.5" class="badge-external-bg"/>
     <text x="1427" y="383" class="badge-external-tx" text-anchor="middle">REST</text>
-    <text x="1330" y="408" class="bullet-text-sm">&#8226; adaptador alternativo (REST)</text>
-    <text x="1330" y="424" class="bullet-text-sm">&#8226; mismo contrato de puertos</text>
-    <text x="1330" y="440" class="bullet-text-muted">&#8226; selecci&#243;n por erp.adapter (ADR-018)</text>
+    <text x="1330" y="408" class="bullet-text-sm">&#8226; adaptador REST alterno &#183; PENDIENTE</text>
+    <text x="1330" y="424" class="bullet-text-sm">&#8226; mismo contrato de puertos (ADR-004)</text>
+    <text x="1330" y="440" class="bullet-text-muted">&#8226; hoy erp.adapter solo resuelve wingest</text>
 
     <text x="1316" y="466" class="bullet-text-muted">El Bridge es el &#250;nico que habla con el ERP externo.</text>
     <text x="1316" y="480" class="bullet-text-muted">Cada llamada es una operaci&#243;n sin estado.</text>
@@ -361,7 +381,7 @@
   <!-- Arrow: Bridge -> External ERP -->
   <path d="M 1224 270 L 1294 270" class="arrow-flow" marker-end="url(#arrow-flow)"/>
   <rect class="arrow-label-bg" x="1231" y="264" width="56" height="12" transform="rotate(-90 1259 270)"/>
-  <text x="1259" y="270" class="arrow-label" text-anchor="middle" transform="rotate(-90 1259 270)">JDBC / REST</text>
+  <text x="1259" y="270" class="arrow-label" text-anchor="middle" transform="rotate(-90 1259 270)">JDBC</text>
 
   <!-- Arrow: External ERP -> Bridge (response) -->
   <path d="M 1294 352 L 1224 352" class="arrow-depend" marker-end="url(#arrow-depend)"/>
@@ -373,7 +393,7 @@
   <!-- =============================================================== -->
   <g id="clean-architecture-detail">
     <rect x="20" y="800" width="1560" height="320" rx="12" ry="12" class="detail-box"/>
-    <text x="48" y="832" class="detail-title">Clean Architecture &#8212; Macro-capas dentro de cada m&#243;dulo (customer/, provider/)</text>
+    <text x="48" y="832" class="detail-title">Clean Architecture &#8212; Macro-capas dentro de cada m&#243;dulo (los cinco m&#243;dulos de negocio)</text>
     <text x="48" y="852" class="detail-subtitle">Zoom in del bloque de tres bandas de cada m&#243;dulo: las dependencias apuntan SIEMPRE hacia el dominio (inversi&#243;n de dependencias).</text>
 
     <!-- INFRASTRUCTURE -->
@@ -385,7 +405,7 @@
       <rect x="222" y="916" width="112" height="16" rx="8" ry="8" class="badge-external-bg"/>
       <text x="278" y="928" class="badge-external-tx" text-anchor="middle">IMPLEMENTA</text>
       <text x="78" y="958" class="bullet-text">&#8226; Controladores HTTP (&#64;RestController) y DTOs</text>
-      <text x="78" y="978" class="bullet-text">&#8226; Adaptadores ERP externo: Wingest (JDBC) / SQLpyme (REST)</text>
+      <text x="78" y="978" class="bullet-text">&#8226; Adaptadores ERP: Wingest (JDBC) &#183; SQLpyme (REST) pendiente</text>
       <text x="78" y="998" class="bullet-text">&#8226; Persistencia JPA, entidades, mappers</text>
       <text x="78" y="1018" class="bullet-text">&#8226; Configuraci&#243;n t&#233;cnica (beans, &#64;ConditionalOnProperty)</text>
       <text x="78" y="1046" class="bullet-text-muted">&#8594; Conoce el dominio, pero solo a trav&#233;s de los puertos.</text>
@@ -400,10 +420,10 @@
       <text x="588" y="932" class="box-title">Application</text>
       <rect x="720" y="916" width="100" height="16" rx="8" ry="8" class="badge-external-bg"/>
       <text x="770" y="928" class="badge-external-tx" text-anchor="middle">DEFINE</text>
-      <text x="588" y="958" class="bullet-text">&#8226; Casos de uso: orquestan, no transportan</text>
+      <text x="588" y="958" class="bullet-text">&#8226; Casos de uso: orquestan la sincronizaci&#243;n (ADR-013/014)</text>
       <text x="588" y="978" class="bullet-text">&#8226; Puertos (interfaces) en application/ports/</text>
       <text x="588" y="998" class="bullet-text">&#8226; Errores esperados con Result&lt;T, E&gt;</text>
-      <text x="588" y="1018" class="bullet-text">&#8226; Orquestaci&#243;n dentro del m&#243;dulo (ADR-013 / ADR-014)</text>
+      <text x="588" y="1018" class="bullet-text">&#8226; API p&#251;blica que consumen otros m&#243;dulos (ADR-031/047)</text>
       <text x="588" y="1046" class="bullet-text-muted">&#8594; No conoce Spring, JPA ni el ERP externo &#8212; ni la propia infrastructure (ADR-023).</text>
       <text x="588" y="1062" class="bullet-text-muted">&#8594; Declara qu&#233; puede hacer, no c&#243;mo.</text>
     </g>
@@ -416,7 +436,7 @@
       <text x="1098" y="932" class="box-title">Domain</text>
       <rect x="1210" y="916" width="140" height="16" rx="8" ry="8" class="badge-active-bg"/>
       <text x="1280" y="928" class="badge-active-tx" text-anchor="middle">NO DEPENDE DE NADIE</text>
-      <text x="1098" y="958" class="bullet-text">&#8226; Entidades y agregados (Customer, Provider)</text>
+      <text x="1098" y="958" class="bullet-text">&#8226; Agregados: Customer, Provider, Product, SalesNote, PurchaseNote</text>
       <text x="1098" y="978" class="bullet-text">&#8226; Value Objects con invariante propio (VO validado)</text>
       <text x="1098" y="998" class="bullet-text">&#8226; Errores de dominio sellados</text>
       <text x="1098" y="1018" class="bullet-text">&#8226; Cero imports de Spring / Jakarta</text>
@@ -433,7 +453,7 @@
 
     <!-- app/ footnote -->
     <text x="48" y="1098" class="footer-text">
-      app/ queda fuera del m&#243;dulo y solo transporta: invoca el caso de uso, y a partir de ah&#237; las dependencias entran en cascada hacia el dominio.
+      app/ solo arranca y transporta: los &#64;RestController viven en cada m&#243;dulo, y el contrato HTTP global (errores, fechas, seguridad) vive en shared/infrastructure/.
     </text>
   </g>
 
@@ -442,11 +462,11 @@
     Vista de alto nivel: no entra en detalle de m&#233;todos, tablas SQL ni campos DTO. &#183; El ERP Bridge no tiene l&#243;gica de negocio propia: mantiene sincronizados Datom y el ERP Externo.
   </text>
   <text x="30" y="1180" class="footer-text">
-    Diagramas por m&#243;dulo en docs/design/ &#183; ADRs en docs/architecture/adr/ (ADR-021 utilidades Wingest en shared/ &#183; ADR-022 PaymentMethodProjection hasta la persistencia &#183; ADR-023 proyecciones en shared/application/projection/)
+    Diagramas por m&#243;dulo en docs/design/ &#183; ADRs en docs/architecture/adr/ (ADR-023 proyecciones en shared/ &#183; ADR-045 motor de auditor&#237;a compartido &#183; ADR-052 publicaci&#243;n por erp.adapter &#183; ADR-058 taxonom&#237;a de errores)
   </text>
   <text x="30" y="1200" class="footer-text">
-    Convenciones de implementaci&#243;n en skills/ (clean-architecture, tdd-strict, erp-gateway-naming, vo-construction) &#183; la capa application ya no importa infrastructure.
+    Convenciones de implementaci&#243;n en skills/ (clean-architecture, tdd-strict, erp-gateway-naming, vo-construction, swagger-contracts, uml-diagrams) &#183; la capa application no importa infrastructure.
   </text>
-  <text x="1570" y="1160" class="footer-text" text-anchor="end">v1 &#183; erp-bridge-parent</text>
+  <text x="1570" y="1160" class="footer-text" text-anchor="end">v2 &#183; erp-bridge-parent</text>
 
 </svg>

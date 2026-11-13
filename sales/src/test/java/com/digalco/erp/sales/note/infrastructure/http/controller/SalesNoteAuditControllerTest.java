@@ -10,10 +10,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.digalco.erp.sales.note.application.dto.SalesNoteAuditBatchRequestDto;
-import com.digalco.erp.sales.note.application.dto.SalesNoteAuditBatchResultDto;
-import com.digalco.erp.sales.note.application.dto.SalesNoteAuditResultDto;
-import com.digalco.erp.sales.note.application.dto.SalesNoteDiscrepancyDto;
+import com.digalco.erp.shared.application.audit.http.AuditBatchResultDto;
+import com.digalco.erp.shared.application.audit.http.AuditResultDto;
+import com.digalco.erp.shared.application.audit.http.AuditDiscrepancyDto;
 import com.digalco.erp.sales.note.application.dto.SalesNoteDto;
+import com.digalco.erp.shared.application.audit.http.AuditUnexpectedNoteDto;
 import com.digalco.erp.sales.note.application.usecase.AuditSalesNoteBatchUseCase;
 import com.digalco.erp.sales.note.application.usecase.AuditSalesNoteUseCase;
 import com.digalco.erp.sales.note.application.usecase.SalesNotePaymentMethodNotFoundException;
@@ -21,7 +22,9 @@ import com.digalco.erp.sales.note.domain.exception.InvalidSalesNoteValueExceptio
 import com.digalco.erp.shared.application.audit.AuditDiscrepancyCode;
 import com.digalco.erp.shared.application.audit.AuditDiscrepancyScope;
 import com.digalco.erp.shared.application.audit.AuditDiscrepancySeverity;
+import com.digalco.erp.shared.domain.exception.TechnicalFailureException;
 import com.digalco.erp.shared.infrastructure.security.ApplicationSecurityProperties;
+import com.digalco.erp.shared.infrastructure.http.GlobalExceptionHandler;
 import com.digalco.erp.shared.infrastructure.security.SecurityConfig;
 import com.digalco.erp.shared.infrastructure.security.SwaggerUserDetailsService;
 import java.time.LocalDate;
@@ -43,7 +46,8 @@ import org.springframework.test.web.servlet.MockMvc;
 
 @WebMvcTest(SalesNoteAuditController.class)
 @AutoConfigureMockMvc
-@Import({SecurityConfig.class, SwaggerUserDetailsService.class, SalesNoteAuditControllerTest.TestBeans.class})
+@Import({SecurityConfig.class, SwaggerUserDetailsService.class,
+        GlobalExceptionHandler.class, SalesNoteAuditControllerTest.TestBeans.class})
 @EnableConfigurationProperties(ApplicationSecurityProperties.class)
 @TestPropertySource(properties = "erp.security.token=local-dev-token-change-me")
 @DisplayName("SalesNoteAuditController")
@@ -85,8 +89,8 @@ class SalesNoteAuditControllerTest {
 
     private static final String BATCH_PAYLOAD = """
             {
-              "from": "2026-01-01",
-              "to": "2026-01-31",
+              "from": "01-01-2026",
+              "to": "31-01-2026",
               "notes": [
             %s
               ]
@@ -120,7 +124,7 @@ class SalesNoteAuditControllerTest {
         @DisplayName("a note without discrepancies returns 200 with the report")
         void noteWithoutDiscrepancies_returns200WithTheReport() throws Exception {
             when(useCase.execute(any(SalesNoteDto.class)))
-                    .thenReturn(new SalesNoteAuditResultDto("26/000042", List.of()));
+                    .thenReturn(new AuditResultDto("26/000042", List.of()));
 
             mvc.perform(post("/api/sales-notes/audit")
                             .header("Authorization", "Bearer " + TOKEN)
@@ -135,9 +139,9 @@ class SalesNoteAuditControllerTest {
         @DisplayName("a note with discrepancies returns 200 with the report")
         void noteWithDiscrepancies_returns200WithTheReport() throws Exception {
             when(useCase.execute(any(SalesNoteDto.class)))
-                    .thenReturn(new SalesNoteAuditResultDto("26/000042", List.of(
-                            new SalesNoteDiscrepancyDto("26/000042", AuditDiscrepancyScope.HEADER, null,
-                                    AuditDiscrepancyCode.HEADER_FIELD_MISMATCH, "CODCLI", "00001", "00002",
+                    .thenReturn(new AuditResultDto("26/000042", List.of(
+                            new AuditDiscrepancyDto("26/000042", AuditDiscrepancyScope.HEADER, null,
+                                    AuditDiscrepancyCode.HEADER_FIELD_MISMATCH, "CUSTOMER_CODE", "00001", "00002",
                                     AuditDiscrepancySeverity.ERROR))));
 
             mvc.perform(post("/api/sales-notes/audit")
@@ -146,7 +150,7 @@ class SalesNoteAuditControllerTest {
                             .content(NOTE_PAYLOAD))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.discrepancies[0].code").value("HEADER_FIELD_MISMATCH"))
-                    .andExpect(jsonPath("$.discrepancies[0].field").value("CODCLI"))
+                    .andExpect(jsonPath("$.discrepancies[0].field").value("CUSTOMER_CODE"))
                     .andExpect(jsonPath("$.discrepancies[0].expectedValue").value("00001"))
                     .andExpect(jsonPath("$.discrepancies[0].actualValue").value("00002"))
                     .andExpect(jsonPath("$.discrepancies[0].severity").value("ERROR"));
@@ -165,8 +169,8 @@ class SalesNoteAuditControllerTest {
         }
 
         @Test
-        @DisplayName("an invalid exercise returns 422 with error validation")
-        void invalidExercise_returns422WithValidation() throws Exception {
+        @DisplayName("an invalid exercise returns 400 with error validation")
+        void invalidExercise_returns400WithValidation() throws Exception {
             when(useCase.execute(any(SalesNoteDto.class)))
                     .thenThrow(new InvalidSalesNoteValueException("exercise", "0", "unknown exercise"));
 
@@ -174,7 +178,7 @@ class SalesNoteAuditControllerTest {
                             .header("Authorization", "Bearer " + TOKEN)
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(NOTE_PAYLOAD))
-                    .andExpect(status().isUnprocessableContent())
+                    .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.error").value("validation"))
                     .andExpect(jsonPath("$.message").value(containsString("exercise")));
         }
@@ -202,6 +206,21 @@ class SalesNoteAuditControllerTest {
                             .content(NOTE_PAYLOAD))
                     .andExpect(status().isUnauthorized());
         }
+
+        @Test
+        @DisplayName("a technical failure of the ERP returns 503 with error technical_error")
+        void technicalFailure_returns503WithTechnicalError() throws Exception {
+            when(useCase.execute(any(SalesNoteDto.class)))
+                    .thenThrow(new TechnicalFailureException("connectivity: db down"));
+
+            mvc.perform(post("/api/sales-notes/audit")
+                            .header("Authorization", "Bearer " + TOKEN)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(NOTE_PAYLOAD))
+                    .andExpect(status().isServiceUnavailable())
+                    .andExpect(jsonPath("$.error").value("technical_error"))
+                    .andExpect(jsonPath("$.message").value(containsString("connectivity")));
+        }
     }
 
     @Nested
@@ -212,9 +231,9 @@ class SalesNoteAuditControllerTest {
         @DisplayName("a batch without discrepancies returns 200 with the report")
         void batchWithoutDiscrepancies_returns200WithTheReport() throws Exception {
             when(batchUseCase.execute(any(SalesNoteAuditBatchRequestDto.class)))
-                    .thenReturn(new SalesNoteAuditBatchResultDto(
+                    .thenReturn(new AuditBatchResultDto(
                             LocalDate.of(2026, 1, 1), LocalDate.of(2026, 1, 31),
-                            List.of(new SalesNoteAuditResultDto("26/000042", List.of())),
+                            List.of(new AuditResultDto("26/000042", List.of())),
                             List.of()));
 
             mvc.perform(post("/api/sales-notes/audit/batch")
@@ -222,8 +241,8 @@ class SalesNoteAuditControllerTest {
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(batchPayload()))
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.from").value("2026-01-01"))
-                    .andExpect(jsonPath("$.to").value("2026-01-31"))
+                    .andExpect(jsonPath("$.from").value("01-01-2026"))
+                    .andExpect(jsonPath("$.to").value("31-01-2026"))
                     .andExpect(jsonPath("$.results[0].documentKey").value("26/000042"))
                     .andExpect(jsonPath("$.unexpectedInErp").isEmpty());
         }
@@ -232,15 +251,14 @@ class SalesNoteAuditControllerTest {
         @DisplayName("a batch with discrepancies returns 200 with the report")
         void batchWithDiscrepancies_returns200WithTheReport() throws Exception {
             when(batchUseCase.execute(any(SalesNoteAuditBatchRequestDto.class)))
-                    .thenReturn(new SalesNoteAuditBatchResultDto(
+                    .thenReturn(new AuditBatchResultDto(
                             LocalDate.of(2026, 1, 1), LocalDate.of(2026, 1, 31),
-                            List.of(new SalesNoteAuditResultDto("26/000042", List.of(
-                                    new SalesNoteDiscrepancyDto("26/000042", AuditDiscrepancyScope.HEADER, null,
+                            List.of(new AuditResultDto("26/000042", List.of(
+                                    new AuditDiscrepancyDto("26/000042", AuditDiscrepancyScope.HEADER, null,
                                             AuditDiscrepancyCode.NOTE_MISSING_IN_ERP, null, null, null,
                                             AuditDiscrepancySeverity.ERROR)))),
-                            List.of(new SalesNoteDiscrepancyDto("26/000099", AuditDiscrepancyScope.HEADER, null,
-                                    AuditDiscrepancyCode.NOTE_UNEXPECTED_IN_ERP, null, null, null,
-                                    AuditDiscrepancySeverity.WARNING))));
+                            List.of(new AuditUnexpectedNoteDto(AuditDiscrepancyCode.NOTE_UNEXPECTED_IN_ERP,
+                                    "26/000099", AuditDiscrepancySeverity.WARNING))));
 
             mvc.perform(post("/api/sales-notes/audit/batch")
                             .header("Authorization", "Bearer " + TOKEN)
@@ -248,9 +266,35 @@ class SalesNoteAuditControllerTest {
                             .content(batchPayload()))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.results[0].discrepancies[0].code").value("NOTE_MISSING_IN_ERP"))
-                    .andExpect(jsonPath("$.unexpectedInErp[0].code").value("NOTE_UNEXPECTED_IN_ERP"))
+                    .andExpect(jsonPath("$.unexpectedInErp[0].type").value("NOTE_UNEXPECTED_IN_ERP"))
                     .andExpect(jsonPath("$.unexpectedInErp[0].documentKey").value("26/000099"))
                     .andExpect(jsonPath("$.unexpectedInErp[0].severity").value("WARNING"));
+        }
+
+        @Test
+        @DisplayName("the unexpected notes publish only the informative fields and no nulls")
+        void batchUnexpectedNotes_publishOnlyTheInformativeFieldsAndNoNulls() throws Exception {
+            when(batchUseCase.execute(any(SalesNoteAuditBatchRequestDto.class)))
+                    .thenReturn(new AuditBatchResultDto(
+                            LocalDate.of(2026, 1, 1), LocalDate.of(2026, 1, 31),
+                            List.of(),
+                            List.of(new AuditUnexpectedNoteDto(AuditDiscrepancyCode.NOTE_UNEXPECTED_IN_ERP,
+                                    "26/000099", AuditDiscrepancySeverity.WARNING))));
+
+            mvc.perform(post("/api/sales-notes/audit/batch")
+                            .header("Authorization", "Bearer " + TOKEN)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(batchPayload()))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.unexpectedInErp[0].type").value("NOTE_UNEXPECTED_IN_ERP"))
+                    .andExpect(jsonPath("$.unexpectedInErp[0].documentKey").value("26/000099"))
+                    .andExpect(jsonPath("$.unexpectedInErp[0].severity").value("WARNING"))
+                    .andExpect(jsonPath("$.unexpectedInErp[0].code").doesNotExist())
+                    .andExpect(jsonPath("$.unexpectedInErp[0].scope").doesNotExist())
+                    .andExpect(jsonPath("$.unexpectedInErp[0].lineNumber").doesNotExist())
+                    .andExpect(jsonPath("$.unexpectedInErp[0].field").doesNotExist())
+                    .andExpect(jsonPath("$.unexpectedInErp[0].expectedValue").doesNotExist())
+                    .andExpect(jsonPath("$.unexpectedInErp[0].actualValue").doesNotExist());
         }
 
         @Test
@@ -266,16 +310,16 @@ class SalesNoteAuditControllerTest {
         }
 
         @Test
-        @DisplayName("an inverted date range returns 422 with error validation")
-        void invertedDateRange_returns422WithValidation() throws Exception {
+        @DisplayName("an inverted date range returns 400 with error validation")
+        void invertedDateRange_returns400WithValidation() throws Exception {
             when(batchUseCase.execute(any(SalesNoteAuditBatchRequestDto.class)))
-                    .thenThrow(new InvalidSalesNoteValueException("to", "2026-01-01", "must not be before 'from'"));
+                    .thenThrow(new InvalidSalesNoteValueException("to", "01-01-2026", "must not be before 'from'"));
 
             mvc.perform(post("/api/sales-notes/audit/batch")
                             .header("Authorization", "Bearer " + TOKEN)
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(batchPayload()))
-                    .andExpect(status().isUnprocessableContent())
+                    .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.error").value("validation"))
                     .andExpect(jsonPath("$.message").value(containsString("to")));
         }
@@ -287,6 +331,21 @@ class SalesNoteAuditControllerTest {
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(batchPayload()))
                     .andExpect(status().isUnauthorized());
+        }
+
+        @Test
+        @DisplayName("a technical failure of the ERP returns 503 with error technical_error")
+        void technicalFailure_returns503WithTechnicalError() throws Exception {
+            when(batchUseCase.execute(any(SalesNoteAuditBatchRequestDto.class)))
+                    .thenThrow(new TechnicalFailureException("connectivity: db down"));
+
+            mvc.perform(post("/api/sales-notes/audit/batch")
+                            .header("Authorization", "Bearer " + TOKEN)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(batchPayload()))
+                    .andExpect(status().isServiceUnavailable())
+                    .andExpect(jsonPath("$.error").value("technical_error"))
+                    .andExpect(jsonPath("$.message").value(containsString("connectivity")));
         }
     }
 

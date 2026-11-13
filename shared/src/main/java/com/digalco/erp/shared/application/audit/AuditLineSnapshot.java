@@ -4,6 +4,6 @@ import java.util.Map;
 
 public record AuditLineSnapshot(
         int lineNumber,
-        Map<String, AuditColumn> columns
+        Map<AuditColumnKey, AuditColumn> columns
 ) {
 }

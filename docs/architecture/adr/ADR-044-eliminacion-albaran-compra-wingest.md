@@ -30,7 +30,7 @@ baja queda **huérfano** en Wingest.
 
 ### 1.3 La cascada existe en el esquema, pero el orden lo fija el adaptador
 
-El DDL real de Wingest (`test-support/src/main/resources/seed/schema-purchase.sql`)
+El DDL real de Wingest (`test-support/src/main/resources/seed/wingest-schema.sql`)
 declara la FK `FK_albfaclp_albfaccp` de `albfaclp` (`CAN`, `EJEALB`, `NUMALB`)
 hacia `albfaccp` (`CAN`, `EJEALB`, `NUMALB`) **con `ON DELETE CASCADE`**. La cascada
 del esquema es una red de seguridad: no sustituye al borrado ordenado, porque
@@ -227,8 +227,9 @@ contadores de dominio sólo avanzan.
 ### 2.9 D9 — Configuración propia, condicionada a un solo puerto
 
 `PurchaseNoteConfiguration` está condicionada a los **cuatro** puertos ERP del
-módulo (`ErpPurchaseNoteGateway`, `ErpProviderReferenceGateway`,
-`ErpPaymentMethodReferenceGateway`, `ErpProductReferenceGateway`), porque los
+módulo (`ErpPurchaseNoteGateway`, `ErpPurchaseProviderReferenceGateway`,
+`ErpPurchasePaymentMethodReferenceGateway`, `ErpPurchaseProductReferenceGateway`;
+los tres últimos se renombraron por ADR-048 §2.6 D6), porque los
 tres adaptadores de referencia todavía no existen y publicaría el caso de uso de
 sincronización en un bean dormido.
 
@@ -287,7 +288,7 @@ Wingest existe y desaparece cuando falta. Es el mismo criterio que
   intervención humana en el ERP externo, no un reintento.
 - **El módulo `purchase` sigue sin capa de IT**: la cascada contra SQL Server
   real está verificada por el esquema (`ON DELETE CASCADE` en
-  `schema-purchase.sql`) y por el slice JPA (que **sí** genera la FK), pero no
+  `wingest-schema.sql`) y por el slice JPA (que **sí** genera la FK), pero no
   por un IT end-to-end como el de `sales`.
 
 ### Neutras

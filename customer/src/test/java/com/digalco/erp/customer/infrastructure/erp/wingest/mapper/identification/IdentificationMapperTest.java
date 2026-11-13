@@ -52,8 +52,8 @@ class IdentificationMapperTest {
                     false,
                     new LegalName("EMPRESA TEST S.L."),
                     new TradeName("EMPRESA TEST"),
-                    Activity.of(List.of("EMPP")),
-                    GroupCode.of(42));
+                    Activity.create(List.of("EMPP")),
+                    GroupCode.create(42));
 
             CustomerEntity entity = new CustomerEntity();
             IdentificationMapper.toEntity(entity, id);
@@ -124,7 +124,7 @@ class IdentificationMapperTest {
                     false,
                     new LegalName("ACME LDA"),
                     new TradeName("ACME"),
-                    Activity.of(List.of("EMPP")),
+                    Activity.create(List.of("EMPP")),
                     null);
 
             CustomerEntity entity = new CustomerEntity();
@@ -316,7 +316,7 @@ class IdentificationMapperTest {
         @DisplayName("GroupCode(42) → codter = '42' on identification, NOT othersFields")
         void toEntity_groupCode_42_writes_codter_42_on_identification() {
             CustomerIdentification id = identificationBuilder()
-                    .withGroupCode(GroupCode.of(42))
+                    .withGroupCode(GroupCode.create(42))
                     .build();
 
             CustomerEntity entity = new CustomerEntity();
@@ -544,7 +544,7 @@ class IdentificationMapperTest {
             CustomerIdentification id = IdentificationMapper.toDomain(entity, SPANISH_PROJECTION, entity.getCommercial().getTipcli());
 
             assertThat(id.activity().values())
-                    .as("After the refactor, Activity is no longer hardcoded — toDomain delegates to TipcliColumnResolver.resolveActivity")
+                    .as("After the refactor, Activity is no longer hardcoded — toDomain delegates to TipcliColumnResolver.toDomain")
                     .containsExactly("COL");
         }
 
@@ -739,7 +739,7 @@ class IdentificationMapperTest {
         private boolean taxInvestment = false;
         private LegalName legalName = new LegalName("EMPRESA TEST S.L.");
         private TradeName tradeName = new TradeName("EMPRESA TEST");
-        private Activity activity = Activity.of(List.of("EMPP"));
+        private Activity activity = Activity.create(List.of("EMPP"));
         private GroupCode groupCode = null;
 
         IdentificationVOBuilder withCode(Code code) { this.code = code; return this; }

@@ -1,6 +1,5 @@
 package com.digalco.erp.sales.note.domain.valueobjects;
 
-import com.digalco.erp.shared.domain.valueobjects.text.ObservationText;
 
 public record DocumentObservations(ObservationText publicObservations,
                                     ObservationText internalObservations) {

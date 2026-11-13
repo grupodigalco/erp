@@ -4,6 +4,7 @@ import com.digalco.erp.catalog.application.dto.ProductDto;
 import com.digalco.erp.catalog.domain.entities.Product;
 import com.digalco.erp.catalog.domain.valueobjects.ProductType;
 import com.digalco.erp.shared.domain.valueobjects.fiscal.InvalidIntrastatCodeException;
+import com.digalco.erp.shared.domain.valueobjects.fiscal.IntrastatCode;
 import com.digalco.erp.shared.domain.valueobjects.tax.InvalidProductVatTypeException;
 import com.digalco.erp.shared.domain.valueobjects.tax.ProductVatType;
 import org.junit.jupiter.api.DisplayName;
@@ -101,6 +102,17 @@ class ProductApplicationMapperTest {
             Product product = ProductApplicationMapper.toDomain(dto);
 
             assertThat(product.intrastatCode().value()).isEqualTo("1");
+        }
+
+        @Test
+        @DisplayName("absent intrastatCode → the default heading is built through the validated factory")
+        void absentIntrastatCode_isBuiltThroughTheValidatedFactory() {
+            ProductDto dto = dtoOf("PROD-0011", "Bolsa de tornillos", null, 0,
+                    false, null, "HERRAMIENTAS", "PACK", false, null, "STANDARD");
+
+            Product product = ProductApplicationMapper.toDomain(dto);
+
+            assertThat(product.intrastatCode()).isEqualTo(IntrastatCode.create(IntrastatCode.NO_CUSTOMS));
         }
 
         @Test
