@@ -179,7 +179,7 @@
       <line class="class-sep" x1="140" y1="656" x2="660" y2="656"/>
 
       <text class="method-text" x="156" y="678" font-size="10">
-        <tspan class="method-return">PurchaseNoteAuditReport</tspan>  <tspan class="method-name">execute</tspan>(<tspan class="field-mod">PurchaseNoteCommand</tspan> command)
+        <tspan class="method-return">AuditResultDto</tspan>  <tspan class="method-name">execute</tspan>(<tspan class="field-mod">PurchaseNoteCommand</tspan> command)
       </text>
       <text class="note-text" x="156" y="700">• PurchaseNoteCommandMapper.toDomain(command, BYPASS)</text>
       <text class="note-text" x="156" y="720">• auditor.audit(note) → informe de discrepancias</text>
@@ -203,7 +203,7 @@
       <text class="field-text-hero" x="696" y="660">− <tspan class="field-mod">ErpPurchaseNoteAuditGateway</tspan>       gateway</text>
 
       <text class="method-text" x="696" y="684" font-size="10">
-        <tspan class="method-return">PurchaseNoteBatchAuditReport</tspan>
+        <tspan class="method-return">AuditBatchResultDto</tspan>
       </text>
       <text class="method-text" x="696" y="698" font-size="10">
         <tspan class="method-name">execute</tspan>(<tspan class="field-mod">AuditPurchaseNoteBatchCommand</tspan> command)
@@ -244,7 +244,7 @@
       <text class="class-package" x="412" y="886">com.digalco.erp.purchase</text>
       <text class="class-package" x="412" y="898">.application.usecase</text>
       <line class="class-sep" x1="400" y1="908" x2="650" y2="908"/>
-      <text class="method-text" x="412" y="926" font-size="9.5"><tspan class="method-return">PurchaseNoteAuditReport</tspan></text>
+      <text class="method-text" x="412" y="926" font-size="9.5"><tspan class="method-return">AuditResultDto</tspan></text>
       <text class="method-text" x="412" y="939" font-size="9.5">  audit(<tspan class="field-mod">PurchaseNote</tspan> note)</text>
       <text class="method-text" x="412" y="955" font-size="9.5">− ErpPurchaseNoteAuditGateway</text>
       <text class="method-text" x="422" y="967" font-size="9.5">  gateway</text>
@@ -268,8 +268,8 @@
       <text class="method-text" x="692" y="956" font-size="9"><tspan class="method-return">Optional&lt;AuditSnapshot&gt;</tspan></text>
       <text class="method-text" x="702" y="969" font-size="9">  findSnapshot(<tspan class="field-mod">Exercise</tspan> exercise,</text>
       <text class="method-text" x="712" y="982" font-size="9">    <tspan class="field-mod">PurchaseNoteNumber</tspan> number)</text>
-      <text class="method-text" x="692" y="999" font-size="9"><tspan class="method-return">List&lt;PurchaseNoteHeader&gt;</tspan></text>
-      <text class="method-text" x="702" y="1012" font-size="9">  findByDateRange(<tspan class="field-mod">LocalDate</tspan> start, <tspan class="field-mod">LocalDate</tspan> end)</text>
+      <text class="method-text" x="692" y="999" font-size="9"><tspan class="method-return">List&lt;String&gt;</tspan></text>
+      <text class="method-text" x="702" y="1012" font-size="9">  findDocumentKeysByDateRange(<tspan class="field-mod">LocalDate</tspan> from, <tspan class="field-mod">LocalDate</tspan> to)</text>
       <text class="note-text" x="692" y="1030">• solo lectura: el audit nunca escribe ni reserva contadores</text>
     </g>
 
@@ -277,14 +277,14 @@
     <g id="module-contracts">
       <rect class="class-box" x="1140" y="1150" width="530" height="150"/>
       <rect class="class-header-bg" x="1140" y="1150" width="530" height="22" fill="#eaf2fb"/>
-      <text class="class-section" x="1405" y="1166" text-anchor="middle">CONTRATOS DEL MÓDULO (DTOs)</text>
+      <text class="class-section" x="1405" y="1166" text-anchor="middle">CONTRATO CANÓNICO DE AUDITORÍA (shared)</text>
       <text class="class-stereotype" x="1152" y="1192">«record» · aplicación</text>
-      <text class="class-name-italic" x="1152" y="1210" font-size="12">PurchaseNoteAuditReport · Discrepancy</text>
-      <text class="method-text" x="1152" y="1226" font-size="9">- documentKey : String · - discrepancies : List&lt;Discrepancy&gt;</text>
-      <text class="class-name-italic" x="1152" y="1242" font-size="12">PurchaseNoteBatchAuditReport · UnexpectedPurchaseNote</text>
-      <text class="method-text" x="1152" y="1258" font-size="9">- startDate · - endDate · - reports · - unexpectedInErp</text>
-      <text class="note-text" x="1152" y="1276">• el motor de shared no se filtra al transporte: el módulo</text>
-      <text class="note-text" x="1152" y="1290">  lo traduce a su contrato (ADR-045)</text>
+      <text class="class-name-italic" x="1152" y="1210" font-size="12">AuditResultDto · AuditDiscrepancyDto</text>
+      <text class="method-text" x="1152" y="1226" font-size="9">- documentKey : String · - discrepancies : List&lt;AuditDiscrepancyDto&gt;</text>
+      <text class="class-name-italic" x="1152" y="1242" font-size="12">AuditBatchResultDto · AuditUnexpectedNoteDto</text>
+      <text class="method-text" x="1152" y="1258" font-size="9">- from · - to · - results · - unexpectedInErp</text>
+      <text class="note-text" x="1152" y="1276">• el contrato HTTP es canónico y lo comparten</text>
+      <text class="note-text" x="1152" y="1290">  sales y purchase (ADR-062)</text>
     </g>
 
     <!-- 2g. DOMAIN group frame (dashed) -->
@@ -468,8 +468,8 @@
       <line class="class-sep" x1="1252" y1="1800" x2="1658" y2="1800"/>
       <text class="note-text" x="1252" y="1822">• el motor no se filtra al transporte: cada</text>
       <text class="note-text" x="1252" y="1838">  módulo lo traduce a su contrato</text>
-      <text class="note-text" x="1252" y="1858">• Discrepancy.from(discrepancy) y</text>
-      <text class="note-text" x="1252" y="1872">  UnexpectedPurchaseNote son los DTOs del módulo</text>
+      <text class="note-text" x="1252" y="1858">• AuditDiscrepancyDto.from(discrepancy) y</text>
+      <text class="note-text" x="1252" y="1872">  AuditUnexpectedNoteDto son los DTOs canónicos</text>
       <text class="note-text" x="1252" y="1898">• NOTE_MISSING_IN_ERP y NOTE_UNEXPECTED_IN_ERP</text>
       <text class="note-text" x="1252" y="1914">  son controles estructurales: los usan los casos de uso</text>
     </g>

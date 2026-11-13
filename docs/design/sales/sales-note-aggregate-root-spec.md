@@ -1106,8 +1106,8 @@ Los cuatro casos de uso son **clases concretas** sin interfaz propia (ADR-059):
 |---|---|---|
 | `SyncSalesNoteUseCase` | `ErpSalesNoteGateway` + `LocateCustomerUseCase` + `LocateProductUseCase` + `LocatePaymentMethodUseCase` | `SalesNoteDto` — el albarán **rehidratado** (ADR-035) |
 | `DeleteSalesNoteUseCase` | `ErpSalesNoteGateway` | `void` — el controller responde **204** |
-| `AuditSalesNoteUseCase` | `ErpSalesNoteAuditGateway` (vía `SalesNoteAuditor`) | `SalesNoteAuditResultDto` |
-| `AuditSalesNoteBatchUseCase` | `ErpSalesNoteAuditGateway` (vía `SalesNoteAuditor`) | `SalesNoteAuditBatchResultDto` |
+| `AuditSalesNoteUseCase` | `ErpSalesNoteAuditGateway` (vía `SalesNoteAuditor`) | `AuditResultDto` — el contrato canónico de `shared/application/audit/http/` (ADR-062) |
+| `AuditSalesNoteBatchUseCase` | `ErpSalesNoteAuditGateway` (vía `SalesNoteAuditor`) | `AuditBatchResultDto` — el mismo contrato canónico (ADR-062) |
 
 **El orden de las guardas del `sync`** es: facturación (409) → cliente (422) → forma de
 pago (422) → producto (422) → crear o actualizar. Ninguna referencia inexistente deja
@@ -1137,8 +1137,8 @@ Los tres controllers se publican con
 |---|---|---|---|
 | `POST` | `/api/sales-notes/sync` | 200 `SalesNoteDto` (el albarán **rehidratado**) | 400 `validation` · 409 `already_invoiced` · 422 `customer_not_found` / `payment_method_not_found` / `product_not_found` / `validation` · 503 `technical_error` |
 | `DELETE` | `/api/sales-notes/{exercise}/{number}` | 204 sin cuerpo | 400 `validation` · 404 `not_found` · 409 `already_invoiced` · 422 `validation` · 503 `technical_error` |
-| `POST` | `/api/sales-notes/audit` | 200 `SalesNoteAuditResultDto` | 400 `validation` · 422 `validation` · 503 `technical_error` |
-| `POST` | `/api/sales-notes/audit/batch` | 200 `SalesNoteAuditBatchResultDto` | 400 `validation` (rango invertido) · 422 `validation` · 503 `technical_error` |
+| `POST` | `/api/sales-notes/audit` | 200 `AuditResultDto` | 400 `validation` · 422 `validation` · 503 `technical_error` |
+| `POST` | `/api/sales-notes/audit/batch` | 200 `AuditBatchResultDto` | 400 `validation` (rango invertido) · 422 `validation` · 503 `technical_error` |
 
 Todos exigen `Bearer` token: sin él, **401**.
 
@@ -1484,4 +1484,5 @@ ADR-058-taxonomia-canonica-de-excepciones-y-contrato-http-global.md  (400 / 422 
 ADR-059-convencion-de-casos-de-uso-sin-interfaces-ficticias.md  (casos de uso como clases concretas)
 ADR-060-convencion-nombres-mappers-y-traductores.md         (vocabulario de nombres de los mappers)
 ADR-061-contrato-fechas-en-formato-espanol-en-el-borde-rest.md  (fechas dd-MM-yyyy en el borde REST)
+ADR-062-contrato-http-canonico-de-auditoria-compartido.md  (el contrato HTTP de auditoría, compartido con purchase)
 ```

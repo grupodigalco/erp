@@ -10,8 +10,6 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import com.digalco.erp.purchase.application.dto.Discrepancy;
-import com.digalco.erp.purchase.application.dto.PurchaseNoteAuditReport;
 import com.digalco.erp.purchase.application.dto.PurchaseNoteCommand;
 import com.digalco.erp.purchase.application.dto.PurchaseNoteLineCommand;
 import com.digalco.erp.purchase.application.ports.ErpPurchaseNoteAuditGateway;
@@ -25,6 +23,8 @@ import com.digalco.erp.shared.application.audit.AuditDiscrepancyScope;
 import com.digalco.erp.shared.application.audit.AuditDiscrepancySeverity;
 import com.digalco.erp.shared.application.audit.AuditLineSnapshot;
 import com.digalco.erp.shared.application.audit.AuditSnapshot;
+import com.digalco.erp.shared.application.audit.http.AuditDiscrepancyDto;
+import com.digalco.erp.shared.application.audit.http.AuditResultDto;
 import com.digalco.erp.shared.domain.valueobjects.fiscal.Exercise;
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -66,7 +66,7 @@ class AuditPurchaseNoteUseCaseTest {
         when(gateway.findSnapshot(any(), any()))
                 .thenReturn(Optional.of(snapshot(DOCUMENT_KEY, headerColumns(), List.of(line(1, lineColumns())))));
 
-        PurchaseNoteAuditReport report = useCase.execute(aCommand());
+        AuditResultDto report = useCase.execute(aCommand());
 
         assertThat(report.documentKey()).isEqualTo(DOCUMENT_KEY);
         assertThat(report.discrepancies()).isEmpty();
@@ -77,18 +77,18 @@ class AuditPurchaseNoteUseCaseTest {
     void execute_reports_a_note_absent_from_the_external_erp() {
         when(gateway.findSnapshot(any(), any())).thenReturn(Optional.empty());
 
-        PurchaseNoteAuditReport report = useCase.execute(aCommand());
+        AuditResultDto report = useCase.execute(aCommand());
 
         assertThat(report.documentKey()).isEqualTo(DOCUMENT_KEY);
         assertThat(report.discrepancies())
                 .extracting(
-                        Discrepancy::scope,
-                        Discrepancy::lineNumber,
-                        Discrepancy::type,
-                        Discrepancy::field,
-                        Discrepancy::expectedValue,
-                        Discrepancy::actualValue,
-                        Discrepancy::severity)
+                        AuditDiscrepancyDto::scope,
+                        AuditDiscrepancyDto::lineNumber,
+                        AuditDiscrepancyDto::code,
+                        AuditDiscrepancyDto::field,
+                        AuditDiscrepancyDto::expectedValue,
+                        AuditDiscrepancyDto::actualValue,
+                        AuditDiscrepancyDto::severity)
                 .containsExactly(tuple(
                         AuditDiscrepancyScope.HEADER,
                         null,
@@ -107,16 +107,16 @@ class AuditPurchaseNoteUseCaseTest {
         when(gateway.findSnapshot(any(), any()))
                 .thenReturn(Optional.of(snapshot(DOCUMENT_KEY, actualColumns, List.of(line(1, lineColumns())))));
 
-        PurchaseNoteAuditReport report = useCase.execute(aCommand());
+        AuditResultDto report = useCase.execute(aCommand());
 
         assertThat(report.discrepancies())
                 .extracting(
-                        Discrepancy::scope,
-                        Discrepancy::type,
-                        Discrepancy::field,
-                        Discrepancy::expectedValue,
-                        Discrepancy::actualValue,
-                        Discrepancy::severity)
+                        AuditDiscrepancyDto::scope,
+                        AuditDiscrepancyDto::code,
+                        AuditDiscrepancyDto::field,
+                        AuditDiscrepancyDto::expectedValue,
+                        AuditDiscrepancyDto::actualValue,
+                        AuditDiscrepancyDto::severity)
                 .containsExactly(tuple(
                         AuditDiscrepancyScope.HEADER,
                         AuditDiscrepancyCode.HEADER_FIELD_MISMATCH,
@@ -135,16 +135,16 @@ class AuditPurchaseNoteUseCaseTest {
                 .thenReturn(Optional.of(snapshot(DOCUMENT_KEY, headerColumns(),
                         List.of(line(1, actualLineColumns)))));
 
-        PurchaseNoteAuditReport report = useCase.execute(aCommand());
+        AuditResultDto report = useCase.execute(aCommand());
 
         assertThat(report.discrepancies())
                 .extracting(
-                        Discrepancy::scope,
-                        Discrepancy::lineNumber,
-                        Discrepancy::type,
-                        Discrepancy::field,
-                        Discrepancy::expectedValue,
-                        Discrepancy::actualValue)
+                        AuditDiscrepancyDto::scope,
+                        AuditDiscrepancyDto::lineNumber,
+                        AuditDiscrepancyDto::code,
+                        AuditDiscrepancyDto::field,
+                        AuditDiscrepancyDto::expectedValue,
+                        AuditDiscrepancyDto::actualValue)
                 .containsExactly(tuple(
                         AuditDiscrepancyScope.LINE,
                         1,
@@ -160,15 +160,15 @@ class AuditPurchaseNoteUseCaseTest {
         when(gateway.findSnapshot(any(), any()))
                 .thenReturn(Optional.of(snapshot(DOCUMENT_KEY, headerColumns(), List.of())));
 
-        PurchaseNoteAuditReport report = useCase.execute(aCommand());
+        AuditResultDto report = useCase.execute(aCommand());
 
         assertThat(report.discrepancies())
                 .extracting(
-                        Discrepancy::scope,
-                        Discrepancy::lineNumber,
-                        Discrepancy::type,
-                        Discrepancy::field,
-                        Discrepancy::severity)
+                        AuditDiscrepancyDto::scope,
+                        AuditDiscrepancyDto::lineNumber,
+                        AuditDiscrepancyDto::code,
+                        AuditDiscrepancyDto::field,
+                        AuditDiscrepancyDto::severity)
                 .containsExactly(tuple(
                         AuditDiscrepancyScope.LINE,
                         1,
@@ -186,14 +186,14 @@ class AuditPurchaseNoteUseCaseTest {
                 .thenReturn(Optional.of(snapshot(DOCUMENT_KEY, headerColumns(),
                         List.of(line(7, lineColumns())))));
 
-        PurchaseNoteAuditReport report = useCase.execute(aCommand());
+        AuditResultDto report = useCase.execute(aCommand());
 
         assertThat(report.discrepancies())
                 .extracting(
-                        Discrepancy::scope,
-                        Discrepancy::lineNumber,
-                        Discrepancy::type,
-                        Discrepancy::severity)
+                        AuditDiscrepancyDto::scope,
+                        AuditDiscrepancyDto::lineNumber,
+                        AuditDiscrepancyDto::code,
+                        AuditDiscrepancyDto::severity)
                 .containsExactly(tuple(
                         AuditDiscrepancyScope.LINE,
                         7,
@@ -218,7 +218,7 @@ class AuditPurchaseNoteUseCaseTest {
         when(gateway.findSnapshot(any(), any()))
                 .thenReturn(Optional.of(snapshot("99/999999", headerColumns(), List.of(line(1, lineColumns())))));
 
-        PurchaseNoteAuditReport report = useCase.execute(aCommand());
+        AuditResultDto report = useCase.execute(aCommand());
 
         InOrder order = inOrder(gateway);
         order.verify(gateway).expectedSnapshot(any());
@@ -243,7 +243,7 @@ class AuditPurchaseNoteUseCaseTest {
                 List.of(new PurchaseNoteLineCommand(1, "ART-1", new BigDecimal("2.000000"),
                         new BigDecimal("15.00"), new BigDecimal("30.00"), "raw material")));
 
-        PurchaseNoteAuditReport report = useCase.execute(command);
+        AuditResultDto report = useCase.execute(command);
 
         assertThat(report.documentKey()).isEqualTo(DOCUMENT_KEY);
     }

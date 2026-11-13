@@ -2,12 +2,11 @@
 """Prints a purchase note consistency audit report in a readable way.
 
 The report has two kinds of element and they do not share the same shape:
-  - a discrepancy of an audited note: scope, lineNumber, type, field,
-    expectedValue, actualValue and severity;
-  - a finding of the notes the external ERP holds in the audited window and that
-    Datom did not send: it is not a discrepancy (no column is compared), so it
-    carries type (the discrepancy code), documentKey and the columns of the
-    header the ERP holds.
+  - a discrepancy of an audited note: scope, lineNumber, code, field, expectedValue,
+    actualValue and severity;
+  - a finding of the notes the external ERP holds in the audited range and that Datom
+    did not send: it is not a discrepancy (no column is compared), so it carries type
+    (the discrepancy code), documentKey and severity.
 
 Usage:
   render-report.py <report.json>            human readable report
@@ -44,20 +43,6 @@ def print_discrepancy(discrepancy, indent="      "):
         f"{indent}{discrepancy.get('severity', '-'):7} {code:24} "
         f"{where:22} {field:12} {values}"
     )
-    header = header_of(discrepancy)
-    if header:
-        print(f"{indent}{'':7} {'':24} {'':22} {'':12} {header}")
-
-
-def header_of(finding):
-    """The header columns the external ERP holds, only in a finding of unexpectedInErp."""
-    if finding.get("scope") is not None or "CAN" not in finding:
-        return None
-    return (
-        f"CAN {finding.get('CAN')} · EJEALB {finding.get('EJEALB')} · "
-        f"NUMALB {finding.get('NUMALB')} · FECALB {finding.get('FECALB')} · "
-        f"CODPRO {finding.get('CODPRO')} · TOTFAC {finding.get('TOTFAC')}"
-    )
 
 
 def print_results(results, title):
@@ -74,9 +59,9 @@ def print_results(results, title):
 
 
 def print_report(report):
-    if "reports" in report:
-        print(f"  rango auditado: {report.get('startDate')} .. {report.get('endDate')}")
-        print_results(report.get("reports") or [], "albaranes enviados por Datom:")
+    if "results" in report:
+        print(f"  rango auditado: {report.get('from')} .. {report.get('to')}")
+        print_results(report.get("results") or [], "albaranes enviados por Datom:")
         unexpected = report.get("unexpectedInErp") or []
         print(f"  albaranes que el ERP tiene y Datom no envió: {len(unexpected)}")
         for finding in unexpected:
@@ -86,14 +71,14 @@ def print_report(report):
 
 
 def code_of(element, default="?"):
-    # A discrepancy of a note carries "type"; a finding of unexpectedInErp carries "type" too.
-    return element.get("type") or element.get("code") or default
+    # A discrepancy of a note carries "code"; a finding of unexpectedInErp carries "type".
+    return element.get("code") or element.get("type") or default
 
 
 def counts(report):
     codes = {}
     total = 0
-    results = report.get("reports") if "reports" in report else [report]
+    results = report.get("results") if "results" in report else [report]
     for result in results:
         for discrepancy in result.get("discrepancies") or []:
             total += 1

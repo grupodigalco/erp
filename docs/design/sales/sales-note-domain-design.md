@@ -1461,8 +1461,8 @@ Los cuatro casos de uso son **clases concretas** sin interfaz propia (ADR-059):
 |---|---|---|---|
 | `SyncSalesNoteUseCase` | `application/usecase/` | `ErpSalesNoteGateway` + `LocateCustomerUseCase` + `LocateProductUseCase` + `LocatePaymentMethodUseCase` | `SalesNoteDto` — el albarán **rehidratado** (ADR-035) |
 | `DeleteSalesNoteUseCase` | `application/usecase/` | `ErpSalesNoteGateway` | `void` — el controller responde **204** |
-| `AuditSalesNoteUseCase` | `application/usecase/` | `ErpSalesNoteAuditGateway` (vía `SalesNoteAuditor`) | `SalesNoteAuditResultDto` |
-| `AuditSalesNoteBatchUseCase` | `application/usecase/` | `ErpSalesNoteAuditGateway` (vía `SalesNoteAuditor`) | `SalesNoteAuditBatchResultDto` |
+| `AuditSalesNoteUseCase` | `application/usecase/` | `ErpSalesNoteAuditGateway` (vía `SalesNoteAuditor`) | `AuditResultDto` — el contrato canónico de `shared/application/audit/http/` (ADR-062) |
+| `AuditSalesNoteBatchUseCase` | `application/usecase/` | `ErpSalesNoteAuditGateway` (vía `SalesNoteAuditor`) | `AuditBatchResultDto` — el mismo contrato canónico (ADR-062) |
 
 `SalesNoteAuditor` es un colaborador de aplicación (no un caso de uso) que encapsula la
 comparación de snapshots; el caso de uso por lotes lo **orquesta**, no lo reimplementa
@@ -1529,8 +1529,8 @@ OpenAPI.
 |---|---|---|---|
 | `POST` | `/api/sales-notes/sync` | 200 `SalesNoteDto` (el albarán **rehidratado**) | 400 `validation` · 409 `already_invoiced` · 422 `customer_not_found` / `payment_method_not_found` / `product_not_found` / `validation` · 503 `technical_error` |
 | `DELETE` | `/api/sales-notes/{exercise}/{number}` | 204 sin cuerpo | 400 `validation` · 404 `not_found` · 409 `already_invoiced` · 422 `validation` · 503 `technical_error` |
-| `POST` | `/api/sales-notes/audit` | 200 `SalesNoteAuditResultDto` | 400 `validation` · 422 `validation` · 503 `technical_error` |
-| `POST` | `/api/sales-notes/audit/batch` | 200 `SalesNoteAuditBatchResultDto` | 400 `validation` (rango invertido) · 422 `validation` · 503 `technical_error` |
+| `POST` | `/api/sales-notes/audit` | 200 `AuditResultDto` | 400 `validation` · 422 `validation` · 503 `technical_error` |
+| `POST` | `/api/sales-notes/audit/batch` | 200 `AuditBatchResultDto` | 400 `validation` (rango invertido) · 422 `validation` · 503 `technical_error` |
 
 Todos ellos exigen `Bearer` token: sin él, **401** (lo aporta Spring Security, no el
 `GlobalExceptionHandler`).
@@ -1571,6 +1571,12 @@ El rango del batch es **inclusivo por día** y la consulta es **semiabierta**
 (`>= from` y `< toExclusive`), de modo que el último día del rango se alcanza completo.
 El canal queda fijado a `CAN = 'B'`, de modo que una ventana que cruza la frontera de
 año se resuelve por la **fecha de emisión**, nunca por el ejercicio.
+
+**El contrato HTTP de la auditoría es canónico y compartido con `purchase`** (ADR-062): los
+cuatro DTOs que lo definen (`AuditResultDto`, `AuditDiscrepancyDto`, `AuditBatchResultDto`,
+`AuditUnexpectedNoteDto`) viven en `shared/application/audit/http/`. El JSON de `sales` **no
+cambió**: los componentes se trasladaron en el mismo orden, y un `record` de Java fija el
+orden de las propiedades del JSON.
 
 ---
 
@@ -1699,6 +1705,7 @@ ADR-058-taxonomia-canonica-de-excepciones-y-contrato-http-global.md  400 / 422 /
 ADR-059-convencion-de-casos-de-uso-sin-interfaces-ficticias.md  casos de uso como clases concretas
 ADR-060-convencion-nombres-mappers-y-traductores.md         vocabulario de nombres de los mappers
 ADR-061-contrato-fechas-en-formato-espanol-en-el-borde-rest.md  fechas dd-MM-yyyy en el borde REST
+ADR-062-contrato-http-canonico-de-auditoria-compartido.md  el contrato HTTP de auditoría, compartido con purchase
 ```
 
 ### 9.2 Trazabilidad invariante ↔ test

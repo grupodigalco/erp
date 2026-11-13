@@ -4,6 +4,8 @@ import com.digalco.erp.sales.note.application.dto.SalesNoteAuditBatchRequestDto;
 import com.digalco.erp.sales.note.application.dto.SalesNoteDto;
 import com.digalco.erp.sales.note.application.usecase.AuditSalesNoteBatchUseCase;
 import com.digalco.erp.sales.note.application.usecase.AuditSalesNoteUseCase;
+import com.digalco.erp.shared.application.audit.http.AuditBatchResultDto;
+import com.digalco.erp.shared.application.audit.http.AuditResultDto;
 import com.digalco.erp.shared.infrastructure.http.ErrorResponse;
 import com.digalco.erp.shared.infrastructure.util.LogSanitizer;
 import io.swagger.v3.oas.annotations.Operation;
@@ -47,7 +49,8 @@ public class SalesNoteAuditController {
                     + "NOTE_MISSING_IN_ERP, no un error."
     )
     @ApiResponses({
-            @ApiResponse(responseCode = "200", description = "Informe de discrepancias del albarán, con o sin discrepancias"),
+            @ApiResponse(responseCode = "200", description = "Informe de discrepancias del albarán, con o sin discrepancias",
+                    content = @Content(schema = @Schema(implementation = AuditResultDto.class))),
             @ApiResponse(responseCode = "400", description = "Payload inválido o incompleto",
                     content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
             @ApiResponse(responseCode = "401", description = "Token Bearer ausente o inválido"),
@@ -68,7 +71,8 @@ public class SalesNoteAuditController {
                     + "que el ERP Externo tiene dentro del rango y que Datom no envió. La respuesta es el informe agregado."
     )
     @ApiResponses({
-            @ApiResponse(responseCode = "200", description = "Informe de discrepancias del lote, con o sin discrepancias"),
+            @ApiResponse(responseCode = "200", description = "Informe de discrepancias del lote, con o sin discrepancias",
+                    content = @Content(schema = @Schema(implementation = AuditBatchResultDto.class))),
             @ApiResponse(responseCode = "400", description = "Payload inválido o incompleto",
                     content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
             @ApiResponse(responseCode = "401", description = "Token Bearer ausente o inválido"),

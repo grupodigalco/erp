@@ -9,8 +9,8 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import com.digalco.erp.sales.note.application.dto.SalesNoteAuditResultDto;
-import com.digalco.erp.sales.note.application.dto.SalesNoteDiscrepancyDto;
+import com.digalco.erp.shared.application.audit.http.AuditResultDto;
+import com.digalco.erp.shared.application.audit.http.AuditDiscrepancyDto;
 import com.digalco.erp.sales.note.application.mapper.SalesNoteDtoMapper;
 import com.digalco.erp.sales.note.application.ports.ErpSalesNoteAuditGateway;
 import com.digalco.erp.sales.note.domain.exception.InvalidSalesNoteException;
@@ -68,18 +68,18 @@ class AuditSalesNoteUseCaseTest {
         when(gateway.findSnapshot(any()))
                 .thenReturn(Optional.of(snapshot(DOCUMENT_KEY, columns(AuditColumnKey.CUSTOMER_CODE, "00002"), List.of())));
 
-        SalesNoteAuditResultDto result = useCase.execute(SalesNoteDtoMother.aNoteDto(CUSTOMER_CODE));
+        AuditResultDto result = useCase.execute(SalesNoteDtoMother.aNoteDto(CUSTOMER_CODE));
 
         assertThat(result.documentKey()).isEqualTo(DOCUMENT_KEY);
         assertThat(result.discrepancies())
                 .extracting(
-                        SalesNoteDiscrepancyDto::code,
-                        SalesNoteDiscrepancyDto::scope,
-                        SalesNoteDiscrepancyDto::lineNumber,
-                        SalesNoteDiscrepancyDto::field,
-                        SalesNoteDiscrepancyDto::expectedValue,
-                        SalesNoteDiscrepancyDto::actualValue,
-                        SalesNoteDiscrepancyDto::severity)
+                        AuditDiscrepancyDto::code,
+                        AuditDiscrepancyDto::scope,
+                        AuditDiscrepancyDto::lineNumber,
+                        AuditDiscrepancyDto::field,
+                        AuditDiscrepancyDto::expectedValue,
+                        AuditDiscrepancyDto::actualValue,
+                        AuditDiscrepancyDto::severity)
                 .containsExactly(tuple(
                         AuditDiscrepancyCode.HEADER_FIELD_MISMATCH,
                         AuditDiscrepancyScope.HEADER,
@@ -95,19 +95,19 @@ class AuditSalesNoteUseCaseTest {
     void execute_reports_a_note_absent_from_the_external_erp() {
         when(gateway.findSnapshot(any())).thenReturn(Optional.empty());
 
-        SalesNoteAuditResultDto result = useCase.execute(SalesNoteDtoMother.aNoteDto(CUSTOMER_CODE));
+        AuditResultDto result = useCase.execute(SalesNoteDtoMother.aNoteDto(CUSTOMER_CODE));
 
         assertThat(result.documentKey()).isEqualTo(DOCUMENT_KEY);
         assertThat(result.discrepancies())
                 .extracting(
-                        SalesNoteDiscrepancyDto::documentKey,
-                        SalesNoteDiscrepancyDto::code,
-                        SalesNoteDiscrepancyDto::scope,
-                        SalesNoteDiscrepancyDto::lineNumber,
-                        SalesNoteDiscrepancyDto::field,
-                        SalesNoteDiscrepancyDto::expectedValue,
-                        SalesNoteDiscrepancyDto::actualValue,
-                        SalesNoteDiscrepancyDto::severity)
+                        AuditDiscrepancyDto::documentKey,
+                        AuditDiscrepancyDto::code,
+                        AuditDiscrepancyDto::scope,
+                        AuditDiscrepancyDto::lineNumber,
+                        AuditDiscrepancyDto::field,
+                        AuditDiscrepancyDto::expectedValue,
+                        AuditDiscrepancyDto::actualValue,
+                        AuditDiscrepancyDto::severity)
                 .containsExactly(tuple(
                         DOCUMENT_KEY,
                         AuditDiscrepancyCode.NOTE_MISSING_IN_ERP,
@@ -125,7 +125,7 @@ class AuditSalesNoteUseCaseTest {
         when(gateway.findSnapshot(any()))
                 .thenReturn(Optional.of(snapshot(DOCUMENT_KEY, columns(AuditColumnKey.CUSTOMER_CODE, "00001"), List.of())));
 
-        SalesNoteAuditResultDto result = useCase.execute(SalesNoteDtoMother.aNoteDto(CUSTOMER_CODE));
+        AuditResultDto result = useCase.execute(SalesNoteDtoMother.aNoteDto(CUSTOMER_CODE));
 
         assertThat(result.documentKey()).isEqualTo(DOCUMENT_KEY);
         assertThat(result.discrepancies()).isEmpty();

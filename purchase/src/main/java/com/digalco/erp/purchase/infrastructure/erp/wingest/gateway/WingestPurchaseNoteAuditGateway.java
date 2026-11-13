@@ -1,6 +1,5 @@
 package com.digalco.erp.purchase.infrastructure.erp.wingest.gateway;
 
-import com.digalco.erp.purchase.application.dto.PurchaseNoteHeader;
 import com.digalco.erp.purchase.application.ports.ErpPurchaseNoteAuditGateway;
 import com.digalco.erp.purchase.domain.model.PurchaseNote;
 import com.digalco.erp.purchase.domain.model.PurchaseNoteLine;
@@ -13,7 +12,7 @@ import com.digalco.erp.purchase.infrastructure.erp.wingest.mapper.PurchaseNoteLi
 import com.digalco.erp.purchase.infrastructure.erp.wingest.mapper.identification.PurchaseNoteDocumentKeyMapper;
 import com.digalco.erp.purchase.infrastructure.erp.wingest.mapper.identification.PurchaseNoteIdentificationMapper;
 import com.digalco.erp.purchase.infrastructure.erp.wingest.mapper.snapshot.PurchaseNoteAuditSnapshotMapper;
-import com.digalco.erp.purchase.infrastructure.erp.wingest.repository.PurchaseNoteHeaderRow;
+import com.digalco.erp.purchase.infrastructure.erp.wingest.repository.PurchaseNoteDocumentKeyRow;
 import com.digalco.erp.purchase.infrastructure.erp.wingest.repository.WingestPurchaseNoteJpaRepository;
 import com.digalco.erp.purchase.infrastructure.erp.wingest.repository.WingestPurchaseNoteLineJpaRepository;
 import com.digalco.erp.shared.application.audit.AuditSnapshot;
@@ -87,25 +86,18 @@ public class WingestPurchaseNoteAuditGateway implements ErpPurchaseNoteAuditGate
 
     @Override
     @Transactional(readOnly = true)
-    public List<PurchaseNoteHeader> findByDateRange(LocalDate startDate, LocalDate endDate) {
-        log.debug("findByDateRange startDate={} endDate={}", startDate, endDate);
+    public List<String> findDocumentKeysByDateRange(LocalDate from, LocalDate to) {
+        log.debug("findDocumentKeysByDateRange from={} to={}", from, to);
         try {
             // The window is inclusive by day and the issue date is a datetime, so the last day is
             // reached with the exclusive bound of the following day.
-            List<PurchaseNoteHeaderRow> rows = headerRepository.findByIssueDateRange(PurchaseNoteDefaults.CHANNEL,
-                    WingestDateTranslator.toColumn(startDate), WingestDateTranslator.exclusiveUpperBound(endDate));
-            List<PurchaseNoteHeader> headers = new ArrayList<>(rows.size());
-            for (PurchaseNoteHeaderRow row : rows) {
-                headers.add(new PurchaseNoteHeader(
-                        PurchaseNoteDocumentKeyMapper.toDocumentKey(row.ejealb(), row.numalb()),
-                        row.can(),
-                        row.ejealb() == null ? 0 : row.ejealb(),
-                        row.numalb() == null ? 0 : row.numalb(),
-                        WingestDateTranslator.toDomain(row.fecalb()),
-                        row.codpro() == null ? 0 : row.codpro(),
-                        row.totfac()));
+            List<PurchaseNoteDocumentKeyRow> rows = headerRepository.findByIssueDateRange(PurchaseNoteDefaults.CHANNEL,
+                    WingestDateTranslator.toColumn(from), WingestDateTranslator.exclusiveUpperBound(to));
+            List<String> documentKeys = new ArrayList<>(rows.size());
+            for (PurchaseNoteDocumentKeyRow row : rows) {
+                documentKeys.add(PurchaseNoteDocumentKeyMapper.toDocumentKey(row.ejealb(), row.numalb()));
             }
-            return headers;
+            return documentKeys;
         } catch (DataAccessException ex) {
             throw WingestSqlExceptionTranslator.technicalFailure("purchase.audit.batch", ex);
         }

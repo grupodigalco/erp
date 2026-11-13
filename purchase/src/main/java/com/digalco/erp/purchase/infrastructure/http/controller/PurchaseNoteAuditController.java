@@ -1,11 +1,11 @@
 package com.digalco.erp.purchase.infrastructure.http.controller;
 
-import com.digalco.erp.purchase.application.dto.PurchaseNoteAuditReport;
 import com.digalco.erp.purchase.application.usecase.AuditPurchaseNoteBatchUseCase;
 import com.digalco.erp.purchase.application.usecase.AuditPurchaseNoteUseCase;
 import com.digalco.erp.purchase.infrastructure.http.dto.AuditPurchaseNoteBatchRequest;
 import com.digalco.erp.purchase.infrastructure.http.dto.PurchaseNoteRequest;
-import com.digalco.erp.purchase.infrastructure.http.dto.BatchAuditResponse;
+import com.digalco.erp.shared.application.audit.http.AuditBatchResultDto;
+import com.digalco.erp.shared.application.audit.http.AuditResultDto;
 import com.digalco.erp.shared.infrastructure.http.ErrorResponse;
 import com.digalco.erp.shared.infrastructure.util.LogSanitizer;
 import io.swagger.v3.oas.annotations.Operation;
@@ -50,7 +50,7 @@ public class PurchaseNoteAuditController {
     )
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Informe de discrepancias del albarán, con o sin discrepancias",
-                    content = @Content(schema = @Schema(implementation = PurchaseNoteAuditReport.class))),
+                    content = @Content(schema = @Schema(implementation = AuditResultDto.class))),
             @ApiResponse(responseCode = "400", description = "Payload inválido o incompleto",
                     content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
             @ApiResponse(responseCode = "401", description = "Token Bearer ausente o inválido"),
@@ -74,7 +74,7 @@ public class PurchaseNoteAuditController {
     )
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Informe de discrepancias del lote, con o sin discrepancias",
-                    content = @Content(schema = @Schema(implementation = BatchAuditResponse.class))),
+                    content = @Content(schema = @Schema(implementation = AuditBatchResultDto.class))),
             @ApiResponse(responseCode = "400", description = "Payload inválido o incompleto, o rango de fechas inválido",
                     content = @Content(schema = @Schema(implementation = ErrorResponse.class))),
             @ApiResponse(responseCode = "401", description = "Token Bearer ausente o inválido"),
@@ -85,7 +85,7 @@ public class PurchaseNoteAuditController {
     })
     @PostMapping("/audit/batch")
     public ResponseEntity<?> auditBatch(@Valid @RequestBody AuditPurchaseNoteBatchRequest request) {
-        log.info("auditBatch startDate={} endDate={}", request.startDate(), request.endDate());
-        return ResponseEntity.ok(BatchAuditResponse.from(auditPurchaseNoteBatchUseCase.execute(request.toCommand())));
+        log.info("auditBatch from={} to={}", request.from(), request.to());
+        return ResponseEntity.ok(auditPurchaseNoteBatchUseCase.execute(request.toCommand()));
     }
 }

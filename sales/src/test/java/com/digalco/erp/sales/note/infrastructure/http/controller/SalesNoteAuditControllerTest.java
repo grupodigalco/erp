@@ -10,11 +10,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.digalco.erp.sales.note.application.dto.SalesNoteAuditBatchRequestDto;
-import com.digalco.erp.sales.note.application.dto.SalesNoteAuditBatchResultDto;
-import com.digalco.erp.sales.note.application.dto.SalesNoteAuditResultDto;
-import com.digalco.erp.sales.note.application.dto.SalesNoteDiscrepancyDto;
+import com.digalco.erp.shared.application.audit.http.AuditBatchResultDto;
+import com.digalco.erp.shared.application.audit.http.AuditResultDto;
+import com.digalco.erp.shared.application.audit.http.AuditDiscrepancyDto;
 import com.digalco.erp.sales.note.application.dto.SalesNoteDto;
-import com.digalco.erp.sales.note.application.dto.UnexpectedSalesNote;
+import com.digalco.erp.shared.application.audit.http.AuditUnexpectedNoteDto;
 import com.digalco.erp.sales.note.application.usecase.AuditSalesNoteBatchUseCase;
 import com.digalco.erp.sales.note.application.usecase.AuditSalesNoteUseCase;
 import com.digalco.erp.sales.note.application.usecase.SalesNotePaymentMethodNotFoundException;
@@ -124,7 +124,7 @@ class SalesNoteAuditControllerTest {
         @DisplayName("a note without discrepancies returns 200 with the report")
         void noteWithoutDiscrepancies_returns200WithTheReport() throws Exception {
             when(useCase.execute(any(SalesNoteDto.class)))
-                    .thenReturn(new SalesNoteAuditResultDto("26/000042", List.of()));
+                    .thenReturn(new AuditResultDto("26/000042", List.of()));
 
             mvc.perform(post("/api/sales-notes/audit")
                             .header("Authorization", "Bearer " + TOKEN)
@@ -139,8 +139,8 @@ class SalesNoteAuditControllerTest {
         @DisplayName("a note with discrepancies returns 200 with the report")
         void noteWithDiscrepancies_returns200WithTheReport() throws Exception {
             when(useCase.execute(any(SalesNoteDto.class)))
-                    .thenReturn(new SalesNoteAuditResultDto("26/000042", List.of(
-                            new SalesNoteDiscrepancyDto("26/000042", AuditDiscrepancyScope.HEADER, null,
+                    .thenReturn(new AuditResultDto("26/000042", List.of(
+                            new AuditDiscrepancyDto("26/000042", AuditDiscrepancyScope.HEADER, null,
                                     AuditDiscrepancyCode.HEADER_FIELD_MISMATCH, "CUSTOMER_CODE", "00001", "00002",
                                     AuditDiscrepancySeverity.ERROR))));
 
@@ -231,9 +231,9 @@ class SalesNoteAuditControllerTest {
         @DisplayName("a batch without discrepancies returns 200 with the report")
         void batchWithoutDiscrepancies_returns200WithTheReport() throws Exception {
             when(batchUseCase.execute(any(SalesNoteAuditBatchRequestDto.class)))
-                    .thenReturn(new SalesNoteAuditBatchResultDto(
+                    .thenReturn(new AuditBatchResultDto(
                             LocalDate.of(2026, 1, 1), LocalDate.of(2026, 1, 31),
-                            List.of(new SalesNoteAuditResultDto("26/000042", List.of())),
+                            List.of(new AuditResultDto("26/000042", List.of())),
                             List.of()));
 
             mvc.perform(post("/api/sales-notes/audit/batch")
@@ -251,13 +251,13 @@ class SalesNoteAuditControllerTest {
         @DisplayName("a batch with discrepancies returns 200 with the report")
         void batchWithDiscrepancies_returns200WithTheReport() throws Exception {
             when(batchUseCase.execute(any(SalesNoteAuditBatchRequestDto.class)))
-                    .thenReturn(new SalesNoteAuditBatchResultDto(
+                    .thenReturn(new AuditBatchResultDto(
                             LocalDate.of(2026, 1, 1), LocalDate.of(2026, 1, 31),
-                            List.of(new SalesNoteAuditResultDto("26/000042", List.of(
-                                    new SalesNoteDiscrepancyDto("26/000042", AuditDiscrepancyScope.HEADER, null,
+                            List.of(new AuditResultDto("26/000042", List.of(
+                                    new AuditDiscrepancyDto("26/000042", AuditDiscrepancyScope.HEADER, null,
                                             AuditDiscrepancyCode.NOTE_MISSING_IN_ERP, null, null, null,
                                             AuditDiscrepancySeverity.ERROR)))),
-                            List.of(new UnexpectedSalesNote(AuditDiscrepancyCode.NOTE_UNEXPECTED_IN_ERP,
+                            List.of(new AuditUnexpectedNoteDto(AuditDiscrepancyCode.NOTE_UNEXPECTED_IN_ERP,
                                     "26/000099", AuditDiscrepancySeverity.WARNING))));
 
             mvc.perform(post("/api/sales-notes/audit/batch")
@@ -275,10 +275,10 @@ class SalesNoteAuditControllerTest {
         @DisplayName("the unexpected notes publish only the informative fields and no nulls")
         void batchUnexpectedNotes_publishOnlyTheInformativeFieldsAndNoNulls() throws Exception {
             when(batchUseCase.execute(any(SalesNoteAuditBatchRequestDto.class)))
-                    .thenReturn(new SalesNoteAuditBatchResultDto(
+                    .thenReturn(new AuditBatchResultDto(
                             LocalDate.of(2026, 1, 1), LocalDate.of(2026, 1, 31),
                             List.of(),
-                            List.of(new UnexpectedSalesNote(AuditDiscrepancyCode.NOTE_UNEXPECTED_IN_ERP,
+                            List.of(new AuditUnexpectedNoteDto(AuditDiscrepancyCode.NOTE_UNEXPECTED_IN_ERP,
                                     "26/000099", AuditDiscrepancySeverity.WARNING))));
 
             mvc.perform(post("/api/sales-notes/audit/batch")

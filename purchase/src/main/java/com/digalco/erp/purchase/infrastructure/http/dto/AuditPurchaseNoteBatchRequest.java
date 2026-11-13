@@ -14,12 +14,12 @@ public record AuditPurchaseNoteBatchRequest(
         @Schema(description = "Fecha de emisión inicial del rango auditado, inclusiva (dd-MM-yyyy)",
                 example = "01-03-2026")
         @NotNull
-        LocalDate startDate,
+        LocalDate from,
 
         @Schema(description = "Fecha de emisión final del rango auditado, inclusiva (dd-MM-yyyy)",
                 example = "31-03-2026")
         @NotNull
-        LocalDate endDate,
+        LocalDate to,
 
         @Schema(description = "Albaranes de compra que Datom envía y que se auditan contra el ERP Externo")
         @NotNull
@@ -29,8 +29,8 @@ public record AuditPurchaseNoteBatchRequest(
 
     public AuditPurchaseNoteBatchCommand toCommand() {
         return new AuditPurchaseNoteBatchCommand(
-                startDate,
-                endDate,
+                from,
+                to,
                 notes == null ? List.of() : notes.stream().map(PurchaseNoteRequest::toCommand).toList());
     }
 }

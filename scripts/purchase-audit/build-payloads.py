@@ -9,8 +9,8 @@ output directory:
   audit-42-header.json                              the header mutation (total amount)
   audit-43-line.json                                the line mutation (price and quantity)
   audit-missing.json                                a note that was never synchronized
-  batch-happy.json                                  { startDate, endDate, notes: [the three seeds] }
-  batch-mutated.json                                { startDate, endDate, notes: [the two mutations] }
+  batch-happy.json                                  { from, to, notes: [the three seeds] }
+  batch-mutated.json                                { from, to, notes: [the two mutations] }
 
 The mutated notes stay coherent documents on purpose: the domain rejects a note
 whose taxable base does not match the sum of its line subtotals, so a mutation of
@@ -37,8 +37,8 @@ MISSING_NOTE_NUMBER = 9999
 # The REST contract of the bridge carries every date in the canonical format of the
 # Spanish market, dd-MM-yyyy (ADR-061), and the window of the batch is a LocalDate
 # like any other date of the contract.
-START_DATE = "01-03-2026"
-END_DATE = "31-03-2026"
+FROM_DATE = "01-03-2026"
+TO_DATE = "31-03-2026"
 
 
 def load(name):
@@ -119,8 +119,8 @@ def main():
         out_dir,
         "batch-happy.json",
         {
-            "startDate": START_DATE,
-            "endDate": END_DATE,
+            "from": FROM_DATE,
+            "to": TO_DATE,
             "notes": [seed_42, seed_43, seed_44],
         },
     )
@@ -128,8 +128,8 @@ def main():
         out_dir,
         "batch-mutated.json",
         {
-            "startDate": START_DATE,
-            "endDate": END_DATE,
+            "from": FROM_DATE,
+            "to": TO_DATE,
             "notes": [mutated_42, mutated_43],
         },
     )
