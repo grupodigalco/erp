@@ -7,7 +7,7 @@
 | **Requisito** | RF-8d (auditoría de consistencia del albarán de compra) |
 | **Decisión** | [ADR-045](../../../docs/architecture/adr/ADR-045-auditoria-consistencia-albaran-compra-wingest.md) · [ADR-046](../../../docs/architecture/adr/ADR-046-auditoria-por-lotes-albaran-compra-wingest.md) |
 | **Paquete** | `com.digalco.erp.purchase.infrastructure.http.controller` |
-| **Estado** | Payloads **derivados del código real** de `purchase/` y de los **datos reales del seed** (`app/src/main/resources/data.sql`), y **verificados contra la suite de tests** del módulo: `PurchaseNoteAuditControllerTest` (contrato HTTP), `WingestPurchaseNoteAuditGatewayTest` (adaptador de sólo lectura) y `PurchaseNoteLifecycleIT` (el ciclo completo contra **SQL Server real**, Testcontainers). **No se han ejecutado en vivo** contra la aplicación en marcha: los payloads están **listos para ejecutarse** con el script de abajo, que es la vía recomendada |
+| **Estado** | Payloads **derivados del código real** de `purchase/` y de los **datos reales del seed** (`app/src/main/resources/data.sql`), y **verificados contra la suite de tests** del módulo: `PurchaseNoteAuditControllerTest` (contrato HTTP), `WingestPurchaseNoteAuditGatewayTest` (adaptador de sólo lectura) y `PurchaseNoteLifecycleIT` (el ciclo completo contra **SQL Server real**, Testcontainers). **Verificado en vivo** el **2026-11-13** contra la aplicación en marcha (Docker local, `http://localhost:8085`, perfil `test`): la ejecución completa de `scripts/seed-and-test-purchase-audit.sh` **sembró** los albaranes `42`, `43` y `44` —los tres con **200**— y pasó **las seis auditorías** de este documento con los conteos que se anotan en §5 y §7 |
 | **Idioma** | prosa en castellano; identificadores, literales y mensajes en inglés (ADR-024) |
 | **Alcance** | El payload unitario (idéntico, con discrepancia de cabecera, con discrepancia de línea y con nota inexistente) y el payload por lotes (camino feliz y camino con discrepancias y albarán de más), con la **forma exacta de las respuestas** y la **tabla de status HTTP de error** (§0.4) |
 | **Decisiones cerradas** | ADR-045 (el motor de auditoría compartido en `shared/application/audit/`) · ADR-046 (el lote por lotes, gemelo de compra) · ADR-007 (doble vía de construcción: la auditoría usa la vía **bypass**) · ADR-012 (UPSERT por clave natural) · ADR-025 (facturación) · ADR-026 (contadores) · ADR-037 (ejercicio a 2 dígitos) · ADR-050 / ADR-058 (contrato HTTP canónico) · ADR-054 (escala y redondeo del dinero) · ADR-061 (fechas `dd-MM-yyyy` en el borde REST) |
@@ -930,6 +930,28 @@ Ojo con el borrado: `DELETE` sí **elimina** la fila, y a partir de ahí el alba
 base de datos y de la ventana del lote. El script no borra nada; ese borrado es una decisión
 manual.
 
+> **Verificación en vivo (2026-11-13).** La ejecución completa de
+> `scripts/seed-and-test-purchase-audit.sh` contra la aplicación en marcha (Docker local,
+> `http://localhost:8085`, perfil `test`) **sembró** los albaranes `42`, `43` y `44` —los tres con
+> **200**— y pasó las seis auditorías de este documento:
+>
+> | Comprobación | Resultado observado |
+> |---|---|
+> | Siembra de `42`, `43` y `44` (`POST /api/purchase-notes/sync`) | **200** en los tres |
+> | Auditoría unitaria idéntica (`note-42.json`) | **200**, `total=0` |
+> | Auditoría unitaria con cabecera discrepante | **200**, `total=1` |
+> | Auditoría unitaria con línea discrepante | **200**, `total=8` |
+> | Auditoría unitaria de nota inexistente | **200**, `NOTE_MISSING_IN_ERP:1` |
+> | Auditoría por lotes, camino feliz | **200**, `total=0 unexpected=0` |
+> | Auditoría por lotes mutado (el `44` omitido) | **200**, `total=10 unexpected=1` |
+>
+> El `total=10` del lote mutado son **9 discrepancias de columna** (1 en el `42` + 8 en el `43`)
+> **más** el hallazgo `NOTE_UNEXPECTED_IN_ERP` del `44` omitido: el contador del script suma
+> también los hallazgos de `unexpectedInErp`.
+>
+> Lo que **no** se ejecutó en vivo es la **última fila de la tabla** (borrar un albarán y
+> reauditarlo): el script nunca borra nada y ese borrado es una decisión manual.
+
 ---
 
 ## 6. Detalles del entorno que conviene no olvidar
@@ -952,14 +974,19 @@ manual.
 
 ## 7. Verificación
 
-| Check | Resultado esperado |
-|---|---|
-| Auditoría unitaria del `42` idéntico | **200**, `discrepancies: []` |
-| Auditoría unitaria del `42` con el total mutado | **200**, 1 `HEADER_FIELD_MISMATCH` (`TOTAL_AMOUNT`) |
-| Auditoría unitaria del `43` con la línea 2 mutada | **200**, 3 `HEADER_FIELD_MISMATCH` + 5 `LINE_FIELD_MISMATCH` |
-| Auditoría unitaria de un albarán inexistente | **200**, 1 `NOTE_MISSING_IN_ERP` |
-| Auditoría por lotes de los tres albaranes | **200**, 3 informes vacíos y `unexpectedInErp: []` |
-| Auditoría por lotes con las mutaciones y el `44` omitido | **200**, 9 discrepancias y 1 `NOTE_UNEXPECTED_IN_ERP` |
+| Check | Resultado esperado | Observado en vivo (2026-11-13) |
+|---|---|---|
+| Siembra de los albaranes `42`, `43` y `44` (`POST /api/purchase-notes/sync`) | **200** `{"exercise":2026,"number":42}` | **200** en los tres |
+| Auditoría unitaria del `42` idéntico | **200**, `discrepancies: []` | **200**, `total=0` |
+| Auditoría unitaria del `42` con el total mutado | **200**, 1 `HEADER_FIELD_MISMATCH` (`TOTAL_AMOUNT`) | **200**, `total=1` |
+| Auditoría unitaria del `43` con la línea 2 mutada | **200**, 3 `HEADER_FIELD_MISMATCH` + 5 `LINE_FIELD_MISMATCH` | **200**, `total=8` |
+| Auditoría unitaria de un albarán inexistente | **200**, 1 `NOTE_MISSING_IN_ERP` | **200**, `NOTE_MISSING_IN_ERP:1` |
+| Auditoría por lotes de los tres albaranes | **200**, 3 informes vacíos y `unexpectedInErp: []` | **200**, `total=0 unexpected=0` |
+| Auditoría por lotes con las mutaciones y el `44` omitido | **200**, 9 discrepancias y 1 `NOTE_UNEXPECTED_IN_ERP` | **200**, `total=10 unexpected=1` |
+
+El `total` es el contador del script (`render-report.py --counts`): suma las discrepancias de los
+informes **y** los hallazgos de `unexpectedInErp`. Por eso el lote mutado cuenta `10` (9
+discrepancias de columna + 1 `NOTE_UNEXPECTED_IN_ERP`) y no `9`.
 
 Los status de esta tabla son los que produce el código y los que fijan los tests del módulo:
 
@@ -969,9 +996,15 @@ Los status de esta tabla son los que produce el código y los que fijan los test
 | `WingestPurchaseNoteAuditGatewayTest` | Que la auditoría **no escribe ni reserva identificadores**, que el lado esperado se construye con los escritores del ERP, que el rango es inclusivo por día y que el fallo SQL es un `TechnicalFailureException` |
 | `PurchaseNoteLifecycleIT` (SQL Server real) | Que el albarán que el bridge escribe audita con **cero** discrepancias y que una cabecera con otro total produce exactamente un `HEADER_FIELD_MISMATCH` sobre `TOTAL_AMOUNT` |
 
-> **Nota de alcance.** Este catálogo está **derivado del código** y de los **datos reales del
-> seed**, no de una ejecución en vivo de la aplicación: los códigos de proveedor, forma de pago y
-> artículo proceden todos de `app/src/main/resources/data.sql` y ningún código inventado aparece
-> en los payloads válidos. La vía para cerrarlo es ejecutar
-> `scripts/seed-and-test-purchase-audit.sh` contra la aplicación con el perfil `test`: el script
-> hace las seis auditorías y comprueba exactamente estas expectativas.
+> **Nota de alcance.** Este catálogo nació **derivado del código** y de los **datos reales del
+> seed** —los códigos de proveedor, forma de pago y artículo proceden todos de
+> `app/src/main/resources/data.sql` y ningún código inventado aparece en los payloads válidos—,
+> pero desde el **2026-11-13** está **verificado en vivo** contra la aplicación en marcha: Docker
+> local, `http://localhost:8085`, perfil `test`. La ejecución completa de
+> `scripts/seed-and-test-purchase-audit.sh` sembró los albaranes `42`, `43` y `44` (los tres con
+> **200**) y pasó las seis auditorías con los conteos anotados arriba.
+>
+> Lo que **queda fuera** de esa ejecución en vivo es el **borrado manual** de un albarán y su
+> reauditoría (§5, última fila): el script no borra nada. El resto del contrato —los status de
+> error de §0.4 y los casos que el script no dispara— sigue respaldado por la suite de tests del
+> módulo y por el IT contra SQL Server real.

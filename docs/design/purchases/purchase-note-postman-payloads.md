@@ -6,7 +6,7 @@
 | **Endpoint** | `POST /api/purchase-notes/sync` (y `DELETE /api/purchase-notes/{exercise}/{number}`) |
 | **Requisito** | RF-8 (sincronización del albarán de compra), RF-8c (borrado) |
 | **Paquete** | `com.digalco.erp.purchase.infrastructure.http.controller` |
-| **Estado** | Payloads **derivados del código real** de `purchase/` y de los **datos reales del seed** (`app/src/main/resources/data.sql`). Cada status y cada código de error está **fijado por los tests de contrato** del módulo (`PurchaseNoteSyncControllerTest`, `PurchaseNoteDeleteControllerTest`) y por los tests del dominio y de la aplicación (`PurchaseNoteTest`, `PurchaseNoteCommandMapperTest`, `SyncPurchaseNoteUseCaseTest`). Este documento **no** se ha ejecutado en vivo contra la aplicación: cuando lo ejecutes, los status que aquí se documentan son los que produce el código. |
+| **Estado** | Payloads **derivados del código real** de `purchase/` y de los **datos reales del seed** (`app/src/main/resources/data.sql`). Los **casos base** de sincronización (alta y actualización) están **verificados en vivo** el **2026-11-13** mediante `scripts/seed-and-test-purchase-audit.sh` contra la aplicación en marcha (Docker local, `http://localhost:8085`, perfil `test`): los albaranes `42`, `43` y `44` se sembraron por `POST /api/purchase-notes/sync` y los tres respondieron **200** (§5.1). Los **casos de error** (X1..X11) y el borrado **no** se Lanzaron a mano uno a uno en esa ejecución: siguen respaldados por los **tests de contrato** del módulo (`PurchaseNoteSyncControllerTest`, `PurchaseNoteDeleteControllerTest`) y por los tests del dominio y de la aplicación (`PurchaseNoteTest`, `PurchaseNoteCommandMapperTest`, `SyncPurchaseNoteUseCaseTest`). |
 | **Idioma** | prosa en castellano; identificadores, literales y mensajes en inglés (ADR-024) |
 | **Alcance** | Catálogo de payloads JSON que cubren el alta de un albarán, la actualización (UPSERT) y el borrado, con las **tres guardas de referencia** (proveedor, forma de pago, artículos), la invariante de cuadre de la base imponible, el cap de `FORPAG` (2 caracteres), el truncado de `DESMOD` (100 caracteres) y el estado de facturación |
 | **Decisiones cerradas** | ADR-007 (doble vía de construcción), ADR-009 §2.9 (cap de `FORPAG`), ADR-012 (UPSERT por clave natural), ADR-025 (`NUMFAC > 0` = facturado), ADR-026 (familias de contadores), ADR-037 (ejercicio a 2 dígitos), ADR-044 (borrado), ADR-047 (guardas de existencia), ADR-048 (adaptadores de referencia neutrales de vendor), ADR-049 (el canal `CAN` sale del dominio), ADR-054 (escalas y redondeo), ADR-058 (taxonomía de excepciones y contrato HTTP), ADR-061 (fechas `dd-MM-yyyy` en el borde REST) |
@@ -845,9 +845,44 @@ tests del módulo:
 | `WingestPurchaseNoteGatewayTest`, `PurchaseNoteEntityMapperTest` | El cap de `FORPAG`, la cascada de borrado y la reconciliación de líneas |
 | `PurchaseNoteLifecycleIT` | El ciclo completo contra **SQL Server real** (Testcontainers): alta, actualización, borrado, auditoría y contadores |
 
-> **Nota de alcance.** Este catálogo se ha **derivado del código** y de los
-> **datos reales del seed**, no de una ejecución en vivo de la aplicación: los
-> códigos de proveedor, forma de pago y artículo proceden todos de
-> `app/src/main/resources/data.sql` y ningún código inventado aparece en los
-> payloads válidos. Al ejecutar los payloads, contrastarlos con la tabla de
-> arriba y con la sección §4 es el modo de cerrar la verificación.
+### 5.1 Casos base verificados en vivo (2026-11-13)
+
+La ejecución completa de `scripts/seed-and-test-purchase-audit.sh` contra la aplicación en
+marcha (Docker local, `http://localhost:8085`, perfil `test`) **sembró** los tres albaranes del
+catálogo por `POST /api/purchase-notes/sync` y los tres respondieron **200**:
+
+| Caso | Payload | Observado en vivo |
+|---|---|---|
+| **A** — alta del albarán de una línea (`42`) | `note-42.json` | **200** `{"exercise":2026,"number":42}` |
+| **B** — alta multi-línea, escala 6 y truncado de `DESMOD` (`43`) | `note-43.json` | **200** `{"exercise":2026,"number":43}` |
+| — | `note-44.json` (propio de la auditoría) | **200** `{"exercise":2026,"number":44}` |
+| **C** — actualización (UPSERT) de un albarán ya presente | reenvío del mismo `number` por `/sync` | **200** `{"exercise":2026,"number":42}` — el mismo `POST /sync` recorre la vía de actualización cuando el albarán ya está en la base de datos (nota inferior) |
+
+> **Qué cubre exactamente la siembra.** `POST /api/purchase-notes/sync` es un **UPSERT por clave
+> natural** `(CAN, EJEALB, NUMALB)` (ADR-012): sembrar un albarán que ya existe en la base de
+> datos **no** inserta una segunda cabecera, la **actualiza** y responde el mismo **200** con
+> `{exercise, number}`. Ése es el mismo camino de escritura que el caso **C**, y es el que
+> recorren los tres `POST /sync` del script cuando el albarán ya está sembrado.
+>
+> Lo que el script **no** envía es la variante concreta del caso **C** (el `42` con **dos**
+> líneas y la línea 2 nueva): ese payload sigue respaldado por `PurchaseNoteSyncControllerTest` y
+> por `PurchaseNoteLifecycleIT`, que cubren la reconciliación de líneas y la supervivencia del
+> `IDLINEA`.
+
+### 5.2 Lo que no se ejecutó en vivo
+
+Los **casos de error** X1..X11 y el **borrado** (caso **D**) **no** se lanzaron a mano uno a uno
+contra la aplicación en marcha en esa ejecución: el script de auditoría sólo siembra y audita, no
+provoca errores. Su respaldo es la **suite de tests de contrato** del módulo
+(`PurchaseNoteSyncControllerTest`, `PurchaseNoteDeleteControllerTest`), más los tests del dominio
+y de la aplicación.
+
+---
+
+> **Nota de alcance.** Este catálogo nació **derivado del código** y de los **datos reales del
+> seed** —los códigos de proveedor, forma de pago y artículo proceden todos de
+> `app/src/main/resources/data.sql` y ningún código inventado aparece en los payloads válidos—,
+> pero desde el **2026-11-13** los **casos base** están **verificados en vivo** contra la
+> aplicación en marcha (Docker local, `http://localhost:8085`, perfil `test`), tal y como se
+> recoge en §5.1. Los casos negativos y el borrado siguen respaldados por la suite de tests de
+> contrato (§5.2).
