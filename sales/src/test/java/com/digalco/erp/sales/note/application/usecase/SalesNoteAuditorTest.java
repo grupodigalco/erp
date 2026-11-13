@@ -7,8 +7,8 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import com.digalco.erp.sales.note.application.dto.SalesNoteAuditResultDto;
-import com.digalco.erp.sales.note.application.dto.SalesNoteDiscrepancyDto;
+import com.digalco.erp.shared.application.audit.http.AuditResultDto;
+import com.digalco.erp.shared.application.audit.http.AuditDiscrepancyDto;
 import com.digalco.erp.sales.note.application.mapper.SalesNoteDtoMapper;
 import com.digalco.erp.sales.note.application.ports.ErpSalesNoteAuditGateway;
 import com.digalco.erp.sales.note.domain.entities.SalesNote;
@@ -67,7 +67,7 @@ class SalesNoteAuditorTest {
         when(gateway.findSnapshot(any()))
                 .thenReturn(Optional.of(snapshot(DOCUMENT_KEY, columns(AuditColumnKey.CUSTOMER_CODE, "00001"), List.of())));
 
-        SalesNoteAuditResultDto result = auditor.audit(note);
+        AuditResultDto result = auditor.audit(note);
 
         assertThat(result.documentKey()).isEqualTo(DOCUMENT_KEY);
         assertThat(result.discrepancies()).isEmpty();
@@ -78,18 +78,18 @@ class SalesNoteAuditorTest {
     void audit_of_a_note_absent_from_the_erp_reports_the_note_missing_in_the_erp() {
         when(gateway.findSnapshot(any())).thenReturn(Optional.empty());
 
-        SalesNoteAuditResultDto result = auditor.audit(note);
+        AuditResultDto result = auditor.audit(note);
 
         assertThat(result.discrepancies())
                 .extracting(
-                        SalesNoteDiscrepancyDto::documentKey,
-                        SalesNoteDiscrepancyDto::code,
-                        SalesNoteDiscrepancyDto::scope,
-                        SalesNoteDiscrepancyDto::lineNumber,
-                        SalesNoteDiscrepancyDto::field,
-                        SalesNoteDiscrepancyDto::expectedValue,
-                        SalesNoteDiscrepancyDto::actualValue,
-                        SalesNoteDiscrepancyDto::severity)
+                        AuditDiscrepancyDto::documentKey,
+                        AuditDiscrepancyDto::code,
+                        AuditDiscrepancyDto::scope,
+                        AuditDiscrepancyDto::lineNumber,
+                        AuditDiscrepancyDto::field,
+                        AuditDiscrepancyDto::expectedValue,
+                        AuditDiscrepancyDto::actualValue,
+                        AuditDiscrepancyDto::severity)
                 .containsExactly(tuple(
                         DOCUMENT_KEY,
                         AuditDiscrepancyCode.NOTE_MISSING_IN_ERP,
@@ -107,16 +107,16 @@ class SalesNoteAuditorTest {
         when(gateway.findSnapshot(any()))
                 .thenReturn(Optional.of(snapshot(DOCUMENT_KEY, columns(AuditColumnKey.CUSTOMER_CODE, "00002"), List.of())));
 
-        SalesNoteAuditResultDto result = auditor.audit(note);
+        AuditResultDto result = auditor.audit(note);
 
         assertThat(result.discrepancies())
                 .extracting(
-                        SalesNoteDiscrepancyDto::code,
-                        SalesNoteDiscrepancyDto::scope,
-                        SalesNoteDiscrepancyDto::field,
-                        SalesNoteDiscrepancyDto::expectedValue,
-                        SalesNoteDiscrepancyDto::actualValue,
-                        SalesNoteDiscrepancyDto::severity)
+                        AuditDiscrepancyDto::code,
+                        AuditDiscrepancyDto::scope,
+                        AuditDiscrepancyDto::field,
+                        AuditDiscrepancyDto::expectedValue,
+                        AuditDiscrepancyDto::actualValue,
+                        AuditDiscrepancyDto::severity)
                 .containsExactly(tuple(
                         AuditDiscrepancyCode.HEADER_FIELD_MISMATCH,
                         AuditDiscrepancyScope.HEADER,
@@ -134,16 +134,16 @@ class SalesNoteAuditorTest {
         when(gateway.findSnapshot(any()))
                 .thenReturn(Optional.of(snapshot(DOCUMENT_KEY, Map.of(), List.of(line(3, AuditColumnKey.ORDERED_QUANTITY, "02")))));
 
-        SalesNoteAuditResultDto result = auditor.audit(note);
+        AuditResultDto result = auditor.audit(note);
 
         assertThat(result.discrepancies())
                 .extracting(
-                        SalesNoteDiscrepancyDto::code,
-                        SalesNoteDiscrepancyDto::scope,
-                        SalesNoteDiscrepancyDto::lineNumber,
-                        SalesNoteDiscrepancyDto::field,
-                        SalesNoteDiscrepancyDto::expectedValue,
-                        SalesNoteDiscrepancyDto::actualValue)
+                        AuditDiscrepancyDto::code,
+                        AuditDiscrepancyDto::scope,
+                        AuditDiscrepancyDto::lineNumber,
+                        AuditDiscrepancyDto::field,
+                        AuditDiscrepancyDto::expectedValue,
+                        AuditDiscrepancyDto::actualValue)
                 .containsExactly(tuple(
                         AuditDiscrepancyCode.LINE_FIELD_MISMATCH,
                         AuditDiscrepancyScope.LINE,

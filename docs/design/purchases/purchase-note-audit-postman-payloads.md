@@ -5,12 +5,12 @@
 | **Módulo** | `purchase` — sin subdominio: el paquete es `com.digalco.erp.purchase` |
 | **Endpoints** | `POST /api/purchase-notes/audit` · `POST /api/purchase-notes/audit/batch` |
 | **Requisito** | RF-8d (auditoría de consistencia del albarán de compra) |
-| **Decisión** | [ADR-045](../../../docs/architecture/adr/ADR-045-auditoria-consistencia-albaran-compra-wingest.md) · [ADR-046](../../../docs/architecture/adr/ADR-046-auditoria-por-lotes-albaran-compra-wingest.md) |
+| **Decisión** | [ADR-045](../../../docs/architecture/adr/ADR-045-auditoria-consistencia-albaran-compra-wingest.md) · [ADR-046](../../../docs/architecture/adr/ADR-046-auditoria-por-lotes-albaran-compra-wingest.md) · [ADR-062](../../../docs/architecture/adr/ADR-062-contrato-http-canonico-de-auditoria-compartido.md) (el contrato HTTP canónico, **compartido con `sales`**) |
 | **Paquete** | `com.digalco.erp.purchase.infrastructure.http.controller` |
-| **Estado** | Payloads **derivados del código real** de `purchase/` y de los **datos reales del seed** (`app/src/main/resources/data.sql`), y **verificados contra la suite de tests** del módulo: `PurchaseNoteAuditControllerTest` (contrato HTTP), `WingestPurchaseNoteAuditGatewayTest` (adaptador de sólo lectura) y `PurchaseNoteLifecycleIT` (el ciclo completo contra **SQL Server real**, Testcontainers). **Verificado en vivo** el **2026-11-13** contra la aplicación en marcha (Docker local, `http://localhost:8085`, perfil `test`): la ejecución completa de `scripts/seed-and-test-purchase-audit.sh` **sembró** los albaranes `42`, `43` y `44` —los tres con **200**— y pasó **las seis auditorías** de este documento con los conteos que se anotan en §5 y §7 |
+| **Estado** | Payloads **derivados del código real** de `purchase/` y de los **datos reales del seed** (`app/src/main/resources/data.sql`), y **verificados contra la suite de tests** del módulo: `PurchaseNoteAuditControllerTest` (contrato HTTP), `WingestPurchaseNoteAuditGatewayTest` (adaptador de sólo lectura) y `PurchaseNoteLifecycleIT` (el ciclo completo contra **SQL Server real**, Testcontainers). **Verificado en vivo** el **2026-11-13** contra la aplicación en marcha (Docker local, `http://localhost:8085`, perfil `dev`, **SQL Server real**): la ejecución completa de `scripts/seed-and-test-purchase-audit.sh` **sembró** los albaranes `42`, `43` y `44` —los tres con **200**— y pasó **las seis auditorías** de este documento con los conteos que se anotan en §5 y §7, ya con el **contrato unificado** de ADR-062 |
 | **Idioma** | prosa en castellano; identificadores, literales y mensajes en inglés (ADR-024) |
 | **Alcance** | El payload unitario (idéntico, con discrepancia de cabecera, con discrepancia de línea y con nota inexistente) y el payload por lotes (camino feliz y camino con discrepancias y albarán de más), con la **forma exacta de las respuestas** y la **tabla de status HTTP de error** (§0.4) |
-| **Decisiones cerradas** | ADR-045 (el motor de auditoría compartido en `shared/application/audit/`) · ADR-046 (el lote por lotes, gemelo de compra) · ADR-007 (doble vía de construcción: la auditoría usa la vía **bypass**) · ADR-012 (UPSERT por clave natural) · ADR-025 (facturación) · ADR-026 (contadores) · ADR-037 (ejercicio a 2 dígitos) · ADR-050 / ADR-058 (contrato HTTP canónico) · ADR-054 (escala y redondeo del dinero) · ADR-061 (fechas `dd-MM-yyyy` en el borde REST) |
+| **Decisiones cerradas** | ADR-045 (el motor de auditoría compartido en `shared/application/audit/`) · ADR-046 (el lote por lotes, gemelo de compra) · ADR-062 (el contrato HTTP canónico, compartido con `sales`: los DTOs viven en `shared/application/audit/http/` y `unexpectedInErp` no expone columnas físicas) · ADR-007 (doble vía de construcción: la auditoría usa la vía **bypass**) · ADR-012 (UPSERT por clave natural) · ADR-025 (facturación) · ADR-026 (contadores) · ADR-037 (ejercicio a 2 dígitos) · ADR-050 / ADR-058 (contrato HTTP canónico) · ADR-054 (escala y redondeo del dinero) · ADR-061 (fechas `dd-MM-yyyy` en el borde REST) |
 | **Script** | [`scripts/seed-and-test-purchase-audit.sh`](../../../scripts/seed-and-test-purchase-audit.sh) — siembra, audita y **deja los albaranes vivos en la base de datos** |
 
 ---
@@ -52,13 +52,13 @@ que he guardado es lo que hay guardado en el ERP?"*, sin escribir nada:
 
 1. **El cuerpo unitario es el `PurchaseNoteRequest` completo**, exactamente el mismo contrato que
    `/sync`: sin el payload de Datom no hay contra qué comparar (el bridge es sin estado, ADR-001).
-2. **El cuerpo por lotes es `{startDate, endDate, notes}`**: un rango de fechas **y** la lista de
+2. **El cuerpo por lotes es `{from, to, notes}`**: un rango de fechas **y** la lista de
    albaranes que Datom ha enviado. El rango es lo que permite encontrar los albaranes que el ERP
-   tiene y Datom no envió.
+   tiene y Datom no envió. Es **exactamente el mismo cuerpo** que acepta el lote de `sales`.
 3. **Todas las fechas del contrato viajan en `dd-MM-yyyy`**, las del albarán y las del rango por
    lotes: desde ADR-061 el borde REST tiene **una sola** convención de fecha
    (`shared/infrastructure/http/RestDateSerializationConfiguration`) y ningún DTO declara su
-   propio formato. `startDate` / `endDate` son `LocalDate`, así que viajan como `01-03-2026`, no
+   propio formato. `from` / `to` son `LocalDate`, así que viajan como `01-03-2026`, no
    como `2026-03-01`. *Ojo:* esto es sólo el **borde REST**; dentro del informe, el valor de una
    columna de fecha comparada sigue siendo el **texto de la instantánea** (`yyyy-MM-dd`, el día al
    que pertenece la columna), porque es un valor comparado y no un campo del contrato.
@@ -127,7 +127,7 @@ error es siempre el `ErrorResponse` canónico: `{"error": ..., "message": ...}`
 | Código de proveedor `≤ 0` | `400` | `validation` | `InvalidCodeException` |
 | Código de forma de pago en blanco | `400` | `validation` | `InvalidPurchaseNoteValueException` |
 | Importe o cantidad negativo | `400` | `validation` | `InvalidPurchaseNoteValueException` |
-| Rango por lotes invertido (`startDate` posterior a `endDate`) | `400` | `validation` | `InvalidAuditBatchRangeException` (lanza `AuditPurchaseNoteBatchUseCase` **antes** de tocar el ERP) |
+| Rango por lotes invertido (`from` posterior a `to`) | `400` | `validation` | `InvalidAuditBatchRangeException` (lanza `AuditPurchaseNoteBatchUseCase` **antes** de tocar el ERP) |
 | Sin cabecera `Authorization: Bearer` o con un token inválido | `401` | — (sin cuerpo) | filtro de seguridad (`/api/purchase-notes/**` exige autenticación) |
 | Fallo SQL contra el ERP: timeout, conexión, error de integridad | `503` | `technical_error` | `TechnicalFailureException` → `WingestSqlExceptionTranslator` |
 | Un `DomainException` cualquiera | `422` | `validation` | `DomainException` → `GlobalExceptionHandler`. **En la práctica no se dispara desde estos endpoints**: la auditoría construye el agregado por la vía **bypass**, así que `InvalidPurchaseNoteException` (que es `DomainException`) no llega a evaluarse |
@@ -142,20 +142,33 @@ error es siempre el `ErrorResponse` canónico: `{"error": ..., "message": ...}`
 > `product_not_found`. No consulta ningún catálogo: auditar un albarán con un proveedor que no
 > existe es un **200** con la discrepancia `PROVIDER_CODE`.
 
-### 0.5 Las diferencias de contrato con la auditoría de ventas
+### 0.5 Un único contrato HTTP, compartido con `sales`
 
-El motor es compartido, pero **el contrato HTTP de cada módulo es el suyo**. Estas son las
-diferencias que hacen que un payload de ventas no valga para compra:
+Desde **ADR-062** el contrato HTTP de la auditoría es **uno**, y lo es **por construcción**:
+los cuatro DTOs que lo definen viven en `shared/application/audit/http/` y los dos módulos los
+producen en su propia capa de aplicación. No hay dos contratos parecidos: hay **un** contrato.
 
-| | `sales` | `purchase` |
+| Elemento | Forma | Vive en |
 |---|---|---|
-| Rango del lote | `from` / `to` | **`startDate` / `endDate`** |
-| Lista de informes del lote | `results` | **`reports`** |
-| Código de la discrepancia | `code` | **`type`** |
-| `documentKey` dentro de cada discrepancia | sí | **no** (vive en el informe que la contiene) |
-| Forma de `unexpectedInErp` | `type`, `documentKey`, `severity` | **`type`, `documentKey` + las columnas de cabecera** (`CAN`, `EJEALB`, `NUMALB`, `FECALB`, `CODPRO`, `TOTFAC`) |
-| Cabecera del informe unitario | `documentKey` + `discrepancies` | `documentKey` + `discrepancies` (igual) |
-| Columnas comparadas | 56 de cabecera y 17 de línea | **6 de cabecera y 8 de línea** |
+| Petición por lotes | `{from, to, notes}` | `AuditPurchaseNoteBatchRequest` / `SalesNoteAuditBatchRequestDto` (sólo cambia el DTO de albarán de `notes`) |
+| Informe unitario | `{documentKey, discrepancies}` | `AuditResultDto` |
+| Discrepancia | `{documentKey, scope, lineNumber, code, field, expectedValue, actualValue, severity}` | `AuditDiscrepancyDto` |
+| Informe por lotes | `{from, to, results, unexpectedInErp}` | `AuditBatchResultDto` |
+| Hallazgo de `unexpectedInErp` | `{type, documentKey, severity}` | `AuditUnexpectedNoteDto` |
+
+Lo que **queda** de diferente entre los dos módulos no es el contrato, sino **qué columnas
+compara cada uno**: `sales` compara 56 columnas de cabecera y 17 de línea, `purchase` compara 6
+de cabecera y 8 de línea. Esa diferencia es del **ERP y del módulo**, no del cable: se decide en
+los adaptadores (`PurchaseNoteAuditSnapshotMapper` /
+`SalesNoteAuditSnapshotMapper`) y sale de ellos como una clave semántica (`TOTAL_AMOUNT`,
+`lines[2].UNIT_PRICE`).
+
+> **Lo que este cambio rompe con Datom.** El contrato de **compra** cambia en seis puntos: el
+> rango de la petición y el de la respuesta (`startDate`/`endDate` → `from`/`to`), la lista de
+> informes (`reports` → `results`), el nombre del código de la discrepancia (`type` → `code`), la
+> aparición de `documentKey` dentro de cada discrepancia y la forma de `unexpectedInErp` (que
+> pierde las seis columnas físicas de Wingest y gana `severity`). El contrato de **ventas** no
+> cambia: ni un byte. Los **status HTTP** tampoco cambian en ninguno de los dos módulos.
 
 ---
 
@@ -336,9 +349,10 @@ La mutación es **de cabecera**: el albarán declara un **total de 130,00** en l
   "documentKey": "26/000042",
   "discrepancies": [
     {
+      "documentKey": "26/000042",
       "scope": "HEADER",
       "lineNumber": null,
-      "type": "HEADER_FIELD_MISMATCH",
+      "code": "HEADER_FIELD_MISMATCH",
       "field": "TOTAL_AMOUNT",
       "expectedValue": "130.000000",
       "actualValue": "121.000000",
@@ -358,8 +372,8 @@ La mutación es **de cabecera**: el albarán declara un **total de 130,00** en l
 > para el dominio. Y como la auditoría construye el agregado por la vía **bypass**, ni siquiera le
 > exigiría cuadrar.
 >
-> **El `field` no lleva `documentKey` dentro.** En el contrato de compra la discrepancia no repite
-> la clave del documento: vive en el informe que la contiene.
+> **La discrepancia lleva su propia `documentKey`.** Es el contrato canónico compartido
+> (ADR-062): cada discrepancia se lee sola, sin necesidad de volver al informe que la contiene.
 
 ### 3.3 Caso con discrepancia — la línea 2 dice otra cosa
 
@@ -411,72 +425,80 @@ base imponible y el total se recalculan para que el documento siga siendo cohere
   "documentKey": "26/000043",
   "discrepancies": [
     {
+      "documentKey": "26/000043",
       "scope": "HEADER",
       "lineNumber": null,
-      "type": "HEADER_FIELD_MISMATCH",
+      "code": "HEADER_FIELD_MISMATCH",
       "field": "TAX_BASE_1",
       "expectedValue": "2042.500000",
       "actualValue": "1999.000000",
       "severity": "ERROR"
     },
     {
+      "documentKey": "26/000043",
       "scope": "HEADER",
       "lineNumber": null,
-      "type": "HEADER_FIELD_MISMATCH",
+      "code": "HEADER_FIELD_MISMATCH",
       "field": "TAX_AMOUNT_1",
       "expectedValue": "428.930000",
       "actualValue": "419.790000",
       "severity": "ERROR"
     },
     {
+      "documentKey": "26/000043",
       "scope": "HEADER",
       "lineNumber": null,
-      "type": "HEADER_FIELD_MISMATCH",
+      "code": "HEADER_FIELD_MISMATCH",
       "field": "TOTAL_AMOUNT",
       "expectedValue": "2471.430000",
       "actualValue": "2418.790000",
       "severity": "ERROR"
     },
     {
+      "documentKey": "26/000043",
       "scope": "LINE",
       "lineNumber": 2,
-      "type": "LINE_FIELD_MISMATCH",
+      "code": "LINE_FIELD_MISMATCH",
       "field": "lines[2].ORDERED_QUANTITY",
       "expectedValue": "4.000000",
       "actualValue": "3.000000",
       "severity": "ERROR"
     },
     {
+      "documentKey": "26/000043",
       "scope": "LINE",
       "lineNumber": 2,
-      "type": "LINE_FIELD_MISMATCH",
+      "code": "LINE_FIELD_MISMATCH",
       "field": "lines[2].SHIPPED_QUANTITY",
       "expectedValue": "4.000000",
       "actualValue": "3.000000",
       "severity": "ERROR"
     },
     {
+      "documentKey": "26/000043",
       "scope": "LINE",
       "lineNumber": 2,
-      "type": "LINE_FIELD_MISMATCH",
+      "code": "LINE_FIELD_MISMATCH",
       "field": "lines[2].UNIT_PRICE",
       "expectedValue": "30.000000",
       "actualValue": "25.500000",
       "severity": "ERROR"
     },
     {
+      "documentKey": "26/000043",
       "scope": "LINE",
       "lineNumber": 2,
-      "type": "LINE_FIELD_MISMATCH",
+      "code": "LINE_FIELD_MISMATCH",
       "field": "lines[2].UNIT_COST",
       "expectedValue": "30.000000",
       "actualValue": "25.500000",
       "severity": "ERROR"
     },
     {
+      "documentKey": "26/000043",
       "scope": "LINE",
       "lineNumber": 2,
-      "type": "LINE_FIELD_MISMATCH",
+      "code": "LINE_FIELD_MISMATCH",
       "field": "lines[2].LINE_SUBTOTAL",
       "expectedValue": "120.000000",
       "actualValue": "76.500000",
@@ -532,9 +554,10 @@ curl -s -X POST "http://localhost:8086/api/purchase-notes/audit" \
   "documentKey": "26/009999",
   "discrepancies": [
     {
+      "documentKey": "26/009999",
       "scope": "HEADER",
       "lineNumber": null,
-      "type": "NOTE_MISSING_IN_ERP",
+      "code": "NOTE_MISSING_IN_ERP",
       "field": null,
       "expectedValue": null,
       "actualValue": null,
@@ -559,8 +582,8 @@ Rango `01-03-2026 .. 31-03-2026` (cubre las fechas de emisión de los tres albar
 
 ```json
 {
-  "startDate": "01-03-2026",
-  "endDate": "31-03-2026",
+  "from": "01-03-2026",
+  "to": "31-03-2026",
   "notes": [
     {
       "exercise": 2026,
@@ -653,9 +676,9 @@ Rango `01-03-2026 .. 31-03-2026` (cubre las fechas de emisión de los tres albar
 
 ```json
 {
-  "startDate": "01-03-2026",
-  "endDate": "31-03-2026",
-  "reports": [
+  "from": "01-03-2026",
+  "to": "31-03-2026",
+  "results": [
     {
       "documentKey": "26/000042",
       "discrepancies": []
@@ -683,8 +706,8 @@ línea 2 cambiada (§3.3), y **el `44` omitido** del listado.
 
 ```json
 {
-  "startDate": "01-03-2026",
-  "endDate": "31-03-2026",
+  "from": "01-03-2026",
+  "to": "31-03-2026",
   "notes": [
     {
       "exercise": 2026,
@@ -749,16 +772,17 @@ línea 2 cambiada (§3.3), y **el `44` omitido** del listado.
 
 ```json
 {
-  "startDate": "01-03-2026",
-  "endDate": "31-03-2026",
-  "reports": [
+  "from": "01-03-2026",
+  "to": "31-03-2026",
+  "results": [
     {
       "documentKey": "26/000042",
       "discrepancies": [
         {
+          "documentKey": "26/000042",
           "scope": "HEADER",
           "lineNumber": null,
-          "type": "HEADER_FIELD_MISMATCH",
+          "code": "HEADER_FIELD_MISMATCH",
           "field": "TOTAL_AMOUNT",
           "expectedValue": "130.000000",
           "actualValue": "121.000000",
@@ -770,72 +794,80 @@ línea 2 cambiada (§3.3), y **el `44` omitido** del listado.
       "documentKey": "26/000043",
       "discrepancies": [
         {
+          "documentKey": "26/000043",
           "scope": "HEADER",
           "lineNumber": null,
-          "type": "HEADER_FIELD_MISMATCH",
+          "code": "HEADER_FIELD_MISMATCH",
           "field": "TAX_BASE_1",
           "expectedValue": "2042.500000",
           "actualValue": "1999.000000",
           "severity": "ERROR"
         },
         {
+          "documentKey": "26/000043",
           "scope": "HEADER",
           "lineNumber": null,
-          "type": "HEADER_FIELD_MISMATCH",
+          "code": "HEADER_FIELD_MISMATCH",
           "field": "TAX_AMOUNT_1",
           "expectedValue": "428.930000",
           "actualValue": "419.790000",
           "severity": "ERROR"
         },
         {
+          "documentKey": "26/000043",
           "scope": "HEADER",
           "lineNumber": null,
-          "type": "HEADER_FIELD_MISMATCH",
+          "code": "HEADER_FIELD_MISMATCH",
           "field": "TOTAL_AMOUNT",
           "expectedValue": "2471.430000",
           "actualValue": "2418.790000",
           "severity": "ERROR"
         },
         {
+          "documentKey": "26/000043",
           "scope": "LINE",
           "lineNumber": 2,
-          "type": "LINE_FIELD_MISMATCH",
+          "code": "LINE_FIELD_MISMATCH",
           "field": "lines[2].ORDERED_QUANTITY",
           "expectedValue": "4.000000",
           "actualValue": "3.000000",
           "severity": "ERROR"
         },
         {
+          "documentKey": "26/000043",
           "scope": "LINE",
           "lineNumber": 2,
-          "type": "LINE_FIELD_MISMATCH",
+          "code": "LINE_FIELD_MISMATCH",
           "field": "lines[2].SHIPPED_QUANTITY",
           "expectedValue": "4.000000",
           "actualValue": "3.000000",
           "severity": "ERROR"
         },
         {
+          "documentKey": "26/000043",
           "scope": "LINE",
           "lineNumber": 2,
-          "type": "LINE_FIELD_MISMATCH",
+          "code": "LINE_FIELD_MISMATCH",
           "field": "lines[2].UNIT_PRICE",
           "expectedValue": "30.000000",
           "actualValue": "25.500000",
           "severity": "ERROR"
         },
         {
+          "documentKey": "26/000043",
           "scope": "LINE",
           "lineNumber": 2,
-          "type": "LINE_FIELD_MISMATCH",
+          "code": "LINE_FIELD_MISMATCH",
           "field": "lines[2].UNIT_COST",
           "expectedValue": "30.000000",
           "actualValue": "25.500000",
           "severity": "ERROR"
         },
         {
+          "documentKey": "26/000043",
           "scope": "LINE",
           "lineNumber": 2,
-          "type": "LINE_FIELD_MISMATCH",
+          "code": "LINE_FIELD_MISMATCH",
           "field": "lines[2].LINE_SUBTOTAL",
           "expectedValue": "120.000000",
           "actualValue": "76.500000",
@@ -848,12 +880,7 @@ línea 2 cambiada (§3.3), y **el `44` omitido** del listado.
     {
       "type": "NOTE_UNEXPECTED_IN_ERP",
       "documentKey": "26/000044",
-      "CAN": "B",
-      "EJEALB": 26,
-      "NUMALB": 44,
-      "FECALB": "12-03-2026",
-      "CODPRO": 3366,
-      "TOTFAC": 363.000000
+      "severity": "WARNING"
     }
   ]
 }
@@ -881,26 +908,26 @@ Qué está marcando cada elemento:
 >
 > Y por eso su elemento **no tiene** `scope`, `lineNumber`, `field`, `expectedValue` ni
 > `actualValue`: no se compara ninguna columna. Es un **hallazgo** con el **tipo**, la **clave del
-> documento** y las **seis columnas de cabecera** que el ERP tiene (`CAN`, `EJEALB`, `NUMALB`,
-> `FECALB`, `CODPRO`, `TOTFAC`). El contrato de compra lo declara así a propósito: el transport de
-> un módulo no expone el motor compartido. En `sales` el mismo hallazgo lleva sólo `type`,
-> `documentKey` y `severity`.
+> documento** y la **severidad** (`WARNING`): exactamente el mismo elemento que devuelve `sales`
+> (ADR-062). Las columnas físicas de `albfaccp` que el contrato de compra publicaba (`CAN`,
+> `EJEALB`, `NUMALB`, `FECALB`, `CODPRO`, `TOTFAC`) **dejan de viajar** —y de leerse: el adaptador
+> de la lectura por rango sólo proyecta la clave natural del documento.
 
 ### 4.3 La forma de la respuesta por lotes
 
 | Campo | Qué es |
 |---|---|
-| `startDate` / `endDate` | El rango auditado, en `dd-MM-yyyy` (ADR-061) |
-| `reports` | **Un informe por albarán enviado**, con la misma forma que el unitario: `documentKey` + `discrepancies` |
-| `unexpectedInErp` | Los albaranes que el ERP tiene en el rango y Datom no envió. Cada elemento es un **hallazgo**, no una discrepancia: `type`, `documentKey` y las seis columnas de cabecera |
+| `from` / `to` | El rango auditado, en `dd-MM-yyyy` (ADR-061) |
+| `results` | **Un informe por albarán enviado**, con la misma forma que el unitario: `documentKey` + `discrepancies` |
+| `unexpectedInErp` | Los albaranes que el ERP tiene en el rango y Datom no envió. Cada elemento es un **hallazgo**, no una discrepancia: `type`, `documentKey` y `severity` |
 
 El informe por lotes **es la suma de los informes unitarios** más el paso de "albaranes de más": el
 lote no reimplementa la comparación (ADR-046), llama al auditor por albarán.
 
 La **ventana** del lote es inclusiva por día y está anclada a la **fecha de emisión** (`FECALB`),
 no al ejercicio: una ventana que cruce el cambio de año se resuelve por la fecha de emisión. El
-rango invertido (`startDate` posterior a `endDate`) se rechaza con un **`400` `validation`**
-(`batch audit end date must not be earlier than the start date`) antes de llegar al ERP (§0.4).
+rango invertido (`from` posterior a `to`) se rechaza con un **`400` `validation`**
+(`batch audit 'to' must not be earlier than 'from'`) antes de llegar al ERP (§0.4).
 
 ---
 
@@ -932,7 +959,7 @@ manual.
 
 > **Verificación en vivo (2026-11-13).** La ejecución completa de
 > `scripts/seed-and-test-purchase-audit.sh` contra la aplicación en marcha (Docker local,
-> `http://localhost:8085`, perfil `test`) **sembró** los albaranes `42`, `43` y `44` —los tres con
+> `http://localhost:8085`, perfil `dev`, **SQL Server real**) **sembró** los albaranes `42`, `43` y `44` —los tres con
 > **200**— y pasó las seis auditorías de este documento:
 >
 > | Comprobación | Resultado observado |
@@ -961,7 +988,7 @@ manual.
 | Puerto | El perfil `test` escucha en el **8086** (`app/src/main/resources/application-test.yml`). El script sondea el **8086** primero, y después el 8085 y el 8080; `BASE_URL` lo fija |
 | Token | `local-dev-token-change-me` (`erp.security.token`). Sin `Authorization: Bearer` la respuesta es un **`401`** sin cuerpo (§0.4) |
 | Base de datos | H2 **en memoria** con `ddl-auto: create-drop`: al parar la aplicación, los albaranes sembrados desaparecen |
-| Fechas | Todo el borde REST usa `dd-MM-yyyy` (ADR-061), también `startDate`/`endDate` del lote. Dentro del informe, el valor de una columna de fecha es el día ISO (`2026-03-01`) |
+| Fechas | Todo el borde REST usa `dd-MM-yyyy` (ADR-061), también `from`/`to` del lote. Dentro del informe, el valor de una columna de fecha es el día ISO (`2026-03-01`) |
 | Contadores | La auditoría **no los avanza**: el lado esperado se construye con identificadores ficticios (`0`) y esas columnas no se comparan |
 | `idcompra` / `IDLINEA` | Identificadores internos de Wingest: **nunca** se comparan y **nunca** se reservan en una auditoría |
 | `EJEFAC` / `NUMFAC` | Los pone Wingest al facturar: **nunca** se comparan (ADR-025) |
@@ -992,7 +1019,7 @@ Los status de esta tabla son los que produce el código y los que fijan los test
 
 | Evidencia | Qué fija |
 |---|---|
-| `PurchaseNoteAuditControllerTest` | 200 con `{documentKey, discrepancies}`; 200 con `{startDate, endDate, reports, unexpectedInErp}`; el nombre del campo de la discrepancia (`type`) y el de las columnas del hallazgo (`CAN`, `EJEALB`, `NUMALB`, `FECALB`, `CODPRO`, `TOTFAC`); 400 (JSON malformado, campo ausente, ejercicio inválido, valor malformado, código malformado, rango invertido); 422 `validation`; 503 `technical_error`; 401 sin token |
+| `PurchaseNoteAuditControllerTest` | 200 con `{documentKey, discrepancies}`; 200 con `{from, to, results, unexpectedInErp}`; el nombre del campo de la discrepancia (`code`) y el `documentKey` que la acompaña; la forma del hallazgo (`type`, `documentKey`, `severity`) y la **ausencia** de las columnas físicas (`CAN`, `EJEALB`, `NUMALB`, `FECALB`, `CODPRO`, `TOTFAC`); 400 (JSON malformado, campo ausente, ejercicio inválido, valor malformado, código malformado, rango invertido); 422 `validation`; 503 `technical_error`; 401 sin token |
 | `WingestPurchaseNoteAuditGatewayTest` | Que la auditoría **no escribe ni reserva identificadores**, que el lado esperado se construye con los escritores del ERP, que el rango es inclusivo por día y que el fallo SQL es un `TechnicalFailureException` |
 | `PurchaseNoteLifecycleIT` (SQL Server real) | Que el albarán que el bridge escribe audita con **cero** discrepancias y que una cabecera con otro total produce exactamente un `HEADER_FIELD_MISMATCH` sobre `TOTAL_AMOUNT` |
 
@@ -1000,7 +1027,7 @@ Los status de esta tabla son los que produce el código y los que fijan los test
 > seed** —los códigos de proveedor, forma de pago y artículo proceden todos de
 > `app/src/main/resources/data.sql` y ningún código inventado aparece en los payloads válidos—,
 > pero desde el **2026-11-13** está **verificado en vivo** contra la aplicación en marcha: Docker
-> local, `http://localhost:8085`, perfil `test`. La ejecución completa de
+> local, `http://localhost:8085`, perfil `dev` (SQL Server real). La ejecución completa de
 > `scripts/seed-and-test-purchase-audit.sh` sembró los albaranes `42`, `43` y `44` (los tres con
 > **200**) y pasó las seis auditorías con los conteos anotados arriba.
 >

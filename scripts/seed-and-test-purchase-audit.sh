@@ -18,17 +18,19 @@
 #   scripts/seed-and-test-purchase-audit.sh
 #   BASE_URL=http://localhost:8086 ERP_TOKEN=my-token scripts/seed-and-test-purchase-audit.sh
 #
-# The bridge must be running with the `test` profile, which is the one that brings
-# the H2 in-memory database with the seed, the port 8086 and the bearer token:
-#   ./mvnw -pl app spring-boot:run -Dspring-boot.run.profiles=test
+# The bridge must be running against a Wingest-like database with the seed of
+# the catalogue (provider 3366, the articles of the notes and the payment method XI).
+# The deployed environment is the Docker stack of the `dev` profile, which publishes
+# the bridge on 8085 and SQL Server on 1433:
+#   docker compose up -d --build
 #
 # Environment:
 #   BASE_URL  base URL of the bridge. When it is not set the script probes
 #             http://localhost:8086 (the port of the `test` profile) and then
 #             http://localhost:8085 and http://localhost:8080, and falls back to
 #             http://localhost:8086.
-#   ERP_TOKEN bearer token of the API (erp.security.token of the `test` profile
-#             is `local-dev-token-change-me`).
+#   ERP_TOKEN bearer token of the API (erp.security.token of the `test` and `dev`
+#             profiles is `local-dev-token-change-me`).
 
 set -euo pipefail
 
@@ -116,6 +118,76 @@ counts() {
   python3 "${SUPPORT_DIR}/render-report.py" "$1" --counts
 }
 
+# contract <response file> <unit|batch>: prints the deviations of the response from
+# the canonical audit contract of the bridge (shared/application/audit/http/): the
+# properties of the contract that are missing, the obsolete ones and the physical
+# columns of the external ERP that must never travel in the report.
+contract() {
+  python3 - "${1}" "${2}" <<'PY'
+import json
+import sys
+
+path, kind = sys.argv[1], sys.argv[2]
+with open(path, encoding="utf-8") as handle:
+    report = json.load(handle)
+
+DISCREPANCY_KEYS = {
+    "documentKey", "scope", "lineNumber", "code", "field", "expectedValue", "actualValue", "severity",
+}
+FINDING_KEYS = {"type", "documentKey", "severity"}
+RAW_COLUMNS = {"CAN", "EJEALB", "NUMALB", "FECALB", "CODPRO", "TOTFAC"}
+
+problems = []
+
+if kind == "batch":
+    for key in ("from", "to", "results", "unexpectedInErp"):
+        if key not in report:
+            problems.append(f"falta '{key}'")
+    for key in ("startDate", "endDate", "reports"):
+        if key in report:
+            problems.append(f"propiedad obsoleta '{key}'")
+    results = report.get("results") or []
+else:
+    for key in ("documentKey", "discrepancies"):
+        if key not in report:
+            problems.append(f"falta '{key}'")
+    results = [report]
+
+for result in results:
+    for discrepancy in result.get("discrepancies") or []:
+        for key in ("documentKey", "scope", "code", "severity"):
+            if key not in discrepancy:
+                problems.append(f"la discrepancia no lleva '{key}'")
+        for key in discrepancy:
+            if key not in DISCREPANCY_KEYS:
+                problems.append(f"la discrepancia lleva '{key}'")
+
+for finding in report.get("unexpectedInErp") or []:
+    for key in ("type", "documentKey", "severity"):
+        if key not in finding:
+            problems.append(f"el hallazgo no lleva '{key}'")
+    for key in finding:
+        if key not in FINDING_KEYS:
+            problems.append(f"el hallazgo lleva '{key}'")
+    for key in RAW_COLUMNS & set(finding):
+        problems.append(f"el hallazgo expone la columna fisica '{key}'")
+
+print("; ".join(problems))
+PY
+}
+
+# severities <response file>: prints the severities of the findings of unexpectedInErp.
+severities() {
+  python3 - "${1}" <<'PY'
+import json
+import sys
+
+with open(sys.argv[1], encoding="utf-8") as handle:
+    report = json.load(handle)
+print(",".join(finding.get("severity", "-") for finding in report.get("unexpectedInErp") or []))
+PY
+}
+
 # -------------------------------------------------------------------- main ---
 
 section "Entorno"
@@ -157,6 +229,12 @@ if [ "${status}" = "200" ]; then
     total=0*) ok "sin discrepancias (${summary})" ;;
     *) fail "se esperaban 0 discrepancias (${summary})" ;;
   esac
+  problems="$(contract "${GENERATED_DIR}/audit-42-ok.json" unit)"
+  if [ -z "${problems}" ]; then
+    ok "la respuesta unitaria usa el contrato canonico de auditoria"
+  else
+    fail "la respuesta unitaria se aparta del contrato canonico: ${problems}"
+  fi
 else
   fail "la auditoría unitaria devolvió ${status}"
   cat "${GENERATED_DIR}/audit-42-ok.json"
@@ -221,6 +299,12 @@ if [ "${status}" = "200" ]; then
     "total=0 unexpected=0"*) ok "lote consistente (${summary})" ;;
     *) fail "se esperaban 0 discrepancias en el lote (${summary})" ;;
   esac
+  problems="$(contract "${GENERATED_DIR}/batch-happy-response.json" batch)"
+  if [ -z "${problems}" ]; then
+    ok "la respuesta por lotes usa el contrato canonico de auditoria"
+  else
+    fail "la respuesta por lotes se aparta del contrato canonico: ${problems}"
+  fi
 else
   fail "la auditoría por lotes devolvió ${status}"
   cat "${GENERATED_DIR}/batch-happy-response.json"
@@ -241,6 +325,17 @@ if [ "${status}" = "200" ]; then
     *NOTE_UNEXPECTED_IN_ERP*) ok "el albarán omitido se ha detectado (${summary})" ;;
     *) fail "se esperaba una NOTE_UNEXPECTED_IN_ERP (${summary})" ;;
   esac
+  found_severities="$(severities "${GENERATED_DIR}/batch-mutated-response.json")"
+  case "${found_severities}" in
+    *WARNING*) ok "el hallazgo del albarán omitido es WARNING (${found_severities})" ;;
+    *) fail "se esperaba una severidad WARNING en NOTE_UNEXPECTED_IN_ERP (${found_severities})" ;;
+  esac
+  problems="$(contract "${GENERATED_DIR}/batch-mutated-response.json" batch)"
+  if [ -z "${problems}" ]; then
+    ok "la respuesta por lotes usa el contrato canonico de auditoria"
+  else
+    fail "la respuesta por lotes se aparta del contrato canonico: ${problems}"
+  fi
 else
   fail "la auditoría por lotes devolvió ${status}"
   cat "${GENERATED_DIR}/batch-mutated-response.json"

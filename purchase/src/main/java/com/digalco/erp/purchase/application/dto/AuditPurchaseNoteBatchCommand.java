@@ -4,8 +4,8 @@ import java.time.LocalDate;
 import java.util.List;
 
 public record AuditPurchaseNoteBatchCommand(
-        LocalDate startDate,
-        LocalDate endDate,
+        LocalDate from,
+        LocalDate to,
         List<PurchaseNoteCommand> notes) {
 
     public AuditPurchaseNoteBatchCommand {

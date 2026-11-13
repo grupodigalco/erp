@@ -11,12 +11,12 @@ import static org.mockito.Mockito.when;
 
 import com.digalco.erp.catalog.infrastructure.erp.wingest.testutil.ProductEntityMother;
 import com.digalco.erp.sales.note.application.dto.SalesNoteAuditBatchRequestDto;
-import com.digalco.erp.sales.note.application.dto.SalesNoteAuditResultDto;
+import com.digalco.erp.shared.application.audit.http.AuditResultDto;
 import com.digalco.erp.sales.note.application.dto.SalesNoteCurrencyDto;
 import com.digalco.erp.sales.note.application.dto.SalesNoteCustomerDto;
 import com.digalco.erp.sales.note.application.dto.SalesNoteDatesDto;
-import com.digalco.erp.sales.note.application.dto.SalesNoteDiscrepancyDto;
-import com.digalco.erp.sales.note.application.dto.UnexpectedSalesNote;
+import com.digalco.erp.shared.application.audit.http.AuditDiscrepancyDto;
+import com.digalco.erp.shared.application.audit.http.AuditUnexpectedNoteDto;
 import com.digalco.erp.sales.note.application.dto.SalesNoteDto;
 import com.digalco.erp.sales.note.application.dto.SalesNoteLineDto;
 import com.digalco.erp.sales.note.application.dto.SalesNoteLineHierarchyDto;
@@ -103,28 +103,28 @@ class AuditSalesNoteBatchUseCaseTest {
     @Test
     @DisplayName("lists one result per note, in the order Datom sent them")
     void execute_lists_one_result_per_note_in_the_order_datom_sent_them() {
-        List<SalesNoteAuditResultDto> results = useCase.execute(request(List.of(noteDto(42), noteDto(77)))).results();
+        List<AuditResultDto> results = useCase.execute(request(List.of(noteDto(42), noteDto(77)))).results();
 
-        assertThat(results).extracting(SalesNoteAuditResultDto::documentKey)
+        assertThat(results).extracting(AuditResultDto::documentKey)
                 .containsExactly(key(42), key(77));
     }
 
     @Test
     @DisplayName("reports a note absent from the external ERP as NOTE_MISSING_IN_ERP")
     void execute_reports_a_note_absent_from_the_external_erp() {
-        List<SalesNoteAuditResultDto> results = useCase.execute(request(List.of(noteDto(42)))).results();
+        List<AuditResultDto> results = useCase.execute(request(List.of(noteDto(42)))).results();
 
         assertThat(results).hasSize(1);
         assertThat(results.get(0).discrepancies())
                 .extracting(
-                        SalesNoteDiscrepancyDto::documentKey,
-                        SalesNoteDiscrepancyDto::code,
-                        SalesNoteDiscrepancyDto::scope,
-                        SalesNoteDiscrepancyDto::lineNumber,
-                        SalesNoteDiscrepancyDto::field,
-                        SalesNoteDiscrepancyDto::expectedValue,
-                        SalesNoteDiscrepancyDto::actualValue,
-                        SalesNoteDiscrepancyDto::severity)
+                        AuditDiscrepancyDto::documentKey,
+                        AuditDiscrepancyDto::code,
+                        AuditDiscrepancyDto::scope,
+                        AuditDiscrepancyDto::lineNumber,
+                        AuditDiscrepancyDto::field,
+                        AuditDiscrepancyDto::expectedValue,
+                        AuditDiscrepancyDto::actualValue,
+                        AuditDiscrepancyDto::severity)
                 .containsExactly(tuple(
                         key(42),
                         AuditDiscrepancyCode.NOTE_MISSING_IN_ERP,
@@ -141,13 +141,13 @@ class AuditSalesNoteBatchUseCaseTest {
     void execute_reports_a_note_the_external_erp_holds_inside_the_range_and_datom_did_not_send() {
         erpNotes.add(new ErpNote(key(99), LocalDate.of(2026, 1, 20)));
 
-        List<UnexpectedSalesNote> unexpected = useCase.execute(request(List.of(noteDto(42)))).unexpectedInErp();
+        List<AuditUnexpectedNoteDto> unexpected = useCase.execute(request(List.of(noteDto(42)))).unexpectedInErp();
 
         assertThat(unexpected)
                 .extracting(
-                        UnexpectedSalesNote::type,
-                        UnexpectedSalesNote::documentKey,
-                        UnexpectedSalesNote::severity)
+                        AuditUnexpectedNoteDto::type,
+                        AuditUnexpectedNoteDto::documentKey,
+                        AuditUnexpectedNoteDto::severity)
                 .containsExactly(tuple(
                         AuditDiscrepancyCode.NOTE_UNEXPECTED_IN_ERP,
                         key(99),
@@ -159,7 +159,7 @@ class AuditSalesNoteBatchUseCaseTest {
     void execute_reports_no_unexpected_note_when_the_external_erp_holds_a_note_datom_did_send() {
         erpNotes.add(new ErpNote(key(42), LocalDate.of(2026, 1, 15)));
 
-        List<UnexpectedSalesNote> unexpected = useCase.execute(request(List.of(noteDto(42)))).unexpectedInErp();
+        List<AuditUnexpectedNoteDto> unexpected = useCase.execute(request(List.of(noteDto(42)))).unexpectedInErp();
 
         assertThat(unexpected).isEmpty();
     }
@@ -169,7 +169,7 @@ class AuditSalesNoteBatchUseCaseTest {
     void execute_reports_no_unexpected_note_for_a_note_the_external_erp_holds_outside_the_range() {
         erpNotes.add(new ErpNote(key(99), LocalDate.of(2026, 2, 10)));
 
-        List<UnexpectedSalesNote> unexpected = useCase.execute(request(List.of(noteDto(42)))).unexpectedInErp();
+        List<AuditUnexpectedNoteDto> unexpected = useCase.execute(request(List.of(noteDto(42)))).unexpectedInErp();
 
         assertThat(unexpected).isEmpty();
     }
@@ -202,12 +202,12 @@ class AuditSalesNoteBatchUseCaseTest {
     void execute_reports_a_note_of_another_exercise_as_unexpected_even_when_the_number_is_the_same() {
         erpNotes.add(new ErpNote(key(25, 42), LocalDate.of(2026, 1, 20)));
 
-        List<UnexpectedSalesNote> unexpected = useCase.execute(request(List.of(noteDto(42)))).unexpectedInErp();
+        List<AuditUnexpectedNoteDto> unexpected = useCase.execute(request(List.of(noteDto(42)))).unexpectedInErp();
 
         assertThat(unexpected)
                 .extracting(
-                        UnexpectedSalesNote::type,
-                        UnexpectedSalesNote::documentKey)
+                        AuditUnexpectedNoteDto::type,
+                        AuditUnexpectedNoteDto::documentKey)
                 .containsExactly(tuple(AuditDiscrepancyCode.NOTE_UNEXPECTED_IN_ERP, key(25, 42)));
     }
 
@@ -216,12 +216,12 @@ class AuditSalesNoteBatchUseCaseTest {
     void execute_reports_every_note_of_the_range_as_unexpected_when_datom_sent_none() {
         erpNotes.add(new ErpNote(key(99), LocalDate.of(2026, 1, 20)));
 
-        List<UnexpectedSalesNote> unexpected = useCase.execute(request(List.of())).unexpectedInErp();
+        List<AuditUnexpectedNoteDto> unexpected = useCase.execute(request(List.of())).unexpectedInErp();
 
         assertThat(unexpected)
                 .extracting(
-                        UnexpectedSalesNote::type,
-                        UnexpectedSalesNote::documentKey)
+                        AuditUnexpectedNoteDto::type,
+                        AuditUnexpectedNoteDto::documentKey)
                 .containsExactly(tuple(AuditDiscrepancyCode.NOTE_UNEXPECTED_IN_ERP, key(99)));
     }
 

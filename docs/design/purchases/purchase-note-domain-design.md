@@ -45,7 +45,7 @@ diagramas de puertos y adaptadores** de los casos de uso. Ninguno duplica a los 
 | **`purchase-note-domain-design.md`** (este fichero) | Documento **integral** del módulo: aggregate root, entidad de línea, value objects, política de escalas, invariantes P1..P13 / A1 / V1..V7, persistencia real en Wingest y contrato HTTP | Lectura completa del módulo |
 | [`purchase-note-aggregate-root-spec.md`](purchase-note-aggregate-root-spec.md) | **Especificación técnica normativa de la raíz**: identidad, estados, liquidación económica, invariantes de agregación, persistencia y algoritmo de construcción validada / bypass | Cuando el cambio afecta a la **cabecera**, a las **reglas entre cabecera y líneas** o a la **construcción del agregado** |
 | [`purchase-note-postman-payloads.md`](purchase-note-postman-payloads.md) | **Catálogo de payloads JSON** con datos reales del seed: alta, UPSERT y borrado del albarán de compra, guardas de referencia (`provider_not_found`, `payment_method_not_found`, `product_not_found`), invariante de cuadre de la base imponible, cap de `FORPAG`, truncado de `DESMOD` y qué se persiste en `albfaccp` / `albfaclp` | Pruebas manuales (Postman / `curl`) y referencia de lo que se persiste |
-| [`purchase-note-audit-postman-payloads.md`](purchase-note-audit-postman-payloads.md) | **Catálogo de payloads de auditoría** (RF-8d): auditoría unitaria y por lotes con sus respuestas, el vocabulario de discrepancias y las diferencias de contrato frente a la auditoría de `sales` | Pruebas manuales de la auditoría y referencia del informe de discrepancias |
+| [`purchase-note-audit-postman-payloads.md`](purchase-note-audit-postman-payloads.md) | **Catálogo de payloads de auditoría** (RF-8d): auditoría unitaria y por lotes con sus respuestas, el vocabulario de discrepancias y el contrato HTTP **canónico y compartido con `sales`** (ADR-062) | Pruebas manuales de la auditoría y referencia del informe de discrepancias |
 | [`sync-purchase-note-usecase-ports.svg`](sync-purchase-note-usecase-ports.svg) | Puertos y adaptadores del caso de uso de **sincronización** | Modificar el camino de escritura |
 | [`delete-purchase-note-usecase-ports.svg`](delete-purchase-note-usecase-ports.svg) | Puertos y adaptadores del caso de uso de **borrado** | Modificar el borrado |
 | [`audit-purchase-notes-usecase-ports.svg`](audit-purchase-notes-usecase-ports.svg) | Puertos y adaptadores de la **auditoría** (unitaria y por lotes) | Modificar la auditoría |
@@ -916,7 +916,7 @@ borrado ordenado.
 | Puerto | Métodos | Implementación | ¿Depende del vendor? |
 |---|---|---|---|
 | `ErpPurchaseNoteGateway` | `isAlreadyInvoiced`, `save`, `exists`, `delete` | `WingestPurchaseNoteGateway` | **Sí** (`erp.adapter=wingest`) |
-| `ErpPurchaseNoteAuditGateway` | `expectedSnapshot`, `findSnapshot`, `findByDateRange` | `WingestPurchaseNoteAuditGateway` | **Sí** (`erp.adapter=wingest`) |
+| `ErpPurchaseNoteAuditGateway` | `expectedSnapshot`, `findSnapshot`, `findDocumentKeysByDateRange` | `WingestPurchaseNoteAuditGateway` | **Sí** (`erp.adapter=wingest`) |
 | `ErpPurchaseProviderReferenceGateway` | `existsProvider(Code)` | `ProviderReferenceGateway` | **No** (ADR-048) |
 | `ErpPurchasePaymentMethodReferenceGateway` | `existsPaymentMethod(PaymentMethodCode)` | `PaymentMethodReferenceGateway` | **No** (ADR-048) |
 | `ErpPurchaseProductReferenceGateway` | `existsProduct(String)` | `ProductReferenceGateway` | **No** (ADR-048) |
@@ -940,8 +940,8 @@ Los tres casos de uso son **clases concretas** sin interfaz propia (ADR-059):
 |---|---|---|---|
 | `SyncPurchaseNoteUseCase` | `application/usecase/` | `ErpPurchaseNoteGateway` + los 3 de referencia | `Result<PurchaseNoteId, PurchaseNoteSyncError>` |
 | `DeletePurchaseNoteUseCase` | `application/usecase/` | `ErpPurchaseNoteGateway` | `Result<Void, PurchaseNoteDeleteError>` |
-| `AuditPurchaseNoteUseCase` | `application/usecase/` | `ErpPurchaseNoteAuditGateway` (vía `PurchaseNoteAuditor`) | `PurchaseNoteAuditReport` |
-| `AuditPurchaseNoteBatchUseCase` | `application/usecase/` | `ErpPurchaseNoteAuditGateway` (vía `PurchaseNoteAuditor`) | `PurchaseNoteBatchAuditReport` |
+| `AuditPurchaseNoteUseCase` | `application/usecase/` | `ErpPurchaseNoteAuditGateway` (vía `PurchaseNoteAuditor`) | `AuditResultDto` — el contrato canónico de `shared/application/audit/http/` (ADR-062) |
+| `AuditPurchaseNoteBatchUseCase` | `application/usecase/` | `ErpPurchaseNoteAuditGateway` (vía `PurchaseNoteAuditor`) | `AuditBatchResultDto` — el mismo contrato canónico (ADR-062) |
 
 `PurchaseNoteAuditor` es un colaborador de aplicación (no un caso de uso) que encapsula la
 comparación de snapshots; el caso de uso por lotes lo **orquesta**, no lo reimplementa
@@ -982,8 +982,8 @@ silencio del OpenAPI.
 |---|---|---|---|
 | `POST` | `/api/purchase-notes/sync` | 200 `SyncPurchaseNoteResponse(exercise, number)` | 400 `validation` · 409 `already_invoiced` · 422 `provider_not_found` / `payment_method_not_found` / `product_not_found` / `validation` · 503 `technical_error` |
 | `DELETE` | `/api/purchase-notes/{exercise}/{number}` | 204 sin cuerpo | 400 `validation` · 404 `not_found` · 409 `already_invoiced` · 422 `validation` · 503 `technical_error` |
-| `POST` | `/api/purchase-notes/audit` | 200 `PurchaseNoteAuditReport` | 400 `validation` · 422 `validation` · 503 `technical_error` |
-| `POST` | `/api/purchase-notes/audit/batch` | 200 `BatchAuditResponse` | 400 `validation` (rango invertido) · 422 `validation` · 503 `technical_error` |
+| `POST` | `/api/purchase-notes/audit` | 200 `AuditResultDto` | 400 `validation` · 422 `validation` · 503 `technical_error` |
+| `POST` | `/api/purchase-notes/audit/batch` | 200 `AuditBatchResultDto` | 400 `validation` (rango invertido) · 422 `validation` · 503 `technical_error` |
 
 Todos ellos exigen `Bearer` token: sin él, **401**.
 
@@ -1044,6 +1044,15 @@ verificado en `WingestPurchaseNoteAuditGatewayTest.the_audit_never_writes_and_ne
 El rango del batch es **inclusivo por día** y la consulta es **semiabierta**
 (`>= from` y `< toExclusive`), de modo que el último día del rango se alcanza completo.
 
+**El contrato HTTP de la auditoría es canónico y compartido con `sales`** (ADR-062): los
+cuatro DTOs que lo definen (`AuditResultDto`, `AuditDiscrepancyDto`, `AuditBatchResultDto`,
+`AuditUnexpectedNoteDto`) viven en `shared/application/audit/http/` y los dos módulos los
+producen en su propia capa de aplicación. El informe por lotes es `{from, to, results,
+unexpectedInErp}` y el hallazgo de `unexpectedInErp` publica `type`, `documentKey` y
+`severity`: **ninguna** columna física de `albfaccp` (`CAN`, `EJEALB`, `NUMALB`, `FECALB`,
+`CODPRO`, `TOTFAC`) sale del adaptador —la lectura por rango sólo proyecta la clave natural
+del documento (`findDocumentKeysByDateRange`).
+
 ---
 
 ## 8. Verificación y trazabilidad
@@ -1076,7 +1085,7 @@ fiscal/Exercise    identity/Code    money/DecimalScales
 
 ```
 ErpPurchaseNoteGateway.java                isAlreadyInvoiced · save · exists · delete
-ErpPurchaseNoteAuditGateway.java           expectedSnapshot · findSnapshot · findByDateRange
+ErpPurchaseNoteAuditGateway.java           expectedSnapshot · findSnapshot · findDocumentKeysByDateRange
 ErpPurchaseProviderReferenceGateway.java   existsProvider
 ErpPurchasePaymentMethodReferenceGateway.java  existsPaymentMethod
 ErpPurchaseProductReferenceGateway.java    existsProduct
@@ -1195,4 +1204,5 @@ ADR-058-taxonomia-canonica-de-excepciones-y-contrato-http-global.md  400 / 422 /
 ADR-059-convencion-de-casos-de-uso-sin-interfaces-ficticias.md  casos de uso como clases concretas
 ADR-060-convencion-nombres-mappers-y-traductores.md         vocabulario de nombres de los mappers
 ADR-061-contrato-fechas-en-formato-espanol-en-el-borde-rest.md  fechas dd-MM-yyyy en el borde REST
+ADR-062-contrato-http-canonico-de-auditoria-compartido.md  el contrato HTTP de auditoría, compartido con sales
 ```

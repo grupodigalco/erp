@@ -2,8 +2,6 @@ package com.digalco.erp.purchase.application;
 
 import com.digalco.erp.catalog.application.usecase.ProductLocator;
 import com.digalco.erp.purchase.application.dto.DeletePurchaseNoteCommand;
-import com.digalco.erp.purchase.application.dto.Discrepancy;
-import com.digalco.erp.purchase.application.dto.PurchaseNoteAuditReport;
 import com.digalco.erp.purchase.application.dto.PurchaseNoteCommand;
 import com.digalco.erp.purchase.application.dto.PurchaseNoteLineCommand;
 import com.digalco.erp.purchase.application.error.PurchaseNoteDeleteError;
@@ -28,6 +26,8 @@ import com.digalco.erp.purchase.infrastructure.gateway.ProviderReferenceGateway;
 import com.digalco.erp.provider.application.usecase.ProviderLocator;
 import com.digalco.erp.provider.infrastructure.erp.wingest.gateway.WingestProviderGateway;
 import com.digalco.erp.shared.application.audit.AuditDiscrepancyCode;
+import com.digalco.erp.shared.application.audit.http.AuditDiscrepancyDto;
+import com.digalco.erp.shared.application.audit.http.AuditResultDto;
 import com.digalco.erp.shared.application.usecase.PaymentMethodLocator;
 import com.digalco.erp.shared.application.usecase.PostalCodeProjectionResolver;
 import com.digalco.erp.shared.domain.valueobjects.fiscal.Exercise;
@@ -445,7 +445,7 @@ class PurchaseNoteLifecycleIT extends AbstractMssqlIT {
             em.flush();
             em.clear();
 
-            PurchaseNoteAuditReport report = auditUseCase.execute(anAuditCommand());
+            AuditResultDto report = auditUseCase.execute(anAuditCommand());
 
             assertThat(report.documentKey()).isEqualTo(DOCUMENT_KEY);
             assertThat(report.discrepancies())
@@ -460,10 +460,10 @@ class PurchaseNoteLifecycleIT extends AbstractMssqlIT {
             em.flush();
             em.clear();
 
-            PurchaseNoteAuditReport report = auditUseCase.execute(anAuditCommandWithTotal(new BigDecimal("61.50")));
+            AuditResultDto report = auditUseCase.execute(anAuditCommandWithTotal(new BigDecimal("61.50")));
 
             assertThat(report.discrepancies())
-                    .extracting(Discrepancy::type, Discrepancy::field)
+                    .extracting(AuditDiscrepancyDto::code, AuditDiscrepancyDto::field)
                     .containsExactly(tuple(AuditDiscrepancyCode.HEADER_FIELD_MISMATCH, "TOTAL_AMOUNT"));
         }
     }

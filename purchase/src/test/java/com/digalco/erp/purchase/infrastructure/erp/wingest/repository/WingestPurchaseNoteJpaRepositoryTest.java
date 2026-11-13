@@ -14,7 +14,6 @@ import com.digalco.erp.shared.domain.valueobjects.identity.Code;
 import com.digalco.erp.shared.infrastructure.erp.wingest.mapping.WingestDateTranslator;
 import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -49,7 +48,7 @@ class WingestPurchaseNoteJpaRepositoryTest {
         entityManager.flush();
         entityManager.clear();
 
-        List<PurchaseNoteHeaderRow> rows = repository.findByIssueDateRange(CHANNEL,
+        List<PurchaseNoteDocumentKeyRow> rows = repository.findByIssueDateRange(CHANNEL,
                 WingestDateTranslator.toColumn(LocalDate.of(2026, 3, 1)),
                 WingestDateTranslator.exclusiveUpperBound(LocalDate.of(2026, 3, 5)));
 
@@ -59,23 +58,17 @@ class WingestPurchaseNoteJpaRepositoryTest {
     }
 
     @Test
-    @DisplayName("The range query projects the six header columns of the row")
-    void findByIssueDateRange_projects_the_six_header_columns() {
+    @DisplayName("The range query projects only the columns of the natural key of the row")
+    void findByIssueDateRange_projects_only_the_columns_of_the_natural_key() {
         persist(aNote(100, LocalDate.of(2026, 3, 1)));
         entityManager.flush();
         entityManager.clear();
 
-        List<PurchaseNoteHeaderRow> rows = repository.findByIssueDateRange(CHANNEL,
+        List<PurchaseNoteDocumentKeyRow> rows = repository.findByIssueDateRange(CHANNEL,
                 WingestDateTranslator.toColumn(LocalDate.of(2026, 3, 1)),
                 WingestDateTranslator.exclusiveUpperBound(LocalDate.of(2026, 3, 1)));
 
-        assertThat(rows).containsExactly(new PurchaseNoteHeaderRow(
-                CHANNEL,
-                STORED_EXERCISE,
-                100,
-                LocalDateTime.of(2026, 3, 1, 0, 0),
-                42,
-                new BigDecimal("36.300000")));
+        assertThat(rows).containsExactly(new PurchaseNoteDocumentKeyRow(STORED_EXERCISE, 100));
     }
 
     @Test
@@ -88,7 +81,7 @@ class WingestPurchaseNoteJpaRepositoryTest {
         entityManager.flush();
         entityManager.clear();
 
-        List<PurchaseNoteHeaderRow> rows = repository.findByIssueDateRange(CHANNEL,
+        List<PurchaseNoteDocumentKeyRow> rows = repository.findByIssueDateRange(CHANNEL,
                 WingestDateTranslator.toColumn(LocalDate.of(2026, 3, 1)),
                 WingestDateTranslator.exclusiveUpperBound(LocalDate.of(2026, 3, 1)));
 

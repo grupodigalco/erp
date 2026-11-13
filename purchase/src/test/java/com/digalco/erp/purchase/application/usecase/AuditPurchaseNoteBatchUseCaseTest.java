@@ -10,12 +10,8 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.digalco.erp.purchase.application.dto.AuditPurchaseNoteBatchCommand;
-import com.digalco.erp.purchase.application.dto.Discrepancy;
-import com.digalco.erp.purchase.application.dto.PurchaseNoteBatchAuditReport;
 import com.digalco.erp.purchase.application.dto.PurchaseNoteCommand;
-import com.digalco.erp.purchase.application.dto.PurchaseNoteHeader;
 import com.digalco.erp.purchase.application.dto.PurchaseNoteLineCommand;
-import com.digalco.erp.purchase.application.dto.UnexpectedPurchaseNote;
 import com.digalco.erp.purchase.application.error.InvalidAuditBatchRangeException;
 import com.digalco.erp.purchase.application.ports.ErpPurchaseNoteAuditGateway;
 import com.digalco.erp.shared.application.audit.AuditColumn;
@@ -25,6 +21,9 @@ import com.digalco.erp.shared.application.audit.AuditDiscrepancyCode;
 import com.digalco.erp.shared.application.audit.AuditDiscrepancySeverity;
 import com.digalco.erp.shared.application.audit.AuditLineSnapshot;
 import com.digalco.erp.shared.application.audit.AuditSnapshot;
+import com.digalco.erp.shared.application.audit.http.AuditBatchResultDto;
+import com.digalco.erp.shared.application.audit.http.AuditDiscrepancyDto;
+import com.digalco.erp.shared.application.audit.http.AuditUnexpectedNoteDto;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.LinkedHashMap;
@@ -44,9 +43,9 @@ class AuditPurchaseNoteBatchUseCaseTest {
 
     private static final String DOCUMENT_KEY = "26/000100";
 
-    private static final LocalDate START_DATE = LocalDate.of(2026, 3, 1);
+    private static final LocalDate FROM_DATE = LocalDate.of(2026, 3, 1);
 
-    private static final LocalDate END_DATE = LocalDate.of(2026, 3, 31);
+    private static final LocalDate TO_DATE = LocalDate.of(2026, 3, 31);
 
     private final ErpPurchaseNoteAuditGateway gateway = mock(ErpPurchaseNoteAuditGateway.class);
 
@@ -58,7 +57,7 @@ class AuditPurchaseNoteBatchUseCaseTest {
     void answerTheExpectedSnapshotByDefault() {
         when(gateway.expectedSnapshot(any()))
                 .thenReturn(snapshot(DOCUMENT_KEY, headerColumns(), List.of(line(1, lineColumns()))));
-        when(gateway.findByDateRange(any(), any())).thenReturn(List.of());
+        when(gateway.findDocumentKeysByDateRange(any(), any())).thenReturn(List.of());
     }
 
     @Test
@@ -67,13 +66,13 @@ class AuditPurchaseNoteBatchUseCaseTest {
         when(gateway.findSnapshot(any(), any()))
                 .thenReturn(Optional.of(snapshot(DOCUMENT_KEY, headerColumns(), List.of(line(1, lineColumns())))));
 
-        PurchaseNoteBatchAuditReport report = useCase.execute(aCommand(START_DATE, END_DATE, List.of(aNoteCommand())));
+        AuditBatchResultDto report = useCase.execute(aCommand(FROM_DATE, TO_DATE, List.of(aNoteCommand())));
 
-        assertThat(report.startDate()).isEqualTo(START_DATE);
-        assertThat(report.endDate()).isEqualTo(END_DATE);
-        assertThat(report.reports()).hasSize(1);
-        assertThat(report.reports().get(0).documentKey()).isEqualTo(DOCUMENT_KEY);
-        assertThat(report.reports().get(0).discrepancies()).isEmpty();
+        assertThat(report.from()).isEqualTo(FROM_DATE);
+        assertThat(report.to()).isEqualTo(TO_DATE);
+        assertThat(report.results()).hasSize(1);
+        assertThat(report.results().get(0).documentKey()).isEqualTo(DOCUMENT_KEY);
+        assertThat(report.results().get(0).discrepancies()).isEmpty();
         assertThat(report.unexpectedInErp()).isEmpty();
     }
 
@@ -82,11 +81,11 @@ class AuditPurchaseNoteBatchUseCaseTest {
     void execute_reports_a_note_absent_from_the_external_erp_in_its_own_report() {
         when(gateway.findSnapshot(any(), any())).thenReturn(Optional.empty());
 
-        PurchaseNoteBatchAuditReport report = useCase.execute(aCommand(START_DATE, END_DATE, List.of(aNoteCommand())));
+        AuditBatchResultDto report = useCase.execute(aCommand(FROM_DATE, TO_DATE, List.of(aNoteCommand())));
 
-        assertThat(report.reports()).hasSize(1);
-        assertThat(report.reports().get(0).discrepancies())
-                .extracting(Discrepancy::type, Discrepancy::severity)
+        assertThat(report.results()).hasSize(1);
+        assertThat(report.results().get(0).discrepancies())
+                .extracting(AuditDiscrepancyDto::code, AuditDiscrepancyDto::severity)
                 .containsExactly(tuple(AuditDiscrepancyCode.NOTE_MISSING_IN_ERP, AuditDiscrepancySeverity.ERROR));
     }
 
@@ -95,29 +94,19 @@ class AuditPurchaseNoteBatchUseCaseTest {
     void execute_reports_the_notes_the_external_erp_holds_and_datom_did_not_send() {
         when(gateway.findSnapshot(any(), any()))
                 .thenReturn(Optional.of(snapshot(DOCUMENT_KEY, headerColumns(), List.of(line(1, lineColumns())))));
-        when(gateway.findByDateRange(START_DATE, END_DATE)).thenReturn(List.of(aHeader("26/000200", 200)));
+        when(gateway.findDocumentKeysByDateRange(FROM_DATE, TO_DATE)).thenReturn(List.of("26/000200"));
 
-        PurchaseNoteBatchAuditReport report = useCase.execute(aCommand(START_DATE, END_DATE, List.of(aNoteCommand())));
+        AuditBatchResultDto report = useCase.execute(aCommand(FROM_DATE, TO_DATE, List.of(aNoteCommand())));
 
         assertThat(report.unexpectedInErp())
                 .extracting(
-                        UnexpectedPurchaseNote::type,
-                        UnexpectedPurchaseNote::documentKey,
-                        UnexpectedPurchaseNote::can,
-                        UnexpectedPurchaseNote::ejealb,
-                        UnexpectedPurchaseNote::numalb,
-                        UnexpectedPurchaseNote::fecalb,
-                        UnexpectedPurchaseNote::codpro,
-                        UnexpectedPurchaseNote::totfac)
+                        AuditUnexpectedNoteDto::type,
+                        AuditUnexpectedNoteDto::documentKey,
+                        AuditUnexpectedNoteDto::severity)
                 .containsExactly(tuple(
                         AuditDiscrepancyCode.NOTE_UNEXPECTED_IN_ERP,
                         "26/000200",
-                        "B",
-                        26,
-                        200,
-                        LocalDate.of(2026, 3, 5),
-                        42,
-                        new BigDecimal("60.50")));
+                        AuditDiscrepancySeverity.WARNING));
     }
 
     @Test
@@ -125,9 +114,9 @@ class AuditPurchaseNoteBatchUseCaseTest {
     void execute_does_not_report_as_unexpected_a_note_that_both_sides_hold() {
         when(gateway.findSnapshot(any(), any()))
                 .thenReturn(Optional.of(snapshot(DOCUMENT_KEY, headerColumns(), List.of(line(1, lineColumns())))));
-        when(gateway.findByDateRange(START_DATE, END_DATE)).thenReturn(List.of(aHeader(DOCUMENT_KEY, NOTE_NUMBER)));
+        when(gateway.findDocumentKeysByDateRange(FROM_DATE, TO_DATE)).thenReturn(List.of(DOCUMENT_KEY));
 
-        PurchaseNoteBatchAuditReport report = useCase.execute(aCommand(START_DATE, END_DATE, List.of(aNoteCommand())));
+        AuditBatchResultDto report = useCase.execute(aCommand(FROM_DATE, TO_DATE, List.of(aNoteCommand())));
 
         assertThat(report.unexpectedInErp()).isEmpty();
     }
@@ -135,45 +124,45 @@ class AuditPurchaseNoteBatchUseCaseTest {
     @Test
     @DisplayName("rejects an inverted range and never consults the external ERP")
     void execute_rejects_an_inverted_range_and_never_consults_the_external_erp() {
-        assertThatThrownBy(() -> useCase.execute(aCommand(END_DATE, START_DATE, List.of(aNoteCommand()))))
+        assertThatThrownBy(() -> useCase.execute(aCommand(TO_DATE, FROM_DATE, List.of(aNoteCommand()))))
                 .isInstanceOf(InvalidAuditBatchRangeException.class)
-                .hasMessage("batch audit end date must not be earlier than the start date");
+                .hasMessage("batch audit 'to' must not be earlier than 'from'");
 
         verify(gateway, never()).expectedSnapshot(any());
         verify(gateway, never()).findSnapshot(any(), any());
-        verify(gateway, never()).findByDateRange(any(), any());
+        verify(gateway, never()).findDocumentKeysByDateRange(any(), any());
     }
 
     @Test
-    @DisplayName("rejects a missing start date and never consults the external ERP")
-    void execute_rejects_a_missing_start_date_and_never_consults_the_external_erp() {
-        assertThatThrownBy(() -> useCase.execute(aCommand(null, END_DATE, List.of(aNoteCommand()))))
+    @DisplayName("rejects a missing 'from' and never consults the external ERP")
+    void execute_rejects_a_missing_from_and_never_consults_the_external_erp() {
+        assertThatThrownBy(() -> useCase.execute(aCommand(null, TO_DATE, List.of(aNoteCommand()))))
                 .isInstanceOf(InvalidAuditBatchRangeException.class)
-                .hasMessage("batch audit start date must not be null");
+                .hasMessage("batch audit 'from' must not be null");
 
-        verify(gateway, never()).findByDateRange(any(), any());
+        verify(gateway, never()).findDocumentKeysByDateRange(any(), any());
     }
 
     @Test
-    @DisplayName("rejects a missing end date and never consults the external ERP")
-    void execute_rejects_a_missing_end_date_and_never_consults_the_external_erp() {
-        assertThatThrownBy(() -> useCase.execute(aCommand(START_DATE, null, List.of(aNoteCommand()))))
+    @DisplayName("rejects a missing 'to' and never consults the external ERP")
+    void execute_rejects_a_missing_to_and_never_consults_the_external_erp() {
+        assertThatThrownBy(() -> useCase.execute(aCommand(FROM_DATE, null, List.of(aNoteCommand()))))
                 .isInstanceOf(InvalidAuditBatchRangeException.class)
-                .hasMessage("batch audit end date must not be null");
+                .hasMessage("batch audit 'to' must not be null");
 
-        verify(gateway, never()).findByDateRange(any(), any());
+        verify(gateway, never()).findDocumentKeysByDateRange(any(), any());
     }
 
-    private static AuditPurchaseNoteBatchCommand aCommand(LocalDate startDate, LocalDate endDate,
+    private static AuditPurchaseNoteBatchCommand aCommand(LocalDate from, LocalDate to,
                                                          List<PurchaseNoteCommand> notes) {
-        return new AuditPurchaseNoteBatchCommand(startDate, endDate, notes);
+        return new AuditPurchaseNoteBatchCommand(from, to, notes);
     }
 
     private static PurchaseNoteCommand aNoteCommand() {
         return new PurchaseNoteCommand(
                 EXERCISE,
                 NOTE_NUMBER,
-                START_DATE,
+                FROM_DATE,
                 42,
                 "C1",
                 new BigDecimal("30.00"),
@@ -181,11 +170,6 @@ class AuditPurchaseNoteBatchUseCaseTest {
                 new BigDecimal("36.30"),
                 List.of(new PurchaseNoteLineCommand(1, "ART-1", new BigDecimal("2.000000"),
                         new BigDecimal("15.00"), new BigDecimal("30.00"), "raw material")));
-    }
-
-    private static PurchaseNoteHeader aHeader(String documentKey, int number) {
-        return new PurchaseNoteHeader(documentKey, "B", 26, number, LocalDate.of(2026, 3, 5), 42,
-                new BigDecimal("60.50"));
     }
 
     private static Map<AuditColumnKey, AuditColumn> headerColumns() {
