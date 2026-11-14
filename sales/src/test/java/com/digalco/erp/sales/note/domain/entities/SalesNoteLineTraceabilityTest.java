@@ -7,12 +7,12 @@ import com.digalco.erp.sales.note.domain.exception.InvalidSalesNoteValueExceptio
 import com.digalco.erp.sales.note.domain.valueobjects.BatchNumber;
 import com.digalco.erp.sales.note.domain.valueobjects.LineBatchAllocation;
 import com.digalco.erp.sales.note.domain.valueobjects.LineCommercialPricing;
-import com.digalco.erp.sales.note.domain.valueobjects.LineDescription;
+import com.digalco.erp.shared.domain.valueobjects.line.LineDescription;
 import com.digalco.erp.sales.note.domain.valueobjects.LineDiscount;
 import com.digalco.erp.sales.note.domain.valueobjects.LineHierarchy;
-import com.digalco.erp.sales.note.domain.valueobjects.LineNumber;
+import com.digalco.erp.shared.domain.valueobjects.line.LineNumber;
 import com.digalco.erp.sales.note.domain.valueobjects.LineTaxInfo;
-import com.digalco.erp.sales.note.domain.valueobjects.Quantity;
+import com.digalco.erp.shared.domain.valueobjects.quantity.Quantity;
 import com.digalco.erp.sales.note.domain.valueobjects.SerialNumber;
 import com.digalco.erp.sales.note.domain.valueobjects.VatRate;
 import com.digalco.erp.sales.note.domain.valueobjects.WarrantyCoverage;

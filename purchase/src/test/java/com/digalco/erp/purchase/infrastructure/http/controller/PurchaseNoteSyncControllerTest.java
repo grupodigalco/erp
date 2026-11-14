@@ -1,22 +1,20 @@
 package com.digalco.erp.purchase.infrastructure.http.controller;
 
 import com.digalco.erp.purchase.application.dto.PurchaseNoteCommand;
-import com.digalco.erp.purchase.application.error.PaymentMethodCodeTooLongException;
-import com.digalco.erp.purchase.application.error.PurchaseNoteSyncError;
+import com.digalco.erp.purchase.application.dto.PurchaseNoteDto;
 import com.digalco.erp.purchase.application.usecase.PurchaseNoteAlreadyInvoicedException;
+import com.digalco.erp.purchase.application.usecase.PurchaseNotePaymentMethodNotFoundException;
+import com.digalco.erp.purchase.application.usecase.PurchaseNoteProductNotFoundException;
+import com.digalco.erp.purchase.application.usecase.PurchaseNoteProviderNotFoundException;
 import com.digalco.erp.purchase.application.usecase.SyncPurchaseNoteUseCase;
-import com.digalco.erp.purchase.domain.model.vo.PaymentMethodCode;
+import com.digalco.erp.purchase.domain.exception.InvalidPurchaseNoteValueException;
 import com.digalco.erp.purchase.domain.model.vo.PurchaseNoteId;
-import com.digalco.erp.purchase.domain.model.vo.PurchaseNoteNumber;
+import com.digalco.erp.shared.domain.exception.MalformedPayloadException;
 import com.digalco.erp.shared.domain.exception.TechnicalFailureException;
-import com.digalco.erp.shared.domain.valueobjects.fiscal.Exercise;
-import com.digalco.erp.shared.domain.valueobjects.identity.Code;
-import com.digalco.erp.shared.domain.valueobjects.identity.InvalidCodeException;
 import com.digalco.erp.shared.infrastructure.security.ApplicationSecurityProperties;
 import com.digalco.erp.shared.infrastructure.http.GlobalExceptionHandler;
 import com.digalco.erp.shared.infrastructure.security.SecurityConfig;
 import com.digalco.erp.shared.infrastructure.security.SwaggerUserDetailsService;
-import com.digalco.erp.shared.result.Result;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -33,7 +31,9 @@ import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
@@ -59,32 +59,84 @@ class PurchaseNoteSyncControllerTest {
     private static final String VALID_PAYLOAD = """
             {
               "exercise": 2026,
+              "series": "MAIN",
               "number": 42,
-              "issueDate": "01-03-2026",
-              "providerCode": 42,
-              "paymentMethodCode": "C1",
-              "taxableBase": 30.00,
-              "vatAmount": 6.30,
-              "totalAmount": 36.30,
+              "dates": {
+                "issueDate": "01-03-2026",
+                "deliveryDate": "05-03-2026",
+                "orderDate": "25-02-2026"
+              },
+              "references": {},
+              "provider": {"code": 42, "tradeName": "Proveedor Uno"},
+              "paymentMethod": {"paymentMethod": "C1"},
+              "taxConfiguration": {
+                "vatRegime": "R1",
+                "vatExemption": "NONE",
+                "vatRates": [{"vatType": "STANDARD", "percentage": 21.00}]
+              },
+              "totals": {
+                "taxableBase": 30.00,
+                "taxAmount": 6.30,
+                "withholdingAmount": 0.00,
+                "total": 36.30,
+                "breakdown": [
+                  {"vatType": "STANDARD", "percentage": 21.00, "taxableBase": 30.00,
+                   "taxAmount": 6.30, "totalAmount": 36.30}
+                ]
+              },
+              "observations": {},
+              "currency": {"currency": "EUR"},
               "lines": [
                 {
                   "lineNumber": 1,
-                  "productCode": "ART-1",
-                  "quantity": 2.000000,
-                  "unitPrice": 15.00,
-                  "subtotal": 10.00,
-                  "description": "raw material"
-                },
-                {
-                  "lineNumber": 2,
-                  "productCode": "ART-2",
-                  "quantity": 1.000000,
-                  "unitPrice": 20.00,
-                  "subtotal": 20.00
+                  "sku": "ART-1",
+                  "description": "Materia prima",
+                  "weight": 1.500,
+                  "quantity": 2.000,
+                  "warrantyDays": -1,
+                  "pricing": {
+                    "unitCost": 10.00,
+                    "unitPrice": 15.00,
+                    "discount": {"kind": "NONE"}
+                  },
+                  "taxInfo": {"vatType": "STANDARD", "vatRate": 21.00}
                 }
               ]
             }
             """;
+
+    // The note the use case returns: the state that the external ERP really holds.
+    private static final PurchaseNoteDto PERSISTED_NOTE = new PurchaseNoteDto(
+            2026,
+            "MAIN",
+            42,
+            new PurchaseNoteDto.Dates(LocalDate.of(2026, 3, 1), null, LocalDate.of(2026, 2, 25)),
+            new PurchaseNoteDto.References(null, null, null),
+            new PurchaseNoteDto.Provider(42, null),
+            null,
+            new PurchaseNoteDto.PaymentMethod("Contado", null, null, null),
+            null,
+            new PurchaseNoteDto.TaxConfiguration("R1", "NONE",
+                    List.of(new PurchaseNoteDto.VatRate("STANDARD", new BigDecimal("21.00"))), null),
+            new PurchaseNoteDto.Totals(new BigDecimal("30.00"), new BigDecimal("6.30"),
+                    new BigDecimal("0.00"), new BigDecimal("36.30"),
+                    List.of(new PurchaseNoteDto.BreakdownLine("STANDARD", new BigDecimal("21.00"),
+                            new BigDecimal("30.00"), new BigDecimal("6.30"), new BigDecimal("36.30")))),
+            null,
+            new PurchaseNoteDto.Observations(null, null),
+            new PurchaseNoteDto.Currency("EUR", null),
+            List.of(new PurchaseNoteDto.Line(
+                    1,
+                    "ART-1",
+                    "Materia prima",
+                    new BigDecimal("1.500"),
+                    new BigDecimal("2.000"),
+                    null,
+                    new PurchaseNoteDto.Pricing(new BigDecimal("10.00"), new BigDecimal("15.00"),
+                            new PurchaseNoteDto.Discount("NONE", List.of(), null)),
+                    new PurchaseNoteDto.TaxInfo("STANDARD", new BigDecimal("21.00")),
+                    List.of(),
+                    List.of())));
 
     @Autowired
     MockMvc mvc;
@@ -106,10 +158,10 @@ class PurchaseNoteSyncControllerTest {
     class HappyPath {
 
         @Test
-        @DisplayName("a valid purchase note returns 200 with the synchronized note identity")
-        void validPurchaseNote_returns200WithTheSynchronizedIdentity() throws Exception {
+        @DisplayName("a valid purchase note returns 200 with the rehydrated purchase note")
+        void validPurchaseNote_returns200WithTheRehydratedPurchaseNote() throws Exception {
             when(useCase.execute(any(PurchaseNoteCommand.class)))
-                    .thenReturn(new Result.Ok<>(PurchaseNoteId.create(2026, 42)));
+                    .thenReturn(PERSISTED_NOTE);
 
             mvc.perform(post("/api/purchase-notes/sync")
                             .header("Authorization", "Bearer " + TOKEN)
@@ -117,24 +169,71 @@ class PurchaseNoteSyncControllerTest {
                             .content(VALID_PAYLOAD))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.exercise").value(2026))
-                    .andExpect(jsonPath("$.number").value(42));
+                    .andExpect(jsonPath("$.series").value("MAIN"))
+                    .andExpect(jsonPath("$.number").value(42))
+                    .andExpect(jsonPath("$.provider.code").value(42))
+                    .andExpect(jsonPath("$.totals.taxableBase").value(30.00))
+                    .andExpect(jsonPath("$.totals.total").value(36.30))
+                    .andExpect(jsonPath("$.lines[0].lineNumber").value(1))
+                    .andExpect(jsonPath("$.lines[0].sku").value("ART-1"))
+                    .andExpect(jsonPath("$.lines[0].quantity").value(2.000))
+                    .andExpect(jsonPath("$.currency.currency").value("EUR"));
+        }
+
+        @Test
+        @DisplayName("the response is the whole document and not only the identity of the note")
+        void theResponseIsTheWholeDocumentAndNotOnlyTheIdentityOfTheNote() throws Exception {
+            when(useCase.execute(any(PurchaseNoteCommand.class)))
+                    .thenReturn(PERSISTED_NOTE);
+
+            String body = mvc.perform(post("/api/purchase-notes/sync")
+                            .header("Authorization", "Bearer " + TOKEN)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(VALID_PAYLOAD))
+                    .andExpect(status().isOk())
+                    .andReturn().getResponse().getContentAsString();
+
+            assertThat(body).contains("\"lines\"").contains("\"totals\"").contains("\"currency\"");
+        }
+
+        @Test
+        @DisplayName("the command reaches the use case with the whole payload of Datom")
+        void theCommandReachesTheUseCaseWithTheWholePayload() throws Exception {
+            when(useCase.execute(any(PurchaseNoteCommand.class)))
+                    .thenReturn(PERSISTED_NOTE);
+
+            mvc.perform(post("/api/purchase-notes/sync")
+                            .header("Authorization", "Bearer " + TOKEN)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(VALID_PAYLOAD))
+                    .andExpect(status().isOk());
 
             ArgumentCaptor<PurchaseNoteCommand> captor = ArgumentCaptor.forClass(PurchaseNoteCommand.class);
             verify(useCase).execute(captor.capture());
             PurchaseNoteCommand command = captor.getValue();
             assertThat(command.exercise()).isEqualTo(2026);
-            assertThat(command.noteNumber()).isEqualTo(42);
-            assertThat(command.providerCode()).isEqualTo(42);
-            assertThat(command.paymentMethodCode()).isEqualTo("C1");
-            assertThat(command.issueDate()).isEqualTo(LocalDate.of(2026, 3, 1));
-            assertThat(command.taxableBase()).isEqualByComparingTo("30.00");
-            assertThat(command.vatAmount()).isEqualByComparingTo("6.30");
-            assertThat(command.totalAmount()).isEqualByComparingTo("36.30");
-            assertThat(command.lines()).hasSize(2);
+            assertThat(command.series()).isEqualTo("MAIN");
+            assertThat(command.number()).isEqualTo(42);
+            assertThat(command.dates().issueDate()).isEqualTo(LocalDate.of(2026, 3, 1));
+            assertThat(command.dates().orderDate()).isEqualTo(LocalDate.of(2026, 2, 25));
+            assertThat(command.provider().code()).isEqualTo(42);
+            assertThat(command.provider().tradeName()).isEqualTo("Proveedor Uno");
+            assertThat(command.paymentMethod().paymentMethod()).isEqualTo("C1");
+            assertThat(command.taxConfiguration().vatRegime()).isEqualTo("R1");
+            assertThat(command.taxConfiguration().vatExemption()).isEqualTo("NONE");
+            assertThat(command.taxConfiguration().vatRates()).hasSize(1);
+            assertThat(command.taxConfiguration().vatRates().get(0).vatType()).isEqualTo("STANDARD");
+            assertThat(command.totals().taxableBase()).isEqualByComparingTo("30.00");
+            assertThat(command.totals().taxAmount()).isEqualByComparingTo("6.30");
+            assertThat(command.totals().total()).isEqualByComparingTo("36.30");
+            assertThat(command.totals().breakdown()).hasSize(1);
+            assertThat(command.currency().currency()).isEqualTo("EUR");
+            assertThat(command.lines()).hasSize(1);
             assertThat(command.lines().get(0).lineNumber()).isEqualTo(1);
-            assertThat(command.lines().get(0).productCode()).isEqualTo("ART-1");
-            assertThat(command.lines().get(1).lineNumber()).isEqualTo(2);
-            assertThat(command.lines().get(1).productCode()).isEqualTo("ART-2");
+            assertThat(command.lines().get(0).sku()).isEqualTo("ART-1");
+            assertThat(command.lines().get(0).quantity()).isEqualByComparingTo("2.000");
+            assertThat(command.lines().get(0).pricing().unitPrice()).isEqualByComparingTo("15.00");
+            assertThat(command.lines().get(0).taxInfo().vatType()).isEqualTo("STANDARD");
         }
     }
 
@@ -146,8 +245,7 @@ class PurchaseNoteSyncControllerTest {
         @DisplayName("an already invoiced note returns 409 with {error,message}")
         void alreadyInvoiced_returns409() throws Exception {
             when(useCase.execute(any(PurchaseNoteCommand.class)))
-                    .thenReturn(new Result.Error<>(
-                            new PurchaseNoteSyncError.AlreadyInvoiced(PurchaseNoteId.create(2026, 42))));
+                    .thenThrow(new PurchaseNoteAlreadyInvoicedException(PurchaseNoteId.create(2026, 42)));
 
             mvc.perform(post("/api/purchase-notes/sync")
                             .header("Authorization", "Bearer " + TOKEN)
@@ -159,27 +257,10 @@ class PurchaseNoteSyncControllerTest {
         }
 
         @Test
-        @DisplayName("a payment method code longer than the ERP capacity returns 422 with error validation")
-        void anOversizedPaymentMethodCode_returns422WithValidation() throws Exception {
-            when(useCase.execute(any(PurchaseNoteCommand.class)))
-                    .thenThrow(new PaymentMethodCodeTooLongException(2, 3));
-
-            mvc.perform(post("/api/purchase-notes/sync")
-                            .header("Authorization", "Bearer " + TOKEN)
-                            .contentType(MediaType.APPLICATION_JSON)
-                            .content(VALID_PAYLOAD))
-                    .andExpect(status().isUnprocessableContent())
-                    .andExpect(jsonPath("$.error").value("validation"))
-                    .andExpect(jsonPath("$.message").value(containsString("2")))
-                    .andExpect(jsonPath("$.message").value(containsString("3")));
-        }
-
-        @Test
         @DisplayName("an unknown provider returns 422 with error provider_not_found")
         void unknownProvider_returns422WithProviderNotFound() throws Exception {
             when(useCase.execute(any(PurchaseNoteCommand.class)))
-                    .thenReturn(new Result.Error<>(
-                            new PurchaseNoteSyncError.ProviderNotFound(Code.create(42))));
+                    .thenThrow(new PurchaseNoteProviderNotFoundException(42));
 
             mvc.perform(post("/api/purchase-notes/sync")
                             .header("Authorization", "Bearer " + TOKEN)
@@ -194,8 +275,7 @@ class PurchaseNoteSyncControllerTest {
         @DisplayName("an unknown payment method returns 422 with error payment_method_not_found")
         void unknownPaymentMethod_returns422WithPaymentMethodNotFound() throws Exception {
             when(useCase.execute(any(PurchaseNoteCommand.class)))
-                    .thenReturn(new Result.Error<>(
-                            new PurchaseNoteSyncError.PaymentMethodNotFound(PaymentMethodCode.create("C1"))));
+                    .thenThrow(new PurchaseNotePaymentMethodNotFoundException("C1"));
 
             mvc.perform(post("/api/purchase-notes/sync")
                             .header("Authorization", "Bearer " + TOKEN)
@@ -210,7 +290,7 @@ class PurchaseNoteSyncControllerTest {
         @DisplayName("an unknown product returns 422 with error product_not_found")
         void unknownProduct_returns422WithProductNotFound() throws Exception {
             when(useCase.execute(any(PurchaseNoteCommand.class)))
-                    .thenReturn(new Result.Error<>(new PurchaseNoteSyncError.ProductNotFound("ART-2")));
+                    .thenThrow(new PurchaseNoteProductNotFoundException(List.of("ART-1")));
 
             mvc.perform(post("/api/purchase-notes/sync")
                             .header("Authorization", "Bearer " + TOKEN)
@@ -218,46 +298,15 @@ class PurchaseNoteSyncControllerTest {
                             .content(VALID_PAYLOAD))
                     .andExpect(status().isUnprocessableContent())
                     .andExpect(jsonPath("$.error").value("product_not_found"))
-                    .andExpect(jsonPath("$.message").value(containsString("ART-2")));
+                    .andExpect(jsonPath("$.message").value(containsString("ART-1")));
         }
 
         @Test
-        @DisplayName("a broken domain invariant returns 422 with error validation")
-        void brokenDomainInvariant_returns422WithValidation() throws Exception {
+        @DisplayName("a broken domain invariant returns 400 with error validation")
+        void brokenDomainInvariant_returns400WithValidation() throws Exception {
             when(useCase.execute(any(PurchaseNoteCommand.class)))
-                    .thenReturn(new Result.Error<>(new PurchaseNoteSyncError.DomainValidationError(
-                            "purchase note taxable base 99.00 does not match the sum of its lines 30.00")));
-
-            mvc.perform(post("/api/purchase-notes/sync")
-                            .header("Authorization", "Bearer " + TOKEN)
-                            .contentType(MediaType.APPLICATION_JSON)
-                            .content(VALID_PAYLOAD))
-                    .andExpect(status().isUnprocessableContent())
-                    .andExpect(jsonPath("$.error").value("validation"))
-                    .andExpect(jsonPath("$.message").value(containsString("99.00")));
-        }
-
-        @Test
-        @DisplayName("an already invoiced exception thrown by the use case returns 409 with error already_invoiced")
-        void alreadyInvoicedException_returns409() throws Exception {
-            when(useCase.execute(any(PurchaseNoteCommand.class)))
-                    .thenThrow(new PurchaseNoteAlreadyInvoicedException(
-                            Exercise.create(2026), PurchaseNoteNumber.create(42)));
-
-            mvc.perform(post("/api/purchase-notes/sync")
-                            .header("Authorization", "Bearer " + TOKEN)
-                            .contentType(MediaType.APPLICATION_JSON)
-                            .content(VALID_PAYLOAD))
-                    .andExpect(status().isConflict())
-                    .andExpect(jsonPath("$.error").value("already_invoiced"))
-                    .andExpect(jsonPath("$.message").value(containsString("already invoiced")));
-        }
-
-        @Test
-        @DisplayName("a malformed code thrown by the use case returns 400 with error validation")
-        void malformedCode_returns400WithValidation() throws Exception {
-            when(useCase.execute(any(PurchaseNoteCommand.class)))
-                    .thenThrow(new InvalidCodeException(0));
+                    .thenThrow(new InvalidPurchaseNoteValueException("lines", "99.00",
+                            "does not match the sum of the line totals '30.00'"));
 
             mvc.perform(post("/api/purchase-notes/sync")
                             .header("Authorization", "Bearer " + TOKEN)
@@ -265,7 +314,22 @@ class PurchaseNoteSyncControllerTest {
                             .content(VALID_PAYLOAD))
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.error").value("validation"))
-                    .andExpect(jsonPath("$.message").value(containsString("Invalid code value")));
+                    .andExpect(jsonPath("$.message").value(containsString("99.00")));
+        }
+
+        @Test
+        @DisplayName("a malformed payload returns 400 with error validation")
+        void malformedPayload_returns400WithValidation() throws Exception {
+            when(useCase.execute(any(PurchaseNoteCommand.class)))
+                    .thenThrow(new MalformedPayloadException("the payload is malformed") {
+                    });
+
+            mvc.perform(post("/api/purchase-notes/sync")
+                            .header("Authorization", "Bearer " + TOKEN)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(VALID_PAYLOAD))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.error").value("validation"));
         }
 
         @Test
@@ -281,38 +345,6 @@ class PurchaseNoteSyncControllerTest {
                     .andExpect(status().isServiceUnavailable())
                     .andExpect(jsonPath("$.error").value("technical_error"))
                     .andExpect(jsonPath("$.message").value(containsString("connectivity")));
-        }
-
-        @Test
-        @DisplayName("an exercise with three digits returns 400 with error validation")
-        void malformedExercise_returns400WithValidation() throws Exception {
-            when(useCase.execute(any(PurchaseNoteCommand.class)))
-                    .thenReturn(new Result.Error<>(new PurchaseNoteSyncError.MalformedPayload(
-                            "Invalid exercise '123': must have 2 or 4 digits")));
-
-            mvc.perform(post("/api/purchase-notes/sync")
-                            .header("Authorization", "Bearer " + TOKEN)
-                            .contentType(MediaType.APPLICATION_JSON)
-                            .content(VALID_PAYLOAD.replace("\"exercise\": 2026,", "\"exercise\": 123,")))
-                    .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.error").value("validation"))
-                    .andExpect(jsonPath("$.message").value(containsString("123")));
-        }
-
-        @Test
-        @DisplayName("a note number that is not greater than zero returns 400 with error validation")
-        void nonPositiveNoteNumber_returns400WithValidation() throws Exception {
-            when(useCase.execute(any(PurchaseNoteCommand.class)))
-                    .thenReturn(new Result.Error<>(new PurchaseNoteSyncError.MalformedPayload(
-                            "purchase note number must be greater than 0")));
-
-            mvc.perform(post("/api/purchase-notes/sync")
-                            .header("Authorization", "Bearer " + TOKEN)
-                            .contentType(MediaType.APPLICATION_JSON)
-                            .content(VALID_PAYLOAD.replace("\"number\": 42,", "\"number\": 0,")))
-                    .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.error").value("validation"))
-                    .andExpect(jsonPath("$.message").value("purchase note number must be greater than 0"));
         }
     }
 
@@ -338,7 +370,7 @@ class PurchaseNoteSyncControllerTest {
             mvc.perform(post("/api/purchase-notes/sync")
                             .header("Authorization", "Bearer " + TOKEN)
                             .contentType(MediaType.APPLICATION_JSON)
-                            .content(VALID_PAYLOAD.replace("\"providerCode\": 42,", "")))
+                            .content(VALID_PAYLOAD.replace("\"series\": \"MAIN\",", "")))
                     .andExpect(status().isBadRequest());
 
             verify(useCase, never()).execute(any(PurchaseNoteCommand.class));

@@ -33,6 +33,18 @@ public class PurchaseNoteEntity {
     @Embedded
     private PurchaseNoteEntityTotals totals = new PurchaseNoteEntityTotals();
 
+    @Embedded
+    private PurchaseNoteEntityTaxConfiguration taxConfiguration = new PurchaseNoteEntityTaxConfiguration();
+
+    @Embedded
+    private PurchaseNoteEntityReferences references = new PurchaseNoteEntityReferences();
+
+    @Embedded
+    private PurchaseNoteEntityShipping shipping = new PurchaseNoteEntityShipping();
+
+    @Embedded
+    private PurchaseNoteEntityForeignCurrency foreignCurrency = new PurchaseNoteEntityForeignCurrency();
+
     public PurchaseNoteEntityId getId() { return id; }
     public void setId(PurchaseNoteEntityId id) { this.id = id; }
 
@@ -53,4 +65,16 @@ public class PurchaseNoteEntity {
 
     public PurchaseNoteEntityTotals getTotals() { return totals; }
     public void setTotals(PurchaseNoteEntityTotals totals) { this.totals = totals; }
+
+    public PurchaseNoteEntityTaxConfiguration getTaxConfiguration() { return taxConfiguration; }
+    public void setTaxConfiguration(PurchaseNoteEntityTaxConfiguration taxConfiguration) { this.taxConfiguration = taxConfiguration; }
+
+    public PurchaseNoteEntityReferences getReferences() { return references; }
+    public void setReferences(PurchaseNoteEntityReferences references) { this.references = references; }
+
+    public PurchaseNoteEntityShipping getShipping() { return shipping; }
+    public void setShipping(PurchaseNoteEntityShipping shipping) { this.shipping = shipping; }
+
+    public PurchaseNoteEntityForeignCurrency getForeignCurrency() { return foreignCurrency; }
+    public void setForeignCurrency(PurchaseNoteEntityForeignCurrency foreignCurrency) { this.foreignCurrency = foreignCurrency; }
 }

@@ -1,205 +1,378 @@
-<?xml version="1.0" encoding="UTF-8" standalone="no"?>
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2240 1180" width="2240" height="1180"
-     font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2560 1560" width="2560" height="1560" font-family="system-ui, -apple-system, &#39;Segoe UI&#39;, Roboto, Helvetica, Arial, sans-serif">
 
-  <title>PurchaseNoteLine — cantidad, importes y reglas</title>
-  <desc>Detalle de la entidad interna del albaran de compra: los seis componentes de la linea
-        (numero, codigo de producto, cantidad, precio, importe imponible y descripcion) y los dos
-        value objects que los tipan, Quantity y MonetaryAmount. No hay jerarquia de lineas ni
-        trazabilidad en el modulo purchase.</desc>
+  <title>PurchaseNoteLine — Diagrama de Clases UML (Identificación, Valoración, Fiscalidad y Trazabilidad)</title>
+  <desc>Diagrama de clases UML 2.5 de la entidad interna PurchaseNoteLine tras ADR-063: linea plana con 10 atributos, valoracion comercial, calificacion fiscal y trazabilidad por series o lotes.</desc>
+
+  <style type="text/css">
+    .bg               { fill: #ffffff; }
+    .title            { font-size: 22px; font-weight: 700; fill: #0f172a; }
+    .subtitle         { font-size: 13px; fill: #475569; }
+
+    /* UML Package (classic folder tab style) */
+    .pkg-tab          { fill: #f8fafc; stroke: #94a3b8; stroke-width: 1.4; }
+    .pkg-body         { fill: #f8fafc; fill-opacity: 0.55; stroke: #94a3b8; stroke-width: 1.4; }
+    .pkg-title        { font-size: 12px; font-weight: 700; fill: #334155; font-family: 'JetBrains Mono', 'Menlo', 'Consolas', monospace; }
+
+    /* UML Class Boxes */
+    .cls-box          { stroke: #475569; stroke-width: 1.5; }
+    .cls-box-shared   { stroke: #475569; stroke-width: 1.5; stroke-dasharray: 6 3; }
+    .cls-sep          { stroke: #475569; stroke-width: 1.1; }
+
+    /* Role colors */
+    .fill-entity      { fill: #fef3c7; }
+    .fill-vo          { fill: #dcfce7; }
+    .fill-enum        { fill: #e0f2fe; }
+    .fill-shared      { fill: #f0fdf4; }
+
+    .stereo           { font-size: 10.5px; font-style: italic; fill: #475569; }
+    .cls-name         { font-size: 13.5px; font-weight: 700; fill: #0f172a; }
+    .member           { font-size: 11px; fill: #1e293b; font-family: 'JetBrains Mono', 'Menlo', 'Consolas', monospace; }
+    .member-muted     { font-size: 10.5px; fill: #64748b; font-family: 'JetBrains Mono', 'Menlo', 'Consolas', monospace; }
+
+    /* UML Connectors */
+    .rel-assoc        { stroke: #334155; stroke-width: 1.5; fill: none; }
+    .mult             { font-size: 11px; font-weight: 700; fill: #334155; }
+
+    /* Panels / Notes */
+    .note-box         { fill: #f8fafc; stroke: #cbd5e1; stroke-width: 1.2; }
+    .note-title       { font-size: 12.5px; font-weight: 700; fill: #0f172a; }
+    .note-txt         { font-size: 11px; fill: #334155; }
+  </style>
 
   <defs>
-    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto">
-      <path d="M 0 0 L 10 5 L 0 10 z" fill="#475569"/>
+    <!-- UML Open Arrow -->
+    <marker id="uml-arrow" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="10" markerHeight="10" orient="auto">
+      <path d="M 2 2 L 10 6 L 2 10" fill="none" stroke="#334155" stroke-width="1.6" />
+    </marker>
+    <!-- UML Filled Diamond (Composition) -->
+    <marker id="uml-comp" viewBox="0 0 16 12" refX="2" refY="6" markerWidth="13" markerHeight="10" orient="auto">
+      <path d="M 2 6 L 8 2 L 14 6 L 8 10 z" fill="#334155" stroke="#334155" stroke-width="1.2" />
     </marker>
   </defs>
 
-  <style type="text/css"><![CDATA[
-    .canvas      { fill: #F8FAFC; }
-    .box         { stroke-width: 2; }
-    .box-entity  { fill: #FEF9C3; stroke: #CA8A04; }
-    .box-vo      { fill: #F0FDF4; stroke: #16A34A; }
-    .box-shared  { fill: #F0FDF4; stroke: #16A34A; stroke-dasharray: 6 4; }
-    .frame       { fill: none; stroke: #D6DCE4; stroke-width: 1.2; stroke-dasharray: 6 5; }
-    .frame-title { font-size: 14px; font-weight: 700; fill: #4A5560; }
-    .frame-sub   { font-size: 11px; font-style: italic; fill: #8A939C; }
-    .stereotype  { font-size: 11.5px; font-style: italic; fill: #64748B; }
-    .name-ent    { font-size: 16px; font-weight: 700; fill: #713F12; }
-    .name-vo     { font-size: 15.5px; font-weight: 700; fill: #14532D; }
-    .attr        { font-size: 12px; fill: #334155; }
-    .attr-note   { font-size: 10.5px; fill: #64748B; }
-    .sep         { stroke: #CBD5E1; stroke-width: 1; }
-    .link        { fill: none; stroke: #475569; stroke-width: 1.8; }
-    .card        { font-size: 12.5px; fill: #475569; }
-    .column      { font-size: 12.5px; font-weight: 700; fill: #64748B; letter-spacing: 0.6px; }
-    .panel       { fill: #FFFFFF; stroke: #CBD5E1; stroke-width: 1; }
-    .panel-title { font-size: 12.5px; font-weight: 700; fill: #334155; }
-    .panel-text  { font-size: 11.5px; fill: #475569; }
-    .legend-text { font-size: 11.5px; fill: #475569; }
-    .h1          { font-size: 19px; font-weight: 700; fill: #0F172A; }
-    .h2          { font-size: 12.5px; fill: #64748B; }
-  ]]></style>
+  <rect class="bg" x="0" y="0" width="2560" height="1560" />
 
-  <rect class="canvas" x="0" y="0" width="2240" height="1180"/>
+  <!-- HEADER -->
+  <text class="title" x="50" y="44">PurchaseNoteLine — Diagrama de Clases UML (Identificación, Valoración, Fiscalidad y Trazabilidad)</text>
+  <text class="subtitle" x="50" y="66">Entidad interna plana del albarán de compra (ADR-063) · Sin jerarquía, ni packs, ni extensiones · Value Objects propios y compartidos (shared/)</text>
 
-  <!-- ==================================================== TITULO -->
-  <g id="titulo">
-    <text class="h1" x="30" y="42">PurchaseNoteLine — cantidad, importes y reglas</text>
-    <text class="h2" x="30" y="64">Detalle de la entidad interna del albaran de compra: los seis componentes de la linea y los dos value objects que los tipan. No hay jerarquia de lineas ni trazabilidad en compra.</text>
-  </g>
+  <!-- ==================== PACKAGE 1: IDENTIFICACION Y PRODUCTO (LEFT) ==================== -->
+  <g id="pkg-line-id">
+    <path class="pkg-tab" d="M 50 112 L 50 88 L 490 88 L 505 112 Z" />
+    <rect class="pkg-body" x="50" y="112" width="760" height="840" />
+    <text class="pkg-title" x="64" y="105">purchase.domain.model.vo + shared (Identificación y Producto)</text>
 
-  <g id="columnas">
-    <text class="column" x="290" y="100" text-anchor="middle">CANTIDAD E IMPORTES</text>
-    <text class="column" x="1745" y="100" text-anchor="middle">REGLAS E INTEGRIDAD</text>
-  </g>
-
-  <!-- ==================================================== GRUPOS -->
-  <g id="grupos">
-    <rect class="frame" x="60" y="340" width="460" height="200" rx="12"/>
-    <text class="frame-title" x="76" y="364">I. Cantidad</text>
-    <text class="frame-sub" x="76" y="382">agrupador visual, no es un tipo del dominio</text>
-
-    <rect class="frame" x="60" y="560" width="460" height="200" rx="12"/>
-    <text class="frame-title" x="76" y="584">II. Importes</text>
-    <text class="frame-sub" x="76" y="602">agrupador visual, no es un tipo del dominio</text>
-  </g>
-
-  <!-- ==================================================== CAJA FOCAL: PurchaseNoteLine -->
-  <g id="box-purchasenoteline">
-    <rect class="box box-entity" x="680" y="120" width="510" height="160" rx="10"/>
-    <text class="stereotype" x="700" y="142">«Entity»</text>
-    <text class="name-ent" x="700" y="164">PurchaseNoteLine</text>
-    <line class="sep" x1="692" y1="172" x2="1178" y2="172"/>
-
-    <text class="attr" x="700" y="192">lineNumber : int</text>
-    <text class="attr" x="700" y="211">productCode : String</text>
-    <text class="attr" x="700" y="230">quantity : Quantity</text>
-
-    <text class="attr" x="960" y="192">unitPrice : MonetaryAmount</text>
-    <text class="attr" x="960" y="211">taxableAmount : MonetaryAmount</text>
-    <text class="attr" x="960" y="230">description : String</text>
-  </g>
-
-  <!-- ==================================================== COLUMNA IZQUIERDA -->
-  <g id="columna-izquierda">
-
-    <g id="box-quantity">
-      <rect class="box box-vo" x="80" y="380" width="420" height="103" rx="8"/>
-      <text class="stereotype" x="94" y="402">«Value Object»</text>
-      <text class="name-vo" x="94" y="424">Quantity</text>
-      <line class="sep" x1="92" y1="432" x2="488" y2="432"/>
-      <text class="attr" x="94" y="452">- value : BigDecimal   «&gt;= 0, 6 dec»</text>
-      <text class="attr-note" x="94" y="471">escala 6 propia del modulo purchase (ADR-054)</text>
+    <!-- LineNumber -->
+    <g id="cls-linenumber">
+      <rect class="cls-box-shared fill-shared" x="80" y="136" width="335" height="114" />
+      <text class="stereo" x="247" y="154" text-anchor="middle">«record» · shared (único identificador)</text>
+      <text class="cls-name" x="247" y="172" text-anchor="middle">LineNumber</text>
+      <line class="cls-sep" x1="80" y1="180" x2="415" y2="180" />
+      <text class="member" x="94" y="200">- value : int { positivo }</text>
+      <line class="cls-sep" x1="80" y1="210" x2="415" y2="210" />
+      <text class="member-muted" x="94" y="230">// Único por albarán (sin padre ni rol)</text>
     </g>
 
-    <g id="box-monetaryamount">
-      <rect class="box box-vo" x="80" y="600" width="420" height="141" rx="8"/>
-      <text class="stereotype" x="94" y="622">«Value Object»</text>
-      <text class="name-vo" x="94" y="644">MonetaryAmount</text>
-      <line class="sep" x1="92" y1="652" x2="488" y2="652"/>
-      <text class="attr" x="94" y="672">- value : BigDecimal   «escala 2, &gt;= 0»</text>
-      <text class="attr-note" x="94" y="691">escala de dominio MONEY_SCALE, con HALF_UP</text>
-      <text class="attr-note" x="94" y="710">no admite importes negativos (ADR-054)</text>
-      <text class="attr-note" x="94" y="729">la igualdad es numerica, independiente de la escala</text>
+    <!-- ProductSku -->
+    <g id="cls-sku">
+      <rect class="cls-box-shared fill-shared" x="445" y="136" width="335" height="114" />
+      <text class="stereo" x="612" y="154" text-anchor="middle">«record» · shared</text>
+      <text class="cls-name" x="612" y="172" text-anchor="middle">ProductSku</text>
+      <line class="cls-sep" x1="445" y1="180" x2="780" y2="180" />
+      <text class="member" x="459" y="200">- value : String { max 20 }</text>
+      <line class="cls-sep" x1="445" y1="210" x2="780" y2="210" />
     </g>
 
+    <!-- LineDescription -->
+    <g id="cls-description">
+      <rect class="cls-box-shared fill-shared" x="80" y="274" width="335" height="114" />
+      <text class="stereo" x="247" y="292" text-anchor="middle">«record» · shared</text>
+      <text class="cls-name" x="247" y="310" text-anchor="middle">LineDescription</text>
+      <line class="cls-sep" x1="80" y1="318" x2="415" y2="318" />
+      <text class="member" x="94" y="338">- value : String { max 250 }</text>
+      <line class="cls-sep" x1="80" y1="348" x2="415" y2="348" />
+    </g>
+
+    <!-- Weight -->
+    <g id="cls-weight">
+      <rect class="cls-box fill-vo" x="445" y="274" width="335" height="114" />
+      <text class="stereo" x="612" y="292" text-anchor="middle">«record» · purchase</text>
+      <text class="cls-name" x="612" y="310" text-anchor="middle">Weight</text>
+      <line class="cls-sep" x1="445" y1="318" x2="780" y2="318" />
+      <text class="member" x="459" y="338">- kilograms : BigDecimal { no neg., 3 dec }</text>
+      <line class="cls-sep" x1="445" y1="348" x2="780" y2="348" />
+    </g>
+
+    <!-- Quantity -->
+    <g id="cls-quantity">
+      <rect class="cls-box-shared fill-shared" x="80" y="412" width="335" height="126" />
+      <text class="stereo" x="247" y="430" text-anchor="middle">«record» · shared</text>
+      <text class="cls-name" x="247" y="448" text-anchor="middle">Quantity</text>
+      <line class="cls-sep" x1="80" y1="456" x2="415" y2="456" />
+      <text class="member" x="94" y="476">- value : BigDecimal { != 0, 3 dec }</text>
+      <line class="cls-sep" x1="80" y1="486" x2="415" y2="486" />
+      <text class="member-muted" x="94" y="506">// Admite negativos solo en serie</text>
+      <text class="member-muted" x="94" y="522">// RECTIFYING (ADR-063)</text>
+    </g>
+
+    <!-- WarrantyDays -->
+    <g id="cls-warranty">
+      <rect class="cls-box-shared fill-shared" x="445" y="412" width="335" height="126" />
+      <text class="stereo" x="612" y="430" text-anchor="middle">«record» · shared</text>
+      <text class="cls-name" x="612" y="448" text-anchor="middle">WarrantyDays</text>
+      <line class="cls-sep" x1="445" y1="456" x2="780" y2="456" />
+      <text class="member" x="459" y="476">- value : int { NO_WARRANTY = -1 }</text>
+      <line class="cls-sep" x1="445" y1="486" x2="780" y2="486" />
+      <text class="member-muted" x="459" y="506">// Número de días compartido, no VO propio</text>
+    </g>
+
+    <!-- Flat line architecture note inside left package -->
+    <g id="flat-line-note">
+      <rect class="note-box" x="80" y="566" width="700" height="148" rx="6" ry="6" />
+      <text class="note-title" x="98" y="592">Modelo Plano de Línea (ADR-063)</text>
+      <text class="note-txt" x="98" y="616">• No existe ningún Value Object de jerarquía en purchase (sin LineHierarchy, LineRole, packs ni extensions).</text>
+      <text class="note-txt" x="98" y="638">• La única regla transversal entre líneas es la unicidad de LineNumber dentro del agregado PurchaseNote.</text>
+      <text class="note-txt" x="98" y="660">• La línea no almacena atributos calculados: lineTotal() y vatType() son accessors derivados de pricing y taxInfo.</text>
+      <text class="note-txt" x="98" y="682">• Todos los importes de línea comparten la divisa del documento (DocumentCurrency).</text>
+    </g>
   </g>
 
-  <!-- ==================================================== CONECTORES: TENEDOR IZQUIERDO -->
-  <g id="tenedor-izquierdo">
-    <path class="link" d="M 600 200 L 600 670"/>
+  <!-- ==================== PACKAGE 2: ENTITY PurchaseNoteLine (CENTER) ==================== -->
+  <g id="pkg-line-entity">
+    <path class="pkg-tab" d="M 880 112 L 880 88 L 1160 88 L 1175 112 Z" />
+    <rect class="pkg-body" x="880" y="112" width="700" height="460" />
+    <text class="pkg-title" x="894" y="105">purchase.domain.model</text>
 
-    <path class="link" d="M 600 431 L 505 431" marker-end="url(#arrow)"/>
-    <text class="card" x="530" y="423">1</text>
+    <!-- PurchaseNoteLine (Entity) -->
+    <g id="cls-purchasenoteline">
+      <rect class="cls-box fill-entity" x="910" y="140" width="640" height="390" />
+      <text class="stereo" x="1230" y="158" text-anchor="middle">«entity / record» · línea interna plana (10 componentes)</text>
+      <text class="cls-name" x="1230" y="176" text-anchor="middle">PurchaseNoteLine</text>
+      <line class="cls-sep" x1="910" y1="184" x2="1550" y2="184" />
 
-    <path class="link" d="M 600 670 L 505 670" marker-end="url(#arrow)"/>
-    <text class="card" x="530" y="662">2</text>
+      <text class="member" x="924" y="206">- lineNumber : LineNumber</text>
+      <text class="member" x="924" y="224">- sku : ProductSku</text>
+      <text class="member" x="924" y="242">- description : LineDescription</text>
+      <text class="member" x="924" y="260">- weight : Weight</text>
+      <text class="member" x="924" y="278">- quantity : Quantity</text>
 
-    <path class="link" d="M 680 200 L 600 200" marker-end="url(#arrow)"/>
-    <circle cx="600" cy="200" r="5" fill="#475569"/>
+      <text class="member" x="1235" y="206">- warranty : WarrantyDays</text>
+      <text class="member" x="1235" y="224">- pricing : LineCommercialPricing</text>
+      <text class="member" x="1235" y="242">- taxInfo : LineTaxInfo</text>
+      <text class="member" x="1235" y="260">- serialNumbers : List[SerialNumber] «0..*»</text>
+      <text class="member" x="1235" y="278">- batches : List[LineBatchAllocation] «0..*»</text>
+
+      <line class="cls-sep" x1="910" y1="296" x2="1550" y2="296" />
+      <text class="member" x="924" y="318">+ create(...) : PurchaseNoteLine</text>
+      <text class="member" x="924" y="336">+ reconstruct(...) : PurchaseNoteLine</text>
+      <text class="member" x="924" y="354">+ lineTotal() : Amount   ·   + vatType() : ProductVatType</text>
+      <text class="member-muted" x="924" y="378">// create() valida los 8 campos obligatorios (taxInfo nunca es null)</text>
+      <text class="member-muted" x="924" y="394">// El constructor canónico es la vía de rehidratación sin reglas (ADR-007)</text>
+      <text class="member-muted" x="924" y="410">// Exclusión mutua estricta: serialNumbers y batches no pueden coexistir</text>
+    </g>
   </g>
 
-  <!-- ==================================================== PANELES CENTRALES -->
-  <g id="paneles-centrales">
+  <!-- ==================== PACKAGE 3: VALORACION, FISCALIDAD Y TRAZABILIDAD (RIGHT) ==================== -->
+  <g id="pkg-line-right">
+    <path class="pkg-tab" d="M 1650 112 L 1650 88 L 2145 88 L 2160 112 Z" />
+    <rect class="pkg-body" x="1650" y="112" width="860" height="1280" />
+    <text class="pkg-title" x="1664" y="105">purchase.domain.model.vo + shared (Valoración, Fiscalidad y Trazabilidad)</text>
 
-    <rect class="panel" x="680" y="340" width="510" height="270" rx="8"/>
-    <text class="panel-title" x="696" y="364">Invariantes de la linea</text>
-    <text class="panel-text" x="696" y="386">PurchaseNoteLine.create es la via validada:</text>
-    <text class="panel-text" x="696" y="405">· lineNumber debe ser mayor que 0.</text>
-    <text class="panel-text" x="696" y="424">· productCode no puede ser null ni estar en blanco; create lo recorta.</text>
-    <text class="panel-text" x="696" y="443">· quantity, unitPrice y taxableAmount no pueden ser null.</text>
-    <text class="panel-text" x="696" y="462">· description es libre: puede llegar null.</text>
-    <text class="panel-text" x="696" y="481">El record declara un constructor compacto vacio (ADR-007): la via</text>
-    <text class="panel-text" x="696" y="500">de rehidratacion es el constructor canonico y no aplica reglas.</text>
-    <text class="panel-text" x="696" y="519">La igualdad es estructural: la linea no tiene identidad propia.</text>
-    <text class="panel-text" x="696" y="538">No existe un value object de identidad de linea: el lineNumber es</text>
-    <text class="panel-text" x="696" y="557">un int primitivo con la regla &gt; 0.</text>
-    <text class="panel-text" x="696" y="584">La linea no tiene valor calculado: taxableAmount llega ya resuelto.</text>
+    <!-- LineCommercialPricing -->
+    <g id="cls-pricing">
+      <rect class="cls-box fill-vo" x="1680" y="136" width="460" height="164" />
+      <text class="stereo" x="1910" y="154" text-anchor="middle">«record» · Valoración Comercial</text>
+      <text class="cls-name" x="1910" y="172" text-anchor="middle">LineCommercialPricing</text>
+      <line class="cls-sep" x1="1680" y1="180" x2="2140" y2="180" />
+      <text class="member" x="1694" y="200">- unitCost : Amount «shared»</text>
+      <text class="member" x="1694" y="216">- unitPrice : Amount «shared»</text>
+      <text class="member" x="1694" y="232">- discount : LineDiscount</text>
+      <text class="member" x="1694" y="248">- lineTotal : Amount { bruto - descuento }</text>
+      <line class="cls-sep" x1="1680" y1="260" x2="2140" y2="260" />
+      <text class="member-muted" x="1694" y="280">// bruto = unitPrice x quantity (escala 2, HALF_UP)</text>
+    </g>
 
-    <rect class="panel" x="680" y="630" width="510" height="250" rx="8"/>
-    <text class="panel-title" x="696" y="654">Coherencia con la cabecera</text>
-    <text class="panel-text" x="696" y="676">· La suma de los taxableAmount de las lineas debe igualar taxableBase.</text>
-    <text class="panel-text" x="696" y="695">· La suma se calcula con MonetaryAmount.create(suma): escala 2 y HALF_UP.</text>
-    <text class="panel-text" x="696" y="714">· unitPrice no participa en la comprobacion de la base imponible.</text>
-    <text class="panel-text" x="696" y="733">· No hay importes negativos: ni en la linea ni en la cabecera (ADR-054).</text>
-    <text class="panel-text" x="696" y="752">· Quantity usa escala 6, propia de purchase, y no la 3 de ventas (ADR-054).</text>
-    <text class="panel-text" x="696" y="771">· No hay linea padre: el arbol de lineas no existe en el modulo purchase.</text>
-    <text class="panel-text" x="696" y="790">· El desglose del IVA no existe: la cuota se liquida en la cabecera.</text>
-    <text class="panel-text" x="696" y="827">La linea de compra es plana; la de venta es jerarquica y trazable.</text>
+    <!-- LineDiscount -->
+    <g id="cls-discount">
+      <rect class="cls-box fill-vo" x="1680" y="346" width="460" height="148" />
+      <text class="stereo" x="1910" y="364" text-anchor="middle">«record» · Descuento de Línea</text>
+      <text class="cls-name" x="1910" y="382" text-anchor="middle">LineDiscount</text>
+      <line class="cls-sep" x1="1680" y1="390" x2="2140" y2="390" />
+      <text class="member" x="1694" y="410">- kind : LineDiscountKind</text>
+      <text class="member" x="1694" y="426">- percentageSteps : List[BigDecimal] { 0..100, 2 dec }</text>
+      <text class="member" x="1694" y="442">- fixedAmount : Amount [0..1]</text>
+      <line class="cls-sep" x1="1680" y1="454" x2="2140" y2="454" />
+      <text class="member-muted" x="1694" y="474">// Cascada: 100,00 con 10%+5% descuenta 14,50 → 85,50</text>
+    </g>
 
+    <!-- LineDiscountKind (nested enum) -->
+    <g id="cls-discountkind">
+      <rect class="cls-box fill-enum" x="2180" y="346" width="300" height="148" />
+      <text class="stereo" x="2330" y="364" text-anchor="middle">«enumeration · nested»</text>
+      <text class="cls-name" x="2330" y="382" text-anchor="middle">LineDiscountKind</text>
+      <line class="cls-sep" x1="2180" y1="390" x2="2480" y2="390" />
+      <text class="member" x="2194" y="414">• NONE</text>
+      <text class="member" x="2194" y="434">• PERCENTAGE_CASCADE</text>
+      <text class="member" x="2194" y="454">• FIXED_AMOUNT</text>
+      <line class="cls-sep" x1="2180" y1="468" x2="2480" y2="468" />
+    </g>
+
+    <!-- LineTaxInfo -->
+    <g id="cls-taxinfo">
+      <rect class="cls-box fill-vo" x="1680" y="544" width="460" height="142" />
+      <text class="stereo" x="1910" y="562" text-anchor="middle">«record» · Calificación Fiscal (obligatorio)</text>
+      <text class="cls-name" x="1910" y="580" text-anchor="middle">LineTaxInfo</text>
+      <line class="cls-sep" x1="1680" y1="588" x2="2140" y2="588" />
+      <text class="member" x="1694" y="608">- vatType : ProductVatType «shared»</text>
+      <text class="member" x="1694" y="624">- vatRate : VatRate</text>
+      <line class="cls-sep" x1="1680" y1="636" x2="2140" y2="636" />
+      <text class="member-muted" x="1694" y="656">// Base imponible = lineTotal; cuota en desglose cabecera</text>
+    </g>
+
+    <!-- ProductVatType -->
+    <g id="cls-vattype">
+      <rect class="cls-box-shared fill-enum" x="2180" y="544" width="300" height="176" />
+      <text class="stereo" x="2330" y="562" text-anchor="middle">«enumeration» · shared</text>
+      <text class="cls-name" x="2330" y="580" text-anchor="middle">ProductVatType</text>
+      <line class="cls-sep" x1="2180" y1="588" x2="2480" y2="588" />
+      <text class="member" x="2194" y="610">• STANDARD</text>
+      <text class="member" x="2194" y="628">• REDUCED</text>
+      <text class="member" x="2194" y="646">• SUPER_REDUCED</text>
+      <text class="member" x="2194" y="664">• SPECIAL</text>
+      <text class="member" x="2194" y="682">• SUPER_REDUCED_SPECIAL</text>
+      <line class="cls-sep" x1="2180" y1="694" x2="2480" y2="694" />
+    </g>
+
+    <!-- VatRate -->
+    <g id="cls-vatrate">
+      <rect class="cls-box fill-vo" x="1680" y="736" width="460" height="114" />
+      <text class="stereo" x="1910" y="754" text-anchor="middle">«record» · Tipo Impositivo</text>
+      <text class="cls-name" x="1910" y="772" text-anchor="middle">VatRate</text>
+      <line class="cls-sep" x1="1680" y1="780" x2="2140" y2="780" />
+      <text class="member" x="1694" y="800">- value : BigDecimal { 0..100, 2 dec }</text>
+      <line class="cls-sep" x1="1680" y1="812" x2="2140" y2="812" />
+    </g>
+
+    <!-- SerialNumber -->
+    <g id="cls-serial">
+      <rect class="cls-box fill-vo" x="1680" y="896" width="460" height="126" />
+      <text class="stereo" x="1910" y="914" text-anchor="middle">«record» · Trazabilidad por Serie</text>
+      <text class="cls-name" x="1910" y="932" text-anchor="middle">SerialNumber</text>
+      <line class="cls-sep" x1="1680" y1="940" x2="2140" y2="940" />
+      <text class="member" x="1694" y="960">- value : String { sin espacios, coma ni ; }</text>
+      <line class="cls-sep" x1="1680" y1="972" x2="2140" y2="972" />
+      <text class="member-muted" x="1694" y="992">// Sin duplicados · conteo == |quantity| (entero)</text>
+    </g>
+
+    <!-- LineBatchAllocation -->
+    <g id="cls-allocation">
+      <rect class="cls-box fill-vo" x="1680" y="1062" width="460" height="142" />
+      <text class="stereo" x="1910" y="1080" text-anchor="middle">«record» · Trazabilidad por Lote</text>
+      <text class="cls-name" x="1910" y="1098" text-anchor="middle">LineBatchAllocation</text>
+      <line class="cls-sep" x1="1680" y1="1106" x2="2140" y2="1106" />
+      <text class="member" x="1694" y="1126">- batchNumber : BatchNumber</text>
+      <text class="member" x="1694" y="1142">- quantity : Quantity «shared»</text>
+      <line class="cls-sep" x1="1680" y1="1154" x2="2140" y2="1154" />
+      <text class="member-muted" x="1694" y="1174">// Suma CON SIGNO de lotes == quantity de la línea</text>
+    </g>
+
+    <!-- BatchNumber -->
+    <g id="cls-batchnumber">
+      <rect class="cls-box fill-vo" x="1680" y="1244" width="460" height="114" />
+      <text class="stereo" x="1910" y="1262" text-anchor="middle">«record» · Identificador de Lote</text>
+      <text class="cls-name" x="1910" y="1280" text-anchor="middle">BatchNumber</text>
+      <line class="cls-sep" x1="1680" y1="1288" x2="2140" y2="1288" />
+      <text class="member" x="1694" y="1308">- value : String { no vacío, sin espacios }</text>
+      <line class="cls-sep" x1="1680" y1="1320" x2="2140" y2="1320" />
+    </g>
   </g>
 
-  <!-- ==================================================== PANELES DERECHOS -->
-  <g id="paneles-derechos">
+  <!-- ==================== UML RELATIONSHIPS ==================== -->
 
-    <rect class="panel" x="1310" y="300" width="870" height="250" rx="8"/>
-    <text class="panel-title" x="1326" y="324">La linea de compra en codigo</text>
-    <text class="panel-text" x="1326" y="346">record PurchaseNoteLine(int lineNumber, String productCode, Quantity quantity,</text>
-    <text class="panel-text" x="1326" y="365">                       MonetaryAmount unitPrice, MonetaryAmount taxableAmount,</text>
-    <text class="panel-text" x="1326" y="384">                       String description)</text>
-    <text class="panel-text" x="1326" y="411">PurchaseNoteLine es un record inmutable: sus seis componentes son su valor.</text>
-    <text class="panel-text" x="1326" y="430">El agregado lo contiene por composicion: lines es una List&lt;PurchaseNoteLine&gt;</text>
-    <text class="panel-text" x="1326" y="449">copiada defensivamente en el constructor.</text>
-    <text class="panel-text" x="1326" y="476">Los tres campos tipados por value objects son quantity (Quantity),</text>
-    <text class="panel-text" x="1326" y="495">unitPrice y taxableAmount (MonetaryAmount); los otros tres son primitivos.</text>
-    <text class="panel-text" x="1326" y="522">El nombre del producto no tiene value object propio: productCode es un String.</text>
+  <!-- PurchaseNoteLine -> Left Package VOs (clean bus at x=845) -->
+  <path class="rel-assoc" d="M 910 260 L 845 260" />
+  <path class="rel-assoc" d="M 845 190 L 845 475" />
 
-    <rect class="panel" x="1310" y="570" width="870" height="300" rx="8"/>
-    <text class="panel-title" x="1326" y="594">Lo que la linea de compra no tiene</text>
-    <text class="panel-text" x="1326" y="616">· No hay jerarquia: la linea no tiene padre, ni rol, ni componente principal.</text>
-    <text class="panel-text" x="1326" y="635">· No hay trazabilidad: ni series ni lotes se asocian a la linea.</text>
-    <text class="panel-text" x="1326" y="654">· No hay garantia ni peso.</text>
-    <text class="panel-text" x="1326" y="673">· No hay clasificacion fiscal por linea: el IVA se liquida en la cabecera</text>
-    <text class="panel-text" x="1326" y="692">  (vatAmount y taxableBase del albaran).</text>
-    <text class="panel-text" x="1326" y="711">· No hay divisa en la linea: MonetaryAmount no lleva moneda (ADR-054).</text>
-    <text class="panel-text" x="1326" y="730">· No hay descuento por linea: unitPrice es el precio unitario de compra.</text>
-    <text class="panel-text" x="1326" y="749">· No hay codigo intrastat por linea.</text>
-    <text class="panel-text" x="1326" y="776">El agregado de compra es documental y plano; el de venta es jerarquico y trazable.</text>
-    <text class="panel-text" x="1326" y="795">El diagrama de ventas (sales-note-lines.svg) no aplica aqui: sus cajas no</text>
-    <text class="panel-text" x="1326" y="814">existen en el dominio de compra.</text>
+  <path class="rel-assoc" d="M 845 190 L 814 190" marker-end="url(#uml-arrow)" />
+  <text class="mult" x="822" y="182">1</text>
 
-  </g>
+  <path class="rel-assoc" d="M 845 330 L 814 330" marker-end="url(#uml-arrow)" />
+  <text class="mult" x="822" y="322">1</text>
 
-  <!-- ==================================================== LEYENDA -->
-  <g id="leyenda">
-    <rect class="panel" x="680" y="900" width="510" height="210" rx="8"/>
-    <text class="panel-title" x="696" y="924">Leyenda</text>
+  <path class="rel-assoc" d="M 845 475 L 814 475" marker-end="url(#uml-arrow)" />
+  <text class="mult" x="822" y="467">1</text>
 
-    <rect class="box box-entity" x="696" y="940" width="34" height="20" rx="4"/>
-    <text class="legend-text" x="742" y="955">Entity (PurchaseNoteLine)</text>
+  <!-- PurchaseNoteLine -> Right Package (clean bus at x=1615) -->
+  <path class="rel-assoc" d="M 1550 260 L 1615 260" />
+  <path class="rel-assoc" d="M 1615 218 L 1615 1130" />
 
-    <rect class="box box-vo" x="696" y="972" width="34" height="20" rx="4"/>
-    <text class="legend-text" x="742" y="987">Value object (modulo purchase)</text>
+  <!-- LineCommercialPricing (1) -->
+  <path class="rel-assoc" d="M 1615 218 L 1676 218" marker-end="url(#uml-arrow)" />
+  <text class="mult" x="1655" y="210">1</text>
 
-    <polygon points="956,940 966,950 956,960 946,950" fill="#0284C7" stroke="#0284C7"/>
-    <text class="legend-text" x="978" y="955">Composicion (copia defensiva)</text>
+  <!-- LineTaxInfo (1) -->
+  <path class="rel-assoc" d="M 1615 615 L 1676 615" marker-end="url(#uml-arrow)" />
+  <text class="mult" x="1655" y="607">1</text>
 
-    <path class="link" d="M 940 982 L 978 982" marker-end="url(#arrow)"/>
-    <text class="legend-text" x="990" y="987">Asociacion</text>
+  <!-- SerialNumber (0..* Composition) -->
+  <path class="rel-assoc" d="M 1615 960 L 1676 960" marker-start="url(#uml-comp)" marker-end="url(#uml-arrow)" />
+  <text class="mult" x="1650" y="952">0..*</text>
 
-    <text class="legend-text" x="960" y="1022">Multiplicidades: 1 · 0..1 · 0..*</text>
-    <text class="legend-text" x="960" y="1054">I..II: agrupadores visuales, no son tipos</text>
-    <text class="legend-text" x="696" y="1086">No hay jerarquia de lineas ni trazabilidad en compra.</text>
+  <!-- LineBatchAllocation (0..* Composition) -->
+  <path class="rel-assoc" d="M 1615 1130 L 1676 1130" marker-start="url(#uml-comp)" marker-end="url(#uml-arrow)" />
+  <text class="mult" x="1650" y="1122">0..*</text>
+
+  <!-- Satellite relationships inside Right Package -->
+  <!-- LineCommercialPricing -> LineDiscount -->
+  <path class="rel-assoc" d="M 1910 300 L 1910 342" marker-end="url(#uml-arrow)" />
+  <text class="mult" x="1920" y="336">1</text>
+
+  <!-- LineDiscount -> LineDiscountKind -->
+  <path class="rel-assoc" d="M 2140 420 L 2176 420" marker-end="url(#uml-arrow)" />
+  <text class="mult" x="2162" y="412">1</text>
+
+  <!-- LineTaxInfo -> ProductVatType -->
+  <path class="rel-assoc" d="M 2140 615 L 2176 615" marker-end="url(#uml-arrow)" />
+  <text class="mult" x="2162" y="607">1</text>
+
+  <!-- LineTaxInfo -> VatRate -->
+  <path class="rel-assoc" d="M 1910 686 L 1910 732" marker-end="url(#uml-arrow)" />
+  <text class="mult" x="1920" y="726">1</text>
+
+  <!-- LineBatchAllocation -> BatchNumber -->
+  <path class="rel-assoc" d="M 1910 1204 L 1910 1240" marker-end="url(#uml-arrow)" />
+  <text class="mult" x="1920" y="1234">1</text>
+
+  <!-- ==================== RULES y LEGEND (BOTTOM) ==================== -->
+  <g id="notes-and-legend">
+    <rect class="note-box" x="880" y="610" width="700" height="342" rx="6" ry="6" />
+    <text class="note-title" x="900" y="636">Reglas de Valoración y Trazabilidad</text>
+    <text class="note-txt" x="900" y="660">• Valoración: bruto = unitPrice x quantity (escala 2, HALF_UP); unitCost no entra en bruto pero comparte divisa.</text>
+    <text class="note-txt" x="900" y="682">• Descuentos: nunca superan el bruto (Amount no negativo); FIXED_AMOUNT exige la misma divisa del bruto.</text>
+    <text class="note-txt" x="900" y="704">• Fiscalidad: la suma de lineTotal por ProductVatType cuadra con la base de cabecera (± freightCost).</text>
+    <text class="note-txt" x="900" y="726">• Series: sin duplicados y exactamente |quantity| elementos (cantidad fraccionaria no es serializable).</text>
+    <text class="note-txt" x="900" y="748">• Lotes: sin duplicados y la suma CON SIGNO de las asignaciones iguala exactamente quantity de la línea.</text>
+
+    <line class="cls-sep" x1="900" y1="772" x2="1560" y2="772" />
+    <text class="note-title" x="900" y="796">Notación UML 2.5</text>
+
+    <rect class="cls-box fill-entity" x="900" y="816" width="22" height="16" />
+    <text class="note-txt" x="930" y="828">Entity (PurchaseNoteLine)</text>
+
+    <rect class="cls-box fill-vo" x="1150" y="816" width="22" height="16" />
+    <text class="note-txt" x="1180" y="828">Value Object (purchase)</text>
+
+    <rect class="cls-box-shared fill-shared" x="900" y="846" width="22" height="16" />
+    <text class="note-txt" x="930" y="858">VO compartido (shared)</text>
+
+    <rect class="cls-box fill-enum" x="1150" y="846" width="22" height="16" />
+    <text class="note-txt" x="1180" y="858">Enumeración (· nested si anidada)</text>
+
+    <line class="rel-assoc" x1="900" y1="886" x2="965" y2="886" marker-start="url(#uml-comp)" marker-end="url(#uml-arrow)" />
+    <text class="note-txt" x="975" y="890">Composición (0..*)</text>
+
+    <line class="rel-assoc" x1="1150" y1="886" x2="1210" y2="886" marker-end="url(#uml-arrow)" />
+    <text class="note-txt" x="1220" y="890">Asociación (1)</text>
   </g>
 
 </svg>

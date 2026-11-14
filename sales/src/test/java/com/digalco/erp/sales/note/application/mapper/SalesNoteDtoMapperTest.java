@@ -29,7 +29,7 @@ import com.digalco.erp.sales.note.domain.entities.SalesNote;
 import com.digalco.erp.sales.note.domain.entities.SalesNoteLine;
 import com.digalco.erp.sales.note.domain.exception.InvalidSalesNoteException;
 import com.digalco.erp.sales.note.domain.exception.InvalidSalesNoteValueException;
-import com.digalco.erp.sales.note.domain.valueobjects.BillingSeries;
+import com.digalco.erp.shared.domain.valueobjects.billing.BillingSeries;
 import com.digalco.erp.sales.note.domain.valueobjects.LineDiscount;
 import com.digalco.erp.sales.note.domain.valueobjects.LineRole;
 import com.digalco.erp.sales.note.domain.valueobjects.SalesNoteId;

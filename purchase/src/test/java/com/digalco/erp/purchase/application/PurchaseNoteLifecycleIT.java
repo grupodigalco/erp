@@ -1,43 +1,49 @@
 package com.digalco.erp.purchase.application;
 
 import com.digalco.erp.catalog.application.usecase.ProductLocator;
+import com.digalco.erp.purchase.application.dto.AuditPurchaseNoteBatchCommand;
 import com.digalco.erp.purchase.application.dto.DeletePurchaseNoteCommand;
 import com.digalco.erp.purchase.application.dto.PurchaseNoteCommand;
-import com.digalco.erp.purchase.application.dto.PurchaseNoteLineCommand;
-import com.digalco.erp.purchase.application.error.PurchaseNoteDeleteError;
-import com.digalco.erp.purchase.application.error.PurchaseNoteSyncError;
+import com.digalco.erp.purchase.application.dto.PurchaseNoteDto;
 import com.digalco.erp.purchase.application.ports.ErpPurchasePaymentMethodReferenceGateway;
 import com.digalco.erp.purchase.application.ports.ErpPurchaseProductReferenceGateway;
 import com.digalco.erp.purchase.application.ports.ErpPurchaseProviderReferenceGateway;
 import com.digalco.erp.purchase.application.ports.ErpPurchaseNoteAuditGateway;
+import com.digalco.erp.purchase.application.ports.ErpPurchasePaymentMethodReferenceGateway;
 import com.digalco.erp.purchase.application.ports.ErpPurchaseNoteGateway;
+import com.digalco.erp.purchase.application.usecase.AuditPurchaseNoteBatchUseCase;
 import com.digalco.erp.purchase.application.usecase.AuditPurchaseNoteUseCase;
 import com.digalco.erp.purchase.application.usecase.DeletePurchaseNoteUseCase;
 import com.digalco.erp.purchase.application.usecase.PurchaseNoteAuditor;
 import com.digalco.erp.purchase.application.usecase.SyncPurchaseNoteUseCase;
+import com.digalco.erp.purchase.application.usecase.PurchaseNoteAlreadyInvoicedException;
+import com.digalco.erp.purchase.application.usecase.PurchaseNoteNotFoundException;
+import com.digalco.erp.purchase.application.usecase.PurchaseNoteProviderNotFoundException;
 import com.digalco.erp.purchase.domain.model.vo.PurchaseNoteId;
-import com.digalco.erp.purchase.domain.model.vo.PurchaseNoteNumber;
 import com.digalco.erp.purchase.infrastructure.erp.wingest.gateway.WingestPurchaseNoteAuditGateway;
 import com.digalco.erp.purchase.infrastructure.erp.wingest.gateway.WingestPurchaseNoteGateway;
+import com.digalco.erp.purchase.application.mapper.PurchaseNoteDtoMapper;
 import com.digalco.erp.purchase.infrastructure.erp.wingest.mapper.PurchaseNoteDefaults;
+import com.digalco.erp.purchase.infrastructure.erp.wingest.mapper.PurchaseNoteEntityMapper;
 import com.digalco.erp.purchase.infrastructure.gateway.PaymentMethodReferenceGateway;
 import com.digalco.erp.purchase.infrastructure.gateway.ProductReferenceGateway;
 import com.digalco.erp.purchase.infrastructure.gateway.ProviderReferenceGateway;
 import com.digalco.erp.provider.application.usecase.ProviderLocator;
 import com.digalco.erp.provider.infrastructure.erp.wingest.gateway.WingestProviderGateway;
 import com.digalco.erp.shared.application.audit.AuditDiscrepancyCode;
+import com.digalco.erp.shared.application.audit.http.AuditBatchResultDto;
 import com.digalco.erp.shared.application.audit.http.AuditDiscrepancyDto;
 import com.digalco.erp.shared.application.audit.http.AuditResultDto;
 import com.digalco.erp.shared.application.usecase.PaymentMethodLocator;
 import com.digalco.erp.shared.application.usecase.PostalCodeProjectionResolver;
 import com.digalco.erp.shared.domain.valueobjects.fiscal.Exercise;
+import com.digalco.erp.shared.domain.valueobjects.fiscal.NoteNumber;
 import com.digalco.erp.shared.infrastructure.erp.wingest.counter.key.DomainCounterKey;
 import com.digalco.erp.shared.infrastructure.erp.wingest.counter.key.TechnicalSequenceKey;
 import com.digalco.erp.shared.infrastructure.erp.wingest.counter.repository.WingestNewContadorJpaRepository;
 import com.digalco.erp.shared.infrastructure.erp.wingest.counter.service.WingestCounterService;
 import com.digalco.erp.shared.infrastructure.erp.wingest.paymentmethods.entity.PaymentMethodsEntity;
 import com.digalco.erp.shared.infrastructure.erp.wingest.paymentmethods.repository.WingestPaymentMethodGateway;
-import com.digalco.erp.shared.result.Result;
 import com.digalco.erp.testsupport.mssql.AbstractMssqlIT;
 import com.digalco.erp.testsupport.mssql.MssqlSeedScripts;
 import org.junit.jupiter.api.BeforeEach;
@@ -65,6 +71,7 @@ import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
 
 // The whole lifecycle of a purchase note against a real Microsoft SQL Server instance.
@@ -125,6 +132,10 @@ class PurchaseNoteLifecycleIT extends AbstractMssqlIT {
     // The real Wingest provider 3366 (CHG-Meridian AG), seeded by MssqlSeedScripts.
     private static final int PROVIDER_CODE = 3366;
 
+    // The payload of Datom carries the NAME of the payment method, and the ERP column holds the
+    // CODE of the catalogue row that carries that name (ADR-063 2.6).
+    private static final String PAYMENT_METHOD_NAME = "Contado";
+
     private static final String PAYMENT_METHOD_CODE = "C1";
 
     private static final String CHANNEL = PurchaseNoteDefaults.CHANNEL;
@@ -143,6 +154,29 @@ class PurchaseNoteLifecycleIT extends AbstractMssqlIT {
     // The invoice number that turns a purchase note into an invoiced one (ADR-025): NUMFAC > 0.
     private static final int INVOICE_NUMBER = 987;
 
+    // The note that carries every comparable block of the header: the commercial agent, the
+    // shipment, the order reference, the observations and a line with a discount and its serial
+    // numbers.
+    private static final int RICH_NOTE_NUMBER = 110;
+
+    private static final LocalDate RICH_ISSUE_DATE = LocalDate.of(2026, 3, 10);
+
+    private static final String RICH_DOCUMENT_KEY = "26/000110";
+
+    // The note with the withholding of IRPF and two VAT brackets.
+    private static final int WITHHOLDING_NOTE_NUMBER = 120;
+
+    private static final LocalDate WITHHOLDING_ISSUE_DATE = LocalDate.of(2026, 4, 1);
+
+    private static final String WITHHOLDING_DOCUMENT_KEY = "26/000120";
+
+    // The note in a currency other than the euro.
+    private static final int DOLLAR_NOTE_NUMBER = 130;
+
+    private static final LocalDate DOLLAR_ISSUE_DATE = LocalDate.of(2026, 5, 1);
+
+    private static final String DOLLAR_DOCUMENT_KEY = "26/000130";
+
     @Autowired
     private SyncPurchaseNoteUseCase syncUseCase;
 
@@ -151,6 +185,9 @@ class PurchaseNoteLifecycleIT extends AbstractMssqlIT {
 
     @Autowired
     private AuditPurchaseNoteUseCase auditUseCase;
+
+    @Autowired
+    private AuditPurchaseNoteBatchUseCase batchAuditUseCase;
 
     @Autowired
     private WingestNewContadorJpaRepository counterRepository;
@@ -180,7 +217,7 @@ class PurchaseNoteLifecycleIT extends AbstractMssqlIT {
         // uncommitted insert on that same table.
         PaymentMethodsEntity forpag = new PaymentMethodsEntity();
         forpag.setForpag(PAYMENT_METHOD_CODE);
-        forpag.setDes("Contado");
+        forpag.setDes(PAYMENT_METHOD_NAME);
         forpag.setRecimp(false);
         em.persistAndFlush(forpag);
 
@@ -208,9 +245,12 @@ class PurchaseNoteLifecycleIT extends AbstractMssqlIT {
         @Test
         @DisplayName("the note is persisted in the header table and in the line table")
         void theNoteIsPersistedInTheHeaderTableAndInTheLineTable() {
-            Result<PurchaseNoteId, PurchaseNoteSyncError> result = syncUseCase.execute(aSyncCommand());
+            PurchaseNoteDto note = syncUseCase.execute(aSyncCommand());
 
-            assertThat(result).isInstanceOf(Result.Ok.class);
+            assertThat(note.exercise())
+                    .as("the rehydrated note carries the exercise as the ERP stores it (ADR-037)")
+                    .isEqualTo(STORED_EXERCISE);
+            assertThat(note.number()).isEqualTo(NOTE_NUMBER);
 
             em.flush();
             em.clear();
@@ -222,9 +262,9 @@ class PurchaseNoteLifecycleIT extends AbstractMssqlIT {
                     .isEqualTo(STORED_EXERCISE);
             assertThat(intOf(header, "NUMALB")).isEqualTo(NOTE_NUMBER);
             assertThat(intOf(header, "CODPRO")).isEqualTo(PROVIDER_CODE);
-            assertThat(intOf(header, "SERFAC")).isEqualTo(PurchaseNoteDefaults.SERFAC_MAIN);
+            assertThat(intOf(header, "SERFAC")).isEqualTo(1);
             assertThat(header.get("FORPAG"))
-                    .as("the payment method resolved from the catalogue is the code of the row")
+                    .as("the column holds the CODE of the catalogue row, never the name")
                     .isEqualTo(PAYMENT_METHOD_CODE);
             assertThat(decimalOf(header, "IMPBAS1")).isEqualByComparingTo("50.000000");
             assertThat(decimalOf(header, "IMPIVA1")).isEqualByComparingTo("10.500000");
@@ -244,12 +284,34 @@ class PurchaseNoteLifecycleIT extends AbstractMssqlIT {
             assertThat(decimalOf(lines.get(0), "CANPED")).isEqualByComparingTo("2.000000");
             assertThat(decimalOf(lines.get(0), "CANSER")).isEqualByComparingTo("2.000000");
             assertThat(decimalOf(lines.get(0), "PRE")).isEqualByComparingTo("15.000000");
-            assertThat(decimalOf(lines.get(0), "PRECOS")).isEqualByComparingTo("15.000000");
+            assertThat(decimalOf(lines.get(0), "PRECOS")).isEqualByComparingTo("10.000000");
             assertThat(decimalOf(lines.get(0), "SUBTOT")).isEqualByComparingTo("30.000000");
             assertThat(lines.get(0).get("DESMOD")).isEqualTo("raw material");
             assertThat(lines.get(1).get("DESMOD"))
-                    .as("a line without description stores an empty text")
-                    .isEqualTo("");
+                    .as("the description of a line is mandatory in the domain")
+                    .isEqualTo("Producto");
+        }
+
+        @Test
+        @DisplayName("a payment method whose name is longer than two characters persists its short code")
+        void aPaymentMethodWhoseNameIsLongerPersistsItsShortCode() {
+            assertThat(PAYMENT_METHOD_NAME.length())
+                    .as("the name of the payment method does not fit in the FORPAG column")
+                    .isGreaterThan(PurchaseNoteEntityMapper.FORPAG_MAX);
+
+            PurchaseNoteDto note = syncUseCase.execute(aSyncCommand());
+
+            assertThat(note.exercise())
+                    .as("the rehydrated note carries the exercise as the ERP stores it (ADR-037)")
+                    .isEqualTo(STORED_EXERCISE);
+            assertThat(note.number()).isEqualTo(NOTE_NUMBER);
+
+            em.flush();
+            em.clear();
+
+            assertThat(storedHeader().get("FORPAG"))
+                    .as("the column holds the CODE of the catalogue row, never the name")
+                    .isEqualTo(PAYMENT_METHOD_CODE);
         }
 
         @Test
@@ -277,17 +339,41 @@ class PurchaseNoteLifecycleIT extends AbstractMssqlIT {
         }
 
         @Test
+        @DisplayName("the answer of the synchronization is the note really persisted")
+        void theAnswerOfTheSynchronizationIsTheNoteReallyPersisted() {
+            PurchaseNoteDto note = syncUseCase.execute(aSyncCommand());
+
+            em.flush();
+            em.clear();
+
+            assertThat(note.exercise())
+                    .as("the rehydrated note carries the exercise as the ERP stores it (ADR-037)")
+                    .isEqualTo(STORED_EXERCISE);
+            assertThat(note.series()).as("the billing series of the document").isEqualTo("MAIN");
+            assertThat(note.number()).isEqualTo(NOTE_NUMBER);
+            assertThat(note.provider().code()).isEqualTo(PROVIDER_CODE);
+            assertThat(note.totals().taxableBase()).isEqualByComparingTo("50.00");
+            assertThat(note.totals().taxAmount()).isEqualByComparingTo("10.50");
+            assertThat(note.totals().total()).isEqualByComparingTo("60.50");
+            assertThat(note.totals().breakdown()).hasSize(1);
+            assertThat(note.totals().breakdown().get(0).vatType()).isEqualTo("STANDARD");
+            assertThat(note.lines()).as("the two lines of the persisted note").hasSize(2);
+            assertThat(note.lines().get(0).sku()).isEqualTo(FIRST_SKU);
+            assertThat(note.lines().get(0).taxInfo().vatType()).isEqualTo("STANDARD");
+            assertThat(note.lines().get(1).sku()).isEqualTo(SECOND_SKU);
+            assertThat(note.currency().currency()).isEqualTo("EUR");
+            assertThat(note.paymentMethod().paymentMethod())
+                    .as("the name of the payment method is the description of the catalogue row")
+                    .isEqualTo(PAYMENT_METHOD_NAME);
+        }
+
+        @Test
         @DisplayName("the note is rejected when the provider does not exist in the ERP")
         void theNoteIsRejectedWhenTheProviderDoesNotExist() {
-            PurchaseNoteCommand command = new PurchaseNoteCommand(
-                    EXERCISE, NOTE_NUMBER, ISSUE_DATE, 999999, PAYMENT_METHOD_CODE,
-                    new BigDecimal("50.00"), new BigDecimal("10.50"), new BigDecimal("60.50"),
-                    aSyncCommand().lines());
+            PurchaseNoteCommand command = aSyncCommandWithProviderCode(999999);
 
-            Result<PurchaseNoteId, PurchaseNoteSyncError> result = syncUseCase.execute(command);
-
-            assertThat(result).isInstanceOf(Result.Error.class);
-            assertThat(syncCauseOf(result)).isInstanceOf(PurchaseNoteSyncError.ProviderNotFound.class);
+            assertThatThrownBy(() -> syncUseCase.execute(command))
+                    .isInstanceOf(PurchaseNoteProviderNotFoundException.class);
             assertThat(rowCount("albfaccp")).as("no header is left behind").isZero();
             assertThat(rowCount("albfaclp")).as("no line is left behind").isZero();
         }
@@ -400,11 +486,8 @@ class PurchaseNoteLifecycleIT extends AbstractMssqlIT {
             em.clear();
             invoiceTheNote();
 
-            Result<PurchaseNoteId, PurchaseNoteSyncError> result = syncUseCase.execute(aSyncCommand());
-
-            assertThat(result).isInstanceOf(Result.Error.class);
-            assertThat(syncCauseOf(result)).isEqualTo(new PurchaseNoteSyncError.AlreadyInvoiced(
-                    PurchaseNoteId.create(EXERCISE, NOTE_NUMBER)));
+            assertThatThrownBy(() -> syncUseCase.execute(aSyncCommand()))
+                    .isInstanceOf(PurchaseNoteAlreadyInvoicedException.class);
             assertThat(rowCount("albfaccp"))
                     .as("the invoiced note survives the rejected synchronization")
                     .isEqualTo(1);
@@ -421,10 +504,8 @@ class PurchaseNoteLifecycleIT extends AbstractMssqlIT {
             em.clear();
             invoiceTheNote();
 
-            Result<Void, PurchaseNoteDeleteError> result = deleteUseCase.execute(aDeleteCommand());
-
-            assertThat(result).isInstanceOf(Result.Error.class);
-            assertThat(deleteCauseOf(result)).isInstanceOf(PurchaseNoteDeleteError.AlreadyInvoiced.class);
+            assertThatThrownBy(() -> deleteUseCase.execute(aDeleteCommand()))
+                    .isInstanceOf(PurchaseNoteAlreadyInvoicedException.class);
             assertThat(rowCount("albfaccp"))
                     .as("the invoiced note is never erased")
                     .isEqualTo(1);
@@ -451,6 +532,9 @@ class PurchaseNoteLifecycleIT extends AbstractMssqlIT {
             assertThat(report.discrepancies())
                     .as("the note the bridge wrote is exactly the note the audit compares")
                     .isEmpty();
+            assertThat(storedHeader().get("FORPAG"))
+                    .as("both sides of the audit hold the code of the catalogue row")
+                    .isEqualTo(PAYMENT_METHOD_CODE);
         }
 
         @Test
@@ -460,11 +544,127 @@ class PurchaseNoteLifecycleIT extends AbstractMssqlIT {
             em.flush();
             em.clear();
 
-            AuditResultDto report = auditUseCase.execute(anAuditCommandWithTotal(new BigDecimal("61.50")));
+            // The ERP holds another total than the one Datom sent, so the audit reports the
+            // column that differs.
+            jdbcTemplate.update("UPDATE albfaccp SET TOTFAC = ? WHERE CAN = ? AND EJEALB = ? AND NUMALB = ?",
+                    new BigDecimal("61.50"), CHANNEL, STORED_EXERCISE, NOTE_NUMBER);
+            em.clear();
+
+            AuditResultDto report = auditUseCase.execute(anAuditCommand());
 
             assertThat(report.discrepancies())
                     .extracting(AuditDiscrepancyDto::code, AuditDiscrepancyDto::field)
                     .containsExactly(tuple(AuditDiscrepancyCode.HEADER_FIELD_MISMATCH, "TOTAL_AMOUNT"));
+        }
+    }
+
+    @Nested
+    @DisplayName("the audit of every persisted column (a bridged note reports no discrepancy)")
+    class TheAuditOfEveryPersistedColumn {
+
+        @Test
+        @DisplayName("the note in euros with a discount, serial numbers and a shipment reports no discrepancy")
+        void theNoteInEurosWithADiscountAndSerialNumbersReportsNoDiscrepancy() {
+            syncUseCase.execute(aRichSyncCommand());
+            em.flush();
+            em.clear();
+
+            AuditResultDto report = auditUseCase.execute(aRichAuditCommand());
+
+            assertThat(report.documentKey()).isEqualTo(RICH_DOCUMENT_KEY);
+            assertThat(report.discrepancies())
+                    .as("every column the note persists is compared and none of them differs")
+                    .isEmpty();
+        }
+
+        @Test
+        @DisplayName("the note with a withholding and two VAT brackets reports no discrepancy")
+        void theNoteWithAWithholdingAndTwoVatBracketsReportsNoDiscrepancy() {
+            syncUseCase.execute(aWithholdingSyncCommand());
+            em.flush();
+            em.clear();
+
+            AuditResultDto report = auditUseCase.execute(aWithholdingAuditCommand());
+
+            assertThat(report.documentKey()).isEqualTo(WITHHOLDING_DOCUMENT_KEY);
+            assertThat(report.discrepancies())
+                    .as("the withholding and the two brackets are compared and none of them differs")
+                    .isEmpty();
+        }
+
+        @Test
+        @DisplayName("the note in dollars reports no discrepancy")
+        void theNoteInDollarsReportsNoDiscrepancy() {
+            syncUseCase.execute(aDollarSyncCommand());
+            em.flush();
+            em.clear();
+
+            AuditResultDto report = auditUseCase.execute(aDollarAuditCommand());
+
+            assertThat(report.documentKey()).isEqualTo(DOLLAR_DOCUMENT_KEY);
+            assertThat(report.discrepancies())
+                    .as("the group of the foreign currency is compared and none of it differs")
+                    .isEmpty();
+        }
+
+        @Test
+        @DisplayName("the audit reports the commercial agent column that differs")
+        void theAuditReportsTheCommercialAgentColumnThatDiffers() {
+            syncUseCase.execute(aRichSyncCommand());
+            em.flush();
+            em.clear();
+
+            // The ERP holds another commercial agent than the one Datom sent, so the audit has to
+            // report that very column: a column that the snapshot did not compare would be a
+            // silent false pass.
+            jdbcTemplate.update("UPDATE albfaccp SET CODREP = ? WHERE CAN = ? AND EJEALB = ? AND NUMALB = ?",
+                    999, CHANNEL, STORED_EXERCISE, RICH_NOTE_NUMBER);
+            em.clear();
+
+            AuditResultDto report = auditUseCase.execute(aRichAuditCommand());
+
+            assertThat(report.discrepancies())
+                    .extracting(AuditDiscrepancyDto::code, AuditDiscrepancyDto::field)
+                    .containsExactly(tuple(AuditDiscrepancyCode.HEADER_FIELD_MISMATCH, "COMMERCIAL_AGENT"));
+        }
+
+        @Test
+        @DisplayName("the audit reports the VAT bracket column that differs")
+        void theAuditReportsTheVatBracketColumnThatDiffers() {
+            syncUseCase.execute(aWithholdingSyncCommand());
+            em.flush();
+            em.clear();
+
+            // The second bracket of the note changes its rate in the ERP, so the audit has to
+            // report that very column.
+            jdbcTemplate.update("UPDATE albfaccp SET TPCIVA2 = ? WHERE CAN = ? AND EJEALB = ? AND NUMALB = ?",
+                    new BigDecimal("4.000"), CHANNEL, STORED_EXERCISE, WITHHOLDING_NOTE_NUMBER);
+            em.clear();
+
+            AuditResultDto report = auditUseCase.execute(aWithholdingAuditCommand());
+
+            assertThat(report.discrepancies())
+                    .extracting(AuditDiscrepancyDto::code, AuditDiscrepancyDto::field)
+                    .containsExactly(tuple(AuditDiscrepancyCode.HEADER_FIELD_MISMATCH, "TAX_RATE_2"));
+        }
+
+        @Test
+        @DisplayName("the batch audit of the range of the note reports no discrepancy and no unexpected note")
+        void theBatchAuditOfTheRangeOfTheNoteReportsNoDiscrepancy() {
+            syncUseCase.execute(aDollarSyncCommand());
+            em.flush();
+            em.clear();
+
+            AuditBatchResultDto report = batchAuditUseCase.execute(new AuditPurchaseNoteBatchCommand(
+                    DOLLAR_ISSUE_DATE, DOLLAR_ISSUE_DATE, List.of(aDollarAuditCommand())));
+
+            assertThat(report.results()).hasSize(1);
+            assertThat(report.results().get(0).discrepancies())
+                    .as("the batch report is the sum of the individual reports")
+                    .isEmpty();
+            assertThat(report.unexpectedInErp())
+                    .as("the ERP holds no other note inside the range")
+                    .isEmpty();
         }
     }
 
@@ -479,9 +679,7 @@ class PurchaseNoteLifecycleIT extends AbstractMssqlIT {
             em.flush();
             em.clear();
 
-            Result<Void, PurchaseNoteDeleteError> result = deleteUseCase.execute(aDeleteCommand());
-
-            assertThat(result).isInstanceOf(Result.Ok.class);
+            deleteUseCase.execute(aDeleteCommand());
 
             em.flush();
             em.clear();
@@ -497,11 +695,9 @@ class PurchaseNoteLifecycleIT extends AbstractMssqlIT {
         @Test
         @DisplayName("the deletion of a note that does not exist touches nothing and does not fail")
         void theDeletionOfAnUnknownNoteTouchesNothing() {
-            Result<Void, PurchaseNoteDeleteError> result = deleteUseCase.execute(
-                    new DeletePurchaseNoteCommand(Exercise.create(EXERCISE), PurchaseNoteNumber.create(999)));
-
-            assertThat(result).isInstanceOf(Result.Error.class);
-            assertThat(deleteCauseOf(result)).isInstanceOf(PurchaseNoteDeleteError.NotFound.class);
+            assertThatThrownBy(() -> deleteUseCase.execute(
+                    new DeletePurchaseNoteCommand(Exercise.create(EXERCISE), NoteNumber.create(999))))
+                    .isInstanceOf(PurchaseNoteNotFoundException.class);
         }
     }
 
@@ -518,7 +714,7 @@ class PurchaseNoteLifecycleIT extends AbstractMssqlIT {
                                                         ErpPurchasePaymentMethodReferenceGateway paymentMethodReference,
                                                         ErpPurchaseProductReferenceGateway productReference) {
             return new SyncPurchaseNoteUseCase(gateway, providerReference, paymentMethodReference,
-                    productReference);
+                    productReference, new PurchaseNoteDtoMapper());
         }
 
         @Bean
@@ -527,31 +723,46 @@ class PurchaseNoteLifecycleIT extends AbstractMssqlIT {
         }
 
         @Bean
-        PurchaseNoteAuditor purchaseNoteAuditor(ErpPurchaseNoteAuditGateway gateway) {
-            return new PurchaseNoteAuditor(gateway);
+        PurchaseNoteAuditor purchaseNoteAuditor(ErpPurchaseNoteAuditGateway gateway,
+                                               ErpPurchasePaymentMethodReferenceGateway paymentMethodReference) {
+            return new PurchaseNoteAuditor(gateway, paymentMethodReference);
         }
 
         @Bean
         AuditPurchaseNoteUseCase auditPurchaseNoteUseCase(PurchaseNoteAuditor auditor) {
             return new AuditPurchaseNoteUseCase(auditor);
         }
+
+        @Bean
+        AuditPurchaseNoteBatchUseCase auditPurchaseNoteBatchUseCase(PurchaseNoteAuditor auditor,
+                                                                    ErpPurchaseNoteAuditGateway gateway) {
+            return new AuditPurchaseNoteBatchUseCase(auditor, gateway);
+        }
     }
 
     private static PurchaseNoteCommand aSyncCommand() {
         return new PurchaseNoteCommand(
                 EXERCISE,
+                "MAIN",
                 NOTE_NUMBER,
-                ISSUE_DATE,
-                PROVIDER_CODE,
-                PAYMENT_METHOD_CODE,
-                new BigDecimal("50.00"),
-                new BigDecimal("10.50"),
-                new BigDecimal("60.50"),
+                new PurchaseNoteCommand.Dates(ISSUE_DATE, ISSUE_DATE, ISSUE_DATE),
+                new PurchaseNoteCommand.References(null, null, null),
+                new PurchaseNoteCommand.Provider(PROVIDER_CODE, "Proveedor Uno"),
+                null,
+                new PurchaseNoteCommand.PaymentMethod(PAYMENT_METHOD_NAME, null, null, null),
+                null,
+                new PurchaseNoteCommand.TaxConfiguration("R1", "NONE",
+                        List.of(new PurchaseNoteCommand.VatRate("STANDARD", new BigDecimal("21.00"))), null),
+                new PurchaseNoteCommand.Totals(new BigDecimal("50.00"), new BigDecimal("10.50"),
+                        new BigDecimal("0.00"), new BigDecimal("60.50"),
+                        List.of(new PurchaseNoteCommand.BreakdownLine("STANDARD", new BigDecimal("21.00"),
+                                new BigDecimal("50.00"), new BigDecimal("10.50"), new BigDecimal("60.50")))),
+                null,
+                new PurchaseNoteCommand.Observations(null, null),
+                new PurchaseNoteCommand.Currency("EUR", null),
                 List.of(
-                        new PurchaseNoteLineCommand(1, FIRST_SKU, new BigDecimal("2.000000"),
-                                new BigDecimal("15.00"), new BigDecimal("30.00"), "raw material"),
-                        new PurchaseNoteLineCommand(2, SECOND_SKU, new BigDecimal("1.000000"),
-                                new BigDecimal("20.00"), new BigDecimal("20.00"), null)));
+                        aLine(1, FIRST_SKU, "2.000", "15.00", "10.00", "raw material"),
+                        aLine(2, SECOND_SKU, "1.000", "20.00", "20.00", null)));
     }
 
     // The second payload of the note: the first line survives, the second one disappears and a
@@ -559,18 +770,102 @@ class PurchaseNoteLifecycleIT extends AbstractMssqlIT {
     private static PurchaseNoteCommand aSyncCommandWithModifiedLines() {
         return new PurchaseNoteCommand(
                 EXERCISE,
+                "MAIN",
                 NOTE_NUMBER,
-                ISSUE_DATE,
-                PROVIDER_CODE,
-                PAYMENT_METHOD_CODE,
-                new BigDecimal("45.00"),
-                new BigDecimal("9.45"),
-                new BigDecimal("54.45"),
+                new PurchaseNoteCommand.Dates(ISSUE_DATE, ISSUE_DATE, ISSUE_DATE),
+                new PurchaseNoteCommand.References(null, null, null),
+                new PurchaseNoteCommand.Provider(PROVIDER_CODE, "Proveedor Uno"),
+                null,
+                new PurchaseNoteCommand.PaymentMethod(PAYMENT_METHOD_NAME, null, null, null),
+                null,
+                new PurchaseNoteCommand.TaxConfiguration("R1", "NONE",
+                        List.of(new PurchaseNoteCommand.VatRate("STANDARD", new BigDecimal("21.00"))), null),
+                new PurchaseNoteCommand.Totals(new BigDecimal("45.00"), new BigDecimal("9.45"),
+                        new BigDecimal("0.00"), new BigDecimal("54.45"),
+                        List.of(new PurchaseNoteCommand.BreakdownLine("STANDARD", new BigDecimal("21.00"),
+                                new BigDecimal("45.00"), new BigDecimal("9.45"), new BigDecimal("54.45")))),
+                null,
+                new PurchaseNoteCommand.Observations(null, null),
+                new PurchaseNoteCommand.Currency("EUR", null),
                 List.of(
-                        new PurchaseNoteLineCommand(1, FIRST_SKU, new BigDecimal("2.000000"),
-                                new BigDecimal("15.00"), new BigDecimal("30.00"), "raw material"),
-                        new PurchaseNoteLineCommand(3, SECOND_SKU, new BigDecimal("1.000000"),
-                                new BigDecimal("15.00"), new BigDecimal("15.00"), "replacement")));
+                        aLine(1, FIRST_SKU, "2.000", "15.00", "10.00", "raw material"),
+                        aLine(3, SECOND_SKU, "1.000", "15.00", "10.00", "replacement")));
+    }
+
+    private static PurchaseNoteCommand aSyncCommandWithProviderCode(int providerCode) {
+        return new PurchaseNoteCommand(
+                EXERCISE,
+                "MAIN",
+                NOTE_NUMBER,
+                new PurchaseNoteCommand.Dates(ISSUE_DATE, ISSUE_DATE, ISSUE_DATE),
+                new PurchaseNoteCommand.References(null, null, null),
+                new PurchaseNoteCommand.Provider(providerCode, "Proveedor Uno"),
+                null,
+                new PurchaseNoteCommand.PaymentMethod(PAYMENT_METHOD_NAME, null, null, null),
+                null,
+                new PurchaseNoteCommand.TaxConfiguration("R1", "NONE",
+                        List.of(new PurchaseNoteCommand.VatRate("STANDARD", new BigDecimal("21.00"))), null),
+                new PurchaseNoteCommand.Totals(new BigDecimal("50.00"), new BigDecimal("10.50"),
+                        new BigDecimal("0.00"), new BigDecimal("60.50"),
+                        List.of(new PurchaseNoteCommand.BreakdownLine("STANDARD", new BigDecimal("21.00"),
+                                new BigDecimal("50.00"), new BigDecimal("10.50"), new BigDecimal("60.50")))),
+                null,
+                new PurchaseNoteCommand.Observations(null, null),
+                new PurchaseNoteCommand.Currency("EUR", null),
+                List.of(
+                        aLine(1, FIRST_SKU, "2.000", "15.00", "10.00", "raw material"),
+                        aLine(2, SECOND_SKU, "1.000", "20.00", "20.00", null)));
+    }
+
+    private static PurchaseNoteCommand.Line aLine(int lineNumber, String sku, String quantity, String unitPrice,
+                                                  String unitCost, String description) {
+        return new PurchaseNoteCommand.Line(
+                lineNumber,
+                sku,
+                description == null ? "Producto" : description,
+                new BigDecimal("1.500"),
+                new BigDecimal(quantity),
+                -1,
+                new PurchaseNoteCommand.Pricing(new BigDecimal(unitCost), new BigDecimal(unitPrice),
+                        new PurchaseNoteCommand.Discount("NONE", null, null)),
+                new PurchaseNoteCommand.TaxInfo("STANDARD", new BigDecimal("21.00")),
+                List.of(),
+                List.of());
+    }
+
+    private static PurchaseNoteCommand.Line aLineWithSerialNumbers(int lineNumber, String sku, String quantity,
+                                                                   String unitPrice, String unitCost,
+                                                                   String description, List<String> serialNumbers) {
+        return new PurchaseNoteCommand.Line(
+                lineNumber,
+                sku,
+                description == null ? "Producto" : description,
+                new BigDecimal("1.500"),
+                new BigDecimal(quantity),
+                -1,
+                new PurchaseNoteCommand.Pricing(new BigDecimal(unitCost), new BigDecimal(unitPrice),
+                        new PurchaseNoteCommand.Discount("PERCENTAGE_CASCADE",
+                                List.of(new BigDecimal("10.00")), null)),
+                new PurchaseNoteCommand.TaxInfo("STANDARD", new BigDecimal("21.00")),
+                serialNumbers,
+                List.of());
+    }
+
+    private static PurchaseNoteCommand.Line aTypedLine(int lineNumber, String sku, String quantity,
+                                                        String unitPrice, String unitCost, String vatType,
+                                                        String vatRate) {
+        return new PurchaseNoteCommand.Line(
+                lineNumber,
+                sku,
+                "Producto",
+                new BigDecimal("1.500"),
+                new BigDecimal(quantity),
+                -1,
+                new PurchaseNoteCommand.Pricing(new BigDecimal(unitCost), new BigDecimal(unitPrice),
+                        new PurchaseNoteCommand.Discount("NONE", null, null)),
+                new PurchaseNoteCommand.TaxInfo(vatType, new BigDecimal(vatRate)),
+                List.of(),
+                List.of());
     }
 
     private static PurchaseNoteCommand anAuditCommand() {
@@ -580,22 +875,139 @@ class PurchaseNoteLifecycleIT extends AbstractMssqlIT {
     private static PurchaseNoteCommand anAuditCommandWithTotal(BigDecimal total) {
         return new PurchaseNoteCommand(
                 EXERCISE,
+                "MAIN",
                 NOTE_NUMBER,
-                ISSUE_DATE,
-                PROVIDER_CODE,
-                PAYMENT_METHOD_CODE,
-                new BigDecimal("50.00"),
-                new BigDecimal("10.50"),
-                total,
+                new PurchaseNoteCommand.Dates(ISSUE_DATE, ISSUE_DATE, ISSUE_DATE),
+                new PurchaseNoteCommand.References(null, null, null),
+                new PurchaseNoteCommand.Provider(PROVIDER_CODE, "Proveedor Uno"),
+                null,
+                new PurchaseNoteCommand.PaymentMethod(PAYMENT_METHOD_NAME, null, null, null),
+                null,
+                new PurchaseNoteCommand.TaxConfiguration("R1", "NONE",
+                        List.of(new PurchaseNoteCommand.VatRate("STANDARD", new BigDecimal("21.00"))), null),
+                new PurchaseNoteCommand.Totals(new BigDecimal("50.00"), new BigDecimal("10.50"),
+                        new BigDecimal("0.00"), total,
+                        List.of(new PurchaseNoteCommand.BreakdownLine("STANDARD", new BigDecimal("21.00"),
+                                new BigDecimal("50.00"), new BigDecimal("10.50"),
+                                new BigDecimal("60.50")))),
+                null,
+                new PurchaseNoteCommand.Observations(null, null),
+                new PurchaseNoteCommand.Currency("EUR", null),
                 List.of(
-                        new PurchaseNoteLineCommand(1, FIRST_SKU, new BigDecimal("2.000000"),
-                                new BigDecimal("15.00"), new BigDecimal("30.00"), "raw material"),
-                        new PurchaseNoteLineCommand(2, SECOND_SKU, new BigDecimal("1.000000"),
-                                new BigDecimal("20.00"), new BigDecimal("20.00"), null)));
+                        aLine(1, FIRST_SKU, "2.000", "15.00", "10.00", "raw material"),
+                        aLine(2, SECOND_SKU, "1.000", "20.00", "20.00", null)));
     }
 
     private static DeletePurchaseNoteCommand aDeleteCommand() {
-        return new DeletePurchaseNoteCommand(Exercise.create(EXERCISE), PurchaseNoteNumber.create(NOTE_NUMBER));
+        return new DeletePurchaseNoteCommand(Exercise.create(EXERCISE), NoteNumber.create(NOTE_NUMBER));
+    }
+
+    // The note in euros that carries every comparable block of the header: the commercial agent,
+    // the shipment with its freight cost, the order reference, the observations and a line with a
+    // percentage discount and its serial numbers.
+    private static PurchaseNoteCommand aRichSyncCommand() {
+        return new PurchaseNoteCommand(
+                EXERCISE,
+                "MAIN",
+                RICH_NOTE_NUMBER,
+                new PurchaseNoteCommand.Dates(RICH_ISSUE_DATE, RICH_ISSUE_DATE, RICH_ISSUE_DATE),
+                new PurchaseNoteCommand.References("ORDER-1", null, null),
+                new PurchaseNoteCommand.Provider(PROVIDER_CODE, "Proveedor Uno"),
+                "digalco",
+                new PurchaseNoteCommand.PaymentMethod(PAYMENT_METHOD_NAME, null, null, null),
+                null,
+                new PurchaseNoteCommand.TaxConfiguration("R1", "NONE",
+                        List.of(new PurchaseNoteCommand.VatRate("STANDARD", new BigDecimal("21.00"))), null),
+                new PurchaseNoteCommand.Totals(new BigDecimal("50.00"), new BigDecimal("10.50"),
+                        new BigDecimal("0.00"), new BigDecimal("60.50"),
+                        List.of(new PurchaseNoteCommand.BreakdownLine("STANDARD", new BigDecimal("21.00"),
+                                new BigDecimal("50.00"), new BigDecimal("10.50"), new BigDecimal("60.50")))),
+                new PurchaseNoteCommand.ShippingDetails("DUE",
+                        new PurchaseNoteCommand.Carrier("7", "SEUR"), new BigDecimal("12.500"),
+                        new PurchaseNoteCommand.Tracking("TRK-1", "https://tracking.example/1"),
+                        new BigDecimal("3.00")),
+                new PurchaseNoteCommand.Observations("public note", "internal note"),
+                new PurchaseNoteCommand.Currency("EUR", null),
+                List.of(
+                        aLineWithSerialNumbers(1, FIRST_SKU, "2", "15.00", "10.00", "raw material",
+                                List.of("SN-2", "SN-1")),
+                        aLine(2, SECOND_SKU, "1.000", "20.00", "20.00", null)));
+    }
+
+    // The note with the withholding of IRPF and two VAT brackets: the standard one and the
+    // reduced one.
+    private static PurchaseNoteCommand aWithholdingSyncCommand() {
+        return new PurchaseNoteCommand(
+                EXERCISE,
+                "MAIN",
+                WITHHOLDING_NOTE_NUMBER,
+                new PurchaseNoteCommand.Dates(WITHHOLDING_ISSUE_DATE, WITHHOLDING_ISSUE_DATE,
+                        WITHHOLDING_ISSUE_DATE),
+                new PurchaseNoteCommand.References(null, null, null),
+                new PurchaseNoteCommand.Provider(PROVIDER_CODE, "Proveedor Uno"),
+                null,
+                new PurchaseNoteCommand.PaymentMethod(PAYMENT_METHOD_NAME, null, null, null),
+                null,
+                new PurchaseNoteCommand.TaxConfiguration("R1", "NONE",
+                        List.of(
+                                new PurchaseNoteCommand.VatRate("STANDARD", new BigDecimal("21.00")),
+                                new PurchaseNoteCommand.VatRate("REDUCED", new BigDecimal("10.00"))),
+                        new PurchaseNoteCommand.Withholding(new BigDecimal("15.00"),
+                                new BigDecimal("100.00"), new BigDecimal("15.00"))),
+                new PurchaseNoteCommand.Totals(new BigDecimal("150.00"), new BigDecimal("26.00"),
+                        new BigDecimal("15.00"), new BigDecimal("161.00"),
+                        List.of(
+                                new PurchaseNoteCommand.BreakdownLine("STANDARD", new BigDecimal("21.00"),
+                                        new BigDecimal("100.00"), new BigDecimal("21.00"),
+                                        new BigDecimal("121.00")),
+                                new PurchaseNoteCommand.BreakdownLine("REDUCED", new BigDecimal("10.00"),
+                                        new BigDecimal("50.00"), new BigDecimal("5.00"),
+                                        new BigDecimal("55.00")))),
+                null,
+                new PurchaseNoteCommand.Observations(null, null),
+                new PurchaseNoteCommand.Currency("EUR", null),
+                List.of(
+                        aTypedLine(1, FIRST_SKU, "1.000", "100.00", "80.00", "STANDARD", "21.00"),
+                        aTypedLine(2, SECOND_SKU, "1.000", "50.00", "40.00", "REDUCED", "10.00")));
+    }
+
+    // The note in dollars: the base currency columns hold the converted amount and the group of
+    // the foreign currency holds the amount of the document.
+    private static PurchaseNoteCommand aDollarSyncCommand() {
+        return new PurchaseNoteCommand(
+                EXERCISE,
+                "MAIN",
+                DOLLAR_NOTE_NUMBER,
+                new PurchaseNoteCommand.Dates(DOLLAR_ISSUE_DATE, DOLLAR_ISSUE_DATE, DOLLAR_ISSUE_DATE),
+                new PurchaseNoteCommand.References(null, null, null),
+                new PurchaseNoteCommand.Provider(PROVIDER_CODE, "Proveedor Uno"),
+                null,
+                new PurchaseNoteCommand.PaymentMethod(PAYMENT_METHOD_NAME, null, null, null),
+                null,
+                new PurchaseNoteCommand.TaxConfiguration("R1", "NONE",
+                        List.of(new PurchaseNoteCommand.VatRate("STANDARD", new BigDecimal("21.00"))), null),
+                new PurchaseNoteCommand.Totals(new BigDecimal("30.00"), new BigDecimal("6.30"),
+                        new BigDecimal("0.00"), new BigDecimal("36.30"),
+                        List.of(new PurchaseNoteCommand.BreakdownLine("STANDARD", new BigDecimal("21.00"),
+                                new BigDecimal("30.00"), new BigDecimal("6.30"), new BigDecimal("36.30")))),
+                new PurchaseNoteCommand.ShippingDetails("PAID",
+                        new PurchaseNoteCommand.Carrier("9", "DHL"), new BigDecimal("3.250"),
+                        new PurchaseNoteCommand.Tracking("TRK-USD", null), null),
+                new PurchaseNoteCommand.Observations(null, null),
+                new PurchaseNoteCommand.Currency("USD", new BigDecimal("1.25")),
+                List.of(aLine(1, FIRST_SKU, "2.000", "15.00", "10.00", "raw material")));
+    }
+
+    private static PurchaseNoteCommand aRichAuditCommand() {
+        return aRichSyncCommand();
+    }
+
+    private static PurchaseNoteCommand aWithholdingAuditCommand() {
+        return aWithholdingSyncCommand();
+    }
+
+    private static PurchaseNoteCommand aDollarAuditCommand() {
+        return aDollarSyncCommand();
     }
 
     // The ERP invoices a purchase note by writing its invoice number in NUMFAC (ADR-025).
@@ -650,19 +1062,4 @@ class PurchaseNoteLifecycleIT extends AbstractMssqlIT {
         return (BigDecimal) row.get(column);
     }
 
-    private static PurchaseNoteSyncError syncCauseOf(Result<PurchaseNoteId, PurchaseNoteSyncError> result) {
-        return switch (result) {
-            case Result.Error<PurchaseNoteId, PurchaseNoteSyncError> error -> error.cause();
-            case Result.Ok<PurchaseNoteId, PurchaseNoteSyncError> ok ->
-                    throw new AssertionError("expected an error result but the use case returned Ok");
-        };
-    }
-
-    private static PurchaseNoteDeleteError deleteCauseOf(Result<Void, PurchaseNoteDeleteError> result) {
-        return switch (result) {
-            case Result.Error<Void, PurchaseNoteDeleteError> error -> error.cause();
-            case Result.Ok<Void, PurchaseNoteDeleteError> ok ->
-                    throw new AssertionError("expected an error result but the use case returned Ok");
-        };
-    }
 }

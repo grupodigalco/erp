@@ -1,494 +1,380 @@
-<?xml version="1.0" encoding="UTF-8" standalone="no"?>
-<svg xmlns="http://www.w3.org/2000/svg"
-     viewBox="0 0 1800 1820"
-     width="1800" height="1820"
-     font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2460 1980" width="2460" height="1980" font-family="system-ui, -apple-system, &#39;Segoe UI&#39;, Roboto, Helvetica, Arial, sans-serif">
 
-  <title>SyncProviderUseCase &#8212; Puertos y adaptadores</title>
-  <desc>Diagrama de Clean Architecture centrado en SyncProviderUseCase del modulo provider.
-        Layout vertical con cajas flotantes por capa:
-          (1) Adaptador de entrada (controller) arriba
-          (2) Capa de aplicacion en medio: el caso de uso (clase concreta, sin interfaz
-              propia por ADR-059) y los 5 puertos de salida que consume
-          (3) Capa de infraestructura abajo, subdividida en dos paquetes
-              (wingest de provider + modulo compartido shared)
-        Las flechas de realizacion entre cada puerto y su adaptador son DIRECTAS (1:1, sin bus
-        ni tronco comun): cada puerto baja verticalmente hasta el adaptador de su columna.</desc>
+  <title>SyncProviderUseCase — Puertos y Adaptadores (Diagrama de Clases UML)</title>
+  <desc>Diagrama de clases UML 2.5 de Clean Architecture para SyncProviderUseCase del modulo provider, separando estrictamente shared.application (agnostico de ERP) de shared.infrastructure.erp.wingest (seleccionado mediante erp.adapter=wingest).</desc>
 
-  <style type="text/css"><![CDATA[
-    /* --- canvas & floating-box frames --- */
-    .canvas-bg          { fill: #f7f9fc; }
-    .floating-box       { fill: #ffffff; stroke-width: 1.4; }
-    .layer-controller   { stroke: #7e57c2; }
-    .layer-application  { stroke: #2e6a9a; }
-    .layer-infra-wingest{ stroke: #5a6470; }
-    .layer-infra-shared { stroke: #4a8068; }
+  <style type="text/css">
+    .bg               { fill: #ffffff; }
+    .title            { font-size: 22px; font-weight: 700; fill: #0f172a; }
+    .subtitle         { font-size: 13px; fill: #475569; }
 
-    .floating-box-fill-ctrl   { fill: #f6f1fb; }
-    .floating-box-fill-app    { fill: #f3f8fc; }
-    .floating-box-fill-wingest{ fill: #fafafa; }
-    .floating-box-fill-shared { fill: #f4f9f5; }
+    /* UML Package (classic folder tab style) */
+    .pkg-tab          { fill: #f8fafc; stroke: #94a3b8; stroke-width: 1.4; }
+    .pkg-body         { fill: #f8fafc; fill-opacity: 0.55; stroke: #94a3b8; stroke-width: 1.4; }
+    .pkg-title        { font-size: 12px; font-weight: 700; fill: #334155; font-family: 'JetBrains Mono', 'Menlo', 'Consolas', monospace; }
 
-    .layer-title-text   { font-size: 15px; font-weight: 700; letter-spacing: 0.4px; }
-    .layer-title-ctrl   { fill: #5e3aa0; }
-    .layer-title-app    { fill: #1f4f7a; }
-    .layer-title-wingest{ fill: #3a424c; }
-    .layer-title-shared { fill: #356549; }
-    .layer-subtitle-text{ font-size: 11.5px; fill: #6a737d; font-style: italic; font-family: 'JetBrains Mono', 'Menlo', 'Consolas', 'Courier New', monospace; }
+    /* UML Class Boxes */
+    .cls-box          { stroke: #475569; stroke-width: 1.5; }
+    .cls-sep          { stroke: #475569; stroke-width: 1.1; }
 
-    /* --- class box internals --- */
-    .class-box          { stroke: #aab2bc; stroke-width: 1.2; fill: #ffffff; }
-    .class-header-bg    { fill: #f3f6fa; }
-    .class-hero-header  { fill: #2e6a9a; }
-    .class-hero-box     { stroke: #1f4f7a; stroke-width: 2.2; fill: #ffffff; filter: url(#hero-shadow); }
-    .class-port-header  { fill: #eaf2fb; }
-    .class-controller-header { fill: #ede4f7; }
-    .class-shared-header { fill: #eef6f0; }
-    .class-wingest-header { fill: #eef0f3; }
+    /* Role colors */
+    .fill-ctrl        { fill: #f3e8ff; }
+    .fill-usecase     { fill: #dbeafe; }
+    .fill-port        { fill: #e0f2fe; }
+    .fill-shared      { fill: #dcfce7; }
+    .fill-adapter     { fill: #f1f5f9; }
 
-    .class-stereotype     { font-size: 10.5px; font-style: italic; fill: #6a737d; }
-    .class-name           { font-size: 13.5px; font-weight: 700; fill: #1a2330; }
-    .class-name-italic    { font-size: 13.5px; font-weight: 700; font-style: italic; fill: #1a2330; }
-    .class-name-hero      { font-size: 15px; font-weight: 700; fill: #1a2330; }
-    .class-package        { font-size: 9.5px; fill: #6a737d; font-family: 'JetBrains Mono', 'Menlo', 'Consolas', 'Courier New', monospace; }
-    .class-layer          { font-size: 9.5px; font-style: italic; fill: #6a737d; }
-    .class-sep            { stroke: #d0d6dc; stroke-width: 1; }
-    .class-section        { font-size: 9px; font-weight: 600; fill: #8a929c; letter-spacing: 0.6px; text-transform: uppercase; }
-    .field-text           { font-size: 11px; fill: #24292e; font-family: 'JetBrains Mono', 'Menlo', 'Consolas', 'Courier New', monospace; }
-    .field-text-hero      { font-size: 11.5px; fill: #1a2330; font-family: 'JetBrains Mono', 'Menlo', 'Consolas', 'Courier New', monospace; }
-    .field-mod            { fill: #2e6a9a; font-weight: 700; }
-    .method-text          { font-size: 11px; fill: #24292e; font-family: 'JetBrains Mono', 'Menlo', 'Consolas', 'Courier New', monospace; }
-    .method-return        { fill: #6a4a9a; font-weight: 700; }
-    .method-name          { font-weight: 700; }
+    .stereo           { font-size: 10.5px; font-style: italic; fill: #475569; }
+    .cls-name         { font-size: 13.5px; font-weight: 700; fill: #0f172a; }
+    .cls-name-it      { font-size: 13.5px; font-weight: 700; font-style: italic; fill: #0f172a; }
+    .member           { font-size: 11px; fill: #1e293b; font-family: 'JetBrains Mono', 'Menlo', 'Consolas', monospace; }
+    .member-muted     { font-size: 10.5px; fill: #64748b; font-family: 'JetBrains Mono', 'Menlo', 'Consolas', monospace; }
 
-    /* --- titles --- */
-    .title-main     { font-size: 24px; font-weight: 700; fill: #1a2330; }
-    .title-sub      { font-size: 13px; fill: #5a6470; }
-    .title-accent   { font-size: 13px; font-weight: 700; fill: #2e6a9a; letter-spacing: 0.6px; text-transform: uppercase; }
+    /* UML Connectors */
+    .rel-depend       { stroke: #475569; stroke-width: 1.5; stroke-dasharray: 6 4; fill: none; }
+    .rel-assoc        { stroke: #334155; stroke-width: 1.6; fill: none; }
+    .rel-realize      { stroke: #334155; stroke-width: 1.6; stroke-dasharray: 6 4; fill: none; }
+    .rel-label        { font-size: 10.5px; font-style: italic; fill: #475569; }
 
-    /* --- arrows --- */
-    .arrow-implement  { stroke: #2e6a9a; stroke-width: 1.6; fill: none; }
-    .arrow-depend     { stroke: #5a6470; stroke-width: 1.4; stroke-dasharray: 6 3; fill: none; }
-    .arrow-invoke     { stroke: #2e6a9a; stroke-width: 1.8; fill: none; }
-    .arrow-label      { font-size: 10px; font-style: italic; fill: #5a6470; }
-    .arrow-label-bg   { fill: #f7f9fc; }
-
-    /* --- legend --- */
-    .legend-box     { fill: #ffffff; stroke: #aab2bc; stroke-width: 1; }
-    .legend-title   { font-size: 12px; font-weight: 700; fill: #1a2330; }
-    .legend-text    { font-size: 11px; fill: #24292e; font-family: 'JetBrains Mono', 'Menlo', 'Consolas', 'Courier New', monospace; }
-    .footer-text    { font-size: 10.5px; fill: #6a737d; font-style: italic; }
-  ]]></style>
+    .legend-box       { fill: #f8fafc; stroke: #cbd5e1; stroke-width: 1.2; }
+    .legend-txt       { font-size: 11.5px; fill: #334155; }
+  </style>
 
   <defs>
-    <!-- Hollow triangle for realization (UML «realize») -->
-    <marker id="realize" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" orient="auto">
-      <path d="M 1 1 L 11 6 L 1 11 z" fill="#ffffff" stroke="#2e6a9a" stroke-width="1.4"/>
+    <!-- UML Open Arrow -->
+    <marker id="uml-arrow" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="11" markerHeight="11" orient="auto">
+      <path d="M 2 2 L 10 6 L 2 10" fill="none" stroke="#334155" stroke-width="1.6" />
     </marker>
-    <!-- Filled triangle for dependency / association -->
-    <marker id="depend" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" orient="auto">
-      <path d="M 0 0 L 10 5 L 0 10 z" fill="#5a6470"/>
+    <!-- UML Hollow Triangle (Realization) -->
+    <marker id="uml-realize" viewBox="0 0 14 14" refX="12" refY="7" markerWidth="13" markerHeight="13" orient="auto">
+      <path d="M 2 2 L 12 7 L 2 12 z" fill="#ffffff" stroke="#334155" stroke-width="1.6" />
     </marker>
-    <!-- Solid blue filled triangle for invocation (controller -> use case) -->
-    <marker id="invoke" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" orient="auto">
-      <path d="M 0 0 L 10 5 L 0 10 z" fill="#2e6a9a"/>
-    </marker>
-
-    <!-- Drop-shadow filter for the hero use-case box -->
-    <filter id="hero-shadow" x="-5%" y="-5%" width="110%" height="115%">
-      <feDropShadow dx="2" dy="3" stdDeviation="3" flood-color="#1a2330" flood-opacity="0.18"/>
-    </filter>
   </defs>
 
-  <!-- ============================================================== -->
-  <!-- 1. CANVAS                                                       -->
-  <!-- ============================================================== -->
-  <rect class="canvas-bg" x="0" y="0" width="1800" height="1820"/>
+  <rect class="bg" x="0" y="0" width="2460" height="1980" />
 
-  <!-- ============================================================== -->
-  <!-- 2. TITLE                                                       -->
-  <!-- ============================================================== -->
-  <text class="title-main"   x="900" y="42" text-anchor="middle">SyncProviderUseCase &#8212; Puertos y adaptadores</text>
-  <text class="title-sub"    x="900" y="66" text-anchor="middle">
-    Clean Architecture &#183; m&#243;dulo <tspan font-weight="700">provider</tspan> &#183; Adaptador de salida <tspan font-weight="700">wingest</tspan> &#183; Layout de cajas flotantes, relaci&#243;n directa puerto &#8594; adaptador
-  </text>
-  <text class="title-accent" x="900" y="88" text-anchor="middle">Fuente de verdad: AGENTS.md &#167;8 + ADR-001, ADR-002, ADR-005, ADR-008, ADR-012, ADR-014, ADR-022, ADR-023, ADR-047, ADR-051, ADR-052, ADR-059</text>
+  <!-- HEADER -->
+  <text class="title" x="50" y="44">SyncProviderUseCase — Puertos y Adaptadores (Diagrama de Clases UML)</text>
+  <text class="subtitle" x="50" y="66">Módulo provider + Módulo shared · Separación estricta entre Application (agnóstico de ERP) e Infrastructure Wingest (erp.adapter=wingest)</text>
 
-  <!-- ============================================================== -->
-  <!-- 3. FLOATING BOX 1 &#8211;DR: ADAPTADOR DE ENTRADA (Controller)                  -->
-  <!--    x=700 y=120 w=400 h=160                                       -->
-  <!-- ============================================================== -->
-  <g id="floating-controller">
-    <rect class="floating-box floating-box-fill-ctrl layer-controller"
-          x="700" y="120" width="400" height="160" rx="8" ry="8"/>
-    <text class="layer-title-text layer-title-ctrl" x="900" y="148" text-anchor="middle">ADAPTADOR DE ENTRADA</text>
-    <text class="layer-subtitle-text" x="900" y="166" text-anchor="middle">provider.infrastructure.http.controller (transporte REST)</text>
+  <!-- ==================== PACKAGE 1: HTTP CONTROLLER ==================== -->
+  <g id="pkg-http">
+    <path class="pkg-tab" d="M 930 112 L 930 88 L 1285 88 L 1300 112 Z" />
+    <rect class="pkg-body" x="930" y="112" width="600" height="156" />
+    <text class="pkg-title" x="944" y="105">provider.infrastructure.http.controller</text>
 
-    <!-- ProviderController -->
-    <g id="controller">
-      <rect class="class-box" x="720" y="178" width="360" height="90"/>
-      <rect class="class-header-bg class-controller-header" x="720" y="178" width="360" height="22"/>
-      <text class="class-section" x="900" y="194" text-anchor="middle">ADAPTADOR DE ENTRADA &#183; CONTROLADOR REST</text>
-
-      <text class="class-stereotype" x="734" y="214">&#171;rest-controller&#187; &#187; &#64;RestController</text>
-      <text class="note-text" x="734" y="228" fill="#5a6470" font-size="9" font-style="italic">&#64;ConditionalOnProperty(erp.adapter=wingest) (ADR-052)</text>
-      <text class="class-name"       x="734" y="246">ProviderController</text>
-      <text class="class-package"     x="734" y="262">com.digalco.erp.provider.infrastructure.http.controller</text>
+    <g id="cls-controller">
+      <rect class="cls-box fill-ctrl" x="960" y="130" width="540" height="122" />
+      <text class="stereo" x="1230" y="148" text-anchor="middle">«rest-controller» · @RestController · @ConditionalOnProperty(erp.adapter=wingest)</text>
+      <text class="cls-name" x="1230" y="166" text-anchor="middle">ProviderController</text>
+      <line class="cls-sep" x1="960" y1="174" x2="1500" y2="174" />
+      <text class="member" x="974" y="194">- syncUseCase : SyncProviderUseCase</text>
+      <line class="cls-sep" x1="960" y1="206" x2="1500" y2="206" />
+      <text class="member" x="974" y="226">+ sync(ProviderDto dto) : ResponseEntity[?]</text>
     </g>
   </g>
 
-  <!-- ============================================================== -->
-  <!-- 4. FLOATING BOX 2 &#8211;DR: CAPA DE APLICACION                              -->
-  <!--    x=180 y=330 w=1440 h=790                                      -->
-  <!--    Inside:                                                       -->
-  <!--      - Use Case (HERO):            x=400 y=390 w=1000 h=310      -->
-  <!--      - 5 driven ports in a row:    y=770 h=195                    -->
-  <!-- ============================================================== -->
-  <g id="floating-application">
-    <rect class="floating-box floating-box-fill-app layer-application"
-          x="180" y="330" width="1440" height="790" rx="10" ry="10"/>
-    <text class="layer-title-text layer-title-app" x="210" y="358">CAPA DE APLICACI&#211;N &#8212; m&#243;dulo provider</text>
-    <text class="layer-subtitle-text" x="210" y="376">com.digalco.erp.provider.application.* &#183; comportamiento implementado aqu&#237;, sin interfaces ficticias (ADR-059)</text>
+  <!-- ==================== PACKAGE 2: PROVIDER APPLICATION ==================== -->
+  <g id="pkg-application">
+    <path class="pkg-tab" d="M 50 346 L 50 322 L 760 322 L 775 346 Z" />
+    <rect class="pkg-body" x="50" y="346" width="2360" height="630" />
+    <text class="pkg-title" x="64" y="339">provider.application (comportamiento implementado aquí, sin interfaces ficticias · ADR-059)</text>
 
-    <!-- 4a. Use Case (HERO): x=400 y=390 w=1000 h=310 -->
-    <g id="usecase">
-      <rect class="class-hero-box" x="400" y="390" width="1000" height="310"/>
-      <rect class="class-hero-header" x="400" y="390" width="1000" height="32"/>
-      <text x="416" y="412" font-size="11" font-weight="700" fill="#ffffff" letter-spacing="0.6px">CASO DE USO &#183; PROTAGONISTA &#183; &#171;CLASE FINAL&#187;</text>
-
-      <text class="class-stereotype"  x="416" y="438">&#171;final class&#187; &#187; caso de uso sin interfaz propia (ADR-059) &#183; bean en ProviderConfiguration</text>
-      <text class="class-name-hero"  x="416" y="460">SyncProviderUseCase</text>
-      <text class="class-package"     x="416" y="478">com.digalco.erp.provider.application.usecase</text>
-
-      <line class="class-sep" x1="400" y1="492" x2="1400" y2="492"/>
-
-      <text class="class-section" x="416" y="510">DEPENDENCIAS INYECTADAS POR CONSTRUCTOR (5 puertos de salida)</text>
-
-      <text class="field-text-hero" x="416" y="532">&#8722; <tspan class="field-mod">ErpProviderGateway</tspan>                      gateway</text>
-      <text class="field-text-hero" x="416" y="552">&#8722; <tspan class="field-mod">CifValidatorPort</tspan>                       cifValidator</text>
-      <text class="field-text-hero" x="416" y="572">&#8722; <tspan class="field-mod">PaymentDaysValidatorPort</tspan>              paymentDaysValidator</text>
-      <text class="field-text-hero" x="416" y="592">&#8722; <tspan class="field-mod">LocatePaymentMethodUseCase</tspan> <tspan fill="#6a737d">(shared)</tspan>  locatePaymentMethodUseCase</text>
-      <text class="field-text-hero" x="416" y="612">&#8722; <tspan class="field-mod">LocatePostalCodeUseCase</tspan>     <tspan fill="#6a737d">(shared)</tspan>  locatePostalCodeUseCase</text>
-
-      <line class="class-sep" x1="400" y1="626" x2="1400" y2="626"/>
-
-      <text class="method-text" x="416" y="648">
-        <tspan class="method-return">Result&lt;ProviderDto, ProviderSyncError&gt;</tspan>  <tspan class="method-name">execute</tspan>(<tspan class="field-mod">ProviderDto</tspan> dto)
-      </text>
-      <text class="note-text" x="416" y="666" fill="#5a6470" font-size="10.5" font-style="italic">&#8226; DTO &#8594; dominio &#8226; validaci&#243;n previa (CIF, d&#237;as de pago) &#8226; m&#233;todo de pago &#8594; PaymentMethodProjection &#8226; c&#243;digo postal &#8594; PostalCodeProjection &#8226; gateway.save()</text>
-      <text class="note-text" x="416" y="684" fill="#5a6470" font-size="10.5" font-style="italic">&#8226; el c&#243;digo postal s&#243;lo se resuelve si el proveedor trae direcci&#243;n (billingAddress) &#183; ADR-022: el gateway deriva forpag de la proyecci&#243;n y rehidrata el nombre desde des</text>
+    <!-- HERO: SyncProviderUseCase -->
+    <g id="cls-usecase">
+      <rect class="cls-box fill-usecase" x="560" y="372" width="1340" height="270" />
+      <text class="stereo" x="1230" y="390" text-anchor="middle">«use-case» · final class · sin interfaz propia (ADR-059) · @Bean en ProviderConfiguration</text>
+      <text class="cls-name" x="1230" y="408" text-anchor="middle">SyncProviderUseCase</text>
+      <line class="cls-sep" x1="560" y1="416" x2="1900" y2="416" />
+      <text class="member" x="578" y="436">- gateway : ErpProviderGateway</text>
+      <text class="member" x="578" y="452">- cifValidator : CifValidatorPort</text>
+      <text class="member" x="578" y="468">- paymentDaysValidator : PaymentDaysValidatorPort</text>
+      <text class="member" x="1230" y="436">- locatePaymentMethodUseCase : LocatePaymentMethodUseCase «shared»</text>
+      <text class="member" x="1230" y="452">- locatePostalCodeUseCase : LocatePostalCodeUseCase «shared»</text>
+      <line class="cls-sep" x1="560" y1="484" x2="1900" y2="484" />
+      <text class="member" x="578" y="506">+ execute(ProviderDto dto) : Result[ProviderDto, ProviderSyncError]</text>
+      <line class="cls-sep" x1="560" y1="522" x2="1900" y2="522" />
+      <text class="member-muted" x="578" y="544">// DTO → dominio → validación previa (CIF, días de pago) → método de pago (PaymentMethodProjection) → código postal (PostalCodeProjection) → gateway.save()</text>
+      <text class="member-muted" x="578" y="562">// PostalCodeProjection solo se resuelve si existe billingAddress · ADR-022: deriva forpag de la proyección y rehidrata nombre desde des</text>
     </g>
 
-    <!-- 4b. Five driven ports in a row at y=770 h=195, x centers 320/610/900/1190/1480 -->
-    <text class="class-section" x="190" y="760">PUERTOS DE SALIDA (5)</text>
-
-    <!-- Port 1: ErpProviderGateway @ x=190..450 -->
-    <g id="port-erp-provider">
-      <rect class="class-box" x="190" y="770" width="260" height="195"/>
-      <rect class="class-header-bg class-port-header" x="190" y="770" width="260" height="22"/>
-      <text class="class-section" x="320" y="786" text-anchor="middle">PUERTO DE SALIDA</text>
-      <text class="class-stereotype" x="202" y="812" font-size="10">&#171;interfaz&#187;</text>
-      <text class="class-name-italic" x="202" y="830">ErpProviderGateway</text>
-      <text class="class-package"     x="202" y="845" font-size="9">com.digalco.erp.provider</text>
-      <text class="class-package"     x="202" y="856" font-size="9">.application.ports</text>
-      <line class="class-sep" x1="190" y1="864" x2="450" y2="864"/>
-      <text class="method-text" x="202" y="880" font-size="10"><tspan class="method-return">Result&lt;Provider,</tspan></text>
-      <text class="method-text" x="202" y="894" font-size="10"><tspan class="method-return">  TechnicalError&gt;</tspan></text>
-      <text class="method-text" x="202" y="908" font-size="10">  save(<tspan class="field-mod">Provider</tspan>,</text>
-      <text class="method-text" x="244" y="922" font-size="10"><tspan class="field-mod">PaymentMethodProjection</tspan>,</text>
-      <text class="method-text" x="244" y="936" font-size="10"><tspan class="field-mod">PostalCodeProjection</tspan>)</text>
-      <text class="method-text" x="202" y="952" font-size="9.5">ADR-051: solo escritura</text>
+    <!-- 5 Driven Ports / Public APIs in parallel columns (centers: 290, 760, 1230, 1700, 2170) -->
+    <!-- Col 1: ErpProviderGateway -->
+    <g id="port-1">
+      <rect class="cls-box fill-port" x="80" y="716" width="420" height="230" />
+      <text class="stereo" x="290" y="734" text-anchor="middle">«interface» · provider.application.ports</text>
+      <text class="cls-name-it" x="290" y="752" text-anchor="middle">ErpProviderGateway</text>
+      <line class="cls-sep" x1="80" y1="760" x2="500" y2="760" />
+      <line class="cls-sep" x1="80" y1="765" x2="500" y2="765" />
+      <text class="member" x="94" y="788">+ save(Provider,</text>
+      <text class="member" x="110" y="804">PaymentMethodProjection,</text>
+      <text class="member" x="110" y="820">PostalCodeProjection)</text>
+      <text class="member" x="110" y="836">: Result[Provider, TechnicalError]</text>
+      <line class="cls-sep" x1="80" y1="854" x2="500" y2="854" />
+      <text class="member-muted" x="94" y="876">// ADR-051: solo escritura</text>
     </g>
 
-    <!-- Port 2: CifValidatorPort @ x=480..740 -->
-    <g id="port-cif">
-      <rect class="class-box" x="480" y="770" width="260" height="195"/>
-      <rect class="class-header-bg class-port-header" x="480" y="770" width="260" height="22"/>
-      <text class="class-section" x="610" y="786" text-anchor="middle">PUERTO DE SALIDA</text>
-      <text class="class-stereotype" x="492" y="812" font-size="10">&#171;interfaz&#187;</text>
-      <text class="class-name-italic" x="492" y="830">CifValidatorPort</text>
-      <text class="class-package"     x="492" y="845" font-size="9">com.digalco.erp.provider</text>
-      <text class="class-package"     x="492" y="856" font-size="9">.application.ports</text>
-      <line class="class-sep" x1="480" y1="864" x2="740" y2="864"/>
-      <text class="method-text" x="492" y="880" font-size="10"><tspan class="method-return">Optional&lt;Validation</tspan></text>
-      <text class="method-text" x="492" y="894" font-size="10"><tspan class="method-return">  Error&gt;</tspan> validate(</text>
-      <text class="method-text" x="492" y="908" font-size="10">  <tspan class="field-mod">Provider</tspan> provider)</text>
-      <text class="method-text" x="492" y="930" font-size="9.5">&#8226; ValidationError.Generic</text>
-      <text class="method-text" x="492" y="944" font-size="9.5">&#8226; valida la longitud del CIF</text>
+    <!-- Col 2: CifValidatorPort -->
+    <g id="port-2">
+      <rect class="cls-box fill-port" x="550" y="716" width="420" height="230" />
+      <text class="stereo" x="760" y="734" text-anchor="middle">«interface» · provider.application.ports</text>
+      <text class="cls-name-it" x="760" y="752" text-anchor="middle">CifValidatorPort</text>
+      <line class="cls-sep" x1="550" y1="760" x2="970" y2="760" />
+      <line class="cls-sep" x1="550" y1="765" x2="970" y2="765" />
+      <text class="member" x="564" y="788">+ validate(Provider provider)</text>
+      <text class="member" x="580" y="804">: Optional[ValidationError]</text>
+      <line class="cls-sep" x1="550" y1="824" x2="970" y2="824" />
+      <text class="member-muted" x="564" y="846">// ValidationError.Generic</text>
+      <text class="member-muted" x="564" y="864">// Valida la longitud del CIF</text>
     </g>
 
-    <!-- Port 3: PaymentDaysValidatorPort @ x=770..1030 -->
-    <g id="port-paydays">
-      <rect class="class-box" x="770" y="770" width="260" height="195"/>
-      <rect class="class-header-bg class-port-header" x="770" y="770" width="260" height="22"/>
-      <text class="class-section" x="900" y="786" text-anchor="middle">PUERTO DE SALIDA</text>
-      <text class="class-stereotype" x="782" y="812" font-size="10">&#171;interfaz&#187;</text>
-      <text class="class-name-italic" x="782" y="828" font-size="12">PaymentDays</text>
-      <text class="class-name-italic" x="782" y="843" font-size="12">ValidatorPort</text>
-      <text class="class-package"     x="782" y="858" font-size="9">com.digalco.erp.provider</text>
-      <text class="class-package"     x="782" y="869" font-size="9">.application.ports</text>
-      <line class="class-sep" x1="770" y1="877" x2="1030" y2="877"/>
-      <text class="method-text" x="782" y="893" font-size="10"><tspan class="method-return">Optional&lt;Validation</tspan></text>
-      <text class="method-text" x="782" y="907" font-size="10"><tspan class="method-return">  Error&gt;</tspan> validate(</text>
-      <text class="method-text" x="782" y="921" font-size="10">  <tspan class="field-mod">Provider</tspan> provider)</text>
-      <text class="method-text" x="782" y="941" font-size="9.5">&#8226; valida los d&#237;as de pago</text>
+    <!-- Col 3: PaymentDaysValidatorPort -->
+    <g id="port-3">
+      <rect class="cls-box fill-port" x="1020" y="716" width="420" height="230" />
+      <text class="stereo" x="1230" y="734" text-anchor="middle">«interface» · provider.application.ports</text>
+      <text class="cls-name-it" x="1230" y="752" text-anchor="middle">PaymentDaysValidatorPort</text>
+      <line class="cls-sep" x1="1020" y1="760" x2="1440" y2="760" />
+      <line class="cls-sep" x1="1020" y1="765" x2="1440" y2="765" />
+      <text class="member" x="1034" y="788">+ validate(Provider provider)</text>
+      <text class="member" x="1050" y="804">: Optional[ValidationError]</text>
+      <line class="cls-sep" x1="1020" y1="824" x2="1440" y2="824" />
+      <text class="member-muted" x="1034" y="846">// Valida los días de pago</text>
     </g>
 
-    <!-- Port 4: LocatePaymentMethodUseCase (shared) @ x=1070..1310 -->
-    <g id="port-locate-pm">
-      <rect class="class-box" x="1070" y="770" width="240" height="195"/>
-      <rect class="class-header-bg class-shared-header" x="1070" y="770" width="240" height="22"/>
-      <text class="class-section" x="1190" y="786" text-anchor="middle">PUERTO DE SALIDA &#183; SHARED</text>
-      <text class="class-stereotype" x="1082" y="812" font-size="10">&#171;interfaz&#187; &#187; API p&#250;blica de shared</text>
-      <text class="class-name-italic" x="1082" y="828" font-size="12">LocatePaymentMethod</text>
-      <text class="class-name-italic" x="1082" y="843" font-size="12">UseCase</text>
-      <text class="class-package"     x="1082" y="858" font-size="9">com.digalco.erp.shared</text>
-      <text class="class-package"     x="1082" y="869" font-size="9">.application.usecase</text>
-      <line class="class-sep" x1="1070" y1="877" x2="1310" y2="877"/>
-      <text class="method-text" x="1082" y="893" font-size="10"><tspan class="method-return">Result&lt;PaymentMethodProjection,</tspan></text>
-      <text class="method-text" x="1082" y="907" font-size="10">  <tspan class="method-return">PaymentMethodError&gt;</tspan></text>
-      <text class="method-text" x="1082" y="921" font-size="10">  locate(<tspan class="field-mod">String</tspan> name)</text>
-      <text class="method-text" x="1082" y="941" font-size="10">  locateByCode(<tspan class="field-mod">String</tspan> code)</text>
+    <!-- Col 4: LocatePaymentMethodUseCase (shared public API) -->
+    <g id="port-4">
+      <rect class="cls-box fill-shared" x="1490" y="716" width="420" height="230" />
+      <text class="stereo" x="1700" y="734" text-anchor="middle">«interface» · shared.application.usecase (API pública)</text>
+      <text class="cls-name-it" x="1700" y="752" text-anchor="middle">LocatePaymentMethodUseCase</text>
+      <line class="cls-sep" x1="1490" y1="760" x2="1910" y2="760" />
+      <line class="cls-sep" x1="1490" y1="765" x2="1910" y2="765" />
+      <text class="member" x="1504" y="788">+ locate(String name)</text>
+      <text class="member" x="1520" y="804">: Result[PaymentMethodProjection, Error]</text>
+      <text class="member" x="1504" y="824">+ locateByCode(String code)</text>
+      <text class="member" x="1520" y="840">: Result[PaymentMethodProjection, Error]</text>
     </g>
 
-    <!-- Port 5: LocatePostalCodeUseCase (shared) @ x=1360..1600 -->
-    <g id="port-locate-pc">
-      <rect class="class-box" x="1360" y="770" width="240" height="195"/>
-      <rect class="class-header-bg class-shared-header" x="1360" y="770" width="240" height="22"/>
-      <text class="class-section" x="1480" y="786" text-anchor="middle">PUERTO DE SALIDA &#183; SHARED</text>
-      <text class="class-stereotype" x="1372" y="812" font-size="10">&#171;interfaz&#187; &#187; API p&#250;blica de shared</text>
-      <text class="class-name-italic" x="1372" y="828" font-size="12">LocatePostalCode</text>
-      <text class="class-name-italic" x="1372" y="843" font-size="12">UseCase</text>
-      <text class="class-package"     x="1372" y="858" font-size="9">com.digalco.erp.shared</text>
-      <text class="class-package"     x="1372" y="869" font-size="9">.application.usecase</text>
-      <line class="class-sep" x1="1360" y1="877" x2="1600" y2="877"/>
-      <text class="method-text" x="1372" y="893" font-size="10"><tspan class="method-return">Result&lt;PostalCodeProjection,</tspan></text>
-      <text class="method-text" x="1372" y="907" font-size="10">  <tspan class="method-return">PostalCodeError&gt;</tspan> locate(</text>
-      <text class="method-text" x="1372" y="921" font-size="10">  <tspan class="field-mod">Country</tspan>, <tspan class="field-mod">String</tspan> postalCode)</text>
-      <text class="method-text" x="1372" y="941" font-size="9.5">&#8226; pol&#237;tica por pa&#237;s (ADR-017)</text>
+    <!-- Col 5: LocatePostalCodeUseCase (shared public API) -->
+    <g id="port-5">
+      <rect class="cls-box fill-shared" x="1960" y="716" width="420" height="230" />
+      <text class="stereo" x="2170" y="734" text-anchor="middle">«interface» · shared.application.usecase (API pública)</text>
+      <text class="cls-name-it" x="2170" y="752" text-anchor="middle">LocatePostalCodeUseCase</text>
+      <line class="cls-sep" x1="1960" y1="760" x2="2380" y2="760" />
+      <line class="cls-sep" x1="1960" y1="765" x2="2380" y2="765" />
+      <text class="member" x="1974" y="788">+ locate(Country, String postalCode)</text>
+      <text class="member" x="1990" y="804">: Result[PostalCodeProjection, Error]</text>
+      <line class="cls-sep" x1="1960" y1="824" x2="2380" y2="824" />
+      <text class="member-muted" x="1974" y="846">// Política de validación por país (ADR-017)</text>
     </g>
   </g>
 
-  <!-- ============================================================== -->
-  <!-- 5. FLOATING BOX 3 &#8211;DR: ADAPTADORES DE SALIDA (Infrastructure)            -->
-  <!--    Two sub-boxes side by side:                                   -->
-  <!--      Box WINGEST: x=180 y=1140 w=860 h=320, 3 adapters         -->
-  <!--      Box SHARED:  x=1060 y=1140 w=560 h=520, 2 rows            -->
-  <!-- ============================================================== -->
+  <!-- ==================== PACKAGE 3: SHARED APPLICATION (VENDOR-NEUTRAL) ==================== -->
+  <g id="pkg-shared-app">
+    <path class="pkg-tab" d="M 1465 1072 L 1465 1048 L 2070 1048 L 2085 1072 Z" />
+    <rect class="pkg-body" x="1465" y="1072" width="945" height="430" />
+    <text class="pkg-title" x="1480" y="1065">shared.application (agnóstico de ERP · sin dependencias de Wingest)</text>
 
-  <!-- 5a. Box WINGEST: x=180..1040 -->
-  <g id="floating-wingest">
-    <rect class="floating-box floating-box-fill-wingest layer-infra-wingest"
-          x="180" y="1140" width="860" height="320" rx="8" ry="8"/>
-    <text class="layer-title-text layer-title-wingest" x="210" y="1168">ADAPTADORES DE SALIDA &#183; m&#243;dulo provider &#183; <tspan font-style="italic">wingest</tspan></text>
-    <text class="layer-subtitle-text" x="210" y="1186">provider.infrastructure.erp.wingest.adapter</text>
-
-    <!-- WingestProviderGateway @ x=190..450 -->
-    <g id="adapter-wingest-gw">
-      <rect class="class-box" x="190" y="1200" width="260" height="220"/>
-      <rect class="class-header-bg class-wingest-header" x="190" y="1200" width="260" height="22"/>
-      <text class="class-section" x="320" y="1216" text-anchor="middle">ADAPTADOR &#183; GATEWAY WINGEST</text>
-      <text class="class-stereotype" x="202" y="1242" font-size="10">&#171;adaptador&#187;</text>
-      <text class="class-stereotype" x="202" y="1256" font-size="9.5">&#64;Component &#187; &#64;ConditionalOnProperty(</text>
-      <text class="class-stereotype" x="212" y="1270" font-size="9.5">erp.adapter=wingest)</text>
-      <text class="class-name"       x="202" y="1292">WingestProviderGateway</text>
-      <text class="class-package"     x="202" y="1308" font-size="9">com.digalco.erp.provider</text>
-      <text class="class-package"     x="202" y="1319" font-size="9">.infrastructure.erp.wingest</text>
-      <text class="class-package"     x="202" y="1330" font-size="9">.gateway</text>
-      <line class="class-sep" x1="190" y1="1340" x2="450" y2="1340"/>
-      <text class="method-text" x="202" y="1356" font-size="9.5">implementa</text>
-      <text class="method-text" x="202" y="1370" font-size="9.5">  ErpProviderGateway</text>
-      <text class="method-text" x="202" y="1386" font-size="9.5">&#8226; &#64;Transactional save(...)</text>
-      <text class="method-text" x="202" y="1400" font-size="9.5">&#8226; reload tras UPSERT (ADR-012)</text>
-      <text class="method-text" x="202" y="1414" font-size="9.5">&#8226; tambi&#233;n ErpProviderReferenceGateway</text>
+    <!-- PaymentMethodLocator (center x=1700) -->
+    <g id="shared-uc-pm">
+      <rect class="cls-box fill-shared" x="1490" y="1096" width="420" height="190" />
+      <text class="stereo" x="1700" y="1114" text-anchor="middle">«use-case» · final class · shared.application.usecase</text>
+      <text class="cls-name" x="1700" y="1132" text-anchor="middle">PaymentMethodLocator</text>
+      <line class="cls-sep" x1="1490" y1="1140" x2="1910" y2="1140" />
+      <text class="member" x="1504" y="1160">- gateway : ErpPaymentMethodGateway</text>
+      <line class="cls-sep" x1="1490" y1="1172" x2="1910" y2="1172" />
+      <text class="member" x="1504" y="1192">+ locate(name) / + locateByCode(code)</text>
+      <line class="cls-sep" x1="1490" y1="1208" x2="1910" y2="1208" />
+      <text class="member-muted" x="1504" y="1228">// Implementa LocatePaymentMethodUseCase</text>
+      <text class="member-muted" x="1504" y="1244">// @Bean en SharedConfiguration (ADR-028)</text>
     </g>
 
-    <!-- WingestProviderCifValidator @ x=480..740 -->
-    <g id="adapter-wingest-cif">
-      <rect class="class-box" x="480" y="1200" width="260" height="220"/>
-      <rect class="class-header-bg class-wingest-header" x="480" y="1200" width="260" height="22"/>
-      <text class="class-section" x="610" y="1216" text-anchor="middle">ADAPTADOR &#183; VALIDADOR CIF</text>
-      <text class="class-stereotype" x="492" y="1242" font-size="10">&#171;adaptador&#187;</text>
-      <text class="class-stereotype" x="492" y="1256" font-size="9.5">&#64;Component &#187; &#64;ConditionalOnProperty(</text>
-      <text class="class-stereotype" x="502" y="1270" font-size="9.5">erp.adapter=wingest)</text>
-      <text class="class-name"       x="492" y="1292">WingestProviderCifValidator</text>
-      <text class="class-package"     x="492" y="1308" font-size="9">com.digalco.erp.provider</text>
-      <text class="class-package"     x="492" y="1319" font-size="9">.infrastructure.erp.wingest</text>
-      <text class="class-package"     x="492" y="1330" font-size="9">.adapter</text>
-      <line class="class-sep" x1="480" y1="1340" x2="740" y2="1340"/>
-      <text class="method-text" x="492" y="1356" font-size="9.5">implementa</text>
-      <text class="method-text" x="492" y="1370" font-size="9.5">  CifValidatorPort</text>
-      <text class="method-text" x="492" y="1386" font-size="9.5">&#8226; CIF_MAX = 20</text>
-      <text class="method-text" x="492" y="1400" font-size="9.5">  (ProviderColumnResolvers)</text>
-      <text class="method-text" x="492" y="1414" font-size="9.5">&#8226; 422 round-trip al exceder</text>
+    <!-- PostalCodeLocator (center x=2170) -->
+    <g id="shared-uc-pc">
+      <rect class="cls-box fill-shared" x="1960" y="1096" width="420" height="190" />
+      <text class="stereo" x="2170" y="1114" text-anchor="middle">«use-case» · final class · shared.application.usecase</text>
+      <text class="cls-name" x="2170" y="1132" text-anchor="middle">PostalCodeLocator</text>
+      <line class="cls-sep" x1="1960" y1="1140" x2="2380" y2="1140" />
+      <text class="member" x="1974" y="1160">- factory : PostalCodeLookupStrategyFactory</text>
+      <line class="cls-sep" x1="1960" y1="1172" x2="2380" y2="1172" />
+      <text class="member" x="1974" y="1192">+ locate(country, postalCode)</text>
+      <line class="cls-sep" x1="1960" y1="1208" x2="2380" y2="1208" />
+      <text class="member-muted" x="1974" y="1228">// Implementa LocatePostalCodeUseCase</text>
+      <text class="member-muted" x="1974" y="1244">// @Bean en SharedConfiguration (ADR-017)</text>
     </g>
 
-    <!-- WingestProviderPaymentDaysValidator @ x=770..1030 -->
-    <g id="adapter-wingest-pd">
-      <rect class="class-box" x="770" y="1200" width="260" height="220"/>
-      <rect class="class-header-bg class-wingest-header" x="770" y="1200" width="260" height="22"/>
-      <text class="class-section" x="900" y="1216" text-anchor="middle">ADAPTADOR &#183; VALIDADOR D&#205;AS DE PAGO</text>
-      <text class="class-stereotype" x="782" y="1242" font-size="10">&#171;adaptador&#187;</text>
-      <text class="class-stereotype" x="782" y="1256" font-size="9.5">&#64;Component &#187; &#64;ConditionalOnProperty(</text>
-      <text class="class-stereotype" x="792" y="1270" font-size="9.5">erp.adapter=wingest)</text>
-      <text class="class-name"       x="782" y="1292">WingestProviderPaymentDays</text>
-      <text class="class-name"       x="782" y="1307" font-size="11.5">Validator</text>
-      <text class="class-package"     x="782" y="1322" font-size="9">com.digalco.erp.provider</text>
-      <text class="class-package"     x="782" y="1333" font-size="9">.infrastructure.erp.wingest</text>
-      <text class="class-package"     x="782" y="1344" font-size="9">.adapter</text>
-      <line class="class-sep" x1="770" y1="1354" x2="1030" y2="1354"/>
-      <text class="method-text" x="782" y="1370" font-size="9.5">implementa</text>
-      <text class="method-text" x="782" y="1384" font-size="9.5">  PaymentDaysValidatorPort</text>
-      <text class="method-text" x="782" y="1400" font-size="9.5">&#8226; MAX_DIAPAG_WINGEST = 2</text>
-      <text class="method-text" x="782" y="1414" font-size="9.5">&#8226; rechaza &gt; 2 d&#237;as de pago</text>
+    <!-- ErpPaymentMethodGateway (shared driven port, center x=1700) -->
+    <g id="shared-port-pm">
+      <rect class="cls-box fill-port" x="1490" y="1334" width="420" height="146" />
+      <text class="stereo" x="1700" y="1352" text-anchor="middle">«interface» · shared.application.ports</text>
+      <text class="cls-name-it" x="1700" y="1370" text-anchor="middle">ErpPaymentMethodGateway</text>
+      <line class="cls-sep" x1="1490" y1="1378" x2="1910" y2="1378" />
+      <line class="cls-sep" x1="1490" y1="1383" x2="1910" y2="1383" />
+      <text class="member" x="1504" y="1404">+ findByName(String name)</text>
+      <text class="member" x="1504" y="1420">+ findByCode(String code)</text>
+      <line class="cls-sep" x1="1490" y1="1434" x2="1910" y2="1434" />
+      <text class="member-muted" x="1504" y="1454">// Puerto desacoplado del ERP externo</text>
+    </g>
+
+    <!-- ErpPostalCodeGateway (shared driven port, center x=2170) -->
+    <g id="shared-port-pc">
+      <rect class="cls-box fill-port" x="1960" y="1334" width="420" height="146" />
+      <text class="stereo" x="2170" y="1352" text-anchor="middle">«interface» · shared.application.ports</text>
+      <text class="cls-name-it" x="2170" y="1370" text-anchor="middle">ErpPostalCodeGateway</text>
+      <line class="cls-sep" x1="1960" y1="1378" x2="2380" y2="1378" />
+      <line class="cls-sep" x1="1960" y1="1383" x2="2380" y2="1383" />
+      <text class="member" x="1974" y="1404">+ findByCodeContaining(...)</text>
+      <text class="member" x="1974" y="1420">+ findByCountry(Country country)</text>
+      <line class="cls-sep" x1="1960" y1="1434" x2="2380" y2="1434" />
+      <text class="member-muted" x="1974" y="1454">// Puerto desacoplado del ERP externo</text>
     </g>
   </g>
 
-  <!-- 5b. Box SHARED: x=1060..1620 -->
-  <g id="floating-shared">
-    <rect class="floating-box floating-box-fill-shared layer-infra-shared"
-          x="1060" y="1140" width="560" height="520" rx="8" ry="8"/>
-    <text class="layer-title-text layer-title-shared" x="1090" y="1168">M&#211;DULO COMPARTIDO &#183; <tspan font-style="italic">shared</tspan></text>
-    <text class="layer-subtitle-text" x="1090" y="1186">shared.application.usecase + shared.infrastructure.erp.wingest</text>
+  <!-- ==================== PACKAGE 4: DRIVEN ADAPTERS - WINGEST (erp.adapter=wingest) ==================== -->
+  <!-- 4a. provider.infrastructure.erp.wingest -->
+  <g id="pkg-wingest-provider">
+    <path class="pkg-tab" d="M 50 1564 L 50 1540 L 665 1540 L 680 1564 Z" />
+    <rect class="pkg-body" x="50" y="1564" width="1410" height="296" />
+    <text class="pkg-title" x="64" y="1557">provider.infrastructure.erp.wingest (@ConditionalOnProperty(erp.adapter=wingest))</text>
 
-    <!-- PaymentMethodLocator @ x=1070..1310 -->
-    <g id="adapter-locate-pm">
-      <rect class="class-box" x="1070" y="1200" width="240" height="200"/>
-      <rect class="class-header-bg class-shared-header" x="1070" y="1200" width="240" height="22"/>
-      <text class="class-section" x="1190" y="1216" text-anchor="middle">CASO DE USO COMPARTIDO</text>
-      <text class="class-stereotype" x="1082" y="1242" font-size="10">&#171;clase final&#187; &#187; bean en SharedConfiguration</text>
-      <text class="class-name"       x="1082" y="1264">PaymentMethodLocator</text>
-      <text class="class-package"     x="1082" y="1280" font-size="9">com.digalco.erp.shared</text>
-      <text class="class-package"     x="1082" y="1291" font-size="9">.application.usecase</text>
-      <line class="class-sep" x1="1070" y1="1301" x2="1310" y2="1301"/>
-      <text class="method-text" x="1082" y="1317" font-size="9.5">implementa</text>
-      <text class="method-text" x="1082" y="1331" font-size="9.5">  LocatePaymentMethodUseCase</text>
-      <text class="method-text" x="1082" y="1347" font-size="9.5">&#8226; locate(name) / locateByCode(code)</text>
-      <text class="method-text" x="1082" y="1361" font-size="9.5">&#8226; &#8594; PaymentMethodProjection</text>
-      <text class="method-text" x="1082" y="1377" font-size="9.5">&#8722; ErpPaymentMethodGateway gateway</text>
-      <text class="method-text" x="1082" y="1391" font-size="9.5">&#8226; ADR-028: nombre desde des</text>
+    <!-- Adapter 1: WingestProviderGateway (center x=290) -->
+    <g id="adapter-1">
+      <rect class="cls-box fill-adapter" x="80" y="1590" width="420" height="246" />
+      <text class="stereo" x="290" y="1608" text-anchor="middle">«adapter» · @Component · erp.wingest.gateway</text>
+      <text class="cls-name" x="290" y="1626" text-anchor="middle">WingestProviderGateway</text>
+      <line class="cls-sep" x1="80" y1="1634" x2="500" y2="1634" />
+      <text class="member" x="94" y="1656">+ save(Provider, PMProj, PCProj)</text>
+      <text class="member" x="110" y="1672">«@Transactional»</text>
+      <line class="cls-sep" x1="80" y1="1688" x2="500" y2="1688" />
+      <text class="member-muted" x="94" y="1708">// Implementa ErpProviderGateway</text>
+      <text class="member-muted" x="94" y="1724">// Reload tras UPSERT (ADR-012)</text>
+      <text class="member-muted" x="94" y="1740">// También ErpProviderReferenceGateway</text>
     </g>
 
-    <!-- PostalCodeLocator @ x=1360..1600 -->
-    <g id="adapter-locate-pc">
-      <rect class="class-box" x="1360" y="1200" width="240" height="200"/>
-      <rect class="class-header-bg class-shared-header" x="1360" y="1200" width="240" height="22"/>
-      <text class="class-section" x="1480" y="1216" text-anchor="middle">CASO DE USO COMPARTIDO</text>
-      <text class="class-stereotype" x="1372" y="1242" font-size="10">&#171;clase final&#187; &#187; bean en SharedConfiguration</text>
-      <text class="class-name"       x="1372" y="1264">PostalCodeLocator</text>
-      <text class="class-package"     x="1372" y="1280" font-size="9">com.digalco.erp.shared</text>
-      <text class="class-package"     x="1372" y="1291" font-size="9">.application.usecase</text>
-      <line class="class-sep" x1="1360" y1="1301" x2="1600" y2="1301"/>
-      <text class="method-text" x="1372" y="1317" font-size="9.5">implementa</text>
-      <text class="method-text" x="1372" y="1331" font-size="9.5">  LocatePostalCodeUseCase</text>
-      <text class="method-text" x="1372" y="1347" font-size="9.5">&#8226; locate(country, postalCode)</text>
-      <text class="method-text" x="1372" y="1361" font-size="9.5">&#8226; &#8594; PostalCodeProjection</text>
-      <text class="method-text" x="1372" y="1377" font-size="9.5">&#8722; PostalCodeLookupStrategyFactory</text>
-      <text class="method-text" x="1372" y="1391" font-size="9.5">&#8226; ADR-017: pol&#237;tica por pa&#237;s</text>
+    <!-- Adapter 2: WingestProviderCifValidator (center x=760) -->
+    <g id="adapter-2">
+      <rect class="cls-box fill-adapter" x="550" y="1590" width="420" height="246" />
+      <text class="stereo" x="760" y="1608" text-anchor="middle">«adapter» · @Component · erp.wingest.adapter</text>
+      <text class="cls-name" x="760" y="1626" text-anchor="middle">WingestProviderCifValidator</text>
+      <line class="cls-sep" x1="550" y1="1634" x2="970" y2="1634" />
+      <text class="member" x="564" y="1656">+ validate(Provider) : Optional[Error]</text>
+      <line class="cls-sep" x1="550" y1="1674" x2="970" y2="1674" />
+      <text class="member-muted" x="564" y="1694">// Implementa CifValidatorPort</text>
+      <text class="member-muted" x="564" y="1710">// CIF_MAX = 20 (ProviderColumnResolvers)</text>
+      <text class="member-muted" x="564" y="1726">// 422 round-trip al exceder longitud</text>
     </g>
 
-    <!-- WingestPaymentMethodGateway @ x=1070..1310, y=1420 -->
-    <g id="adapter-wingest-pm-gw">
-      <rect class="class-box" x="1070" y="1420" width="240" height="200"/>
-      <rect class="class-header-bg class-wingest-header" x="1070" y="1420" width="240" height="22"/>
-      <text class="class-section" x="1190" y="1436" text-anchor="middle">ADAPTADOR &#183; LECTURA DE CAT&#193;LOGO</text>
-      <text class="class-stereotype" x="1082" y="1462" font-size="10">&#171;adaptador&#187; &#187; &#64;ConditionalOnProperty</text>
-      <text class="class-name"       x="1082" y="1484" font-size="12">WingestPaymentMethodGateway</text>
-      <text class="class-package"     x="1082" y="1500" font-size="9">shared.infrastructure.erp.wingest</text>
-      <text class="class-package"     x="1082" y="1511" font-size="9">.paymentmethods.repository</text>
-      <line class="class-sep" x1="1070" y1="1521" x2="1310" y2="1521"/>
-      <text class="method-text" x="1082" y="1537" font-size="9.5">implementa</text>
-      <text class="method-text" x="1082" y="1551" font-size="9.5">  ErpPaymentMethodGateway</text>
-      <text class="method-text" x="1082" y="1567" font-size="9.5">&#8226; findByName(name)</text>
-      <text class="method-text" x="1082" y="1581" font-size="9.5">&#8226; findByCode(code)</text>
-      <text class="method-text" x="1082" y="1597" font-size="9.5">&#8226; &#64;Transactional(readOnly = true)</text>
-    </g>
-
-    <!-- WingestPostalCodeGateway @ x=1360..1600, y=1420 -->
-    <g id="adapter-wingest-pc-gw">
-      <rect class="class-box" x="1360" y="1420" width="240" height="200"/>
-      <rect class="class-header-bg class-wingest-header" x="1360" y="1420" width="240" height="22"/>
-      <text class="class-section" x="1480" y="1436" text-anchor="middle">ADAPTADOR &#183; LECTURA DE C&#211;DIGOS POSTALES</text>
-      <text class="class-stereotype" x="1372" y="1462" font-size="10">&#171;adaptador&#187; &#187; &#64;ConditionalOnProperty</text>
-      <text class="class-name"       x="1372" y="1484" font-size="12">WingestPostalCodeGateway</text>
-      <text class="class-package"     x="1372" y="1500" font-size="9">shared.infrastructure.erp.wingest</text>
-      <text class="class-package"     x="1372" y="1511" font-size="9">.postalcodes.repository</text>
-      <line class="class-sep" x1="1360" y1="1521" x2="1600" y2="1521"/>
-      <text class="method-text" x="1372" y="1537" font-size="9.5">implementa</text>
-      <text class="method-text" x="1372" y="1551" font-size="9.5">  ErpPostalCodeGateway</text>
-      <text class="method-text" x="1372" y="1567" font-size="9.5">&#8226; findByCodeContaining(...)</text>
-      <text class="method-text" x="1372" y="1581" font-size="9.5">&#8226; findByCountry(country)</text>
-      <text class="method-text" x="1372" y="1597" font-size="9.5">&#8226; &#64;Transactional(readOnly = true)</text>
+    <!-- Adapter 3: WingestProviderPaymentDaysValidator (center x=1230) -->
+    <g id="adapter-3">
+      <rect class="cls-box fill-adapter" x="1020" y="1590" width="420" height="246" />
+      <text class="stereo" x="1230" y="1608" text-anchor="middle">«adapter» · @Component · erp.wingest.adapter</text>
+      <text class="cls-name" x="1230" y="1626" text-anchor="middle">WingestProviderPaymentDaysValidator</text>
+      <line class="cls-sep" x1="1020" y1="1634" x2="1440" y2="1634" />
+      <text class="member" x="1034" y="1656">+ validate(Provider) : Optional[Error]</text>
+      <line class="cls-sep" x1="1020" y1="1674" x2="1440" y2="1674" />
+      <text class="member-muted" x="1034" y="1694">// Implementa PaymentDaysValidatorPort</text>
+      <text class="member-muted" x="1034" y="1710">// MAX_DIAPAG_WINGEST = 2</text>
+      <text class="member-muted" x="1034" y="1726">// Rechaza más de 2 días de pago</text>
     </g>
   </g>
 
-  <!-- ============================================================== -->
-  <!-- 6. ARROWS &#8212; all direct, no bus, no shared trunk                       -->
-  <!-- ============================================================== -->
+  <!-- 4b. shared.infrastructure.erp.wingest -->
+  <g id="pkg-wingest-shared">
+    <path class="pkg-tab" d="M 1480 1564 L 1480 1540 L 2010 1540 L 2025 1564 Z" />
+    <rect class="pkg-body" x="1480" y="1564" width="930" height="296" />
+    <text class="pkg-title" x="1494" y="1557">shared.infrastructure.erp.wingest (erp.adapter=wingest)</text>
 
-  <!-- 6a. ProviderController invokes SyncProviderUseCase (solid blue, straight vertical) -->
-  <!--      Controller bottom center: (900, 268). Use case top center: (900, 390).       -->
-  <path class="arrow-invoke" d="M 900 268 L 900 388" marker-end="url(#invoke)"/>
-  <rect class="arrow-label-bg" x="855" y="328" width="90" height="14"/>
-  <text class="arrow-label" x="900" y="339" text-anchor="middle">invoca</text>
+    <!-- Adapter 4: WingestPaymentMethodGateway (center x=1700) -->
+    <g id="adapter-4">
+      <rect class="cls-box fill-adapter" x="1490" y="1590" width="420" height="246" />
+      <text class="stereo" x="1700" y="1608" text-anchor="middle">«adapter» · @Component · erp.adapter=wingest</text>
+      <text class="cls-name" x="1700" y="1626" text-anchor="middle">WingestPaymentMethodGateway</text>
+      <line class="cls-sep" x1="1490" y1="1634" x2="1910" y2="1634" />
+      <text class="member" x="1504" y="1656">+ findByName(String name)</text>
+      <text class="member" x="1504" y="1672">+ findByCode(String code)</text>
+      <line class="cls-sep" x1="1490" y1="1688" x2="1910" y2="1688" />
+      <text class="member-muted" x="1504" y="1708">// Implementa ErpPaymentMethodGateway</text>
+      <text class="member-muted" x="1504" y="1724">// @Transactional(readOnly = true)</text>
+      <text class="member-muted" x="1504" y="1740">// Swappable por otro ERP externo</text>
+    </g>
 
-  <!-- 6b. SyncProviderUseCase depends on each driven port (dashed, vertical) -->
-  <!--      Use case bottom y=700. Port tops y=770 at port centers.            -->
-  <!--      Centers: 320, 610, 900, 1190, 1480                                 -->
-  <path class="arrow-depend" d="M 320 700 L 320 768" marker-end="url(#depend)"/>
-  <path class="arrow-depend" d="M 610 700 L 610 768" marker-end="url(#depend)"/>
-  <path class="arrow-depend" d="M 900 700 L 900 768" marker-end="url(#depend)"/>
-  <path class="arrow-depend" d="M 1190 700 L 1190 768" marker-end="url(#depend)"/>
-  <path class="arrow-depend" d="M 1480 700 L 1480 768" marker-end="url(#depend)"/>
-  <rect class="arrow-label-bg" x="655" y="722" width="200" height="14"/>
-  <text class="arrow-label" x="755" y="733" text-anchor="middle">usa (depende de) &#8212; 5 flechas</text>
+    <!-- Adapter 5: WingestPostalCodeGateway (center x=2170) -->
+    <g id="adapter-5">
+      <rect class="cls-box fill-adapter" x="1960" y="1590" width="420" height="246" />
+      <text class="stereo" x="2170" y="1608" text-anchor="middle">«adapter» · @Component · erp.adapter=wingest</text>
+      <text class="cls-name" x="2170" y="1626" text-anchor="middle">WingestPostalCodeGateway</text>
+      <line class="cls-sep" x1="1960" y1="1634" x2="2380" y2="1634" />
+      <text class="member" x="1974" y="1656">+ findByCodeContaining(...)</text>
+      <text class="member" x="1974" y="1672">+ findByCountry(Country country)</text>
+      <line class="cls-sep" x1="1960" y1="1688" x2="2380" y2="1688" />
+      <text class="member-muted" x="1974" y="1708">// Implementa ErpPostalCodeGateway</text>
+      <text class="member-muted" x="1974" y="1724">// @Transactional(readOnly = true)</text>
+      <text class="member-muted" x="1974" y="1740">// Swappable por otro ERP externo</text>
+    </g>
+  </g>
 
-  <!-- 6c. Each driven port realizes its adapter (hollow triangle, DIRECT 1:1 vertical) -->
-  <!--      The arrow reaches the infrastructure package frame; the adapter of the same -->
-  <!--      column implements the port (declared inside each adapter box).            -->
-  <!--      Port bottoms y=965. Package tops y=1140 at the same port centers.         -->
-  <path class="arrow-implement" d="M 320 965 L 320 1138" marker-end="url(#realize)"/>
-  <path class="arrow-implement" d="M 610 965 L 610 1138" marker-end="url(#realize)"/>
-  <path class="arrow-implement" d="M 900 965 L 900 1138" marker-end="url(#realize)"/>
-  <path class="arrow-implement" d="M 1190 965 L 1190 1138" marker-end="url(#realize)"/>
-  <path class="arrow-implement" d="M 1480 965 L 1480 1138" marker-end="url(#realize)"/>
-  <rect class="arrow-label-bg" x="1210" y="1030" width="190" height="14"/>
-  <text class="arrow-label" x="1305" y="1041" text-anchor="middle">implementa (1:1 por columna)</text>
+  <!-- ==================== UML RELATIONSHIPS ==================== -->
 
-  <!-- 6d. Shared locators consume the shared Wingest read gateways (dashed, vertical) -->
-  <path class="arrow-depend" d="M 1190 1400 L 1190 1418" marker-end="url(#depend)"/>
-  <path class="arrow-depend" d="M 1480 1400 L 1480 1418" marker-end="url(#depend)"/>
-  <rect class="arrow-label-bg" x="1220" y="1400" width="190" height="14"/>
-  <text class="arrow-label" x="1315" y="1411" text-anchor="middle">consume el gateway de lectura</text>
+  <!-- 1. Controller invokes UseCase -->
+  <path class="rel-assoc" d="M 1230 252 L 1230 368" marker-end="url(#uml-arrow)" />
+  <text class="rel-label" x="1240" y="302">invoca</text>
 
-  <!-- ============================================================== -->
-  <!-- 7. LEGEND                                                          -->
-  <!-- ============================================================== -->
+  <!-- 2. UseCase depends on the 5 Driven Ports / Public APIs -->
+  <path class="rel-depend" d="M 560 550 L 290 550 L 290 712" marker-end="url(#uml-arrow)" />
+  <path class="rel-depend" d="M 760 642 L 760 712" marker-end="url(#uml-arrow)" />
+  <path class="rel-depend" d="M 1230 642 L 1230 712" marker-end="url(#uml-arrow)" />
+  <path class="rel-depend" d="M 1700 642 L 1700 712" marker-end="url(#uml-arrow)" />
+  <path class="rel-depend" d="M 1900 550 L 2170 550 L 2170 712" marker-end="url(#uml-arrow)" />
+  <text class="rel-label" x="995" y="684" text-anchor="middle">«usa» (depende de 5 contratos)</text>
+
+  <!-- 3. Direct 1:1 Vertical Realizations -->
+  <!-- Columns 1, 2, 3: Wingest adapters in provider realize provider ports -->
+  <path class="rel-realize" d="M 290 1590 L 290 950" marker-end="url(#uml-realize)" />
+  <path class="rel-realize" d="M 760 1590 L 760 950" marker-end="url(#uml-realize)" />
+  <path class="rel-realize" d="M 1230 1590 L 1230 950" marker-end="url(#uml-realize)" />
+  <text class="rel-label" x="995" y="1260" text-anchor="middle">«realiza» (1:1 directo)</text>
+
+  <!-- Columns 4, 5: Vendor-neutral locators in shared.application realize shared public APIs -->
+  <path class="rel-realize" d="M 1700 1096 L 1700 950" marker-end="url(#uml-realize)" />
+  <path class="rel-realize" d="M 2170 1096 L 2170 950" marker-end="url(#uml-realize)" />
+  <text class="rel-label" x="1935" y="1014" text-anchor="middle">«realiza» (shared.application)</text>
+
+  <!-- 4. Shared Locators depend on Shared Driven Ports -->
+  <path class="rel-depend" d="M 1700 1286 L 1700 1330" marker-end="url(#uml-arrow)" />
+  <path class="rel-depend" d="M 2170 1286 L 2170 1330" marker-end="url(#uml-arrow)" />
+
+  <!-- 5. Shared Wingest Gateways realize Shared Driven Ports (selected by erp.adapter=wingest) -->
+  <path class="rel-realize" d="M 1700 1590 L 1700 1484" marker-end="url(#uml-realize)" />
+  <path class="rel-realize" d="M 2170 1590 L 2170 1484" marker-end="url(#uml-realize)" />
+  <text class="rel-label" x="1935" y="1522" text-anchor="middle">«realiza» (erp.adapter=wingest)</text>
+
+  <!-- ==================== LEGEND (BOTTOM) ==================== -->
   <g id="legend">
-    <rect class="legend-box" x="180" y="1700" width="1440" height="70"/>
-    <text class="legend-title" x="200" y="1722">Leyenda</text>
+    <rect class="legend-box" x="50" y="1880" width="2360" height="76" rx="6" ry="6" />
+    <text class="cls-name" x="76" y="1910">Notación UML 2.5 y Regla de Desacoplamiento de ERP</text>
 
-    <!-- Arrow types -->
-    <line class="arrow-invoke" x1="290" y1="1718" x2="350" y2="1718" marker-end="url(#invoke)"/>
-    <text class="legend-text" x="360" y="1722">invoca</text>
+    <line class="rel-assoc" x1="510" y1="1906" x2="575" y2="1906" marker-end="url(#uml-arrow)" />
+    <text class="legend-txt" x="585" y="1910">Invocación</text>
 
-    <line class="arrow-implement" x1="450" y1="1718" x2="510" y2="1718" marker-end="url(#realize)"/>
-    <text class="legend-text" x="520" y="1722">implementa</text>
+    <line class="rel-depend" x1="700" y1="1906" x2="765" y2="1906" marker-end="url(#uml-arrow)" />
+    <text class="legend-txt" x="775" y="1910">Dependencia («usa»)</text>
 
-    <line class="arrow-depend" x1="610" y1="1718" x2="670" y2="1718" marker-end="url(#depend)"/>
-    <text class="legend-text" x="680" y="1722">usa / depende</text>
+    <line class="rel-realize" x1="940" y1="1906" x2="1005" y2="1906" marker-end="url(#uml-realize)" />
+    <text class="legend-txt" x="1015" y="1910">Realización de interfaz («realiza»)</text>
 
-    <!-- Stereotype swatches -->
-    <text class="legend-text" x="820" y="1722" font-style="italic">&#171;interfaz&#187;</text>
-    <text class="legend-text" x="820" y="1741" font-style="italic">&#171;adaptador&#187;</text>
-    <text class="legend-text" x="820" y="1755" font-style="italic">&#171;clase final&#187;</text>
+    <rect class="cls-box fill-ctrl" x="76" y="1928" width="18" height="16" />
+    <text class="legend-txt" x="102" y="1940">Controller</text>
 
-    <!-- How to read -->
-    <text class="legend-title" x="1000" y="1722">C&#243;mo leer</text>
-    <text class="footer-text"   x="1000" y="1741">Arriba: qui&#233;n llama. Medio: el caso de uso y los puertos que consume (n&#250;cleo de la aplicaci&#243;n).</text>
-    <text class="footer-text"   x="1000" y="1755">Abajo: los paquetes de infraestructura que encajan en los puertos (una flecha directa por puerto).</text>
+    <rect class="cls-box fill-usecase" x="220" y="1928" width="18" height="16" />
+    <text class="legend-txt" x="246" y="1940">UseCase (provider)</text>
+
+    <rect class="cls-box fill-port" x="420" y="1928" width="18" height="16" />
+    <text class="legend-txt" x="446" y="1940">Puertos de salida</text>
+
+    <rect class="cls-box fill-shared" x="610" y="1928" width="18" height="16" />
+    <text class="legend-txt" x="636" y="1940">shared.application (agnóstico de ERP)</text>
+
+    <rect class="cls-box fill-adapter" x="940" y="1928" width="18" height="16" />
+    <text class="legend-txt" x="966" y="1940">infrastructure.erp.wingest (activado por erp.adapter=wingest)</text>
   </g>
-
-  <text class="footer-text" x="1620" y="1795" text-anchor="end">v2 &#183; m&#243;dulo provider &#183; ADR-001 / 002 / 005 / 008 / 012 / 014 / 022 / 023 / 047 / 051 / 052 / 059</text>
 
 </svg>

@@ -9,13 +9,13 @@ import com.digalco.erp.sales.note.domain.valueobjects.TaxConfiguration;
 import com.digalco.erp.sales.note.domain.valueobjects.VatRate;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.entity.SalesNoteLineEntity;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.entity.SalesNoteLineEntityPricing;
-import com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.SalesNoteCurrencyConversion;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.SalesNoteDefaults;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.currency.SalesNoteForeignCurrencyMapper;
 import com.digalco.erp.shared.domain.valueobjects.money.Amount;
 import com.digalco.erp.shared.domain.valueobjects.money.Currency;
 import com.digalco.erp.shared.domain.valueobjects.money.DecimalScales;
 import com.digalco.erp.shared.domain.valueobjects.tax.ProductVatType;
+import com.digalco.erp.shared.infrastructure.erp.wingest.currency.CurrencyConversion;
 import com.digalco.erp.shared.infrastructure.erp.wingest.tax.ProductVatTypeColumnTranslator;
 
 import java.math.BigDecimal;
@@ -118,7 +118,7 @@ public final class SalesNoteLinePricingMapper {
     // The base currency amount of the line: the document amount divided by the exchange rate.
     private static BigDecimal baseAmount(Amount documentAmount, BigDecimal exchangeRate) {
         BigDecimal value = amount(documentAmount);
-        return SalesNoteCurrencyConversion.toBaseCurrency(value, exchangeRate,
+        return CurrencyConversion.toBaseCurrency(value, exchangeRate,
                 DecimalScales.COLUMN_SCALE);
     }
 
@@ -128,7 +128,7 @@ public final class SalesNoteLinePricingMapper {
         if (baseAmount == null) {
             return null;
         }
-        return SalesNoteCurrencyConversion.toDocumentCurrency(baseAmount, exchangeRate,
+        return CurrencyConversion.toDocumentCurrency(baseAmount, exchangeRate,
                 DecimalScales.COLUMN_SCALE);
     }
 

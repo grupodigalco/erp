@@ -11,10 +11,11 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.digalco.erp.purchase.application.dto.PurchaseNoteCommand;
-import com.digalco.erp.purchase.application.dto.PurchaseNoteLineCommand;
 import com.digalco.erp.purchase.application.ports.ErpPurchaseNoteAuditGateway;
-import com.digalco.erp.purchase.domain.exception.InvalidPurchaseNoteValueException;
-import com.digalco.erp.purchase.domain.model.vo.PurchaseNoteNumber;
+import com.digalco.erp.purchase.application.ports.ErpPurchasePaymentMethodReferenceGateway;
+import com.digalco.erp.purchase.application.PurchaseNoteCommandFixtures;
+import com.digalco.erp.shared.domain.valueobjects.money.InvalidAmountException;
+import com.digalco.erp.shared.domain.valueobjects.fiscal.NoteNumber;
 import com.digalco.erp.shared.application.audit.AuditColumn;
 import com.digalco.erp.shared.application.audit.AuditColumnKey;
 import com.digalco.erp.shared.application.audit.AuditColumnKind;
@@ -50,13 +51,16 @@ class AuditPurchaseNoteUseCaseTest {
 
     private final ErpPurchaseNoteAuditGateway gateway = mock(ErpPurchaseNoteAuditGateway.class);
 
-    private final PurchaseNoteAuditor auditor = new PurchaseNoteAuditor(gateway);
+    private final ErpPurchasePaymentMethodReferenceGateway paymentMethodReference =
+            mock(ErpPurchasePaymentMethodReferenceGateway.class);
+
+    private final PurchaseNoteAuditor auditor = new PurchaseNoteAuditor(gateway, paymentMethodReference);
 
     private final AuditPurchaseNoteUseCase useCase = new AuditPurchaseNoteUseCase(auditor);
 
     @BeforeEach
     void answerTheExpectedSnapshotByDefault() {
-        when(gateway.expectedSnapshot(any()))
+        when(gateway.expectedSnapshot(any(), any()))
                 .thenReturn(snapshot(DOCUMENT_KEY, headerColumns(), List.of(line(1, lineColumns()))));
     }
 
@@ -180,7 +184,7 @@ class AuditPurchaseNoteUseCaseTest {
     @Test
     @DisplayName("reports a line of the external ERP absent in the payload as LINE_UNEXPECTED_IN_ERP")
     void execute_reports_an_unexpected_line_of_the_external_erp_as_line_unexpected_in_erp() {
-        when(gateway.expectedSnapshot(any()))
+        when(gateway.expectedSnapshot(any(), any()))
                 .thenReturn(snapshot(DOCUMENT_KEY, headerColumns(), List.of()));
         when(gateway.findSnapshot(any(), any()))
                 .thenReturn(Optional.of(snapshot(DOCUMENT_KEY, headerColumns(),
@@ -209,7 +213,7 @@ class AuditPurchaseNoteUseCaseTest {
 
         useCase.execute(aCommand());
 
-        verify(gateway).findSnapshot(Exercise.create(EXERCISE), PurchaseNoteNumber.create(NOTE_NUMBER));
+        verify(gateway).findSnapshot(Exercise.create(EXERCISE), NoteNumber.create(NOTE_NUMBER));
     }
 
     @Test
@@ -221,7 +225,7 @@ class AuditPurchaseNoteUseCaseTest {
         AuditResultDto report = useCase.execute(aCommand());
 
         InOrder order = inOrder(gateway);
-        order.verify(gateway).expectedSnapshot(any());
+        order.verify(gateway).expectedSnapshot(any(), any());
         order.verify(gateway).findSnapshot(any(), any());
         assertThat(report.documentKey()).isEqualTo(DOCUMENT_KEY);
     }
@@ -233,15 +237,29 @@ class AuditPurchaseNoteUseCaseTest {
                 .thenReturn(Optional.of(snapshot(DOCUMENT_KEY, headerColumns(), List.of(line(1, lineColumns())))));
         PurchaseNoteCommand command = new PurchaseNoteCommand(
                 EXERCISE,
+                "MAIN",
                 NOTE_NUMBER,
-                ISSUE_DATE,
-                42,
-                "C1",
-                new BigDecimal("99.00"),
-                new BigDecimal("6.30"),
-                new BigDecimal("105.30"),
-                List.of(new PurchaseNoteLineCommand(1, "ART-1", new BigDecimal("2.000000"),
-                        new BigDecimal("15.00"), new BigDecimal("30.00"), "raw material")));
+                new PurchaseNoteCommand.Dates(ISSUE_DATE, null, ISSUE_DATE),
+                new PurchaseNoteCommand.References(null, null, null),
+                new PurchaseNoteCommand.Provider(42, "Proveedor Uno"),
+                null,
+                new PurchaseNoteCommand.PaymentMethod("C1", null, null, null),
+                null,
+                new PurchaseNoteCommand.TaxConfiguration("R1", "NONE",
+                        List.of(new PurchaseNoteCommand.VatRate("STANDARD", new BigDecimal("21.00"))), null),
+                new PurchaseNoteCommand.Totals(new BigDecimal("99.00"), new BigDecimal("6.30"),
+                        new BigDecimal("0.00"), new BigDecimal("105.30"),
+                        List.of(new PurchaseNoteCommand.BreakdownLine("STANDARD", new BigDecimal("21.00"),
+                                new BigDecimal("99.00"), new BigDecimal("6.30"), new BigDecimal("105.30")))),
+                null,
+                new PurchaseNoteCommand.Observations(null, null),
+                new PurchaseNoteCommand.Currency("EUR", null),
+                List.of(new PurchaseNoteCommand.Line(1, "ART-1", "raw material", new BigDecimal("1.500"),
+                        new BigDecimal("2.000"), -1,
+                        new PurchaseNoteCommand.Pricing(new BigDecimal("10.00"), new BigDecimal("15.00"),
+                                new PurchaseNoteCommand.Discount("NONE", null, null)),
+                        new PurchaseNoteCommand.TaxInfo("STANDARD", new BigDecimal("21.00")),
+                        List.of(), List.of())));
 
         AuditResultDto report = useCase.execute(command);
 
@@ -253,35 +271,39 @@ class AuditPurchaseNoteUseCaseTest {
     void execute_rejects_a_malformed_payload_and_never_consults_the_external_erp() {
         PurchaseNoteCommand command = new PurchaseNoteCommand(
                 EXERCISE,
+                "MAIN",
                 NOTE_NUMBER,
-                ISSUE_DATE,
-                42,
-                "C1",
+                new PurchaseNoteCommand.Dates(ISSUE_DATE, null, ISSUE_DATE),
+                new PurchaseNoteCommand.References(null, null, null),
+                new PurchaseNoteCommand.Provider(42, "Proveedor Uno"),
                 null,
-                new BigDecimal("6.30"),
-                new BigDecimal("36.30"),
-                List.of(new PurchaseNoteLineCommand(1, "ART-1", new BigDecimal("2.000000"),
-                        new BigDecimal("15.00"), new BigDecimal("30.00"), "raw material")));
+                new PurchaseNoteCommand.PaymentMethod("C1", null, null, null),
+                null,
+                new PurchaseNoteCommand.TaxConfiguration("R1", "NONE",
+                        List.of(new PurchaseNoteCommand.VatRate("STANDARD", new BigDecimal("21.00"))), null),
+                new PurchaseNoteCommand.Totals(null, new BigDecimal("6.30"),
+                        new BigDecimal("0.00"), new BigDecimal("36.30"),
+                        List.of(new PurchaseNoteCommand.BreakdownLine("STANDARD", new BigDecimal("21.00"),
+                                new BigDecimal("30.00"), new BigDecimal("6.30"), new BigDecimal("36.30")))),
+                null,
+                new PurchaseNoteCommand.Observations(null, null),
+                new PurchaseNoteCommand.Currency("EUR", null),
+                List.of(new PurchaseNoteCommand.Line(1, "ART-1", "raw material", new BigDecimal("1.500"),
+                        new BigDecimal("2.000"), -1,
+                        new PurchaseNoteCommand.Pricing(new BigDecimal("10.00"), new BigDecimal("15.00"),
+                                new PurchaseNoteCommand.Discount("NONE", null, null)),
+                        new PurchaseNoteCommand.TaxInfo("STANDARD", new BigDecimal("21.00")),
+                        List.of(), List.of())));
 
         assertThatThrownBy(() -> useCase.execute(command))
-                .isInstanceOf(InvalidPurchaseNoteValueException.class);
+                .isInstanceOf(InvalidAmountException.class);
 
-        verify(gateway, never()).expectedSnapshot(any());
+        verify(gateway, never()).expectedSnapshot(any(), any());
         verify(gateway, never()).findSnapshot(any(), any());
     }
 
     private static PurchaseNoteCommand aCommand() {
-        return new PurchaseNoteCommand(
-                EXERCISE,
-                NOTE_NUMBER,
-                ISSUE_DATE,
-                42,
-                "C1",
-                new BigDecimal("30.00"),
-                new BigDecimal("6.30"),
-                new BigDecimal("36.30"),
-                List.of(new PurchaseNoteLineCommand(1, "ART-1", new BigDecimal("2.000000"),
-                        new BigDecimal("15.00"), new BigDecimal("30.00"), "raw material")));
+        return PurchaseNoteCommandFixtures.aCommand(EXERCISE, NOTE_NUMBER);
     }
 
     private static Map<AuditColumnKey, AuditColumn> headerColumns() {

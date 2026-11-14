@@ -2,6 +2,7 @@ package com.digalco.erp.sales.note.domain.valueobjects;
 
 import com.digalco.erp.sales.note.domain.exception.InvalidSalesNoteException;
 import com.digalco.erp.shared.domain.valueobjects.fiscal.Exercise;
+import com.digalco.erp.shared.domain.valueobjects.fiscal.NoteNumber;
 
 public record SalesNoteId(Exercise exercise, NoteNumber number) {
 

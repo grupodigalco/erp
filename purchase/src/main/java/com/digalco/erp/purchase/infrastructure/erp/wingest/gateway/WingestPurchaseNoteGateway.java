@@ -15,6 +15,8 @@ import com.digalco.erp.purchase.infrastructure.erp.wingest.mapper.line.PurchaseN
 import com.digalco.erp.purchase.infrastructure.erp.wingest.repository.PurchaseNoteBillingStatus;
 import com.digalco.erp.purchase.infrastructure.erp.wingest.repository.WingestPurchaseNoteJpaRepository;
 import com.digalco.erp.purchase.infrastructure.erp.wingest.repository.WingestPurchaseNoteLineJpaRepository;
+import com.digalco.erp.shared.application.projection.PaymentMethodProjection;
+import com.digalco.erp.shared.domain.valueobjects.money.Currency;
 import com.digalco.erp.shared.infrastructure.erp.wingest.counter.key.DomainCounterKey;
 import com.digalco.erp.shared.infrastructure.erp.wingest.counter.key.TechnicalSequenceKey;
 import com.digalco.erp.shared.infrastructure.erp.wingest.counter.service.WingestCounterService;
@@ -26,6 +28,7 @@ import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -100,7 +103,7 @@ public class WingestPurchaseNoteGateway implements ErpPurchaseNoteGateway {
             // The billing state is read again inside this transaction: a note invoiced after the
             // validation of the use case must not be deleted.
             if (billingStatus(id).map(PurchaseNoteBillingStatus::invoiced).orElse(false)) {
-                throw new PurchaseNoteAlreadyInvoicedException(id.exercise(), id.number());
+                throw new PurchaseNoteAlreadyInvoicedException(id);
             }
             // The lines go first: the line table holds a foreign key to the header table. They are
             // looked up with the same exercise as the header, because the ERP stores the exercise
@@ -130,27 +133,37 @@ public class WingestPurchaseNoteGateway implements ErpPurchaseNoteGateway {
 
     @Override
     @Transactional
-    public void save(PurchaseNote note) {
+    public PurchaseNote save(PurchaseNote note, PaymentMethodProjection paymentMethod) {
         log.debug("save exercise={} number={}", note.id().exercise().value(), note.id().number().value());
         try {
             // The capacity of the payment method column is checked before anything else: the note is
             // rejected before the lookup, before the counters are consumed and before a row is written.
-            PurchaseNoteEntityMapper.requireForpagCapacity(note.paymentMethodCode());
+            String forpagCode = forpagCodeOf(paymentMethod);
+            PurchaseNoteEntityMapper.requireForpagCapacity(forpagCode);
             Integer storedExercise = PurchaseNoteIdentificationMapper.toStoredExercise(note.id().exercise());
             Integer number = note.id().number().value();
             Optional<PurchaseNoteEntity> stored = headerRepository
                     .findByIdCanAndIdEjealbAndIdNumalb(PurchaseNoteDefaults.CHANNEL, storedExercise, number);
             if (stored.isEmpty()) {
-                create(note, storedExercise, number);
-                return;
+                return create(note, storedExercise, number, forpagCode, paymentMethod);
             }
-            update(note, stored.get(), storedExercise, number);
+            return update(note, stored.get(), storedExercise, number, forpagCode, paymentMethod);
         } catch (DataAccessException ex) {
             throw WingestSqlExceptionTranslator.technicalFailure("purchase.save", ex);
         }
     }
 
-    private void create(PurchaseNote note, Integer storedExercise, Integer number) {
+    // The FORPAG column holds the CODE of the catalogue row that carries the name of the payment
+    // method, so the code of the resolved projection is what the write path stores.
+    private static String forpagCodeOf(PaymentMethodProjection paymentMethod) {
+        if (paymentMethod == null) {
+            return null;
+        }
+        return paymentMethod.paymentMethodCode();
+    }
+
+    private PurchaseNote create(PurchaseNote note, Integer storedExercise, Integer number, String forpagCode,
+                                PaymentMethodProjection paymentMethod) {
         // The counters are consumed before the header is built: the advance is a bulk UPDATE
         // that clears the persistence context, so nothing may be pending in it (ADR-026).
         long idCompra = counterService.nextValue(TechnicalSequenceKey.forPurchaseId(), PurchaseNoteDefaults.USER_CODE);
@@ -158,7 +171,7 @@ public class WingestPurchaseNoteGateway implements ErpPurchaseNoteGateway {
                 PurchaseNoteDefaults.USER_CODE);
         // The lines of the note take a single block of identifiers: one write for the whole note.
         List<Integer> lineIds = note.lines().isEmpty() ? List.of() : reserveLineIds(note.lines().size());
-        PurchaseNoteEntity entity = PurchaseNoteEntityMapper.toEntity(note, idCompra);
+        PurchaseNoteEntity entity = PurchaseNoteEntityMapper.toEntity(note, idCompra, forpagCode);
         // The line key is an IDENTITY column and the line table holds a foreign key to the header
         // table, so the header row must exist before the line rows are inserted. The explicit
         // flush fixes that order.
@@ -168,15 +181,17 @@ public class WingestPurchaseNoteGateway implements ErpPurchaseNoteGateway {
             lineRepository.saveAll(lines);
         }
         lineRepository.flush();
+        return rehydrate(note.id(), paymentMethod);
     }
 
-    private void update(PurchaseNote note, PurchaseNoteEntity entity, Integer storedExercise, Integer number) {
+    private PurchaseNote update(PurchaseNote note, PurchaseNoteEntity entity, Integer storedExercise, Integer number,
+                                String forpagCode, PaymentMethodProjection paymentMethod) {
         Integer invoiceNumber = entity.getBilling() == null ? null : entity.getBilling().getNumfac();
         if (PurchaseNoteBillingStatus.isInvoicedNumber(invoiceNumber)) {
-            throw new PurchaseNoteAlreadyInvoicedException(note.id().exercise(), note.id().number());
+            throw new PurchaseNoteAlreadyInvoicedException(note.id());
         }
         // The loaded row is mutated, so its invoice state and internal identifiers survive.
-        PurchaseNoteEntityMapper.updateEntity(entity, note);
+        PurchaseNoteEntityMapper.updateEntity(entity, note, forpagCode);
         headerRepository.save(entity);
         // The lines belong to the row that was loaded, and the ERP stores the exercise with two
         // digits, so they are looked up with the same exercise as the header.
@@ -186,6 +201,33 @@ public class WingestPurchaseNoteGateway implements ErpPurchaseNoteGateway {
         // before they are read back.
         headerRepository.flush();
         lineRepository.flush();
+        return rehydrate(note.id(), paymentMethod);
+    }
+
+    // The note is read back from the rows the write path just persisted: the natural key of the
+    // header is the channel, the exercise and the number, because the series is an attribute of
+    // the row and not part of its identity.
+    private PurchaseNote rehydrate(PurchaseNoteId id, PaymentMethodProjection paymentMethod) {
+        Integer storedExercise = PurchaseNoteIdentificationMapper.toStoredExercise(id.exercise());
+        PurchaseNoteEntity entity = headerRepository
+                .findByIdCanAndIdEjealbAndIdNumalb(PurchaseNoteDefaults.CHANNEL, storedExercise, id.number().value())
+                .orElseThrow(() -> new IllegalStateException("Purchase note " + id.exercise().value() + "/"
+                        + id.number().value() + " missing after save (UPSERT should always leave a row)"));
+        // The projection the application layer already resolved is reused: the catalogue is not
+        // consulted a second time.
+        PurchaseNote header = PurchaseNoteEntityMapper.toDomain(entity, paymentMethod);
+        // The lines belong to the row that was loaded, and the ERP stores the exercise with two
+        // digits, so they are read with the same exercise as the header.
+        List<PurchaseNoteLineEntity> storedLines = lineRepository
+                .findByIdentificationCanAndIdentificationEjealbAndIdentificationNumalbOrderByIdentificationNumlinAsc(
+                        PurchaseNoteDefaults.CHANNEL, storedExercise, id.number().value());
+        // The line table stores neither the currency, nor the exchange rate, nor the VAT rate:
+        // the header is the only source of that context, so the lines are rehydrated with it.
+        Currency currency = header.currency().currency();
+        BigDecimal exchangeRate = header.currency().exchangeRate().rate();
+        List<PurchaseNoteLine> lines = PurchaseNoteLineEntityMapper.toDomain(storedLines, currency, exchangeRate,
+                header.taxConfiguration());
+        return PurchaseNoteEntityMapper.withLines(header, lines);
     }
 
     // The lines of the note are reconciled by their line number: the lines that the note no

@@ -1,233 +1,269 @@
 package com.digalco.erp.purchase.domain.model;
 
-import com.digalco.erp.purchase.domain.exception.InvalidPurchaseNoteException;
-import com.digalco.erp.purchase.domain.exception.InvalidPurchaseNoteValueException;
-import com.digalco.erp.purchase.domain.model.vo.MonetaryAmount;
-import com.digalco.erp.purchase.domain.model.vo.PaymentMethodCode;
-import com.digalco.erp.purchase.domain.model.vo.PurchaseNoteId;
-import com.digalco.erp.purchase.domain.model.vo.PurchaseNoteNumber;
-import com.digalco.erp.purchase.domain.model.vo.Quantity;
-import com.digalco.erp.shared.domain.valueobjects.fiscal.Exercise;
-import com.digalco.erp.shared.domain.valueobjects.fiscal.InvalidExerciseException;
-import com.digalco.erp.shared.domain.valueobjects.identity.Code;
-import com.digalco.erp.shared.domain.valueobjects.identity.InvalidCodeException;
-import java.math.BigDecimal;
-import java.time.LocalDate;
-import java.util.List;
-import org.junit.jupiter.api.Test;
-
+import static com.digalco.erp.purchase.domain.PurchaseNoteFixtures.aBreakdownLine;
+import static com.digalco.erp.purchase.domain.PurchaseNoteFixtures.aLine;
+import static com.digalco.erp.purchase.domain.PurchaseNoteFixtures.aLineTaxInfo;
+import static com.digalco.erp.purchase.domain.PurchaseNoteFixtures.aProvider;
+import static com.digalco.erp.purchase.domain.PurchaseNoteFixtures.aTaxConfiguration;
+import static com.digalco.erp.purchase.domain.PurchaseNoteFixtures.amount;
+import static com.digalco.erp.purchase.domain.PurchaseNoteFixtures.anId;
+import static com.digalco.erp.purchase.domain.PurchaseNoteFixtures.someCurrency;
+import static com.digalco.erp.purchase.domain.PurchaseNoteFixtures.someDates;
+import static com.digalco.erp.purchase.domain.PurchaseNoteFixtures.someTotals;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.digalco.erp.purchase.domain.exception.InvalidPurchaseNoteException;
+import com.digalco.erp.purchase.domain.exception.InvalidPurchaseNoteValueException;
+import com.digalco.erp.purchase.domain.model.vo.DocumentCurrency;
+import com.digalco.erp.purchase.domain.model.vo.DocumentObservations;
+import com.digalco.erp.purchase.domain.model.vo.DocumentTotals;
+import com.digalco.erp.purchase.domain.model.vo.DocumentVatRates;
+import com.digalco.erp.purchase.domain.model.vo.LineCommercialPricing;
+import com.digalco.erp.purchase.domain.model.vo.LineDiscount;
+import com.digalco.erp.purchase.domain.model.vo.References;
+import com.digalco.erp.purchase.domain.model.vo.ShippingDetails;
+import com.digalco.erp.purchase.domain.model.vo.TaxConfiguration;
+import com.digalco.erp.purchase.domain.model.vo.VatBreakdownLine;
+import com.digalco.erp.purchase.domain.model.vo.VatExemption;
+import com.digalco.erp.purchase.domain.model.vo.VatRate;
+import com.digalco.erp.purchase.domain.model.vo.Weight;
+import com.digalco.erp.purchase.domain.model.vo.Withholding;
+import com.digalco.erp.shared.domain.valueobjects.billing.BillingSeries;
+import com.digalco.erp.shared.domain.valueobjects.identity.ProductSku;
+import com.digalco.erp.shared.domain.valueobjects.line.LineDescription;
+import com.digalco.erp.shared.domain.valueobjects.line.LineNumber;
+import com.digalco.erp.shared.domain.valueobjects.money.Amount;
+import com.digalco.erp.shared.domain.valueobjects.money.Currency;
+import com.digalco.erp.shared.domain.valueobjects.quantity.Quantity;
+import com.digalco.erp.shared.domain.valueobjects.shipping.TransportType;
+import com.digalco.erp.shared.domain.valueobjects.tax.ProductVatType;
+import com.digalco.erp.shared.domain.valueobjects.tax.VatRegime;
+import com.digalco.erp.shared.domain.valueobjects.tax.WithholdingRate;
+import com.digalco.erp.shared.domain.valueobjects.temporal.WarrantyDays;
+import java.math.BigDecimal;
+import java.util.List;
+import java.util.Map;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+@DisplayName("PurchaseNote aggregate")
 class PurchaseNoteTest {
 
-    @Test
-    void purchase_note_id_keeps_the_four_digit_exercise_verbatim() {
-        assertThat(PurchaseNoteId.create(2026, 7).exercise().value()).isEqualTo(2026);
+    private static PurchaseNote create(List<PurchaseNoteLine> lines) {
+        return PurchaseNote.create(anId(), BillingSeries.MAIN, someDates(), References.empty(), aProvider(),
+                null, null, null, aTaxConfiguration(), someTotals(), null, DocumentObservations.empty(),
+                someCurrency(), lines);
+    }
+
+    // The line carries a negative quantity, which is the sign of a rectifying note. Its pricing is
+    // built with a positive quantity because the amount of a line is never negative.
+    private static PurchaseNoteLine aNegativeLine() {
+        Quantity negativeQuantity = Quantity.create(new BigDecimal("-2.000"));
+        return PurchaseNoteLine.create(LineNumber.create(1), ProductSku.create("ART-1"),
+                LineDescription.create("Abono"), Weight.create(new BigDecimal("1.500")),
+                negativeQuantity, WarrantyDays.create(-1),
+                LineCommercialPricing.create(amount("10.00"), amount("15.00"), LineDiscount.none(),
+                        Quantity.create(new BigDecimal("2.000"))),
+                aLineTaxInfo(), List.of(), List.of());
     }
 
     @Test
-    void purchase_note_id_keeps_the_two_digit_exercise_verbatim() {
-        assertThat(PurchaseNoteId.create(26, 7).exercise().value()).isEqualTo(26);
+    @DisplayName("a note with one line is built")
+    void aNoteWithOneLineIsBuilt() {
+        PurchaseNote note = create(List.of(aLine()));
+
+        assertThat(note.id()).isEqualTo(anId());
+        assertThat(note.lines()).hasSize(1);
+        assertThat(note.provider().code().value()).isEqualTo(42);
     }
 
     @Test
-    void purchase_note_id_rejects_an_exercise_with_three_digits() {
-        assertThatThrownBy(() -> PurchaseNoteId.create(202, 7))
-                .isInstanceOf(InvalidExerciseException.class);
-    }
-
-    @Test
-    void purchase_note_id_rejects_a_null_exercise() {
-        assertThatThrownBy(() -> PurchaseNoteId.create((Exercise) null, PurchaseNoteNumber.create(7)))
-                .isInstanceOf(InvalidPurchaseNoteException.class)
-                .hasMessage("purchase note id must have an exercise");
-    }
-
-    @Test
-    void purchase_note_id_rejects_a_null_number() {
-        assertThatThrownBy(() -> PurchaseNoteId.create(Exercise.create(26), null))
-                .isInstanceOf(InvalidPurchaseNoteException.class)
-                .hasMessage("purchase note id must have a number");
-    }
-
-    @Test
-    void purchase_note_number_with_zero_is_rejected() {
-        assertThatThrownBy(() -> PurchaseNoteNumber.create(0))
+    @DisplayName("a note without lines is rejected")
+    void aNoteWithoutLinesIsRejected() {
+        assertThatThrownBy(() -> create(List.of()))
                 .isInstanceOf(InvalidPurchaseNoteValueException.class)
-                .hasMessage("purchase note number must be greater than 0");
+                .hasMessageContaining("must contain at least one line");
     }
 
     @Test
-    void purchase_note_number_with_negative_value_is_rejected() {
-        assertThatThrownBy(() -> PurchaseNoteNumber.create(-1))
-                .isInstanceOf(InvalidPurchaseNoteValueException.class);
+    @DisplayName("the bypass constructor tolerates a note without lines")
+    void theBypassConstructorToleratesANoteWithoutLines() {
+        PurchaseNote note = new PurchaseNote(anId(), BillingSeries.MAIN, someDates(), References.empty(),
+                aProvider(), null, null, null, aTaxConfiguration(), someTotals(), null,
+                DocumentObservations.empty(), someCurrency(), List.of());
+
+        assertThat(note.lines()).isEmpty();
     }
 
     @Test
-    void purchase_note_number_with_positive_value_is_accepted() {
-        assertThat(PurchaseNoteNumber.create(7).value()).isEqualTo(7);
-    }
-
-    @Test
-    void payment_method_code_with_blank_value_is_rejected() {
-        assertThatThrownBy(() -> PaymentMethodCode.create(" "))
-                .isInstanceOf(InvalidPurchaseNoteValueException.class);
-    }
-
-    @Test
-    void payment_method_code_longer_than_two_characters_is_accepted() {
-        assertThat(PaymentMethodCode.create("ABC").value()).isEqualTo("ABC");
-    }
-
-    @Test
-    void payment_method_code_is_trimmed() {
-        assertThat(PaymentMethodCode.create("  C1  ").value()).isEqualTo("C1");
-    }
-
-    @Test
-    void monetary_amount_plus_sums_two_amounts_at_scale_two() {
-        MonetaryAmount amount = MonetaryAmount.create(new BigDecimal("10.005"))
-                .plus(MonetaryAmount.create(new BigDecimal("2.00")));
-
-        assertThat(amount.value()).isEqualByComparingTo(new BigDecimal("12.01"));
-        assertThat(amount.value().scale()).isEqualTo(2);
-    }
-
-    @Test
-    void monetary_amount_equality_is_scale_insensitive() {
-        assertThat(MonetaryAmount.create(new BigDecimal("1.0")))
-                .isEqualTo(MonetaryAmount.create(new BigDecimal("1.00")));
-    }
-
-    @Test
-    void monetary_amount_with_null_value_is_rejected() {
-        assertThatThrownBy(() -> MonetaryAmount.create(null))
-                .isInstanceOf(InvalidPurchaseNoteValueException.class);
-    }
-
-    @Test
-    void quantity_equality_is_scale_insensitive() {
-        assertThat(Quantity.create(new BigDecimal("2.0"))).isEqualTo(Quantity.create(new BigDecimal("2.000000")));
-    }
-
-    @Test
-    void quantity_with_null_value_is_rejected() {
-        assertThatThrownBy(() -> Quantity.create(null))
-                .isInstanceOf(InvalidPurchaseNoteValueException.class);
-    }
-
-    @Test
-    void purchase_note_with_flat_lines_exposes_its_components() {
-        PurchaseNote note = validNote();
-
-        assertThat(note.lines()).hasSize(2);
-        assertThat(note.taxableBase().value()).isEqualByComparingTo(new BigDecimal("30.00"));
-        assertThat(note.totalAmount().value()).isEqualByComparingTo(new BigDecimal("36.30"));
-        assertThat(note.id().exercise().value()).isEqualTo(26);
-        assertThat(note.id().number().value()).isEqualTo(7);
-    }
-
-    @Test
-    void purchase_note_with_line_sum_different_from_taxable_base_is_rejected() {
-        PurchaseNoteId id = PurchaseNoteId.create(26, 7);
-
-        assertThatThrownBy(() -> PurchaseNote.create(
-                        id,
-                        LocalDate.of(2026, 3, 1),
-                        Code.create(42),
-                        PaymentMethodCode.create("C1"),
-                        MonetaryAmount.create(new BigDecimal("99.00")),
-                        MonetaryAmount.create(new BigDecimal("12.00")),
-                        MonetaryAmount.create(new BigDecimal("111.00")),
-                        List.of(line(1, "10.00"), line(2, "20.00"))))
+    @DisplayName("an absent identity is rejected")
+    void anAbsentIdentityIsRejected() {
+        assertThatThrownBy(() -> PurchaseNote.create(null, BillingSeries.MAIN, someDates(), References.empty(),
+                aProvider(), null, null, null, aTaxConfiguration(), someTotals(), null,
+                DocumentObservations.empty(), someCurrency(), List.of(aLine())))
                 .isInstanceOf(InvalidPurchaseNoteException.class)
-                .hasMessageContaining("30.00")
-                .hasMessageContaining("99.00");
+                .hasMessageContaining("id");
     }
 
     @Test
-    void purchase_note_without_lines_is_rejected() {
-        PurchaseNoteId id = PurchaseNoteId.create(26, 7);
-
-        assertThatThrownBy(() -> PurchaseNote.create(
-                        id,
-                        LocalDate.of(2026, 3, 1),
-                        Code.create(42),
-                        PaymentMethodCode.create("C1"),
-                        MonetaryAmount.create(new BigDecimal("0.00")),
-                        MonetaryAmount.create(new BigDecimal("0.00")),
-                        MonetaryAmount.create(new BigDecimal("0.00")),
-                        List.of()))
+    @DisplayName("an absent billing series is rejected")
+    void anAbsentBillingSeriesIsRejected() {
+        assertThatThrownBy(() -> PurchaseNote.create(anId(), null, someDates(), References.empty(), aProvider(),
+                null, null, null, aTaxConfiguration(), someTotals(), null, DocumentObservations.empty(),
+                someCurrency(), List.of(aLine())))
                 .isInstanceOf(InvalidPurchaseNoteException.class)
-                .hasMessage("a purchase note must have at least one line");
+                .hasMessageContaining("series");
     }
 
     @Test
-    void purchase_note_with_null_taxable_base_is_rejected() {
-        PurchaseNoteId id = PurchaseNoteId.create(26, 7);
+    @DisplayName("the totals of the note must use the currency of the document")
+    void theTotalsOfTheNoteMustUseTheCurrencyOfTheDocument() {
+        DocumentTotals pounds = DocumentTotals.create(
+                Amount.create(new BigDecimal("30.00"), Currency.GBP),
+                Amount.create(new BigDecimal("6.30"), Currency.GBP),
+                Amount.create(new BigDecimal("0.00"), Currency.GBP),
+                Amount.create(new BigDecimal("36.30"), Currency.GBP),
+                List.of(VatBreakdownLine.create(ProductVatType.STANDARD, VatRate.create(new BigDecimal("21.00")),
+                        Amount.create(new BigDecimal("30.00"), Currency.GBP),
+                        Amount.create(new BigDecimal("6.30"), Currency.GBP),
+                        Amount.create(new BigDecimal("36.30"), Currency.GBP))));
 
-        assertThatThrownBy(() -> PurchaseNote.create(
-                        id,
-                        LocalDate.of(2026, 3, 1),
-                        Code.create(42),
-                        PaymentMethodCode.create("C1"),
-                        null,
-                        MonetaryAmount.create(new BigDecimal("6.30")),
-                        MonetaryAmount.create(new BigDecimal("36.30")),
-                        List.of(line(1, "10.00"), line(2, "20.00"))))
-                .isInstanceOf(InvalidPurchaseNoteException.class)
-                .hasMessageContaining("taxableBase");
+        assertThatThrownBy(() -> PurchaseNote.create(anId(), BillingSeries.MAIN, someDates(), References.empty(),
+                aProvider(), null, null, null, aTaxConfiguration(), pounds, null,
+                DocumentObservations.empty(), someCurrency(), List.of(aLine())))
+                .isInstanceOf(InvalidPurchaseNoteValueException.class)
+                .hasMessageContaining("must use the document currency");
     }
 
     @Test
-    void purchase_note_lines_are_copied_defensively_on_bypass_construction() {
-        PurchaseNoteId id = PurchaseNoteId.create(26, 7);
-        List<PurchaseNoteLine> mutable = new java.util.ArrayList<>(List.of(line(1, "10.00"), line(2, "20.00")));
+    @DisplayName("the freight cost of the note must use the currency of the document")
+    void theFreightCostOfTheNoteMustUseTheCurrencyOfTheDocument() {
+        ShippingDetails shipping = ShippingDetails.create(TransportType.PAID, null, null, null,
+                Amount.create(new BigDecimal("10.00"), Currency.GBP));
 
-        PurchaseNote note = new PurchaseNote(
-                id,
-                LocalDate.of(2026, 3, 1),
-                Code.create(42),
-                PaymentMethodCode.create("C1"),
-                MonetaryAmount.create(new BigDecimal("30.00")),
-                MonetaryAmount.create(new BigDecimal("6.30")),
-                MonetaryAmount.create(new BigDecimal("36.30")),
-                mutable);
-        mutable.clear();
-
-        assertThat(note.lines()).hasSize(2);
+        assertThatThrownBy(() -> PurchaseNote.create(anId(), BillingSeries.MAIN, someDates(), References.empty(),
+                aProvider(), null, null, null, aTaxConfiguration(), someTotals(), shipping,
+                DocumentObservations.empty(), someCurrency(), List.of(aLine())))
+                .isInstanceOf(InvalidPurchaseNoteValueException.class)
+                .hasMessageContaining("shippingDetails.freightCost");
     }
 
     @Test
-    void provider_code_with_zero_is_rejected_by_the_canonical_code() {
-        assertThatThrownBy(() -> Code.create(0)).isInstanceOf(InvalidCodeException.class);
+    @DisplayName("the withholding of the note must be zero when the tax configuration applies none")
+    void theWithholdingOfTheNoteMustBeZeroWhenTheTaxConfigurationAppliesNone() {
+        DocumentTotals withWithholding = DocumentTotals.create(amount("30.00"), amount("6.30"), amount("5.00"),
+                amount("31.30"), List.of(aBreakdownLine()));
+
+        assertThatThrownBy(() -> PurchaseNote.create(anId(), BillingSeries.MAIN, someDates(), References.empty(),
+                aProvider(), null, null, null, aTaxConfiguration(), withWithholding, null,
+                DocumentObservations.empty(), someCurrency(), List.of(aLine())))
+                .isInstanceOf(InvalidPurchaseNoteValueException.class)
+                .hasMessageContaining("must be zero because the tax configuration applies no withholding");
     }
 
     @Test
-    void purchase_notes_with_the_same_id_are_equal() {
-        assertThat(validNote()).isEqualTo(validNote());
+    @DisplayName("the withholding of the totals must match the withholding of the tax configuration")
+    void theWithholdingOfTheTotalsMustMatchTheWithholdingOfTheTaxConfiguration() {
+        TaxConfiguration withWithholding = TaxConfiguration.create(VatRegime.of("R1"), VatExemption.NONE,
+                DocumentVatRates.create(Map.of(ProductVatType.STANDARD, VatRate.create(new BigDecimal("21.00")))),
+                Withholding.create(WithholdingRate.of(new BigDecimal("15.00")), amount("30.00"), amount("4.50")));
+        DocumentTotals totals = DocumentTotals.create(amount("30.00"), amount("6.30"), amount("4.50"),
+                amount("31.80"), List.of(aBreakdownLine()));
+
+        PurchaseNote note = PurchaseNote.create(anId(), BillingSeries.MAIN, someDates(), References.empty(),
+                aProvider(), null, null, null, withWithholding, totals, null, DocumentObservations.empty(),
+                someCurrency(), List.of(aLine()));
+
+        assertThat(note.totals().withholdingAmount().value()).isEqualByComparingTo("4.50");
     }
 
-    private PurchaseNoteLine line(int lineNumber, String taxableAmount) {
-        return PurchaseNoteLine.create(
-                lineNumber,
-                "ART-1",
-                Quantity.create(new BigDecimal("2.000000")),
-                MonetaryAmount.create(new BigDecimal("15.00")),
-                MonetaryAmount.create(new BigDecimal(taxableAmount)),
-                "raw material");
+    @Test
+    @DisplayName("a negative line quantity is rejected unless the series is rectifying")
+    void aNegativeLineQuantityIsRejectedUnlessTheSeriesIsRectifying() {
+        assertThatThrownBy(() -> PurchaseNote.create(anId(), BillingSeries.MAIN, someDates(), References.empty(),
+                aProvider(), null, null, null, aTaxConfiguration(), someTotals(), null,
+                DocumentObservations.empty(), someCurrency(), List.of(aNegativeLine())))
+                .isInstanceOf(InvalidPurchaseNoteValueException.class)
+                .hasMessageContaining("must not be negative because the billing series");
     }
 
-    private PurchaseNote validNote() {
-        return PurchaseNote.create(
-                PurchaseNoteId.create(26, 7),
-                LocalDate.of(2026, 3, 1),
-                Code.create(42),
-                PaymentMethodCode.create("C1"),
-                MonetaryAmount.create(new BigDecimal("30.00")),
-                MonetaryAmount.create(new BigDecimal("6.30")),
-                MonetaryAmount.create(new BigDecimal("36.30")),
-                List.of(line(1, "10.00"), line(2, "20.00")));
+    @Test
+    @DisplayName("a rectifying note accepts a negative line quantity")
+    void aRectifyingNoteAcceptsANegativeLineQuantity() {
+        PurchaseNote note = PurchaseNote.create(anId(), BillingSeries.RECTIFYING, someDates(), References.empty(),
+                aProvider(), null, null, null, aTaxConfiguration(), someTotals(), null,
+                DocumentObservations.empty(), someCurrency(), List.of(aNegativeLine()));
+
+        assertThat(note.series()).isEqualTo(BillingSeries.RECTIFYING);
+    }
+
+    @Test
+    @DisplayName("two lines cannot share the same line number")
+    void twoLinesCannotShareTheSameLineNumber() {
+        assertThatThrownBy(() -> create(List.of(aLine(1, "ART-1", "2.000", "15.00", "10.00"),
+                aLine(1, "ART-2", "1.000", "20.00", "10.00"))))
+                .isInstanceOf(InvalidPurchaseNoteValueException.class)
+                .hasMessageContaining("duplicated line number");
+    }
+
+    @Test
+    @DisplayName("the base of the breakdown must match the sum of the line totals")
+    void theBaseOfTheBreakdownMustMatchTheSumOfTheLineTotals() {
+        DocumentTotals incoherent = DocumentTotals.create(amount("31.00"), amount("6.30"), amount("0.00"),
+                amount("37.30"), List.of(VatBreakdownLine.create(ProductVatType.STANDARD,
+                        VatRate.create(new BigDecimal("21.00")), amount("31.00"), amount("6.30"),
+                        amount("37.30"))));
+
+        assertThatThrownBy(() -> PurchaseNote.create(anId(), BillingSeries.MAIN, someDates(), References.empty(),
+                aProvider(), null, null, null, aTaxConfiguration(), incoherent, null,
+                DocumentObservations.empty(), someCurrency(), List.of(aLine())))
+                .isInstanceOf(InvalidPurchaseNoteValueException.class)
+                .hasMessageContaining("does not match the sum of the line totals");
+    }
+
+    @Test
+    @DisplayName("the freight cost explains the difference between the breakdown and the lines")
+    void theFreightCostExplainsTheDifferenceBetweenTheBreakdownAndTheLines() {
+        ShippingDetails shipping = ShippingDetails.create(TransportType.PAID, null, null, null, amount("10.00"));
+        DocumentTotals withFreight = DocumentTotals.create(amount("40.00"), amount("6.30"), amount("0.00"),
+                amount("46.30"), List.of(VatBreakdownLine.create(ProductVatType.STANDARD,
+                        VatRate.create(new BigDecimal("21.00")), amount("40.00"), amount("6.30"),
+                        amount("46.30"))));
+
+        PurchaseNote note = PurchaseNote.create(anId(), BillingSeries.MAIN, someDates(), References.empty(),
+                aProvider(), null, null, null, aTaxConfiguration(), withFreight, shipping,
+                DocumentObservations.empty(), someCurrency(), List.of(aLine()));
+
+        assertThat(note.shippingDetails().freightCost().value()).isEqualByComparingTo("10.00");
+    }
+
+    @Test
+    @DisplayName("two notes with the same identity are the same document")
+    void twoNotesWithTheSameIdentityAreTheSameDocument() {
+        PurchaseNote one = create(List.of(aLine()));
+        PurchaseNote other = create(List.of(aLine()));
+
+        assertThat(one).isEqualTo(other);
+        assertThat(one.hashCode()).isEqualTo(other.hashCode());
+    }
+
+    @Test
+    @DisplayName("the identity of a note is the exercise and the number, never the series")
+    void theIdentityOfANoteIsTheExerciseAndTheNumberNeverTheSeries() {
+        PurchaseNote one = create(List.of(aLine()));
+        PurchaseNote other = PurchaseNote.create(anId(), BillingSeries.RECTIFYING, someDates(), References.empty(),
+                aProvider(), null, null, null, aTaxConfiguration(), someTotals(), null,
+                DocumentObservations.empty(), someCurrency(), List.of(aLine()));
+
+        assertThat(one).isEqualTo(other);
+    }
+
+    @Test
+    @DisplayName("the document currency is the currency the note was built with")
+    void theDocumentCurrencyIsTheCurrencyTheNoteWasBuiltWith() {
+        DocumentCurrency currency = someCurrency();
+
+        assertThat(create(List.of(aLine())).currency().currency()).isEqualTo(currency.currency());
     }
 }

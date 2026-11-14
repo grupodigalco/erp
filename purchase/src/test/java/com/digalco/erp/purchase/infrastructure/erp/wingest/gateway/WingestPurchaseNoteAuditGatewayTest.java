@@ -11,7 +11,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import com.digalco.erp.purchase.domain.model.PurchaseNote;
-import com.digalco.erp.purchase.domain.model.vo.PurchaseNoteNumber;
+import com.digalco.erp.shared.domain.valueobjects.fiscal.NoteNumber;
 import com.digalco.erp.purchase.infrastructure.erp.wingest.PurchaseNoteMother;
 import com.digalco.erp.purchase.infrastructure.erp.wingest.entity.PurchaseNoteEntity;
 import com.digalco.erp.purchase.infrastructure.erp.wingest.entity.PurchaseNoteLineEntity;
@@ -22,7 +22,9 @@ import com.digalco.erp.purchase.infrastructure.erp.wingest.mapper.snapshot.Purch
 import com.digalco.erp.purchase.infrastructure.erp.wingest.repository.PurchaseNoteDocumentKeyRow;
 import com.digalco.erp.purchase.infrastructure.erp.wingest.repository.WingestPurchaseNoteJpaRepository;
 import com.digalco.erp.purchase.infrastructure.erp.wingest.repository.WingestPurchaseNoteLineJpaRepository;
+import com.digalco.erp.shared.application.audit.AuditColumnKey;
 import com.digalco.erp.shared.application.audit.AuditSnapshot;
+import com.digalco.erp.shared.application.projection.PaymentMethodProjection;
 import com.digalco.erp.shared.domain.exception.TechnicalFailureException;
 import com.digalco.erp.shared.domain.valueobjects.fiscal.Exercise;
 import com.digalco.erp.shared.infrastructure.erp.wingest.mapping.WingestDateTranslator;
@@ -62,7 +64,7 @@ class WingestPurchaseNoteAuditGatewayTest {
                         CHANNEL, STORED_EXERCISE, NOTE_NUMBER))
                 .thenReturn(List.of());
 
-        gateway.findSnapshot(Exercise.create(2026), PurchaseNoteNumber.create(NOTE_NUMBER));
+        gateway.findSnapshot(Exercise.create(2026), NoteNumber.create(NOTE_NUMBER));
 
         verify(headerRepository).findByIdCanAndIdEjealbAndIdNumalb(CHANNEL, STORED_EXERCISE, NOTE_NUMBER);
         verify(lineRepository)
@@ -76,7 +78,7 @@ class WingestPurchaseNoteAuditGatewayTest {
         when(headerRepository.findByIdCanAndIdEjealbAndIdNumalb(CHANNEL, STORED_EXERCISE, NOTE_NUMBER))
                 .thenReturn(Optional.empty());
 
-        assertThat(gateway.findSnapshot(Exercise.create(2026), PurchaseNoteNumber.create(NOTE_NUMBER))).isEmpty();
+        assertThat(gateway.findSnapshot(Exercise.create(2026), NoteNumber.create(NOTE_NUMBER))).isEmpty();
     }
 
     @Test
@@ -84,9 +86,9 @@ class WingestPurchaseNoteAuditGatewayTest {
     void expectedSnapshot_isBuiltWithTheWritersOfThe_erp() {
         PurchaseNote note = PurchaseNoteMother.aNote();
 
-        AuditSnapshot snapshot = gateway.expectedSnapshot(note);
+        AuditSnapshot snapshot = gateway.expectedSnapshot(note, aProjection());
 
-        PurchaseNoteEntity expectedEntity = PurchaseNoteEntityMapper.toEntity(note, 0L);
+        PurchaseNoteEntity expectedEntity = PurchaseNoteEntityMapper.toEntity(note, 0L, PurchaseNoteMother.PAYMENT_METHOD_CODE);
         List<PurchaseNoteLineEntity> expectedLines = note.lines().stream()
                 .map(line -> PurchaseNoteLineEntityMapper.toEntity(line, note, 0))
                 .toList();
@@ -94,11 +96,21 @@ class WingestPurchaseNoteAuditGatewayTest {
     }
 
     @Test
+    @DisplayName("The expected snapshot holds the catalogue CODE of the payment method, never its name")
+    void expectedSnapshot_holds_the_catalogue_code_of_the_payment_method() {
+        AuditSnapshot snapshot = gateway.expectedSnapshot(PurchaseNoteMother.aNote(), aProjection());
+
+        assertThat(snapshot.columns().get(AuditColumnKey.PAYMENT_METHOD).value())
+                .isEqualTo(PurchaseNoteMother.PAYMENT_METHOD_CODE)
+                .isNotEqualTo(PurchaseNoteMother.PAYMENT_METHOD_NAME);
+    }
+
+    @Test
     @DisplayName("The audit never writes a row and never reserves an identifier")
     void the_audit_never_writes_and_never_reserves_an_identifier() {
         PurchaseNote note = PurchaseNoteMother.aNote();
 
-        gateway.expectedSnapshot(note);
+        gateway.expectedSnapshot(note, aProjection());
 
         verifyNoInteractions(headerRepository);
         verifyNoInteractions(lineRepository);
@@ -117,7 +129,7 @@ class WingestPurchaseNoteAuditGatewayTest {
                         CHANNEL, STORED_EXERCISE, NOTE_NUMBER))
                 .thenReturn(List.of(storedLine));
 
-        AuditSnapshot snapshot = gateway.findSnapshot(Exercise.create(2026), PurchaseNoteNumber.create(NOTE_NUMBER))
+        AuditSnapshot snapshot = gateway.findSnapshot(Exercise.create(2026), NoteNumber.create(NOTE_NUMBER))
                 .orElseThrow();
 
         assertThat(snapshot).isEqualTo(PurchaseNoteAuditSnapshotMapper.toSnapshot(stored, List.of(storedLine)));
@@ -186,7 +198,7 @@ class WingestPurchaseNoteAuditGatewayTest {
         when(headerRepository.findByIdCanAndIdEjealbAndIdNumalb(CHANNEL, STORED_EXERCISE, NOTE_NUMBER))
                 .thenThrow(new DataAccessResourceFailureException("db down"));
 
-        assertThatThrownBy(() -> gateway.findSnapshot(Exercise.create(2026), PurchaseNoteNumber.create(NOTE_NUMBER)))
+        assertThatThrownBy(() -> gateway.findSnapshot(Exercise.create(2026), NoteNumber.create(NOTE_NUMBER)))
                 .isInstanceOf(TechnicalFailureException.class)
                 .hasMessageContaining("connectivity")
                 .hasMessageContaining("db down");
@@ -206,7 +218,14 @@ class WingestPurchaseNoteAuditGatewayTest {
                 .hasMessageContaining("db down");
     }
 
+    // The catalogue row the payload resolves to: the name is long, the code is the two
+    // characters the FORPAG column holds.
+    private static PaymentMethodProjection aProjection() {
+        return new PaymentMethodProjection(PurchaseNoteMother.PAYMENT_METHOD_CODE,
+                PurchaseNoteMother.PAYMENT_METHOD_NAME, false);
+    }
+
     private PurchaseNoteEntity aStoredNote() {
-        return PurchaseNoteEntityMapper.toEntity(PurchaseNoteMother.aNote(), 0L);
+        return PurchaseNoteEntityMapper.toEntity(PurchaseNoteMother.aNote(), 0L, PurchaseNoteMother.PAYMENT_METHOD_CODE);
     }
 }

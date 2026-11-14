@@ -1,35 +1,162 @@
 {
   "exercise": 2026,
+  "series": "MAIN",
   "number": 43,
-  "issueDate": "05-03-2026",
-  "providerCode": 3366,
-  "paymentMethodCode": "XI",
-  "taxableBase": 1999.00,
-  "vatAmount": 419.79,
-  "totalAmount": 2418.79,
+  "dates": {
+    "issueDate": "03-03-2026",
+    "deliveryDate": "07-03-2026",
+    "orderDate": "27-02-2026"
+  },
+  "references": {
+    "orderReference": "PED-2026-43",
+    "customerOrderReference": null,
+    "webOrderReference": null
+  },
+  "provider": {
+    "code": 3366,
+    "tradeName": "CHG-Meridian AG"
+  },
+  "commercialAgent": null,
+  "paymentMethod": {
+    "paymentMethod": "Transferencia Internac. UE",
+    "paymentDays": [
+      10,
+      20
+    ],
+    "intervalDays": 30
+  },
+  "billingType": "MONTHLY",
+  "taxConfiguration": {
+    "vatRegime": "RE",
+    "vatExemption": "NONE",
+    "vatRates": [
+      {
+        "vatType": "STANDARD",
+        "percentage": 21.00
+      },
+      {
+        "vatType": "REDUCED",
+        "percentage": 10.00
+      }
+    ],
+    "withholding": null
+  },
+  "totals": {
+    "taxableBase": 1142.50,
+    "taxAmount": 226.73,
+    "withholdingAmount": 0.00,
+    "total": 1369.23,
+    "breakdown": [
+      {
+        "vatType": "STANDARD",
+        "percentage": 21.00,
+        "taxableBase": 1022.50,
+        "taxAmount": 214.73,
+        "totalAmount": 1237.23
+      },
+      {
+        "vatType": "REDUCED",
+        "percentage": 10.00,
+        "taxableBase": 120.00,
+        "taxAmount": 12.00,
+        "totalAmount": 132.00
+      }
+    ]
+  },
+  "shippingDetails": {
+    "transportType": "PAID",
+    "carrier": {
+      "code": "7",
+      "name": "SEUR"
+    },
+    "weight": 6.370,
+    "tracking": {
+      "code": "TRK-43",
+      "url": "https://tracking.example.com/43"
+    },
+    "freightCost": null
+  },
+  "observations": {
+    "publicObservations": "Albarán de compra con IVA reducido y descuento de importe fijo",
+    "internalObservations": "B · MIXED_VAT"
+  },
+  "currency": {
+    "currency": "EUR",
+    "exchangeRate": 1.000000
+  },
   "lines": [
     {
       "lineNumber": 1,
-      "productCode": "HP00124",
-      "quantity": 1.500000,
-      "unitPrice": 1200.00,
-      "subtotal": 1800.00,
-      "description": "Equipo reacondicionado - garantia 12 meses, workstation HP 8300 Elite USDT, CPU Intel Core 2 Duo E8500 3.16 GHz, memoria RAM 8 Gb. SO-DDR4, Windows 11 Pro y garantia ampliada a 2 anos con soporte onsite en peninsula"
+      "sku": "HP00124",
+      "description": "Ordenador HP 8300 Elite USDT Reacondicionado",
+      "weight": 5.800,
+      "quantity": 1.000,
+      "warrantyDays": 365,
+      "pricing": {
+        "unitCost": 870.00,
+        "unitPrice": 950.00,
+        "discount": {
+          "kind": "NONE"
+        }
+      },
+      "taxInfo": {
+        "vatType": "STANDARD",
+        "vatRate": 21.00
+      },
+      "serialNumbers": [],
+      "batches": []
     },
     {
       "lineNumber": 2,
-      "productCode": "RATUSB",
-      "quantity": 3.000000,
-      "unitPrice": 25.50,
-      "subtotal": 76.50,
-      "description": "Ratón USB Reacondicionado"
+      "sku": "TECUSB",
+      "description": "Teclado USB Reacondicionado",
+      "weight": 0.450,
+      "quantity": 3.000,
+      "warrantyDays": 365,
+      "pricing": {
+        "unitCost": 9.00,
+        "unitPrice": 25.00,
+        "discount": {
+          "kind": "FIXED_AMOUNT",
+          "fixedAmount": 2.50
+        }
+      },
+      "taxInfo": {
+        "vatType": "STANDARD",
+        "vatRate": 21.00
+      },
+      "serialNumbers": [],
+      "batches": [
+        {
+          "batchNumber": "LOTE-TEC-1",
+          "quantity": 1.500
+        },
+        {
+          "batchNumber": "LOTE-TEC-2",
+          "quantity": 1.500
+        }
+      ]
     },
     {
       "lineNumber": 3,
-      "productCode": "TECUSB",
-      "quantity": 10.000000,
-      "unitPrice": 12.25,
-      "subtotal": 122.50
+      "sku": "VAL00011",
+      "description": "Valorización de equipos",
+      "weight": 0.000,
+      "quantity": 1.000,
+      "warrantyDays": null,
+      "pricing": {
+        "unitCost": 120.00,
+        "unitPrice": 120.00,
+        "discount": {
+          "kind": "NONE"
+        }
+      },
+      "taxInfo": {
+        "vatType": "REDUCED",
+        "vatRate": 10.00
+      },
+      "serialNumbers": [],
+      "batches": []
     }
   ]
 }

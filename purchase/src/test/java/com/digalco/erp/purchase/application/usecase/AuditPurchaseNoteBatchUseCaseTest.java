@@ -9,11 +9,12 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.digalco.erp.purchase.application.PurchaseNoteCommandFixtures;
 import com.digalco.erp.purchase.application.dto.AuditPurchaseNoteBatchCommand;
 import com.digalco.erp.purchase.application.dto.PurchaseNoteCommand;
-import com.digalco.erp.purchase.application.dto.PurchaseNoteLineCommand;
-import com.digalco.erp.purchase.application.error.InvalidAuditBatchRangeException;
 import com.digalco.erp.purchase.application.ports.ErpPurchaseNoteAuditGateway;
+import com.digalco.erp.purchase.application.ports.ErpPurchasePaymentMethodReferenceGateway;
+import com.digalco.erp.shared.domain.exception.InvalidValueException;
 import com.digalco.erp.shared.application.audit.AuditColumn;
 import com.digalco.erp.shared.application.audit.AuditColumnKey;
 import com.digalco.erp.shared.application.audit.AuditColumnKind;
@@ -49,13 +50,16 @@ class AuditPurchaseNoteBatchUseCaseTest {
 
     private final ErpPurchaseNoteAuditGateway gateway = mock(ErpPurchaseNoteAuditGateway.class);
 
-    private final PurchaseNoteAuditor auditor = new PurchaseNoteAuditor(gateway);
+    private final ErpPurchasePaymentMethodReferenceGateway paymentMethodReference =
+            mock(ErpPurchasePaymentMethodReferenceGateway.class);
+
+    private final PurchaseNoteAuditor auditor = new PurchaseNoteAuditor(gateway, paymentMethodReference);
 
     private final AuditPurchaseNoteBatchUseCase useCase = new AuditPurchaseNoteBatchUseCase(auditor, gateway);
 
     @BeforeEach
     void answerTheExpectedSnapshotByDefault() {
-        when(gateway.expectedSnapshot(any()))
+        when(gateway.expectedSnapshot(any(), any()))
                 .thenReturn(snapshot(DOCUMENT_KEY, headerColumns(), List.of(line(1, lineColumns()))));
         when(gateway.findDocumentKeysByDateRange(any(), any())).thenReturn(List.of());
     }
@@ -125,10 +129,11 @@ class AuditPurchaseNoteBatchUseCaseTest {
     @DisplayName("rejects an inverted range and never consults the external ERP")
     void execute_rejects_an_inverted_range_and_never_consults_the_external_erp() {
         assertThatThrownBy(() -> useCase.execute(aCommand(TO_DATE, FROM_DATE, List.of(aNoteCommand()))))
-                .isInstanceOf(InvalidAuditBatchRangeException.class)
-                .hasMessage("batch audit 'to' must not be earlier than 'from'");
+                .isInstanceOf(InvalidValueException.class)
+                .hasMessageContaining("auditBatch.to")
+                .hasMessageContaining("must not be earlier than 'from'");
 
-        verify(gateway, never()).expectedSnapshot(any());
+        verify(gateway, never()).expectedSnapshot(any(), any());
         verify(gateway, never()).findSnapshot(any(), any());
         verify(gateway, never()).findDocumentKeysByDateRange(any(), any());
     }
@@ -137,8 +142,9 @@ class AuditPurchaseNoteBatchUseCaseTest {
     @DisplayName("rejects a missing 'from' and never consults the external ERP")
     void execute_rejects_a_missing_from_and_never_consults_the_external_erp() {
         assertThatThrownBy(() -> useCase.execute(aCommand(null, TO_DATE, List.of(aNoteCommand()))))
-                .isInstanceOf(InvalidAuditBatchRangeException.class)
-                .hasMessage("batch audit 'from' must not be null");
+                .isInstanceOf(InvalidValueException.class)
+                .hasMessageContaining("auditBatch.from")
+                .hasMessageContaining("must not be null");
 
         verify(gateway, never()).findDocumentKeysByDateRange(any(), any());
     }
@@ -147,8 +153,9 @@ class AuditPurchaseNoteBatchUseCaseTest {
     @DisplayName("rejects a missing 'to' and never consults the external ERP")
     void execute_rejects_a_missing_to_and_never_consults_the_external_erp() {
         assertThatThrownBy(() -> useCase.execute(aCommand(FROM_DATE, null, List.of(aNoteCommand()))))
-                .isInstanceOf(InvalidAuditBatchRangeException.class)
-                .hasMessage("batch audit 'to' must not be null");
+                .isInstanceOf(InvalidValueException.class)
+                .hasMessageContaining("auditBatch.to")
+                .hasMessageContaining("must not be null");
 
         verify(gateway, never()).findDocumentKeysByDateRange(any(), any());
     }
@@ -159,17 +166,7 @@ class AuditPurchaseNoteBatchUseCaseTest {
     }
 
     private static PurchaseNoteCommand aNoteCommand() {
-        return new PurchaseNoteCommand(
-                EXERCISE,
-                NOTE_NUMBER,
-                FROM_DATE,
-                42,
-                "C1",
-                new BigDecimal("30.00"),
-                new BigDecimal("6.30"),
-                new BigDecimal("36.30"),
-                List.of(new PurchaseNoteLineCommand(1, "ART-1", new BigDecimal("2.000000"),
-                        new BigDecimal("15.00"), new BigDecimal("30.00"), "raw material")));
+        return PurchaseNoteCommandFixtures.aCommand(EXERCISE, NOTE_NUMBER);
     }
 
     private static Map<AuditColumnKey, AuditColumn> headerColumns() {

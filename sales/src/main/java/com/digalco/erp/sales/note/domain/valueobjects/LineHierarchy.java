@@ -2,6 +2,7 @@ package com.digalco.erp.sales.note.domain.valueobjects;
 
 import com.digalco.erp.sales.note.domain.exception.InvalidSalesNoteException;
 import com.digalco.erp.sales.note.domain.exception.InvalidSalesNoteValueException;
+import com.digalco.erp.shared.domain.valueobjects.line.LineNumber;
 import java.util.Optional;
 
 public record LineHierarchy(LineNumber lineNumber,

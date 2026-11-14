@@ -2,24 +2,25 @@ package com.digalco.erp.purchase.domain.model.vo;
 
 import com.digalco.erp.purchase.domain.exception.InvalidPurchaseNoteException;
 import com.digalco.erp.shared.domain.valueobjects.fiscal.Exercise;
+import com.digalco.erp.shared.domain.valueobjects.fiscal.NoteNumber;
 
-public record PurchaseNoteId(Exercise exercise, PurchaseNoteNumber number) {
+public record PurchaseNoteId(Exercise exercise, NoteNumber number) {
 
     public PurchaseNoteId {
         // Compact constructor intentionally empty. See ADR-007.
     }
 
-    public static PurchaseNoteId create(Exercise exercise, PurchaseNoteNumber number) {
+    public static PurchaseNoteId create(Exercise exercise, NoteNumber number) {
         if (exercise == null) {
-            throw new InvalidPurchaseNoteException("purchase note id must have an exercise");
+            throw new InvalidPurchaseNoteException("id.exercise");
         }
         if (number == null) {
-            throw new InvalidPurchaseNoteException("purchase note id must have a number");
+            throw new InvalidPurchaseNoteException("id.number");
         }
         return new PurchaseNoteId(exercise, number);
     }
 
-    public static PurchaseNoteId create(int exerciseValue, int number) {
-        return create(Exercise.create(exerciseValue), PurchaseNoteNumber.create(number));
+    public static PurchaseNoteId create(int exerciseValue, int numberValue) {
+        return create(Exercise.create(exerciseValue), NoteNumber.create(numberValue));
     }
 }

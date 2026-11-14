@@ -2,43 +2,28 @@ package com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper;
 
 import com.digalco.erp.sales.note.domain.valueobjects.VatBreakdownLine;
 import com.digalco.erp.shared.domain.valueobjects.tax.ProductVatType;
+import com.digalco.erp.shared.infrastructure.erp.wingest.tax.VatBracketColumns;
 
 import java.math.BigDecimal;
 import java.util.Arrays;
 import java.util.List;
-import java.util.Map;
 
-// The single owner of the correspondence between the VAT categories of the domain and the
-// numbered tramos of the ERP (D3). The real DDL of albfacca is not verified (risk R1), so this
-// class is the only place that has to change if Wingest numbers the tramos in another order.
+// The correspondence between the VAT categories of the domain and the numbered tramos of the
+// ERP (D3) belongs to VatBracketColumns, the single owner shared with `purchase`. This class
+// keeps the sales-owned grouping of the breakdown lines into the physical tramos.
 public final class SalesNoteVatTramos {
 
-    public static final int TRAMO_COUNT = 5;
-
-    private static final Map<ProductVatType, Integer> TRAMO_BY_TYPE = Map.of(
-            ProductVatType.STANDARD, 1,
-            ProductVatType.REDUCED, 2,
-            ProductVatType.SUPER_REDUCED, 3,
-            ProductVatType.SPECIAL, 4,
-            ProductVatType.SUPER_REDUCED_SPECIAL, 5);
-
-    private static final Map<Integer, ProductVatType> TYPE_BY_TRAMO = Map.of(
-            1, ProductVatType.STANDARD,
-            2, ProductVatType.REDUCED,
-            3, ProductVatType.SUPER_REDUCED,
-            4, ProductVatType.SPECIAL,
-            5, ProductVatType.SUPER_REDUCED_SPECIAL);
+    public static final int TRAMO_COUNT = VatBracketColumns.TRAMO_COUNT;
 
     private SalesNoteVatTramos() {
     }
 
     public static int tramoOf(ProductVatType vatType) {
-        Integer tramo = TRAMO_BY_TYPE.get(vatType);
-        return tramo == null ? 0 : tramo;
+        return VatBracketColumns.tramoOf(vatType);
     }
 
     public static ProductVatType typeOf(int tramo) {
-        return TYPE_BY_TRAMO.get(tramo);
+        return VatBracketColumns.typeOf(tramo);
     }
 
     public static BigDecimal[] taxableBasesByTramo(List<VatBreakdownLine> breakdown) {

@@ -1,10 +1,10 @@
 package com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.line;
 
 import com.digalco.erp.sales.note.domain.entities.SalesNoteLine;
-import com.digalco.erp.sales.note.domain.valueobjects.LineDescription;
-import com.digalco.erp.sales.note.domain.valueobjects.LineNumber;
+import com.digalco.erp.shared.domain.valueobjects.line.LineDescription;
+import com.digalco.erp.shared.domain.valueobjects.line.LineNumber;
 import com.digalco.erp.sales.note.domain.valueobjects.LineRole;
-import com.digalco.erp.sales.note.domain.valueobjects.Quantity;
+import com.digalco.erp.shared.domain.valueobjects.quantity.Quantity;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.entity.SalesNoteLineEntity;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.entity.SalesNoteLineEntityItem;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.SalesNoteDefaults;

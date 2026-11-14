@@ -2,6 +2,7 @@ package com.digalco.erp.sales.note.domain.valueobjects;
 
 import com.digalco.erp.sales.note.domain.exception.InvalidSalesNoteException;
 import com.digalco.erp.sales.note.domain.exception.InvalidSalesNoteValueException;
+import com.digalco.erp.shared.domain.valueobjects.quantity.Quantity;
 
 public record LineBatchAllocation(BatchNumber batchNumber, Quantity quantity) {
 
