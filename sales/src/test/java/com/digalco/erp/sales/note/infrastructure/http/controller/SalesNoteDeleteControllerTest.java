@@ -3,7 +3,7 @@ package com.digalco.erp.sales.note.infrastructure.http.controller;
 import com.digalco.erp.sales.note.application.usecase.DeleteSalesNoteUseCase;
 import com.digalco.erp.sales.note.application.usecase.SalesNoteAlreadyInvoicedException;
 import com.digalco.erp.sales.note.application.usecase.SalesNoteNotFoundException;
-import com.digalco.erp.sales.note.domain.valueobjects.NoteNumber;
+import com.digalco.erp.shared.domain.valueobjects.fiscal.NoteNumber;
 import com.digalco.erp.sales.note.domain.valueobjects.SalesNoteId;
 import com.digalco.erp.shared.domain.exception.DomainException;
 import com.digalco.erp.shared.domain.exception.TechnicalFailureException;

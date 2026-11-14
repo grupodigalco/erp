@@ -3,16 +3,10 @@ package com.digalco.erp.purchase.infrastructure.erp.wingest.repository;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.digalco.erp.purchase.domain.model.PurchaseNote;
-import com.digalco.erp.purchase.domain.model.PurchaseNoteLine;
-import com.digalco.erp.purchase.domain.model.vo.MonetaryAmount;
-import com.digalco.erp.purchase.domain.model.vo.PaymentMethodCode;
-import com.digalco.erp.purchase.domain.model.vo.PurchaseNoteId;
-import com.digalco.erp.purchase.domain.model.vo.Quantity;
+import com.digalco.erp.purchase.infrastructure.erp.wingest.PurchaseNoteMother;
 import com.digalco.erp.purchase.infrastructure.erp.wingest.entity.PurchaseNoteEntity;
 import com.digalco.erp.purchase.infrastructure.erp.wingest.mapper.PurchaseNoteEntityMapper;
-import com.digalco.erp.shared.domain.valueobjects.identity.Code;
 import com.digalco.erp.shared.infrastructure.erp.wingest.mapping.WingestDateTranslator;
-import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
@@ -75,7 +69,7 @@ class WingestPurchaseNoteJpaRepositoryTest {
     @DisplayName("The range query ignores the rows of another channel")
     void findByIssueDateRange_ignores_the_rows_of_another_channel() {
         PurchaseNoteEntity entity = PurchaseNoteEntityMapper.toEntity(aNote(100, LocalDate.of(2026, 3, 1)),
-                ID_COMPRA);
+                ID_COMPRA, PurchaseNoteMother.PAYMENT_METHOD_CODE);
         entity.getId().setCan("X");
         entityManager.persist(entity);
         entityManager.flush();
@@ -89,20 +83,10 @@ class WingestPurchaseNoteJpaRepositoryTest {
     }
 
     private void persist(PurchaseNote note) {
-        entityManager.persist(PurchaseNoteEntityMapper.toEntity(note, ID_COMPRA));
+        entityManager.persist(PurchaseNoteEntityMapper.toEntity(note, ID_COMPRA, PurchaseNoteMother.PAYMENT_METHOD_CODE));
     }
 
     private static PurchaseNote aNote(int number, LocalDate issueDate) {
-        return PurchaseNote.create(
-                PurchaseNoteId.create(STORED_EXERCISE, number),
-                issueDate,
-                Code.create(42),
-                PaymentMethodCode.create("C1"),
-                MonetaryAmount.create(new BigDecimal("30.00")),
-                MonetaryAmount.create(new BigDecimal("6.30")),
-                MonetaryAmount.create(new BigDecimal("36.30")),
-                List.of(PurchaseNoteLine.create(1, "ART-1", Quantity.create(new BigDecimal("2.000000")),
-                        MonetaryAmount.create(new BigDecimal("15.00")),
-                        MonetaryAmount.create(new BigDecimal("30.00")), "raw material")));
+        return PurchaseNoteMother.aNote(number, issueDate);
     }
 }

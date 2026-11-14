@@ -1,33 +1,40 @@
 package com.digalco.erp.purchase.application.usecase;
 
-import com.digalco.erp.purchase.application.dto.PurchaseNoteCommand;
-import com.digalco.erp.purchase.application.dto.PurchaseNoteLineCommand;
-import com.digalco.erp.purchase.application.error.PurchaseNoteSyncError;
-import com.digalco.erp.purchase.application.ports.ErpPurchasePaymentMethodReferenceGateway;
-import com.digalco.erp.purchase.application.ports.ErpPurchaseProductReferenceGateway;
-import com.digalco.erp.purchase.application.ports.ErpPurchaseProviderReferenceGateway;
-import com.digalco.erp.purchase.application.ports.ErpPurchaseNoteGateway;
-import com.digalco.erp.purchase.domain.model.PurchaseNote;
-import com.digalco.erp.purchase.domain.model.vo.MonetaryAmount;
-import com.digalco.erp.purchase.domain.model.vo.PaymentMethodCode;
-import com.digalco.erp.purchase.domain.model.vo.PurchaseNoteId;
-import com.digalco.erp.shared.domain.valueobjects.identity.Code;
-import com.digalco.erp.shared.result.Result;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-import org.mockito.ArgumentCaptor;
-
-import java.math.BigDecimal;
-import java.time.LocalDate;
-import java.util.List;
-
+import static com.digalco.erp.purchase.application.PurchaseNoteCommandFixtures.PAYMENT_METHOD_NAME;
+import static com.digalco.erp.purchase.application.PurchaseNoteCommandFixtures.aCommand;
+import static com.digalco.erp.purchase.application.PurchaseNoteCommandFixtures.aLine;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.digalco.erp.purchase.application.dto.PurchaseNoteCommand;
+import com.digalco.erp.purchase.application.dto.PurchaseNoteDto;
+import com.digalco.erp.purchase.application.mapper.PurchaseNoteCommandMapper;
+import com.digalco.erp.purchase.application.mapper.PurchaseNoteDtoMapper;
+import com.digalco.erp.purchase.application.ports.ErpPurchaseNoteGateway;
+import com.digalco.erp.purchase.application.ports.ErpPurchasePaymentMethodReferenceGateway;
+import com.digalco.erp.purchase.application.ports.ErpPurchaseProductReferenceGateway;
+import com.digalco.erp.purchase.application.ports.ErpPurchaseProviderReferenceGateway;
+import com.digalco.erp.purchase.domain.exception.InvalidPurchaseNoteValueException;
+import com.digalco.erp.purchase.domain.model.PurchaseNote;
+import com.digalco.erp.purchase.domain.model.vo.PurchaseNoteId;
+import com.digalco.erp.shared.application.projection.PaymentMethodProjection;
+import com.digalco.erp.shared.domain.valueobjects.fiscal.InvalidExerciseException;
+import com.digalco.erp.shared.domain.valueobjects.identity.Code;
+import com.digalco.erp.shared.domain.valueobjects.identity.ProductSku;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+
+import java.math.BigDecimal;
+import java.util.List;
+
+@DisplayName("SyncPurchaseNoteUseCase (RF-8 purchase note synchronization)")
 class SyncPurchaseNoteUseCaseTest {
 
     private ErpPurchaseNoteGateway purchaseNoteRepository;
@@ -46,223 +53,175 @@ class SyncPurchaseNoteUseCaseTest {
                 purchaseNoteRepository,
                 providerReference,
                 paymentMethodReference,
-                productReference);
+                productReference,
+                new PurchaseNoteDtoMapper());
     }
 
     @Test
-    void sync_with_a_valid_note_persists_it_and_returns_the_note_id() {
+    @DisplayName("a valid note is persisted and the DTO of the persisted note is returned")
+    void a_valid_note_is_persisted_and_the_dto_of_the_persisted_note_is_returned() {
         givenEveryGuardPasses();
+        givenTheGatewayPersistsTheNote();
 
-        Result<PurchaseNoteId, PurchaseNoteSyncError> result = useCase.execute(validCommand());
+        PurchaseNoteDto dto = useCase.execute(aCommand());
 
-        assertThat(result).isInstanceOf(Result.Ok.class);
-        assertThat(okValue(result)).isEqualTo(PurchaseNoteId.create(26, 7));
+        assertThat(dto.exercise()).isEqualTo(2026);
+        assertThat(dto.series()).isEqualTo("MAIN");
+        assertThat(dto.number()).isEqualTo(42);
+        assertThat(dto.totals().total()).isEqualByComparingTo("36.30");
+        assertThat(dto.lines()).hasSize(1);
+        assertThat(dto.lines().get(0).sku()).isEqualTo("ART-1");
     }
 
     @Test
-    void sync_with_a_valid_note_persists_the_aggregate_built_from_the_command() {
+    @DisplayName("the DTO is built from the note the gateway persisted, not from the payload")
+    void the_dto_is_built_from_the_note_the_gateway_persisted_not_from_the_payload() {
+        givenEveryGuardPasses();
+        givenTheGatewayPersistsTheNote();
+
+        PurchaseNoteDto dto = useCase.execute(aCommand());
+
+        assertThat(dto.provider().code()).isEqualTo(42);
+        assertThat(dto.paymentMethod().paymentMethod()).isEqualTo(PAYMENT_METHOD_NAME);
+        assertThat(dto.currency().currency()).isEqualTo("EUR");
+        assertThat(dto.taxConfiguration().vatRegime()).isEqualTo("R1");
+    }
+
+    @Test
+    @DisplayName("the aggregate persisted is the one built from the command")
+    void the_aggregate_persisted_is_the_one_built_from_the_command() {
         givenEveryGuardPasses();
 
-        useCase.execute(validCommand());
+        useCase.execute(aCommand());
 
         ArgumentCaptor<PurchaseNote> persisted = ArgumentCaptor.forClass(PurchaseNote.class);
-        verify(purchaseNoteRepository).save(persisted.capture());
+        ArgumentCaptor<PaymentMethodProjection> projection = ArgumentCaptor.forClass(PaymentMethodProjection.class);
+        verify(purchaseNoteRepository).save(persisted.capture(), projection.capture());
         PurchaseNote note = persisted.getValue();
-        assertThat(note.id()).isEqualTo(PurchaseNoteId.create(26, 7));
-        assertThat(note.issueDate()).isEqualTo(LocalDate.of(2026, 3, 1));
-        assertThat(note.providerCode()).isEqualTo(Code.create(42));
-        assertThat(note.paymentMethodCode()).isEqualTo(PaymentMethodCode.create("C1"));
-        assertThat(note.taxableBase()).isEqualTo(MonetaryAmount.create(new BigDecimal("30.00")));
-        assertThat(note.vatAmount()).isEqualTo(MonetaryAmount.create(new BigDecimal("6.30")));
-        assertThat(note.totalAmount()).isEqualTo(MonetaryAmount.create(new BigDecimal("36.30")));
-        assertThat(note.lines()).hasSize(2);
-        assertThat(note.lines().get(0).productCode()).isEqualTo("ART-1");
-        assertThat(note.lines().get(1).productCode()).isEqualTo("ART-2");
+        assertThat(projection.getValue())
+                .as("the resolved catalogue projection travels to the persistence layer")
+                .isEqualTo(new PaymentMethodProjection("C1", "Contado", false));
+        assertThat(note.id()).isEqualTo(PurchaseNoteId.create(2026, 42));
+        assertThat(note.provider().code()).isEqualTo(Code.create(42));
+        assertThat(note.totals().total().value()).isEqualByComparingTo("36.30");
+        assertThat(note.lines()).hasSize(1);
+        assertThat(note.lines().get(0).sku().value()).isEqualTo("ART-1");
     }
 
     @Test
-    void sync_with_an_already_invoiced_note_fails_with_a_conflict_and_does_not_persist_it() {
+    @DisplayName("an already invoiced note is rejected as a conflict and is not persisted")
+    void an_already_invoiced_note_is_rejected_as_a_conflict_and_is_not_persisted() {
         givenEveryGuardPasses();
-        when(purchaseNoteRepository.isAlreadyInvoiced(PurchaseNoteId.create(26, 7))).thenReturn(true);
+        when(purchaseNoteRepository.isAlreadyInvoiced(PurchaseNoteId.create(2026, 42))).thenReturn(true);
 
-        Result<PurchaseNoteId, PurchaseNoteSyncError> result = useCase.execute(validCommand());
+        assertThatThrownBy(() -> useCase.execute(aCommand()))
+                .isInstanceOf(PurchaseNoteAlreadyInvoicedException.class)
+                .hasMessageContaining("already invoiced");
 
-        assertThat(result).isInstanceOf(Result.Error.class);
-        assertThat(errorCause(result)).isEqualTo(new PurchaseNoteSyncError.AlreadyInvoiced(PurchaseNoteId.create(26, 7)));
-        verify(purchaseNoteRepository, never()).save(any());
+        verify(purchaseNoteRepository, never()).save(any(), any());
         verify(providerReference, never()).existsProvider(any());
     }
 
     @Test
-    void sync_with_an_unknown_provider_fails_with_provider_not_found_and_does_not_persist_it() {
+    @DisplayName("an unknown provider is rejected as a missing reference and is not persisted")
+    void an_unknown_provider_is_rejected_as_a_missing_reference_and_is_not_persisted() {
         givenEveryGuardPasses();
         when(providerReference.existsProvider(Code.create(42))).thenReturn(false);
 
-        Result<PurchaseNoteId, PurchaseNoteSyncError> result = useCase.execute(validCommand());
+        assertThatThrownBy(() -> useCase.execute(aCommand()))
+                .isInstanceOf(PurchaseNoteProviderNotFoundException.class)
+                .extracting(failure -> ((PurchaseNoteProviderNotFoundException) failure).errorCode())
+                .isEqualTo("provider_not_found");
 
-        assertThat(result).isInstanceOf(Result.Error.class);
-        assertThat(errorCause(result)).isEqualTo(new PurchaseNoteSyncError.ProviderNotFound(Code.create(42)));
-        verify(purchaseNoteRepository, never()).save(any());
-        verify(paymentMethodReference, never()).existsPaymentMethod(any());
+        verify(purchaseNoteRepository, never()).save(any(), any());
+        verify(paymentMethodReference, never()).resolve(any());
     }
 
     @Test
-    void sync_with_an_unknown_payment_method_fails_with_payment_method_not_found_and_does_not_persist_it() {
+    @DisplayName("an unknown payment method is rejected as a missing reference and is not persisted")
+    void an_unknown_payment_method_is_rejected_as_a_missing_reference_and_is_not_persisted() {
         givenEveryGuardPasses();
-        when(paymentMethodReference.existsPaymentMethod(PaymentMethodCode.create("C1"))).thenReturn(false);
+        when(paymentMethodReference.resolve(any()))
+                .thenThrow(new PurchaseNotePaymentMethodNotFoundException("C1"));
 
-        Result<PurchaseNoteId, PurchaseNoteSyncError> result = useCase.execute(validCommand());
+        assertThatThrownBy(() -> useCase.execute(aCommand()))
+                .isInstanceOf(PurchaseNotePaymentMethodNotFoundException.class)
+                .extracting(failure -> ((PurchaseNotePaymentMethodNotFoundException) failure).errorCode())
+                .isEqualTo("payment_method_not_found");
 
-        assertThat(result).isInstanceOf(Result.Error.class);
-        assertThat(errorCause(result))
-                .isEqualTo(new PurchaseNoteSyncError.PaymentMethodNotFound(PaymentMethodCode.create("C1")));
-        verify(purchaseNoteRepository, never()).save(any());
+        verify(purchaseNoteRepository, never()).save(any(), any());
         verify(productReference, never()).existsProduct(any());
     }
 
     @Test
-    void sync_with_an_unknown_article_in_a_line_fails_with_product_not_found_and_does_not_persist_it() {
+    @DisplayName("an unknown article of a line is rejected as a missing reference and is not persisted")
+    void an_unknown_article_of_a_line_is_rejected_as_a_missing_reference_and_is_not_persisted() {
         givenEveryGuardPasses();
-        when(productReference.existsProduct("ART-2")).thenReturn(false);
+        when(productReference.existsProduct(ProductSku.create("ART-1"))).thenReturn(false);
 
-        Result<PurchaseNoteId, PurchaseNoteSyncError> result = useCase.execute(validCommand());
+        assertThatThrownBy(() -> useCase.execute(aCommand()))
+                .isInstanceOf(PurchaseNoteProductNotFoundException.class)
+                .extracting(failure -> ((PurchaseNoteProductNotFoundException) failure).errorCode())
+                .isEqualTo("product_not_found");
 
-        assertThat(result).isInstanceOf(Result.Error.class);
-        assertThat(errorCause(result)).isEqualTo(new PurchaseNoteSyncError.ProductNotFound("ART-2"));
-        verify(purchaseNoteRepository, never()).save(any());
+        verify(purchaseNoteRepository, never()).save(any(), any());
     }
 
     @Test
-    void sync_with_lines_that_do_not_match_the_header_fails_with_a_domain_validation_error() {
+    @DisplayName("a note whose breakdown does not match its lines is rejected and is not persisted")
+    void a_note_whose_breakdown_does_not_match_its_lines_is_rejected_and_is_not_persisted() {
         givenEveryGuardPasses();
 
-        Result<PurchaseNoteId, PurchaseNoteSyncError> result = useCase.execute(commandWithTaxableBase(new BigDecimal("99.00")));
+        assertThatThrownBy(() -> useCase.execute(aCommandWithTaxableBase(new BigDecimal("99.00"))))
+                .isInstanceOf(InvalidPurchaseNoteValueException.class)
+                .hasMessageContaining("does not match the sum of the line totals");
 
-        assertThat(result).isInstanceOf(Result.Error.class);
-        assertThat(errorCause(result)).isInstanceOf(PurchaseNoteSyncError.DomainValidationError.class);
-        assertThat(((PurchaseNoteSyncError.DomainValidationError) errorCause(result)).message())
-                .contains("99.00")
-                .contains("30.00");
-        verify(purchaseNoteRepository, never()).save(any());
+        verify(purchaseNoteRepository, never()).save(any(), any());
     }
 
     @Test
-    void sync_with_an_invalid_exercise_fails_with_a_malformed_payload() {
+    @DisplayName("an invalid exercise is rejected as a malformed payload and is not persisted")
+    void an_invalid_exercise_is_rejected_as_a_malformed_payload_and_is_not_persisted() {
         givenEveryGuardPasses();
 
-        Result<PurchaseNoteId, PurchaseNoteSyncError> result = useCase.execute(commandWithExercise(202));
+        assertThatThrownBy(() -> useCase.execute(aCommandWithExercise(202)))
+                .isInstanceOf(InvalidExerciseException.class);
 
-        assertThat(result).isInstanceOf(Result.Error.class);
-        assertThat(errorCause(result)).isInstanceOf(PurchaseNoteSyncError.MalformedPayload.class);
-        verify(purchaseNoteRepository, never()).save(any());
-    }
-
-    @Test
-    void sync_with_a_non_positive_provider_code_fails_with_a_malformed_payload_and_does_not_persist_it() {
-        givenEveryGuardPasses();
-
-        Result<PurchaseNoteId, PurchaseNoteSyncError> result = useCase.execute(commandWithProviderCode(0));
-
-        assertThat(result).isInstanceOf(Result.Error.class);
-        assertThat(errorCause(result)).isInstanceOf(PurchaseNoteSyncError.MalformedPayload.class);
-        verify(purchaseNoteRepository, never()).save(any());
-    }
-
-    @Test
-    void sync_with_a_non_positive_note_number_fails_with_a_malformed_payload_and_does_not_persist_it() {
-        givenEveryGuardPasses();
-
-        Result<PurchaseNoteId, PurchaseNoteSyncError> result = useCase.execute(commandWithNoteNumber(0));
-
-        assertThat(result).isInstanceOf(Result.Error.class);
-        assertThat(errorCause(result)).isInstanceOf(PurchaseNoteSyncError.MalformedPayload.class);
-        assertThat(((PurchaseNoteSyncError.MalformedPayload) errorCause(result)).message())
-                .isEqualTo("purchase note number must be greater than 0");
-        verify(purchaseNoteRepository, never()).save(any());
+        verify(purchaseNoteRepository, never()).save(any(), any());
     }
 
     private void givenEveryGuardPasses() {
         when(purchaseNoteRepository.isAlreadyInvoiced(any())).thenReturn(false);
         when(providerReference.existsProvider(any())).thenReturn(true);
-        when(paymentMethodReference.existsPaymentMethod(any())).thenReturn(true);
         when(productReference.existsProduct(any())).thenReturn(true);
+        when(paymentMethodReference.resolve(any()))
+                .thenReturn(new PaymentMethodProjection("C1", "Contado", false));
     }
 
-    @SuppressWarnings("unchecked")
-    private PurchaseNoteId okValue(Result<PurchaseNoteId, PurchaseNoteSyncError> result) {
-        return ((Result.Ok<PurchaseNoteId, PurchaseNoteSyncError>) result).value();
+    // The gateway answers with the note that is really persisted in the external ERP: the use
+    // case translates that note, never the payload it received.
+    private void givenTheGatewayPersistsTheNote() {
+        when(purchaseNoteRepository.save(any(), any()))
+                .thenReturn(PurchaseNoteCommandMapper.toDomain(aCommand(),
+                        PurchaseNoteCommandMapper.Construction.VALIDATED));
     }
 
-    private PurchaseNoteSyncError errorCause(Result<PurchaseNoteId, PurchaseNoteSyncError> result) {
-        return ((Result.Error<PurchaseNoteId, PurchaseNoteSyncError>) result).cause();
-    }
-
-    private PurchaseNoteCommand validCommand() {
+    private static PurchaseNoteCommand aCommandWithTaxableBase(BigDecimal taxableBase) {
         return new PurchaseNoteCommand(
-                26,
-                7,
-                LocalDate.of(2026, 3, 1),
-                42,
-                "C1",
-                new BigDecimal("30.00"),
-                new BigDecimal("6.30"),
-                new BigDecimal("36.30"),
-                List.of(
-                        new PurchaseNoteLineCommand(1, "ART-1", new BigDecimal("2.000000"),
-                                new BigDecimal("15.00"), new BigDecimal("10.00"), "raw material"),
-                        new PurchaseNoteLineCommand(2, "ART-2", new BigDecimal("1.000000"),
-                                new BigDecimal("20.00"), new BigDecimal("20.00"), null)));
+                aCommand().exercise(), aCommand().series(), aCommand().number(), aCommand().dates(),
+                aCommand().references(), aCommand().provider(), null, aCommand().paymentMethod(), null,
+                aCommand().taxConfiguration(),
+                new PurchaseNoteCommand.Totals(taxableBase, new BigDecimal("6.30"), new BigDecimal("0.00"),
+                        new BigDecimal("105.30"),
+                        List.of(new PurchaseNoteCommand.BreakdownLine("STANDARD", new BigDecimal("21.00"),
+                                taxableBase, new BigDecimal("6.30"), new BigDecimal("105.30")))),
+                null, aCommand().observations(), aCommand().currency(), List.of(aLine()));
     }
 
-    private PurchaseNoteCommand commandWithTaxableBase(BigDecimal taxableBase) {
+    private static PurchaseNoteCommand aCommandWithExercise(int exercise) {
         return new PurchaseNoteCommand(
-                26,
-                7,
-                LocalDate.of(2026, 3, 1),
-                42,
-                "C1",
-                taxableBase,
-                new BigDecimal("6.30"),
-                new BigDecimal("36.30"),
-                validCommand().lines());
-    }
-
-    private PurchaseNoteCommand commandWithProviderCode(int providerCode) {
-        return new PurchaseNoteCommand(
-                26,
-                7,
-                LocalDate.of(2026, 3, 1),
-                providerCode,
-                "C1",
-                new BigDecimal("30.00"),
-                new BigDecimal("6.30"),
-                new BigDecimal("36.30"),
-                validCommand().lines());
-    }
-
-    private PurchaseNoteCommand commandWithNoteNumber(int noteNumber) {
-        return new PurchaseNoteCommand(
-                26,
-                noteNumber,
-                LocalDate.of(2026, 3, 1),
-                42,
-                "C1",
-                new BigDecimal("30.00"),
-                new BigDecimal("6.30"),
-                new BigDecimal("36.30"),
-                validCommand().lines());
-    }
-
-    private PurchaseNoteCommand commandWithExercise(int exercise) {
-        return new PurchaseNoteCommand(
-                exercise,
-                7,
-                LocalDate.of(2026, 3, 1),
-                42,
-                "C1",
-                new BigDecimal("30.00"),
-                new BigDecimal("6.30"),
-                new BigDecimal("36.30"),
-                validCommand().lines());
+                exercise, aCommand().series(), aCommand().number(), aCommand().dates(), aCommand().references(),
+                aCommand().provider(), null, aCommand().paymentMethod(), null, aCommand().taxConfiguration(),
+                aCommand().totals(), null, aCommand().observations(), aCommand().currency(), List.of(aLine()));
     }
 }

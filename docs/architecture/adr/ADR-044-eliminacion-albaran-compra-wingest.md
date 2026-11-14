@@ -6,7 +6,8 @@
 | **Fecha** | 2026-11-07 |
 | **Alcance** | `purchase/` — contrato HTTP de `DELETE /api/purchase-notes/{exercise}/{number}`: nuevo comando `DeletePurchaseNoteCommand` (`purchase/application/dto/`), nuevo error sellado `PurchaseNoteDeleteError` (`purchase/application/error/`), nuevo caso de uso `DeletePurchaseNoteUseCase` (`purchase/application/usecase/`), métodos `exists(PurchaseNoteId)` y `delete(PurchaseNoteId)` en `ErpPurchaseNoteGateway` (`purchase/application/ports/`), implementación de ambos en `WingestPurchaseNoteGateway` (`purchase/infrastructure/erp/wingest/gateway/`), unificación de la regla de facturación en `PurchaseNoteBillingStatus.isInvoicedNumber(...)` (`purchase/infrastructure/erp/wingest/repository/`), bean `deletePurchaseNoteUseCase` (`PurchaseNoteDeleteConfiguration`) y adaptador primario `PurchaseNoteDeleteController` (`purchase/infrastructure/http/controller/`). `shared/`, `customer/`, `provider/`, `catalog/` y `sales/`: sin cambios. |
 | **Modifica** | No modifica ADR-001 a ADR-043, ni el dominio (`purchase/domain/`), ni el esquema relacional de Wingest, ni las columnas físicas de `albfaccp` / `albfaclp`. **Aplica** ADR-002 §5 (Clean Architecture), ADR-008/ADR-018 (puertos `Erp*Gateway` y selector único `erp.adapter`), ADR-025 (el albarán facturado no se puede deshacer), ADR-026 (dualidad de contadores: `IDCOMPRA` es un identificador técnico, nunca una señal de facturación) y ADR-037 (notación del ejercicio fiscal). |
-| **Decisiones relacionadas** | [ADR-001](./ADR-001-patrón-comunicacion-persistencia-bridge-erp.md) §2.2 (bridge stateless, single-caller); [ADR-002](./ADR-002-stack-tecnológico.md) §5 (Clean Architecture); [ADR-008](./ADR-008-erp-gateway-naming-convention.md) (nombre del puerto y del adaptador); [ADR-012](./ADR-012-jpa-upsert-natural-pk.md) (clave natural y escritura); [ADR-025](./ADR-025-estado-facturacion-albaranes-wingest.md) (el albarán facturado es terminal); [ADR-026](./ADR-026-dualidad-contadores-wingest.md) (`IDCOMPRA` no es un contador de dominio); [ADR-036](./ADR-036-eliminacion-albaran-venta-wingest.md) (la gemela de esta ADR en `sales/`); [ADR-037](./ADR-037-notacion-ejercicio-fiscal-wingest.md) (normalización del ejercicio en la infraestructura); |
+| **Decisiones relacionadas** | [ADR-001](./ADR-001-patrón-comunicacion-persistencia-bridge-erp.md) §2.2 (bridge stateless, single-caller); [ADR-002](./ADR-002-stack-tecnológico.md) §5 (Clean Architecture); [ADR-008](./ADR-008-erp-gateway-naming-convention.md) (nombre del puerto y del adaptador); [ADR-012](./ADR-012-jpa-upsert-natural-pk.md) (clave natural y escritura); [ADR-025](./ADR-025-estado-facturacion-albaranes-wingest.md) (el albarán facturado es terminal); [ADR-026](./ADR-026-dualidad-contadores-wingest.md) (`IDCOMPRA` no es un contador de dominio); [ADR-036](./ADR-036-eliminacion-albaran-venta-wingest.md) (la gemela de esta ADR en `sales/`); [ADR-037](./ADR-037-notacion-ejercicio-fiscal-wingest.md) (normalización del ejercicio en la infraestructura); [ADR-058](./ADR-058-taxonomia-canonica-de-excepciones-y-contrato-http-global.md) (taxonomía canónica de excepciones, que acaba de sustituir el idioma de esta ADR — §6 E1); [ADR-063](./ADR-063-paridad-estructural-y-de-reglas-de-negocio-albaran-compra-ventas.md) (la paridad de compra con venta, que riches la taxonomía de excepciones y cuya §6 E2 es la enmienda que da origen a §6 E1 de esta ADR); |
+| **Enmiendas** | §6 E1 — ADR-063 §6 E2: `purchase` adopta la taxonomía canónica de excepciones de `shared/domain/exception/` (ADR-058) y deja `Result` + error sellado. |
 | **Tracking** | [`odd/tasks/purchase-delete-purchase-note.md`](../../../odd/tasks/purchase-delete-purchase-note.md) |
 
 ---
@@ -57,6 +58,10 @@ El módulo `sales` expresa los fallos esperados lanzando excepciones de dominio
 adaptador HTTP traduce ese error a status HTTP mediante el `ResultMapper` de
 `shared`. `RF-8c` hereda el idioma del módulo en el que vive.
 
+> **Enmendado** por ADR-063 §6 E2 — ver §6 E1 de esta ADR: `purchase` adopta la
+> taxonomía canónica de excepciones de `shared/domain/exception/` y deja `Result`
+> + error sellado.
+
 ---
 
 ## 2. Decisión
@@ -101,6 +106,9 @@ El caso de uso **no** lanza excepciones por los fallos esperados: devuelve
 `Result.Error`. La excepción `PurchaseNoteAlreadyInvoicedException` se conserva
 únicamente para el guard defensivo del adaptador (§2.5), que es un guard de
 integridad y no un resultado de negocio.
+
+> **Enmendado** por ADR-063 §6 E2 — ver §6 E1 de esta ADR: el idioma del
+> signalling pasa de `Result` + error sellado a las excepciones canónicas.
 
 ### 2.3 D3 — El orden de los guards: 404 antes que 409
 
@@ -327,3 +335,54 @@ Wingest existe y desaparece cuando falta. Es el mismo criterio que
 | La excepción del guard defensivo del adaptador → 409 | `PurchaseNoteDeleteControllerTest` (`error branches`) |
 | El ejercicio y el número llegan al caso de uso tal como se escribieron | `PurchaseNoteDeleteControllerTest` (`happy path`) |
 | La regla de facturación tiene una única definición y la cumple también el `update` | `WingestPurchaseNoteGatewayTest` (`save`), `WingestPurchaseNoteGatewaySliceTest` (`save`) |
+
+---
+
+## 6. Enmiendas
+
+### 6.1 E1 — ADR-063 §6 E2: `purchase` adopta la taxonomía canónica de excepciones
+
+> **Enmienda:** §1.5 (el idioma del signalling:
+> `Result<PurchaseNoteId, PurchaseNoteSyncError>`) y §2.2 D2 (el idioma
+> `Result<Void, PurchaseNoteDeleteError>`). **No cambia** §2.1 D1 (la ruta y la tabla
+> de respuestas), §2.3 D3 (el orden de los guards 404 → 409 → borrado), §2.4 D4 (el
+> borrado en cascada: líneas → `flush` → cabecera), §2.5 D5 (la doble puerta al
+> 409), §2.6 D6 (la definición única de "facturado"), §2.7 D7 (la normalización
+> del ejercicio), §2.8 D8 (los contadores), §2.9 D9 (la configuración condicionada
+> a un solo puerto), ni el cuerpo de error `ErrorResponse(error, message)`.
+
+**Decisión enmendada.** El albarán de compra deja de señalizar con `Result` + error
+sellado y pasa a señalizar con la **taxonomía canónica de excepciones** de
+`shared/domain/exception/` (ADR-058), exactamente como `sales`:
+
+| Situación | Excepción canónica | HTTP | Código |
+|---|---|---|---|
+| Ya facturado | `ConflictException` | 409 | `already_invoiced` |
+| No existe | `NotFoundException` | 404 | `not_found` |
+| Referencia ausente (proveedor, forma de pago, artículo) | `MissingReferenceException` | 422 | código propio |
+| Invariante de negocio violada | `DomainException` | 422 | `validation` |
+| Payload malformado | `MalformedPayloadException` | 400 | `validation` |
+| Fallo técnico del ERP | `TechnicalFailureException` | 503 | `technical_error` |
+
+Los vocabularios sellados `PurchaseNoteSyncError` y `PurchaseNoteDeleteError`
+**desaparecen** de la capa de aplicación, y con ellos la escalera de traducción a
+HTTP que ADR-050 §6 levantó y que ADR-058 sustituyó por el `GlobalExceptionHandler`
+global de `shared/infrastructure/http/`. Los dos casos de uso de `purchase`
+—sincronizar y eliminar— dejan de devolver `Result` y lanzan.
+
+**Por qué.** ADR-044 §2.2 justificó el idioma `Result` en "el módulo `purchase` ya
+fijó el idioma `Result` + error sellado en RF-8". Eso fue verdad en su momento, pero
+dejó a los dos módulos con **dos vocabularios** para el **mismo** evento de
+negocio —"el albarán ya está facturado"—, con dos formas de expresarlo y dos
+caminos de traducción al HTTP. ADR-058 ya construyó la taxonomía canónica y el
+mapeo global; esta enmienda la aplica a `purchase` y elimina la duplicación. Es la
+§6 E2 de ADR-063: la paridad entre el albarán de compra y el de venta incluye el
+**idioma de los errores**, no sólo la forma del documento.
+
+**Consecuencia.** El **contrato HTTP de error no cambia**: sigue siendo
+`ErrorResponse(error, message)`, con los mismos códigos y los mismos status; lo
+que cambia es la **expresión interna** del fallo, que pasa a ser una excepción
+canónica y a traducirse en el `GlobalExceptionHandler` global, igual que en
+`sales`. La **doble puerta al 409** (§2.5) se conserva íntegra: el guard del caso
+de uso y el guard defensivo del adaptador siguen produciendo el mismo texto, y el
+orden de los guards 404 → 409 → borrado (§2.3) sigue siendo el que se aplica.

@@ -1,6 +1,7 @@
 package com.digalco.erp.sales.note.domain.valueobjects;
 
 import com.digalco.erp.sales.note.domain.exception.InvalidSalesNoteValueException;
+import com.digalco.erp.shared.domain.valueobjects.quantity.Quantity;
 import com.digalco.erp.shared.domain.valueobjects.money.Amount;
 import com.digalco.erp.shared.domain.valueobjects.money.DecimalScales;
 import java.math.BigDecimal;

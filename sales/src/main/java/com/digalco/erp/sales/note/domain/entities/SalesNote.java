@@ -2,14 +2,14 @@ package com.digalco.erp.sales.note.domain.entities;
 
 import com.digalco.erp.sales.note.domain.exception.InvalidSalesNoteException;
 import com.digalco.erp.sales.note.domain.exception.InvalidSalesNoteValueException;
-import com.digalco.erp.sales.note.domain.valueobjects.BillingSeries;
+import com.digalco.erp.shared.domain.valueobjects.billing.BillingSeries;
 import com.digalco.erp.sales.note.domain.valueobjects.DocumentCurrency;
 import com.digalco.erp.sales.note.domain.valueobjects.DocumentDates;
 import com.digalco.erp.sales.note.domain.valueobjects.DocumentObservations;
 import com.digalco.erp.sales.note.domain.valueobjects.DocumentTotals;
-import com.digalco.erp.sales.note.domain.valueobjects.LineNumber;
+import com.digalco.erp.shared.domain.valueobjects.line.LineNumber;
 import com.digalco.erp.sales.note.domain.valueobjects.LineRole;
-import com.digalco.erp.sales.note.domain.valueobjects.Quantity;
+import com.digalco.erp.shared.domain.valueobjects.quantity.Quantity;
 import com.digalco.erp.sales.note.domain.valueobjects.References;
 import com.digalco.erp.sales.note.domain.valueobjects.SalesCustomer;
 import com.digalco.erp.sales.note.domain.valueobjects.SalesNoteId;

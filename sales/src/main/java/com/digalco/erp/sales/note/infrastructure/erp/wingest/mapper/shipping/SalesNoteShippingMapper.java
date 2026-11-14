@@ -8,7 +8,6 @@ import com.digalco.erp.sales.note.domain.valueobjects.Weight;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.entity.SalesNoteEntity;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.entity.SalesNoteEntityForeignCurrency;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.entity.SalesNoteEntityShipping;
-import com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.SalesNoteCurrencyConversion;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.SalesNoteDefaults;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.currency.SalesNoteForeignCurrencyMapper;
 import com.digalco.erp.shared.domain.valueobjects.address.Address;
@@ -20,6 +19,7 @@ import com.digalco.erp.shared.domain.valueobjects.shipping.ShippingServiceName;
 import com.digalco.erp.shared.domain.valueobjects.shipping.TransportType;
 import com.digalco.erp.shared.infrastructure.erp.mapping.MappingUtils;
 import com.digalco.erp.shared.infrastructure.erp.wingest.commercial.CommercialReadDefaults;
+import com.digalco.erp.shared.infrastructure.erp.wingest.currency.CurrencyConversion;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -110,7 +110,7 @@ public final class SalesNoteShippingMapper {
             return DecimalScales.zero(DecimalScales.COLUMN_SCALE);
         }
         BigDecimal exchangeRate = note.currency() == null ? null : note.currency().exchangeRate().rate();
-        return SalesNoteCurrencyConversion.toBaseCurrency(freightCost.value(), exchangeRate,
+        return CurrencyConversion.toBaseCurrency(freightCost.value(), exchangeRate,
                 DecimalScales.COLUMN_SCALE);
     }
 

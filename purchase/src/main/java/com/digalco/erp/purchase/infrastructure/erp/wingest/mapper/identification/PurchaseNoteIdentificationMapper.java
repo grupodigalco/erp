@@ -1,12 +1,16 @@
 package com.digalco.erp.purchase.infrastructure.erp.wingest.mapper.identification;
 
 import com.digalco.erp.purchase.domain.model.PurchaseNote;
-import com.digalco.erp.purchase.domain.model.vo.PurchaseNoteNumber;
+import com.digalco.erp.purchase.domain.model.vo.PurchaseProvider;
 import com.digalco.erp.purchase.infrastructure.erp.wingest.entity.PurchaseNoteEntity;
 import com.digalco.erp.purchase.infrastructure.erp.wingest.entity.PurchaseNoteEntityId;
 import com.digalco.erp.purchase.infrastructure.erp.wingest.mapper.PurchaseNoteDefaults;
+import com.digalco.erp.shared.domain.valueobjects.billing.BillingSeries;
 import com.digalco.erp.shared.domain.valueobjects.fiscal.Exercise;
+import com.digalco.erp.shared.domain.valueobjects.fiscal.NoteNumber;
 import com.digalco.erp.shared.domain.valueobjects.identity.Code;
+import com.digalco.erp.shared.domain.valueobjects.name.TradeName;
+import com.digalco.erp.shared.infrastructure.erp.wingest.billing.BillingSeriesColumnTranslator;
 
 public final class PurchaseNoteIdentificationMapper {
 
@@ -24,8 +28,10 @@ public final class PurchaseNoteIdentificationMapper {
         id.setNumalb(note.id().number().value());
         entity.setId(id);
 
-        entity.getIdentification().setCodpro(note.providerCode().value());
-        entity.getIdentification().setSerfac(PurchaseNoteDefaults.SERFAC_MAIN);
+        entity.getIdentification().setCodpro(note.provider().code().value());
+        // The billing series travels in the SERFAC column, and the physical code of the series
+        // belongs to the shared translator (ADR-042).
+        entity.getIdentification().setSerfac(BillingSeriesColumnTranslator.toColumn(note.series()));
     }
 
     // The exercise as Wingest stores it: the fiscal year of the ERP lives in a two digit column,
@@ -42,11 +48,23 @@ public final class PurchaseNoteIdentificationMapper {
         return new Exercise(entity.getId().getEjealb());
     }
 
-    public static PurchaseNoteNumber toDomainNumber(PurchaseNoteEntity entity) {
-        return new PurchaseNoteNumber(entity.getId().getNumalb());
+    public static NoteNumber toDomainNumber(PurchaseNoteEntity entity) {
+        return new NoteNumber(entity.getId().getNumalb());
+    }
+
+    public static BillingSeries toDomainSeries(PurchaseNoteEntity entity) {
+        return BillingSeriesColumnTranslator.toDomain(entity.getIdentification().getSerfac())
+                .orElse(BillingSeries.MAIN);
     }
 
     public static Code toDomainProvider(PurchaseNoteEntity entity) {
         return new Code(entity.getIdentification().getCodpro());
+    }
+
+    // The header stores the provider code only: the trade name is not part of the header, so the
+    // bypass constructor keeps it absent instead of an empty value object (ADR-007). The name
+    // lives in the provider master, and it is resolved by the module that owns it.
+    public static PurchaseProvider toDomainPurchaseProvider(PurchaseNoteEntity entity) {
+        return new PurchaseProvider(new Code(entity.getIdentification().getCodpro()), new TradeName(null));
     }
 }

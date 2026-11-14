@@ -14,7 +14,8 @@ public final class PurchaseNoteLineIdentificationMapper {
 
     // The line identifier is reserved by the Wingest counter service, so the caller owns it:
     // the mapper only writes the value it is given.
-    public static void toEntity(PurchaseNoteLineEntity entity, PurchaseNoteLine line, PurchaseNote note, int idlinea) {
+    public static void toEntity(PurchaseNoteLineEntity entity, PurchaseNoteLine line, PurchaseNote note,
+                                 int idlinea) {
         PurchaseNoteLineEntityIdentification target = entity.getIdentification();
         // The channel of the line is the channel of its header: the line table holds a foreign key
         // to the header table, so both rows must carry the same rule of the integration.
@@ -28,9 +29,9 @@ public final class PurchaseNoteLineIdentificationMapper {
     // The number of line the mapper writes into NUMLIN: the reconciliation of the gateway pairs
     // the lines by this key, so both have to agree on it.
     public static Integer toColumnNumber(PurchaseNoteLine line) {
-        if (line == null) {
+        if (line == null || line.lineNumber() == null) {
             return 0;
         }
-        return line.lineNumber();
+        return line.lineNumber().value();
     }
 }

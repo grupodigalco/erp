@@ -1,7 +1,7 @@
 package com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.hierarchy;
 
 import com.digalco.erp.sales.note.domain.valueobjects.LineHierarchy;
-import com.digalco.erp.sales.note.domain.valueobjects.LineNumber;
+import com.digalco.erp.shared.domain.valueobjects.line.LineNumber;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.metadata.LineHierarchyMetadata;
 
 import java.util.Optional;

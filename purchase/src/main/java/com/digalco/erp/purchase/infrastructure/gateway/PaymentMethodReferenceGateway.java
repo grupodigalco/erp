@@ -1,10 +1,13 @@
 package com.digalco.erp.purchase.infrastructure.gateway;
 
 import com.digalco.erp.purchase.application.ports.ErpPurchasePaymentMethodReferenceGateway;
-import com.digalco.erp.purchase.domain.model.vo.PaymentMethodCode;
+import com.digalco.erp.purchase.application.usecase.PurchaseNotePaymentMethodLookupException;
+import com.digalco.erp.purchase.application.usecase.PurchaseNotePaymentMethodNotFoundException;
+import com.digalco.erp.purchase.domain.exception.InvalidPurchaseNoteValueException;
 import com.digalco.erp.shared.application.projection.PaymentMethodProjection;
 import com.digalco.erp.shared.application.usecase.LocatePaymentMethodUseCase;
 import com.digalco.erp.shared.application.usecase.PaymentMethodError;
+import com.digalco.erp.shared.domain.valueobjects.payment.PaymentMethod;
 import com.digalco.erp.shared.result.Result;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -27,12 +30,34 @@ public class PaymentMethodReferenceGateway implements ErpPurchasePaymentMethodRe
 
     @Override
     @Transactional(readOnly = true)
-    public boolean existsPaymentMethod(PaymentMethodCode paymentMethodCode) {
-        log.debug("existsPaymentMethod paymentMethodCode={}", paymentMethodCode.value());
-        Result<PaymentMethodProjection, PaymentMethodError> result =
-                locatePaymentMethodUseCase.locateByCode(paymentMethodCode.value());
-        // Every error of the capability means the same thing for this port: the payment method is
-        // not in the catalogue of the external ERP.
-        return result instanceof Result.Ok<?, ?>;
+    public PaymentMethodProjection resolve(PaymentMethod paymentMethod) {
+        // The payment method is optional in the contract: a note that carries none has nothing to
+        // resolve, so the catalogue is not consulted and the persistence layer receives an absent
+        // projection.
+        if (paymentMethod == null || paymentMethod.paymentMethod() == null) {
+            return null;
+        }
+        String name = paymentMethod.paymentMethod().value();
+        log.debug("resolve paymentMethod={}", name);
+        Result<PaymentMethodProjection, PaymentMethodError> result = locatePaymentMethodUseCase.locate(name);
+        return switch (result) {
+            case Result.Ok<PaymentMethodProjection, PaymentMethodError> ok -> ok.value();
+            case Result.Error<PaymentMethodProjection, PaymentMethodError> error ->
+                    throw paymentMethodFailure(error.cause(), name);
+        };
+    }
+
+    // The sealed error of the catalogue decides what the sync reports: an unknown payment method
+    // is a rule of the payload, an invalid one is a defect of the payload and a technical one is
+    // a defect of the ERP, never of the caller.
+    private static RuntimeException paymentMethodFailure(PaymentMethodError error, String name) {
+        return switch (error) {
+            case PaymentMethodError.NotFound notFound ->
+                    new PurchaseNotePaymentMethodNotFoundException(notFound.name());
+            case PaymentMethodError.Validation validation ->
+                    new InvalidPurchaseNoteValueException("paymentMethod", name, validation.message());
+            case PaymentMethodError.Technical technical ->
+                    new PurchaseNotePaymentMethodLookupException(technical.message());
+        };
     }
 }

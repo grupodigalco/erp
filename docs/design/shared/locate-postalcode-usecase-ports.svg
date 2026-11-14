@@ -1,500 +1,407 @@
-<?xml version="1.0" encoding="UTF-8" standalone="no"?>
-<svg xmlns="http://www.w3.org/2000/svg"
-     viewBox="0 0 1800 1960"
-     width="1800" height="1960"
-     font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2460 2020" width="2460" height="2020" font-family="system-ui, -apple-system, &#39;Segoe UI&#39;, Roboto, Helvetica, Arial, sans-serif">
 
-  <title>LocatePostalCodeUseCase &#8212; Ports &amp; Adapters (Wingest, per-country strategy)</title>
-  <desc>Diagrama de Clean Architecture centrado en LocatePostalCodeUseCase del modulo shared, con la
-        implementacion para el adaptador Wingest y el despacho por pais (patron estrategia).
-        Layout vertical con cajas flotantes por capa:
-          (1) DRIVING SIDE: consumidores (customer, provider, shared read path)
-          (2) APPLICATION LAYER: puerto de entrada, use case (protagonista), fabrica de estrategias,
-              interfaz de estrategia, plantilla abstracta, puerto de salida y tipos de retorno
-          (3) INFRASTRUCTURE: configuracion, tres estrategias concretas (ES / PT / resto), gateway,
-              repositorio JPA y entidad
-        Las flechas de herencia suben hacia la plantilla abstracta; las de dependencia bajan.</desc>
+  <title>LocatePostalCodeUseCase — Ports y Adapters (Diagrama de Clases UML)</title>
+  <desc>Diagrama de clases UML 2.5 de Clean Architecture para LocatePostalCodeUseCase del modulo shared, con despacho por pais mediante Patron Estrategia y Template Method, y adaptador Wingest activado por erp.adapter=wingest (ADR-016 / ADR-017 / ADR-023).</desc>
 
-  <style type="text/css"><![CDATA[
-    /* --- canvas & floating-box frames --- */
-    .canvas-bg          { fill: #f7f9fc; }
-    .floating-box       { fill: #ffffff; stroke-width: 1.4; }
-    .layer-controller   { stroke: #7e57c2; }
-    .layer-application  { stroke: #2e6a9a; }
-    .layer-infra-wingest{ stroke: #5a6470; }
+  <style type="text/css">
+    .bg               { fill: #ffffff; }
+    .title            { font-size: 22px; font-weight: 700; fill: #0f172a; }
+    .subtitle         { font-size: 13px; fill: #475569; }
 
-    .floating-box-fill-ctrl   { fill: #f6f1fb; }
-    .floating-box-fill-app    { fill: #f3f8fc; }
-    .floating-box-fill-wingest{ fill: #fafafa; }
+    /* UML Package (classic folder tab style) */
+    .pkg-tab          { fill: #f8fafc; stroke: #94a3b8; stroke-width: 1.4; }
+    .pkg-body         { fill: #f8fafc; fill-opacity: 0.55; stroke: #94a3b8; stroke-width: 1.4; }
+    .pkg-title        { font-size: 12px; font-weight: 700; fill: #334155; font-family: 'JetBrains Mono', 'Menlo', 'Consolas', monospace; }
 
-    .layer-title-text   { font-size: 15px; font-weight: 700; letter-spacing: 0.4px; }
-    .layer-title-ctrl   { fill: #5e3aa0; }
-    .layer-title-app    { fill: #1f4f7a; }
-    .layer-title-wingest{ fill: #3a424c; }
-    .layer-subtitle-text{ font-size: 11.5px; fill: #6a737d; font-style: italic; font-family: 'JetBrains Mono', 'Menlo', 'Consolas', 'Courier New', monospace; }
+    /* UML Class Boxes */
+    .cls-box          { stroke: #475569; stroke-width: 1.5; }
+    .cls-sep          { stroke: #475569; stroke-width: 1.1; }
 
-    /* --- class box internals --- */
-    .class-box          { stroke: #aab2bc; stroke-width: 1.2; fill: #ffffff; }
-    .class-header-bg    { fill: #f3f6fa; }
-    .class-hero-header  { fill: #2e6a9a; }
-    .class-hero-box     { stroke: #1f4f7a; stroke-width: 2.2; fill: #ffffff; filter: url(#hero-shadow); }
-    .class-port-header  { fill: #eaf2fb; }
-    .class-controller-header { fill: #ede4f7; }
-    .class-shared-header { fill: #eef6f0; }
-    .class-wingest-header { fill: #eef0f3; }
-    .class-strategy-es-header  { fill: #fdeeea; }
-    .class-strategy-pt-header  { fill: #eaf2fb; }
-    .class-strategy-other-header { fill: #eef0f3; }
+    /* Role colors */
+    .fill-ctrl        { fill: #f3e8ff; }
+    .fill-usecase     { fill: #dbeafe; }
+    .fill-port        { fill: #e0f2fe; }
+    .fill-shared      { fill: #dcfce7; }
+    .fill-domain      { fill: #fef3c7; }
+    .fill-adapter     { fill: #f1f5f9; }
 
-    .class-stereotype     { font-size: 10.5px; font-style: italic; fill: #6a737d; }
-    .class-name           { font-size: 13.5px; font-weight: 700; fill: #1a2330; }
-    .class-name-italic    { font-size: 13.5px; font-weight: 700; font-style: italic; fill: #1a2330; }
-    .class-name-hero      { font-size: 15px; font-weight: 700; fill: #1a2330; }
-    .class-package        { font-size: 9.5px; fill: #6a737d; font-family: 'JetBrains Mono', 'Menlo', 'Consolas', 'Courier New', monospace; }
-    .class-sep            { stroke: #d0d6dc; stroke-width: 1; }
-    .class-section        { font-size: 9px; font-weight: 600; fill: #8a929c; letter-spacing: 0.6px; text-transform: uppercase; }
-    .field-text           { font-size: 11px; fill: #24292e; font-family: 'JetBrains Mono', 'Menlo', 'Consolas', 'Courier New', monospace; }
-    .field-text-hero      { font-size: 11.5px; fill: #1a2330; font-family: 'JetBrains Mono', 'Menlo', 'Consolas', 'Courier New', monospace; }
-    .field-mod            { fill: #2e6a9a; font-weight: 700; }
-    .method-text          { font-size: 11px; fill: #24292e; font-family: 'JetBrains Mono', 'Menlo', 'Consolas', 'Courier New', monospace; }
-    .method-return        { fill: #6a4a9a; font-weight: 700; }
-    .method-name          { font-weight: 700; }
-    .note-text            { font-size: 10px; fill: #6a737d; font-style: italic; }
+    .stereo           { font-size: 10.5px; font-style: italic; fill: #475569; }
+    .cls-name         { font-size: 13.5px; font-weight: 700; fill: #0f172a; }
+    .cls-name-it      { font-size: 13.5px; font-weight: 700; font-style: italic; fill: #0f172a; }
+    .member           { font-size: 11px; fill: #1e293b; font-family: 'JetBrains Mono', 'Menlo', 'Consolas', monospace; }
+    .member-muted     { font-size: 10.5px; fill: #64748b; font-family: 'JetBrains Mono', 'Menlo', 'Consolas', monospace; }
 
-    /* --- annotation strip (config) --- */
-    .annotation-box      { fill: #f4f6f9; stroke: #9aa4b0; stroke-width: 1.1; stroke-dasharray: 5 3; }
-    .annotation-title    { font-size: 12.5px; font-weight: 700; fill: #3a424c; }
-    .annotation-text     { font-size: 10.5px; fill: #5a6470; font-family: 'JetBrains Mono', 'Menlo', 'Consolas', 'Courier New', monospace; }
+    /* UML Connectors */
+    .rel-depend       { stroke: #475569; stroke-width: 1.5; stroke-dasharray: 6 4; fill: none; }
+    .rel-assoc        { stroke: #334155; stroke-width: 1.6; fill: none; }
+    .rel-realize      { stroke: #334155; stroke-width: 1.6; stroke-dasharray: 6 4; fill: none; }
+    .rel-inherit      { stroke: #1f4f2a; stroke-width: 1.8; fill: none; }
+    .rel-label        { font-size: 10.5px; font-style: italic; fill: #475569; }
+    .rel-label-green  { font-size: 10.5px; font-style: italic; font-weight: 600; fill: #1f4f2a; }
 
-    /* --- titles --- */
-    .title-main     { font-size: 24px; font-weight: 700; fill: #1a2330; }
-    .title-sub      { font-size: 13px; fill: #5a6470; }
-    .title-accent   { font-size: 13px; font-weight: 700; fill: #2e6a9a; letter-spacing: 0.6px; text-transform: uppercase; }
-
-    /* --- arrows --- */
-    .arrow-implement  { stroke: #2e6a9a; stroke-width: 1.6; fill: none; }
-    .arrow-depend     { stroke: #5a6470; stroke-width: 1.4; stroke-dasharray: 6 3; fill: none; }
-    .arrow-invoke     { stroke: #2e6a9a; stroke-width: 1.8; fill: none; }
-    .arrow-extends    { stroke: #4a8068; stroke-width: 1.6; fill: none; }
-    .arrow-label      { font-size: 10px; font-style: italic; fill: #5a6470; }
-    .arrow-label-bg   { fill: #f7f9fc; }
-
-    /* --- legend --- */
-    .legend-box     { fill: #ffffff; stroke: #aab2bc; stroke-width: 1; }
-    .legend-title   { font-size: 12px; font-weight: 700; fill: #1a2330; }
-    .legend-text    { font-size: 11px; fill: #24292e; font-family: 'JetBrains Mono', 'Menlo', 'Consolas', 'Courier New', monospace; }
-    .footer-text    { font-size: 10.5px; fill: #6a737d; font-style: italic; }
-  ]]></style>
+    .legend-box       { fill: #f8fafc; stroke: #cbd5e1; stroke-width: 1.2; }
+    .legend-txt       { font-size: 11.5px; fill: #334155; }
+  </style>
 
   <defs>
-    <!-- Hollow triangle: realization (interface) -->
-    <marker id="realize" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" orient="auto">
-      <path d="M 1 1 L 11 6 L 1 11 z" fill="#ffffff" stroke="#2e6a9a" stroke-width="1.4"/>
+    <!-- UML Open Arrow -->
+    <marker id="uml-arrow" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="11" markerHeight="11" orient="auto">
+      <path d="M 2 2 L 10 6 L 2 10" fill="none" stroke="#334155" stroke-width="1.6" />
     </marker>
-    <!-- Hollow triangle: inheritance (extends) -->
-    <marker id="extends" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" orient="auto">
-      <path d="M 1 1 L 11 6 L 1 11 z" fill="#ffffff" stroke="#4a8068" stroke-width="1.4"/>
+    <!-- UML Hollow Triangle (Realization) -->
+    <marker id="uml-realize" viewBox="0 0 14 14" refX="12" refY="7" markerWidth="13" markerHeight="13" orient="auto">
+      <path d="M 2 2 L 12 7 L 2 12 z" fill="#ffffff" stroke="#334155" stroke-width="1.6" />
     </marker>
-    <!-- Filled triangle: dependency -->
-    <marker id="depend" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" orient="auto">
-      <path d="M 0 0 L 10 5 L 0 10 z" fill="#5a6470"/>
+    <!-- UML Hollow Triangle (Inheritance / Generalization) -->
+    <marker id="uml-inherit" viewBox="0 0 14 14" refX="12" refY="7" markerWidth="13" markerHeight="13" orient="auto">
+      <path d="M 2 2 L 12 7 L 2 12 z" fill="#ffffff" stroke="#1f4f2a" stroke-width="1.6" />
     </marker>
-    <!-- Solid blue triangle: invocation -->
-    <marker id="invoke" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" orient="auto">
-      <path d="M 0 0 L 10 5 L 0 10 z" fill="#2e6a9a"/>
-    </marker>
-
-    <filter id="hero-shadow" x="-5%" y="-5%" width="110%" height="115%">
-      <feDropShadow dx="2" dy="3" stdDeviation="3" flood-color="#1a2330" flood-opacity="0.18"/>
-    </filter>
   </defs>
 
-  <!-- ============================================================== -->
-  <!-- 1. CANVAS + TITLE                                              -->
-  <!-- ============================================================== -->
-  <rect class="canvas-bg" x="0" y="0" width="1800" height="1950"/>
+  <rect class="bg" x="0" y="0" width="2460" height="2020" />
 
-  <text class="title-main"   x="900" y="42" text-anchor="middle">LocatePostalCodeUseCase &#8212; Ports &amp; Adapters</text>
-  <text class="title-sub"    x="900" y="66" text-anchor="middle">
-    Clean Architecture &#183; module <tspan font-weight="700">shared</tspan> &#183; Driven Adapter <tspan font-weight="700">wingest</tspan> &#183; per-country strategy dispatch (ES &#183; PT &#183; resto)
-  </text>
-  <text class="title-accent" x="900" y="88" text-anchor="middle">Source of truth: AGENTS.md &#167;8 + ADR-001, ADR-002, ADR-005, ADR-016, ADR-017, ADR-023</text>
+  <!-- HEADER -->
+  <text class="title" x="50" y="44">LocatePostalCodeUseCase — Ports y Adapters (Diagrama de Clases UML)</text>
+  <text class="subtitle" x="50" y="66">Módulo shared · Despacho por país (Strategy + Template Method) · Adaptador Wingest activado por erp.adapter=wingest (ADR-016 / ADR-017 / ADR-023)</text>
 
-  <!-- ============================================================== -->
-  <!-- 2. FLOATING BOX 1 &#8211;DR: DRIVING SIDE (consumers)            -->
-  <!--    x=160 y=115 w=1480 h=160                                     -->
-  <!-- ============================================================== -->
-  <g id="floating-driving-side">
-    <rect class="floating-box floating-box-fill-ctrl layer-controller"
-          x="160" y="115" width="1480" height="160" rx="8" ry="8"/>
-    <text class="layer-title-text layer-title-ctrl" x="185" y="140">DRIVING SIDE &#8212; consumers of the shared use case</text>
-    <text class="layer-subtitle-text" x="185" y="157">customer &#183; provider &#183; shared (read path)</text>
+  <!-- ==================== PACKAGE 1: DRIVING SIDE (CONSUMERS) ==================== -->
+  <g id="pkg-driving">
+    <path class="pkg-tab" d="M 50 112 L 50 88 L 760 88 L 775 112 Z" />
+    <rect class="pkg-body" x="50" y="112" width="2360" height="164" />
+    <text class="pkg-title" x="64" y="105">Driving Side — Consumidores de la API pública de shared (customer · provider · shared)</text>
 
-    <!-- CustomerController x=200..540 -->
-    <g id="consumer-customer-controller">
-      <rect class="class-box" x="200" y="165" width="340" height="100"/>
-      <rect class="class-header-bg class-controller-header" x="200" y="165" width="340" height="22"/>
-      <text class="class-section" x="370" y="180" text-anchor="middle">DRIVING ADAPTER &#183; customer</text>
-      <text class="class-stereotype" x="212" y="206">&#171;@RestController&#187;</text>
-      <text class="class-name"   x="212" y="228">CustomerController</text>
-      <text class="class-package" x="212" y="246">customer.infrastructure.http.controller</text>
+    <!-- CustomerController -->
+    <g id="drv-ctrl">
+      <rect class="cls-box fill-ctrl" x="80" y="132" width="460" height="122" />
+      <text class="stereo" x="310" y="150" text-anchor="middle">«rest-controller» · customer.infrastructure.http.controller</text>
+      <text class="cls-name" x="310" y="168" text-anchor="middle">CustomerController</text>
+      <line class="cls-sep" x1="80" y1="176" x2="540" y2="176" />
+      <text class="member" x="94" y="196">+ sync(CustomerDto) : ResponseEntity[?]</text>
+      <text class="member-muted" x="94" y="216">// Punto de entrada HTTP de clientes</text>
     </g>
 
-    <!-- SyncCustomerUseCaseImpl x=565..905 -->
-    <g id="consumer-sync-customer">
-      <rect class="class-box" x="565" y="165" width="340" height="100"/>
-      <rect class="class-header-bg class-port-header" x="565" y="165" width="340" height="22"/>
-      <text class="class-section" x="735" y="180" text-anchor="middle">APPLICATION &#183; customer</text>
-      <text class="class-stereotype" x="577" y="206">&#171;use-case-impl&#187;</text>
-      <text class="class-name"   x="577" y="228">SyncCustomerUseCaseImpl</text>
-      <text class="class-package" x="577" y="246">customer.application.usecase</text>
+    <!-- SyncCustomerUseCase -->
+    <g id="drv-customer">
+      <rect class="cls-box fill-usecase" x="640" y="132" width="520" height="122" />
+      <text class="stereo" x="900" y="150" text-anchor="middle">«use-case» · final class · customer.application.usecase</text>
+      <text class="cls-name" x="900" y="168" text-anchor="middle">SyncCustomerUseCase</text>
+      <line class="cls-sep" x1="640" y1="176" x2="1160" y2="176" />
+      <text class="member" x="654" y="196">- locatePostalCodeUseCase : LocatePostalCodeUseCase</text>
+      <text class="member-muted" x="654" y="216">// Resuelve PostalCodeProjection al sincronizar cliente</text>
     </g>
 
-    <!-- SyncProviderUseCaseImpl x=930..1270 -->
-    <g id="consumer-sync-provider">
-      <rect class="class-box" x="930" y="165" width="340" height="100"/>
-      <rect class="class-header-bg class-port-header" x="930" y="165" width="340" height="22"/>
-      <text class="class-section" x="1100" y="180" text-anchor="middle">APPLICATION &#183; provider</text>
-      <text class="class-stereotype" x="942" y="206">&#171;use-case-impl&#187;</text>
-      <text class="class-name"   x="942" y="228">SyncProviderUseCaseImpl</text>
-      <text class="class-package" x="942" y="246">provider.application.usecase</text>
+    <!-- SyncProviderUseCase -->
+    <g id="drv-provider">
+      <rect class="cls-box fill-usecase" x="1220" y="132" width="520" height="122" />
+      <text class="stereo" x="1480" y="150" text-anchor="middle">«use-case» · final class · provider.application.usecase</text>
+      <text class="cls-name" x="1480" y="168" text-anchor="middle">SyncProviderUseCase</text>
+      <line class="cls-sep" x1="1220" y1="176" x2="1740" y2="176" />
+      <text class="member" x="1234" y="196">- locatePostalCodeUseCase : LocatePostalCodeUseCase</text>
+      <text class="member-muted" x="1234" y="216">// Resuelve PostalCodeProjection si hay billingAddress</text>
     </g>
 
-    <!-- PostalCodeProjectionResolver x=1295..1635 -->
-    <g id="consumer-resolver">
-      <rect class="class-box" x="1295" y="165" width="340" height="100"/>
-      <rect class="class-header-bg class-shared-header" x="1295" y="165" width="340" height="22"/>
-      <text class="class-section" x="1465" y="180" text-anchor="middle">APPLICATION &#183; shared &#183; read path</text>
-      <text class="class-stereotype" x="1307" y="206">&#171;use-case-impl&#187;</text>
-      <text class="class-name"   x="1307" y="228">PostalCodeProjectionResolver</text>
-      <text class="class-package" x="1307" y="246">shared.application.usecase</text>
+    <!-- PostalCodeProjectionResolver -->
+    <g id="drv-resolver">
+      <rect class="cls-box fill-shared" x="1800" y="132" width="580" height="122" />
+      <text class="stereo" x="2090" y="150" text-anchor="middle">«service» · shared.application.usecase (read path)</text>
+      <text class="cls-name" x="2090" y="168" text-anchor="middle">PostalCodeProjectionResolver</text>
+      <line class="cls-sep" x1="1800" y1="176" x2="2380" y2="176" />
+      <text class="member" x="1814" y="196">- locatePostalCodeUseCase : LocatePostalCodeUseCase</text>
+      <text class="member-muted" x="1814" y="216">// Rehidratación de PostalCodeProjection en lectura</text>
     </g>
   </g>
 
-  <!-- ============================================================== -->
-  <!-- 3. FLOATING BOX 2 &#8211;DR: APPLICATION LAYER (module shared)     -->
-  <!--    x=160 y=305 w=1480 h=815                                     -->
-  <!-- ============================================================== -->
-  <g id="floating-application">
-    <rect class="floating-box floating-box-fill-app layer-application"
-          x="160" y="305" width="1480" height="815" rx="10" ry="10"/>
-    <text class="layer-title-text layer-title-app" x="185" y="330">APPLICATION LAYER &#8212; module shared</text>
-    <text class="layer-subtitle-text" x="185" y="347">com.digalco.erp.shared.application.* &#183; port declared here, behaviour implemented here, per-country policy delegated to strategies</text>
+  <!-- ==================== PACKAGE 2: SHARED APPLICATION (VENDOR-NEUTRAL) ==================== -->
+  <g id="pkg-shared-app">
+    <path class="pkg-tab" d="M 50 356 L 50 332 L 730 332 L 745 356 Z" />
+    <rect class="pkg-body" x="50" y="356" width="2360" height="830" />
+    <text class="pkg-title" x="64" y="349">shared.application (agnóstico de ERP · contratos, estrategia por país y plantilla)</text>
 
-    <!-- 3a. Driving port: LocatePostalCodeUseCase  x=560..1520 -->
-    <g id="driving-port">
-      <rect class="class-box" x="560" y="385" width="960" height="120"/>
-      <rect class="class-header-bg class-port-header" x="560" y="385" width="960" height="24"/>
-      <text class="class-section" x="1040" y="401" text-anchor="middle">DRIVING PORT &#183; input interface (what the callers invoke)</text>
-
-      <text class="class-stereotype"  x="576" y="432">&#171;interface&#187; &#183; driving port</text>
-      <text class="class-name-italic" x="576" y="456">LocatePostalCodeUseCase</text>
-      <text class="class-package"     x="576" y="474">com.digalco.erp.shared.application.usecase</text>
-
-      <line class="class-sep" x1="560" y1="486" x2="1520" y2="486"/>
-      <text class="method-text" x="576" y="500">
-        <tspan class="method-return">Result&lt;PostalCodeProjection, PostalCodeError&gt;</tspan>  <tspan class="method-name">locate</tspan>(<tspan class="field-mod">Country</tspan> country, <tspan class="field-mod">String</tspan> postalCode)
-      </text>
+    <!-- Input Port: LocatePostalCodeUseCase -->
+    <g id="app-port-in">
+      <rect class="cls-box fill-port" x="560" y="382" width="1340" height="132" />
+      <text class="stereo" x="1230" y="400" text-anchor="middle">«interface» · API pública de entrada · shared.application.usecase (ADR-023)</text>
+      <text class="cls-name-it" x="1230" y="418" text-anchor="middle">LocatePostalCodeUseCase</text>
+      <line class="cls-sep" x1="560" y1="426" x2="1900" y2="426" />
+      <line class="cls-sep" x1="560" y1="431" x2="1900" y2="431" />
+      <text class="member" x="578" y="454">+ locate(Country country, String postalCode) : Result[PostalCodeProjection, PostalCodeError]</text>
+      <line class="cls-sep" x1="560" y1="470" x2="1900" y2="470" />
+      <text class="member-muted" x="578" y="490">// Único punto de entrada para resolver y validar códigos postales desde cualquier módulo</text>
     </g>
 
-    <!-- 3b. HERO: LocatePostalCodeUseCaseImpl  x=470..1610 -->
-    <g id="usecase-impl">
-      <rect class="class-hero-box" x="470" y="555" width="1140" height="195"/>
-      <rect class="class-hero-header" x="470" y="555" width="1140" height="32"/>
-      <text x="486" y="577" font-size="11" font-weight="700" fill="#ffffff" letter-spacing="0.6px">USE CASE IMPLEMENTATION &#183; PROTAGONIST &#183; (bean in SharedConfiguration)</text>
-
-      <text class="class-name-hero" x="486" y="622">LocatePostalCodeUseCaseImpl</text>
-      <text class="class-package"     x="486" y="640">com.digalco.erp.shared.application.usecase</text>
-
-      <line class="class-sep" x1="470" y1="652" x2="1610" y2="652"/>
-
-      <text class="class-section" x="486" y="670">CONSTRUCTOR-INJECTED DEPENDENCY (1)</text>
-      <text class="field-text-hero" x="486" y="692">&#8722; <tspan class="field-mod">PostalCodeLookupStrategyFactory</tspan>   factory</text>
-
-      <line class="class-sep" x1="470" y1="704" x2="1610" y2="704"/>
-
-      <text class="method-text" x="486" y="722">
-        <tspan class="method-return">Result&lt;PostalCodeProjection, PostalCodeError&gt;</tspan>  <tspan class="method-name">locate</tspan>(<tspan class="field-mod">Country</tspan> country, <tspan class="field-mod">String</tspan> postalCode)
-      </text>
-      <text class="note-text" x="486" y="740">&#8226; body = factory.forCountry(country).execute(country, postalCode) &#8212; no branching on country here</text>
+    <!-- Protagonist: PostalCodeLocator -->
+    <g id="app-locator">
+      <rect class="cls-box fill-shared" x="560" y="574" width="1340" height="168" />
+      <text class="stereo" x="1230" y="592" text-anchor="middle">«use-case» · final class · @Bean en SharedConfiguration (ADR-017 / ADR-059)</text>
+      <text class="cls-name" x="1230" y="610" text-anchor="middle">PostalCodeLocator</text>
+      <line class="cls-sep" x1="560" y1="618" x2="1900" y2="618" />
+      <text class="member" x="578" y="638">- factory : PostalCodeLookupStrategyFactory</text>
+      <line class="cls-sep" x1="560" y1="650" x2="1900" y2="650" />
+      <text class="member" x="578" y="672">+ locate(Country country, String postalCode) : Result[PostalCodeProjection, PostalCodeError]</text>
+      <line class="cls-sep" x1="560" y1="688" x2="1900" y2="688" />
+      <text class="member-muted" x="578" y="708">// Delega: factory.forCountry(country).execute(country, postalCode) — cero condicionales por país aquí</text>
     </g>
 
-    <!-- 3c. PostalCodeLookupStrategyFactory  x=200..510 -->
-    <g id="strategy-factory">
-      <rect class="class-box" x="200" y="790" width="310" height="140"/>
-      <rect class="class-header-bg class-port-header" x="200" y="790" width="310" height="22"/>
-      <text class="class-section" x="355" y="806" text-anchor="middle">STRATEGY FACTORY</text>
-      <text class="class-stereotype" x="212" y="834">&#171;class&#187; &#183; bean in SharedConfiguration</text>
-      <text class="class-name"   x="212" y="854">PostalCodeLookupStrategyFactory</text>
-      <text class="class-package" x="212" y="870">shared.application.strategy</text>
-      <line class="class-sep" x1="200" y1="880" x2="510" y2="880"/>
-      <text class="method-text" x="212" y="898" font-size="10">&#8722; List&lt;<tspan class="field-mod">PostalCodeLookupStrategy</tspan>&gt; strategies</text>
-      <text class="method-text" x="212" y="916" font-size="10">  <tspan class="method-name">forCountry</tspan>(<tspan class="field-mod">Country</tspan>) &#8594; first supports()</text>
+    <!-- Return Types (Left): PostalCodeProjection & PostalCodeError -->
+    <g id="app-projection">
+      <rect class="cls-box fill-domain" x="80" y="796" width="440" height="170" />
+      <text class="stereo" x="300" y="814" text-anchor="middle">«record» · shared.application.projection</text>
+      <text class="cls-name" x="300" y="832" text-anchor="middle">PostalCodeProjection</text>
+      <line class="cls-sep" x1="80" y1="840" x2="520" y2="840" />
+      <text class="member" x="94" y="860">- codpos : String · - city : String</text>
+      <text class="member" x="94" y="876">- province : String</text>
+      <text class="member" x="94" y="892">- country : String · - countryCode : String</text>
+      <line class="cls-sep" x1="80" y1="908" x2="520" y2="908" />
+      <text class="member-muted" x="94" y="928">// Proyección inmutable agnóstica de BD</text>
     </g>
 
-    <!-- 3d. PostalCodeProjection  x=200..510 -->
-    <g id="projection-box">
-      <rect class="class-box" x="200" y="970" width="310" height="110"/>
-      <rect class="class-header-bg class-header-bg" x="200" y="970" width="310" height="22"/>
-      <text class="class-section" x="355" y="986" text-anchor="middle">RETURN TYPE</text>
-      <text class="class-name"   x="212" y="1012">PostalCodeProjection</text>
-      <text class="class-package" x="212" y="1028">shared.application.projection</text>
-      <line class="class-sep" x1="200" y1="1038" x2="510" y2="1038"/>
-      <text class="method-text" x="212" y="1054" font-size="10">&#171;record&#187; codpos &#183; city &#183; province</text>
-      <text class="method-text" x="212" y="1070" font-size="10">  country &#183; countryCode</text>
+    <g id="app-error">
+      <rect class="cls-box fill-domain" x="80" y="990" width="440" height="166" />
+      <text class="stereo" x="300" y="1008" text-anchor="middle">«sealed interface» · shared.application.usecase</text>
+      <text class="cls-name-it" x="300" y="1026" text-anchor="middle">PostalCodeError</text>
+      <line class="cls-sep" x1="80" y1="1034" x2="520" y2="1034" />
+      <text class="member" x="94" y="1056">• NotFound (código postal inexistente)</text>
+      <text class="member" x="94" y="1074">• Validation (formato / país inválido)</text>
+      <text class="member" x="94" y="1092">• Technical (fallo de infraestructura)</text>
+      <line class="cls-sep" x1="80" y1="1108" x2="520" y2="1108" />
     </g>
 
-    <!-- 3e. PostalCodeLookupStrategy (interface)  x=570..880 -->
-    <g id="strategy-interface">
-      <rect class="class-box" x="570" y="790" width="310" height="120"/>
-      <rect class="class-header-bg class-port-header" x="570" y="790" width="310" height="22"/>
-      <text class="class-section" x="725" y="806" text-anchor="middle">STRATEGY CONTRACT</text>
-      <text class="class-stereotype" x="582" y="832">&#171;interface&#187;</text>
-      <text class="class-name-italic" x="582" y="852">PostalCodeLookupStrategy</text>
-      <text class="class-package" x="582" y="868">shared.application.strategy</text>
-      <line class="class-sep" x1="570" y1="878" x2="880" y2="878"/>
-      <text class="method-text" x="582" y="894" font-size="10"><tspan class="method-name">execute</tspan>(<tspan class="field-mod">Country</tspan>, <tspan class="field-mod">String</tspan>) &#8594; Result&lt;PC, Err&gt;</text>
-      <text class="method-text" x="582" y="908" font-size="10"><tspan class="method-name">supports</tspan>(<tspan class="field-mod">Country</tspan>) &#8594; boolean</text>
+    <!-- Center: PostalCodeLookupStrategyFactory, PostalCodeLookupStrategy & AbstractPostalCodeLookupStrategy -->
+    <g id="app-factory">
+      <rect class="cls-box fill-usecase" x="560" y="796" width="540" height="156" />
+      <text class="stereo" x="830" y="814" text-anchor="middle">«class» · @Bean SharedConfiguration · shared.application.strategy</text>
+      <text class="cls-name" x="830" y="832" text-anchor="middle">PostalCodeLookupStrategyFactory</text>
+      <line class="cls-sep" x1="560" y1="840" x2="1100" y2="840" />
+      <text class="member" x="574" y="860">- strategies : List[PostalCodeLookupStrategy]</text>
+      <line class="cls-sep" x1="560" y1="872" x2="1100" y2="872" />
+      <text class="member" x="574" y="894">+ forCountry(Country) : PostalCodeLookupStrategy</text>
+      <line class="cls-sep" x1="560" y1="910" x2="1100" y2="910" />
+      <text class="member-muted" x="574" y="930">// Selecciona la primera estrategia donde supports(country)</text>
     </g>
 
-    <!-- 3f. AbstractPostalCodeLookupStrategy  x=570..880 -->
-    <g id="strategy-abstract">
-      <rect class="class-box" x="570" y="950" width="310" height="160"/>
-      <rect class="class-header-bg class-port-header" x="570" y="950" width="310" height="22"/>
-      <text class="class-section" x="725" y="966" text-anchor="middle">TEMPLATE METHOD (abstract)</text>
-      <text class="class-stereotype" x="582" y="992">&#171;abstract&#187; &#183; owns the lookup flow</text>
-      <text class="class-name"   x="582" y="1012">AbstractPostalCodeLookupStrategy</text>
-      <text class="class-package" x="582" y="1028">shared.application.strategy</text>
-      <line class="class-sep" x1="570" y1="1038" x2="880" y2="1038"/>
-      <text class="method-text" x="582" y="1054" font-size="10">&#8722; <tspan class="field-mod">ErpPostalCodeGateway</tspan> gateway</text>
-      <text class="note-text" x="582" y="1072">final execute(): validate &#8594; findByCodeContaining &#8594; fallback()</text>
-      <text class="note-text" x="582" y="1090">protected abstract fallback(Country, String)</text>
+    <g id="app-strategy-if">
+      <rect class="cls-box fill-port" x="1160" y="796" width="540" height="156" />
+      <text class="stereo" x="1430" y="814" text-anchor="middle">«interface» · shared.application.strategy</text>
+      <text class="cls-name-it" x="1430" y="832" text-anchor="middle">PostalCodeLookupStrategy</text>
+      <line class="cls-sep" x1="1160" y1="840" x2="1700" y2="840" />
+      <line class="cls-sep" x1="1160" y1="845" x2="1700" y2="845" />
+      <text class="member" x="1174" y="868">+ execute(Country, String) : Result[Projection, Error]</text>
+      <text class="member" x="1174" y="886">+ supports(Country) : boolean</text>
+      <line class="cls-sep" x1="1160" y1="904" x2="1700" y2="904" />
+      <text class="member-muted" x="1174" y="924">// Contrato de política de resolución por país</text>
     </g>
 
-    <!-- 3g. PostalCodeError  x=940..1120 -->
-    <g id="error-box">
-      <rect class="class-box" x="940" y="790" width="180" height="140"/>
-      <rect class="class-header-bg class-header-bg" x="940" y="790" width="180" height="22"/>
-      <text class="class-section" x="1030" y="806" text-anchor="middle">ERROR TYPE</text>
-      <text class="class-stereotype" x="952" y="832">&#171;sealed&#187;</text>
-      <text class="class-name"   x="952" y="852">PostalCodeError</text>
-      <text class="class-package" x="952" y="868">shared.application.usecase</text>
-      <line class="class-sep" x1="940" y1="878" x2="1120" y2="878"/>
-      <text class="method-text" x="952" y="894" font-size="10">NotFound</text>
-      <text class="method-text" x="952" y="910" font-size="10">Validation</text>
-      <text class="method-text" x="952" y="924" font-size="10">Technical</text>
+    <g id="app-strategy-abs">
+      <rect class="cls-box fill-usecase" x="960" y="990" width="740" height="166" />
+      <text class="stereo" x="1330" y="1008" text-anchor="middle">«abstract class» · Template Method · shared.application.strategy</text>
+      <text class="cls-name-it" x="1330" y="1026" text-anchor="middle">AbstractPostalCodeLookupStrategy</text>
+      <line class="cls-sep" x1="960" y1="1034" x2="1700" y2="1034" />
+      <text class="member" x="974" y="1054">- gateway : ErpPostalCodeGateway</text>
+      <line class="cls-sep" x1="960" y1="1066" x2="1700" y2="1066" />
+      <text class="member" x="974" y="1086">+ final execute(Country, String) : validate → findByCodeContaining → fallback()</text>
+      <text class="member" x="974" y="1104"># abstract fallback(Country, String) : Result[PostalCodeProjection, PostalCodeError]</text>
+      <line class="cls-sep" x1="960" y1="1118" x2="1700" y2="1118" />
+      <text class="member-muted" x="974" y="1138">// Orquesta el flujo común y delega solo la política de fallback a cada subclase</text>
     </g>
 
-    <!-- 3h. ErpPostalCodeGateway (driven port)  x=1160..1620 -->
-    <g id="driven-port">
-      <rect class="class-box" x="1160" y="950" width="460" height="160"/>
-      <rect class="class-header-bg class-port-header" x="1160" y="950" width="460" height="22"/>
-      <text class="class-section" x="1390" y="966" text-anchor="middle">DRIVEN PORT &#183; output interface (ERP-agnostic, 2 primitives only)</text>
-      <text class="class-stereotype" x="1172" y="992">&#171;interface&#187; &#183; driven port</text>
-      <text class="class-name-italic" x="1172" y="1012">ErpPostalCodeGateway</text>
-      <text class="class-package" x="1172" y="1028">com.digalco.erp.shared.application.ports</text>
-      <line class="class-sep" x1="1160" y1="1038" x2="1620" y2="1038"/>
-      <text class="method-text" x="1172" y="1054" font-size="10"><tspan class="method-return">Optional&lt;PostalCodeProjection&gt;</tspan> <tspan class="method-name">findByCodeContaining</tspan>(<tspan class="field-mod">Country</tspan>, <tspan class="field-mod">String</tspan>)</text>
-      <text class="method-text" x="1172" y="1070" font-size="10"><tspan class="method-return">Optional&lt;PostalCodeProjection&gt;</tspan> <tspan class="method-name">findByCountry</tspan>(<tspan class="field-mod">Country</tspan>)</text>
-      <text class="note-text" x="1172" y="1092">No per-country logic here: the policy lives in the strategy (ADR-016 &#167;2.1).</text>
+    <!-- Driven Port (Right): ErpPostalCodeGateway -->
+    <g id="app-port-out">
+      <rect class="cls-box fill-port" x="1760" y="990" width="620" height="166" />
+      <text class="stereo" x="2070" y="1008" text-anchor="middle">«interface» · Driven Port · shared.application.ports (ADR-016 §2.1)</text>
+      <text class="cls-name-it" x="2070" y="1026" text-anchor="middle">ErpPostalCodeGateway</text>
+      <line class="cls-sep" x1="1760" y1="1034" x2="2380" y2="1034" />
+      <line class="cls-sep" x1="1760" y1="1039" x2="2380" y2="1039" />
+      <text class="member" x="1774" y="1062">+ findByCodeContaining(Country, String) : Optional[Projection]</text>
+      <text class="member" x="1774" y="1080">+ findByCountry(Country) : Optional[Projection]</text>
+      <line class="cls-sep" x1="1760" y1="1096" x2="2380" y2="1096" />
+      <text class="member-muted" x="1774" y="1116">// 2 primitivas agnósticas de ERP: la lógica por país vive en la estrategia</text>
     </g>
   </g>
 
-  <!-- ============================================================== -->
-  <!-- 4. FLOATING BOX 3 &#8211;DR: INFRASTRUCTURE (wingest)             -->
-  <!--    x=160 y=1170 w=1480 h=560                                   -->
-  <!-- ============================================================== -->
-  <g id="floating-wingest">
-    <rect class="floating-box floating-box-fill-wingest layer-infra-wingest"
-          x="160" y="1170" width="1480" height="560" rx="8" ry="8"/>
-    <text class="layer-title-text layer-title-wingest" x="185" y="1195">INFRASTRUCTURE</text>
-    <text class="layer-subtitle-text" x="185" y="1212">package wingest</text>
+  <!-- ==================== PACKAGE 3: WINGEST INFRASTRUCTURE (erp.adapter=wingest) ==================== -->
+  <g id="pkg-wingest">
+    <path class="pkg-tab" d="M 50 1276 L 50 1252 L 880 1252 L 895 1276 Z" />
+    <rect class="pkg-body" x="50" y="1276" width="2360" height="610" />
+    <text class="pkg-title" x="64" y="1269">shared.infrastructure.erp.wingest.postalcodes (@ConditionalOnProperty(erp.adapter=wingest))</text>
 
-    <!-- 4a. Configuration annotation strip (painted after the arrows: see section 5) -->
-
-    <!-- 4b. SpainPostalCodeLookupStrategy  x=205..515 -->
-    <g id="strategy-spain">
-      <rect class="class-box" x="205" y="1320" width="310" height="180"/>
-      <rect class="class-header-bg class-strategy-es-header" x="205" y="1320" width="310" height="22"/>
-      <text class="class-section" x="360" y="1336" text-anchor="middle">STRATEGY &#183; SPAIN</text>
-      <text class="class-stereotype" x="217" y="1362">&#171;@Bean&#187; &#183; strict policy</text>
-      <text class="class-name"   x="217" y="1382">SpainPostalCodeLookupStrategy</text>
-      <text class="class-package" x="217" y="1398">...wingest.postalcodes.strategy</text>
-      <line class="class-sep" x1="205" y1="1408" x2="515" y2="1408"/>
-      <text class="method-text" x="217" y="1426" font-size="10">extends AbstractPostalCode...</text>
-      <text class="method-text" x="217" y="1444" font-size="10"><tspan class="method-name">supports</tspan>: country == "ES"</text>
-      <text class="method-text" x="217" y="1462" font-size="10"><tspan class="method-name">fallback</tspan>: &#8594; NotFound</text>
-      <text class="note-text" x="217" y="1482">paid module, complete data: a miss is an anomaly, never substitute a row</text>
+    <!-- Configuration: WingestPostalCodeLookupConfiguration -->
+    <g id="infra-config">
+      <rect class="cls-box fill-usecase" x="80" y="1300" width="1520" height="106" />
+      <text class="stereo" x="840" y="1318" text-anchor="middle">«configuration» · @Configuration · @ConditionalOnProperty(erp.adapter=wingest) · ...postalcodes.config</text>
+      <text class="cls-name" x="840" y="1336" text-anchor="middle">WingestPostalCodeLookupConfiguration</text>
+      <line class="cls-sep" x1="80" y1="1344" x2="1600" y2="1344" />
+      <text class="member" x="96" y="1366">+ spainStrategy(ErpPostalCodeGateway) · + portugalStrategy(ErpPostalCodeGateway) · + otherCountryStrategy(ErpPostalCodeGateway)</text>
+      <text class="member-muted" x="96" y="1386">// Registra los 3 beans de estrategia con el ErpPostalCodeGateway inyectado</text>
     </g>
 
-    <!-- 4c. PortugalPostalCodeLookupStrategy  x=580..890 -->
-    <g id="strategy-portugal">
-      <rect class="class-box" x="580" y="1320" width="310" height="180"/>
-      <rect class="class-header-bg class-strategy-pt-header" x="580" y="1320" width="310" height="22"/>
-      <text class="class-section" x="735" y="1336" text-anchor="middle">STRATEGY &#183; PORTUGAL</text>
-      <text class="class-stereotype" x="592" y="1362">&#171;@Bean&#187; &#183; country fallback</text>
-      <text class="class-name"   x="592" y="1382">PortugalPostalCodeLookupStrategy</text>
-      <text class="class-package" x="592" y="1398">...wingest.postalcodes.strategy</text>
-      <line class="class-sep" x1="580" y1="1408" x2="890" y2="1408"/>
-      <text class="method-text" x="592" y="1426" font-size="10">extends AbstractPostalCode...</text>
-      <text class="method-text" x="592" y="1444" font-size="10"><tspan class="method-name">supports</tspan>: country == "PT"</text>
-      <text class="method-text" x="592" y="1462" font-size="10"><tspan class="method-name">fallback</tspan>: fallbackToCountry(country)</text>
-      <text class="note-text" x="592" y="1482">on a miss, resolve the first postal code of the country</text>
+    <!-- Strategy 1: Spain -->
+    <g id="strat-es">
+      <rect class="cls-box fill-adapter" x="80" y="1486" width="480" height="180" />
+      <text class="stereo" x="320" y="1504" text-anchor="middle">«@Bean» · Política Estricta · ...postalcodes.strategy</text>
+      <text class="cls-name" x="320" y="1522" text-anchor="middle">SpainPostalCodeLookupStrategy</text>
+      <line class="cls-sep" x1="80" y1="1530" x2="560" y2="1530" />
+      <text class="member" x="94" y="1550">+ supports(Country) : country == "ES"</text>
+      <text class="member" x="94" y="1568"># fallback(Country, String) : Result.failure(NotFound)</text>
+      <line class="cls-sep" x1="80" y1="1584" x2="560" y2="1584" />
+      <text class="member-muted" x="94" y="1604">// Datos completos en Wingest: si falla, es anomalía;</text>
+      <text class="member-muted" x="94" y="1620">// nunca sustituye por otra población</text>
     </g>
 
-    <!-- 4d. OtherCountryPostalCodeLookupStrategy  x=955..1265 -->
-    <g id="strategy-other">
-      <rect class="class-box" x="955" y="1320" width="310" height="180"/>
-      <rect class="class-header-bg class-strategy-other-header" x="955" y="1320" width="310" height="22"/>
-      <text class="class-section" x="1110" y="1336" text-anchor="middle">STRATEGY &#183; OTHER COUNTRIES</text>
-      <text class="class-stereotype" x="967" y="1362">&#171;@Bean&#187; &#183; explicit catch-all</text>
-      <text class="class-name"   x="967" y="1382">OtherCountryPostalCodeLookupStrategy</text>
-      <text class="class-package" x="967" y="1398">...wingest.postalcodes.strategy</text>
-      <line class="class-sep" x1="955" y1="1408" x2="1265" y2="1408"/>
-      <text class="method-text" x="967" y="1426" font-size="10">extends AbstractPostalCode...</text>
-      <text class="method-text" x="967" y="1444" font-size="10"><tspan class="method-name">supports</tspan>: country != "ES" &amp;&amp; != "PT"</text>
-      <text class="method-text" x="967" y="1462" font-size="10"><tspan class="method-name">fallback</tspan>: fallbackToCountry(country)</text>
-      <text class="note-text" x="967" y="1482">explicit, not a true catch-all: dispatch does not depend on bean order</text>
+    <!-- Strategy 2: Portugal -->
+    <g id="strat-pt">
+      <rect class="cls-box fill-adapter" x="600" y="1486" width="480" height="180" />
+      <text class="stereo" x="840" y="1504" text-anchor="middle">«@Bean» · Country Fallback · ...postalcodes.strategy</text>
+      <text class="cls-name" x="840" y="1522" text-anchor="middle">PortugalPostalCodeLookupStrategy</text>
+      <line class="cls-sep" x1="600" y1="1530" x2="1080" y2="1530" />
+      <text class="member" x="614" y="1550">+ supports(Country) : country == "PT"</text>
+      <text class="member" x="614" y="1568"># fallback(Country, String) : fallbackToCountry(country)</text>
+      <line class="cls-sep" x1="600" y1="1584" x2="1080" y2="1584" />
+      <text class="member-muted" x="614" y="1604">// Si no existe el CP exacto, resuelve el primer</text>
+      <text class="member-muted" x="614" y="1620">// código postal disponible para Portugal</text>
     </g>
 
-    <!-- 4e. PostalCodesEntity  x=200..510 -->
-    <g id="entity-box">
-      <rect class="class-box" x="200" y="1540" width="310" height="160"/>
-      <rect class="class-header-bg class-wingest-header" x="200" y="1540" width="310" height="22"/>
-      <text class="class-section" x="355" y="1556" text-anchor="middle">JPA ENTITY &#183; EXTERNAL ERP</text>
-      <text class="class-stereotype" x="212" y="1582">&#171;@Entity&#187;</text>
-      <text class="class-name"   x="212" y="1602">PostalCodesEntity</text>
-      <text class="class-package" x="212" y="1618">...wingest.postalcodes.entity</text>
-      <line class="class-sep" x1="200" y1="1628" x2="510" y2="1628"/>
-      <text class="method-text" x="212" y="1646" style="font-size:10px">codpos &#183; codpais &#183; pob &#183; prov &#183; pais (col PAIS)</text>
-      <text class="method-text" x="212" y="1664" font-size="10">table: poblacio</text>
-      <text class="note-text" x="212" y="1684">city / province / country live together &#183; getCountry()</text>
+    <!-- Strategy 3: Other Countries -->
+    <g id="strat-other">
+      <rect class="cls-box fill-adapter" x="1120" y="1486" width="480" height="180" />
+      <text class="stereo" x="1360" y="1504" text-anchor="middle">«@Bean» · Explicit Catch-All · ...postalcodes.strategy</text>
+      <text class="cls-name" x="1360" y="1522" text-anchor="middle">OtherCountryPostalCodeLookupStrategy</text>
+      <line class="cls-sep" x1="1120" y1="1530" x2="1600" y2="1530" />
+      <text class="member" x="1134" y="1550">+ supports(Country) : country != "ES" and != "PT"</text>
+      <text class="member" x="1134" y="1568"># fallback(Country, String) : fallbackToCountry(country)</text>
+      <line class="cls-sep" x1="1120" y1="1584" x2="1600" y2="1584" />
+      <text class="member-muted" x="1134" y="1604">// Predicado explícito: el despacho no depende</text>
+      <text class="member-muted" x="1134" y="1620">// del orden de registro de beans</text>
     </g>
 
-    <!-- 4f. PostalCodesJpaRepository  x=570..880 -->
-    <g id="repository-box">
-      <rect class="class-box" x="570" y="1540" width="310" height="160"/>
-      <rect class="class-header-bg class-wingest-header" x="570" y="1540" width="310" height="22"/>
-      <text class="class-section" x="725" y="1556" text-anchor="middle">SPRING DATA REPOSITORY</text>
-      <text class="class-stereotype" x="582" y="1582">derived queries</text>
-      <text class="class-name"   x="582" y="1602">PostalCodesJpaRepository</text>
-      <text class="class-package" x="582" y="1618">...wingest.postalcodes.repository</text>
-      <line class="class-sep" x1="570" y1="1628" x2="880" y2="1628"/>
-      <text class="method-text" x="582" y="1646" font-size="10">findFirstByCodpaisAndCodpos</text>
-      <text class="method-text" x="582" y="1662" font-size="10">  ContainingOrderByCodposAsc</text>
-      <text class="method-text" x="582" y="1680" font-size="10">findFirstByCodpaisOrderByCodposAsc</text>
+    <!-- Driven Adapter: WingestPostalCodeGateway -->
+    <g id="infra-gw">
+      <rect class="cls-box fill-adapter" x="1760" y="1300" width="620" height="190" />
+      <text class="stereo" x="2070" y="1318" text-anchor="middle">«adapter» · @Component · @ConditionalOnProperty(erp.adapter=wingest)</text>
+      <text class="cls-name" x="2070" y="1336" text-anchor="middle">WingestPostalCodeGateway</text>
+      <line class="cls-sep" x1="1760" y1="1344" x2="2380" y2="1344" />
+      <text class="member" x="1774" y="1364">- repository : PostalCodesJpaRepository</text>
+      <line class="cls-sep" x1="1760" y1="1376" x2="2380" y2="1376" />
+      <text class="member" x="1774" y="1396">+ findByCodeContaining(Country, String) : Optional[Projection]</text>
+      <text class="member" x="1774" y="1412">+ findByCountry(Country) : Optional[Projection]</text>
+      <line class="cls-sep" x1="1760" y1="1428" x2="2380" y2="1428" />
+      <text class="member-muted" x="1774" y="1448">// mapper.toProjection(entity) · @Transactional(readOnly = true)</text>
     </g>
 
-    <!-- 4g. WingestPostalCodeGateway  x=1340..1620 -->
-    <g id="gateway-box">
-      <rect class="class-box" x="1340" y="1540" width="280" height="160"/>
-      <rect class="class-header-bg class-wingest-header" x="1340" y="1540" width="280" height="22"/>
-      <text class="class-section" x="1480" y="1556" text-anchor="middle">DRIVEN ADAPTER &#183; GATEWAY</text>
-      <text class="class-stereotype" x="1352" y="1582" font-size="9.5">&#171;@Component&#187; &#171;@ConditionalOnProperty(</text>
-      <text class="class-stereotype" x="1352" y="1596" font-size="9.5">erp.adapter=wingest)&#187;</text>
-      <text class="class-name"   x="1352" y="1616">WingestPostalCodeGateway</text>
-      <text class="class-package" x="1352" y="1630">...wingest.postalcodes.repository</text>
-      <line class="class-sep" x1="1340" y1="1640" x2="1620" y2="1640"/>
-      <text class="method-text" x="1352" y="1658" font-size="9.5">implements ErpPostalCodeGateway</text>
-      <text class="method-text" x="1352" y="1674" font-size="9.5">&#8226; mapper.toProjection(entity)</text>
-      <text class="method-text" x="1352" y="1690" font-size="9.5">&#8226; debug log codpais / postalCode</text>
+    <!-- JPA Repository -->
+    <g id="infra-repo">
+      <rect class="cls-box fill-adapter" x="1760" y="1530" width="620" height="140" />
+      <text class="stereo" x="2070" y="1548" text-anchor="middle">«interface» · Spring Data JPA · ...postalcodes.repository</text>
+      <text class="cls-name-it" x="2070" y="1566" text-anchor="middle">PostalCodesJpaRepository</text>
+      <line class="cls-sep" x1="1760" y1="1574" x2="2380" y2="1574" />
+      <line class="cls-sep" x1="1760" y1="1579" x2="2380" y2="1579" />
+      <text class="member" x="1774" y="1600">+ findFirstByCodpaisAndCodposContainingOrderByCodposAsc(...)</text>
+      <text class="member" x="1774" y="1618">+ findFirstByCodpaisOrderByCodposAsc(String codpais)</text>
+    </g>
+
+    <!-- JPA Entity -->
+    <g id="infra-entity">
+      <rect class="cls-box fill-adapter" x="1760" y="1710" width="620" height="130" />
+      <text class="stereo" x="2070" y="1728" text-anchor="middle">«@Entity» · tabla poblacio · ...postalcodes.entity</text>
+      <text class="cls-name" x="2070" y="1746" text-anchor="middle">PostalCodesEntity</text>
+      <line class="cls-sep" x1="1760" y1="1754" x2="2380" y2="1754" />
+      <text class="member" x="1774" y="1774">- codpos · - codpais · - pob · - prov · - pais (col. PAIS)</text>
+      <text class="member-muted" x="1774" y="1794">// Localidad, provincia y país conviven en poblacio · getCountry()</text>
     </g>
   </g>
 
-  <!-- ============================================================== -->
-  <!-- 5. ARROWS                                                      -->
-  <!-- ============================================================== -->
+  <!-- ==================== UML RELATIONSHIPS ==================== -->
 
-  <!-- 5a. Driving side -> driving port (3 consumers + controller chain) -->
-  <path class="arrow-invoke" d="M 542 215 L 561 215" marker-end="url(#invoke)"/>
-  <path class="arrow-invoke" d="M 735 267 L 735 383" marker-end="url(#invoke)"/>
-  <path class="arrow-invoke" d="M 1100 267 L 1100 383" marker-end="url(#invoke)"/>
-  <path class="arrow-invoke" d="M 1465 267 L 1465 383" marker-end="url(#invoke)"/>
+  <!-- 1. Consumers -> LocatePostalCodeUseCase -->
+  <path class="rel-assoc" d="M 540 193 L 636 193" marker-end="url(#uml-arrow)" />
+  <path class="rel-depend" d="M 900 254 L 900 378" marker-end="url(#uml-arrow)" />
+  <path class="rel-depend" d="M 1480 254 L 1480 378" marker-end="url(#uml-arrow)" />
+  <path class="rel-depend" d="M 2090 254 L 2090 310 L 1760 310 L 1760 378" marker-end="url(#uml-arrow)" />
+  <text class="rel-label" x="1190" y="302" text-anchor="middle">«usa» API pública</text>
 
-  <!-- 5b. Use case impl realizes the driving port -->
-  <path class="arrow-implement" d="M 1040 553 L 1040 507" marker-end="url(#realize)"/>
+  <!-- 2. PostalCodeLocator realizes LocatePostalCodeUseCase -->
+  <path class="rel-realize" d="M 1230 574 L 1230 518" marker-end="url(#uml-realize)" />
+  <text class="rel-label" x="1242" y="550">«realiza»</text>
 
-  <!-- 5c. Use case impl -> strategy factory -->
-  <path class="arrow-depend" d="M 760 750 L 760 770 L 355 770 L 355 786" marker-end="url(#depend)"/>
-  <rect class="arrow-label-bg" x="440" y="757" width="200" height="14"/>
-  <text class="arrow-label" x="540" y="768" text-anchor="middle">forCountry(country)</text>
+  <!-- 3. PostalCodeLocator -> Factory -> Strategy Interface -->
+  <path class="rel-depend" d="M 830 742 L 830 792" marker-end="url(#uml-arrow)" />
+  <text class="rel-label" x="840" y="772">forCountry()</text>
 
-  <!-- 5d. Factory -> strategy interface -->
-  <path class="arrow-depend" d="M 512 860 L 566 860" marker-end="url(#depend)"/>
-  <rect class="arrow-label-bg" x="512" y="842" width="56" height="14"/>
-  <text class="arrow-label" x="540" y="853" text-anchor="middle">selects</text>
+  <path class="rel-depend" d="M 1100 874 L 1156 874" marker-end="url(#uml-arrow)" />
+  <text class="rel-label" x="1128" y="864" text-anchor="middle">selects</text>
 
-  <!-- 5e. Abstract strategy realizes the strategy interface (upward) -->
-  <path class="arrow-implement" d="M 725 948 L 725 912" marker-end="url(#realize)"/>
+  <!-- 4. PostalCodeLocator -> Return Types (PostalCodeProjection and PostalCodeError) -->
+  <path class="rel-depend" d="M 560 660 L 300 660 L 300 792" marker-end="url(#uml-arrow)" />
+  <path class="rel-depend" d="M 560 710 L 540 710 L 540 1070 L 524 1070" marker-end="url(#uml-arrow)" />
 
-  <!-- 5f. Abstract strategy -> driven port (uses) -->
-  <path class="arrow-depend" d="M 882 1010 L 1156 1010" marker-end="url(#depend)"/>
-  <rect class="arrow-label-bg" x="988" y="997" width="48" height="14"/>
-  <text class="arrow-label" x="1012" y="1008" text-anchor="middle">uses</text>
+  <!-- 5. AbstractPostalCodeLookupStrategy realizes PostalCodeLookupStrategy -->
+  <path class="rel-realize" d="M 1430 990 L 1430 956" marker-end="url(#uml-realize)" />
+  <text class="rel-label" x="1442" y="978">«realiza»</text>
 
-  <!-- 5g. Concrete strategies -> abstract template (inheritance, upward) -->
-  <path class="arrow-extends" d="M 360 1318 L 360 1160 L 620 1160 L 620 1112" marker-end="url(#extends)"/>
-  <path class="arrow-extends" d="M 735 1318 L 735 1112" marker-end="url(#extends)"/>
-  <path class="arrow-extends" d="M 1110 1318 L 1110 1150 L 850 1150 L 850 1112" marker-end="url(#extends)"/>
-  <rect class="arrow-label-bg" x="600" y="1126" width="120" height="14"/>
-  <text class="arrow-label" x="660" y="1137" text-anchor="middle">extends</text>
+  <!-- 6. AbstractPostalCodeLookupStrategy -> ErpPostalCodeGateway -->
+  <path class="rel-depend" d="M 1700 1074 L 1756 1074" marker-end="url(#uml-arrow)" />
+  <text class="rel-label" x="1728" y="1064" text-anchor="middle">«usa»</text>
 
-  <!-- 5h. Configuration -> the three strategy beans -->
-  <path class="arrow-depend" d="M 260 1282 L 260 1316" marker-end="url(#depend)"/>
-  <path class="arrow-depend" d="M 635 1282 L 635 1316" marker-end="url(#depend)"/>
-  <path class="arrow-depend" d="M 1010 1282 L 1010 1316" marker-end="url(#depend)"/>
+  <!-- 7. Configuration instantiates the 3 strategy beans (LEFT side of each strategy card: x=240, 760, 1280) -->
+  <path class="rel-depend" d="M 240 1406 L 240 1482" marker-end="url(#uml-arrow)" />
+  <text class="rel-label" x="232" y="1452" text-anchor="end">«@Bean»</text>
 
-  <!-- 5i. Wingest gateway realizes the driven port (vertical channel) -->
-  <path class="arrow-implement" d="M 1480 1538 L 1480 1112" marker-end="url(#realize)"/>
+  <path class="rel-depend" d="M 760 1406 L 760 1482" marker-end="url(#uml-arrow)" />
+  <text class="rel-label" x="752" y="1452" text-anchor="end">«@Bean»</text>
 
-  <!-- 5j. Gateway -> repository -> entity -->
-  <path class="arrow-depend" d="M 1338 1610 L 882 1610" marker-end="url(#depend)"/>
-  <rect class="arrow-label-bg" x="1090" y="1597" width="48" height="14"/>
-  <text class="arrow-label" x="1114" y="1608" text-anchor="middle">queries</text>
-  <path class="arrow-depend" d="M 568 1610 L 512 1610" marker-end="url(#depend)"/>
+  <path class="rel-depend" d="M 1280 1406 L 1280 1482" marker-end="url(#uml-arrow)" />
+  <text class="rel-label" x="1272" y="1452" text-anchor="end">«@Bean»</text>
 
-  <!-- ============================================================== -->
-  <!-- 6. LEGEND                                                      -->
-  <!-- ============================================================== -->
-  <g id="wingest-config">
-    <rect class="annotation-box" x="200" y="1225" width="1420" height="55" rx="6" ry="6"/>
-    <text class="annotation-title" x="220" y="1248">WingestPostalCodeLookupConfiguration &#183; com.digalco.erp.shared.infrastructure.erp.wingest.postalcodes.config</text>
-    <text class="annotation-text"  x="220" y="1268">&#171;@Configuration&#187; &#183; &#171;@ConditionalOnProperty(erp.adapter=wingest)&#187; &#183; registers the three strategy beans, each with the ErpPostalCodeGateway injected</text>
-  </g>
+  <!-- 8. Concrete Strategies extend AbstractPostalCodeLookupStrategy (RIGHT side of each strategy card: x=460, 980, 1500 -> bus y=1442 -> corridor x=1660 -> AbstractPostalCodeLookupStrategy) -->
+  <path class="rel-inherit" d="M 460 1486 L 460 1442 L 1660 1442 L 1660 1218 L 1330 1218 L 1330 1160" marker-end="url(#uml-inherit)" />
+  <path class="rel-inherit" d="M 980 1486 L 980 1442" />
+  <path class="rel-inherit" d="M 1500 1486 L 1500 1442" />
+  <text class="rel-label-green" x="1495" y="1208" text-anchor="middle">«extends» (herencia hacia plantilla abstracta)</text>
+
+  <!-- 9. WingestPostalCodeGateway realizes ErpPostalCodeGateway (clean vertical corridor x=2070) -->
+  <path class="rel-realize" d="M 2070 1300 L 2070 1160" marker-end="url(#uml-realize)" />
+  <text class="rel-label" x="2082" y="1226">«realiza» (erp.adapter=wingest)</text>
+
+  <!-- 10. Gateway -> Repository -> Entity -->
+  <path class="rel-depend" d="M 2070 1490 L 2070 1526" marker-end="url(#uml-arrow)" />
+  <text class="rel-label" x="2082" y="1512">queries</text>
+
+  <path class="rel-depend" d="M 2070 1670 L 2070 1706" marker-end="url(#uml-arrow)" />
+  <text class="rel-label" x="2082" y="1692">maps</text>
+
+  <!-- ==================== LEGEND (BOTTOM) ==================== -->
   <g id="legend">
-    <rect class="legend-box" x="160" y="1760" width="1480" height="150"/>
-    <text class="legend-title" x="185" y="1786">Legend</text>
+    <rect class="legend-box" x="50" y="1914" width="2360" height="82" rx="6" ry="6" />
+    <text class="cls-name" x="76" y="1944">Notación UML 2.5</text>
 
-    <!-- Arrow types -->
-    <line class="arrow-invoke" x1="250" y1="1782" x2="310" y2="1782" marker-end="url(#invoke)"/>
-    <text class="legend-text" x="320" y="1786">invokes / consumes</text>
+    <line class="rel-assoc" x1="230" y1="1940" x2="295" y2="1940" marker-end="url(#uml-arrow)" />
+    <text class="legend-txt" x="305" y="1944">Invocación</text>
 
-    <line class="arrow-implement" x1="520" y1="1782" x2="580" y2="1782" marker-end="url(#realize)"/>
-    <text class="legend-text" x="590" y="1786">implements / realizes</text>
+    <line class="rel-depend" x1="430" y1="1940" x2="495" y2="1940" marker-end="url(#uml-arrow)" />
+    <text class="legend-txt" x="505" y="1944">Dependencia («usa» / «@Bean» / «selects»)</text>
 
-    <line class="arrow-depend" x1="800" y1="1782" x2="860" y2="1782" marker-end="url(#depend)"/>
-    <text class="legend-text" x="870" y="1786">uses / depends (dashed)</text>
+    <line class="rel-realize" x1="840" y1="1940" x2="905" y2="1940" marker-end="url(#uml-realize)" />
+    <text class="legend-txt" x="915" y="1944">Realización de interfaz («realiza»)</text>
 
-    <line class="arrow-extends" x1="1120" y1="1782" x2="1180" y2="1782" marker-end="url(#extends)"/>
-    <text class="legend-text" x="1190" y="1786">extends (inheritance)</text>
+    <line class="rel-inherit" x1="1200" y1="1940" x2="1265" y2="1940" marker-end="url(#uml-inherit)" />
+    <text class="legend-txt" x="1275" y="1944">Herencia («extends» — apunta hacia la plantilla abstracta)</text>
 
-    <!-- Stereotypes -->
-    <text class="legend-text" x="250" y="1814" font-style="italic">&#171;interface&#187;</text>
-    <text class="legend-text" x="350" y="1814" font-style="italic">&#171;use-case-impl&#187;</text>
-    <text class="legend-text" x="500" y="1814" font-style="italic">&#171;abstract&#187;</text>
-    <text class="legend-text" x="590" y="1814" font-style="italic">&#171;@Bean&#187;</text>
-    <text class="legend-text" x="680" y="1814" font-style="italic">&#171;@Entity&#187;</text>
-    <text class="legend-text" x="780" y="1814" font-style="italic">&#171;record&#187;</text>
-    <text class="legend-text" x="870" y="1814" font-style="italic">&#171;sealed&#187;</text>
+    <rect class="cls-box fill-ctrl" x="76" y="1966" width="18" height="16" />
+    <text class="legend-txt" x="102" y="1978">Controller</text>
 
-    <!-- How to read -->
-    <text class="legend-title" x="250" y="1838">How to read</text>
-    <text class="footer-text" x="250" y="1856">Top: who calls the shared use case (customer, provider, shared read path).</text>
-    <text class="footer-text" x="250" y="1872">Middle: the port, the protagonist, and the per-country strategy dispatch (factory + template).</text>
-    <text class="footer-text" x="250" y="1888">Bottom: the Wingest adapter that plugs into the driven port &#8212; gateway, JPA repository, table.</text>
-    <text class="footer-text" x="250" y="1904">Dependency arrows point downwards; inheritance arrows point upwards towards the abstract template.</text>
+    <rect class="cls-box fill-usecase" x="220" y="1966" width="18" height="16" />
+    <text class="legend-txt" x="246" y="1978">Application / Config</text>
+
+    <rect class="cls-box fill-port" x="420" y="1966" width="18" height="16" />
+    <text class="legend-txt" x="446" y="1978">Puertos / Contratos</text>
+
+    <rect class="cls-box fill-shared" x="620" y="1966" width="18" height="16" />
+    <text class="legend-txt" x="646" y="1978">Shared UseCase / Resolver</text>
+
+    <rect class="cls-box fill-domain" x="870" y="1966" width="18" height="16" />
+    <text class="legend-txt" x="896" y="1978">Proyección / Error sellado</text>
+
+    <rect class="cls-box fill-adapter" x="1120" y="1966" width="18" height="16" />
+    <text class="legend-txt" x="1146" y="1978">Adaptadores Wingest</text>
   </g>
-
-  <text class="footer-text" x="1640" y="1930" text-anchor="end">v1 &#183; module shared &#183; ADR-001 / 002 / 005 / 016 / 017 / 023</text>
 
 </svg>

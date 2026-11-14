@@ -1,362 +1,377 @@
-<?xml version="1.0" encoding="UTF-8" standalone="no"?>
-<svg xmlns="http://www.w3.org/2000/svg"
-     viewBox="0 0 1800 1540"
-     width="1800" height="1540"
-     font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2120 1440" width="2120" height="1440" font-family="system-ui, -apple-system, &#39;Segoe UI&#39;, Roboto, Helvetica, Arial, sans-serif">
 
-  <title>DeletePurchaseNoteUseCase — Ports &amp; Adapters</title>
-  <desc>Diagrama de Clean Architecture centrado en DeletePurchaseNoteUseCase del modulo purchase.
-        Layout vertical con cajas flotantes por capa:
-          (1) Driving Adapter (PurchaseNoteDeleteController) arriba
-          (2) Application Layer en medio: el caso de uso, el puerto de salida, el vocabulario de error y los value objects de identidad
-          (3) Driven Adapters (Wingest JPA) abajo
-        La identidad del albaran es el VO tipado PurchaseNoteId (exercise + number).
-        La flecha de realizacion entre el puerto y su adaptador es DIRECTA (1:1).</desc>
+  <title>DeletePurchaseNoteUseCase — Diagrama de Clases UML</title>
+  <desc>Diagrama de clases UML 2.5 para DeletePurchaseNoteUseCase del modulo purchase (ADR-025 / ADR-044 / ADR-058 / ADR-063).</desc>
 
-  <style type="text/css"><![CDATA[
-    /* --- canvas & floating-box frames --- */
-    .canvas-bg          { fill: #f7f9fc; }
-    .floating-box       { fill: #ffffff; stroke-width: 1.4; }
-    .layer-controller   { stroke: #7e57c2; }
-    .layer-application  { stroke: #2e6a9a; }
-    .layer-domain       { stroke: #b45309; }
-    .layer-infra-wingest{ stroke: #5a6470; }
-    .layer-infra-shared { stroke: #4a8068; }
+  <style type="text/css">
+    .bg               { fill: #ffffff; }
+    .title            { font-size: 22px; font-weight: 700; fill: #0f172a; }
+    .subtitle         { font-size: 13px; fill: #475569; }
 
-    .floating-box-fill-ctrl   { fill: #f6f1fb; }
-    .floating-box-fill-app    { fill: #f3f8fc; }
-    .floating-box-fill-domain { fill: #fdf7ed; }
-    .floating-box-fill-wingest{ fill: #fafafa; }
-    .floating-box-fill-shared { fill: #f4f9f5; }
+    /* UML Package (classic folder tab style) */
+    .pkg-tab          { fill: #f8fafc; stroke: #94a3b8; stroke-width: 1.4; }
+    .pkg-body         { fill: #f8fafc; fill-opacity: 0.55; stroke: #94a3b8; stroke-width: 1.4; }
+    .pkg-title        { font-size: 12px; font-weight: 700; fill: #334155; font-family: 'JetBrains Mono', 'Menlo', 'Consolas', monospace; }
 
-    .layer-title-text   { font-size: 15px; font-weight: 700; letter-spacing: 0.4px; }
-    .layer-title-ctrl   { fill: #5e3aa0; }
-    .layer-title-app    { fill: #1f4f7a; }
-    .layer-title-domain { fill: #8a4008; }
-    .layer-title-wingest{ fill: #3a424c; }
-    .layer-title-shared { fill: #356549; }
-    .layer-subtitle-text{ font-size: 11.5px; fill: #6a737d; font-style: italic; font-family: 'JetBrains Mono', 'Menlo', 'Consolas', 'Courier New', monospace; }
+    /* UML Class Boxes */
+    .cls-box          { stroke: #475569; stroke-width: 1.5; }
+    .cls-sep          { stroke: #475569; stroke-width: 1.1; }
 
-    /* --- class box internals --- */
-    .class-box          { stroke: #aab2bc; stroke-width: 1.2; fill: #ffffff; }
-    .class-header-bg    { fill: #f3f6fa; }
-    .class-hero-header  { fill: #2e6a9a; }
-    .class-hero-box     { stroke: #1f4f7a; stroke-width: 2.2; fill: #ffffff; filter: url(#hero-shadow); }
-    .class-port-header  { fill: #eaf2fb; }
-    .class-controller-header { fill: #ede4f7; }
-    .class-shared-header { fill: #eef6f0; }
-    .class-wingest-header { fill: #eef0f3; }
-    .class-domain-header { fill: #f6e6c8; }
+    /* Role colors */
+    .fill-ctrl        { fill: #f3e8ff; }
+    .fill-usecase     { fill: #dbeafe; }
+    .fill-port        { fill: #e0f2fe; }
+    .fill-domain      { fill: #fef3c7; }
+    .fill-shared      { fill: #dcfce7; }
+    .fill-adapter     { fill: #f1f5f9; }
+    .fill-error       { fill: #fee2e2; }
 
-    .class-stereotype     { font-size: 10.5px; font-style: italic; fill: #6a737d; }
-    .class-name           { font-size: 13.5px; font-weight: 700; fill: #1a2330; }
-    .class-name-italic    { font-size: 13.5px; font-weight: 700; font-style: italic; fill: #1a2330; }
-    .class-name-hero      { font-size: 15px; font-weight: 700; fill: #1a2330; }
-    .class-package        { font-size: 9.5px; fill: #6a737d; font-family: 'JetBrains Mono', 'Menlo', 'Consolas', 'Courier New', monospace; }
-    .class-sep            { stroke: #d0d6dc; stroke-width: 1; }
-    .class-section        { font-size: 9px; font-weight: 600; fill: #8a929c; letter-spacing: 0.6px; text-transform: uppercase; }
-    .field-text           { font-size: 11px; fill: #24292e; font-family: 'JetBrains Mono', 'Menlo', 'Consolas', 'Courier New', monospace; }
-    .field-text-hero      { font-size: 11.5px; fill: #1a2330; font-family: 'JetBrains Mono', 'Menlo', 'Consolas', 'Courier New', monospace; }
-    .field-mod            { fill: #2e6a9a; font-weight: 700; }
-    .method-text          { font-size: 11px; fill: #24292e; font-family: 'JetBrains Mono', 'Menlo', 'Consolas', 'Courier New', monospace; }
-    .method-return        { fill: #6a4a9a; font-weight: 700; }
-    .method-name          { font-weight: 700; }
-    .note-text            { font-size: 10.5px; font-style: italic; fill: #5a6470; }
+    .stereo           { font-size: 10.5px; font-style: italic; fill: #475569; }
+    .cls-name         { font-size: 13.5px; font-weight: 700; fill: #0f172a; }
+    .cls-name-it      { font-size: 13.5px; font-weight: 700; font-style: italic; fill: #0f172a; }
+    .member           { font-size: 11px; fill: #1e293b; font-family: 'JetBrains Mono', 'Menlo', 'Consolas', monospace; }
+    .member-muted     { font-size: 11px; fill: #64748b; font-family: 'JetBrains Mono', 'Menlo', 'Consolas', monospace; }
 
-    /* --- group frame (domain) --- */
-    .group-frame          { fill: none; stroke: #b45309; stroke-width: 1.4; stroke-dasharray: 7 4; }
-    .group-title          { font-size: 13px; font-weight: 700; fill: #8a4008; letter-spacing: 0.4px; }
+    /* UML Connectors */
+    .rel-depend       { stroke: #475569; stroke-width: 1.5; stroke-dasharray: 6 4; fill: none; }
+    .rel-assoc        { stroke: #334155; stroke-width: 1.6; fill: none; }
+    .rel-realize      { stroke: #334155; stroke-width: 1.6; stroke-dasharray: 6 4; fill: none; }
+    .rel-inherit      { stroke: #334155; stroke-width: 1.6; fill: none; }
+    .rel-label        { font-size: 10.5px; font-style: italic; fill: #475569; }
+    .mult             { font-size: 11px; font-weight: 600; fill: #334155; }
 
-    /* --- titles --- */
-    .title-main     { font-size: 24px; font-weight: 700; fill: #1a2330; }
-    .title-sub      { font-size: 13px; fill: #5a6470; }
-    .title-accent   { font-size: 13px; font-weight: 700; fill: #2e6a9a; letter-spacing: 0.6px; text-transform: uppercase; }
-
-    /* --- arrows --- */
-    .arrow-implement  { stroke: #2e6a9a; stroke-width: 1.6; fill: none; }
-    .arrow-depend     { stroke: #5a6470; stroke-width: 1.4; stroke-dasharray: 6 3; fill: none; }
-    .arrow-invoke     { stroke: #2e6a9a; stroke-width: 1.8; fill: none; }
-    .arrow-label      { font-size: 10px; font-style: italic; fill: #5a6470; }
-    .arrow-label-bg   { fill: #f7f9fc; }
-
-    /* --- legend --- */
-    .legend-box     { fill: #ffffff; stroke: #aab2bc; stroke-width: 1; }
-    .legend-title   { font-size: 12px; font-weight: 700; fill: #1a2330; }
-    .legend-text    { font-size: 11px; fill: #24292e; font-family: 'JetBrains Mono', 'Menlo', 'Consolas', 'Courier New', monospace; }
-    .footer-text    { font-size: 10.5px; fill: #6a737d; font-style: italic; }
-  ]]></style>
+    .legend-box       { fill: #f8fafc; stroke: #cbd5e1; stroke-width: 1.2; }
+    .legend-txt       { font-size: 11.5px; fill: #334155; }
+  </style>
 
   <defs>
-    <marker id="realize" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" orient="auto">
-      <path d="M 1 1 L 11 6 L 1 11 z" fill="#ffffff" stroke="#2e6a9a" stroke-width="1.4"/>
+    <!-- UML Open Arrow (Dependency / Association navigation) -->
+    <marker id="uml-arrow" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="11" markerHeight="11" orient="auto">
+      <path d="M 2 2 L 10 6 L 2 10" fill="none" stroke="#334155" stroke-width="1.6" />
     </marker>
-    <marker id="depend" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" orient="auto">
-      <path d="M 0 0 L 10 5 L 0 10 z" fill="#5a6470"/>
+    <!-- UML Hollow Triangle (Realization / Generalization) -->
+    <marker id="uml-realize" viewBox="0 0 14 14" refX="12" refY="7" markerWidth="13" markerHeight="13" orient="auto">
+      <path d="M 2 2 L 12 7 L 2 12 z" fill="#ffffff" stroke="#334155" stroke-width="1.6" />
     </marker>
-    <marker id="invoke" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" orient="auto">
-      <path d="M 0 0 L 10 5 L 0 10 z" fill="#2e6a9a"/>
+    <!-- UML Filled Diamond (Composition) -->
+    <marker id="uml-comp" viewBox="0 0 16 12" refX="2" refY="6" markerWidth="14" markerHeight="11" orient="auto">
+      <path d="M 2 6 L 8 2 L 14 6 L 8 10 z" fill="#334155" stroke="#334155" stroke-width="1.2" />
     </marker>
-
-    <filter id="hero-shadow" x="-5%" y="-5%" width="110%" height="115%">
-      <feDropShadow dx="2" dy="3" stdDeviation="3" flood-color="#1a2330" flood-opacity="0.18"/>
-    </filter>
   </defs>
 
-  <!-- ==================== CANVAS ==================== -->
-  <rect class="canvas-bg" x="0" y="0" width="1800" height="1525"/>
+  <rect class="bg" x="0" y="0" width="2120" height="1440" />
 
-  <!-- ==================== TITLE ==================== -->
-  <text class="title-main"   x="900" y="42" text-anchor="middle">DeletePurchaseNoteUseCase — Ports &amp; Adapters</text>
-  <text class="title-sub"    x="900" y="66" text-anchor="middle">
-    Clean Architecture · módulo <tspan font-weight="700">purchase</tspan> · Driven Adapter <tspan font-weight="700">wingest</tspan> · Floating-box layout, direct port → adapter relations
-  </text>
-  <text class="title-accent" x="900" y="88" text-anchor="middle">Fuente de verdad: AGENTS.md §8 + ADR-001, ADR-002, ADR-005, ADR-008, ADR-025, ADR-037, ADR-044, ADR-049, ADR-052, ADR-058</text>
+  <!-- HEADER -->
+  <text class="title" x="50" y="44">DeletePurchaseNoteUseCase — Diagrama de Clases UML</text>
+  <text class="subtitle" x="50" y="66">Módulo purchase · Borrado de albarán no facturado (ADR-025 / ADR-044) · Taxonomía canónica de excepciones (ADR-058 / ADR-063)</text>
 
-  <!-- ==================== FLOATING BOX 1 - DRIVING ADAPTER ==================== -->
-  <g id="floating-controller">
-    <rect class="floating-box floating-box-fill-ctrl layer-controller"
-          x="520" y="120" width="760" height="290" rx="8" ry="8"/>
-    <text class="layer-title-text layer-title-ctrl" x="900" y="148" text-anchor="middle">ADAPTADOR DE ENTRADA</text>
-    <text class="layer-subtitle-text" x="900" y="166" text-anchor="middle">infrastructure.http.controller (transporte REST)</text>
+  <!-- ==================== PACKAGE 1: HTTP CONTROLLER ==================== -->
+  <g id="pkg-http">
+    <path class="pkg-tab" d="M 480 112 L 480 88 L 815 88 L 830 112 Z" />
+    <rect class="pkg-body" x="480" y="112" width="660" height="168" />
+    <text class="pkg-title" x="494" y="105">purchase.infrastructure.http.controller</text>
 
-    <g id="controller">
-      <rect class="class-box" x="540" y="180" width="720" height="200"/>
-      <rect class="class-header-bg class-controller-header" x="540" y="180" width="720" height="22"/>
-      <text class="class-section" x="900" y="196" text-anchor="middle">ADAPTADOR DE ENTRADA · controller REST</text>
-
-      <text class="class-stereotype" x="552" y="220">«rest-controller» » @RestController</text>
-      <text class="note-text" x="552" y="234">@RequestMapping("/api/purchase-notes")</text>
-      <text class="note-text" x="552" y="248">@ConditionalOnProperty(name="erp.adapter", havingValue="wingest")</text>
-      <text class="class-name"   x="552" y="272">PurchaseNoteDeleteController</text>
-      <text class="class-package" x="552" y="288">com.digalco.erp.purchase.infrastructure.http.controller</text>
-      <line class="class-sep" x1="540" y1="298" x2="1260" y2="298"/>
-      <text class="method-text" x="552" y="316" font-size="10">
-        <tspan class="method-return">ResponseEntity&lt;?&gt;</tspan>  <tspan class="method-name">delete</tspan>(<tspan class="field-mod">int</tspan> exercise, <tspan class="field-mod">int</tspan> number)
-      </text>
-      <text class="note-text" x="552" y="334">• DELETE /api/purchase-notes/{exercise}/{number} → 204 No Content</text>
-      <text class="note-text" x="552" y="352">• 404 not_found · 409 already_invoiced · 400/422 validation · 503 technical_error</text>
-      <text class="note-text" x="552" y="370">• construye el comando: new DeletePurchaseNoteCommand(Exercise.create(exercise), PurchaseNoteNumber.create(number))</text>
+    <g id="cls-controller">
+      <rect class="cls-box fill-ctrl" x="510" y="130" width="600" height="132" />
+      <text class="stereo" x="810" y="148" text-anchor="middle">«rest-controller» · @RequestMapping("/api/purchase-notes") · erp.adapter=wingest</text>
+      <text class="cls-name" x="810" y="166" text-anchor="middle">PurchaseNoteDeleteController</text>
+      <line class="cls-sep" x1="510" y1="174" x2="1110" y2="174" />
+      <text class="member" x="524" y="194">- deleteUseCase : DeletePurchaseNoteUseCase</text>
+      <line class="cls-sep" x1="510" y1="206" x2="1110" y2="206" />
+      <text class="member" x="524" y="226">+ delete(int exercise, int number) : ResponseEntity[?]</text>
+      <text class="member-muted" x="524" y="244">// DELETE /{exercise}/{number} → 204 · crea DeletePurchaseNoteCommand</text>
     </g>
   </g>
 
-  <!-- ==================== FLOATING BOX 2 - APPLICATION LAYER ==================== -->
-  <g id="floating-application">
-    <rect class="floating-box floating-box-fill-app layer-application"
-          x="100" y="440" width="1600" height="590" rx="10" ry="10"/>
-    <text class="layer-title-text layer-title-app" x="130" y="468">CAPA DE APLICACIÓN — módulo purchase</text>
-    <text class="layer-subtitle-text" x="130" y="486">com.digalco.erp.purchase.application.* · los puertos se declaran aquí, el comportamiento se implementa aquí</text>
+  <!-- ==================== PACKAGE 2: PURCHASE APPLICATION ==================== -->
+  <g id="pkg-purchase-app">
+    <path class="pkg-tab" d="M 50 356 L 50 332 L 320 332 L 335 356 Z" />
+    <rect class="pkg-body" x="50" y="356" width="1170" height="390" />
+    <text class="pkg-title" x="64" y="349">purchase.application</text>
 
-    <!-- 2a. Driven port -->
-    <g id="port-erp-purchase-note">
-      <rect class="class-box" x="140" y="500" width="360" height="260"/>
-      <rect class="class-header-bg class-port-header" x="140" y="500" width="360" height="22"/>
-      <text class="class-section" x="320" y="516" text-anchor="middle">PUERTO DE SALIDA</text>
-      <text class="class-stereotype" x="152" y="540">«interface»</text>
-      <text class="class-name-italic" x="152" y="560">ErpPurchaseNoteGateway</text>
-      <text class="class-package" x="152" y="576">com.digalco.erp.purchase</text>
-      <text class="class-package" x="152" y="588">.application.ports</text>
-      <line class="class-sep" x1="140" y1="598" x2="500" y2="598"/>
-      <text class="method-text" x="152" y="614" font-size="9.5"><tspan class="method-return">boolean</tspan> exists(<tspan class="field-mod">PurchaseNoteId</tspan> id)</text>
-      <text class="method-text" x="152" y="630" font-size="9.5"><tspan class="method-return">boolean</tspan> isAlreadyInvoiced(<tspan class="field-mod">PurchaseNoteId</tspan> id)</text>
-      <text class="method-text" x="152" y="646" font-size="9.5"><tspan class="method-return">void</tspan> delete(<tspan class="field-mod">PurchaseNoteId</tspan> id)</text>
-      <text class="method-text" x="152" y="668" font-size="9.5" fill="#aab2bc"><tspan class="method-return">void</tspan> save(<tspan class="field-mod">PurchaseNote</tspan> note)</text>
-      <text class="note-text" x="152" y="696">• este caso de uso consume exists,</text>
-      <text class="note-text" x="152" y="710">  isAlreadyInvoiced y delete</text>
-      <text class="note-text" x="152" y="728">• save lo consume SyncPurchaseNoteUseCase:</text>
-      <text class="note-text" x="152" y="742">  el puerto es el mismo, el caso de uso es otro</text>
+    <!-- ErpPurchaseNoteGateway (Port) -->
+    <g id="cls-port">
+      <rect class="cls-box fill-port" x="80" y="420" width="380" height="196" />
+      <text class="stereo" x="270" y="438" text-anchor="middle">«interface» · application.ports</text>
+      <text class="cls-name-it" x="270" y="456" text-anchor="middle">ErpPurchaseNoteGateway</text>
+      <line class="cls-sep" x1="80" y1="464" x2="460" y2="464" />
+      <line class="cls-sep" x1="80" y1="469" x2="460" y2="469" />
+      <text class="member" x="94" y="490">+ exists(PurchaseNoteId) : boolean</text>
+      <text class="member" x="94" y="508">+ isAlreadyInvoiced(PurchaseNoteId) : boolean</text>
+      <text class="member" x="94" y="526">+ delete(PurchaseNoteId) : void</text>
+      <line class="cls-sep" x1="80" y1="540" x2="460" y2="540" />
+      <text class="member-muted" x="94" y="560">+ save(PurchaseNote, ...) : PurchaseNote</text>
+      <text class="member-muted" x="94" y="578">// usado por SyncPurchaseNoteUseCase</text>
     </g>
 
-    <!-- 2b. HERO use case -->
-    <g id="usecase-impl">
-      <rect class="class-hero-box" x="560" y="500" width="760" height="340"/>
-      <rect class="class-hero-header" x="560" y="500" width="760" height="32"/>
-      <text x="576" y="522" font-size="11" font-weight="700" fill="#ffffff" letter-spacing="0.6px">CASO DE USO · PROTAGONISTA · «@Bean» (PurchaseNoteDeleteConfiguration)</text>
-
-      <text class="class-stereotype" x="576" y="548">«use-case» » final · clase concreta, sin interfaz (ADR-059)</text>
-      <text class="class-name-hero" x="576" y="570">DeletePurchaseNoteUseCase</text>
-      <text class="class-package"     x="576" y="588">com.digalco.erp.purchase.application.usecase</text>
-
-      <line class="class-sep" x1="560" y1="602" x2="1320" y2="602"/>
-
-      <text class="class-section" x="576" y="620">DEPENDENCIAS INYECTADAS POR CONSTRUCTOR (1)</text>
-
-      <text class="field-text-hero" x="576" y="642">− <tspan class="field-mod">ErpPurchaseNoteGateway</tspan>              gateway</text>
-
-      <line class="class-sep" x1="560" y1="658" x2="1320" y2="658"/>
-
-      <text class="method-text" x="576" y="680">
-        <tspan class="method-return">Result&lt;Void, PurchaseNoteDeleteError&gt;</tspan>  <tspan class="method-name">execute</tspan>(<tspan class="field-mod">DeletePurchaseNoteCommand</tspan> command)
-      </text>
-
-      <text class="note-text" x="576" y="704">• gateway.exists(id) — vacío = 404 not_found</text>
-      <text class="note-text" x="576" y="724">• gateway.isAlreadyInvoiced(id) → 409 already_invoiced (NUMFAC &gt; 0, ADR-025)</text>
-      <text class="note-text" x="576" y="744">• gateway.delete(id) — el adaptador vuelve a leer NUMFAC en la transacción</text>
-      <text class="note-text" x="576" y="764">• el orden de guardia es 404 antes que 409 (ADR-044 §2.6)</text>
-      <text class="note-text" x="576" y="784">• la identidad es el VO tipado PurchaseNoteId (exercise + number)</text>
-      <text class="note-text" x="576" y="804">• el canal 'B' es del adaptador: nunca forma parte de la identidad (ADR-049)</text>
+    <!-- DeletePurchaseNoteUseCase -->
+    <g id="cls-usecase">
+      <rect class="cls-box fill-usecase" x="540" y="382" width="640" height="188" />
+      <text class="stereo" x="860" y="400" text-anchor="middle">«use-case» · final · @Bean (PurchaseNoteDeleteConfiguration)</text>
+      <text class="cls-name" x="860" y="418" text-anchor="middle">DeletePurchaseNoteUseCase</text>
+      <line class="cls-sep" x1="540" y1="426" x2="1180" y2="426" />
+      <text class="member" x="554" y="446">- gateway : ErpPurchaseNoteGateway</text>
+      <line class="cls-sep" x1="540" y1="458" x2="1180" y2="458" />
+      <text class="member" x="554" y="478">+ execute(DeletePurchaseNoteCommand) : void</text>
+      <text class="member-muted" x="554" y="498">// 1. exists(id) → si false: PurchaseNoteNotFoundException (404)</text>
+      <text class="member-muted" x="554" y="514">// 2. isAlreadyInvoiced(id) → si true: PurchaseNoteAlreadyInvoicedException (409)</text>
+      <text class="member-muted" x="554" y="530">// 3. delete(id) → borra líneas y cabecera en transacción (ADR-025 / ADR-044)</text>
     </g>
 
-    <!-- 2c. Closed error vocabulary -->
-    <g id="collab-error-vocabulary">
-      <rect class="class-box" x="560" y="860" width="760" height="140"/>
-      <rect class="class-header-bg" x="560" y="860" width="760" height="22" fill="#eaf2fb"/>
-      <text class="class-section" x="940" y="876" text-anchor="middle">VOCABULARIO CERRADO DE ERROR</text>
-      <text class="class-stereotype" x="576" y="900">«sealed interface»</text>
-      <text class="class-name-italic" x="576" y="920">PurchaseNoteDeleteError</text>
-      <text class="class-package" x="576" y="936">com.digalco.erp.purchase.application.error</text>
-      <line class="class-sep" x1="560" y1="946" x2="1320" y2="946"/>
-      <text class="method-text" x="576" y="966" font-size="9.5">NotFound(<tspan class="field-mod">PurchaseNoteId</tspan> id) · AlreadyInvoiced(<tspan class="field-mod">PurchaseNoteId</tspan> id)</text>
-      <text class="note-text" x="576" y="988">• el contrato de error es propio del módulo: dos variantes y nada más (ADR-044) · el advice global lo traduce a 404 y 409 (ADR-058)</text>
-    </g>
-
-    <!-- 2d. DOMAIN group frame (dashed) -->
-    <g id="domain-group">
-      <rect class="group-frame" x="1360" y="500" width="330" height="500" rx="8" ry="8"/>
-      <text class="group-title" x="1378" y="524">DOMINIO · identidad</text>
-      <text class="layer-subtitle-text" x="1378" y="542">value objects de identidad (purchase + shared)</text>
-
-      <g id="vo-purchase-note-id">
-        <rect class="class-box" x="1380" y="556" width="290" height="148"/>
-        <rect class="class-header-bg class-domain-header" x="1380" y="556" width="290" height="22"/>
-        <text class="class-section" x="1525" y="572" text-anchor="middle">VALUE OBJECT · PURCHASE</text>
-        <text class="class-stereotype" x="1392" y="594">«record»</text>
-        <text class="class-name-italic" x="1392" y="612">PurchaseNoteId</text>
-        <text class="class-package" x="1392" y="626">com.digalco.erp.purchase.domain</text>
-        <text class="class-package" x="1392" y="638">.model.vo</text>
-        <line class="class-sep" x1="1380" y1="648" x2="1670" y2="648"/>
-        <text class="field-text" x="1392" y="662" font-size="10">− <tspan class="field-mod">Exercise</tspan> exercise</text>
-        <text class="field-text" x="1392" y="674" font-size="10">− <tspan class="field-mod">PurchaseNoteNumber</tspan> number</text>
-        <text class="method-text" x="1392" y="688" font-size="9"><tspan class="method-return">static</tspan> PurchaseNoteId create(</text>
-        <text class="method-text" x="1402" y="699" font-size="9">  <tspan class="field-mod">Exercise</tspan>, <tspan class="field-mod">PurchaseNoteNumber</tspan>)</text>
-      </g>
-
-      <g id="vo-exercise">
-        <rect class="class-box" x="1380" y="714" width="290" height="124"/>
-        <rect class="class-header-bg class-domain-header" x="1380" y="714" width="290" height="22"/>
-        <text class="class-section" x="1525" y="730" text-anchor="middle">VALUE OBJECT · SHARED</text>
-        <text class="class-stereotype" x="1392" y="752">«record»</text>
-        <text class="class-name-italic" x="1392" y="770">Exercise</text>
-        <text class="class-package" x="1392" y="784">com.digalco.erp.shared.domain</text>
-        <text class="class-package" x="1392" y="796">.valueobjects.fiscal</text>
-        <line class="class-sep" x1="1380" y1="806" x2="1670" y2="806"/>
-        <text class="method-text" x="1392" y="822" font-size="10"><tspan class="method-return">static</tspan> Exercise create(</text>
-        <text class="method-text" x="1402" y="834" font-size="10">  <tspan class="field-mod">int</tspan> value)</text>
-      </g>
-
-      <g id="vo-purchase-note-number">
-        <rect class="class-box" x="1380" y="848" width="290" height="124"/>
-        <rect class="class-header-bg class-domain-header" x="1380" y="848" width="290" height="22"/>
-        <text class="class-section" x="1525" y="864" text-anchor="middle">VALUE OBJECT · PURCHASE</text>
-        <text class="class-stereotype" x="1392" y="886">«record»</text>
-        <text class="class-name-italic" x="1392" y="904">PurchaseNoteNumber</text>
-        <text class="class-package" x="1392" y="918">com.digalco.erp.purchase.domain</text>
-        <text class="class-package" x="1392" y="930">.model.vo</text>
-        <line class="class-sep" x1="1380" y1="940" x2="1670" y2="940"/>
-        <text class="method-text" x="1392" y="956" font-size="10"><tspan class="method-return">static</tspan> PurchaseNoteNumber</text>
-        <text class="method-text" x="1402" y="968" font-size="10">  create(<tspan class="field-mod">int</tspan> value)   «&gt; 0»</text>
-      </g>
+    <!-- DeletePurchaseNoteCommand -->
+    <g id="cls-command">
+      <rect class="cls-box fill-usecase" x="540" y="608" width="380" height="118" />
+      <text class="stereo" x="730" y="626" text-anchor="middle">«record» · application.command</text>
+      <text class="cls-name" x="730" y="644" text-anchor="middle">DeletePurchaseNoteCommand</text>
+      <line class="cls-sep" x1="540" y1="652" x2="920" y2="652" />
+      <text class="member" x="554" y="672">- exercise : Exercise</text>
+      <text class="member" x="554" y="688">- number : NoteNumber</text>
+      <line class="cls-sep" x1="540" y1="698" x2="920" y2="698" />
+      <text class="member" x="554" y="716">+ toId() : PurchaseNoteId</text>
     </g>
   </g>
 
-  <!-- ==================== FLOATING BOX 3 - DRIVEN ADAPTERS ==================== -->
-  <g id="floating-wingest">
-    <rect class="floating-box floating-box-fill-wingest layer-infra-wingest"
-          x="100" y="1060" width="1600" height="350" rx="8" ry="8"/>
-    <text class="layer-title-text layer-title-wingest" x="130" y="1088">ADAPTADORES DE SALIDA · paquete <tspan font-style="italic">wingest</tspan></text>
-    <text class="layer-subtitle-text" x="130" y="1106">com.digalco.erp.purchase.infrastructure.erp.wingest.gateway / .repository · JDBC contra el ERP Externo</text>
+  <!-- ==================== PACKAGE 3: DOMAIN IDENTITY (TOP RIGHT) ==================== -->
+  <g id="pkg-domain-id">
+    <path class="pkg-tab" d="M 1290 112 L 1290 88 L 1605 88 L 1620 112 Z" />
+    <rect class="pkg-body" x="1290" y="112" width="780" height="430" />
+    <text class="pkg-title" x="1304" y="105">purchase.domain.model.vo + shared.domain</text>
 
-    <g id="adapter-wingest-gw">
-      <rect class="class-box" x="120" y="1140" width="460" height="246"/>
-      <rect class="class-header-bg class-wingest-header" x="120" y="1140" width="460" height="22"/>
-      <text class="class-section" x="350" y="1156" text-anchor="middle">ADAPTADOR DE SALIDA · GATEWAY WINGEST</text>
-      <text class="class-stereotype" x="132" y="1190">«adapter»</text>
-      <text class="class-stereotype" x="132" y="1204">@Component » @ConditionalOnProperty(</text>
-      <text class="class-stereotype" x="142" y="1218">erp.adapter=wingest)</text>
-      <text class="class-name"   x="132" y="1240">WingestPurchaseNoteGateway</text>
-      <text class="class-package" x="132" y="1256">com.digalco.erp.purchase.infrastructure</text>
-      <text class="class-package" x="132" y="1268">.erp.wingest.gateway</text>
-      <line class="class-sep" x1="120" y1="1278" x2="580" y2="1278"/>
-      <text class="method-text" x="132" y="1296" font-size="10">implements ErpPurchaseNoteGateway</text>
-      <text class="method-text" x="132" y="1314" font-size="10">• @Transactional delete(<tspan class="field-mod">PurchaseNoteId</tspan> id)</text>
-      <text class="method-text" x="132" y="1330" font-size="10">• lineRepository.deleteAll(lines) + flush, luego</text>
-      <text class="method-text" x="142" y="1344" font-size="10">  headerRepository.delete(entity) — FK albfaclp → albfaccp</text>
-      <text class="method-text" x="132" y="1360" font-size="10">• vuelve a leer NUMFAC &gt; 0 dentro de la transacción</text>
-      <text class="method-text" x="132" y="1376" font-size="10">• DataAccessException → 503 technical_error (ADR-056 / ADR-058)</text>
+    <!-- PurchaseNoteId -->
+    <g id="cls-purchase-note-id">
+      <rect class="cls-box fill-domain" x="1450" y="132" width="460" height="156" />
+      <text class="stereo" x="1680" y="150" text-anchor="middle">«record» · Identidad del Agregado (sin serie ni canal, ADR-049 / ADR-053)</text>
+      <text class="cls-name" x="1680" y="168" text-anchor="middle">PurchaseNoteId</text>
+      <line class="cls-sep" x1="1450" y1="176" x2="1910" y2="176" />
+      <text class="member" x="1464" y="196">- exercise : Exercise</text>
+      <text class="member" x="1464" y="212">- number : NoteNumber</text>
+      <line class="cls-sep" x1="1450" y1="224" x2="1910" y2="224" />
+      <text class="member" x="1464" y="244">+ create(Exercise, NoteNumber) : PurchaseNoteId</text>
+      <text class="member" x="1464" y="260">+ exercise() : Exercise · + number() : NoteNumber</text>
     </g>
 
-    <g id="adapter-header-repo">
-      <rect class="class-box" x="640" y="1140" width="520" height="122"/>
-      <rect class="class-header-bg class-wingest-header" x="640" y="1140" width="520" height="22"/>
-      <text class="class-section" x="900" y="1156" text-anchor="middle">ADAPTADOR DE SALIDA · JPA CABECERA</text>
-      <text class="class-stereotype" x="652" y="1180">«interface» · JpaRepository&lt;PurchaseNoteEntity, PurchaseNoteEntityId&gt;</text>
-      <text class="class-name" x="652" y="1200">WingestPurchaseNoteJpaRepository</text>
-      <text class="class-package" x="652" y="1216">...infrastructure.erp.wingest.repository</text>
-      <text class="method-text" x="652" y="1236" font-size="9.5">• tabla albfaccp · clave (CAN, EJEALB, NUMALB) · delete(entity)</text>
-      <text class="method-text" x="652" y="1252" font-size="9.5">• findBillingStatusByIdCanAndIdEjealbAndIdNumalb → PurchaseNoteBillingStatus</text>
+    <!-- Exercise (shared) -->
+    <g id="cls-exercise">
+      <rect class="cls-box fill-shared" x="1320" y="362" width="340" height="154" />
+      <text class="stereo" x="1490" y="380" text-anchor="middle">«record» · shared.domain.valueobjects.fiscal</text>
+      <text class="cls-name" x="1490" y="398" text-anchor="middle">Exercise</text>
+      <line class="cls-sep" x1="1320" y1="406" x2="1660" y2="406" />
+      <text class="member" x="1334" y="426">- value : int</text>
+      <line class="cls-sep" x1="1320" y1="438" x2="1660" y2="438" />
+      <text class="member" x="1334" y="458">+ create(int) : Exercise</text>
+      <text class="member" x="1334" y="474">+ value() : int</text>
+      <text class="member" x="1334" y="490">+ twoDigitCode() : String</text>
     </g>
 
-    <g id="adapter-line-repo">
-      <rect class="class-box" x="1200" y="1140" width="480" height="122"/>
-      <rect class="class-header-bg class-wingest-header" x="1200" y="1140" width="480" height="22"/>
-      <text class="class-section" x="1440" y="1156" text-anchor="middle">ADAPTADOR DE SALIDA · JPA LÍNEAS</text>
-      <text class="class-stereotype" x="1212" y="1180">«interface» · JpaRepository&lt;PurchaseNoteLineEntity, Integer&gt;</text>
-      <text class="class-name" x="1212" y="1200">WingestPurchaseNoteLineJpaRepository</text>
-      <text class="class-package" x="1212" y="1216">...infrastructure.erp.wingest.repository</text>
-      <text class="method-text" x="1212" y="1236" font-size="9.5">• tabla albfaclp · findBy...OrderByIdentificationNumlinAsc · deleteAll</text>
-      <text class="method-text" x="1212" y="1252" font-size="9.5">• se borran antes que la cabecera: FK albfaclp → albfaccp</text>
+    <!-- NoteNumber (shared) -->
+    <g id="cls-note-number">
+      <rect class="cls-box fill-shared" x="1700" y="362" width="340" height="154" />
+      <text class="stereo" x="1870" y="380" text-anchor="middle">«record» · shared.domain.valueobjects.fiscal</text>
+      <text class="cls-name" x="1870" y="398" text-anchor="middle">NoteNumber</text>
+      <line class="cls-sep" x1="1700" y1="406" x2="2040" y2="406" />
+      <text class="member" x="1714" y="426">- value : int  { value > 0 }</text>
+      <line class="cls-sep" x1="1700" y1="438" x2="2040" y2="438" />
+      <text class="member" x="1714" y="458">+ create(int) : NoteNumber</text>
+      <text class="member" x="1714" y="474">+ value() : int</text>
     </g>
   </g>
 
-  <!-- ==================== ARROWS ==================== -->
+  <!-- ==================== PACKAGE 4: CANONICAL EXCEPTIONS (BOTTOM RIGHT) ==================== -->
+  <g id="pkg-exceptions">
+    <path class="pkg-tab" d="M 1290 612 L 1290 588 L 1665 588 L 1680 612 Z" />
+    <rect class="pkg-body" x="1290" y="612" width="780" height="590" />
+    <text class="pkg-title" x="1304" y="605">shared.domain.exception + purchase.domain.exception</text>
 
-  <!-- Controller invokes the use case -->
-  <path class="arrow-invoke" d="M 900 380 L 900 496" marker-end="url(#invoke)"/>
-  <rect class="arrow-label-bg" x="845" y="424" width="110" height="14"/>
-  <text class="arrow-label" x="900" y="435" text-anchor="middle">invoca</text>
+    <!-- Shared Base Exceptions -->
+    <g id="cls-not-found-ex">
+      <rect class="cls-box fill-shared" x="1320" y="636" width="335" height="122" />
+      <text class="stereo" x="1487" y="654" text-anchor="middle">«abstract» · HTTP 404 (ADR-058)</text>
+      <text class="cls-name-it" x="1487" y="672" text-anchor="middle">NotFoundException</text>
+      <line class="cls-sep" x1="1320" y1="680" x2="1655" y2="680" />
+      <text class="member" x="1334" y="700">- code : String = "not_found"</text>
+      <line class="cls-sep" x1="1320" y1="712" x2="1655" y2="712" />
+      <text class="member" x="1334" y="732">+ httpStatus() : 404</text>
+    </g>
 
-  <!-- Use case depends on the port -->
-  <path class="arrow-depend" d="M 556 560 L 504 560" marker-end="url(#depend)"/>
-  <rect class="arrow-label-bg" x="492" y="540" width="130" height="14"/>
-  <text class="arrow-label" x="557" y="551" text-anchor="middle">usa (depende de)</text>
+    <g id="cls-conflict-ex">
+      <rect class="cls-box fill-shared" x="1705" y="636" width="335" height="122" />
+      <text class="stereo" x="1872" y="654" text-anchor="middle">«abstract» · HTTP 409 (ADR-058)</text>
+      <text class="cls-name-it" x="1872" y="672" text-anchor="middle">ConflictException</text>
+      <line class="cls-sep" x1="1705" y1="680" x2="2040" y2="680" />
+      <text class="member" x="1719" y="700">- code : String = "already_invoiced"</text>
+      <line class="cls-sep" x1="1705" y1="712" x2="2040" y2="712" />
+      <text class="member" x="1719" y="732">+ httpStatus() : 409</text>
+    </g>
 
-  <!-- Use case returns the closed error vocabulary -->
-  <path class="arrow-depend" d="M 940 840 L 940 856" marker-end="url(#depend)"/>
+    <!-- Purchase Specific Exceptions -->
+    <g id="cls-pn-not-found">
+      <rect class="cls-box fill-error" x="1320" y="838" width="335" height="126" />
+      <text class="stereo" x="1487" y="856" text-anchor="middle">«exception» · purchase.domain (ADR-063)</text>
+      <text class="cls-name" x="1487" y="874" text-anchor="middle">PurchaseNoteNotFoundException</text>
+      <line class="cls-sep" x1="1320" y1="882" x2="1655" y2="882" />
+      <text class="member" x="1334" y="902">- id : PurchaseNoteId</text>
+      <line class="cls-sep" x1="1320" y1="914" x2="1655" y2="914" />
+      <text class="member" x="1334" y="934">+ of(PurchaseNoteId) : Exception</text>
+    </g>
 
-  <!-- Use case reads the identity value objects -->
-  <path class="arrow-depend" d="M 1320 600 L 1356 600" marker-end="url(#depend)"/>
+    <g id="cls-pn-invoiced">
+      <rect class="cls-box fill-error" x="1705" y="838" width="335" height="126" />
+      <text class="stereo" x="1872" y="856" text-anchor="middle">«exception» · purchase.domain (ADR-063)</text>
+      <text class="cls-name" x="1872" y="874" text-anchor="middle">PurchaseNoteAlreadyInvoicedException</text>
+      <line class="cls-sep" x1="1705" y1="882" x2="2040" y2="882" />
+      <text class="member" x="1719" y="902">- id : PurchaseNoteId</text>
+      <line class="cls-sep" x1="1705" y1="914" x2="2040" y2="914" />
+      <text class="member" x="1719" y="934">+ of(PurchaseNoteId) : Exception</text>
+    </g>
 
-  <!-- Port realizes its adapter (direct 1:1; realization points at the interface) -->
-  <path class="arrow-implement" d="M 320 1136 L 320 764" marker-end="url(#realize)"/>
-  <rect class="arrow-label-bg" x="333" y="946" width="120" height="14"/>
-  <text class="arrow-label" x="393" y="957" text-anchor="middle">«realiza»</text>
+    <!-- Other Canonical Exceptions in shared -->
+    <g id="cls-other-ex">
+      <rect class="cls-box fill-shared" x="1320" y="1008" width="720" height="168" />
+      <text class="stereo" x="1680" y="1026" text-anchor="middle">Resto de la Taxonomía Canónica · shared.domain.exception (ADR-058)</text>
+      <text class="cls-name" x="1680" y="1044" text-anchor="middle">Jerarquía Única de Errores HTTP (traducida por GlobalExceptionHandler)</text>
+      <line class="cls-sep" x1="1320" y1="1052" x2="2040" y2="1052" />
+      <text class="member" x="1336" y="1074">• MalformedPayloadException → HTTP 400 (payload malformado)</text>
+      <text class="member" x="1336" y="1094">• DomainException / InvalidValueException → HTTP 422 / 400 (validación)</text>
+      <text class="member" x="1336" y="1114">• TechnicalFailureException → HTTP 503 (technical_error · fallo JDBC/ERP)</text>
+      <line class="cls-sep" x1="1320" y1="1128" x2="2040" y2="1128" />
+      <text class="member-muted" x="1336" y="1150">// El módulo purchase ya no declara un enum cerrado de errores propio</text>
+    </g>
+  </g>
 
-  <!-- The gateway persists through the repositories -->
-  <path class="arrow-depend" d="M 580 1195 L 636 1195" marker-end="url(#depend)"/>
-  <path class="arrow-depend" d="M 300 1386 L 300 1398 L 1440 1398 L 1440 1266" marker-end="url(#depend)"/>
+  <!-- ==================== PACKAGE 5: WINGEST DRIVEN ADAPTER (BOTTOM LEFT) ==================== -->
+  <g id="pkg-wingest">
+    <path class="pkg-tab" d="M 50 830 L 50 806 L 410 806 L 425 830 Z" />
+    <rect class="pkg-body" x="50" y="830" width="1170" height="372" />
+    <text class="pkg-title" x="64" y="823">purchase.infrastructure.erp.wingest</text>
+
+    <!-- WingestPurchaseNoteGateway -->
+    <g id="cls-wingest-gw">
+      <rect class="cls-box fill-adapter" x="80" y="858" width="440" height="236" />
+      <text class="stereo" x="300" y="876" text-anchor="middle">«adapter» · @Component · erp.adapter=wingest</text>
+      <text class="cls-name" x="300" y="894" text-anchor="middle">WingestPurchaseNoteGateway</text>
+      <line class="cls-sep" x1="80" y1="902" x2="520" y2="902" />
+      <text class="member" x="94" y="922">- headerRepo : WingestPurchaseNoteJpaRepository</text>
+      <text class="member" x="94" y="938">- lineRepo : WingestPurchaseNoteLineJpaRepository</text>
+      <line class="cls-sep" x1="80" y1="950" x2="520" y2="950" />
+      <text class="member" x="94" y="970">+ exists(PurchaseNoteId) : boolean</text>
+      <text class="member" x="94" y="986">+ isAlreadyInvoiced(PurchaseNoteId) : boolean</text>
+      <text class="member" x="94" y="1002">+ delete(PurchaseNoteId) : void  «@Transactional»</text>
+      <line class="cls-sep" x1="80" y1="1016" x2="520" y2="1016" />
+      <text class="member-muted" x="94" y="1036">// Relee NUMFAC > 0 dentro de la transacción</text>
+      <text class="member-muted" x="94" y="1052">// Borra líneas + flush antes que cabecera (FK)</text>
+      <text class="member-muted" x="94" y="1068">// DataAccessException → TechnicalFailureException</text>
+    </g>
+
+    <!-- JPA Header Repository -->
+    <g id="cls-repo-header">
+      <rect class="cls-box fill-adapter" x="600" y="858" width="580" height="142" />
+      <text class="stereo" x="890" y="876" text-anchor="middle">«interface» · JpaRepository[PurchaseNoteEntity, PurchaseNoteEntityId] · albfaccp</text>
+      <text class="cls-name-it" x="890" y="894" text-anchor="middle">WingestPurchaseNoteJpaRepository</text>
+      <line class="cls-sep" x1="600" y1="902" x2="1180" y2="902" />
+      <line class="cls-sep" x1="600" y1="907" x2="1180" y2="907" />
+      <text class="member" x="614" y="928">+ existsByIdCanAndIdEjealbAndIdNumalb(can, eje, num) : boolean</text>
+      <text class="member" x="614" y="946">+ findBillingStatusByIdCanAndIdEjealbAndIdNumalb(...) : BillingStatus</text>
+      <text class="member" x="614" y="964">+ delete(PurchaseNoteEntity) : void</text>
+    </g>
+
+    <!-- JPA Line Repository -->
+    <g id="cls-repo-line">
+      <rect class="cls-box fill-adapter" x="600" y="1032" width="580" height="136" />
+      <text class="stereo" x="890" y="1050" text-anchor="middle">«interface» · JpaRepository[PurchaseNoteLineEntity, Integer] · albfaclp</text>
+      <text class="cls-name-it" x="890" y="1068" text-anchor="middle">WingestPurchaseNoteLineJpaRepository</text>
+      <line class="cls-sep" x1="600" y1="1076" x2="1180" y2="1076" />
+      <line class="cls-sep" x1="600" y1="1081" x2="1180" y2="1081" />
+      <text class="member" x="614" y="1102">+ findBy...OrderByIdentificationNumlinAsc(...) : List[LineEntity]</text>
+      <text class="member" x="614" y="1120">+ deleteAll(Iterable[PurchaseNoteLineEntity]) : void</text>
+      <text class="member-muted" x="614" y="1140">// Se borran antes que la cabecera por restricción FK albfaclp → albfaccp</text>
+    </g>
+  </g>
+
+  <!-- ==================== UML RELATIONSHIPS ==================== -->
+
+  <!-- Controller invokes UseCase -->
+  <path class="rel-assoc" d="M 810 262 L 810 378" marker-end="url(#uml-arrow)" />
+  <text class="rel-label" x="820" y="318">invoca</text>
+
+  <!-- UseCase depends on Port -->
+  <path class="rel-depend" d="M 540 480 L 464 480" marker-end="url(#uml-arrow)" />
+  <text class="rel-label" x="502" y="472" text-anchor="middle">«usa»</text>
+
+  <!-- UseCase uses Command -->
+  <path class="rel-depend" d="M 730 570 L 730 604" marker-end="url(#uml-arrow)" />
+  <text class="rel-label" x="740" y="592">«usa»</text>
+
+  <!-- WingestPurchaseNoteGateway implements ErpPurchaseNoteGateway -->
+  <path class="rel-realize" d="M 270 858 L 270 620" marker-end="url(#uml-realize)" />
+  <text class="rel-label" x="280" y="775">«realiza»</text>
+
+  <!-- Gateway uses Repositories -->
+  <path class="rel-assoc" d="M 520 928 L 596 928" marker-end="url(#uml-arrow)" />
+  <path class="rel-assoc" d="M 520 1094 L 596 1094" marker-end="url(#uml-arrow)" />
+
+  <!-- PurchaseNoteId composes Exercise and NoteNumber -->
+  <path class="rel-assoc" d="M 1560 288 L 1560 326 L 1490 326 L 1490 358" marker-start="url(#uml-comp)" marker-end="url(#uml-arrow)" />
+  <text class="mult" x="1546" y="304">1</text>
+  <text class="mult" x="1476" y="352">1</text>
+
+  <path class="rel-assoc" d="M 1800 288 L 1800 326 L 1870 326 L 1870 358" marker-start="url(#uml-comp)" marker-end="url(#uml-arrow)" />
+  <text class="mult" x="1810" y="304">1</text>
+  <text class="mult" x="1880" y="352">1</text>
+
+  <!-- Exception Inheritance (Purchase exceptions extend Shared base exceptions - dedicated vertical lanes) -->
+  <path class="rel-inherit" d="M 1487 838 L 1487 762" marker-end="url(#uml-realize)" />
+  <path class="rel-inherit" d="M 1872 838 L 1872 762" marker-end="url(#uml-realize)" />
+
+  <!-- Cross-package clean bridges -->
+  <!-- UseCase -> PurchaseNoteId -->
+  <path class="rel-depend" d="M 1180 430 L 1255 430 L 1255 210 L 1446 210" marker-end="url(#uml-arrow)" />
+  <text class="rel-label" x="1263" y="318">«usa»</text>
+
+  <!-- UseCase -> Purchase concrete exceptions (enters cleanly from the left side of each exception box) -->
+  <path class="rel-depend" d="M 1120 570 L 1120 795 L 1275 795 L 1275 900 L 1316 900" marker-end="url(#uml-arrow)" />
+  <path class="rel-depend" d="M 1275 795 L 1680 795 L 1680 900 L 1701 900" marker-end="url(#uml-arrow)" />
+  <text class="rel-label" x="1198" y="787" text-anchor="middle">«lanza»</text>
 
   <!-- ==================== LEGEND ==================== -->
   <g id="legend">
-    <rect class="legend-box" x="100" y="1440" width="1600" height="70"/>
-    <text class="legend-title" x="120" y="1462">Leyenda</text>
+    <rect class="legend-box" x="50" y="1245" width="2020" height="115" rx="6" ry="6" />
+    <text class="cls-name" x="76" y="1275">Notación UML 2.5</text>
 
-    <line class="arrow-invoke" x1="210" y1="1458" x2="270" y2="1458" marker-end="url(#invoke)"/>
-    <text class="legend-text" x="280" y="1462">invoca</text>
+    <line class="rel-assoc" x1="76" y1="1305" x2="146" y2="1305" marker-end="url(#uml-arrow)" />
+    <text class="legend-txt" x="158" y="1309">Asociación / Navegabilidad</text>
 
-    <line class="arrow-implement" x1="400" y1="1458" x2="460" y2="1458" marker-end="url(#realize)"/>
-    <text class="legend-text" x="470" y="1462">realiza</text>
+    <line class="rel-depend" x1="400" y1="1305" x2="470" y2="1305" marker-end="url(#uml-arrow)" />
+    <text class="legend-txt" x="482" y="1309">Dependencia («usa» / «lanza»)</text>
 
-    <line class="arrow-depend" x1="580" y1="1458" x2="640" y2="1458" marker-end="url(#depend)"/>
-    <text class="legend-text" x="650" y="1462">usa / depende</text>
+    <line class="rel-realize" x1="740" y1="1305" x2="810" y2="1305" marker-end="url(#uml-realize)" />
+    <text class="legend-txt" x="822" y="1309">Realización de interfaz (puerto)</text>
 
-    <text class="legend-text" x="880" y="1462" font-style="italic">«interface»</text>
-    <text class="legend-text" x="880" y="1484" font-style="italic">«use-case»</text>
-    <text class="legend-text" x="880" y="1498" font-style="italic">«adapter»</text>
+    <line class="rel-inherit" x1="1080" y1="1305" x2="1150" y2="1305" marker-end="url(#uml-realize)" />
+    <text class="legend-txt" x="1162" y="1309">Herencia (extiende clase base)</text>
 
-    <text class="legend-title" x="1040" y="1462">Cómo se lee</text>
-    <text class="footer-text" x="1040" y="1484">Arriba: quién llama. En medio: el caso de uso, el puerto que declara y los value objects de identidad.</text>
-    <text class="footer-text" x="1040" y="1498">Abajo: los paquetes Wingest que se enchufan al puerto (una flecha directa por puerto).</text>
+    <line class="rel-assoc" x1="1420" y1="1305" x2="1490" y2="1305" marker-start="url(#uml-comp)" marker-end="url(#uml-arrow)" />
+    <text class="legend-txt" x="1502" y="1309">Composición (ciclo de vida contenido)</text>
+
+    <rect class="cls-box fill-ctrl" x="76" y="1330" width="18" height="18" />
+    <text class="legend-txt" x="102" y="1344">HTTP Controller</text>
+
+    <rect class="cls-box fill-usecase" x="250" y="1330" width="18" height="18" />
+    <text class="legend-txt" x="276" y="1344">Aplicación / Caso de uso</text>
+
+    <rect class="cls-box fill-port" x="480" y="1330" width="18" height="18" />
+    <text class="legend-txt" x="506" y="1344">Puerto de salida</text>
+
+    <rect class="cls-box fill-domain" x="660" y="1330" width="18" height="18" />
+    <text class="legend-txt" x="686" y="1344">Dominio (purchase)</text>
+
+    <rect class="cls-box fill-shared" x="850" y="1330" width="18" height="18" />
+    <text class="legend-txt" x="876" y="1344">Shared (VO / Excepciones base)</text>
+
+    <rect class="cls-box fill-error" x="1115" y="1330" width="18" height="18" />
+    <text class="legend-txt" x="1141" y="1344">Excepciones de dominio (purchase)</text>
+
+    <rect class="cls-box fill-adapter" x="1410" y="1330" width="18" height="18" />
+    <text class="legend-txt" x="1436" y="1344">Adaptador Wingest</text>
   </g>
-
-  <text class="footer-text" x="1700" y="1530" text-anchor="end">v2 · módulo purchase · ADR-001 / 002 / 005 / 008 / 025 / 037 / 044 / 049 / 052 / 056 / 058 / 059</text>
 
 </svg>

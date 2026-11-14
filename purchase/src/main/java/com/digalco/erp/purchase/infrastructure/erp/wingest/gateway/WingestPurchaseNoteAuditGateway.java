@@ -3,7 +3,7 @@ package com.digalco.erp.purchase.infrastructure.erp.wingest.gateway;
 import com.digalco.erp.purchase.application.ports.ErpPurchaseNoteAuditGateway;
 import com.digalco.erp.purchase.domain.model.PurchaseNote;
 import com.digalco.erp.purchase.domain.model.PurchaseNoteLine;
-import com.digalco.erp.purchase.domain.model.vo.PurchaseNoteNumber;
+import com.digalco.erp.shared.domain.valueobjects.fiscal.NoteNumber;
 import com.digalco.erp.purchase.infrastructure.erp.wingest.entity.PurchaseNoteEntity;
 import com.digalco.erp.purchase.infrastructure.erp.wingest.entity.PurchaseNoteLineEntity;
 import com.digalco.erp.purchase.infrastructure.erp.wingest.mapper.PurchaseNoteDefaults;
@@ -16,6 +16,7 @@ import com.digalco.erp.purchase.infrastructure.erp.wingest.repository.PurchaseNo
 import com.digalco.erp.purchase.infrastructure.erp.wingest.repository.WingestPurchaseNoteJpaRepository;
 import com.digalco.erp.purchase.infrastructure.erp.wingest.repository.WingestPurchaseNoteLineJpaRepository;
 import com.digalco.erp.shared.application.audit.AuditSnapshot;
+import com.digalco.erp.shared.application.projection.PaymentMethodProjection;
 import com.digalco.erp.shared.domain.valueobjects.fiscal.Exercise;
 import com.digalco.erp.shared.infrastructure.erp.wingest.error.WingestSqlExceptionTranslator;
 import com.digalco.erp.shared.infrastructure.erp.wingest.mapping.WingestDateTranslator;
@@ -56,11 +57,13 @@ public class WingestPurchaseNoteAuditGateway implements ErpPurchaseNoteAuditGate
 
     @Override
     @Transactional(readOnly = true)
-    public AuditSnapshot expectedSnapshot(PurchaseNote note) {
+    public AuditSnapshot expectedSnapshot(PurchaseNote note, PaymentMethodProjection paymentMethod) {
         log.debug("expectedSnapshot exercise={} number={}", note.id().exercise().value(), note.id().number().value());
         // The expected side is built with the writers of the ERP, so the rules of truncation,
-        // scale and rounding are the ones of the real write path.
-        PurchaseNoteEntity entity = PurchaseNoteEntityMapper.toEntity(note, ID_COMPRA_DUMMY);
+        // scale and rounding are the ones of the real write path. The code of the payment method
+        // is the very same one the write path would store, so both sides of the comparison agree.
+        String forpagCode = paymentMethod == null ? null : paymentMethod.paymentMethodCode();
+        PurchaseNoteEntity entity = PurchaseNoteEntityMapper.toEntity(note, ID_COMPRA_DUMMY, forpagCode);
         List<PurchaseNoteLineEntity> lines = new ArrayList<>();
         for (PurchaseNoteLine line : note.lines()) {
             lines.add(PurchaseNoteLineEntityMapper.toEntity(line, note, ID_LINEA_DUMMY));
@@ -70,7 +73,7 @@ public class WingestPurchaseNoteAuditGateway implements ErpPurchaseNoteAuditGate
 
     @Override
     @Transactional(readOnly = true)
-    public Optional<AuditSnapshot> findSnapshot(Exercise exercise, PurchaseNoteNumber number) {
+    public Optional<AuditSnapshot> findSnapshot(Exercise exercise, NoteNumber number) {
         log.debug("findSnapshot exercise={} number={}", exercise.value(), number.value());
         try {
             // The natural key of the row is the channel, the exercise and the number. The ERP stores

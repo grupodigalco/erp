@@ -1,7 +1,7 @@
 package com.digalco.erp.sales.note.infrastructure.erp.wingest.entity;
 
-import com.digalco.erp.sales.note.domain.valueobjects.BillingSeries;
-import com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.billing.BillingSeriesColumnTranslator;
+import com.digalco.erp.shared.domain.valueobjects.billing.BillingSeries;
+import com.digalco.erp.shared.infrastructure.erp.wingest.billing.BillingSeriesColumnTranslator;
 import jakarta.persistence.Column;
 import jakarta.persistence.Embeddable;
 

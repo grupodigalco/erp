@@ -1,431 +1,363 @@
-<?xml version="1.0" encoding="UTF-8" standalone="no"?>
-<svg xmlns="http://www.w3.org/2000/svg"
-     viewBox="0 0 1840 1290"
-     width="1840" height="1290"
-     font-family="Inter, 'Segoe UI', Roboto, system-ui, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2580 1540" width="2580" height="1540" font-family="system-ui, -apple-system, &#39;Segoe UI&#39;, Roboto, Helvetica, Arial, sans-serif">
 
-  <title>Product Sync Flow — Class Diagram (Clean Architecture)</title>
-  <desc>Diagrama de clases del flujo de sincronizacion de producto en el modulo catalog (adaptador Wingest). Cuatro swimlanes: Presentation, Application, Domain, Persistence.</desc>
+  <title>SyncProductUseCase — Diagrama de Clases UML (Flujo de Sincronización de Producto)</title>
+  <desc>Diagrama de clases UML 2.5 de Clean Architecture para SyncProductUseCase del modulo catalog (RF-6, adaptador Wingest, ADR-007 / ADR-008 / ADR-009 / ADR-012 / ADR-055 / ADR-059 / ADR-060).</desc>
 
-  <style type="text/css"><![CDATA[
-    .lane-bg            { stroke: #d8dde3; stroke-width: 1; }
-    .lane-title-text    { font-size: 14px; font-weight: 700; letter-spacing: 0.4px; }
-    .lane-subtitle-text { font-size: 11px; fill: #6a737d; font-style: italic; }
-    .class-box          { stroke: #aab2bc; stroke-width: 1.2; fill: #ffffff; }
-    .class-header-bg    { fill: #f3f6fa; }
-    .class-stereotype   { font-size: 10.5px; font-style: italic; fill: #6a737d; }
-    .class-name         { font-size: 13.5px; font-weight: 700; fill: #1a2330; }
-    .class-name-italic  { font-size: 13.5px; font-weight: 700; font-style: italic; fill: #1a2330; }
-    .class-package      { font-size: 9.5px; fill: #6a737d; font-family: 'JetBrains Mono', 'Menlo', 'Consolas', monospace; }
-    .class-sep          { stroke: #d0d6dc; stroke-width: 1; }
-    .field-text         { font-size: 10.5px; fill: #24292e; font-family: 'JetBrains Mono', 'Menlo', 'Consolas', monospace; }
-    .method-text        { font-size: 10.5px; fill: #24292e; font-family: 'JetBrains Mono', 'Menlo', 'Consolas', monospace; }
-    .annotation-text    { font-size: 9.5px; font-style: italic; fill: #6a737d; }
-    .section-label      { font-size: 9px; font-weight: 600; fill: #8a929c; letter-spacing: 0.6px; text-transform: uppercase; }
-    .title-main         { font-size: 22px; font-weight: 700; fill: #1a2330; }
-    .title-sub          { font-size: 12.5px; fill: #5a6470; }
-    .arrow-depend       { stroke: #6a737d; stroke-width: 1.4; stroke-dasharray: 5 3; fill: none; }
-    .arrow-implement    { stroke: #2e6a9a; stroke-width: 1.4; fill: none; }
-    .arrow-association  { stroke: #4a4a4a; stroke-width: 1.4; fill: none; }
-    .arrow-label        { font-size: 9.5px; fill: #5a6470; font-style: italic; }
-    .step-num           { font-size: 10px; font-weight: 700; fill: #ffffff; }
-    .step-num-bg        { fill: #2e6a9a; stroke: #ffffff; stroke-width: 1.5; }
-    .legend-box         { fill: #ffffff; stroke: #aab2bc; stroke-width: 1; }
-    .legend-text        { font-size: 11px; fill: #24292e; }
-    .legend-title       { font-size: 11px; font-weight: 700; fill: #1a2330; }
-    .footer-text        { font-size: 10.5px; fill: #6a737d; font-style: italic; }
-  ]]></style>
+  <style type="text/css">
+    .bg               { fill: #ffffff; }
+    .title            { font-size: 22px; font-weight: 700; fill: #0f172a; }
+    .subtitle         { font-size: 13px; fill: #475569; }
+
+    /* UML Package (classic folder tab style) */
+    .pkg-tab          { fill: #f8fafc; stroke: #94a3b8; stroke-width: 1.4; }
+    .pkg-body         { fill: #f8fafc; fill-opacity: 0.55; stroke: #94a3b8; stroke-width: 1.4; }
+    .pkg-title        { font-size: 12px; font-weight: 700; fill: #334155; font-family: 'JetBrains Mono', 'Menlo', 'Consolas', monospace; }
+
+    /* UML Class Boxes */
+    .cls-box          { stroke: #475569; stroke-width: 1.5; }
+    .cls-sep          { stroke: #475569; stroke-width: 1.1; }
+
+    /* Role colors */
+    .fill-ctrl        { fill: #f3e8ff; }
+    .fill-usecase     { fill: #dbeafe; }
+    .fill-port        { fill: #e0f2fe; }
+    .fill-domain      { fill: #fef3c7; }
+    .fill-shared      { fill: #dcfce7; }
+    .fill-adapter     { fill: #f1f5f9; }
+
+    .stereo           { font-size: 10.5px; font-style: italic; fill: #475569; }
+    .cls-name         { font-size: 13.5px; font-weight: 700; fill: #0f172a; }
+    .cls-name-it      { font-size: 13.5px; font-weight: 700; font-style: italic; fill: #0f172a; }
+    .member           { font-size: 11px; fill: #1e293b; font-family: 'JetBrains Mono', 'Menlo', 'Consolas', monospace; }
+    .member-muted     { font-size: 10.5px; fill: #64748b; font-family: 'JetBrains Mono', 'Menlo', 'Consolas', monospace; }
+
+    /* UML Connectors */
+    .rel-depend       { stroke: #475569; stroke-width: 1.5; stroke-dasharray: 6 4; fill: none; }
+    .rel-assoc        { stroke: #334155; stroke-width: 1.6; fill: none; }
+    .rel-realize      { stroke: #334155; stroke-width: 1.6; stroke-dasharray: 6 4; fill: none; }
+    .rel-inherit      { stroke: #334155; stroke-width: 1.6; fill: none; }
+    .rel-label        { font-size: 10.5px; font-style: italic; fill: #475569; }
+
+    /* Step badges */
+    .step-bg          { fill: #1e3a8a; }
+    .step-txt         { font-size: 10.5px; font-weight: 700; fill: #ffffff; }
+
+    .legend-box       { fill: #f8fafc; stroke: #cbd5e1; stroke-width: 1.2; }
+    .legend-txt       { font-size: 11.5px; fill: #334155; }
+  </style>
 
   <defs>
-    <!-- Dependency: dashed line with filled arrowhead -->
-    <marker id="arrow-depend"
-            viewBox="0 0 10 10" refX="9" refY="5"
-            markerUnits="strokeWidth" markerWidth="9" markerHeight="9"
-            orient="auto">
-      <path d="M 0 0 L 10 5 L 0 10 z" fill="#6a737d"/>
+    <!-- UML Open Arrow -->
+    <marker id="uml-arrow" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="11" markerHeight="11" orient="auto">
+      <path d="M 2 2 L 10 6 L 2 10" fill="none" stroke="#334155" stroke-width="1.6" />
     </marker>
-
-    <!-- Implementation: solid line with hollow (open) triangle -->
-    <marker id="arrow-implement"
-            viewBox="0 0 14 14" refX="12" refY="7"
-            markerUnits="strokeWidth" markerWidth="13" markerHeight="13"
-            orient="auto">
-      <path d="M 0 0 L 14 7 L 0 14 L 3 7 z" fill="#ffffff" stroke="#2e6a9a" stroke-width="1.4"/>
+    <!-- UML Hollow Triangle (Realization / Generalization) -->
+    <marker id="uml-realize" viewBox="0 0 14 14" refX="12" refY="7" markerWidth="13" markerHeight="13" orient="auto">
+      <path d="M 2 2 L 12 7 L 2 12 z" fill="#ffffff" stroke="#334155" stroke-width="1.6" />
     </marker>
-
-    <!-- Association: solid line with filled arrowhead -->
-    <marker id="arrow-association"
-            viewBox="0 0 10 10" refX="9" refY="5"
-            markerUnits="strokeWidth" markerWidth="9" markerHeight="9"
-            orient="auto">
-      <path d="M 0 0 L 10 5 L 0 10 z" fill="#4a4a4a"/>
-    </marker>
-
-    <!-- Step number circle -->
-    <symbol id="step-circle" viewBox="-12 -12 24 24">
-      <circle cx="0" cy="0" r="11" class="step-num-bg"/>
-    </symbol>
-
-    <!-- Subtle drop shadow for class boxes -->
-    <filter id="box-shadow" x="-10%" y="-10%" width="120%" height="120%">
-      <feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="#000000" flood-opacity="0.07"/>
-    </filter>
   </defs>
 
-  <!-- ============== BACKGROUND ============== -->
-  <rect x="0" y="0" width="1840" height="1260" fill="#fafbfc"/>
+  <rect class="bg" x="0" y="0" width="2580" height="1540" />
 
-  <!-- ============== HEADER ============== -->
-  <text x="30" y="42" class="title-main">Diagrama de Clases — Flujo de Sincronizacion de Producto</text>
-  <text x="30" y="64" class="title-sub">Modulo catalog  ·  Adaptador Wingest  ·  Clean Architecture (4 capas)  ·  RF-6 sync endpoint</text>
+  <!-- HEADER -->
+  <text class="title" x="50" y="44">SyncProductUseCase — Flujo de Sincronización de Producto (Diagrama de Clases UML)</text>
+  <text class="subtitle" x="50" y="66">Módulo catalog (RF-6) · Adaptador Wingest · Clean Architecture (ADR-007 / ADR-008 / ADR-009 / ADR-012 / ADR-055 / ADR-059 / ADR-060)</text>
 
-  <!-- ============== LEGEND (top-right) ============== -->
-  <g transform="translate(1300, 18)">
-    <rect x="0" y="0" width="520" height="68" rx="6" ry="6" class="legend-box"/>
-    <text x="14" y="20" class="legend-title">Leyenda de relaciones</text>
+  <!-- ==================== PACKAGE 1: PRESENTATION (LEFT) ==================== -->
+  <g id="pkg-presentation">
+    <path class="pkg-tab" d="M 50 112 L 50 88 L 440 88 L 455 112 Z" />
+    <rect class="pkg-body" x="50" y="112" width="440" height="340" />
+    <text class="pkg-title" x="64" y="105">catalog.infrastructure.http.controller</text>
 
-    <!-- implements -->
-    <line x1="18" y1="36" x2="68" y2="36" class="arrow-implement" marker-end="url(#arrow-implement)"/>
-    <text x="80" y="40" class="legend-text">«interface» implementacion</text>
-
-    <!-- dependency -->
-    <line x1="18" y1="52" x2="68" y2="52" class="arrow-depend" marker-end="url(#arrow-depend)"/>
-    <text x="80" y="56" class="legend-text">dependencia / uso (dashed)</text>
-
-    <!-- association -->
-    <line x1="330" y1="36" x2="380" y2="36" class="arrow-association" marker-end="url(#arrow-association)"/>
-    <text x="392" y="40" class="legend-text">asociacion / produce</text>
-
-    <text x="392" y="56" class="legend-text" fill="#6a737d">paso (1-5)</text>
+    <g id="cls-controller">
+      <rect class="cls-box fill-ctrl" x="80" y="140" width="380" height="270" />
+      <text class="stereo" x="270" y="158" text-anchor="middle">«rest-controller» · @RestController</text>
+      <text class="cls-name" x="270" y="176" text-anchor="middle">ProductController</text>
+      <line class="cls-sep" x1="80" y1="184" x2="460" y2="184" />
+      <text class="member" x="94" y="204">- syncUseCase : SyncProductUseCase</text>
+      <line class="cls-sep" x1="80" y1="216" x2="460" y2="216" />
+      <text class="member" x="94" y="238">+ sync(@Valid dto : ProductDto)</text>
+      <text class="member" x="108" y="254">: ResponseEntity[?]</text>
+      <line class="cls-sep" x1="80" y1="270" x2="460" y2="270" />
+      <text class="member-muted" x="94" y="290">// @RequestMapping("/api/products")</text>
+      <text class="member-muted" x="94" y="306">// @PostMapping("/sync")</text>
+      <text class="member-muted" x="94" y="322">// @ConditionalOnProperty("erp.adapter=wingest")</text>
+      <text class="member-muted" x="94" y="338">// ResultMapper.toResponse()</text>
+      <text class="member-muted" x="94" y="354">// LogSanitizer.sanitize(dto)</text>
+    </g>
   </g>
 
-  <!-- ============== LANE BACKGROUNDS ============== -->
-  <!-- Lane 1: Infrastructure — Presentation / Entrypoints -->
-  <rect x="20" y="92" width="420" height="1140" rx="12" ry="12" fill="#eef4fb" class="lane-bg"/>
-  <rect x="20" y="92" width="420" height="38" rx="12" ry="12" fill="#d8e5f3"/>
-  <rect x="20" y="118" width="420" height="12" fill="#d8e5f3"/>
-  <text x="40" y="116" class="lane-title-text" fill="#1a3a5f">Infrastructure — Presentation / Entrypoints</text>
+  <!-- ==================== PACKAGE 2: CATALOG APPLICATION (CENTER-LEFT) ==================== -->
+  <g id="pkg-application">
+    <path class="pkg-tab" d="M 550 112 L 550 88 L 830 88 L 845 112 Z" />
+    <rect class="pkg-body" x="550" y="112" width="760" height="900" />
+    <text class="pkg-title" x="564" y="105">catalog.application</text>
 
-  <!-- Lane 2: Application Layer -->
-  <rect x="460" y="92" width="420" height="1140" rx="12" ry="12" fill="#f5eefb" class="lane-bg"/>
-  <rect x="460" y="92" width="420" height="38" rx="12" ry="12" fill="#e3d4f0"/>
-  <rect x="460" y="118" width="420" height="12" fill="#e3d4f0"/>
-  <text x="480" y="116" class="lane-title-text" fill="#4a2960">Application Layer</text>
+    <!-- ErpCatalogGateway (Port) -->
+    <g id="cls-port">
+      <rect class="cls-box fill-port" x="580" y="140" width="700" height="164" />
+      <text class="stereo" x="930" y="158" text-anchor="middle">«interface» · output port · application.ports (ADR-008)</text>
+      <text class="cls-name-it" x="930" y="176" text-anchor="middle">ErpCatalogGateway</text>
+      <line class="cls-sep" x1="580" y1="184" x2="1280" y2="184" />
+      <line class="cls-sep" x1="580" y1="189" x2="1280" y2="189" />
+      <text class="member" x="594" y="210">+ syncProduct(product : Product) : Result[Product, TechnicalError]</text>
+      <line class="cls-sep" x1="580" y1="226" x2="1280" y2="226" />
+      <text class="member-muted" x="594" y="246">// ADR-008: todo puerto de ERP se nombra Erp*Gateway</text>
+      <text class="member-muted" x="594" y="262">// TechnicalError (shared): sealed, solo PersistenceFailure</text>
+    </g>
 
-  <!-- Lane 3: Domain Layer -->
-  <rect x="900" y="92" width="420" height="1140" rx="12" ry="12" fill="#eff7f1" class="lane-bg"/>
-  <rect x="900" y="92" width="420" height="38" rx="12" ry="12" fill="#d4e8d8"/>
-  <rect x="900" y="118" width="420" height="12" fill="#d4e8d8"/>
-  <text x="920" y="116" class="lane-title-text" fill="#1f4f2a">Domain Layer</text>
+    <!-- SyncProductUseCase -->
+    <g id="cls-usecase">
+      <rect class="cls-box fill-usecase" x="580" y="346" width="700" height="236" />
+      <text class="stereo" x="930" y="364" text-anchor="middle">«use-case» · final class · @Bean (CatalogConfiguration · ADR-059)</text>
+      <text class="cls-name" x="930" y="382" text-anchor="middle">SyncProductUseCase</text>
+      <line class="cls-sep" x1="580" y1="390" x2="1280" y2="390" />
+      <text class="member" x="594" y="410">- gateway : ErpCatalogGateway</text>
+      <line class="cls-sep" x1="580" y1="422" x2="1280" y2="422" />
+      <text class="member" x="594" y="444">+ execute(dto : ProductDto) : Result[ProductDto, ProductSyncError]</text>
+      <line class="cls-sep" x1="580" y1="460" x2="1280" y2="460" />
+      <text class="member-muted" x="594" y="480">// CatalogConfiguration: @ConditionalOnBean(ErpCatalogGateway.class)</text>
+      <text class="member-muted" x="594" y="496">// dto null → ValidationError (422)</text>
+      <text class="member-muted" x="594" y="512">// DomainException del mapper → ProductSyncError.ValidationError (422)</text>
+      <text class="member-muted" x="594" y="528">// TechnicalError del gateway → ProductSyncError.TechnicalError (503)</text>
+    </g>
 
-  <!-- Lane 4: Infrastructure — Persistence (Wingest) -->
-  <rect x="1340" y="92" width="480" height="1140" rx="12" ry="12" fill="#eff4f7" class="lane-bg"/>
-  <rect x="1340" y="92" width="480" height="38" rx="12" ry="12" fill="#d0e0e8"/>
-  <rect x="1340" y="118" width="480" height="12" fill="#d0e0e8"/>
-  <text x="1360" y="116" class="lane-title-text" fill="#1e4a5f">Infrastructure — Persistence (Wingest)</text>
+    <!-- ProductApplicationMapper -->
+    <g id="cls-app-mapper">
+      <rect class="cls-box fill-usecase" x="580" y="612" width="320" height="368" />
+      <text class="stereo" x="740" y="630" text-anchor="middle">«utility» · static · application.mapper</text>
+      <text class="cls-name" x="740" y="648" text-anchor="middle">ProductApplicationMapper</text>
+      <line class="cls-sep" x1="580" y1="656" x2="900" y2="656" />
+      <line class="cls-sep" x1="580" y1="661" x2="900" y2="661" />
+      <text class="member" x="594" y="684">+ toDomain(ProductDto) : Product</text>
+      <text class="member" x="594" y="704">+ toDto(Product) : ProductDto</text>
+      <line class="cls-sep" x1="580" y1="720" x2="900" y2="720" />
+      <text class="member-muted" x="594" y="742">// ADR-060: mapper estático</text>
+      <text class="member-muted" x="594" y="758">// Aplica defaults de transporte:</text>
+      <text class="member-muted" x="594" y="774">// • warrantyDays null → -1</text>
+      <text class="member-muted" x="594" y="790">// • intrastatCode null → "1"</text>
+    </g>
 
-
-  <!-- =============================================================== -->
-  <!-- ============== CLASS BOXES                                   = -->
-  <!-- =============================================================== -->
-
-
-  <!-- =========================================================== -->
-  <!-- LANE 1 :: ProductController                                -->
-  <!-- =========================================================== -->
-  <g transform="translate(60, 350)" filter="url(#box-shadow)">
-    <rect x="0" y="0" width="340" height="230" rx="8" ry="8" class="class-box"/>
-    <path d="M 0 8 Q 0 0 8 0 L 332 0 Q 340 0 340 8 L 340 56 L 0 56 Z" class="class-header-bg"/>
-    <text x="170" y="20" class="class-stereotype" text-anchor="middle">«@RestController»</text>
-    <text x="170" y="40" class="class-name" text-anchor="middle">ProductController</text>
-    <line x1="0" y1="56" x2="340" y2="56" class="class-sep"/>
-    <text x="170" y="72" class="class-package" text-anchor="middle">com.digalco.erp.catalog.infrastructure.http.controller</text>
-    <line x1="0" y1="84" x2="340" y2="84" class="class-sep"/>
-    <text x="14" y="104" class="annotation-text">@RequestMapping("/api/products")</text>
-    <text x="14" y="124" class="annotation-text">@ConditionalOnProperty("erp.adapter=wingest")</text>
-    <line x1="14" y1="135" x2="326" y2="135" stroke="#e8ecef" stroke-width="0.8"/>
-    <text x="14" y="155" class="method-text">+ sync(dto: ProductDto)</text>
-    <text x="14" y="172" class="method-text">    : ResponseEntity&lt;?&gt;</text>
-    <text x="14" y="192" class="annotation-text">@PostMapping("/sync")  →  ResultMapper.toResponse()</text>
-    <text x="14" y="210" class="annotation-text">log.info("sync {}", LogSanitizer.sanitize(dto))</text>
+    <!-- ProductDto -->
+    <g id="cls-dto">
+      <rect class="cls-box fill-usecase" x="930" y="612" width="350" height="368" />
+      <text class="stereo" x="1105" y="630" text-anchor="middle">«record» · HTTP request / response</text>
+      <text class="cls-name" x="1105" y="648" text-anchor="middle">ProductDto</text>
+      <line class="cls-sep" x1="930" y1="656" x2="1280" y2="656" />
+      <text class="member" x="944" y="676">- sku : String  @NotBlank</text>
+      <text class="member" x="944" y="692">- name : String  @NotBlank</text>
+      <text class="member" x="944" y="708">- description : String</text>
+      <text class="member" x="944" y="724">- warrantyDays : Integer [0..1]</text>
+      <text class="member" x="944" y="740">- obsolete : boolean</text>
+      <text class="member" x="944" y="756">- notes : String</text>
+      <text class="member" x="944" y="772">- category : String  @NotBlank</text>
+      <text class="member" x="944" y="788">- type : String  @NotBlank</text>
+      <text class="member" x="944" y="804">- serialTracked : boolean</text>
+      <text class="member" x="944" y="820">- intrastatCode : String [0..1]</text>
+      <text class="member" x="944" y="836">- vatType : String  @NotBlank</text>
+      <line class="cls-sep" x1="930" y1="848" x2="1280" y2="848" />
+      <text class="member-muted" x="944" y="868">// @Schema en todos los campos</text>
+      <text class="member-muted" x="944" y="884">// 5 @NotBlank → 400 antes del use case</text>
+    </g>
   </g>
 
+  <!-- ==================== PACKAGE 3: CATALOG DOMAIN (CENTER-RIGHT) ==================== -->
+  <g id="pkg-domain">
+    <path class="pkg-tab" d="M 1370 112 L 1370 88 L 1680 88 L 1695 112 Z" />
+    <rect class="pkg-body" x="1370" y="112" width="440" height="900" />
+    <text class="pkg-title" x="1384" y="105">catalog.domain.entities (pure Java)</text>
 
-  <!-- =========================================================== -->
-  <!-- LANE 2 :: ErpCatalogGateway (interface)                    -->
-  <!-- =========================================================== -->
-  <g transform="translate(500, 150)" filter="url(#box-shadow)">
-    <rect x="0" y="0" width="340" height="195" rx="8" ry="8" class="class-box"/>
-    <path d="M 0 8 Q 0 0 8 0 L 332 0 Q 340 0 340 8 L 340 56 L 0 56 Z" class="class-header-bg"/>
-    <text x="170" y="20" class="class-stereotype" text-anchor="middle">«interface»  (output port)</text>
-    <text x="170" y="40" class="class-name-italic" text-anchor="middle">ErpCatalogGateway</text>
-    <line x1="0" y1="56" x2="340" y2="56" class="class-sep"/>
-    <text x="170" y="72" class="class-package" text-anchor="middle">com.digalco.erp.catalog.application.ports</text>
-    <line x1="0" y1="84" x2="340" y2="84" class="class-sep"/>
-    <text x="14" y="106" class="method-text">+ syncProduct(product: Product)</text>
-    <text x="14" y="123" class="method-text">    : Result&lt;Product, TechnicalError&gt;</text>
-    <line x1="14" y1="133" x2="326" y2="133" stroke="#e8ecef" stroke-width="0.8"/>
-    <text x="14" y="153" class="annotation-text">ADR-008: todo puerto de ERP se</text>
-    <text x="14" y="168" class="annotation-text">llama Erp*Gateway</text>
-    <text x="14" y="183" class="annotation-text">TechnicalError (shared): sealed, solo PersistenceFailure</text>
+    <!-- Product Aggregate -->
+    <g id="cls-product">
+      <rect class="cls-box fill-domain" x="1400" y="346" width="380" height="440" />
+      <text class="stereo" x="1590" y="364" text-anchor="middle">«aggregate-root» · pure Java (sin Spring/JPA)</text>
+      <text class="cls-name" x="1590" y="382" text-anchor="middle">Product</text>
+      <line class="cls-sep" x1="1400" y1="390" x2="1780" y2="390" />
+
+      <text class="member" x="1414" y="410">- sku : ProductSku «shared»</text>
+      <text class="member" x="1414" y="426">- name : ProductName</text>
+      <text class="member" x="1414" y="442">- description : String</text>
+      <text class="member" x="1414" y="458">- warrantyDays : WarrantyDays «shared»</text>
+      <text class="member" x="1414" y="474">- obsolete : boolean</text>
+      <text class="member" x="1414" y="490">- notes : String</text>
+      <text class="member" x="1414" y="506">- category : Category</text>
+      <text class="member" x="1414" y="522">- type : ProductType</text>
+      <text class="member" x="1414" y="538">- serialTracked : boolean</text>
+      <text class="member" x="1414" y="554">- intrastatCode : IntrastatCode «shared»</text>
+      <text class="member" x="1414" y="570">- vatType : ProductVatType «shared»</text>
+
+      <line class="cls-sep" x1="1400" y1="584" x2="1780" y2="584" />
+      <text class="member" x="1414" y="606">+ create(...) : Product</text>
+      <line class="cls-sep" x1="1400" y1="620" x2="1780" y2="620" />
+      <text class="member-muted" x="1414" y="640">// requireNonNull × 7 en create()</text>
+      <text class="member-muted" x="1414" y="656">// 7 VOs con invariante propia (ADR-007)</text>
+      <text class="member-muted" x="1414" y="672">// equals/hashCode por sku.value()</text>
+      <text class="member-muted" x="1414" y="688">// Rehidratación vía constructor bypass</text>
+      <text class="member-muted" x="1414" y="704">// (ADR-007 §3.1)</text>
+    </g>
   </g>
 
+  <!-- ==================== PACKAGE 4: WINGEST PERSISTENCE (RIGHT) ==================== -->
+  <g id="pkg-wingest">
+    <path class="pkg-tab" d="M 1870 112 L 1870 88 L 2260 88 L 2275 112 Z" />
+    <rect class="pkg-body" x="1870" y="112" width="660" height="1230" />
+    <text class="pkg-title" x="1884" y="105">catalog.infrastructure.erp.wingest</text>
 
-  <!-- =========================================================== -->
-  <!-- LANE 2 :: SyncProductUseCase (clase concreta, ADR-059)      -->
-  <!-- =========================================================== -->
-  <g transform="translate(500, 380)" filter="url(#box-shadow)">
-    <rect x="0" y="0" width="340" height="260" rx="8" ry="8" class="class-box"/>
-    <path d="M 0 8 Q 0 0 8 0 L 332 0 Q 340 0 340 8 L 340 56 L 0 56 Z" class="class-header-bg"/>
-    <text x="170" y="20" class="class-stereotype" text-anchor="middle">«final class»  ·  @Bean  (ADR-059: sin interfaz)</text>
-    <text x="170" y="40" class="class-name" text-anchor="middle">SyncProductUseCase</text>
-    <line x1="0" y1="56" x2="340" y2="56" class="class-sep"/>
-    <text x="170" y="72" class="class-package" text-anchor="middle">com.digalco.erp.catalog.application.usecase</text>
-    <line x1="0" y1="84" x2="340" y2="84" class="class-sep"/>
-    <text x="14" y="103" class="field-text">- gateway: ErpCatalogGateway</text>
-    <text x="14" y="119" class="annotation-text">ProductApplicationMapper (static, ADR-060)</text>
-    <text x="14" y="135" class="annotation-text">  toDomain(dto) → Product</text>
-    <text x="14" y="151" class="annotation-text">  toDto(product) → ProductDto</text>
-    <line x1="14" y1="162" x2="326" y2="162" stroke="#e8ecef" stroke-width="0.8"/>
-    <text x="14" y="182" class="method-text">+ execute(dto: ProductDto)</text>
-    <text x="14" y="198" class="method-text">    : Result&lt;ProductDto, ProductSyncError&gt;</text>
-    <text x="14" y="216" class="annotation-text">dto null → ValidationError (422)</text>
-    <text x="14" y="232" class="annotation-text">DomainException del mapper → ValidationError (422)</text>
-    <text x="14" y="248" class="annotation-text">TechnicalError del gateway → TechnicalError (503)</text>
+    <!-- WingestCatalogGateway -->
+    <g id="cls-wingest-gw">
+      <rect class="cls-box fill-adapter" x="1900" y="140" width="600" height="260" />
+      <text class="stereo" x="2200" y="158" text-anchor="middle">«adapter» · @Component · erp.adapter=wingest</text>
+      <text class="cls-name" x="2200" y="176" text-anchor="middle">WingestCatalogGateway</text>
+      <line class="cls-sep" x1="1900" y1="184" x2="2500" y2="184" />
+      <text class="member" x="1914" y="204">- categoryCodeResolver : CategoryCodeResolver «shared»</text>
+      <text class="member" x="1914" y="220">- jpaRepository : WingestProductJpaRepository</text>
+      <line class="cls-sep" x1="1900" y1="232" x2="2500" y2="232" />
+      <text class="member" x="1914" y="254">+ syncProduct(product : Product) : Result[Product, TechnicalError]</text>
+      <line class="cls-sep" x1="1900" y1="270" x2="2500" y2="270" />
+      <text class="member-muted" x="1914" y="290">// @Transactional · ADR-012 UPSERT + reload-after-save</text>
+      <text class="member-muted" x="1914" y="306">// resolve(category) → CategoryCode (CODFAM, ADR-055; default "00001")</text>
+      <text class="member-muted" x="1914" y="322">// catch DataAccessException → WingestSqlExceptionTranslator</text>
+    </g>
+
+    <!-- ProductEntityMapper -->
+    <g id="cls-entity-mapper">
+      <rect class="cls-box fill-adapter" x="1900" y="446" width="600" height="236" />
+      <text class="stereo" x="2200" y="464" text-anchor="middle">«utility» · final · static methods · erp.wingest.mapper</text>
+      <text class="cls-name" x="2200" y="482" text-anchor="middle">ProductEntityMapper</text>
+      <line class="cls-sep" x1="1900" y1="490" x2="2500" y2="490" />
+      <line class="cls-sep" x1="1900" y1="495" x2="2500" y2="495" />
+      <text class="member" x="1914" y="518">+ toEntity(Product, CategoryCode) : ProductEntity</text>
+      <text class="member" x="1914" y="538">+ toDomain(ProductEntity, Product source) : Product</text>
+      <line class="cls-sep" x1="1900" y1="554" x2="2500" y2="554" />
+      <text class="member-muted" x="1914" y="574">// flags ser/matprim → ProductTypeFlagsTranslator</text>
+      <text class="member-muted" x="1914" y="590">// TIPIVAART → ProductVatTypeColumnTranslator (código físico)</text>
+      <text class="member-muted" x="1914" y="606">// DES_MAX = 100 · codart = sku.trim() · truncado silencioso (ADR-009)</text>
+    </g>
+
+    <!-- ProductEntity -->
+    <g id="cls-entity">
+      <rect class="cls-box fill-adapter" x="1900" y="728" width="600" height="360" />
+      <text class="stereo" x="2200" y="746" text-anchor="middle">«@Entity» · @Table(name="articulo") · 11 columnas</text>
+      <text class="cls-name" x="2200" y="764" text-anchor="middle">ProductEntity</text>
+      <line class="cls-sep" x1="1900" y1="772" x2="2500" y2="772" />
+
+      <text class="member" x="1914" y="792">- @Id @Column("CODART") codart : String (20)</text>
+      <text class="member" x="1914" y="808">- @Column("DES") des : String (100)</text>
+      <text class="member" x="1914" y="824">- @Column("COMENTAR") comentar : String</text>
+      <text class="member" x="1914" y="840">- @Column("COMENTAR2") comentar2 : String</text>
+      <text class="member" x="1914" y="856">- @Column("DIASGAR") diasgar : BigDecimal (4,0)</text>
+      <text class="member" x="1914" y="872">- @Column("OBSOLETO") obsoleto : boolean</text>
+      <text class="member" x="1914" y="888">- @Column("EANCONTEN") eanconten : String (13)</text>
+      <text class="member" x="1914" y="904">- @Column("SER") ser : boolean</text>
+      <text class="member" x="1914" y="920">- @Column("MATPRIM") matprim : boolean</text>
+      <text class="member" x="1914" y="936">- @Column("CODFAM") codfam : String (5)</text>
+      <text class="member" x="1914" y="952">- @Column("TIPIVAART") tipivaart : String (1)</text>
+
+      <line class="cls-sep" x1="1900" y1="966" x2="2500" y2="966" />
+      <text class="member-muted" x="1914" y="986">// UPSERT vía JpaRepository.save() (ADR-012)</text>
+      <text class="member-muted" x="1914" y="1002">// TIPIVAART: char(1) con el código físico (N/R/S/L/T)</text>
+    </g>
+
+    <!-- WingestProductJpaRepository -->
+    <g id="cls-repo">
+      <rect class="cls-box fill-adapter" x="1900" y="1134" width="600" height="176" />
+      <text class="stereo" x="2200" y="1152" text-anchor="middle">«interface» · Spring Data JPA · erp.wingest.repository</text>
+      <text class="cls-name-it" x="2200" y="1170" text-anchor="middle">WingestProductJpaRepository</text>
+      <line class="cls-sep" x1="1900" y1="1178" x2="2500" y2="1178" />
+      <line class="cls-sep" x1="1900" y1="1183" x2="2500" y2="1183" />
+      <text class="member" x="1914" y="1206">+ save(ProductEntity) : ProductEntity</text>
+      <text class="member" x="1914" y="1224">+ findById(String codart) : Optional[ProductEntity]</text>
+      <line class="cls-sep" x1="1900" y1="1240" x2="2500" y2="1240" />
+      <text class="member-muted" x="1914" y="1262">// extends JpaRepository[ProductEntity, String]</text>
+    </g>
   </g>
 
-  <!-- G3: CatalogConfiguration — gate que registra el caso de uso -->
-  <text x="500" y="668" class="section-label">CatalogConfiguration</text>
-  <text x="500" y="684" class="annotation-text">@ConditionalOnBean(ErpCatalogGateway.class)</text>
-  <text x="500" y="700" class="annotation-text">registra SyncProductUseCase como @Bean</text>
+  <!-- ==================== UML RELATIONSHIPS ==================== -->
 
+  <!-- Step 1: ProductController -> SyncProductUseCase -->
+  <path class="rel-assoc" d="M 460 390 L 576 390" marker-end="url(#uml-arrow)" />
+  <text class="rel-label" x="518" y="378" text-anchor="middle">ejecuta</text>
+  <circle class="step-bg" cx="518" cy="408" r="11" />
+  <text class="step-txt" x="518" y="412" text-anchor="middle">1</text>
 
-  <!-- =========================================================== -->
-  <!-- LANE 2 :: ProductDto (record)                              -->
-  <!-- =========================================================== -->
-  <g transform="translate(500, 730)" filter="url(#box-shadow)">
-    <rect x="0" y="0" width="340" height="330" rx="8" ry="8" class="class-box"/>
-    <path d="M 0 8 Q 0 0 8 0 L 332 0 Q 340 0 340 8 L 340 56 L 0 56 Z" class="class-header-bg"/>
-    <text x="170" y="20" class="class-stereotype" text-anchor="middle">«record»  ·  HTTP request body</text>
-    <text x="170" y="40" class="class-name" text-anchor="middle">ProductDto</text>
-    <line x1="0" y1="56" x2="340" y2="56" class="class-sep"/>
-    <text x="170" y="72" class="class-package" text-anchor="middle">com.digalco.erp.catalog.application.dto</text>
-    <line x1="0" y1="84" x2="340" y2="84" class="class-sep"/>
-    <text x="14" y="101" class="field-text">- sku: String            @NotBlank</text>
-    <text x="14" y="115" class="field-text">- name: String           @NotBlank</text>
-    <text x="14" y="129" class="field-text">- description: String</text>
-    <text x="14" y="143" class="field-text">- warrantyDays: Integer?  (null ⇒ -1)</text>
-    <text x="14" y="157" class="field-text">- obsolete: boolean</text>
-    <text x="14" y="171" class="field-text">- notes: String</text>
-    <text x="14" y="185" class="field-text">- category: String       @NotBlank</text>
-    <text x="14" y="199" class="field-text">- type: String           @NotBlank</text>
-    <text x="14" y="213" class="field-text">- serialTracked: boolean</text>
-    <text x="14" y="227" class="field-text">- intrastatCode: String  (null ⇒ "1")</text>
-    <text x="14" y="241" class="field-text">- vatType: String        @NotBlank</text>
-    <line x1="14" y1="252" x2="326" y2="252" stroke="#e8ecef" stroke-width="0.8"/>
-    <text x="14" y="272" class="annotation-text">@Schema en todos los campos · @Valid en el controller</text>
-    <text x="14" y="292" class="annotation-text">los 5 @NotBlank ⇒ 400 antes del caso de uso</text>
-    <text x="14" y="312" class="annotation-text">record sin métodos: traduce ProductApplicationMapper</text>
+  <!-- Step 2: SyncProductUseCase -> ProductApplicationMapper -> Product -->
+  <path class="rel-depend" d="M 740 582 L 740 608" marker-end="url(#uml-arrow)" />
+  <path class="rel-depend" d="M 1105 582 L 1105 608" marker-end="url(#uml-arrow)" />
+  <path class="rel-depend" d="M 1280 500 L 1396 500" marker-end="url(#uml-arrow)" />
+  <text class="rel-label" x="1338" y="488" text-anchor="middle">crea agregado</text>
+  <circle class="step-bg" cx="1338" cy="518" r="11" />
+  <text class="step-txt" x="1338" y="522" text-anchor="middle">2</text>
+
+  <!-- Step 3: SyncProductUseCase -> ErpCatalogGateway (output port) -->
+  <path class="rel-depend" d="M 930 346 L 930 308" marker-end="url(#uml-arrow)" />
+  <text class="rel-label" x="975" y="330">usa puerto</text>
+  <circle class="step-bg" cx="905" cy="326" r="11" />
+  <text class="step-txt" x="905" y="330" text-anchor="middle">3</text>
+
+  <!-- Realization: WingestCatalogGateway ..|> ErpCatalogGateway (UML 2.5 direction: adapter to interface) -->
+  <path class="rel-realize" d="M 1900 222 L 1284 222" marker-end="url(#uml-realize)" />
+  <text class="rel-label" x="1590" y="212" text-anchor="middle">«realiza» (implements)</text>
+
+  <!-- Step 4: WingestCatalogGateway -> ProductEntityMapper -> ProductEntity -->
+  <path class="rel-depend" d="M 2200 400 L 2200 442" marker-end="url(#uml-arrow)" />
+  <circle class="step-bg" cx="2225" cy="422" r="11" />
+  <text class="step-txt" x="2225" y="426" text-anchor="middle">4</text>
+
+  <path class="rel-assoc" d="M 2200 682 L 2200 724" marker-end="url(#uml-arrow)" />
+  <text class="rel-label" x="2238" y="708">toEntity()</text>
+
+  <!-- ProductEntityMapper -> Product (rehidrata) -->
+  <path class="rel-depend" d="M 1900 564 L 1784 564" marker-end="url(#uml-arrow)" />
+  <text class="rel-label" x="1842" y="554" text-anchor="middle">rehidrata</text>
+
+  <!-- Step 5: WingestCatalogGateway -> WingestProductJpaRepository (right corridor x=2515) -->
+  <path class="rel-depend" d="M 2500 280 L 2515 280 L 2515 1220 L 2504 1220" marker-end="url(#uml-arrow)" />
+  <circle class="step-bg" cx="2515" cy="750" r="11" />
+  <text class="step-txt" x="2515" y="754" text-anchor="middle">5</text>
+
+  <!-- WingestProductJpaRepository -> ProductEntity (manages) -->
+  <path class="rel-assoc" d="M 2200 1134 L 2200 1092" marker-end="url(#uml-arrow)" />
+  <text class="rel-label" x="2235" y="1116">manages</text>
+
+  <!-- ==================== LEGEND AND NOTES (BOTTOM LEFT) ==================== -->
+  <g id="legend">
+    <rect class="legend-box" x="50" y="1056" width="1760" height="286" rx="6" ry="6" />
+    <text class="cls-name" x="76" y="1086">Invariantes de Implementación y Notación UML 2.5</text>
+
+    <text class="legend-txt" x="76" y="1114">• SyncProductUseCase es una clase concreta final (ADR-059, sin interfaz); orquesta validación, conversión a dominio y resultado Result[T, E].</text>
+    <text class="legend-txt" x="76" y="1136">• Cada VO aplica su invariante (ADR-007) y el caso de uso traduce DomainException a ProductSyncError.ValidationError (422) sin tocar el ERP.</text>
+    <text class="legend-txt" x="76" y="1158">• CODFAM se resuelve con CategoryCodeResolver de shared (ADR-055, código por defecto "00001"); TIPIVAART se traduce vía ProductVatTypeColumnTranslator.</text>
+    <text class="legend-txt" x="76" y="1180">• Truncado silencioso en campos derivados (DES_MAX = 100, ADR-009) y UPSERT idempotente por PK natural con reload-after-save (ADR-012).</text>
+
+    <line class="cls-sep" x1="76" y1="1202" x2="1784" y2="1202" />
+
+    <line class="rel-assoc" x1="76" y1="1230" x2="146" y2="1230" marker-end="url(#uml-arrow)" />
+    <text class="legend-txt" x="158" y="1234">Asociación / Invocación / Produce</text>
+
+    <line class="rel-depend" x1="440" y1="1230" x2="510" y2="1230" marker-end="url(#uml-arrow)" />
+    <text class="legend-txt" x="522" y="1234">Dependencia («usa» / «crea» / «rehidrata»)</text>
+
+    <line class="rel-realize" x1="860" y1="1230" x2="930" y2="1230" marker-end="url(#uml-realize)" />
+    <text class="legend-txt" x="942" y="1234">Realización de interfaz (implements puerto)</text>
+
+    <circle class="step-bg" cx="1290" cy="1230" r="11" />
+    <text class="step-txt" x="1290" y="1234" text-anchor="middle">1</text>
+    <text class="legend-txt" x="1310" y="1234">Orden de ejecución (1–5)</text>
+
+    <rect class="cls-box fill-ctrl" x="76" y="1264" width="18" height="16" />
+    <text class="legend-txt" x="102" y="1276">Controller</text>
+
+    <rect class="cls-box fill-usecase" x="220" y="1264" width="18" height="16" />
+    <text class="legend-txt" x="246" y="1276">Application / DTO / Mapper</text>
+
+    <rect class="cls-box fill-port" x="460" y="1264" width="18" height="16" />
+    <text class="legend-txt" x="486" y="1276">Puerto de salida</text>
+
+    <rect class="cls-box fill-domain" x="640" y="1264" width="18" height="16" />
+    <text class="legend-txt" x="666" y="1276">Domain (pure Java)</text>
+
+    <rect class="cls-box fill-adapter" x="840" y="1264" width="18" height="16" />
+    <text class="legend-txt" x="866" y="1276">Persistence (Wingest)</text>
   </g>
-
-
-  <!-- =========================================================== -->
-  <!-- LANE 3 :: Product (domain aggregate)                       -->
-  <!-- =========================================================== -->
-  <g transform="translate(940, 470)" filter="url(#box-shadow)">
-    <rect x="0" y="0" width="340" height="355" rx="8" ry="8" class="class-box"/>
-    <path d="M 0 8 Q 0 0 8 0 L 332 0 Q 340 0 340 8 L 340 56 L 0 56 Z" class="class-header-bg"/>
-    <text x="170" y="20" class="class-stereotype" text-anchor="middle">«domain aggregate»  ·  pure Java</text>
-    <text x="170" y="40" class="class-name" text-anchor="middle">Product</text>
-    <line x1="0" y1="56" x2="340" y2="56" class="class-sep"/>
-    <text x="170" y="72" class="class-package" text-anchor="middle">com.digalco.erp.catalog.domain.entities</text>
-    <line x1="0" y1="84" x2="340" y2="84" class="class-sep"/>
-    <text x="14" y="101" class="field-text">- sku: ProductSku          (shared)</text>
-    <text x="14" y="115" class="field-text">- name: ProductName</text>
-    <text x="14" y="129" class="field-text">- description: String</text>
-    <text x="14" y="143" class="field-text">- warrantyDays: WarrantyDays  (shared)</text>
-    <text x="14" y="157" class="field-text">- obsolete: boolean</text>
-    <text x="14" y="171" class="field-text">- notes: String</text>
-    <text x="14" y="185" class="field-text">- category: Category</text>
-    <text x="14" y="199" class="field-text">- type: ProductType</text>
-    <text x="14" y="213" class="field-text">- serialTracked: boolean</text>
-    <text x="14" y="227" class="field-text">- intrastatCode: IntrastatCode  (shared)</text>
-    <text x="14" y="241" class="field-text">- vatType: ProductVatType       (shared)</text>
-    <line x1="14" y1="252" x2="326" y2="252" stroke="#e8ecef" stroke-width="0.8"/>
-    <text x="14" y="272" class="method-text">+ static create(...): Product</text>
-    <text x="14" y="288" class="method-text">    // requireNonNull × 7</text>
-    <text x="14" y="310" class="annotation-text">7 VOs con invariante propia (ADR-007)</text>
-    <text x="14" y="326" class="annotation-text">equals/hashCode por sku.value()</text>
-    <text x="14" y="342" class="annotation-text">rehidratación por constructor bypass (ADR-007 §3.1)</text>
-  </g>
-
-
-  <!-- =========================================================== -->
-  <!-- LANE 4 :: WingestCatalogGateway (adapter)                  -->
-  <!-- =========================================================== -->
-  <g transform="translate(1380, 150)" filter="url(#box-shadow)">
-    <rect x="0" y="0" width="400" height="260" rx="8" ry="8" class="class-box"/>
-    <path d="M 0 8 Q 0 0 8 0 L 392 0 Q 400 0 400 8 L 400 56 L 0 56 Z" class="class-header-bg"/>
-    <text x="200" y="20" class="class-stereotype" text-anchor="middle">«@Component»  ·  implements ErpCatalogGateway</text>
-    <text x="200" y="40" class="class-name" text-anchor="middle">WingestCatalogGateway</text>
-    <line x1="0" y1="56" x2="400" y2="56" class="class-sep"/>
-    <text x="200" y="72" class="class-package" text-anchor="middle">com.digalco.erp.catalog.infrastructure.erp.wingest.gateway</text>
-    <line x1="0" y1="84" x2="400" y2="84" class="class-sep"/>
-    <text x="14" y="103" class="annotation-text">@ConditionalOnProperty("erp.adapter=wingest")</text>
-    <text x="14" y="121" class="field-text" style="font-size:10px">- categoryCodeResolver: CategoryCodeResolver (shared)</text>
-    <text x="14" y="137" class="field-text">- jpaRepository: WingestProductJpaRepository</text>
-    <text x="14" y="155" class="annotation-text">resolve(category) → CategoryCode  (CODFAM, ADR-055)</text>
-    <text x="14" y="170" class="annotation-text">sin coincidencia ⇒ "00001" (CategoryCode.DEFAULT_CATEGORY_CODE)</text>
-    <line x1="14" y1="181" x2="386" y2="181" stroke="#e8ecef" stroke-width="0.8"/>
-    <text x="14" y="201" class="method-text">+ syncProduct(product): Result&lt;Product,</text>
-    <text x="14" y="217" class="method-text">    TechnicalError&gt;</text>
-    <text x="14" y="235" class="annotation-text">@Transactional · ADR-012 UPSERT · reload-after-save</text>
-    <text x="14" y="251" class="annotation-text">catch DataAccessException → WingestSqlExceptionTranslator</text>
-  </g>
-
-
-  <!-- =========================================================== -->
-  <!-- LANE 4 :: ProductEntityMapper                              -->
-  <!-- =========================================================== -->
-  <g transform="translate(1380, 450)" filter="url(#box-shadow)">
-    <rect x="0" y="0" width="400" height="230" rx="8" ry="8" class="class-box"/>
-    <path d="M 0 8 Q 0 0 8 0 L 392 0 Q 400 0 400 8 L 400 56 L 0 56 Z" class="class-header-bg"/>
-    <text x="200" y="20" class="class-stereotype" text-anchor="middle">«final utility class»  ·  static methods</text>
-    <text x="200" y="40" class="class-name" text-anchor="middle">ProductEntityMapper</text>
-    <line x1="0" y1="56" x2="400" y2="56" class="class-sep"/>
-    <text x="200" y="72" class="class-package" text-anchor="middle">com.digalco.erp.catalog.infrastructure.erp.wingest.mapper</text>
-    <line x1="0" y1="84" x2="400" y2="84" class="class-sep"/>
-    <text x="14" y="104" class="method-text">+ static toEntity(product: Product,</text>
-    <text x="14" y="120" class="method-text">    categoryCode: CategoryCode) : ProductEntity</text>
-    <line x1="14" y1="131" x2="386" y2="131" stroke="#e8ecef" stroke-width="0.8"/>
-    <text x="14" y="150" class="method-text">+ static toDomain(entity: ProductEntity,</text>
-    <text x="14" y="166" class="method-text">    source: Product) : Product</text>
-    <text x="14" y="184" class="annotation-text">flags ser/matprim → ProductTypeFlagsTranslator</text>
-    <text x="14" y="200" class="annotation-text">TIPIVAART → ProductVatTypeColumnTranslator (código físico)</text>
-    <text x="14" y="220" class="annotation-text">(DES_MAX = 100 · codart = sku.trim() · truncado ADR-009)</text>
-  </g>
-
-
-  <!-- =========================================================== -->
-  <!-- LANE 4 :: ProductEntity (@Entity JPA)                      -->
-  <!-- =========================================================== -->
-  <g transform="translate(1380, 700)" filter="url(#box-shadow)">
-    <rect x="0" y="0" width="400" height="315" rx="8" ry="8" class="class-box"/>
-    <path d="M 0 8 Q 0 0 8 0 L 392 0 Q 400 0 400 8 L 400 56 L 0 56 Z" class="class-header-bg"/>
-    <text x="200" y="20" class="class-stereotype" text-anchor="middle">«@Entity»  ·  @Table(name="articulo")</text>
-    <text x="200" y="40" class="class-name" text-anchor="middle">ProductEntity</text>
-    <line x1="0" y1="56" x2="400" y2="56" class="class-sep"/>
-    <text x="200" y="72" class="class-package" text-anchor="middle">com.digalco.erp.catalog.infrastructure.erp.wingest.entity</text>
-    <line x1="0" y1="84" x2="400" y2="84" class="class-sep"/>
-    <text x="14" y="101" class="field-text">- @Id @Column("CODART") codart: String (20)</text>
-    <text x="14" y="115" class="field-text">- @Column("DES") des: String (100)</text>
-    <text x="14" y="129" class="field-text">- @Column("COMENTAR") comentar: String</text>
-    <text x="14" y="143" class="field-text">- @Column("COMENTAR2") comentar2: String</text>
-    <text x="14" y="157" class="field-text">- @Column("DIASGAR") diasgar: BigDecimal (4,0)</text>
-    <text x="14" y="171" class="field-text">- @Column("OBSOLETO") obsoleto: boolean</text>
-    <text x="14" y="185" class="field-text">- @Column("EANCONTEN") eanconten: String (13)</text>
-    <text x="14" y="199" class="field-text">- @Column("SER") ser: boolean</text>
-    <text x="14" y="213" class="field-text">- @Column("MATPRIM") matprim: boolean</text>
-    <text x="14" y="227" class="field-text">- @Column("CODFAM") codfam: String (5)</text>
-    <text x="14" y="241" class="field-text">- @Column("TIPIVAART") tipivaart: String (1)</text>
-    <line x1="14" y1="252" x2="386" y2="252" stroke="#e8ecef" stroke-width="0.8"/>
-    <text x="14" y="272" class="annotation-text">JPA entity → tabla Wingest "articulo" (11 columnas)</text>
-    <text x="14" y="288" class="annotation-text">UPSERT via JpaRepository.save() (ADR-012)</text>
-    <text x="14" y="304" class="annotation-text">TIPIVAART: char(1) con el código físico (N/R/S/L/T)</text>
-  </g>
-
-
-  <!-- =========================================================== -->
-  <!-- LANE 4 :: WingestProductJpaRepository                      -->
-  <!-- =========================================================== -->
-  <g transform="translate(1380, 1035)" filter="url(#box-shadow)">
-    <rect x="0" y="0" width="400" height="140" rx="8" ry="8" class="class-box"/>
-    <path d="M 0 8 Q 0 0 8 0 L 392 0 Q 400 0 400 8 L 400 56 L 0 56 Z" class="class-header-bg"/>
-    <text x="200" y="20" class="class-stereotype" text-anchor="middle">«interface»  ·  Spring Data JPA</text>
-    <text x="200" y="40" class="class-name-italic" text-anchor="middle">WingestProductJpaRepository</text>
-    <line x1="0" y1="56" x2="400" y2="56" class="class-sep"/>
-    <text x="200" y="72" class="class-package" text-anchor="middle">com.digalco.erp.catalog.infrastructure.erp.wingest.repository</text>
-    <line x1="0" y1="84" x2="400" y2="84" class="class-sep"/>
-    <text x="14" y="106" class="annotation-text">extends</text>
-    <text x="14" y="125" class="method-text">JpaRepository&lt;ProductEntity, String&gt;</text>
-  </g>
-
-
-  <!-- =============================================================== -->
-  <!-- ============== ARROWS (relationships)                       = -->
-  <!-- =============================================================== -->
-
-
-  <!-- A1: ProductController ..depends on..> SyncProductUseCase -->
-  <path d="M 400 460 L 500 460" class="arrow-depend" marker-end="url(#arrow-depend)"/>
-  <text x="450" y="452" class="arrow-label" text-anchor="middle">ejecuta</text>
-  <circle cx="446" cy="478" r="9" class="step-num-bg"/>
-  <text x="446" y="481.5" class="step-num" text-anchor="middle">1</text>
-
-
-  <!-- A2: SyncProductUseCase ..depends on..> ErpCatalogGateway (puerto de salida) -->
-  <path d="M 840 460 L 870 460 L 870 300 L 840 300" class="arrow-depend" marker-end="url(#arrow-depend)"/>
-  <text x="852" y="340" class="arrow-label" transform="rotate(-90 852 340)" text-anchor="middle">usa el puerto de salida</text>
-  <circle cx="870" cy="430" r="9" class="step-num-bg"/>
-  <text x="870" y="433.5" class="step-num" text-anchor="middle">3</text>
-
-
-  <!-- A3: ErpCatalogGateway ..|> WingestCatalogGateway (implements) -->
-  <path d="M 840 230 L 1100 230 L 1380 235" class="arrow-implement" marker-end="url(#arrow-implement)"/>
-  <text x="1100" y="222" class="arrow-label" text-anchor="middle">«implements»</text>
-
-
-  <!-- A4: SyncProductUseCase ..depends on..> Product (Domain) -->
-  <path d="M 840 560 L 940 560" class="arrow-depend" marker-end="url(#arrow-depend)"/>
-  <text x="890" y="548" class="arrow-label" text-anchor="middle">crea el agregado</text>
-  <circle cx="895" cy="585" r="9" class="step-num-bg"/>
-  <text x="895" y="588.5" class="step-num" text-anchor="middle">2</text>
-
-
-  <!-- A5: ProductDto ..depends on..> Product (Domain)  (toDomain) -->
-  <path d="M 840 790 L 900 790 L 900 720 L 940 720" class="arrow-depend" marker-end="url(#arrow-depend)"/>
-  <text x="866" y="782" class="arrow-label" text-anchor="middle">toDomain()</text>
-
-
-  <!-- A6: WingestCatalogGateway ..depends on..> ProductEntityMapper (vertical down lane 4) -->
-  <path d="M 1570 410 L 1570 450" class="arrow-depend" marker-end="url(#arrow-depend)"/>
-  <circle cx="1588" cy="430" r="9" class="step-num-bg"/>
-  <text x="1588" y="433.5" class="step-num" text-anchor="middle">4</text>
-
-
-  <!-- A7: ProductEntityMapper --> ProductEntity (association / produces) -->
-  <path d="M 1570 680 L 1570 700" class="arrow-association" marker-end="url(#arrow-association)"/>
-  <text x="1588" y="696" class="arrow-label">toEntity()</text>
-
-
-  <!-- A8: WingestCatalogGateway ..depends on..> WingestProductJpaRepository (right-edge lane 4) -->
-  <path d="M 1790 250 L 1790 1060 L 1780 1060" class="arrow-depend" marker-end="url(#arrow-depend)"/>
-  <text x="1800" y="640" class="arrow-label" transform="rotate(90 1800 640)" text-anchor="middle">jpaRepository.save + findById</text>
-  <circle cx="1812" cy="780" r="9" class="step-num-bg"/>
-  <text x="1812" y="783.5" class="step-num" text-anchor="middle">5</text>
-
-
-  <!-- A9: WingestProductJpaRepository --> ProductEntity (manages / typed-by) -->
-  <path d="M 1570 1035 L 1570 1015" class="arrow-association" marker-end="url(#arrow-association)"/>
-  <text x="1592" y="1030" class="arrow-label">manages</text>
-
-
-  <!-- A10: ProductEntityMapper ..depends on..> Product (Domain)  (rehidrata el agregado) -->
-  <path d="M 1380 540 L 1280 540" class="arrow-depend" marker-end="url(#arrow-depend)"/>
-  <text x="1330" y="532" class="arrow-label" text-anchor="middle">rehidrata</text>
-
-
-  <!-- A11: la familia CODFAM se resuelve en el catalogo de familias de shared
-       (CategoryCodeResolver → ErpCategoryGateway); el puente usa el codigo por defecto
-       "00001" cuando la categoria no existe en el ERP. Visible como campo del adaptador. -->
-
-
-  <!-- =============================================================== -->
-  <!-- ============== FOOTER                                        = -->
-  <!-- =============================================================== -->
-  <text x="30" y="1250" class="footer-text">
-    <tspan x="30" dy="0">Diagrama generado para inspeccion arquitectonica del modulo catalog. SyncProductUseCase es una clase concreta (ADR-059, sin interfaz) y orquesta: valida el DTO, traduce a dominio y decide el resultado; solo conoce el puerto ErpCatalogGateway; el dominio (com.digalco.erp.catalog.domain) es pure Java sin Spring/JPA; el adaptador Wingest es swappable por SQLpyme u otro ERP via @ConditionalOnProperty("erp.adapter").</tspan>
-    <tspan x="30" dy="18">Cada VO posee su invariante (ADR-007) y el caso de uso la traduce a ProductSyncError.ValidationError → 422 sin tocar el ERP; CODFAM se resuelve con el CategoryCodeResolver de shared (ADR-055, codigo por defecto "00001"); el IVA viaja como token ingles y solo el ProductVatTypeColumnTranslator conoce el codigo fisico de TIPIVAART; los campos derivados se truncan en silencio (ADR-009); el UPSERT usa PK natural y recarga tras la escritura (ADR-012).</tspan>
-  </text>
 
 </svg>

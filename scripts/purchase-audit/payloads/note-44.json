@@ -1,28 +1,127 @@
 {
   "exercise": 2026,
+  "series": "MAIN",
   "number": 44,
-  "issueDate": "12-03-2026",
-  "providerCode": 3366,
-  "paymentMethodCode": "XI",
-  "taxableBase": 300.00,
-  "vatAmount": 63.00,
-  "totalAmount": 363.00,
+  "dates": {
+    "issueDate": "10-03-2026",
+    "deliveryDate": "14-03-2026",
+    "orderDate": "05-03-2026"
+  },
+  "references": {
+    "orderReference": "PED-2026-44",
+    "customerOrderReference": null,
+    "webOrderReference": null
+  },
+  "provider": {
+    "code": 3366,
+    "tradeName": "CHG-Meridian AG"
+  },
+  "commercialAgent": null,
+  "paymentMethod": {
+    "paymentMethod": "Transferencia Internac. UE",
+    "paymentDays": [
+      10,
+      20
+    ],
+    "intervalDays": 30
+  },
+  "billingType": "DEPOSIT30",
+  "taxConfiguration": {
+    "vatRegime": "RE",
+    "vatExemption": "NONE",
+    "vatRates": [
+      {
+        "vatType": "STANDARD",
+        "percentage": 21.00
+      }
+    ],
+    "withholding": {
+      "rate": 15.00,
+      "base": 357.00,
+      "amount": 53.55
+    }
+  },
+  "totals": {
+    "taxableBase": 357.00,
+    "taxAmount": 74.97,
+    "withholdingAmount": 53.55,
+    "total": 378.42,
+    "breakdown": [
+      {
+        "vatType": "STANDARD",
+        "percentage": 21.00,
+        "taxableBase": 357.00,
+        "taxAmount": 74.97,
+        "totalAmount": 431.97
+      }
+    ]
+  },
+  "shippingDetails": {
+    "transportType": "DUE",
+    "carrier": {
+      "code": "7",
+      "name": "SEUR"
+    },
+    "weight": 8.520,
+    "tracking": {
+      "code": "TRK-44",
+      "url": "https://tracking.example.com/44"
+    },
+    "freightCost": null
+  },
+  "observations": {
+    "publicObservations": "Albarán de compra con retención de IRPF",
+    "internalObservations": "C · WITHHOLDING"
+  },
+  "currency": {
+    "currency": "EUR",
+    "exchangeRate": 1.000000
+  },
   "lines": [
     {
       "lineNumber": 1,
-      "productCode": "VAL00011",
-      "quantity": 1.000000,
-      "unitPrice": 100.00,
-      "subtotal": 100.00,
-      "description": "Valorización de equipos"
+      "sku": "DELL01665",
+      "description": "Monitor IPS 24\" DELL P2422H Reacondicionado",
+      "weight": 4.200,
+      "quantity": 2.000,
+      "warrantyDays": 365,
+      "pricing": {
+        "unitCost": 140.00,
+        "unitPrice": 180.00,
+        "discount": {
+          "kind": "PERCENTAGE_CASCADE",
+          "percentageSteps": [
+            5.00
+          ]
+        }
+      },
+      "taxInfo": {
+        "vatType": "STANDARD",
+        "vatRate": 21.00
+      },
+      "serialNumbers": [],
+      "batches": []
     },
     {
       "lineNumber": 2,
-      "productCode": "DELL01665",
-      "quantity": 1.000000,
-      "unitPrice": 200.00,
-      "subtotal": 200.00,
-      "description": "Monitor IPS 24\" DELL P2422H Reacondicionado"
+      "sku": "RATUSB",
+      "description": "Ratón USB Reacondicionado",
+      "weight": 0.120,
+      "quantity": 1.000,
+      "warrantyDays": 365,
+      "pricing": {
+        "unitCost": 5.00,
+        "unitPrice": 15.00,
+        "discount": {
+          "kind": "NONE"
+        }
+      },
+      "taxInfo": {
+        "vatType": "STANDARD",
+        "vatRate": 21.00
+      },
+      "serialNumbers": [],
+      "batches": []
     }
   ]
 }

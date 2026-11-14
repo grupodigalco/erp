@@ -1,13 +1,13 @@
 package com.digalco.erp.purchase.application.usecase;
 
 import com.digalco.erp.purchase.application.dto.AuditPurchaseNoteBatchCommand;
-import com.digalco.erp.purchase.application.error.InvalidAuditBatchRangeException;
 import com.digalco.erp.purchase.application.dto.PurchaseNoteCommand;
 import com.digalco.erp.purchase.application.mapper.PurchaseNoteCommandMapper;
 import com.digalco.erp.purchase.application.ports.ErpPurchaseNoteAuditGateway;
 import com.digalco.erp.shared.application.audit.http.AuditBatchResultDto;
 import com.digalco.erp.shared.application.audit.http.AuditResultDto;
 import com.digalco.erp.shared.application.audit.http.AuditUnexpectedNoteDto;
+import com.digalco.erp.shared.domain.exception.InvalidValueException;
 
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -29,13 +29,14 @@ public final class AuditPurchaseNoteBatchUseCase {
         // The window is validated before the ERP is consulted: an inverted range is a malformed
         // payload, and the ERP must not be read for a request that can never be answered.
         if (command.from() == null) {
-            throw new InvalidAuditBatchRangeException("batch audit 'from' must not be null");
+            throw new InvalidValueException("auditBatch.from", null, "must not be null");
         }
         if (command.to() == null) {
-            throw new InvalidAuditBatchRangeException("batch audit 'to' must not be null");
+            throw new InvalidValueException("auditBatch.to", null, "must not be null");
         }
         if (command.from().isAfter(command.to())) {
-            throw new InvalidAuditBatchRangeException("batch audit 'to' must not be earlier than 'from'");
+            throw new InvalidValueException("auditBatch.to", command.to().toString(),
+                    "must not be earlier than 'from' '" + command.from() + "'");
         }
 
         List<AuditResultDto> results = auditNotes(command.notes());
@@ -49,7 +50,8 @@ public final class AuditPurchaseNoteBatchUseCase {
     private List<AuditResultDto> auditNotes(List<PurchaseNoteCommand> notes) {
         List<AuditResultDto> results = new ArrayList<>(notes.size());
         for (PurchaseNoteCommand note : notes) {
-            results.add(auditor.audit(PurchaseNoteCommandMapper.toDomain(note, PurchaseNoteCommandMapper.Construction.BYPASS)));
+            results.add(auditor.audit(PurchaseNoteCommandMapper.toDomain(note,
+                    PurchaseNoteCommandMapper.Construction.BYPASS)));
         }
         return results;
     }

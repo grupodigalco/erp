@@ -1,9 +1,11 @@
 package com.digalco.erp.purchase.infrastructure.erp.wingest.gateway;
 
-import com.digalco.erp.purchase.application.error.PaymentMethodCodeTooLongException;
+import com.digalco.erp.purchase.infrastructure.erp.wingest.mapper.PurchaseNotePaymentMethodTooLongException;
+import com.digalco.erp.shared.application.projection.PaymentMethodProjection;
 import com.digalco.erp.purchase.application.usecase.PurchaseNoteAlreadyInvoicedException;
+import com.digalco.erp.purchase.domain.model.PurchaseNote;
 import com.digalco.erp.purchase.domain.model.vo.PurchaseNoteId;
-import com.digalco.erp.purchase.domain.model.vo.PurchaseNoteNumber;
+import com.digalco.erp.shared.domain.valueobjects.fiscal.NoteNumber;
 import com.digalco.erp.purchase.infrastructure.erp.wingest.PurchaseNoteMother;
 import com.digalco.erp.purchase.infrastructure.erp.wingest.entity.PurchaseNoteEntity;
 import com.digalco.erp.purchase.infrastructure.erp.wingest.entity.PurchaseNoteEntityId;
@@ -13,7 +15,9 @@ import com.digalco.erp.purchase.infrastructure.erp.wingest.repository.PurchaseNo
 import com.digalco.erp.purchase.infrastructure.erp.wingest.repository.WingestPurchaseNoteJpaRepository;
 import com.digalco.erp.purchase.infrastructure.erp.wingest.repository.WingestPurchaseNoteLineJpaRepository;
 import com.digalco.erp.shared.domain.exception.TechnicalFailureException;
+import com.digalco.erp.shared.domain.valueobjects.billing.BillingSeries;
 import com.digalco.erp.shared.domain.valueobjects.fiscal.Exercise;
+import com.digalco.erp.shared.infrastructure.erp.wingest.billing.BillingSeriesColumnTranslator;
 import com.digalco.erp.shared.infrastructure.erp.wingest.counter.key.DomainCounterKey;
 import com.digalco.erp.shared.infrastructure.erp.wingest.counter.key.TechnicalSequenceKey;
 import com.digalco.erp.shared.infrastructure.erp.wingest.counter.service.WingestCounterService;
@@ -63,6 +67,9 @@ class WingestPurchaseNoteGatewayTest {
 
     private final WingestCounterService counterService = mock(WingestCounterService.class);
 
+    // The header row the write path persisted: the rehydration reads it back.
+    private final AtomicReference<PurchaseNoteEntity> persistedHeader = new AtomicReference<>();
+
     private final WingestPurchaseNoteGateway gateway = new WingestPurchaseNoteGateway(headerRepository, lineRepository,
             counterService);
 
@@ -72,6 +79,13 @@ class WingestPurchaseNoteGatewayTest {
         lenient().when(counterService.nextLineIds(any(TechnicalSequenceKey.class), anyInt(), anyString()))
                 .thenAnswer(invocation -> LongStream.rangeClosed(1L, invocation.<Integer>getArgument(1))
                         .boxed().toList());
+        // The header the write path persists is the row the rehydration reads back.
+        lenient().when(headerRepository.saveAndFlush(any(PurchaseNoteEntity.class)))
+                .thenAnswer(invocation -> {
+                    PurchaseNoteEntity entity = invocation.getArgument(0);
+                    persistedHeader.set(entity);
+                    return entity;
+                });
     }
 
     @Test
@@ -118,10 +132,37 @@ class WingestPurchaseNoteGatewayTest {
         when(headerRepository.findBillingStatusByIdCanAndIdEjealbAndIdNumalb(CHANNEL, STORED_EXERCISE, 100))
                 .thenReturn(Optional.empty());
 
-        gateway.isAlreadyInvoiced(PurchaseNoteId.create(Exercise.create(2026), PurchaseNoteNumber.create(100)));
+        gateway.isAlreadyInvoiced(PurchaseNoteId.create(Exercise.create(2026), NoteNumber.create(100)));
 
         verify(headerRepository).findBillingStatusByIdCanAndIdEjealbAndIdNumalb(CHANNEL, STORED_EXERCISE, 100);
         verify(headerRepository, never()).findBillingStatusByIdCanAndIdEjealbAndIdNumalb(CHANNEL, 2026, 100);
+    }
+
+    @Test
+    @DisplayName("The creation returns the note rehydrated from the rows it just persisted")
+    void save_of_a_note_that_does_not_exist_returns_the_rehydrated_note() {
+        givenTheNoteDoesNotExist();
+
+        PurchaseNote rehydrated = gateway.save(PurchaseNoteMother.aNote(), aProjection());
+
+        assertThat(rehydrated.id()).isEqualTo(PurchaseNoteId.create(26, PurchaseNoteMother.NOTE_NUMBER));
+        assertThat(rehydrated.series()).isEqualTo(BillingSeries.MAIN);
+        assertThat(rehydrated.provider().code().value()).isEqualTo(PurchaseNoteMother.PROVIDER_CODE);
+        assertThat(rehydrated.totals().total().value()).isEqualByComparingTo("60.50");
+        assertThat(rehydrated.lines()).hasSize(2);
+        assertThat(rehydrated.lines().get(0).sku().value()).isEqualTo("ART-1");
+        assertThat(rehydrated.lines().get(1).lineNumber().value()).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("The name of the payment method of the rehydrated note is the description of the catalogue")
+    void save_returns_the_note_with_the_name_of_the_catalogue_row() {
+        givenTheNoteDoesNotExist();
+
+        PurchaseNote rehydrated = gateway.save(PurchaseNoteMother.aNote(), aProjection());
+
+        assertThat(rehydrated.paymentMethod().paymentMethod().value())
+                .isEqualTo(PurchaseNoteMother.PAYMENT_METHOD_NAME);
     }
 
     @Test
@@ -129,15 +170,17 @@ class WingestPurchaseNoteGatewayTest {
     void save_of_a_note_that_does_not_exist_stores_the_header() {
         givenTheNoteDoesNotExist();
 
-        gateway.save(PurchaseNoteMother.aNote());
+        gateway.save(PurchaseNoteMother.aNote(), aProjection());
 
         PurchaseNoteEntity header = savedHeader();
         assertThat(header.getId().getCan()).isEqualTo(CHANNEL);
         assertThat(header.getId().getEjealb()).isEqualTo(STORED_EXERCISE);
         assertThat(header.getId().getNumalb()).isEqualTo(PurchaseNoteMother.NOTE_NUMBER);
         assertThat(header.getIdentification().getCodpro()).isEqualTo(PurchaseNoteMother.PROVIDER_CODE);
-        assertThat(header.getIdentification().getSerfac()).isEqualTo(PurchaseNoteDefaults.SERFAC_MAIN);
-        assertThat(header.getCommercialConditions().getForpag()).isEqualTo(PurchaseNoteMother.PAYMENT_METHOD_CODE);
+        assertThat(header.getIdentification().getSerfac()).isEqualTo(BillingSeriesColumnTranslator.toColumn(BillingSeries.MAIN));
+        assertThat(header.getCommercialConditions().getForpag())
+                .as("the column holds the CODE of the catalogue row, never the name")
+                .isEqualTo(PurchaseNoteMother.PAYMENT_METHOD_CODE);
         assertThat(header.getTotals().getTotfac()).isEqualByComparingTo("60.50");
         assertThat(header.getTotals().getImpbas1()).isEqualByComparingTo("50.00");
         assertThat(header.getTotals().getImpiva1()).isEqualByComparingTo("10.50");
@@ -150,7 +193,7 @@ class WingestPurchaseNoteGatewayTest {
     void save_of_a_note_that_does_not_exist_stores_every_line() {
         givenTheNoteDoesNotExist();
 
-        gateway.save(PurchaseNoteMother.aNote());
+        gateway.save(PurchaseNoteMother.aNote(), aProjection());
 
         assertThat(savedLines()).hasSize(2);
         assertThat(savedLines().get(0).getIdentification().getNumlin()).isEqualTo(1);
@@ -159,7 +202,7 @@ class WingestPurchaseNoteGatewayTest {
         assertThat(savedLines().get(0).getPricing().getPre()).isEqualByComparingTo("15.00");
         assertThat(savedLines().get(0).getPricing().getSubtot()).isEqualByComparingTo("30.00");
         assertThat(savedLines().get(1).getIdentification().getNumlin()).isEqualTo(2);
-        assertThat(savedLines().get(1).getItem().getDesmod()).isEmpty();
+        assertThat(savedLines().get(1).getItem().getDesmod()).isEqualTo("Producto 2");
     }
 
     @Test
@@ -169,7 +212,7 @@ class WingestPurchaseNoteGatewayTest {
         when(counterService.nextValue(TechnicalSequenceKey.forPurchaseId(), PurchaseNoteDefaults.USER_CODE))
                 .thenReturn(ALLOCATED_ID_COMPRA);
 
-        gateway.save(PurchaseNoteMother.aNote());
+        gateway.save(PurchaseNoteMother.aNote(), aProjection());
 
         verify(counterService).nextValue(TechnicalSequenceKey.forPurchaseId(), PurchaseNoteDefaults.USER_CODE);
         assertThat(savedHeader().getAudit().getIdcompra()).isEqualTo(ALLOCATED_ID_COMPRA);
@@ -180,7 +223,7 @@ class WingestPurchaseNoteGatewayTest {
     void save_of_a_note_that_does_not_exist_advances_the_purchase_note_counter() {
         givenTheNoteDoesNotExist();
 
-        gateway.save(PurchaseNoteMother.aNote());
+        gateway.save(PurchaseNoteMother.aNote(), aProjection());
 
         verify(counterService).ensureAndAdvance(DomainCounterKey.forPurchaseNote(STORED_EXERCISE),
                 PurchaseNoteMother.NOTE_NUMBER, PurchaseNoteDefaults.USER_CODE);
@@ -193,7 +236,7 @@ class WingestPurchaseNoteGatewayTest {
         when(counterService.nextLineIds(TechnicalSequenceKey.forLineId(), 2, PurchaseNoteDefaults.USER_CODE))
                 .thenReturn(List.of(11L, 12L));
 
-        gateway.save(PurchaseNoteMother.aNote());
+        gateway.save(PurchaseNoteMother.aNote(), aProjection());
 
         verify(counterService).nextLineIds(TechnicalSequenceKey.forLineId(), 2, PurchaseNoteDefaults.USER_CODE);
         assertThat(savedLines().get(0).getIdentification().getIdlinea()).isEqualTo(11);
@@ -205,8 +248,8 @@ class WingestPurchaseNoteGatewayTest {
     void save_of_a_note_with_an_oversized_payment_method_code_fails_and_writes_nothing() {
         givenTheNoteDoesNotExist();
 
-        assertThatThrownBy(() -> gateway.save(PurchaseNoteMother.aNoteWithAnOversizedPaymentMethodCode()))
-                .isInstanceOf(PaymentMethodCodeTooLongException.class)
+        assertThatThrownBy(() -> gateway.save(PurchaseNoteMother.aNote(), anOversizedProjection()))
+                .isInstanceOf(PurchaseNotePaymentMethodTooLongException.class)
                 .hasMessageContaining("2")
                 .hasMessageContaining("3")
                 .hasMessageNotContaining("ABC");
@@ -223,7 +266,7 @@ class WingestPurchaseNoteGatewayTest {
         stored.getBilling().setNumfac(987);
         givenTheNoteExists(stored);
 
-        assertThatThrownBy(() -> gateway.save(PurchaseNoteMother.aNote()))
+        assertThatThrownBy(() -> gateway.save(PurchaseNoteMother.aNote(), aProjection()))
                 .isInstanceOf(PurchaseNoteAlreadyInvoicedException.class);
         verify(headerRepository, never()).save(any(PurchaseNoteEntity.class));
         verify(lineRepository, never()).deleteAll(any());
@@ -239,7 +282,7 @@ class WingestPurchaseNoteGatewayTest {
         givenTheNoteExists(stored);
         stubPersistedLines(List.of());
 
-        gateway.save(PurchaseNoteMother.aNote());
+        gateway.save(PurchaseNoteMother.aNote(), aProjection());
 
         assertThat(stored.getAudit().getIdcompra()).isEqualTo(555L);
         assertThat(stored.getBilling().getEjefac()).isEqualTo(2026);
@@ -252,7 +295,7 @@ class WingestPurchaseNoteGatewayTest {
         givenTheNoteExists(aStoredNote());
         stubPersistedLines(List.of(aStoredLine(1, 10, 5)));
 
-        gateway.save(PurchaseNoteMother.aNote());
+        gateway.save(PurchaseNoteMother.aNote(), aProjection());
 
         assertThat(savedLines().get(0).getIdrecno()).isEqualTo(10);
         assertThat(savedLines().get(0).getIdentification().getIdlinea()).isEqualTo(5);
@@ -264,7 +307,7 @@ class WingestPurchaseNoteGatewayTest {
         givenTheNoteExists(aStoredNote());
         stubPersistedLines(List.of(aStoredLine(1, 10, 5), aStoredLine(2, 11, 6)));
 
-        gateway.save(PurchaseNoteMother.aNoteWithASingleLine());
+        gateway.save(PurchaseNoteMother.aNoteWithASingleLine(), aProjection());
 
         ArgumentCaptor<Iterable<PurchaseNoteLineEntity>> deleted = ArgumentCaptor.forClass(Iterable.class);
         verify(lineRepository).deleteAll(deleted.capture());
@@ -283,7 +326,7 @@ class WingestPurchaseNoteGatewayTest {
         when(counterService.nextLineIds(TechnicalSequenceKey.forLineId(), 1, PurchaseNoteDefaults.USER_CODE))
                 .thenReturn(List.of(77L));
 
-        gateway.save(PurchaseNoteMother.aNote());
+        gateway.save(PurchaseNoteMother.aNote(), aProjection());
 
         verify(counterService).nextLineIds(TechnicalSequenceKey.forLineId(), 1, PurchaseNoteDefaults.USER_CODE);
         assertThat(savedLines().get(0).getIdentification().getIdlinea()).isEqualTo(5);
@@ -296,7 +339,7 @@ class WingestPurchaseNoteGatewayTest {
         givenTheNoteExists(aStoredNote());
         stubPersistedLines(List.of(aStoredLine(1, 10, 5), aStoredLine(2, 11, 6)));
 
-        gateway.save(PurchaseNoteMother.aNote());
+        gateway.save(PurchaseNoteMother.aNote(), aProjection());
 
         verify(counterService, never()).nextLineIds(any(TechnicalSequenceKey.class), anyInt(), anyString());
         verify(lineRepository, never()).deleteAll(any());
@@ -308,7 +351,7 @@ class WingestPurchaseNoteGatewayTest {
         givenTheNoteExists(aStoredNote());
         stubPersistedLines(List.of(aStoredLine(1, 10, 5), aStoredLine(2, 11, 6)));
 
-        gateway.save(PurchaseNoteMother.aNote());
+        gateway.save(PurchaseNoteMother.aNote(), aProjection());
 
         verify(counterService, never()).nextValue(any(TechnicalSequenceKey.class), anyString());
         verify(counterService, never()).ensureAndAdvance(any(DomainCounterKey.class), anyLong(), anyString());
@@ -345,7 +388,7 @@ class WingestPurchaseNoteGatewayTest {
     void exists_queries_the_two_digit_exercise() {
         givenTheNoteDoesNotExist();
 
-        gateway.exists(PurchaseNoteId.create(Exercise.create(2026), PurchaseNoteNumber.create(100)));
+        gateway.exists(PurchaseNoteId.create(Exercise.create(2026), NoteNumber.create(100)));
 
         verify(headerRepository).findByIdCanAndIdEjealbAndIdNumalb(CHANNEL, STORED_EXERCISE, 100);
         verify(headerRepository, never()).findByIdCanAndIdEjealbAndIdNumalb(CHANNEL, 2026, 100);
@@ -423,7 +466,7 @@ class WingestPurchaseNoteGatewayTest {
         when(headerRepository.findByIdCanAndIdEjealbAndIdNumalb(CHANNEL, STORED_EXERCISE,
                 PurchaseNoteMother.NOTE_NUMBER)).thenThrow(new DataAccessResourceFailureException("db down"));
 
-        assertThatThrownBy(() -> gateway.save(PurchaseNoteMother.aNote()))
+        assertThatThrownBy(() -> gateway.save(PurchaseNoteMother.aNote(), aProjection()))
                 .isInstanceOf(TechnicalFailureException.class)
                 .hasMessageContaining("connectivity")
                 .hasMessageContaining("db down");
@@ -441,9 +484,26 @@ class WingestPurchaseNoteGatewayTest {
                 .hasMessageContaining("db down");
     }
 
+    // The catalogue row the payload resolves to: the name is long, the code is the two
+    // characters the FORPAG column holds.
+    private static PaymentMethodProjection aProjection() {
+        return new PaymentMethodProjection(PurchaseNoteMother.PAYMENT_METHOD_CODE,
+                PurchaseNoteMother.PAYMENT_METHOD_NAME, false);
+    }
+
+    // A catalogue that ever returns a code longer than the column is rejected, never truncated.
+    private static PaymentMethodProjection anOversizedProjection() {
+        return new PaymentMethodProjection("ABC", PurchaseNoteMother.PAYMENT_METHOD_NAME, false);
+    }
+
     private void givenTheNoteDoesNotExist() {
+        // The header that the write path persists is the one the rehydration reads back, so the
+        // answer of the lookup is empty until the row exists.
         when(headerRepository.findByIdCanAndIdEjealbAndIdNumalb(CHANNEL, STORED_EXERCISE,
-                PurchaseNoteMother.NOTE_NUMBER)).thenReturn(Optional.empty());
+                PurchaseNoteMother.NOTE_NUMBER))
+                .thenAnswer(invocation -> persistedHeader.get() == null
+                        ? Optional.empty()
+                        : Optional.of(persistedHeader.get()));
         stubPersistedLines(List.of());
     }
 
@@ -470,7 +530,7 @@ class WingestPurchaseNoteGatewayTest {
         id.setNumalb(PurchaseNoteMother.NOTE_NUMBER);
         entity.setId(id);
         entity.getIdentification().setCodpro(PurchaseNoteMother.PROVIDER_CODE);
-        entity.getIdentification().setSerfac(PurchaseNoteDefaults.SERFAC_MAIN);
+        entity.getIdentification().setSerfac(BillingSeriesColumnTranslator.toColumn(BillingSeries.MAIN));
         entity.getCommercialConditions().setForpag(PurchaseNoteMother.PAYMENT_METHOD_CODE);
         return entity;
     }

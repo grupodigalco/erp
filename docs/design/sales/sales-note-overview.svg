@@ -1,176 +1,250 @@
-<?xml version="1.0" encoding="UTF-8" standalone="no"?>
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 950" width="1500" height="950"
-     font-family="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1860 1160" width="1860" height="1160" font-family="system-ui, -apple-system, &#39;Segoe UI&#39;, Roboto, Helvetica, Arial, sans-serif">
 
-  <title>SalesNote — vision general del agregado</title>
-  <desc>Diagrama UML de alto nivel del agregado SalesNote (albaran de venta, modulo sales),
-        con los nombres reales del dominio. La identidad es el value object tipado
-        SalesNoteId (exercise + number). Disposicion top-down jerarquica en tres niveles.</desc>
+  <title>SalesNote — Diagrama de Clases UML (Visión General del Agregado)</title>
+  <desc>Diagrama UML 2.5 de alto nivel del agregado SalesNote (albaran de venta, modulo sales.note, ADR-053) en tres niveles jerarquicos: raiz del agregado, entidades y value objects principales, y value objects de linea.</desc>
+
+  <style type="text/css">
+    .bg               { fill: #ffffff; }
+    .title            { font-size: 22px; font-weight: 700; fill: #0f172a; }
+    .subtitle         { font-size: 13px; fill: #475569; }
+
+    /* UML Package (classic folder tab style) */
+    .pkg-tab          { fill: #f8fafc; stroke: #94a3b8; stroke-width: 1.4; }
+    .pkg-body         { fill: #f8fafc; fill-opacity: 0.55; stroke: #94a3b8; stroke-width: 1.4; }
+    .pkg-title        { font-size: 12px; font-weight: 700; fill: #334155; font-family: 'JetBrains Mono', 'Menlo', 'Consolas', monospace; }
+
+    /* UML Class Boxes */
+    .cls-box          { stroke: #475569; stroke-width: 1.5; }
+    .cls-sep          { stroke: #475569; stroke-width: 1.1; }
+
+    /* Role colors */
+    .fill-root        { fill: #dbeafe; }
+    .fill-entity      { fill: #fef3c7; }
+    .fill-vo          { fill: #dcfce7; }
+
+    .stereo           { font-size: 10.5px; font-style: italic; fill: #475569; }
+    .cls-name         { font-size: 13.5px; font-weight: 700; fill: #0f172a; }
+    .member           { font-size: 11px; fill: #1e293b; font-family: 'JetBrains Mono', 'Menlo', 'Consolas', monospace; }
+    .member-muted     { font-size: 10.5px; fill: #64748b; font-family: 'JetBrains Mono', 'Menlo', 'Consolas', monospace; }
+
+    /* UML Connectors */
+    .rel-assoc        { stroke: #334155; stroke-width: 1.5; fill: none; }
+    .mult             { font-size: 11px; font-weight: 700; fill: #334155; }
+
+    /* Notes and Legend */
+    .note-box         { fill: #f8fafc; stroke: #cbd5e1; stroke-width: 1.2; }
+    .note-title       { font-size: 12.5px; font-weight: 700; fill: #0f172a; }
+    .note-txt         { font-size: 11px; fill: #334155; }
+  </style>
 
   <defs>
-    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto">
-      <path d="M 0 0 L 10 5 L 0 10 z" fill="#475569"/>
+    <!-- UML Open Arrow -->
+    <marker id="uml-arrow" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="10" markerHeight="10" orient="auto">
+      <path d="M 2 2 L 10 6 L 2 10" fill="none" stroke="#334155" stroke-width="1.6" />
+    </marker>
+    <!-- UML Filled Diamond (Composition) -->
+    <marker id="uml-comp" viewBox="0 0 16 12" refX="2" refY="6" markerWidth="13" markerHeight="10" orient="auto">
+      <path d="M 2 6 L 8 2 L 14 6 L 8 10 z" fill="#334155" stroke="#334155" stroke-width="1.2" />
     </marker>
   </defs>
 
-  <style type="text/css"><![CDATA[
-    .canvas      { fill: #F8FAFC; }
-    .box         { stroke-width: 2; }
-    .box-root    { fill: #E0F2FE; stroke: #0284C7; }
-    .box-vo      { fill: #F0FDF4; stroke: #16A34A; }
-    .box-entity  { fill: #FEF9C3; stroke: #CA8A04; }
-    .stereotype  { font-size: 11.5px; font-style: italic; fill: #64748B; }
-    .title       { font-size: 16px; font-weight: 700; fill: #0F172A; }
-    .title-vo    { font-size: 15.5px; font-weight: 700; fill: #14532D; }
-    .title-ent   { font-size: 15.5px; font-weight: 700; fill: #713F12; }
-    .attr        { font-size: 12px; fill: #334155; }
-    .attr-sm     { font-size: 11.5px; fill: #334155; }
-    .type-sm     { font-size: 10px; fill: #475569; }
-    .sep         { stroke: #CBD5E1; stroke-width: 1; }
-    .link        { fill: none; stroke: #475569; stroke-width: 1.8; }
-    .card        { font-size: 12.5px; fill: #475569; }
-    .note        { font-size: 12.5px; fill: #475569; }
-  ]]></style>
+  <rect class="bg" x="0" y="0" width="1860" height="1160" />
 
-  <rect class="canvas" x="0" y="0" width="1500" height="950"/>
+  <!-- HEADER -->
+  <text class="title" x="50" y="44">SalesNote — Visión General del Agregado (Diagrama de Clases UML)</text>
+  <text class="subtitle" x="50" y="66">Modelo de dominio sales.note (ADR-053) · Identidad tipada SalesNoteId (exercise + number) · Líneas jerárquicas de venta</text>
 
-  <!-- ===================================================== NIVEL 1: AGGREGATE ROOT -->
-  <g id="salesnote">
-    <rect class="box box-root" x="60" y="40" width="1371" height="160" rx="10"/>
-    <text class="stereotype" x="80" y="64">«Aggregate Root»</text>
-    <text class="title" x="80" y="88">SalesNote</text>
-    <line class="sep" x1="72" y1="96" x2="1419" y2="96"/>
+  <!-- ==================== PACKAGE: SALES.NOTE DOMAIN ==================== -->
+  <g id="pkg-sales-domain">
+    <path class="pkg-tab" d="M 50 112 L 50 88 L 490 88 L 505 112 Z" />
+    <rect class="pkg-body" x="50" y="112" width="1760" height="836" />
+    <text class="pkg-title" x="64" y="105">sales.note.domain.entities + sales.note.domain.valueobjects</text>
 
-    <text class="attr" x="80"   y="120">id: SalesNoteId</text>
-    <text class="attr" x="80"   y="141">series: BillingSeries</text>
-    <text class="attr" x="80"   y="162">dates: DocumentDates</text>
+    <!-- ==================== LEVEL 1: SalesNote ==================== -->
+    <g id="cls-salesnote">
+      <rect class="cls-box fill-root" x="90" y="136" width="1680" height="196" />
+      <text class="stereo" x="930" y="154" text-anchor="middle">«aggregate-root» · final (14 atributos, ADR-053)</text>
+      <text class="cls-name" x="930" y="172" text-anchor="middle">SalesNote</text>
+      <line class="cls-sep" x1="90" y1="180" x2="1770" y2="180" />
 
-    <text class="attr" x="345"  y="120">references: References</text>
-    <text class="attr" x="345"  y="141">customer: SalesCustomer</text>
-    <text class="attr" x="345"  y="162">commercialAgent: Optional&lt;AgentName&gt;</text>
+      <text class="member" x="110" y="202">- id : SalesNoteId</text>
+      <text class="member" x="110" y="220">- series : BillingSeries</text>
+      <text class="member" x="110" y="238">- dates : DocumentDates</text>
 
-    <text class="attr" x="610"  y="120">paymentMethod: PaymentMethod</text>
-    <text class="attr" x="610"  y="141">billingType: BillingType</text>
-    <text class="attr" x="610"  y="162">taxConfiguration: TaxConfiguration</text>
+      <text class="member" x="430" y="202">- references : References</text>
+      <text class="member" x="430" y="220">- customer : SalesCustomer</text>
+      <text class="member" x="430" y="238">- commercialAgent : Optional[AgentName]</text>
 
-    <text class="attr" x="875"  y="120">totals: DocumentTotals</text>
-    <text class="attr" x="875"  y="141">shippingDetails: ShippingDetails</text>
-    <text class="attr" x="875"  y="162">observations: DocumentObservations</text>
+      <text class="member" x="770" y="202">- paymentMethod : PaymentMethod [0..1]</text>
+      <text class="member" x="770" y="220">- billingType : BillingType [0..1]</text>
+      <text class="member" x="770" y="238">- taxConfiguration : TaxConfiguration</text>
 
-    <text class="attr" x="1130" y="120">currency: DocumentCurrency</text>
-    <text class="attr" x="1130" y="141">lines: List&lt;SalesNoteLine&gt;</text>
+      <text class="member" x="1110" y="202">- totals : DocumentTotals</text>
+      <text class="member" x="1110" y="220">- shippingDetails : ShippingDetails [0..1]</text>
+      <text class="member" x="1110" y="238">- observations : DocumentObservations</text>
+
+      <text class="member" x="1450" y="202">- currency : DocumentCurrency</text>
+      <text class="member" x="1450" y="220">- lines : List[SalesNoteLine] «1..*»</text>
+
+      <line class="cls-sep" x1="90" y1="254" x2="1770" y2="254" />
+      <text class="member" x="110" y="276">+ create(...) : SalesNote   ·   + reconstruct(...) : SalesNote   ·   + id() : SalesNoteId   ·   + lines() : List[SalesNoteLine]</text>
+      <text class="member-muted" x="110" y="296">// Identidad = SalesNoteId(exercise + number); BillingSeries es un atributo del documento, nunca parte de la identidad</text>
+      <text class="member-muted" x="110" y="314">// El resto de atributos es estado: un albarán con la misma SalesNoteId es el mismo documento y lo sustituye</text>
+    </g>
+
+    <!-- ==================== LEVEL 2: CORE VOs and ENTITY ==================== -->
+    <g id="cls-salesnoteid">
+      <rect class="cls-box fill-vo" x="90" y="420" width="270" height="214" />
+      <text class="stereo" x="225" y="438" text-anchor="middle">«record» · Identidad (ADR-053)</text>
+      <text class="cls-name" x="225" y="456" text-anchor="middle">SalesNoteId</text>
+      <line class="cls-sep" x1="90" y1="464" x2="360" y2="464" />
+      <text class="member" x="104" y="484">- exercise : Exercise «shared»</text>
+      <text class="member" x="104" y="502">- number : NoteNumber «shared»</text>
+      <line class="cls-sep" x1="90" y1="514" x2="360" y2="514" />
+      <text class="member" x="104" y="534">+ create(Exercise, NoteNumber)</text>
+      <text class="member-muted" x="104" y="554">// Identidad única del agregado</text>
+      <text class="member-muted" x="104" y="570">// (sin serie ni canal)</text>
+    </g>
+
+    <g id="cls-documentdates">
+      <rect class="cls-box fill-vo" x="390" y="420" width="240" height="214" />
+      <text class="stereo" x="510" y="438" text-anchor="middle">«record» · Fechas</text>
+      <text class="cls-name" x="510" y="456" text-anchor="middle">DocumentDates</text>
+      <line class="cls-sep" x1="390" y1="464" x2="630" y2="464" />
+      <text class="member" x="404" y="484">- issueDate : Date [0..1]</text>
+      <text class="member" x="404" y="502">- deliveryDate : Date [0..1]</text>
+      <text class="member" x="404" y="520">- orderDate : Date</text>
+      <line class="cls-sep" x1="390" y1="532" x2="630" y2="532" />
+      <text class="member-muted" x="404" y="552">// Date compartido de shared/</text>
+    </g>
+
+    <g id="cls-salescustomer">
+      <rect class="cls-box fill-vo" x="660" y="420" width="240" height="214" />
+      <text class="stereo" x="780" y="438" text-anchor="middle">«record» · Cliente</text>
+      <text class="cls-name" x="780" y="456" text-anchor="middle">SalesCustomer</text>
+      <line class="cls-sep" x1="660" y1="464" x2="900" y2="464" />
+      <text class="member" x="674" y="484">- code : Code «shared»</text>
+      <text class="member" x="674" y="502">- tradeName : TradeName «shared»</text>
+      <line class="cls-sep" x1="660" y1="514" x2="900" y2="514" />
+      <text class="member-muted" x="674" y="534">// Código y razón social</text>
+    </g>
+
+    <g id="cls-salesnoteline">
+      <rect class="cls-box fill-entity" x="930" y="420" width="520" height="214" />
+      <text class="stereo" x="1190" y="438" text-anchor="middle">«entity» · final · Línea jerárquica de venta (11 atributos)</text>
+      <text class="cls-name" x="1190" y="456" text-anchor="middle">SalesNoteLine</text>
+      <line class="cls-sep" x1="930" y1="464" x2="1450" y2="464" />
+
+      <text class="member" x="944" y="484">- hierarchy : LineHierarchy</text>
+      <text class="member" x="944" y="500">- sku : ProductSku</text>
+      <text class="member" x="944" y="516">- description : LineDescription</text>
+      <text class="member" x="944" y="532">- weight : Weight</text>
+      <text class="member" x="944" y="548">- intrastatCode : Optional[IntrastatCode]</text>
+      <text class="member" x="944" y="564">- quantity : Quantity</text>
+
+      <text class="member" x="1195" y="484">- warranty : WarrantyCoverage</text>
+      <text class="member" x="1195" y="500">- pricing : LineCommercialPricing</text>
+      <text class="member" x="1195" y="516">- taxInfo : LineTaxInfo</text>
+      <text class="member" x="1195" y="532">- serialNumbers : List[SerialNumber]</text>
+      <text class="member" x="1195" y="548">- batches : List[LineBatchAllocation]</text>
+
+      <line class="cls-sep" x1="930" y1="580" x2="1450" y2="580" />
+      <text class="member" x="944" y="600">+ lineNumber() · + role() · + parentLineNumber() · + lineTotal()</text>
+    </g>
+
+    <g id="cls-documenttotals">
+      <rect class="cls-box fill-vo" x="1480" y="420" width="290" height="214" />
+      <text class="stereo" x="1625" y="438" text-anchor="middle">«record» · Totales</text>
+      <text class="cls-name" x="1625" y="456" text-anchor="middle">DocumentTotals</text>
+      <line class="cls-sep" x1="1480" y1="464" x2="1770" y2="464" />
+      <text class="member" x="1494" y="484">- taxableBase : Amount</text>
+      <text class="member" x="1494" y="500">- taxAmount : Amount</text>
+      <text class="member" x="1494" y="516">- withholdingAmount : Amount</text>
+      <text class="member" x="1494" y="532">- total : Amount</text>
+      <text class="member" x="1494" y="548">- breakdown : List[VatBreakdownLine]</text>
+      <line class="cls-sep" x1="1480" y1="564" x2="1770" y2="564" />
+      <text class="member" x="1494" y="584">+ create(...) : DocumentTotals</text>
+    </g>
+
+    <!-- ==================== LEVEL 3: LINE VOs ==================== -->
+    <g id="cls-linehierarchy">
+      <rect class="cls-box fill-vo" x="780" y="724" width="380" height="190" />
+      <text class="stereo" x="970" y="742" text-anchor="middle">«record» · Jerarquía de Packs</text>
+      <text class="cls-name" x="970" y="760" text-anchor="middle">LineHierarchy</text>
+      <line class="cls-sep" x1="780" y1="768" x2="1160" y2="768" />
+      <text class="member" x="794" y="788">- lineNumber : LineNumber «shared»</text>
+      <text class="member" x="794" y="804">- role : LineRole</text>
+      <text class="member" x="794" y="820">- parentLineNumber : Optional[LineNumber]</text>
+      <text class="member" x="794" y="836">- isMainComponent : boolean</text>
+      <line class="cls-sep" x1="780" y1="850" x2="1160" y2="850" />
+      <text class="member" x="794" y="870">+ create(...) : LineHierarchy</text>
+    </g>
+
+    <g id="cls-linecommercialpricing">
+      <rect class="cls-box fill-vo" x="1210" y="724" width="380" height="190" />
+      <text class="stereo" x="1400" y="742" text-anchor="middle">«record» · Valoración Comercial</text>
+      <text class="cls-name" x="1400" y="760" text-anchor="middle">LineCommercialPricing</text>
+      <line class="cls-sep" x1="1210" y1="768" x2="1590" y2="768" />
+      <text class="member" x="1224" y="788">- unitCost : Amount «shared»</text>
+      <text class="member" x="1224" y="804">- unitPrice : Amount «shared»</text>
+      <text class="member" x="1224" y="820">- discount : LineDiscount</text>
+      <text class="member" x="1224" y="836">- lineTotal : Amount { bruto - descuento }</text>
+      <line class="cls-sep" x1="1210" y1="850" x2="1590" y2="850" />
+      <text class="member" x="1224" y="870">+ create(...) : LineCommercialPricing</text>
+    </g>
   </g>
 
-  <!-- ===================================================== NIVEL 2 -->
-  <g id="salesnoteid">
-    <rect class="box box-vo" x="105" y="320" width="205" height="200" rx="10"/>
-    <text class="stereotype" x="121" y="344">«Value Object»</text>
-    <text class="title-vo" x="121" y="368">SalesNoteId</text>
-    <line class="sep" x1="117" y1="378" x2="298" y2="378"/>
-    <text class="attr" x="121" y="400">- exercise : Exercise</text>
-    <text class="attr" x="121" y="421">- number : NoteNumber</text>
+  <!-- ==================== UML RELATIONSHIPS ==================== -->
+
+  <!-- Level 1 to Level 2 -->
+  <path class="rel-assoc" d="M 225 332 L 225 416" marker-end="url(#uml-arrow)" />
+  <text class="mult" x="210" y="406">1</text>
+
+  <path class="rel-assoc" d="M 510 332 L 510 416" marker-end="url(#uml-arrow)" />
+  <text class="mult" x="495" y="406">1</text>
+
+  <path class="rel-assoc" d="M 780 332 L 780 416" marker-end="url(#uml-arrow)" />
+  <text class="mult" x="765" y="406">1</text>
+
+  <!-- SalesNote composes SalesNoteLine (1..* Composition) -->
+  <path class="rel-assoc" d="M 1190 332 L 1190 416" marker-start="url(#uml-comp)" marker-end="url(#uml-arrow)" />
+  <text class="mult" x="1175" y="348">1</text>
+  <text class="mult" x="1200" y="408">1..*</text>
+
+  <path class="rel-assoc" d="M 1625 332 L 1625 416" marker-end="url(#uml-arrow)" />
+  <text class="mult" x="1610" y="406">1</text>
+
+  <!-- Level 2 to Level 3 (SalesNoteLine -> LineHierarchy and LineCommercialPricing) -->
+  <path class="rel-assoc" d="M 1030 634 L 1030 676 L 970 676 L 970 720" marker-end="url(#uml-arrow)" />
+  <text class="mult" x="955" y="712">1</text>
+
+  <path class="rel-assoc" d="M 1340 634 L 1340 676 L 1400 676 L 1400 720" marker-end="url(#uml-arrow)" />
+  <text class="mult" x="1385" y="712">1</text>
+
+  <!-- ==================== NOTES AND LEGEND ==================== -->
+  <g id="notes-and-legend">
+    <rect class="note-box" x="50" y="974" width="1760" height="150" rx="6" ry="6" />
+    <text class="note-title" x="74" y="1000">Invariantes Clave y Notación UML 2.5</text>
+
+    <text class="note-txt" x="74" y="1024">• Identidad: SalesNoteId (exercise + number); la serie de facturación (BillingSeries) es un atributo del documento, nunca parte de la identidad (ADR-053).</text>
+    <text class="note-txt" x="74" y="1044">• Estado frente a identidad: el resto de atributos de SalesNote es estado; un albarán con la misma SalesNoteId representa el mismo documento y lo sustituye.</text>
+
+    <line class="cls-sep" x1="74" y1="1064" x2="1786" y2="1064" />
+
+    <rect class="cls-box fill-root" x="74" y="1084" width="22" height="16" />
+    <text class="note-txt" x="104" y="1096">Aggregate Root (SalesNote)</text>
+
+    <rect class="cls-box fill-entity" x="320" y="1084" width="22" height="16" />
+    <text class="note-txt" x="350" y="1096">Entity (SalesNoteLine)</text>
+
+    <rect class="cls-box fill-vo" x="550" y="1084" width="22" height="16" />
+    <text class="note-txt" x="580" y="1096">Value Object (sales.note)</text>
+
+    <line class="rel-assoc" x1="820" y1="1092" x2="885" y2="1092" marker-start="url(#uml-comp)" marker-end="url(#uml-arrow)" />
+    <text class="note-txt" x="895" y="1096">Composición (1..*)</text>
+
+    <line class="rel-assoc" x1="1080" y1="1092" x2="1140" y2="1092" marker-end="url(#uml-arrow)" />
+    <text class="note-txt" x="1150" y="1096">Asociación (1)</text>
   </g>
 
-  <g id="documentdates">
-    <rect class="box box-vo" x="330" y="320" width="195" height="200" rx="10"/>
-    <text class="stereotype" x="346" y="344">«Value Object»</text>
-    <text class="title-vo" x="346" y="368">DocumentDates</text>
-    <line class="sep" x1="342" y1="378" x2="513" y2="378"/>
-    <text class="attr" x="346" y="400">- issueDate : Date</text>
-    <text class="attr" x="346" y="421">- deliveryDate : Date</text>
-    <text class="attr" x="346" y="442">- orderDate : Date</text>
-  </g>
-
-  <g id="salescustomer">
-    <rect class="box box-vo" x="545" y="320" width="195" height="200" rx="10"/>
-    <text class="stereotype" x="561" y="344">«Value Object»</text>
-    <text class="title-vo" x="561" y="368">SalesCustomer</text>
-    <line class="sep" x1="557" y1="378" x2="728" y2="378"/>
-    <text class="attr" x="561" y="400">- code : Code</text>
-    <text class="attr" x="561" y="421">- tradeName : TradeName</text>
-  </g>
-
-  <g id="salesnoteline">
-    <rect class="box box-entity" x="760" y="320" width="395" height="200" rx="10"/>
-    <text class="stereotype" x="776" y="344">«Entity»</text>
-    <text class="title-ent" x="776" y="368">SalesNoteLine</text>
-    <line class="sep" x1="772" y1="378" x2="1143" y2="378"/>
-    <text class="attr-sm" x="766" y="400">- hierarchy : LineHierarchy</text>
-    <text class="attr-sm" x="766" y="421">- sku : ProductSku</text>
-    <text class="attr-sm" x="766" y="442">- description : LineDescription</text>
-    <text class="attr-sm" x="766" y="463">- weight : Weight</text>
-    <text class="attr-sm" x="766" y="484">- intrastatCode : <tspan class="type-sm">Optional&lt;IntrastatCode&gt;</tspan></text>
-    <text class="attr-sm" x="766" y="505">- quantity : Quantity</text>
-    <text class="attr-sm" x="958" y="400">- warranty : WarrantyCoverage</text>
-    <text class="attr-sm" x="958" y="421">- pricing : LineCommercialPricing</text>
-    <text class="attr-sm" x="958" y="442">- taxInfo : LineTaxInfo</text>
-    <text class="attr-sm" x="958" y="463">- serialNumbers : <tspan class="type-sm">List&lt;SerialNumber&gt;</tspan></text>
-    <text class="attr-sm" x="958" y="484">- batches : <tspan class="type-sm">List&lt;LineBatchAllocation&gt;</tspan></text>
-  </g>
-
-  <g id="documenttotals">
-    <rect class="box box-vo" x="1175" y="320" width="220" height="200" rx="10"/>
-    <text class="stereotype" x="1191" y="344">«Value Object»</text>
-    <text class="title-vo" x="1191" y="368">DocumentTotals</text>
-    <line class="sep" x1="1187" y1="378" x2="1383" y2="378"/>
-    <text class="attr" x="1191" y="400">- taxableBase : Amount</text>
-    <text class="attr" x="1191" y="421">- taxAmount : Amount</text>
-    <text class="attr" x="1191" y="442">- withholdingAmount : Amount</text>
-    <text class="attr" x="1191" y="463">- total : Amount</text>
-    <text class="attr" x="1191" y="484">- breakdown : <tspan class="type-sm">List&lt;VatBreakdownLine&gt;</tspan></text>
-  </g>
-
-  <!-- ===================================================== NIVEL 3 -->
-  <g id="linehierarchy">
-    <rect class="box box-vo" x="664" y="650" width="310" height="200" rx="10"/>
-    <text class="stereotype" x="680" y="674">«Value Object»</text>
-    <text class="title-vo" x="680" y="698">LineHierarchy</text>
-    <line class="sep" x1="676" y1="708" x2="962" y2="708"/>
-    <text class="attr" x="680" y="730">- lineNumber : LineNumber</text>
-    <text class="attr" x="680" y="751">- role : LineRole</text>
-    <text class="attr" x="680" y="772">- parentLineNumber : <tspan class="type-sm">Optional&lt;LineNumber&gt;</tspan></text>
-    <text class="attr" x="680" y="793">- isMainComponent : boolean</text>
-  </g>
-
-  <g id="linecommercialpricing">
-    <rect class="box box-vo" x="1004" y="650" width="310" height="200" rx="10"/>
-    <text class="stereotype" x="1020" y="674">«Value Object»</text>
-    <text class="title-vo" x="1020" y="698">LineCommercialPricing</text>
-    <line class="sep" x1="1016" y1="708" x2="1302" y2="708"/>
-    <text class="attr" x="1020" y="730">- unitCost : Amount</text>
-    <text class="attr" x="1020" y="751">- unitPrice : Amount</text>
-    <text class="attr" x="1020" y="772">- discount : LineDiscount</text>
-    <text class="attr" x="1020" y="793">- lineTotal : Amount</text>
-  </g>
-
-  <!-- ===================================================== CONECTORES -->
-  <g id="links">
-    <path class="link" d="M 207 200 L 207 318" marker-end="url(#arrow)"/>
-    <text class="card" x="197" y="298" text-anchor="end">1</text>
-
-    <path class="link" d="M 427 200 L 427 318" marker-end="url(#arrow)"/>
-    <text class="card" x="417" y="298" text-anchor="end">1</text>
-
-    <path class="link" d="M 642 200 L 642 318" marker-end="url(#arrow)"/>
-    <text class="card" x="632" y="298" text-anchor="end">1</text>
-
-    <polygon points="957,200 967,209 957,218 947,209" fill="#0284C7" stroke="#0284C7"/>
-    <path class="link" d="M 957 218 L 957 318" marker-end="url(#arrow)"/>
-    <text class="card" x="947" y="298" text-anchor="end">1..*</text>
-
-    <path class="link" d="M 1285 200 L 1285 318" marker-end="url(#arrow)"/>
-    <text class="card" x="1275" y="298" text-anchor="end">1</text>
-
-    <path class="link" d="M 784 520 L 784 648" marker-end="url(#arrow)"/>
-    <text class="card" x="774" y="628" text-anchor="end">1</text>
-
-    <path class="link" d="M 1044 520 L 1044 648" marker-end="url(#arrow)"/>
-    <text class="card" x="1034" y="628" text-anchor="end">1</text>
-  </g>
-
-  <!-- ===================================================== NOTAS -->
-  <g id="notas">
-    <text class="note" x="105" y="895">· La identidad del agregado es el value object tipado <tspan font-style="italic">SalesNoteId</tspan> (exercise + number); la serie de facturacion es un atributo, nunca parte de la identidad (ADR-053).</text>
-    <text class="note" x="105" y="916">· El resto de atributos de la raiz es estado, no identidad: un albaran con la misma <tspan font-style="italic">SalesNoteId</tspan> es el mismo documento y lo sustituye.</text>
-  </g>
 </svg>

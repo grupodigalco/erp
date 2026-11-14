@@ -1,13 +1,10 @@
 package com.digalco.erp.purchase.infrastructure.http.controller;
 
 import com.digalco.erp.purchase.application.dto.DeletePurchaseNoteCommand;
-import com.digalco.erp.purchase.application.error.PurchaseNoteDeleteError;
 import com.digalco.erp.purchase.application.usecase.DeletePurchaseNoteUseCase;
-import com.digalco.erp.purchase.application.usecase.PurchaseNoteAlreadyInvoicedException;
-import com.digalco.erp.purchase.domain.model.vo.PurchaseNoteNumber;
 import com.digalco.erp.shared.domain.valueobjects.fiscal.Exercise;
+import com.digalco.erp.shared.domain.valueobjects.fiscal.NoteNumber;
 import com.digalco.erp.shared.infrastructure.http.ErrorResponse;
-import com.digalco.erp.shared.infrastructure.http.ResultMapper;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -17,7 +14,6 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -60,27 +56,10 @@ public class PurchaseNoteDeleteController {
     @DeleteMapping("/{exercise}/{number}")
     public ResponseEntity<?> delete(@PathVariable("exercise") int exercise, @PathVariable("number") int number) {
         log.info("delete exercise={} number={}", exercise, number);
-        DeletePurchaseNoteCommand command = new DeletePurchaseNoteCommand(Exercise.create(exercise),
-                PurchaseNoteNumber.create(number));
-        return ResultMapper.toResponse(
-                deletePurchaseNoteUseCase.execute(command),
-                PurchaseNoteDeleteController::toHttpResponse,
-                () -> ResponseEntity.noContent().build());
-    }
-
-    private static ResponseEntity<?> toHttpResponse(PurchaseNoteDeleteError error) {
-        return switch (error) {
-            case PurchaseNoteDeleteError.NotFound e -> errorResponse(HttpStatus.NOT_FOUND,
-                    "not_found",
-                    "Purchase note '" + e.id().exercise().value() + "/" + e.id().number().value()
-                            + "' not found in the external ERP");
-            case PurchaseNoteDeleteError.AlreadyInvoiced e -> errorResponse(HttpStatus.CONFLICT,
-                    "already_invoiced",
-                    new PurchaseNoteAlreadyInvoicedException(e.id().exercise(), e.id().number()).getMessage());
-        };
-    }
-
-    private static ResponseEntity<ErrorResponse> errorResponse(HttpStatus status, String error, String message) {
-        return ResponseEntity.status(status).body(new ErrorResponse(error, message));
+        // The controller does not translate exceptions: the canonical taxonomy of the domain is
+        // rendered by the global handler of the bridge.
+        deletePurchaseNoteUseCase.execute(new DeletePurchaseNoteCommand(Exercise.create(exercise),
+                NoteNumber.create(number)));
+        return ResponseEntity.noContent().build();
     }
 }

@@ -1,10 +1,8 @@
 package com.digalco.erp.purchase.application.usecase;
 
 import com.digalco.erp.purchase.application.dto.DeletePurchaseNoteCommand;
-import com.digalco.erp.purchase.application.error.PurchaseNoteDeleteError;
 import com.digalco.erp.purchase.application.ports.ErpPurchaseNoteGateway;
 import com.digalco.erp.purchase.domain.model.vo.PurchaseNoteId;
-import com.digalco.erp.shared.result.Result;
 
 public final class DeletePurchaseNoteUseCase {
 
@@ -14,18 +12,17 @@ public final class DeletePurchaseNoteUseCase {
         this.gateway = gateway;
     }
 
-    public Result<Void, PurchaseNoteDeleteError> execute(DeletePurchaseNoteCommand command) {
+    public void execute(DeletePurchaseNoteCommand command) {
         PurchaseNoteId id = command.id();
         // The absence of the note is checked first: an absent row carries no invoice number, so
         // the billing state of a note that does not exist is always "not invoiced". A 409 on a
         // note that does not exist would be a misdiagnosis.
         if (!gateway.exists(id)) {
-            return new Result.Error<>(new PurchaseNoteDeleteError.NotFound(id));
+            throw new PurchaseNoteNotFoundException(id.exercise().value(), id.number().value());
         }
         if (gateway.isAlreadyInvoiced(id)) {
-            return new Result.Error<>(new PurchaseNoteDeleteError.AlreadyInvoiced(id));
+            throw new PurchaseNoteAlreadyInvoicedException(id);
         }
         gateway.delete(id);
-        return new Result.Ok<Void, PurchaseNoteDeleteError>(null);
     }
 }

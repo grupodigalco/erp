@@ -14,7 +14,10 @@ public final class AuditPurchaseNoteUseCase {
     }
 
     public AuditResultDto execute(PurchaseNoteCommand command) {
-        PurchaseNote note = PurchaseNoteCommandMapper.toDomain(command, PurchaseNoteCommandMapper.Construction.BYPASS);
+        // The audit builds the note through the bypass path: a note whose invariants do not hold
+        // is a discrepancy to report, never a payload to reject.
+        PurchaseNote note = PurchaseNoteCommandMapper.toDomain(command,
+                PurchaseNoteCommandMapper.Construction.BYPASS);
         return auditor.audit(note);
     }
 }

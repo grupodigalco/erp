@@ -33,6 +33,12 @@ public class PurchaseNoteLineEntity {
     @Embedded
     private PurchaseNoteLineEntityPricing pricing = new PurchaseNoteLineEntityPricing();
 
+    @Embedded
+    private PurchaseNoteLineEntityTraceability traceability = new PurchaseNoteLineEntityTraceability();
+
+    @Embedded
+    private PurchaseNoteLineEntityLogistics logistics = new PurchaseNoteLineEntityLogistics();
+
     // Read-only navigation: CAN/EJEALB/NUMALB are writable columns owned by
     // the identification embeddable.
     @ManyToOne(fetch = FetchType.LAZY)
@@ -54,6 +60,12 @@ public class PurchaseNoteLineEntity {
 
     public PurchaseNoteLineEntityPricing getPricing() { return pricing; }
     public void setPricing(PurchaseNoteLineEntityPricing pricing) { this.pricing = pricing; }
+
+    public PurchaseNoteLineEntityTraceability getTraceability() { return traceability; }
+    public void setTraceability(PurchaseNoteLineEntityTraceability traceability) { this.traceability = traceability; }
+
+    public PurchaseNoteLineEntityLogistics getLogistics() { return logistics; }
+    public void setLogistics(PurchaseNoteLineEntityLogistics logistics) { this.logistics = logistics; }
 
     public PurchaseNoteEntity getNote() { return note; }
     public void setNote(PurchaseNoteEntity note) { this.note = note; }

@@ -1,27 +1,19 @@
 package com.digalco.erp.purchase.application.usecase;
 
-import com.digalco.erp.purchase.domain.model.vo.PurchaseNoteNumber;
+import com.digalco.erp.purchase.domain.model.vo.PurchaseNoteId;
 import com.digalco.erp.shared.domain.exception.ConflictException;
-import com.digalco.erp.shared.domain.valueobjects.fiscal.Exercise;
 
 public final class PurchaseNoteAlreadyInvoicedException extends ConflictException {
 
-    private final Exercise exercise;
+    private final PurchaseNoteId id;
 
-    private final PurchaseNoteNumber number;
-
-    public PurchaseNoteAlreadyInvoicedException(Exercise exercise, PurchaseNoteNumber number) {
-        super("already_invoiced", "Purchase note '" + exercise.value() + "/" + number.value()
+    public PurchaseNoteAlreadyInvoicedException(PurchaseNoteId id) {
+        super("already_invoiced", "Purchase note '" + id.exercise().value() + "/" + id.number().value()
                 + "' is already invoiced in the external ERP");
-        this.exercise = exercise;
-        this.number = number;
+        this.id = id;
     }
 
-    public Exercise exercise() {
-        return exercise;
-    }
-
-    public PurchaseNoteNumber number() {
-        return number;
+    public PurchaseNoteId id() {
+        return id;
     }
 }

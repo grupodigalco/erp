@@ -4,7 +4,7 @@ import com.digalco.erp.sales.note.domain.entities.SalesNote;
 import com.digalco.erp.sales.note.domain.entities.SalesNoteLine;
 import com.digalco.erp.sales.note.domain.valueobjects.DocumentTotals;
 import com.digalco.erp.sales.note.domain.valueobjects.LineCommercialPricing;
-import com.digalco.erp.sales.note.domain.valueobjects.Quantity;
+import com.digalco.erp.shared.domain.valueobjects.quantity.Quantity;
 import com.digalco.erp.sales.note.domain.valueobjects.VatBreakdownLine;
 import com.digalco.erp.sales.note.domain.valueobjects.VatRate;
 import com.digalco.erp.sales.note.domain.valueobjects.Withholding;
@@ -12,7 +12,6 @@ import com.digalco.erp.sales.note.infrastructure.erp.wingest.entity.SalesNoteEnt
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.entity.SalesNoteEntityForeignCurrency;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.entity.SalesNoteEntityTaxConfiguration;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.entity.SalesNoteEntityTotals;
-import com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.SalesNoteCurrencyConversion;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.SalesNoteDefaults;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.SalesNoteVatTramos;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.currency.SalesNoteForeignCurrencyMapper;
@@ -21,6 +20,7 @@ import com.digalco.erp.shared.domain.valueobjects.money.Amount;
 import com.digalco.erp.shared.domain.valueobjects.money.Currency;
 import com.digalco.erp.shared.domain.valueobjects.tax.ProductVatType;
 import com.digalco.erp.shared.domain.valueobjects.tax.WithholdingRate;
+import com.digalco.erp.shared.infrastructure.erp.wingest.currency.CurrencyConversion;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -151,7 +151,7 @@ public final class SalesNoteTotalsMapper {
     }
 
     private static BigDecimal toBaseCurrency(BigDecimal documentAmount, BigDecimal exchangeRate) {
-        return SalesNoteCurrencyConversion.toBaseCurrency(documentAmount, exchangeRate,
+        return CurrencyConversion.toBaseCurrency(documentAmount, exchangeRate,
                 DecimalScales.COLUMN_SCALE);
     }
 
