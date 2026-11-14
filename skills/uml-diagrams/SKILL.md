@@ -15,7 +15,7 @@ description: >
 license: Apache-2.0
 metadata:
   author: gentle-ai
-  version: "1.1"
+  version: "1.2"
 ---
 
 # UML Diagrams (erp bridge)
@@ -28,7 +28,7 @@ A UML diagram is a **view of the code that already exists**, never a design sket
 
 ## Scoring
 
-Score each diagnostic 0 (fail) / 1 (warn) / 2 (pass). Pass band: **7/7**.
+Score each diagnostic 0 (fail) / 1 (warn) / 2 (pass). Pass band: **8/8**.
 
 | # | Diagnostic | Pass criterion | How to verify |
 |---|------------|----------------|---------------|
@@ -39,8 +39,9 @@ Score each diagnostic 0 (fail) / 1 (warn) / 2 (pass). Pass band: **7/7**.
 | 5 | The level of detail or the layout was decided unilaterally by the agent | Scope **and** layout proposed in plain text and confirmed by the user before the SVG was written | The turn before the file was written contains the plain-text proposal and the user's answer |
 | 6 | Diagram is not registered in the diagram index nor recorded in the ODD feature document | A row in `docs/design/README.md` and evidence in the ODD doc | `grep -n "<file>.svg" docs/design/README.md` and the ODD document both hit |
 | 7 | Diagram embeds HTML (`<foreignObject>`) or depends on an external / web font | Native `<text>` with explicit `x`/`y`; the font stack ends with universal fallbacks (`Helvetica, Arial, sans-serif`) | `grep -n "foreignObject\|@import\|woff" <file>.svg` returns nothing |
+| 8 | Clean Architecture package boundaries & UML 2.5 connector semantics | Every package tab (`pkg-tab`) is wide enough for its full title (`width >= text_length * 8px + 40px`) so text never overflows the folder tab. `shared.application` (vendor-neutral locators, strategies, ports) is **never** grouped inside an ERP-specific infrastructure package (`*.infrastructure.erp.wingest`); ERP adapters sit in their own package annotated with `@ConditionalOnProperty(erp.adapter=...)`. UML 2.5 arrow direction is strictly respected: realization (`--\|>`, hollow triangle) points **from adapter/implementation to interface**; inheritance (`—\|>`, hollow triangle) points **from subclass to abstract/parent class**; dependency (`-->`, dashed open arrow) points **from consumer to dependency**. All XML text/attributes are 100 % well-formed (never raw `&`, `<`, or `>` in `<text>` or `<title>`; use `y`/`and` or `[T, E]` instead of generics with `< >` in SVG text nodes). | `xmllint --noout <file>.svg` exits 0; inspect `pkg-tab` widths, package groupings, and marker directions |
 
-**Pass band: 7/7.** Anything below is a reject before delivery. Re-run after every redraw.
+**Pass band: 8/8.** Anything below is a reject before delivery. Re-run after every redraw.
 
 ### 1. Scope and granularity of the diagram
 
@@ -68,6 +69,22 @@ Score each diagnostic 0 (fail) / 1 (warn) / 2 (pass). Pass band: **7/7**.
 - ❌ Adding a secondary connector that crosses the main flow to show a marginal relation — collapse it as an internal attribute instead.
 - ❌ Reusing an existing diagram's layout for a different question without re-checking the participants and their relations.
 - ❌ Silently deciding the level of detail ("I assumed you wanted the full model") — that decision belongs to the user.
+
+**Diagram families — domain model and architecture / use-case flow.**
+
+This skill covers two families of diagram. The domain-model rules (§2, and the domain palette in §4) stay intact for both; the architecture family adds package tabs, the role palette and the four UML 2.5 connectors of §4.
+
+| Family | Question it answers | Focal participant | Participants drawn |
+|---|---|---|---|
+| Domain model | What is the shape of the aggregate? | the aggregate root | the aggregate, its entities and the VOs that compose it |
+| Architecture / use-case flow (ports & adapters) | How does one inbound request travel through the layers and out to the external ERP? | the driving adapter (controller) | driving adapter, use cases, configuration, inbound and outbound ports, driven adapters, the `shared.application` shared kernel, the domain aggregate and the ERP package |
+
+**Package separation rule (`shared` vs external ERP).** Vendor-neutral application code — the locators, strategies and reference-data projections of `shared.application.*` (`PaymentMethodLocator`, `PostalCodeLocator`, `ProductLocator`) and the `Erp*Gateway` ports of each module — is **never** drawn inside a container of `*.infrastructure.erp.wingest`. It always gets its own UML package (`shared.application`, ERP-agnostic), while the ERP adapters live in their own package annotated with `@ConditionalOnProperty(name = "erp.adapter", havingValue = "wingest")`. Mixing them makes the diagram claim that the shared kernel is Wingest-specific — exactly the coupling ADR-005 / ADR-018 / ADR-023 exist to prevent.
+
+**Anti-patterns (architecture family):**
+
+- ❌ Drawing `PaymentMethodLocator` or `ErpCustomerGateway` inside the `*.infrastructure.erp.wingest` package tab — the shared kernel is vendor-neutral; it gets its own package.
+- ❌ Labelling a package tab `shared.application` while its classes are the Wingest translators — the tab states the boundary; the classes must live where the tab says.
 
 ### 2. Fidelity to the code
 
@@ -123,6 +140,18 @@ Score each diagnostic 0 (fail) / 1 (warn) / 2 (pass). Pass band: **7/7**.
 - ❌ A connector that crosses a box to reach its target.
 - ❌ A three-vertex "diamond" (a triangle pointing at the target) — it does not read as UML composition.
 
+**Package tabs, corridors and connector routing (architecture family).**
+
+- **Package tab width (`pkg-tab`).** Always compute the tab width from the length of the package title: `width >= text_length * 8px + 40px` (12px bold monospace, roughly 8px per character, plus a right margin). A fixed width overflows long package names such as `*.infrastructure.erp.wingest` and the text bleeds over the folder edge.
+- **Inter-package corridors.** Leave at least **50–60 px** between adjacent packages/containers, so every `marker-end` has a straight entry run of at least **40 px** and the arrowhead does not bend at the package border.
+- **Connector routing without crossings.** When parallel arrows run between two levels — configuration `@Bean` lines descending to the strategies, `extends` lines ascending to an abstract template — route them on **opposite sides** of the boxes: descending runs on the left third (`x_left`), ascending runs on the right third (`x_right`) towards a dedicated horizontal bus. Never let two connectors share the same vertical axis, and never let a connector cross a box.
+
+**Anti-patterns (layout, architecture family):**
+
+- ❌ A `pkg-tab` narrower than its title — the package name is the boundary; it must be readable.
+- ❌ Two arrows leaving the same box on the same vertical axis in opposite directions — they overlap and neither reads.
+- ❌ An arrowhead bending at the package border — leave the 40 px straight entry run.
+
 ### 4. Visual vocabulary
 
 **Core concept:** one palette, one box anatomy, one typography across every diagram of the project. A reader who knows one diagram knows all of them.
@@ -139,11 +168,33 @@ Score each diagnostic 0 (fail) / 1 (warn) / 2 (pass). Pass band: **7/7**.
 | Multiplicities | 12.5 px `#475569`, beside the target, above the arrowhead |
 | Grouping frame | dashed `#D6DCE4`, title 14 px bold + optional italic subtitle |
 
+**Architecture / use-case palette (additive — the domain palette above is unchanged).** These colours are used by the architecture / use-case family only; a domain-model diagram keeps the `#E0F2FE` / `#FEF9C3` / `#F0FDF4` scheme.
+
+| Element | Specification |
+|---|---|
+| UML package (`pkg-tab` / `pkg-body`) | fill `#F8FAFC`, stroke `#94A3B8`; title monospace (`JetBrains Mono, Menlo, Consolas, monospace`), `12px` bold |
+| Driving Adapter / Controller | fill `#F3E8FF`, stroke `#475569` |
+| Application / Use Case / Config | fill `#DBEAFE`, stroke `#475569` |
+| Ports / Interfaces / Enums | fill `#E0F2FE`, stroke `#475569` (interface names in italics) |
+| Shared Kernel (`shared.application`) | fill `#DCFCE7`, stroke `#475569` |
+| Domain Aggregate / Projections / Errors | fill `#FEF3C7`, stroke `#475569` |
+| Driven Adapters / Persistence (`wingest`) | fill `#F1F5F9`, stroke `#475569` |
+
+**The four standard UML 2.5 connectors.**
+
+| # | Connector | Stroke | Arrowhead | Direction |
+|---|---|---|---|---|
+| 1 | Association / invocation | solid `#334155`, `1.6px` | open tip (`uml-arrow`) | caller → callee |
+| 2 | Dependency (`«uses»` / `«@Bean»` / `«selects»`) | dashed `stroke-dasharray: 6 4`, `#475569` | open tip (`uml-arrow`) | consumer → dependency |
+| 3 | Interface realization (`«realizes»` / `implements`) | dashed `stroke-dasharray: 6 4`, `#334155` | hollow triangle (`uml-realize`) | **always toward the interface** |
+| 4 | Inheritance (`«extends»`) | solid `#1F4F2A`, `1.7px` | hollow triangle (`uml-inherit`) | **always toward the superclass** |
+
 **Hard rules (never break these):**
 
 - Text is **native SVG**: `<text x="..." y="...">` with explicit coordinates. **Never `<foreignObject>`** — most viewers and rasterisers silently drop it and leave empty boxes.
 - **No external or web fonts.** The stack ends with universal fallbacks (`Helvetica, Arial, sans-serif`), so the diagram renders the same in a browser, in a Markdown viewer and in a converter.
 - **Enums are compact**: stereotype, name and constants — no methods, no attributes.
+- **XML hygiene.** Never write a raw `&`, `<` or `>` inside a `<text>` or `<title>` node — it breaks the file with `xmlParseEntityRef` the moment a browser or a converter parses it. Render generics as `[T, E]` and use `y` / `and` in titles instead of `&`. `xmllint --noout <file>.svg` must exit 0 before delivery.
 
 Copy-paste skeleton: [`references/uml-svg-template.md`](references/uml-svg-template.md).
 
@@ -152,6 +203,8 @@ Copy-paste skeleton: [`references/uml-svg-template.md`](references/uml-svg-templ
 - ❌ A second palette introduced "for this diagram only".
 - ❌ Attribute text at 9–10 px to fit a crowded box — widen the box or collapse the noise into attributes; a detail view only on request.
 - ❌ Type text overflowing the box border — shorten it with a smaller `<tspan>` for the generic part, or widen the box.
+- ❌ A realization or inheritance arrow pointing the wrong way — the hollow triangle always points at the interface (realization) or the superclass (inheritance).
+- ❌ A raw `&` or `<` inside a `<text>` node — the SVG stops parsing in the browser.
 
 ### 5. Speed, interaction and validation
 
