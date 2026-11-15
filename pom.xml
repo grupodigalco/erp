@@ -36,7 +36,7 @@
              https://repo1.maven.org/maven2/com/microsoft/sqlserver/mssql-jdbc/). -->
         <mssql-jdbc.version>13.4.0.jre11</mssql-jdbc.version>
         <resilience4j.version>2.2.0</resilience4j.version>
-        <springdoc.version>2.6.0</springdoc.version>
+        <springdoc.version>3.2.0</springdoc.version>
 
         <junit.version>5.11.4</junit.version>
         <mockito.version>5.14.2</mockito.version>

@@ -20,7 +20,7 @@ metadata:
 
 ## Core Principle
 
-Swagger (SpringDoc OpenAPI 2.6.0) is the **living contract** between this bridge and Datom. The JSON at `/v3/api-docs` is what Datom reads; the YAML at `/v3/api-docs.yaml` is what humans review. **Every** endpoint that the bridge exposes must be fully annotated — `@Tag` on the controller, `@Operation` + `@ApiResponse` on every method, `@Schema` on every DTO field whose meaning is not obvious from its name. An endpoint without Swagger annotations is a **code-review reject**, not a decoration.
+Swagger (SpringDoc OpenAPI 3.2.0) is the **living contract** between this bridge and Datom. The JSON at `/v3/api-docs` is what Datom reads; the YAML at `/v3/api-docs.yaml` is what humans review. **Every** endpoint that the bridge exposes must be fully annotated — `@Tag` on the controller, `@Operation` + `@ApiResponse` on every method, `@Schema` on every DTO field whose meaning is not obvious from its name. An endpoint without Swagger annotations is a **code-review reject**, not a decoration.
 
 ## Scoring
 
