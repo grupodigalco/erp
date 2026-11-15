@@ -131,6 +131,22 @@ class WingestProviderGatewayTest {
     class SaveTechnical {
 
         @Test
+        @DisplayName("reload finds no row → Result.Error(PersistenceFailure) instead of an IllegalStateException")
+        void saveWithoutReloadedRow_returnsTechnicalError() {
+            Provider input = ProviderMother.aValidProvider().withCode(1234567).build();
+
+            Result<Provider, TechnicalError> result = gateway.save(input, PM_PROJECTION, ES_PROJECTION);
+
+            assertThat(result).isInstanceOf(Result.Error.class);
+            TechnicalError cause =
+                    ((Result.Error<Provider, TechnicalError>) result).cause();
+            assertThat(cause).isInstanceOf(TechnicalError.PersistenceFailure.class);
+            assertThat(((TechnicalError.PersistenceFailure) cause).message())
+                    .contains("persistence_failure")
+                    .contains("missing after save");
+        }
+
+        @Test
         @DisplayName("DataAccessException on save → Result.Error(PersistenceFailure) without propagation")
         void saveDataAccessException_returnsTechnicalError() {
             Provider input = ProviderMother.aValidProvider().withCode(1234567).build();

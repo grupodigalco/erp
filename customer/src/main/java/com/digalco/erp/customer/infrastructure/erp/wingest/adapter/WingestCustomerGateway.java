@@ -59,10 +59,14 @@ public class WingestCustomerGateway implements ErpCustomerGateway, ErpCustomerRe
             jpaRepository.save(entity);
 
             Integer code = customer.identification().code().value();
-            CustomerEntity reloaded = jpaRepository.findById(code)
-                    .orElseThrow(() -> new IllegalStateException(
-                            "Customer " + code + " missing after save (UPSERT should always leave a row)"));
-            return new Result.Ok<>(CustomerEntityMapper.toDomain(reloaded, paymentMethodProjection, postalProjection));
+            Optional<CustomerEntity> reloaded = jpaRepository.findById(code);
+            if (reloaded.isEmpty()) {
+                return new Result.Error<>(WingestSqlExceptionTranslator.persistenceFailure(
+                        "customer.save",
+                        "Customer " + code + " missing after save (UPSERT should always leave a row)"));
+            }
+            return new Result.Ok<>(CustomerEntityMapper.toDomain(
+                    reloaded.get(), paymentMethodProjection, postalProjection));
         } catch (DataAccessException ex) {
             return new Result.Error<>(WingestSqlExceptionTranslator.handle("customer.save", ex));
         }

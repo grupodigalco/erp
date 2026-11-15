@@ -5,7 +5,7 @@
 | **Estado** | ACCEPTED |
 | **Fecha** | 2026-11-09 |
 | **Alcance** | `shared/application/ports/TechnicalError` (nuevo, promovido), `shared/infrastructure/erp/wingest/error/WingestSqlExceptionTranslator` (nuevo), y los adaptadores Wingest de `customer/`, `provider/` y `catalog/`. **No toca** el contrato HTTP de error (ADR-050), ni las columnas físicas de Wingest, ni la lógica de negocio. |
-| **Modifica** | No modifica ADR-001 a ADR-055. **Enmienda** ADR-013 §5.4 y `odd/tasks/audit-finding-9-error-hierarchy-defer.md`, cuyo disparador ("un segundo adaptador de persistencia") se ha cumplido. |
+| **Modifica** | No modifica ADR-001 a ADR-055. **Enmienda** ADR-013 §5.4 y `odd/tasks/audit-finding-9-error-hierarchy-defer.md`, cuyo disparador ("un segundo adaptador de persistencia") se ha cumplido. **Enmienda 2026-11-15**: §2.2 (entradas `persistenceFailure(...)` y `technicalFailure(operation, causeMessage)`), §2.5 (hallazgo F-2 sobre el rollback-only en la ruta JPA) y §2.6 (el reload fallido como fallo técnico canónico en los cinco módulos). |
 | **Decisiones relacionadas** | [ADR-002](./ADR-002-stack-tecnológico.md) §5 (Clean Architecture), [ADR-005](./ADR-005-cross-erp-lookup-adapter-convention.md) (casa única cross-módulo en `shared/`), [ADR-013](./ADR-013-customer-sync-use-case-orchestration.md) §5.4 (diferimiento de la jerarquía de errores), [ADR-021](./ADR-021-shared-wingest-mapping-utilities.md) §2.1 (utilidades técnicas transversales en `shared/`), [ADR-024](./ADR-024-english-only-codebase-language-convention.md) (idioma), [ADR-050](./ADR-050-http-error-contract-standardization.md) (contrato HTTP de error) |
 | **Tracking** | [`odd/tasks/task-21-wingest-sql-exception-translator.md`](../../../odd/tasks/task-21-wingest-sql-exception-translator.md) |
 
@@ -94,15 +94,24 @@ canónicos (`VatRegimeColumnTranslator`, `AgentColumnTranslator`, ADR-021 §2.1)
 shared/src/main/java/com/digalco/erp/shared/infrastructure/erp/wingest/error/WingestSqlExceptionTranslator.java
 ```
 
-Es una **clase final de métodos estáticos** (el mismo estilo de los traductores hermanos) con dos
+Es una **clase final de métodos estáticos** (el mismo estilo de los traductores hermanos) con cuatro
 entradas:
 
 - `public static TechnicalError.PersistenceFailure classify(DataAccessException ex)` — clasificación
   ** pura**: sin efectos de transacción, sin logging, totalmente testeable en aislamiento. Es la
   función pura de la taxonomía.
 - `public static TechnicalError.PersistenceFailure handle(String operation, DataAccessException ex)`
-  — la **entrada única** que usan los gateways: clasifica, escribe **un** `log.error` y marca la
-  transacción como rollback-only.
+  — la **entrada** que usan los gateways para un fallo SQL: clasifica, escribe **un** `log.error` y
+  marca la transacción como rollback-only.
+- `public static TechnicalError.PersistenceFailure persistenceFailure(String operation, String causeMessage)`
+  — la **entrada** para un fallo de persistencia **sin** excepción SQL que clasificar (enmienda
+  2026-11-15): la invariante de persistencia está rota (p. ej. el reload posterior a un UPSERT no
+  devuelve la fila) pero no hay `DataAccessException` que deducir. La categoría es fija
+  (`persistence_failure`), el mensaje y la línea de `log.error` son los mismos que en `handle(...)`.
+- `public static TechnicalFailureException technicalFailure(String operation, String causeMessage)`
+  — la **misma** falha, expuesta como excepción, para los módulos cuyo idioma de error es la
+  taxonomía canónica de excepciones (ADR-058) en vez del `Result` sellado (`sales/`, `purchase/`).
+  Comparte el mensaje y el `log.error` con la entrada anterior: las dos caras de un mismo fallo.
 
 ### 2.3 La taxonomía de fallos
 
@@ -164,6 +173,18 @@ try {
   el **único** asidero de "rollback-only" es hoy el `TransactionStatus` del advice. Por eso el
   mecanismo es éste y no un flag global.
 
+> **Hallazgo verificado 2026-11-15 (no resuelto — ver F-2 en
+> `odd/tasks/post-save-reload-technical-failure.md`).** En la ruta **JPA** este mecanismo **no
+> provoca rollback**: `AbstractTransactionStatus.setRollbackOnly()` sólo pone a `true` una bandera
+> **local** del `DefaultTransactionStatus`, y `AbstractPlatformTransactionManager.processCommit`
+> decide con `isGlobalRollbackOnly()`, que delegan en la bandera del `EntityTransaction` de JPA —
+> que nadie marca. `JpaTransactionManager.doCommit` llama a `tx.commit()` sin consultar la local
+> (verificado por bytecode sobre `spring-tx`/`spring-orm` 7.0.8). Consecuencia: una escritura
+> parcial *podría* confirmarse. Afecte **también** al camino ya existente de `DataAccessException`
+> (`handle(...)` → `Result.Error`), que usa el mismo mecanismo. Corregirlo exige marcar el
+> `EntityTransaction` (o lanzar, con lo que el `Result.Error` se perdería) y afecta a los cinco
+> módulos: pendiente de decisión del owner.
+
 ### 2.6 Los tres gateways delegan
 
 `WingestCustomerGateway.save`, `WingestProviderGateway.save` y `WingestCatalogGateway.syncProduct`
@@ -177,6 +198,16 @@ sustituyen su bloque `catch` por una línea:
 
 Las claves de operación son estables y descriptivas: `customer.save`, `provider.save`,
 `catalog.syncProduct`.
+
+**Enmienda 2026-11-15.** El reload fallido —el `findById` posterior al `save()` que no devuelve la
+fila— **también** delega en el clasificador, a través de `persistenceFailure(...)` y no de
+`handle(...)`: no hay `DataAccessException` que clasificar. Los sitios de `customer/`, `provider/` y
+`catalog/` devuelven `Result.Error<TechnicalError.PersistenceFailure>` con la clave
+`customer.save` / `provider.save` / `catalog.syncProduct`. Los de `sales/` y `purchase/`, cuyo
+idioma de error es la excepción canónica, lanzan `TechnicalFailureException` con la clave
+`sales.create` / `sales.update` / `purchase.save`. El comportamiento observable en el borde HTTP es
+idéntico en los cinco: **503 `technical_error`** con el mensaje `<categoría>: <causa>`
+(ADR-007 §3.8).
 
 ### 2.7 El contrato HTTP no cambia
 

@@ -42,6 +42,27 @@ public final class WingestSqlExceptionTranslator {
         return new TechnicalError.PersistenceFailure(category.label() + ": " + causeMessage);
     }
 
+    // A persistence invariant broken without a SQL exception (the reload after
+    // an UPSERT finds no row) still belongs to the persistence_failure category:
+    // there is no exception to classify.
+    public static TechnicalError.PersistenceFailure persistenceFailure(String operation, String causeMessage) {
+        return persistenceFailureOf(operation, causeMessage);
+    }
+
+    // The same failure surfaced as an exception, for the modules whose error idiom is the
+    // canonical exception taxonomy (ADR-058) instead of the sealed Result.
+    public static TechnicalFailureException technicalFailure(String operation, String causeMessage) {
+        return new TechnicalFailureException(persistenceFailureOf(operation, causeMessage).message());
+    }
+
+    private static TechnicalError.PersistenceFailure persistenceFailureOf(String operation, String causeMessage) {
+        log.error("wingestPersistenceFailure operation={} category={} cause={}",
+                operation, FailureCategory.PERSISTENCE_FAILURE.label(), causeMessage);
+        markRollbackOnly();
+        return new TechnicalError.PersistenceFailure(
+                FailureCategory.PERSISTENCE_FAILURE.label() + ": " + causeMessage);
+    }
+
     public static TechnicalFailureException technicalFailure(String operation, DataAccessException ex) {
         return new TechnicalFailureException(handle(operation, ex).message());
     }
