@@ -80,26 +80,17 @@ class ErpAdapterSelectorContractTest {
             "com.digalco.erp.purchase.infrastructure.http.controller.PurchaseNoteDeleteController",
             "com.digalco.erp.purchase.infrastructure.http.controller.PurchaseNoteAuditController"
     })
-    void controllers_are_published_by_the_single_global_selector(String className) throws ClassNotFoundException {
+    void controllers_are_not_bound_to_the_vendor_selector(String className) throws ClassNotFoundException {
         Class<?> controllerClass = Class.forName(className);
 
-        ConditionalOnProperty condition = controllerClass.getAnnotation(ConditionalOnProperty.class);
-
-        assertThat(condition)
-                .as("%s must declare @ConditionalOnProperty", className)
-                .isNotNull();
-        assertThat(condition.name())
-                .as("%s must bind to the single selector %s", className, SELECTOR_PROPERTY)
-                .containsExactly(SELECTOR_PROPERTY);
-        assertThat(condition.havingValue())
-                .as("%s must select the wingest vendor", className)
-                .isEqualTo(WINGEST);
-        assertThat(condition.prefix())
-                .as("%s must not use a prefix, the full property name is used", className)
-                .isEmpty();
+        assertThat(controllerClass.getAnnotation(ConditionalOnProperty.class))
+                .as("%s must not declare @ConditionalOnProperty: the HTTP layer must not know any vendor, "
+                        + "the selector chooses the adapter, not the endpoint (ADR-064)", className)
+                .isNull();
         assertThat(controllerClass.getAnnotation(ConditionalOnBean.class))
-                .as("%s must not be gated by the existence of an internal bean: a missing bean would remove the endpoint in silence",
-                        className)
+                .as("%s must not declare @ConditionalOnBean: a missing internal bean must not remove the endpoint "
+                        + "in silence, the fail-fast is guaranteed by the mandatory constructor injection of the "
+                        + "use case (ADR-064)", className)
                 .isNull();
     }
 

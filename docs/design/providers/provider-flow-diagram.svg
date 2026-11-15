@@ -81,7 +81,7 @@
       <line class="cls-sep" x1="80" y1="270" x2="480" y2="270" />
       <text class="member-muted" x="94" y="290">// @RequestMapping("/api/providers")</text>
       <text class="member-muted" x="94" y="306">// @PostMapping("/sync") → ResultMapper.toResponse()</text>
-      <text class="member-muted" x="94" y="322">// @ConditionalOnProperty(erp.adapter=wingest, ADR-052)</text>
+      <text class="member-muted" x="94" y="322">// vendor-agnostic (ADR-064): use case injected by constructor</text>
       <text class="member-muted" x="94" y="338">// log.info("sync {}", LogSanitizer.sanitize(dto))</text>
       <text class="member-muted" x="94" y="354">// 400 malformed (token desconocido) · 422 · 503</text>
       <text class="member-muted" x="94" y="370">// Cuerpo ErrorResponse (shared)</text>
@@ -373,7 +373,7 @@
     <rect class="legend-box" x="50" y="1220" width="2540" height="340" rx="6" ry="6" />
     <text class="cls-name" x="76" y="1250">Invariantes de Implementación (Auditoría SOLID y DRY) y Notación UML 2.5</text>
 
-    <text class="legend-txt" x="76" y="1278">• SyncProviderUseCase es una clase concreta final sin interfaz (ADR-059); ProviderController se publica con @ConditionalOnProperty(erp.adapter=wingest) (ADR-052).</text>
+    <text class="legend-txt" x="76" y="1278">• SyncProviderUseCase es una clase concreta final sin interfaz (ADR-059); ProviderController es agnóstico al adaptador ERP activo (ADR-064) y el fail-fast lo garantiza la inyección obligatoria del caso de uso.</text>
     <text class="legend-txt" x="76" y="1300">• ErpProviderGateway queda como puerto de solo escritura; la lectura de referencia vive en ErpProviderReferenceGateway (ADR-051) y LocateProviderUseCase (ADR-047).</text>
     <text class="legend-txt" x="76" y="1322">• Tabla Wingest "proveedo" con clave natural CODPRO (sin contadores ni IDs técnicos); LocateProviderUseCase solo expone existencia (boolean existsByCode).</text>
     <text class="legend-txt" x="76" y="1344">• Los tokens de dominio providerType (ACREEDOR) e isoStatus (ESTISO) son los nombres en inglés; un token desconocido se rechaza con HTTP 400.</text>

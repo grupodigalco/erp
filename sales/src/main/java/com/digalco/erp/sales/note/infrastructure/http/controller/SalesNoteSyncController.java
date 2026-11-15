@@ -13,7 +13,6 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -23,7 +22,6 @@ import org.springframework.web.bind.annotation.RestController;
 @Tag(name = "sales", description = "Sincronización de albaranes de venta con el ERP Externo")
 @RestController
 @RequestMapping("/api/sales-notes")
-@ConditionalOnProperty(name = "erp.adapter", havingValue = "wingest")
 public class SalesNoteSyncController {
 
     private static final Logger log = LoggerFactory.getLogger(SalesNoteSyncController.class);
