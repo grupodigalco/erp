@@ -13,7 +13,6 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -23,7 +22,6 @@ import org.springframework.web.bind.annotation.RestController;
 @Tag(name = "purchase", description = "Eliminación de albaranes de compra en el ERP Externo")
 @RestController
 @RequestMapping("/api/purchase-notes")
-@ConditionalOnProperty(name = "erp.adapter", havingValue = "wingest")
 public class PurchaseNoteDeleteController {
 
     private static final Logger log = LoggerFactory.getLogger(PurchaseNoteDeleteController.class);

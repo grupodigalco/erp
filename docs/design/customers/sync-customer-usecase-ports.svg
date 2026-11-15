@@ -65,7 +65,7 @@
 
     <g id="cls-controller">
       <rect class="cls-box fill-ctrl" x="960" y="130" width="540" height="122" />
-      <text class="stereo" x="1230" y="148" text-anchor="middle">«rest-controller» · @RestController · @ConditionalOnProperty(erp.adapter=wingest)</text>
+      <text class="stereo" x="1230" y="148" text-anchor="middle">«rest-controller» · @RestController · vendor-agnostic (ADR-064)</text>
       <text class="cls-name" x="1230" y="166" text-anchor="middle">CustomerController</text>
       <line class="cls-sep" x1="960" y1="174" x2="1500" y2="174" />
       <text class="member" x="974" y="194">- syncUseCase : SyncCustomerUseCase</text>

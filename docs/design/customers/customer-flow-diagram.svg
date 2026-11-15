@@ -80,7 +80,7 @@
       <line class="cls-sep" x1="80" y1="270" x2="480" y2="270" />
       <text class="member-muted" x="94" y="290">// @RequestMapping("/api/customers")</text>
       <text class="member-muted" x="94" y="306">// @PostMapping("/sync") → ResultMapper.toResponse()</text>
-      <text class="member-muted" x="94" y="322">// @ConditionalOnProperty(erp.adapter=wingest, ADR-052)</text>
+      <text class="member-muted" x="94" y="322">// vendor-agnostic (ADR-064): use case injected by constructor</text>
       <text class="member-muted" x="94" y="338">// log.info("sync {}", LogSanitizer.sanitize(dto))</text>
       <text class="member-muted" x="94" y="354">// 422 validation · 503 technical_error · ErrorResponse</text>
       <text class="member-muted" x="94" y="370">// @ApiResponses: 200 · 400 · 401 · 422 · 503</text>
@@ -330,7 +330,7 @@
     <rect class="legend-box" x="50" y="1220" width="2540" height="340" rx="6" ry="6" />
     <text class="cls-name" x="76" y="1250">Invariantes de Implementación (Auditoría SOLID y DRY) y Notación UML 2.5</text>
 
-    <text class="legend-txt" x="76" y="1278">• SyncCustomerUseCase es una clase concreta final sin interfaz (ADR-059); CustomerController se publica con @ConditionalOnProperty(erp.adapter=wingest) (ADR-052).</text>
+    <text class="legend-txt" x="76" y="1278">• SyncCustomerUseCase es una clase concreta final sin interfaz (ADR-059); CustomerController es agnóstico al adaptador ERP activo (ADR-064) y el fail-fast lo garantiza la inyección obligatoria del caso de uso.</text>
     <text class="legend-txt" x="76" y="1300">• ErpCustomerGateway queda como puerto de solo escritura; la lectura de referencia vive en ErpCustomerReferenceGateway (ADR-051) y LocateCustomerUseCase (ADR-031).</text>
     <text class="legend-txt" x="76" y="1322">• Los fallos SQL de Wingest los clasifica WingestSqlExceptionTranslator (shared) y llegan al cliente como 503 technical_error (ADR-057 / ADR-058).</text>
     <text class="legend-txt" x="76" y="1344">• Proyecciones (PaymentMethodProjection, PostalCodeProjection) en shared.application.projection (ADR-023); fechas en formato dd-MM-yyyy (ADR-061).</text>
