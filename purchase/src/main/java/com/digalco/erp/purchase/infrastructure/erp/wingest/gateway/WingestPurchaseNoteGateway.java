@@ -209,10 +209,15 @@ public class WingestPurchaseNoteGateway implements ErpPurchaseNoteGateway {
     // the row and not part of its identity.
     private PurchaseNote rehydrate(PurchaseNoteId id, PaymentMethodProjection paymentMethod) {
         Integer storedExercise = PurchaseNoteIdentificationMapper.toStoredExercise(id.exercise());
-        PurchaseNoteEntity entity = headerRepository
-                .findByIdCanAndIdEjealbAndIdNumalb(PurchaseNoteDefaults.CHANNEL, storedExercise, id.number().value())
-                .orElseThrow(() -> new IllegalStateException("Purchase note " + id.exercise().value() + "/"
-                        + id.number().value() + " missing after save (UPSERT should always leave a row)"));
+        Optional<PurchaseNoteEntity> found = headerRepository
+                .findByIdCanAndIdEjealbAndIdNumalb(PurchaseNoteDefaults.CHANNEL, storedExercise, id.number().value());
+        if (found.isEmpty()) {
+            throw WingestSqlExceptionTranslator.technicalFailure(
+                    "purchase.save",
+                    "Purchase note " + id.exercise().value() + "/" + id.number().value()
+                            + " missing after save (UPSERT should always leave a row)");
+        }
+        PurchaseNoteEntity entity = found.get();
         // The projection the application layer already resolved is reused: the catalogue is not
         // consulted a second time.
         PurchaseNote header = PurchaseNoteEntityMapper.toDomain(entity, paymentMethod);
@@ -337,8 +342,10 @@ public class WingestPurchaseNoteGateway implements ErpPurchaseNoteGateway {
                 .sorted()
                 .toList();
         if (!actual.equals(expected)) {
-            throw new IllegalStateException("Purchase note " + exercise + "/" + number
-                    + " holds the lines " + actual + " instead of the expected " + expected);
+            throw WingestSqlExceptionTranslator.technicalFailure(
+                    "purchase.save",
+                    "Purchase note " + exercise + "/" + number
+                            + " holds the lines " + actual + " instead of the expected " + expected);
         }
     }
 

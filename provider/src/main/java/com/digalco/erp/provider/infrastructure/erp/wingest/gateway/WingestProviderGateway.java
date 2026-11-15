@@ -19,6 +19,8 @@ import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Optional;
+
 @Component
 @ConditionalOnProperty(name = "erp.adapter", havingValue = "wingest")
 public class WingestProviderGateway implements ErpProviderGateway, ErpProviderReferenceGateway {
@@ -54,10 +56,14 @@ public class WingestProviderGateway implements ErpProviderGateway, ErpProviderRe
             jpaRepository.save(entity);
 
             Integer codpro = provider.identification().code().value();
-            ProviderEntity reloaded = jpaRepository.findById(codpro)
-                    .orElseThrow(() -> new IllegalStateException(
-                            "Provider " + codpro + " missing after save (UPSERT should always leave a row)"));
-            return new Result.Ok<>(ProviderEntityMapper.toDomain(reloaded, paymentMethodProjection, postalProjection));
+            Optional<ProviderEntity> reloaded = jpaRepository.findById(codpro);
+            if (reloaded.isEmpty()) {
+                return new Result.Error<>(WingestSqlExceptionTranslator.persistenceFailure(
+                        "provider.save",
+                        "Provider " + codpro + " missing after save (UPSERT should always leave a row)"));
+            }
+            return new Result.Ok<>(ProviderEntityMapper.toDomain(
+                    reloaded.get(), paymentMethodProjection, postalProjection));
         } catch (DataAccessException ex) {
             return new Result.Error<>(WingestSqlExceptionTranslator.handle("provider.save", ex));
         }

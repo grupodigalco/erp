@@ -1,13 +1,41 @@
 ---
 id: wingest-customer-gateway-findbycode-projection-extraction
 module: customer
-title: "Extraer la resolución de projection a PostalCodeProjectionResolver (SRP)"
-status: draft
-updated: 2026-10-05
+title: "Extraer la resolución de projection a PostalCodeProjectionResolver (SRP) — superado por ADR-051"
+status: closed
+updated: 2026-11-15
 rf: RF-4
 ---
 
 # Feature: wingest-customer-gateway-findbycode-projection-extraction
+
+> **CERRADO 2026-11-15 — SUPERADO POR ADR-051.** Este documento **no se va a implementar**: su
+> objeto de estudio ya no existe en el código.
+>
+> - **El método `findByCode(Code)` que este documento quería descomponer fue eliminado** por
+>   [ADR-051](../../docs/architecture/adr/ADR-051-port-segregation-write-and-reference-reads.md),
+>   que segregó los puertos: `ErpCustomerGateway` conserva **sólo** `save` y la lectura de
+>   referencia se mudó a `ErpCustomerReferenceGateway.findReferenceByCode(Code)`, que devuelve una
+>   `CustomerReferenceProjection` — no un `Customer` rehidratado.
+> - **El `PostalCodeProjectionResolver` que este documento iba a crear en
+>   `customer/.../mapper/address/` ya existe, pero en otro sitio y con otro propósito**: vive en
+>   `shared/application/usecase/PostalCodeProjectionResolver.java` y resuelve la proyección para
+>   el **camino de escritura** (usado por los casos de uso), no para el read path del gateway.
+> - Por tanto **no queda SRP que extraer**: el gateway de `customer/` tiene hoy una única
+>   responsabilidad de lectura (`findReferenceByCode`, tres líneas de orquestación) y otra de
+>   escritura (`save`), y la proyección de código postal se resuelve en la capa de aplicación.
+>
+> El texto original del plan se conserva a continuación **como registro histórico**. Sus
+> referencias a `findByCode`, a `toDomainWithProjections`, a `resolvePostalProjection`, al helper
+> privado `nz` y al constructor `WingestCustomerGateway(LocatePostalCodeUseCase, …)` **ya no
+> describen el código**; ninguna de sus secciones es actionable.
+>
+> **Contexto adicional:** la auditoría del 2026-11-15 sobre `WingestCustomerGateway` (SOLID/DRY y
+> fidelidad del diagrama) dejó dos puntos vivos que **sí** seinuxaron en
+> [`post-save-reload-technical-failure.md`](post-save-reload-technical-failure.md): el reload
+> post-save que lanzaba una `IllegalStateException` cruda (F-1) y la semántica de rollback de la
+> transacción capturada (F-2).
+
 
 ## Objective
 

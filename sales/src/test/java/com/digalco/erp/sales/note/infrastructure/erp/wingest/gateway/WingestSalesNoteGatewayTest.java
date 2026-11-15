@@ -2,6 +2,7 @@ package com.digalco.erp.sales.note.infrastructure.erp.wingest.gateway;
 
 import com.digalco.erp.sales.note.application.usecase.ExternalSalesNoteStatus;
 import com.digalco.erp.sales.note.application.usecase.SalesNoteAlreadyInvoicedException;
+import com.digalco.erp.sales.note.application.usecase.SalesNoteNotFoundException;
 import com.digalco.erp.sales.note.domain.entities.SalesNote;
 import com.digalco.erp.shared.domain.valueobjects.fiscal.NoteNumber;
 import com.digalco.erp.sales.note.domain.valueobjects.SalesNoteId;
@@ -232,6 +233,44 @@ class WingestSalesNoteGatewayTest {
 
         verify(counterService).ensureAndAdvance(DomainCounterKey.forSalesNote(STORED_EXERCISE),
                 SalesNoteMother.NOTE_NUMBER, SalesNoteDefaults.USER_CODE);
+    }
+
+    @Test
+    @DisplayName("The creation fails as a technical failure when the reload finds no row")
+    void create_with_a_reload_that_finds_no_row_fails_as_a_technical_failure() {
+        when(headerRepository.saveAndFlush(any(SalesNoteEntity.class)))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+        when(headerRepository.findByIdCanAndIdEjealbAndIdNumalb(CHANNEL, STORED_EXERCISE, 100))
+                .thenReturn(Optional.empty());
+        stubPersistedLines(List.of());
+
+        assertThatThrownBy(() -> gateway.create(SalesNoteMother.aNote(), projection()))
+                .isInstanceOf(TechnicalFailureException.class)
+                .hasMessageContaining("persistence_failure")
+                .hasMessageContaining("missing after save");
+    }
+
+    @Test
+    @DisplayName("The update of a note the ERP does not hold fails as a missing note")
+    void update_of_a_note_the_erp_does_not_hold_fails_as_not_found() {
+        when(headerRepository.findByIdCanAndIdEjealbAndIdNumalb(CHANNEL, STORED_EXERCISE, 100))
+                .thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> gateway.update(SalesNoteMother.aNote(), projection()))
+                .isInstanceOf(SalesNoteNotFoundException.class);
+    }
+
+    @Test
+    @DisplayName("The update fails as a technical failure when the reconciliation does not land the expected lines")
+    void update_with_an_incomplete_reconciliation_fails_as_a_technical_failure() {
+        when(headerRepository.findByIdCanAndIdEjealbAndIdNumalb(CHANNEL, STORED_EXERCISE, 100))
+                .thenReturn(Optional.of(aStoredNote()));
+        when(lineRepository.findByIdentificationCanAndIdentificationEjealbAndIdentificationNumalbOrderByIdentificationNumlinAsc(
+                anyString(), anyInt(), anyInt())).thenReturn(List.of(aStoredLine(1, 10, 5)));
+
+        assertThatThrownBy(() -> gateway.update(SalesNoteMother.aNote(), projection()))
+                .isInstanceOf(TechnicalFailureException.class)
+                .hasMessageContaining("holds the lines");
     }
 
     @Test

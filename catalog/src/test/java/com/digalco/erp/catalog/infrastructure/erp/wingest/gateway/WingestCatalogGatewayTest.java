@@ -74,6 +74,23 @@ class WingestCatalogGatewayTest {
     }
 
     @Test
+    @DisplayName("theReloadThatFindsNoRowBecomesATechnicalError: a missing row after the UPSERT is a technical error")
+    void theReloadThatFindsNoRowBecomesATechnicalError() {
+        Product input = ProductMother.aValidProduct().withSku("SKU-42").build();
+        when(categoryCodeResolver.resolve(eq("HERRAMIENTAS"))).thenReturn(CategoryCode.create("00007"));
+        when(jpaRepository.save(any(ProductEntity.class)))
+                .thenReturn(ProductEntityMapper.toEntity(input, CategoryCode.create("00007")));
+        when(jpaRepository.findById(eq("SKU-42"))).thenReturn(Optional.empty());
+
+        Result<Product, TechnicalError> result = gateway.syncProduct(input);
+
+        assertThat(result).isInstanceOf(Result.Error.class);
+        TechnicalError cause = ((Result.Error<Product, TechnicalError>) result).cause();
+        assertThat(cause).isInstanceOf(TechnicalError.PersistenceFailure.class);
+        assertThat(cause.message()).contains("persistence_failure").contains("missing after save");
+    }
+
+    @Test
     @DisplayName("theCategoryResolverIsConsultedWithTheCategoryText: the CODFAM comes from the resolver")
     void theCategoryResolverIsConsultedWithTheCategoryText() {
         Product input = ProductMother.aValidProduct().withCategory("PINTURAS").build();
