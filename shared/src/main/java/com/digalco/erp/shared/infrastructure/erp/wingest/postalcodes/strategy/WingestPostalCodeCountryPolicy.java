@@ -12,10 +12,10 @@ public final class WingestPostalCodeCountryPolicy {
     private WingestPostalCodeCountryPolicy() {
     }
 
-    // "Strict" means "this country has its own postal-code policy" (ES and PT today):
-    // every other country uses the country fallback. The policy only classifies —
+    // Means "this country has its own postal-code policy", i.e. its own dedicated
+    // strategy class (ES and PT today). It does NOT mean "this country lacks a fallback":
     // whether a country falls back to its country row stays in each strategy's fallback.
-    public static boolean isStrict(CountryCode countryCode) {
+    public static boolean hasOwnPolicy(CountryCode countryCode) {
         return countryCode != null && COUNTRIES_WITH_OWN_POLICY.contains(countryCode);
     }
 }
