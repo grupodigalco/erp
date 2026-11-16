@@ -295,7 +295,7 @@ modelo.
 |---|---|
 | La línea **no** lleva `hierarchy` | No hay packs ni extensiones en compra (§2.4); `albfaclp` no tiene `COMENTAR` ni `PADRE` |
 | La línea **no** lleva `intrastatCode` | `albfaclp` no tiene `arancel` ni `hscode`; `albfacli` sí los tiene, aunque `sales` tampoco los mapea |
-| `shippingDetails` **no** lleva `deliveryAddress` | `albfaccp` no tiene columnas de dirección (`CODPOSENV`, `CALENV`, `NOMENV`, `codpaisenv`); `albfacca` sí |
+| `shippingDetails` **no** lleva `deliveryAddress` | `albfaccp` no tiene columnas de dirección (`CODPOSENV`, `CALENV`, `NOMENV`, `codpaisenv`); `albfacca` sí. En `sales`, además, el `CODPOSENV` que sí se persiste guarda el **código postal canónico** de Wingest, verificado contra el catálogo `CODPOS` antes de escribir (ADR-066): la compra no tiene ni la columna ni la regla |
 | `shippingDetails` **no** lleva `packageCount` | `albfaccp` no tiene `NUMBUL`; `albfacca` sí |
 | El contrato de **petición** de `paymentMethod` **no** lleva `numberOfPayments` | La columna de compra es `NUMVEN` (no `NUMPAG`) y su semántica sigue pendiente de confirmación del owner sobre el ERP real (ADR-063 §5.3): el campo se **rehidrata** en la respuesta y no se **publica** en la petición (§5.2) |
 | La respuesta de la sincronización **no** cambia de forma | La compra pasa a responder el albarán rehidratado, como `sales` (ADR-035) |

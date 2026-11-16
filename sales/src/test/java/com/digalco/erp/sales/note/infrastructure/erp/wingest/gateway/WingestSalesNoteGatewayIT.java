@@ -140,7 +140,7 @@ class WingestSalesNoteGatewayIT extends AbstractMssqlIT {
         @Test
         @DisplayName("create inserts the header and every line, and the line resolves its header")
         void createInsertsTheHeaderAndEveryLine() {
-            gateway.create(SalesNoteMother.aNote(), projection());
+            gateway.create(SalesNoteMother.aNote(), projection(), null);
 
             em.flush();
             em.clear();
@@ -160,7 +160,7 @@ class WingestSalesNoteGatewayIT extends AbstractMssqlIT {
         @Test
         @DisplayName("create returns the note rehydrated from the persisted rows")
         void createReturnsTheNoteRehydratedFromThePersistedRows() {
-            SalesNote rehydrated = gateway.create(SalesNoteMother.aNote(), projection());
+            SalesNote rehydrated = gateway.create(SalesNoteMother.aNote(), projection(), null);
 
             assertThat(rehydrated.lines())
                     .as("the returned note carries the persisted lines")
@@ -176,7 +176,7 @@ class WingestSalesNoteGatewayIT extends AbstractMssqlIT {
         @Test
         @DisplayName("create allocates the sale identifier and the line identifiers from the Wingest counters")
         void createAllocatesTheIdentifiersFromTheCounters() {
-            gateway.create(SalesNoteMother.aNote(), projection());
+            gateway.create(SalesNoteMother.aNote(), projection(), null);
 
             em.flush();
             em.clear();
@@ -203,7 +203,7 @@ class WingestSalesNoteGatewayIT extends AbstractMssqlIT {
         @Test
         @DisplayName("create writes zero in the numeric columns that carry no value")
         void createWritesZeroInTheNumericColumnsWithoutSource() {
-            gateway.create(SalesNoteMother.aNote(), projection());
+            gateway.create(SalesNoteMother.aNote(), projection(), null);
 
             em.flush();
             em.clear();
@@ -232,7 +232,7 @@ class WingestSalesNoteGatewayIT extends AbstractMssqlIT {
         @Test
         @DisplayName("create persists the header and the three lines of the hierarchical note")
         void createPersistsTheHeaderAndTheThreeLines() {
-            gateway.create(SalesNoteMother.aNoteWithAHierarchicalEquipment(), canonicalProjection());
+            gateway.create(SalesNoteMother.aNoteWithAHierarchicalEquipment(), canonicalProjection(), null);
 
             em.flush();
             em.clear();
@@ -284,7 +284,7 @@ class WingestSalesNoteGatewayIT extends AbstractMssqlIT {
         @Test
         @DisplayName("the extensions carry their role and their parent line in the COMENTAR envelope")
         void theExtensionsCarryTheirRoleAndTheirParentLine() {
-            gateway.create(SalesNoteMother.aNoteWithAHierarchicalEquipment(), canonicalProjection());
+            gateway.create(SalesNoteMother.aNoteWithAHierarchicalEquipment(), canonicalProjection(), null);
 
             em.flush();
             em.clear();
@@ -302,7 +302,7 @@ class WingestSalesNoteGatewayIT extends AbstractMssqlIT {
         @Test
         @DisplayName("the prices, the costs and the subtotals of the lines are the declared ones")
         void thePricesTheCostsAndTheSubtotalsAreTheDeclaredOnes() {
-            gateway.create(SalesNoteMother.aNoteWithAHierarchicalEquipment(), canonicalProjection());
+            gateway.create(SalesNoteMother.aNoteWithAHierarchicalEquipment(), canonicalProjection(), null);
 
             em.flush();
             em.clear();
@@ -316,7 +316,7 @@ class WingestSalesNoteGatewayIT extends AbstractMssqlIT {
         @Test
         @DisplayName("the counters reserve the identifiers of the note in one block")
         void theCountersReserveTheIdentifiersOfTheNoteInOneBlock() {
-            gateway.create(SalesNoteMother.aNoteWithAHierarchicalEquipment(), canonicalProjection());
+            gateway.create(SalesNoteMother.aNoteWithAHierarchicalEquipment(), canonicalProjection(), null);
 
             em.flush();
             em.clear();
@@ -335,7 +335,7 @@ class WingestSalesNoteGatewayIT extends AbstractMssqlIT {
         @Test
         @DisplayName("every line points to an article of the seeded catalogue")
         void everyLinePointsToAnArticleOfTheSeededCatalogue() {
-            gateway.create(SalesNoteMother.aNoteWithAHierarchicalEquipment(), canonicalProjection());
+            gateway.create(SalesNoteMother.aNoteWithAHierarchicalEquipment(), canonicalProjection(), null);
 
             em.flush();
             em.clear();
@@ -361,7 +361,7 @@ class WingestSalesNoteGatewayIT extends AbstractMssqlIT {
         @Test
         @DisplayName("create writes the serial numbers of the line comma separated, without spaces")
         void createWritesTheSerialNumbersCommaSeparated() {
-            gateway.create(SalesNoteMother.aNoteWithSerialNumbers(), projection());
+            gateway.create(SalesNoteMother.aNoteWithSerialNumbers(), projection(), null);
 
             em.flush();
             em.clear();
@@ -387,14 +387,14 @@ class WingestSalesNoteGatewayIT extends AbstractMssqlIT {
         @Test
         @DisplayName("update rewrites the data of the line that survives and keeps the identity of its row")
         void updateRewritesTheSurvivingLineAndKeepsTheRowIdentity() {
-            gateway.create(SalesNoteMother.aNote(), projection());
+            gateway.create(SalesNoteMother.aNote(), projection(), null);
             em.flush();
             em.clear();
             SalesNoteLineEntity stored = storedLines().get(0);
             Integer idrecno = stored.getIdrecno();
             Integer idlinea = stored.getIdentification().getIdlinea();
 
-            gateway.update(SalesNoteMother.aNoteWithAMutatedFirstLine(), projection());
+            gateway.update(SalesNoteMother.aNoteWithAMutatedFirstLine(), projection(), null);
             em.flush();
             em.clear();
 
@@ -414,7 +414,7 @@ class WingestSalesNoteGatewayIT extends AbstractMssqlIT {
         @Test
         @DisplayName("update removes the absent line and reserves a new identifier for the added one")
         void updateRemovesTheAbsentLineAndReservesANewIdentifierForTheAddedOne() {
-            gateway.create(SalesNoteMother.aNote(), projection());
+            gateway.create(SalesNoteMother.aNote(), projection(), null);
             em.flush();
             em.clear();
             List<SalesNoteLineEntity> stored = storedLines();
@@ -427,7 +427,7 @@ class WingestSalesNoteGatewayIT extends AbstractMssqlIT {
             em.flush();
             em.clear();
 
-            gateway.update(SalesNoteMother.aNoteWithTheSecondLineReplacedByAThirdOne(), projection());
+            gateway.update(SalesNoteMother.aNoteWithTheSecondLineReplacedByAThirdOne(), projection(), null);
             em.flush();
             em.clear();
 
@@ -456,12 +456,12 @@ class WingestSalesNoteGatewayIT extends AbstractMssqlIT {
         @Test
         @DisplayName("update returns the note with the reconciled lines")
         void updateReturnsTheNoteWithTheReconciledLines() {
-            gateway.create(SalesNoteMother.aNote(), projection());
+            gateway.create(SalesNoteMother.aNote(), projection(), null);
             em.flush();
             em.clear();
 
             SalesNote rehydrated = gateway.update(
-                    SalesNoteMother.aNoteWithTheSecondLineReplacedByAThirdOne(), projection());
+                    SalesNoteMother.aNoteWithTheSecondLineReplacedByAThirdOne(), projection(), null);
 
             assertThat(rehydrated.lines())
                     .as("the returned note carries the reconciled lines")
@@ -478,13 +478,13 @@ class WingestSalesNoteGatewayIT extends AbstractMssqlIT {
         @Test
         @DisplayName("update refuses to touch a note that already carries an invoice number")
         void updateRefusesAnInvoicedNote() {
-            gateway.create(SalesNoteMother.aNote(), projection());
+            gateway.create(SalesNoteMother.aNote(), projection(), null);
             SalesNoteEntity header = storedHeader();
             header.getBilling().setNumfac(987);
             em.flush();
             em.clear();
 
-            assertThatThrownBy(() -> gateway.update(SalesNoteMother.aNoteWithAMutatedFirstLine(), projection()))
+            assertThatThrownBy(() -> gateway.update(SalesNoteMother.aNoteWithAMutatedFirstLine(), projection(), null))
                     .isInstanceOf(SalesNoteAlreadyInvoicedException.class);
         }
     }
@@ -496,7 +496,7 @@ class WingestSalesNoteGatewayIT extends AbstractMssqlIT {
         @Test
         @DisplayName("findNoteStatus returns the status of an existing note")
         void findNoteStatusReturnsTheStatusOfAnExistingNote() {
-            gateway.create(SalesNoteMother.aNote(), projection());
+            gateway.create(SalesNoteMother.aNote(), projection(), null);
             em.flush();
             em.clear();
 
@@ -512,7 +512,7 @@ class WingestSalesNoteGatewayIT extends AbstractMssqlIT {
         @Test
         @DisplayName("findNoteStatus reports an invoiced note when the invoice number is positive")
         void findNoteStatusReportsAnInvoicedNote() {
-            gateway.create(SalesNoteMother.aNote(), projection());
+            gateway.create(SalesNoteMother.aNote(), projection(), null);
             SalesNoteEntity header = storedHeader();
             header.getBilling().setNumfac(987);
             em.flush();
@@ -528,7 +528,7 @@ class WingestSalesNoteGatewayIT extends AbstractMssqlIT {
         @Test
         @DisplayName("findNoteStatus finds the note whatever series the row carries: the series is not part of the key")
         void findNoteStatusFindsTheNoteWhateverSeriesTheRowCarries() {
-            gateway.create(SalesNoteMother.aNote(), projection());
+            gateway.create(SalesNoteMother.aNote(), projection(), null);
             SalesNoteEntity header = storedHeader();
             header.getIdentification().setSerfac(2);
             em.flush();
@@ -551,7 +551,7 @@ class WingestSalesNoteGatewayIT extends AbstractMssqlIT {
         @Test
         @DisplayName("delete removes the header and every line of the note")
         void deleteRemovesTheHeaderAndEveryLine() {
-            gateway.create(SalesNoteMother.aNote(), projection());
+            gateway.create(SalesNoteMother.aNote(), projection(), null);
             em.flush();
             em.clear();
 
@@ -582,8 +582,8 @@ class WingestSalesNoteGatewayIT extends AbstractMssqlIT {
         @Test
         @DisplayName("delete removes the note and leaves the sibling note untouched")
         void deleteRemovesOnlyTheNote() {
-            gateway.create(SalesNoteMother.aNote(), projection());
-            gateway.create(SalesNoteMother.aNoteWithSerialNumbers(), projection());
+            gateway.create(SalesNoteMother.aNote(), projection(), null);
+            gateway.create(SalesNoteMother.aNoteWithSerialNumbers(), projection(), null);
             em.flush();
             em.clear();
 
@@ -608,7 +608,7 @@ class WingestSalesNoteGatewayIT extends AbstractMssqlIT {
         @Test
         @DisplayName("an invoiced note is never deleted: the guard rejects it before the erase")
         void anInvoicedNoteIsNeverDeleted() {
-            gateway.create(SalesNoteMother.aNote(), projection());
+            gateway.create(SalesNoteMother.aNote(), projection(), null);
             SalesNoteEntity header = storedHeader();
             header.getBilling().setNumfac(987);
             em.flush();
@@ -647,7 +647,7 @@ class WingestSalesNoteGatewayIT extends AbstractMssqlIT {
         @Test
         @DisplayName("the persisted header and lines carry the two digit exercise")
         void thePersistedRowsCarryTheTwoDigitExercise() {
-            gateway.create(SalesNoteMother.aNote(), projection());
+            gateway.create(SalesNoteMother.aNote(), projection(), null);
             em.flush();
             em.clear();
 
@@ -670,7 +670,7 @@ class WingestSalesNoteGatewayIT extends AbstractMssqlIT {
         @Test
         @DisplayName("the note is found with the four digit and with the two digit domain exercise")
         void theNoteIsFoundWithBothDomainExercises() {
-            gateway.create(SalesNoteMother.aNote(), projection());
+            gateway.create(SalesNoteMother.aNote(), projection(), null);
             em.flush();
             em.clear();
 
@@ -685,8 +685,8 @@ class WingestSalesNoteGatewayIT extends AbstractMssqlIT {
         @Test
         @DisplayName("delete removes the header and the lines of the note and leaves the sibling untouched")
         void deleteRemovesTheHeaderAndTheLinesOfTheNote() {
-            gateway.create(SalesNoteMother.aNote(), projection());
-            gateway.create(SalesNoteMother.aNoteFor(EXERCISE, SIBLING_NOTE_NUMBER), projection());
+            gateway.create(SalesNoteMother.aNote(), projection(), null);
+            gateway.create(SalesNoteMother.aNoteFor(EXERCISE, SIBLING_NOTE_NUMBER), projection(), null);
             em.flush();
             em.clear();
 

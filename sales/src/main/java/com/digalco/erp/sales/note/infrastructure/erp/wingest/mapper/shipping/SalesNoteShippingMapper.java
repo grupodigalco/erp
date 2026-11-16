@@ -10,8 +10,8 @@ import com.digalco.erp.sales.note.infrastructure.erp.wingest.entity.SalesNoteEnt
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.entity.SalesNoteEntityShipping;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.SalesNoteDefaults;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.currency.SalesNoteForeignCurrencyMapper;
+import com.digalco.erp.shared.application.projection.PostalCodeProjection;
 import com.digalco.erp.shared.domain.valueobjects.address.Address;
-import com.digalco.erp.shared.domain.valueobjects.address.PostalCode;
 import com.digalco.erp.shared.domain.valueobjects.identity.Code;
 import com.digalco.erp.shared.domain.valueobjects.money.Amount;
 import com.digalco.erp.shared.domain.valueobjects.money.Currency;
@@ -31,28 +31,32 @@ public final class SalesNoteShippingMapper {
     private SalesNoteShippingMapper() {
     }
 
-    public static void toEntity(SalesNoteEntity entity, SalesNote note) {
+    public static void toEntity(SalesNoteEntity entity, SalesNote note, PostalCodeProjection postalCode) {
         ShippingDetails shippingDetails = note.shippingDetails();
         if (shippingDetails == null) {
             return;
         }
-        writeShipping(entity, note, shippingDetails);
+        writeShipping(entity, note, shippingDetails, postalCode);
     }
 
     // An absent shipping is data, not the absence of data: an update clears the block to the
     // documented defaults instead of keeping the shipment of the previous version.
-    public static void updateEntity(SalesNoteEntity entity, SalesNote note) {
+    public static void updateEntity(SalesNoteEntity entity, SalesNote note, PostalCodeProjection postalCode) {
         ShippingDetails shippingDetails = note.shippingDetails();
         if (shippingDetails == null) {
             clearShipping(entity.getShipping());
             return;
         }
-        writeShipping(entity, note, shippingDetails);
+        writeShipping(entity, note, shippingDetails, postalCode);
     }
 
-    private static void writeShipping(SalesNoteEntity entity, SalesNote note, ShippingDetails shippingDetails) {
+    private static void writeShipping(SalesNoteEntity entity,
+                                      SalesNote note,
+                                      ShippingDetails shippingDetails,
+                                      PostalCodeProjection postalCode) {
         SalesNoteEntityShipping target = entity.getShipping();
-        target.setCodposenv(MappingUtils.truncate(postalCode(shippingDetails), SalesNoteDefaults.CODPOSENV_MAX));
+        target.setCodposenv(MappingUtils.truncate(postalCode(shippingDetails, postalCode),
+                SalesNoteDefaults.CODPOSENV_MAX));
         // The domain transports neither the shipping zone nor the owner data of the shipment.
         target.setCodzonenv("");
         target.setUsuprop("");
@@ -114,13 +118,17 @@ public final class SalesNoteShippingMapper {
                 DecimalScales.COLUMN_SCALE);
     }
 
-    private static String postalCode(ShippingDetails shippingDetails) {
+    // The delivery postal code is external reference data: the catalogue owns its canonical form,
+    // so the projection is the source of truth and the domain value is only the fallback.
+    private static String postalCode(ShippingDetails shippingDetails, PostalCodeProjection projection) {
+        if (projection != null) {
+            return projection.postalCode() == null ? "" : projection.postalCode();
+        }
         Address address = shippingDetails.deliveryAddress();
         if (address == null || address.postalCode() == null) {
             return "";
         }
-        PostalCode postalCode = address.postalCode();
-        return postalCode.value() == null ? "" : postalCode.value();
+        return address.postalCode().value() == null ? "" : address.postalCode().value();
     }
 
     private static String trackingCode(ShippingDetails shippingDetails) {

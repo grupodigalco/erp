@@ -1,7 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2580 1870" width="2580" height="1870" font-family="system-ui, -apple-system, &#39;Segoe UI&#39;, Roboto, Helvetica, Arial, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-45 0 2625 2150" width="2625" height="2150" font-family="system-ui, -apple-system, &#39;Segoe UI&#39;, Roboto, Helvetica, Arial, sans-serif">
 
   <title>SyncSalesNoteUseCase — Diagrama de Clases UML (Puertos y Adaptadores)</title>
-  <desc>Diagrama de clases UML 2.5 de Clean Architecture para SyncSalesNoteUseCase del modulo sales.note (ADR-022 / ADR-023 / ADR-026 / ADR-029 / ADR-031 / ADR-033 / ADR-035 / ADR-053 / ADR-058).</desc>
+  <desc>Diagrama de clases UML 2.5 de Clean Architecture para SyncSalesNoteUseCase del modulo sales.note (ADR-022 / ADR-023 / ADR-026 / ADR-029 / ADR-031 / ADR-033 / ADR-035 / ADR-053 / ADR-058 / ADR-066).</desc>
 
   <style type="text/css">
     .bg               { fill: #ffffff; }
@@ -16,6 +16,7 @@
     /* UML Class Boxes */
     .cls-box          { stroke: #475569; stroke-width: 1.5; }
     .cls-sep          { stroke: #475569; stroke-width: 1.1; }
+    .note-box         { fill: #ffffff; stroke: #94a3b8; stroke-width: 1.2; stroke-dasharray: 5 4; }
 
     /* Role colors */
     .fill-ctrl        { fill: #f3e8ff; }
@@ -58,15 +59,15 @@
     </marker>
   </defs>
 
-  <rect class="bg" x="0" y="0" width="2580" height="1870" />
+  <rect class="bg" x="-45" y="0" width="2625" height="2150" />
 
   <!-- HEADER -->
   <text class="title" x="50" y="44">SyncSalesNoteUseCase — Puertos y Adaptadores (Diagrama de Clases UML)</text>
-  <text class="subtitle" x="50" y="66">Módulo sales.note · Sincronización de albarán de venta contra Wingest (ADR-022 / ADR-026 / ADR-029 / ADR-031 / ADR-033 / ADR-035 / ADR-053 / ADR-058)</text>
+  <text class="subtitle" x="50" y="66">Módulo sales.note · Sincronización de albarán de venta contra Wingest (ADR-022 / ADR-026 / ADR-029 / ADR-031 / ADR-033 / ADR-035 / ADR-053 / ADR-058 / ADR-066)</text>
 
   <!-- ==================== PACKAGE 1: HTTP CONTROLLER ==================== -->
   <g id="pkg-http">
-    <path class="pkg-tab" d="M 380 112 L 380 88 L 735 88 L 750 112 Z" />
+    <path class="pkg-tab" d="M 380 112 L 380 88 L 760 88 L 775 112 Z" />
     <rect class="pkg-body" x="380" y="112" width="660" height="168" />
     <text class="pkg-title" x="394" y="105">sales.note.infrastructure.http.controller</text>
 
@@ -85,12 +86,12 @@
   <!-- ==================== PACKAGE 2: SALES.NOTE APPLICATION ==================== -->
   <g id="pkg-sales-app">
     <path class="pkg-tab" d="M 50 356 L 50 332 L 340 332 L 355 356 Z" />
-    <rect class="pkg-body" x="50" y="356" width="1310" height="630" />
+    <rect class="pkg-body" x="50" y="356" width="1310" height="924" />
     <text class="pkg-title" x="64" y="349">sales.note.application</text>
 
     <!-- HERO: SyncSalesNoteUseCase -->
     <g id="cls-usecase">
-      <rect class="cls-box fill-usecase" x="320" y="380" width="760" height="270" />
+      <rect class="cls-box fill-usecase" x="320" y="380" width="760" height="290" />
       <text class="stereo" x="700" y="398" text-anchor="middle">«use-case» · final · @Bean (SalesNoteConfiguration · ADR-059)</text>
       <text class="cls-name" x="700" y="416" text-anchor="middle">SyncSalesNoteUseCase</text>
       <line class="cls-sep" x1="320" y1="424" x2="1080" y2="424" />
@@ -99,43 +100,35 @@
       <text class="member" x="334" y="476">- locateCustomerUseCase : LocateCustomerUseCase</text>
       <text class="member" x="334" y="492">- paymentMethodResolver : SalesNotePaymentMethodResolver</text>
       <text class="member" x="334" y="508">- locateProductUseCase : LocateProductUseCase</text>
-      <line class="cls-sep" x1="320" y1="520" x2="1080" y2="520" />
-      <text class="member" x="334" y="540">+ execute(SalesNoteDto dto) : SalesNoteDto</text>
-      <text class="member-muted" x="334" y="562">// 1. mapper.toDomain(dto) → findNoteStatus(note.id()) → invoiced() → 409 already_invoiced</text>
-      <text class="member-muted" x="334" y="578">// 2. locateCustomerUseCase.locate(code) → 422 · paymentMethodResolver.resolve(...) → 422</text>
-      <text class="member-muted" x="334" y="594">// 3. requireExistingProducts(note) → existsBySku(sku) → 422</text>
-      <text class="member-muted" x="334" y="610">// 4. gateway.create / update(note, projection) → mapper.toDto(rehydrated)</text>
+      <text class="member" x="334" y="524">- postalCodeResolver : SalesNotePostalCodeResolver</text>
+      <line class="cls-sep" x1="320" y1="540" x2="1080" y2="540" />
+      <text class="member" x="334" y="560">+ execute(SalesNoteDto dto) : SalesNoteDto</text>
+      <text class="member-muted" x="334" y="582">// 1. mapper.toDomain(dto) → findNoteStatus(note.id()) → invoiced() → 409 already_invoiced</text>
+      <text class="member-muted" x="334" y="598">// 2. locateCustomerUseCase.locate(code) → 422 · paymentMethodResolver.resolve(...) → 422</text>
+      <text class="member-muted" x="334" y="614">// 3. postalCodeResolver.resolve(deliveryAddress) → 422 postal_code_not_found (ADR-066)</text>
+      <text class="member-muted" x="334" y="630">// 4. requireExistingProducts(note) → existsBySku(sku) → 422</text>
+      <text class="member-muted" x="334" y="646">// 5. gateway.create / update(note, paymentMethod, postalCode) → mapper.toDto(rehydrated)</text>
     </g>
 
     <!-- Driven Port: ErpSalesNoteGateway -->
     <g id="cls-port-note">
-      <rect class="cls-box fill-port" x="80" y="716" width="440" height="236" />
+      <rect class="cls-box fill-port" x="80" y="716" width="440" height="274" />
       <text class="stereo" x="300" y="734" text-anchor="middle">«interface» · application.ports</text>
       <text class="cls-name-it" x="300" y="752" text-anchor="middle">ErpSalesNoteGateway</text>
       <line class="cls-sep" x1="80" y1="760" x2="520" y2="760" />
       <line class="cls-sep" x1="80" y1="765" x2="520" y2="765" />
-      <text class="member" x="94" y="786">+ findNoteStatus(SalesNoteId) : Optional[ExternalSalesNoteStatus]</text>
-      <text class="member" x="94" y="804">+ create(SalesNote, PaymentMethodProjection) : SalesNote</text>
-      <text class="member" x="94" y="822">+ update(SalesNote, PaymentMethodProjection) : SalesNote</text>
-      <text class="member" x="94" y="840">+ delete(SalesNoteId) : void</text>
-      <line class="cls-sep" x1="80" y1="856" x2="520" y2="856" />
-      <text class="member-muted" x="94" y="876">// delete(SalesNoteId) lo consume DeleteSalesNoteUseCase (RF-7c)</text>
-      <text class="member-muted" x="94" y="892">// Viaja PaymentMethodProjection (nulable, ADR-022)</text>
-    </g>
-
-    <!-- Collaborator: SalesNoteDtoMapper -->
-    <g id="cls-dto-mapper">
-      <rect class="cls-box fill-usecase" x="550" y="716" width="360" height="236" />
-      <text class="stereo" x="730" y="734" text-anchor="middle">«mapper» · final · application.mapper</text>
-      <text class="cls-name" x="730" y="752" text-anchor="middle">SalesNoteDtoMapper</text>
-      <line class="cls-sep" x1="550" y1="760" x2="910" y2="760" />
-      <line class="cls-sep" x1="550" y1="765" x2="910" y2="765" />
-      <text class="member" x="564" y="788">+ toDomain(SalesNoteDto) : SalesNote</text>
-      <text class="member" x="564" y="806">+ toDto(SalesNote) : SalesNoteDto</text>
-      <line class="cls-sep" x1="550" y1="824" x2="910" y2="824" />
-      <text class="member-muted" x="564" y="846">// Convierte DTO ↔ agregado de dominio</text>
-      <text class="member-muted" x="564" y="862">// ADR-035: el DTO de respuesta es el</text>
-      <text class="member-muted" x="564" y="878">// estado rehidratado desde Wingest</text>
+      <text class="member" x="94" y="786">+ findNoteStatus(SalesNoteId) :</text>
+      <text class="member" x="94" y="802">    Optional[ExternalSalesNoteStatus]</text>
+      <text class="member" x="94" y="820">+ create(SalesNote,</text>
+      <text class="member" x="94" y="836">    PaymentMethodProjection,</text>
+      <text class="member" x="94" y="852">    PostalCodeProjection) : SalesNote</text>
+      <text class="member" x="94" y="870">+ update(SalesNote,</text>
+      <text class="member" x="94" y="886">    PaymentMethodProjection,</text>
+      <text class="member" x="94" y="902">    PostalCodeProjection) : SalesNote</text>
+      <text class="member" x="94" y="920">+ delete(SalesNoteId) : void</text>
+      <line class="cls-sep" x1="80" y1="936" x2="520" y2="936" />
+      <text class="member-muted" x="94" y="956">// Viaja PaymentMethodProjection y PostalCodeProjection (nulables)</text>
+      <text class="member-muted" x="94" y="972">// ADR-022 (forma de pago) · ADR-066 (código postal de envío)</text>
     </g>
 
     <!-- Collaborator: SalesNotePaymentMethodResolver -->
@@ -152,122 +145,203 @@
       <text class="member-muted" x="954" y="868">// NotFound → 422 payment_method_not_found</text>
       <text class="member-muted" x="954" y="884">// Viaja la proyección, no el código (ADR-022)</text>
     </g>
-  </g>
 
-  <!-- ==================== PACKAGE 3: DOMAIN MODEL (BOTTOM LEFT) ==================== -->
-  <g id="pkg-domain">
-    <path class="pkg-tab" d="M 50 1052 L 50 1028 L 350 1028 L 365 1052 Z" />
-    <rect class="pkg-body" x="50" y="1052" width="1310" height="310" />
-    <text class="pkg-title" x="64" y="1045">sales.note.domain (entities + valueobjects · sin Spring, sin JPA)</text>
-
-    <!-- SalesNote -->
-    <g id="cls-salesnote">
-      <rect class="cls-box fill-domain" x="80" y="1076" width="590" height="260" />
-      <text class="stereo" x="375" y="1094" text-anchor="middle">«aggregate-root» · final (14 atributos, identidad = SalesNoteId)</text>
-      <text class="cls-name" x="375" y="1112" text-anchor="middle">SalesNote</text>
-      <line class="cls-sep" x1="80" y1="1120" x2="670" y2="1120" />
-
-      <text class="member" x="94" y="1142">- id : SalesNoteId</text>
-      <text class="member" x="94" y="1158">- series : BillingSeries</text>
-      <text class="member" x="94" y="1174">- customer : SalesCustomer</text>
-
-      <text class="member" x="375" y="1142">- paymentMethod : PaymentMethod</text>
-      <text class="member" x="375" y="1158">- dates : DocumentDates</text>
-      <text class="member" x="375" y="1174">- lines : List[SalesNoteLine] «1..*»</text>
-
-      <line class="cls-sep" x1="80" y1="1194" x2="670" y2="1194" />
-      <text class="member" x="94" y="1216">+ create(...) : SalesNote   ·   + reconstruct(...) : SalesNote</text>
-      <text class="member-muted" x="94" y="1238">// 14 atributos en total (6 principales mostrados) · ADR-053</text>
+    <!-- Note: the delivery address is a document datum, not the customer master -->
+    <g id="note-delivery-address">
+      <rect class="note-box" x="80" y="1020" width="440" height="230" />
+      <text class="stereo" x="94" y="1044">// Nota (ADR-066)</text>
+      <text class="member-muted" x="94" y="1070">// La DIRECCIÓN DE ENVÍO (shippingDetails.deliveryAddress)</text>
+      <text class="member-muted" x="94" y="1088">// es un dato del documento, no el del cliente: el</text>
+      <text class="member-muted" x="94" y="1106">// cliente se referencia por CODCLI y su dirección</text>
+      <text class="member-muted" x="94" y="1124">// vive en el maestro de clientes.</text>
+      <text class="member-muted" x="94" y="1150">// El código postal de envío se verifica contra el</text>
+      <text class="member-muted" x="94" y="1168">// catálogo CODPOS antes de persistir, y CODPOSENV</text>
+      <text class="member-muted" x="94" y="1186">// guarda el código CANÓNICO de la proyección.</text>
+      <text class="member-muted" x="94" y="1212">// La dirección completa no se persiste: albfacca sólo</text>
+      <text class="member-muted" x="94" y="1230">// tiene CODPOSENV (ADR-035).</text>
     </g>
 
-    <!-- SalesNoteLine -->
-    <g id="cls-salesnoteline">
-      <rect class="cls-box fill-domain" x="730" y="1076" width="600" height="260" />
-      <text class="stereo" x="1030" y="1094" text-anchor="middle">«entity» · final · línea jerárquica de venta (11 atributos)</text>
-      <text class="cls-name" x="1030" y="1112" text-anchor="middle">SalesNoteLine</text>
-      <line class="cls-sep" x1="730" y1="1120" x2="1330" y2="1120" />
-
-      <text class="member" x="744" y="1142">- hierarchy : LineHierarchy</text>
-      <text class="member" x="744" y="1158">- sku : ProductSku</text>
-      <text class="member" x="744" y="1174">- quantity : Quantity</text>
-
-      <text class="member" x="1030" y="1142">- pricing : LineCommercialPricing</text>
-      <text class="member" x="1030" y="1158">- taxInfo : LineTaxInfo</text>
-
-      <line class="cls-sep" x1="730" y1="1194" x2="1330" y2="1194" />
-      <text class="member" x="744" y="1216">+ lineNumber() · + role() · + parentLineNumber() · + lineTotal()</text>
-      <text class="member-muted" x="744" y="1238">// Accessors derivados de hierarchy y pricing, no atributos</text>
+    <!-- Collaborator: SalesNotePostalCodeResolver (ADR-066) -->
+    <g id="cls-postal-resolver">
+      <rect class="cls-box fill-usecase" x="550" y="1020" width="390" height="230" />
+      <text class="stereo" x="745" y="1038" text-anchor="middle">«service» · final · application.usecase (ADR-066)</text>
+      <text class="cls-name" x="745" y="1056" text-anchor="middle">SalesNotePostalCodeResolver</text>
+      <line class="cls-sep" x1="550" y1="1064" x2="940" y2="1064" />
+      <line class="cls-sep" x1="550" y1="1069" x2="940" y2="1069" />
+      <text class="member" x="564" y="1090">- locatePostalCodeUseCase :</text>
+      <text class="member" x="564" y="1106">    LocatePostalCodeUseCase</text>
+      <line class="cls-sep" x1="550" y1="1118" x2="940" y2="1118" />
+      <text class="member" x="564" y="1140">+ resolve(Address) : PostalCodeProjection</text>
+      <line class="cls-sep" x1="550" y1="1152" x2="940" y2="1152" />
+      <text class="member-muted" x="564" y="1172">// null → null (el catálogo no se consulta)</text>
+      <text class="member-muted" x="564" y="1188">// NotFound → 422 postal_code_not_found</text>
+      <text class="member-muted" x="564" y="1204">// Validation → 400 · Technical → 503</text>
+      <text class="member-muted" x="564" y="1220">// Viaja la proyección, no el código (ADR-022)</text>
     </g>
   </g>
 
-  <!-- ==================== PACKAGE 4: WINGEST DRIVEN ADAPTERS (BOTTOM) ==================== -->
-  <g id="pkg-wingest">
-    <path class="pkg-tab" d="M 50 1446 L 50 1422 L 470 1422 L 485 1446 Z" />
-    <rect class="pkg-body" x="50" y="1446" width="2480" height="300" />
-    <text class="pkg-title" x="64" y="1439">sales.note.infrastructure.erp.wingest + shared.infrastructure (Adaptadores de Salida)</text>
+  <!-- ==================== LOWER HALF: DOMAIN MODEL, WINGEST ADAPTERS, LEGEND ==================== -->
+  <g id="lower-half" transform="translate(0, 330)">
 
-    <!-- WingestSalesNoteGateway -->
-    <g id="cls-wingest-gw">
-      <rect class="cls-box fill-adapter" x="80" y="1470" width="520" height="206" />
-      <text class="stereo" x="340" y="1488" text-anchor="middle">«adapter» · @Component · erp.adapter=wingest</text>
-      <text class="cls-name" x="340" y="1506" text-anchor="middle">WingestSalesNoteGateway</text>
-      <line class="cls-sep" x1="80" y1="1514" x2="600" y2="1514" />
-      <text class="member" x="94" y="1534">- headerRepo : WingestSalesNoteJpaRepository</text>
-      <text class="member" x="94" y="1550">- lineRepo : WingestSalesNoteLineJpaRepository</text>
-      <text class="member" x="94" y="1566">- counterService : WingestCounterService</text>
-      <line class="cls-sep" x1="80" y1="1576" x2="600" y2="1576" />
-      <text class="member" x="94" y="1596">+ create / + update / + delete  «@Transactional»</text>
-      <text class="member" x="94" y="1612">+ findNoteStatus(SalesNoteId)  «readOnly»</text>
-      <text class="member-muted" x="94" y="1632">// Reconcilia líneas por NUMLIN (ADR-029) · DataAccessException → 503</text>
+    <!-- ==================== PACKAGE 3: DOMAIN MODEL (BOTTOM LEFT) ==================== -->
+    <g id="pkg-domain">
+      <path class="pkg-tab" d="M 50 1052 L 50 1028 L 595 1028 L 610 1052 Z" />
+      <rect class="pkg-body" x="50" y="1052" width="1310" height="310" />
+      <text class="pkg-title" x="64" y="1045">sales.note.domain (entities + valueobjects · sin Spring, sin JPA)</text>
+
+      <!-- SalesNote -->
+      <g id="cls-salesnote">
+        <rect class="cls-box fill-domain" x="80" y="1076" width="590" height="260" />
+        <text class="stereo" x="375" y="1094" text-anchor="middle">«aggregate-root» · final (14 atributos, identidad = SalesNoteId)</text>
+        <text class="cls-name" x="375" y="1112" text-anchor="middle">SalesNote</text>
+        <line class="cls-sep" x1="80" y1="1120" x2="670" y2="1120" />
+
+        <text class="member" x="94" y="1142">- id : SalesNoteId</text>
+        <text class="member" x="94" y="1158">- series : BillingSeries</text>
+        <text class="member" x="94" y="1174">- customer : SalesCustomer</text>
+
+        <text class="member" x="375" y="1142">- paymentMethod : PaymentMethod</text>
+        <text class="member" x="375" y="1158">- dates : DocumentDates</text>
+        <text class="member" x="375" y="1174">- lines : List[SalesNoteLine] «1..*»</text>
+
+        <line class="cls-sep" x1="80" y1="1194" x2="670" y2="1194" />
+        <text class="member" x="94" y="1216">+ create(...) : SalesNote   ·   + reconstruct(...) : SalesNote</text>
+        <text class="member-muted" x="94" y="1238">// 14 atributos en total (6 principales mostrados) · ADR-053</text>
+      </g>
+
+      <!-- SalesNoteLine -->
+      <g id="cls-salesnoteline">
+        <rect class="cls-box fill-domain" x="730" y="1076" width="600" height="260" />
+        <text class="stereo" x="1030" y="1094" text-anchor="middle">«entity» · final · línea jerárquica de venta (11 atributos)</text>
+        <text class="cls-name" x="1030" y="1112" text-anchor="middle">SalesNoteLine</text>
+        <line class="cls-sep" x1="730" y1="1120" x2="1330" y2="1120" />
+
+        <text class="member" x="744" y="1142">- hierarchy : LineHierarchy</text>
+        <text class="member" x="744" y="1158">- sku : ProductSku</text>
+        <text class="member" x="744" y="1174">- quantity : Quantity</text>
+
+        <text class="member" x="1030" y="1142">- pricing : LineCommercialPricing</text>
+        <text class="member" x="1030" y="1158">- taxInfo : LineTaxInfo</text>
+
+        <line class="cls-sep" x1="730" y1="1194" x2="1330" y2="1194" />
+        <text class="member" x="744" y="1216">+ lineNumber() · + role() · + parentLineNumber() · + lineTotal()</text>
+        <text class="member-muted" x="744" y="1238">// Accessors derivados de hierarchy y pricing, no atributos</text>
+      </g>
     </g>
 
-    <!-- JPA Header Repository -->
-    <g id="cls-repo-header">
-      <rect class="cls-box fill-adapter" x="640" y="1470" width="580" height="206" />
-      <text class="stereo" x="930" y="1488" text-anchor="middle">«interface» · @Entity SalesNoteEntity · tabla albfacca</text>
-      <text class="cls-name-it" x="930" y="1506" text-anchor="middle">WingestSalesNoteJpaRepository</text>
-      <line class="cls-sep" x1="640" y1="1514" x2="1220" y2="1514" />
-      <line class="cls-sep" x1="640" y1="1519" x2="1220" y2="1519" />
-      <text class="member" x="654" y="1540">+ findByIdCanAndIdEjealbAndIdNumalb(can, eje, num)</text>
-      <text class="member" x="654" y="1558">+ findBillingStatusByIdCanAndIdEjealbAndIdNumalb(...)</text>
-      <text class="member" x="654" y="1576">+ findByIssueDateRange(can, from, toExclusive)</text>
-      <line class="cls-sep" x1="640" y1="1592" x2="1220" y2="1592" />
-      <text class="member-muted" x="654" y="1612">// Clave física (CAN='B', EJEALB 2 díg., NUMALB) · ADR-037</text>
+    <!-- ==================== PACKAGE 4: WINGEST DRIVEN ADAPTERS (BOTTOM) ==================== -->
+    <g id="pkg-wingest">
+      <path class="pkg-tab" d="M 50 1446 L 50 1422 L 745 1422 L 760 1446 Z" />
+      <rect class="pkg-body" x="50" y="1446" width="2480" height="300" />
+      <text class="pkg-title" x="64" y="1439">sales.note.infrastructure.erp.wingest + shared.infrastructure (Adaptadores de Salida)</text>
+
+      <!-- WingestSalesNoteGateway -->
+      <g id="cls-wingest-gw">
+        <rect class="cls-box fill-adapter" x="80" y="1470" width="520" height="206" />
+        <text class="stereo" x="340" y="1488" text-anchor="middle">«adapter» · @Component · erp.adapter=wingest</text>
+        <text class="cls-name" x="340" y="1506" text-anchor="middle">WingestSalesNoteGateway</text>
+        <line class="cls-sep" x1="80" y1="1514" x2="600" y2="1514" />
+        <text class="member" x="94" y="1534">- headerRepo : WingestSalesNoteJpaRepository</text>
+        <text class="member" x="94" y="1550">- lineRepo : WingestSalesNoteLineJpaRepository</text>
+        <text class="member" x="94" y="1566">- counterService : WingestCounterService</text>
+        <line class="cls-sep" x1="80" y1="1576" x2="600" y2="1576" />
+        <text class="member" x="94" y="1596">+ create / + update / + delete  «@Transactional»</text>
+        <text class="member" x="94" y="1612">+ findNoteStatus(SalesNoteId)  «readOnly»</text>
+        <text class="member-muted" x="94" y="1632">// Reconcilia líneas por NUMLIN (ADR-029) · DataAccessException → 503</text>
+      </g>
+
+      <!-- JPA Header Repository -->
+      <g id="cls-repo-header">
+        <rect class="cls-box fill-adapter" x="640" y="1470" width="580" height="206" />
+        <text class="stereo" x="930" y="1488" text-anchor="middle">«interface» · @Entity SalesNoteEntity · tabla albfacca</text>
+        <text class="cls-name-it" x="930" y="1506" text-anchor="middle">WingestSalesNoteJpaRepository</text>
+        <line class="cls-sep" x1="640" y1="1514" x2="1220" y2="1514" />
+        <line class="cls-sep" x1="640" y1="1519" x2="1220" y2="1519" />
+        <text class="member" x="654" y="1540">+ findByIdCanAndIdEjealbAndIdNumalb(can, eje, num)</text>
+        <text class="member" x="654" y="1558">+ findBillingStatusByIdCanAndIdEjealbAndIdNumalb(...)</text>
+        <text class="member" x="654" y="1576">+ findByIssueDateRange(can, from, toExclusive)</text>
+        <line class="cls-sep" x1="640" y1="1592" x2="1220" y2="1592" />
+        <text class="member-muted" x="654" y="1612">// Clave física (CAN='B', EJEALB 2 díg., NUMALB) · ADR-037</text>
+      </g>
+
+      <!-- JPA Line Repository -->
+      <g id="cls-repo-line">
+        <rect class="cls-box fill-adapter" x="1260" y="1470" width="540" height="206" />
+        <text class="stereo" x="1530" y="1488" text-anchor="middle">«interface» · @Entity SalesNoteLineEntity · tabla albfacli</text>
+        <text class="cls-name-it" x="1530" y="1506" text-anchor="middle">WingestSalesNoteLineJpaRepository</text>
+        <line class="cls-sep" x1="1260" y1="1514" x2="1800" y2="1514" />
+        <line class="cls-sep" x1="1260" y1="1519" x2="1800" y2="1519" />
+        <text class="member" x="1274" y="1542">+ findByIdentification...OrderByIdentificationNumlinAsc(...)</text>
+        <line class="cls-sep" x1="1260" y1="1562" x2="1800" y2="1562" />
+        <text class="member-muted" x="1274" y="1584">// FK albfacli → albfacca</text>
+        <text class="member-muted" x="1274" y="1602">// create: cabecera primero · update: reconcilia por NUMLIN</text>
+      </g>
+
+      <!-- WingestCounterService (shared) -->
+      <g id="cls-counter">
+        <rect class="cls-box fill-shared" x="1840" y="1470" width="660" height="206" />
+        <text class="stereo" x="2170" y="1488" text-anchor="middle">«service» · shared.infrastructure.erp.wingest.counter.service</text>
+        <text class="cls-name" x="2170" y="1506" text-anchor="middle">WingestCounterService</text>
+        <line class="cls-sep" x1="1840" y1="1514" x2="2500" y2="1514" />
+        <text class="member" x="1854" y="1536">+ nextValue(TechnicalSequenceKey, user) → IDVENTA</text>
+        <text class="member" x="1854" y="1554">+ nextLineIds(TechnicalSequenceKey, n, user) → bloque IDLINEA</text>
+        <text class="member" x="1854" y="1572">+ ensureAndAdvance(DomainCounterKey, n, user) → NUMALBCLI</text>
+        <line class="cls-sep" x1="1840" y1="1588" x2="2500" y2="1588" />
+        <text class="member-muted" x="1854" y="1608">// Dos familias tipadas distintas de contadores (ADR-026)</text>
+        <text class="member-muted" x="1854" y="1624">// Fallo SQL clasificado en shared → 503 technical_error (ADR-056)</text>
+      </g>
+
+      <!-- Gateway -> Repos & CounterService (spacious bottom lanes inside pkg-wingest) -->
+      <path class="rel-assoc" d="M 600 1550 L 636 1550" marker-end="url(#uml-arrow)" />
+      <path class="rel-assoc" d="M 310 1676 L 310 1702 L 1530 1702 L 1530 1680" marker-end="url(#uml-arrow)" />
+      <path class="rel-assoc" d="M 370 1676 L 370 1722 L 2170 1722 L 2170 1680" marker-end="url(#uml-arrow)" />
     </g>
 
-    <!-- JPA Line Repository -->
-    <g id="cls-repo-line">
-      <rect class="cls-box fill-adapter" x="1260" y="1470" width="540" height="206" />
-      <text class="stereo" x="1530" y="1488" text-anchor="middle">«interface» · @Entity SalesNoteLineEntity · tabla albfacli</text>
-      <text class="cls-name-it" x="1530" y="1506" text-anchor="middle">WingestSalesNoteLineJpaRepository</text>
-      <line class="cls-sep" x1="1260" y1="1514" x2="1800" y2="1514" />
-      <line class="cls-sep" x1="1260" y1="1519" x2="1800" y2="1519" />
-      <text class="member" x="1274" y="1542">+ findByIdentification...OrderByIdentificationNumlinAsc(...)</text>
-      <line class="cls-sep" x1="1260" y1="1562" x2="1800" y2="1562" />
-      <text class="member-muted" x="1274" y="1584">// FK albfacli → albfacca</text>
-      <text class="member-muted" x="1274" y="1602">// create: cabecera primero · update: reconcilia por NUMLIN</text>
-    </g>
+    <!-- ==================== LEGEND ==================== -->
+    <g id="legend">
+      <rect class="legend-box" x="50" y="1770" width="2480" height="76" rx="6" ry="6" />
+      <text class="cls-name" x="76" y="1800">Notación UML 2.5</text>
 
-    <!-- WingestCounterService (shared) -->
-    <g id="cls-counter">
-      <rect class="cls-box fill-shared" x="1840" y="1470" width="660" height="206" />
-      <text class="stereo" x="2170" y="1488" text-anchor="middle">«service» · shared.infrastructure.erp.wingest.counter.service</text>
-      <text class="cls-name" x="2170" y="1506" text-anchor="middle">WingestCounterService</text>
-      <line class="cls-sep" x1="1840" y1="1514" x2="2500" y2="1514" />
-      <text class="member" x="1854" y="1536">+ nextValue(TechnicalSequenceKey, user) → IDVENTA</text>
-      <text class="member" x="1854" y="1554">+ nextLineIds(TechnicalSequenceKey, n, user) → bloque IDLINEA</text>
-      <text class="member" x="1854" y="1572">+ ensureAndAdvance(DomainCounterKey, n, user) → NUMALBCLI</text>
-      <line class="cls-sep" x1="1840" y1="1588" x2="2500" y2="1588" />
-      <text class="member-muted" x="1854" y="1608">// Dos familias tipadas distintas de contadores (ADR-026)</text>
-      <text class="member-muted" x="1854" y="1624">// Fallo SQL clasificado en shared → 503 technical_error (ADR-056)</text>
+      <line class="rel-assoc" x1="220" y1="1796" x2="285" y2="1796" marker-end="url(#uml-arrow)" />
+      <text class="legend-txt" x="295" y="1800">Asociación / Invocación</text>
+
+      <line class="rel-depend" x1="490" y1="1796" x2="555" y2="1796" marker-end="url(#uml-arrow)" />
+      <text class="legend-txt" x="565" y="1800">Dependencia («usa» / «lanza»)</text>
+
+      <line class="rel-realize" x1="800" y1="1796" x2="865" y2="1796" marker-end="url(#uml-realize)" />
+      <text class="legend-txt" x="875" y="1800">Realización de puerto</text>
+
+      <line class="rel-assoc" x1="1075" y1="1796" x2="1140" y2="1796" marker-start="url(#uml-comp)" marker-end="url(#uml-arrow)" />
+      <text class="legend-txt" x="1150" y="1800">Composición (1..*)</text>
+
+      <rect class="cls-box fill-ctrl" x="76" y="1818" width="18" height="16" />
+      <text class="legend-txt" x="102" y="1830">Controller</text>
+
+      <rect class="cls-box fill-usecase" x="200" y="1818" width="18" height="16" />
+      <text class="legend-txt" x="226" y="1830">Aplicación / UseCase</text>
+
+      <rect class="cls-box fill-port" x="395" y="1818" width="18" height="16" />
+      <text class="legend-txt" x="421" y="1830">Puertos (sales.note)</text>
+
+      <rect class="cls-box fill-domain" x="580" y="1818" width="18" height="16" />
+      <text class="legend-txt" x="606" y="1830">Dominio puro</text>
+
+      <rect class="cls-box fill-shared" x="735" y="1818" width="18" height="16" />
+      <text class="legend-txt" x="761" y="1830">APIs Públicas / Shared</text>
+
+      <rect class="cls-box fill-error" x="955" y="1818" width="18" height="16" />
+      <text class="legend-txt" x="981" y="1830">Taxonomía de Excepciones</text>
+
+      <rect class="cls-box fill-adapter" x="1195" y="1818" width="18" height="16" />
+      <text class="legend-txt" x="1221" y="1830">Adaptador Wingest</text>
     </g>
   </g>
 
   <!-- ==================== PACKAGE 5: CROSS-MODULE PUBLIC APIS and EXCEPTIONS (RIGHT) ==================== -->
   <g id="pkg-crossmodule">
-    <path class="pkg-tab" d="M 1430 112 L 1430 88 L 2145 88 L 2160 112 Z" />
+    <path class="pkg-tab" d="M 1430 112 L 1430 88 L 2265 88 L 2280 112 Z" />
     <rect class="pkg-body" x="1430" y="112" width="1100" height="1250" />
-    <text class="pkg-title" x="1444" y="105">APIs Públicas de Otros Módulos + Taxonomía Canónica de Excepciones (ADR-023 / 031 / 033 / 058)</text>
+    <text class="pkg-title" x="1444" y="105">APIs Públicas de Otros Módulos + Taxonomía Canónica de Excepciones (ADR-023 / 031 / 033 / 058 / 066)</text>
 
     <!-- LocateCustomerUseCase -->
     <g id="cls-api-customer">
@@ -317,11 +391,26 @@
       <text class="member" x="1478" y="824">• MalformedPayloadException / InvalidValueException → HTTP 400 (validación estructural)</text>
       <text class="member" x="1478" y="844">• DomainException → HTTP 422 (regla de negocio del agregado)</text>
       <text class="member" x="1478" y="864">• ConflictException → HTTP 409 (already_invoiced · invoiced() == true)</text>
-      <text class="member" x="1478" y="884">• MissingReferenceException → HTTP 422 (customer_not_found · payment_method_not_found · product_not_found)</text>
+      <text class="member" x="1478" y="884">• MissingReferenceException → HTTP 422 (customer_not_found · payment_method_not_found · postal_code_not_found)</text>
       <text class="member" x="1478" y="904">• TechnicalFailureException → HTTP 503 (technical_error)</text>
 
       <line class="cls-sep" x1="1460" y1="922" x2="2500" y2="922" />
       <text class="member-muted" x="1478" y="944">// El advice global traduce las excepciones al contrato HTTP; el controller no captura excepciones.</text>
+    </g>
+
+    <!-- LocatePostalCodeUseCase (ADR-066) -->
+    <g id="cls-api-postal">
+      <rect class="cls-box fill-shared" x="1460" y="1090" width="1040" height="196" />
+      <text class="stereo" x="1980" y="1108" text-anchor="middle">«interface» · API pública módulo shared (ADR-023 / ADR-066)</text>
+      <text class="cls-name-it" x="1980" y="1126" text-anchor="middle">LocatePostalCodeUseCase</text>
+      <line class="cls-sep" x1="1460" y1="1134" x2="2500" y2="1134" />
+      <line class="cls-sep" x1="1460" y1="1139" x2="2500" y2="1139" />
+      <text class="member" x="1478" y="1162">+ locate(Country country, String postalCode) : Result[PostalCodeProjection, PostalCodeError]</text>
+      <line class="cls-sep" x1="1460" y1="1178" x2="2500" y2="1178" />
+      <text class="member-muted" x="1478" y="1198">// Lo consume SalesNotePostalCodeResolver, no el caso de uso directamente</text>
+      <text class="member-muted" x="1478" y="1216">// NotFound → 422 postal_code_not_found · Validation → 400 · Technical → 503</text>
+      <text class="member-muted" x="1478" y="1234">// España estricta · PT y resto con fallback por país (ADR-016 / ADR-017)</text>
+      <text class="member-muted" x="1478" y="1258">// La proyección devuelve el código postal CANÓNICO del ERP Externo</text>
     </g>
   </g>
 
@@ -331,29 +420,23 @@
   <path class="rel-assoc" d="M 710 262 L 710 376" marker-end="url(#uml-arrow)" />
   <text class="rel-label" x="720" y="318">invoca</text>
 
-  <!-- UseCase -> Port & Collaborators -->
-  <path class="rel-depend" d="M 380 650 L 380 712" marker-end="url(#uml-arrow)" />
-  <path class="rel-depend" d="M 730 650 L 730 712" marker-end="url(#uml-arrow)" />
-  <path class="rel-depend" d="M 1030 650 L 1030 712" marker-end="url(#uml-arrow)" />
-  <text class="rel-label" x="742" y="684">«usa»</text>
+  <!-- UseCase -> Port & PaymentMethodResolver -->
+  <path class="rel-depend" d="M 380 670 L 380 712" marker-end="url(#uml-arrow)" />
+  <path class="rel-depend" d="M 1030 670 L 1030 712" marker-end="url(#uml-arrow)" />
+  <text class="rel-label" x="1042" y="694">«usa»</text>
 
-  <!-- Mapper -> Domain SalesNote -->
-  <path class="rel-depend" d="M 600 952 L 600 1072" marker-end="url(#uml-arrow)" />
-  <text class="rel-label" x="610" y="1014">«crea / mapea»</text>
+  <!-- UseCase -> SalesNotePostalCodeResolver (corridor between the port and the payment method resolver) -->
+  <path class="rel-depend" d="M 745 670 L 745 1016" marker-end="url(#uml-arrow)" />
+  <text class="rel-label" x="757" y="850">«usa»</text>
 
   <!-- SalesNote composes SalesNoteLine (1..* Composition) -->
-  <path class="rel-assoc" d="M 670 1200 L 726 1200" marker-start="url(#uml-comp)" marker-end="url(#uml-arrow)" />
-  <text class="mult" x="682" y="1192">1</text>
-  <text class="mult" x="704" y="1192">1..*</text>
+  <path class="rel-assoc" d="M 670 1530 L 726 1530" marker-start="url(#uml-comp)" marker-end="url(#uml-arrow)" />
+  <text class="mult" x="682" y="1522">1</text>
+  <text class="mult" x="704" y="1522">1..*</text>
 
-  <!-- WingestSalesNoteGateway implements ErpSalesNoteGateway (routed through left margin x=65 to avoid SalesNote) -->
-  <path class="rel-realize" d="M 80 1530 L 65 1530 L 65 834 L 76 834" marker-end="url(#uml-realize)" />
-  <text class="rel-label" x="72" y="1392">«realiza»</text>
-
-  <!-- Gateway -> Repos & CounterService (spacious bottom lanes inside pkg-wingest) -->
-  <path class="rel-assoc" d="M 600 1550 L 636 1550" marker-end="url(#uml-arrow)" />
-  <path class="rel-assoc" d="M 310 1676 L 310 1702 L 1530 1702 L 1530 1680" marker-end="url(#uml-arrow)" />
-  <path class="rel-assoc" d="M 370 1676 L 370 1722 L 2170 1722 L 2170 1680" marker-end="url(#uml-arrow)" />
+  <!-- WingestSalesNoteGateway implements ErpSalesNoteGateway (routed through wide left corridor x=15 with 65px horizontal lead-in) -->
+  <path class="rel-realize" d="M 80 1860 L 15 1860 L 15 834 L 76 834" marker-end="url(#uml-realize)" />
+  <text class="rel-label" x="22" y="1315">«realiza»</text>
 
   <!-- UseCase -> LocateCustomerUseCase & LocateProductUseCase (clean bus in corridor x=1395) -->
   <path class="rel-depend" d="M 1080 465 L 1395 465" />
@@ -366,47 +449,12 @@
   <path class="rel-depend" d="M 1330 780 L 1395 780 L 1395 615 L 1456 615" marker-end="url(#uml-arrow)" />
   <text class="rel-label" x="1402" y="695">«usa»</text>
 
-  <!-- UseCase -> Canonical Exceptions (clean route through corridor x=1395) -->
+  <!-- SalesNotePostalCodeResolver -> LocatePostalCodeUseCase -->
+  <path class="rel-depend" d="M 940 1150 L 1456 1150" marker-end="url(#uml-arrow)" />
+  <text class="rel-label" x="1180" y="1140">«usa»</text>
+
+  <!-- UseCase -> Canonical Exceptions (clean route through corridor x=1375) -->
   <path class="rel-depend" d="M 1080 620 L 1375 620 L 1375 910 L 1456 910" marker-end="url(#uml-arrow)" />
   <text class="rel-label" x="1382" y="845">«lanza»</text>
-
-  <!-- ==================== LEGEND ==================== -->
-  <g id="legend">
-    <rect class="legend-box" x="50" y="1770" width="2480" height="76" rx="6" ry="6" />
-    <text class="cls-name" x="76" y="1800">Notación UML 2.5</text>
-
-    <line class="rel-assoc" x1="220" y1="1796" x2="285" y2="1796" marker-end="url(#uml-arrow)" />
-    <text class="legend-txt" x="295" y="1800">Asociación / Invocación</text>
-
-    <line class="rel-depend" x1="490" y1="1796" x2="555" y2="1796" marker-end="url(#uml-arrow)" />
-    <text class="legend-txt" x="565" y="1800">Dependencia («usa» / «lanza»)</text>
-
-    <line class="rel-realize" x1="800" y1="1796" x2="865" y2="1796" marker-end="url(#uml-realize)" />
-    <text class="legend-txt" x="875" y="1800">Realización de puerto</text>
-
-    <line class="rel-assoc" x1="1075" y1="1796" x2="1140" y2="1796" marker-start="url(#uml-comp)" marker-end="url(#uml-arrow)" />
-    <text class="legend-txt" x="1150" y="1800">Composición (1..*)</text>
-
-    <rect class="cls-box fill-ctrl" x="76" y="1818" width="18" height="16" />
-    <text class="legend-txt" x="102" y="1830">Controller</text>
-
-    <rect class="cls-box fill-usecase" x="200" y="1818" width="18" height="16" />
-    <text class="legend-txt" x="226" y="1830">Aplicación / UseCase</text>
-
-    <rect class="cls-box fill-port" x="395" y="1818" width="18" height="16" />
-    <text class="legend-txt" x="421" y="1830">Puertos (sales.note)</text>
-
-    <rect class="cls-box fill-domain" x="580" y="1818" width="18" height="16" />
-    <text class="legend-txt" x="606" y="1830">Dominio puro</text>
-
-    <rect class="cls-box fill-shared" x="735" y="1818" width="18" height="16" />
-    <text class="legend-txt" x="761" y="1830">APIs Públicas / Shared</text>
-
-    <rect class="cls-box fill-error" x="955" y="1818" width="18" height="16" />
-    <text class="legend-txt" x="981" y="1830">Taxonomía de Excepciones</text>
-
-    <rect class="cls-box fill-adapter" x="1195" y="1818" width="18" height="16" />
-    <text class="legend-txt" x="1221" y="1830">Adaptador Wingest</text>
-  </g>
 
 </svg>

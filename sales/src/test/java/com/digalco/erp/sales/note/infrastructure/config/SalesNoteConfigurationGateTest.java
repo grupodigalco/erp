@@ -7,8 +7,10 @@ import com.digalco.erp.catalog.application.usecase.LocateProductUseCase;
 import com.digalco.erp.customer.application.usecase.LocateCustomerUseCase;
 import com.digalco.erp.sales.note.application.mapper.SalesNoteDtoMapper;
 import com.digalco.erp.sales.note.application.ports.ErpSalesNoteGateway;
+import com.digalco.erp.sales.note.application.usecase.SalesNotePostalCodeResolver;
 import com.digalco.erp.sales.note.application.usecase.SyncSalesNoteUseCase;
 import com.digalco.erp.shared.application.usecase.LocatePaymentMethodUseCase;
+import com.digalco.erp.shared.application.usecase.LocatePostalCodeUseCase;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -22,6 +24,7 @@ class SalesNoteConfigurationGateTest {
             .withBean(ErpSalesNoteGateway.class, () -> mock(ErpSalesNoteGateway.class))
             .withBean(LocateCustomerUseCase.class, () -> mock(LocateCustomerUseCase.class))
             .withBean(LocatePaymentMethodUseCase.class, () -> mock(LocatePaymentMethodUseCase.class))
+            .withBean(LocatePostalCodeUseCase.class, () -> mock(LocatePostalCodeUseCase.class))
             .withBean(LocateProductUseCase.class, () -> mock(LocateProductUseCase.class));
 
     @Nested
@@ -45,6 +48,13 @@ class SalesNoteConfigurationGateTest {
         void salesNoteDtoMapperBeanIsAbsent() {
             dormantRunner.run(context ->
                     assertThat(context).doesNotHaveBean(SalesNoteDtoMapper.class));
+        }
+
+        @Test
+        @DisplayName("does not expose any SalesNotePostalCodeResolver bean")
+        void salesNotePostalCodeResolverBeanIsAbsent() {
+            dormantRunner.run(context ->
+                    assertThat(context).doesNotHaveBean(SalesNotePostalCodeResolver.class));
         }
 
         @Test
@@ -75,6 +85,15 @@ class SalesNoteConfigurationGateTest {
         void exposesSalesNoteDtoMapperBean() {
             contextRunner.run(context ->
                     assertThat(context).hasSingleBean(SalesNoteDtoMapper.class));
+        }
+
+        @Test
+        @DisplayName("exposes a single SalesNotePostalCodeResolver bean")
+        void exposesSalesNotePostalCodeResolverBean() {
+            contextRunner.run(context -> {
+                assertThat(context).hasSingleBean(SalesNotePostalCodeResolver.class);
+                assertThat(context).hasBean("salesNotePostalCodeResolver");
+            });
         }
 
         @Test

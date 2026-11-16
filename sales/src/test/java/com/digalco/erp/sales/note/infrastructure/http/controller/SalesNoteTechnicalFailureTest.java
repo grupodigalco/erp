@@ -20,13 +20,16 @@ import com.digalco.erp.sales.note.application.dto.SalesNoteVatBreakdownLineDto;
 import com.digalco.erp.sales.note.application.dto.SalesNoteWarrantyDto;
 import com.digalco.erp.sales.note.application.mapper.SalesNoteDtoMapper;
 import com.digalco.erp.sales.note.application.usecase.SalesNotePaymentMethodResolver;
+import com.digalco.erp.sales.note.application.usecase.SalesNotePostalCodeResolver;
 import com.digalco.erp.sales.note.application.usecase.SyncSalesNoteUseCase;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.entity.SalesNoteEntity;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.gateway.WingestSalesNoteGateway;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.repository.WingestSalesNoteJpaRepository;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.repository.WingestSalesNoteLineJpaRepository;
 import com.digalco.erp.shared.application.projection.PaymentMethodProjection;
+import com.digalco.erp.shared.application.projection.PostalCodeProjection;
 import com.digalco.erp.shared.application.usecase.LocatePaymentMethodUseCase;
+import com.digalco.erp.shared.application.usecase.LocatePostalCodeUseCase;
 import com.digalco.erp.shared.domain.exception.TechnicalFailureException;
 import com.digalco.erp.shared.infrastructure.erp.wingest.counter.key.TechnicalSequenceKey;
 import com.digalco.erp.shared.infrastructure.erp.wingest.counter.service.WingestCounterService;
@@ -85,6 +88,8 @@ class SalesNoteTechnicalFailureTest {
 
     private final LocateProductUseCase locateProductUseCase = mock(LocateProductUseCase.class);
 
+    private final LocatePostalCodeUseCase locatePostalCodeUseCase = mock(LocatePostalCodeUseCase.class);
+
     private final HttpServletRequest request = mock(HttpServletRequest.class);
 
     private final GlobalExceptionHandler httpEdge = new GlobalExceptionHandler();
@@ -112,13 +117,17 @@ class SalesNoteTechnicalFailureTest {
         when(locateProductUseCase.existsBySku(any())).thenReturn(true);
         when(locatePaymentMethodUseCase.locate(anyString()))
                 .thenReturn(new Result.Ok<>(new PaymentMethodProjection(PAYMENT_METHOD_CODE, PAYMENT_METHOD_NAME, false)));
+        // The note carries no delivery address, so the postal code catalogue is never consulted.
+        lenient().when(locatePostalCodeUseCase.locate(any(), any()))
+                .thenReturn(new Result.Ok<>(new PostalCodeProjection("15010", "A Coruña", "A Coruña", "España", "ES")));
 
         SyncSalesNoteUseCase useCase = new SyncSalesNoteUseCase(
                 new WingestSalesNoteGateway(headerRepository, lineRepository, counterService),
                 new SalesNoteDtoMapper(),
                 locateCustomerUseCase,
                 new SalesNotePaymentMethodResolver(locatePaymentMethodUseCase),
-                locateProductUseCase);
+                locateProductUseCase,
+                new SalesNotePostalCodeResolver(locatePostalCodeUseCase));
 
         controller = new SalesNoteSyncController(useCase);
     }

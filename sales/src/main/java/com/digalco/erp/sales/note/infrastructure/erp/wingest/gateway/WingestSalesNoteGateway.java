@@ -18,6 +18,7 @@ import com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.line.SalesNo
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.repository.WingestSalesNoteJpaRepository;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.repository.WingestSalesNoteLineJpaRepository;
 import com.digalco.erp.shared.application.projection.PaymentMethodProjection;
+import com.digalco.erp.shared.application.projection.PostalCodeProjection;
 import com.digalco.erp.shared.domain.valueobjects.money.Currency;
 import com.digalco.erp.shared.infrastructure.erp.wingest.counter.key.DomainCounterKey;
 import com.digalco.erp.shared.infrastructure.erp.wingest.counter.key.TechnicalSequenceKey;
@@ -77,7 +78,9 @@ public class WingestSalesNoteGateway implements ErpSalesNoteGateway {
 
     @Override
     @Transactional
-    public SalesNote create(SalesNote note, PaymentMethodProjection paymentMethod) {
+    public SalesNote create(SalesNote note,
+                            PaymentMethodProjection paymentMethod,
+                            PostalCodeProjection postalCode) {
         log.debug("create exercise={} series={} number={}", note.id().exercise().value(),
                 BillingSeriesColumnTranslator.toColumn(note.series()),
                 note.id().number().value());
@@ -91,7 +94,7 @@ public class WingestSalesNoteGateway implements ErpSalesNoteGateway {
             // The lines of the note take a single block of identifiers: one write for the whole note.
             // The aggregate guarantees at least one line, so the block is never empty.
             List<Integer> lineIds = reserveLineIds(note.lines().size());
-            SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(note, paymentMethod, idVenta);
+            SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(note, paymentMethod, postalCode, idVenta);
             // The line key is an IDENTITY column, so the header row must exist before the
             // line rows are inserted. The explicit flush fixes that order.
             headerRepository.saveAndFlush(entity);
@@ -108,7 +111,9 @@ public class WingestSalesNoteGateway implements ErpSalesNoteGateway {
 
     @Override
     @Transactional
-    public SalesNote update(SalesNote note, PaymentMethodProjection paymentMethod) {
+    public SalesNote update(SalesNote note,
+                            PaymentMethodProjection paymentMethod,
+                            PostalCodeProjection postalCode) {
         log.debug("update exercise={} series={} number={}", note.id().exercise().value(),
                 BillingSeriesColumnTranslator.toColumn(note.series()),
                 note.id().number().value());
@@ -124,7 +129,7 @@ public class WingestSalesNoteGateway implements ErpSalesNoteGateway {
                 throw new SalesNoteAlreadyInvoicedException(note.id());
             }
             // The loaded row is mutated, so its invoice state and internal identifiers survive.
-            SalesNoteEntityMapper.updateEntity(entity, note, paymentMethod);
+            SalesNoteEntityMapper.updateEntity(entity, note, paymentMethod, postalCode);
             headerRepository.save(entity);
             // The lines belong to the row that was loaded, and the ERP stores the exercise with two
             // digits, so they are looked up with the same exercise as the header.
