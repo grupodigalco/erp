@@ -105,6 +105,12 @@ ya usado por la capa de aplicación (`SyncCustomerUseCaseImpl` lo importa) — e
 mismo tratamiento que `PostalCodeProjection`. No es una fuga: es la
 convención de ADR-005 para datos de referencia.
 
+El patrón se ha extendido a `sales`: el albarán de venta verifica el código
+postal de su dirección de envío contra el catálogo `CODPOS` de Wingest y
+escribe en `albfacca.CODPOSENV` el **código canónico** de la proyección
+(ADR-066), con el mismo criterio de fallback al valor del dominio cuando la
+proyección está ausente.
+
 ### 2.2 Rutas y presencia del nombre
 
 | Ruta | Proyección entregada | Nombre en el dominio |

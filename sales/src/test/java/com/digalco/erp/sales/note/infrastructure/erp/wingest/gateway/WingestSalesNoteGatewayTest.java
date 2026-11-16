@@ -134,7 +134,7 @@ class WingestSalesNoteGatewayTest {
         stubHeaderRoundTrip();
         stubPersistedLines(List.of());
 
-        gateway.create(SalesNoteMother.aNote(), projection());
+        gateway.create(SalesNoteMother.aNote(), projection(), null);
 
         ArgumentCaptor<SalesNoteEntity> header = ArgumentCaptor.forClass(SalesNoteEntity.class);
         verify(headerRepository).saveAndFlush(header.capture());
@@ -150,7 +150,7 @@ class WingestSalesNoteGatewayTest {
         stubHeaderRoundTrip();
         stubPersistedLines(List.of());
 
-        SalesNote rehydrated = gateway.create(SalesNoteMother.aNote(), projection());
+        SalesNote rehydrated = gateway.create(SalesNoteMother.aNote(), projection(), null);
 
         assertThat(rehydrated).isNotNull();
         assertThat(rehydrated.id().number().value()).isEqualTo(SalesNoteMother.NOTE_NUMBER);
@@ -166,7 +166,7 @@ class WingestSalesNoteGatewayTest {
                 .thenReturn(Optional.of(aStoredNote()));
         stubPersistedLines(List.of());
 
-        SalesNote rehydrated = gateway.update(SalesNoteMother.aNote(), projection());
+        SalesNote rehydrated = gateway.update(SalesNoteMother.aNote(), projection(), null);
 
         assertThat(rehydrated).isNotNull();
         assertThat(rehydrated.lines()).hasSize(2);
@@ -178,7 +178,7 @@ class WingestSalesNoteGatewayTest {
         stubHeaderRoundTrip();
         stubPersistedLines(List.of());
 
-        gateway.create(SalesNoteMother.aNote(), projection());
+        gateway.create(SalesNoteMother.aNote(), projection(), null);
 
         assertThat(savedHeader().getCommercialConditions().getForpag()).isEqualTo(FORPAG_CODE);
     }
@@ -189,7 +189,7 @@ class WingestSalesNoteGatewayTest {
         stubHeaderRoundTrip();
         stubPersistedLines(List.of());
 
-        gateway.create(SalesNoteMother.aNote(), null);
+        gateway.create(SalesNoteMother.aNote(), null, null);
 
         assertThat(savedHeader().getCommercialConditions().getForpag()).isEmpty();
     }
@@ -202,7 +202,7 @@ class WingestSalesNoteGatewayTest {
         when(counterService.nextLineIds(TechnicalSequenceKey.forLineId(), 2, SalesNoteDefaults.USER_CODE))
                 .thenReturn(List.of(11L, 12L));
 
-        gateway.create(SalesNoteMother.aNote(), projection());
+        gateway.create(SalesNoteMother.aNote(), projection(), null);
 
         verify(counterService).nextLineIds(TechnicalSequenceKey.forLineId(), 2, SalesNoteDefaults.USER_CODE);
         assertThat(savedLines().get(0).getIdentification().getIdlinea()).isEqualTo(11);
@@ -217,7 +217,7 @@ class WingestSalesNoteGatewayTest {
         when(counterService.nextValue(TechnicalSequenceKey.forSalesId(), SalesNoteDefaults.USER_CODE))
                 .thenReturn(ALLOCATED_ID_VENTA);
 
-        gateway.create(SalesNoteMother.aNote(), projection());
+        gateway.create(SalesNoteMother.aNote(), projection(), null);
 
         verify(counterService).nextValue(TechnicalSequenceKey.forSalesId(), SalesNoteDefaults.USER_CODE);
         assertThat(savedHeader().getAudit().getIdventa()).isEqualTo(ALLOCATED_ID_VENTA);
@@ -229,7 +229,7 @@ class WingestSalesNoteGatewayTest {
         stubHeaderRoundTrip();
         stubPersistedLines(List.of());
 
-        gateway.create(SalesNoteMother.aNote(), projection());
+        gateway.create(SalesNoteMother.aNote(), projection(), null);
 
         verify(counterService).ensureAndAdvance(DomainCounterKey.forSalesNote(STORED_EXERCISE),
                 SalesNoteMother.NOTE_NUMBER, SalesNoteDefaults.USER_CODE);
@@ -244,7 +244,7 @@ class WingestSalesNoteGatewayTest {
                 .thenReturn(Optional.empty());
         stubPersistedLines(List.of());
 
-        assertThatThrownBy(() -> gateway.create(SalesNoteMother.aNote(), projection()))
+        assertThatThrownBy(() -> gateway.create(SalesNoteMother.aNote(), projection(), null))
                 .isInstanceOf(TechnicalFailureException.class)
                 .hasMessageContaining("persistence_failure")
                 .hasMessageContaining("missing after save");
@@ -256,7 +256,7 @@ class WingestSalesNoteGatewayTest {
         when(headerRepository.findByIdCanAndIdEjealbAndIdNumalb(CHANNEL, STORED_EXERCISE, 100))
                 .thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> gateway.update(SalesNoteMother.aNote(), projection()))
+        assertThatThrownBy(() -> gateway.update(SalesNoteMother.aNote(), projection(), null))
                 .isInstanceOf(SalesNoteNotFoundException.class);
     }
 
@@ -268,7 +268,7 @@ class WingestSalesNoteGatewayTest {
         when(lineRepository.findByIdentificationCanAndIdentificationEjealbAndIdentificationNumalbOrderByIdentificationNumlinAsc(
                 anyString(), anyInt(), anyInt())).thenReturn(List.of(aStoredLine(1, 10, 5)));
 
-        assertThatThrownBy(() -> gateway.update(SalesNoteMother.aNote(), projection()))
+        assertThatThrownBy(() -> gateway.update(SalesNoteMother.aNote(), projection(), null))
                 .isInstanceOf(TechnicalFailureException.class)
                 .hasMessageContaining("holds the lines");
     }
@@ -280,7 +280,7 @@ class WingestSalesNoteGatewayTest {
         stored.getBilling().setNumfac(987);
         when(headerRepository.findByIdCanAndIdEjealbAndIdNumalb(CHANNEL, STORED_EXERCISE, 100)).thenReturn(Optional.of(stored));
 
-        assertThatThrownBy(() -> gateway.update(SalesNoteMother.aNote(), projection()))
+        assertThatThrownBy(() -> gateway.update(SalesNoteMother.aNote(), projection(), null))
                 .isInstanceOf(SalesNoteAlreadyInvoicedException.class);
         verify(headerRepository, never()).save(any(SalesNoteEntity.class));
         verify(lineRepository, never()).deleteAll(any());
@@ -296,7 +296,7 @@ class WingestSalesNoteGatewayTest {
         when(counterService.nextLineIds(TechnicalSequenceKey.forLineId(), 1, SalesNoteDefaults.USER_CODE))
                 .thenReturn(List.of(77L));
 
-        gateway.update(SalesNoteMother.aNote(), projection());
+        gateway.update(SalesNoteMother.aNote(), projection(), null);
 
         verify(counterService).nextLineIds(TechnicalSequenceKey.forLineId(), 1, SalesNoteDefaults.USER_CODE);
         assertThat(savedLines().get(1).getIdentification().getIdlinea()).isEqualTo(77);
@@ -309,7 +309,7 @@ class WingestSalesNoteGatewayTest {
                 .thenReturn(Optional.of(aStoredNote()));
         stubPersistedLines(List.of(aStoredLine(1, 10, 5)));
 
-        gateway.update(SalesNoteMother.aNote(), projection());
+        gateway.update(SalesNoteMother.aNote(), projection(), null);
 
         assertThat(savedLines().get(0).getIdrecno()).isEqualTo(10);
         assertThat(savedLines().get(0).getIdentification().getIdlinea()).isEqualTo(5);
@@ -322,7 +322,7 @@ class WingestSalesNoteGatewayTest {
                 .thenReturn(Optional.of(aStoredNote()));
         stubPersistedLines(List.of(aStoredLine(1, 10, 5), aStoredLine(2, 11, 6)));
 
-        gateway.update(SalesNoteMother.aNoteWithASingleLine(), projection());
+        gateway.update(SalesNoteMother.aNoteWithASingleLine(), projection(), null);
 
         ArgumentCaptor<Iterable<SalesNoteLineEntity>> deleted = ArgumentCaptor.forClass(Iterable.class);
         verify(lineRepository).deleteAll(deleted.capture());
@@ -340,7 +340,7 @@ class WingestSalesNoteGatewayTest {
                 .thenReturn(Optional.of(aStoredNote()));
         stubPersistedLines(List.of(aStoredLine(1, 10, 5), aStoredLine(2, 11, 6)));
 
-        gateway.update(SalesNoteMother.aNote(), projection());
+        gateway.update(SalesNoteMother.aNote(), projection(), null);
 
         verify(counterService, never()).nextLineIds(any(TechnicalSequenceKey.class), anyInt(), anyString());
         verify(lineRepository, never()).deleteAll(any());
@@ -354,7 +354,7 @@ class WingestSalesNoteGatewayTest {
         stubPersistedLines(List.of());
         SalesNote note = SalesNoteMother.aNote();
 
-        gateway.update(note, projection());
+        gateway.update(note, projection(), null);
 
         assertThat(savedLines()).hasSize(note.lines().size());
         assertThat(savedLines().get(0).getIdentification().getNumlin()).isEqualTo(1);
@@ -368,7 +368,7 @@ class WingestSalesNoteGatewayTest {
         when(headerRepository.findByIdCanAndIdEjealbAndIdNumalb(CHANNEL, STORED_EXERCISE, 100)).thenReturn(Optional.of(stored));
         stubPersistedLines(List.of());
 
-        gateway.update(SalesNoteMother.aNote(), null);
+        gateway.update(SalesNoteMother.aNote(), null, null);
 
         assertThat(stored.getCommercialConditions().getForpag()).isEqualTo(FORPAG_CODE);
     }
@@ -380,7 +380,7 @@ class WingestSalesNoteGatewayTest {
                 .thenReturn(Optional.of(aStoredNote()));
         stubPersistedLines(List.of());
 
-        gateway.update(SalesNoteMother.aNote(), projection());
+        gateway.update(SalesNoteMother.aNote(), projection(), null);
 
         verify(counterService, never()).nextValue(any(TechnicalSequenceKey.class), anyString());
         verify(counterService, never()).ensureAndAdvance(any(DomainCounterKey.class), anyLong(), anyString());
@@ -394,7 +394,7 @@ class WingestSalesNoteGatewayTest {
         when(headerRepository.findByIdCanAndIdEjealbAndIdNumalb(CHANNEL, STORED_EXERCISE, 100)).thenReturn(Optional.of(stored));
         stubPersistedLines(List.of());
 
-        gateway.update(SalesNoteMother.aNote(), projection());
+        gateway.update(SalesNoteMother.aNote(), projection(), null);
 
         assertThat(stored.getAudit().getIdventa()).isEqualTo(555L);
     }
@@ -434,7 +434,7 @@ class WingestSalesNoteGatewayTest {
             stubHeaderRoundTrip();
             stubPersistedLines(List.of());
 
-            gateway.create(SalesNoteMother.aNote(), projection());
+            gateway.create(SalesNoteMother.aNote(), projection(), null);
 
             assertThat(savedHeader().getId().getEjealb()).isEqualTo(STORED_EXERCISE);
         }
@@ -445,7 +445,7 @@ class WingestSalesNoteGatewayTest {
             stubHeaderRoundTrip();
             stubPersistedLines(List.of());
 
-            gateway.create(SalesNoteMother.aNote(), projection());
+            gateway.create(SalesNoteMother.aNote(), projection(), null);
 
             assertThat(savedLines().get(0).getIdentification().getEjealb()).isEqualTo(STORED_EXERCISE);
         }
@@ -456,7 +456,7 @@ class WingestSalesNoteGatewayTest {
             stubHeaderRoundTrip();
             stubPersistedLines(List.of());
 
-            gateway.create(SalesNoteMother.aNote(), projection());
+            gateway.create(SalesNoteMother.aNote(), projection(), null);
 
             verify(counterService).ensureAndAdvance(DomainCounterKey.forSalesNote(STORED_EXERCISE),
                     SalesNoteMother.NOTE_NUMBER, SalesNoteDefaults.USER_CODE);
@@ -469,7 +469,7 @@ class WingestSalesNoteGatewayTest {
                     .thenReturn(Optional.of(aStoredNote()));
             stubPersistedLines(List.of());
 
-            gateway.update(SalesNoteMother.aNote(), projection());
+            gateway.update(SalesNoteMother.aNote(), projection(), null);
 
             verify(lineRepository, atLeastOnce())
                     .findByIdentificationCanAndIdentificationEjealbAndIdentificationNumalbOrderByIdentificationNumlinAsc(
@@ -581,7 +581,7 @@ class WingestSalesNoteGatewayTest {
             when(headerRepository.saveAndFlush(any(SalesNoteEntity.class)))
                     .thenThrow(new DataAccessResourceFailureException("db down"));
 
-            assertThatThrownBy(() -> gateway.create(SalesNoteMother.aNote(), projection()))
+            assertThatThrownBy(() -> gateway.create(SalesNoteMother.aNote(), projection(), null))
                     .isInstanceOf(TechnicalFailureException.class)
                     .hasMessageContaining("connectivity")
                     .hasMessageContaining("db down");
@@ -593,7 +593,7 @@ class WingestSalesNoteGatewayTest {
             when(headerRepository.findByIdCanAndIdEjealbAndIdNumalb(CHANNEL, STORED_EXERCISE, 100))
                     .thenThrow(new DataAccessResourceFailureException("db down"));
 
-            assertThatThrownBy(() -> gateway.update(SalesNoteMother.aNote(), projection()))
+            assertThatThrownBy(() -> gateway.update(SalesNoteMother.aNote(), projection(), null))
                     .isInstanceOf(TechnicalFailureException.class)
                     .hasMessageContaining("connectivity")
                     .hasMessageContaining("db down");

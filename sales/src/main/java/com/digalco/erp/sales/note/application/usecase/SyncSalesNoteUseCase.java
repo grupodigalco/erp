@@ -7,6 +7,7 @@ import com.digalco.erp.sales.note.application.mapper.SalesNoteDtoMapper;
 import com.digalco.erp.sales.note.application.ports.ErpSalesNoteGateway;
 import com.digalco.erp.sales.note.domain.entities.SalesNote;
 import com.digalco.erp.shared.application.projection.PaymentMethodProjection;
+import com.digalco.erp.shared.application.projection.PostalCodeProjection;
 
 import java.util.List;
 import java.util.Optional;
@@ -23,15 +24,19 @@ public final class SyncSalesNoteUseCase {
 
     private final LocateProductUseCase locateProductUseCase;
 
+    private final SalesNotePostalCodeResolver postalCodeResolver;
+
     public SyncSalesNoteUseCase(ErpSalesNoteGateway gateway, SalesNoteDtoMapper mapper,
                                 LocateCustomerUseCase locateCustomerUseCase,
                                 SalesNotePaymentMethodResolver paymentMethodResolver,
-                                LocateProductUseCase locateProductUseCase) {
+                                LocateProductUseCase locateProductUseCase,
+                                SalesNotePostalCodeResolver postalCodeResolver) {
         this.gateway = gateway;
         this.mapper = mapper;
         this.locateCustomerUseCase = locateCustomerUseCase;
         this.paymentMethodResolver = paymentMethodResolver;
         this.locateProductUseCase = locateProductUseCase;
+        this.postalCodeResolver = postalCodeResolver;
     }
 
     public SalesNoteDto execute(SalesNoteDto dto) {
@@ -45,12 +50,14 @@ public final class SyncSalesNoteUseCase {
             throw new SalesNoteCustomerNotFoundException(note.customer().code().value());
         }
         PaymentMethodProjection paymentMethod = paymentMethodResolver.resolve(note.paymentMethod());
+        PostalCodeProjection postalCode = postalCodeResolver.resolve(
+                note.shippingDetails() == null ? null : note.shippingDetails().deliveryAddress());
         requireExistingProducts(note);
         if (status.isEmpty()) {
-            SalesNote rehydrated = gateway.create(note, paymentMethod);
+            SalesNote rehydrated = gateway.create(note, paymentMethod, postalCode);
             return mapper.toDto(rehydrated);
         }
-        SalesNote rehydrated = gateway.update(note, paymentMethod);
+        SalesNote rehydrated = gateway.update(note, paymentMethod, postalCode);
         return mapper.toDto(rehydrated);
     }
 

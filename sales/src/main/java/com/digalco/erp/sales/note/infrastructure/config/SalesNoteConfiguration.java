@@ -10,8 +10,10 @@ import com.digalco.erp.sales.note.application.usecase.AuditSalesNoteUseCase;
 import com.digalco.erp.sales.note.application.usecase.DeleteSalesNoteUseCase;
 import com.digalco.erp.sales.note.application.usecase.SalesNoteAuditor;
 import com.digalco.erp.sales.note.application.usecase.SalesNotePaymentMethodResolver;
+import com.digalco.erp.sales.note.application.usecase.SalesNotePostalCodeResolver;
 import com.digalco.erp.sales.note.application.usecase.SyncSalesNoteUseCase;
 import com.digalco.erp.shared.application.usecase.LocatePaymentMethodUseCase;
+import com.digalco.erp.shared.application.usecase.LocatePostalCodeUseCase;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -32,12 +34,18 @@ public class SalesNoteConfiguration {
     }
 
     @Bean
+    public SalesNotePostalCodeResolver salesNotePostalCodeResolver(LocatePostalCodeUseCase locatePostalCodeUseCase) {
+        return new SalesNotePostalCodeResolver(locatePostalCodeUseCase);
+    }
+
+    @Bean
     public SyncSalesNoteUseCase syncSalesNoteUseCase(ErpSalesNoteGateway gateway, SalesNoteDtoMapper mapper,
                                                       LocateCustomerUseCase locateCustomerUseCase,
                                                       SalesNotePaymentMethodResolver paymentMethodResolver,
-                                                      LocateProductUseCase locateProductUseCase) {
+                                                      LocateProductUseCase locateProductUseCase,
+                                                      SalesNotePostalCodeResolver postalCodeResolver) {
         return new SyncSalesNoteUseCase(gateway, mapper, locateCustomerUseCase, paymentMethodResolver,
-                locateProductUseCase);
+                locateProductUseCase, postalCodeResolver);
     }
 
     @Bean

@@ -19,8 +19,11 @@ import com.digalco.erp.sales.note.domain.entities.SalesNote;
 import com.digalco.erp.sales.note.domain.exception.InvalidSalesNoteException;
 import com.digalco.erp.sales.note.domain.valueobjects.SalesNoteId;
 import com.digalco.erp.shared.application.projection.PaymentMethodProjection;
+import com.digalco.erp.shared.application.projection.PostalCodeProjection;
 import com.digalco.erp.shared.application.usecase.LocatePaymentMethodUseCase;
+import com.digalco.erp.shared.application.usecase.LocatePostalCodeUseCase;
 import com.digalco.erp.shared.application.usecase.PaymentMethodError;
+import com.digalco.erp.shared.application.usecase.PostalCodeError;
 import com.digalco.erp.shared.domain.valueobjects.identity.ProductSku;
 import com.digalco.erp.shared.result.Result;
 import java.math.BigDecimal;
@@ -42,6 +45,12 @@ class SyncSalesNoteUseCaseTest {
 
     private static final String MISSING_SKU = "INEXISTENTE_999";
 
+    // The canonical code of the catalogue for the postal code Datom sent: the projection is the
+    // canonical form, never the raw value of the payload.
+    private static final String CANONICAL_POSTAL_CODE = "15010";
+
+    private static final String UNKNOWN_POSTAL_CODE = "99999";
+
     private static final String EXISTING_SKU = "SKU-1";
 
     private final ErpSalesNoteGateway gateway = mock(ErpSalesNoteGateway.class);
@@ -54,12 +63,17 @@ class SyncSalesNoteUseCaseTest {
 
     private final LocateProductUseCase locateProductUseCase = mock(LocateProductUseCase.class);
 
+    private final LocatePostalCodeUseCase locatePostalCodeUseCase = mock(LocatePostalCodeUseCase.class);
+
     private final SalesNotePaymentMethodResolver paymentMethodResolver =
             new SalesNotePaymentMethodResolver(locatePaymentMethodUseCase);
 
+    private final SalesNotePostalCodeResolver postalCodeResolver =
+            new SalesNotePostalCodeResolver(locatePostalCodeUseCase);
+
     private final SyncSalesNoteUseCase useCase =
             new SyncSalesNoteUseCase(gateway, mapper, locateCustomerUseCase, paymentMethodResolver,
-                    locateProductUseCase);
+                    locateProductUseCase, postalCodeResolver);
 
     // The note the gateway hands back after the write: it is the state the external ERP holds.
     private static final SalesNote REHYDRATED_NOTE =
@@ -70,9 +84,12 @@ class SyncSalesNoteUseCaseTest {
         when(locatePaymentMethodUseCase.locate(any()))
                 .thenReturn(new Result.Ok<>(new PaymentMethodProjection(PAYMENT_METHOD_CODE, PAYMENT_METHOD_NAME, false)));
         when(locateProductUseCase.existsBySku(any())).thenReturn(true);
+        when(locatePostalCodeUseCase.locate(any(), any()))
+                .thenReturn(new Result.Ok<>(new PostalCodeProjection(CANONICAL_POSTAL_CODE, "A Coruña",
+                        "A Coruña", "España", "ES")));
         // The gateway hands back the note rehydrated from the persisted rows.
-        when(gateway.create(any(), any())).thenReturn(REHYDRATED_NOTE);
-        when(gateway.update(any(), any())).thenReturn(REHYDRATED_NOTE);
+        when(gateway.create(any(), any(), any())).thenReturn(REHYDRATED_NOTE);
+        when(gateway.update(any(), any(), any())).thenReturn(REHYDRATED_NOTE);
     }
 
     @Nested
@@ -101,8 +118,8 @@ class SyncSalesNoteUseCaseTest {
             assertThatThrownBy(() -> useCase.execute(minimalValidNoteDto()))
                     .isInstanceOf(SalesNoteAlreadyInvoicedException.class);
 
-            verify(gateway, never()).update(any(), any());
-            verify(gateway, never()).create(any(), any());
+            verify(gateway, never()).update(any(), any(), any());
+            verify(gateway, never()).create(any(), any(), any());
         }
     }
 
@@ -120,8 +137,8 @@ class SyncSalesNoteUseCaseTest {
             SalesNoteDto result = useCase.execute(minimalValidNoteDto());
 
             ArgumentCaptor<SalesNote> captor = ArgumentCaptor.forClass(SalesNote.class);
-            verify(gateway).update(captor.capture(), any());
-            verify(gateway, never()).create(any(), any());
+            verify(gateway).update(captor.capture(), any(), any());
+            verify(gateway, never()).create(any(), any(), any());
             assertThat(captor.getValue().id().exercise().value()).isEqualTo(2026);
             assertThat(captor.getValue().series().name()).isEqualTo("MAIN");
             assertThat(captor.getValue().id().number().value()).isEqualTo(42);
@@ -156,8 +173,8 @@ class SyncSalesNoteUseCaseTest {
             SalesNoteDto result = useCase.execute(minimalValidNoteDto());
 
             ArgumentCaptor<SalesNote> captor = ArgumentCaptor.forClass(SalesNote.class);
-            verify(gateway).create(captor.capture(), any());
-            verify(gateway, never()).update(any(), any());
+            verify(gateway).create(captor.capture(), any(), any());
+            verify(gateway, never()).update(any(), any(), any());
             assertThat(captor.getValue().id().exercise().value()).isEqualTo(2026);
             assertThat(captor.getValue().series().name()).isEqualTo("MAIN");
             assertThat(captor.getValue().id().number().value()).isEqualTo(42);
@@ -190,7 +207,7 @@ class SyncSalesNoteUseCaseTest {
 
             useCase.execute(minimalValidNoteDto());
 
-            verify(gateway).create(any(), any());
+            verify(gateway).create(any(), any(), any());
         }
 
         @Test
@@ -213,8 +230,8 @@ class SyncSalesNoteUseCaseTest {
             assertThatThrownBy(() -> useCase.execute(minimalValidNoteDto()))
                     .isInstanceOf(SalesNoteCustomerNotFoundException.class);
 
-            verify(gateway, never()).create(any(), any());
-            verify(gateway, never()).update(any(), any());
+            verify(gateway, never()).create(any(), any(), any());
+            verify(gateway, never()).update(any(), any(), any());
         }
 
         @Test
@@ -255,8 +272,8 @@ class SyncSalesNoteUseCaseTest {
             assertThatThrownBy(() -> useCase.execute(minimalValidNoteDto()))
                     .isInstanceOf(SalesNotePaymentMethodNotFoundException.class);
 
-            verify(gateway, never()).create(any(), any());
-            verify(gateway, never()).update(any(), any());
+            verify(gateway, never()).create(any(), any(), any());
+            verify(gateway, never()).update(any(), any(), any());
         }
 
         @Test
@@ -269,7 +286,7 @@ class SyncSalesNoteUseCaseTest {
 
             ArgumentCaptor<PaymentMethodProjection> projection =
                     ArgumentCaptor.forClass(PaymentMethodProjection.class);
-            verify(gateway).create(any(), projection.capture());
+            verify(gateway).create(any(), projection.capture(), any());
             assertThat(projection.getValue().paymentMethodCode()).isEqualTo(PAYMENT_METHOD_CODE);
         }
 
@@ -284,7 +301,7 @@ class SyncSalesNoteUseCaseTest {
 
             ArgumentCaptor<PaymentMethodProjection> projection =
                     ArgumentCaptor.forClass(PaymentMethodProjection.class);
-            verify(gateway).update(any(), projection.capture());
+            verify(gateway).update(any(), projection.capture(), any());
             assertThat(projection.getValue().paymentMethodCode()).isEqualTo(PAYMENT_METHOD_CODE);
         }
 
@@ -309,7 +326,7 @@ class SyncSalesNoteUseCaseTest {
 
             ArgumentCaptor<PaymentMethodProjection> projection =
                     ArgumentCaptor.forClass(PaymentMethodProjection.class);
-            verify(gateway).create(any(), projection.capture());
+            verify(gateway).create(any(), projection.capture(), any());
             assertThat(projection.getValue()).isNull();
         }
 
@@ -347,7 +364,95 @@ class SyncSalesNoteUseCaseTest {
             assertThatThrownBy(() -> useCase.execute(minimalValidNoteDto()))
                     .isInstanceOf(SalesNotePaymentMethodLookupException.class)
                     .isNotInstanceOf(com.digalco.erp.shared.domain.exception.DomainException.class);
-            verify(gateway, never()).create(any(), any());
+            verify(gateway, never()).create(any(), any(), any());
+        }
+    }
+
+    @Nested
+    @DisplayName("PostalCodeExistence")
+    class PostalCodeExistence {
+
+        @Test
+        @DisplayName("hands the resolved postal code projection to the gateway")
+        void execute_hands_the_resolved_postal_code_projection_to_the_gateway() {
+            when(gateway.findNoteStatus(any())).thenReturn(Optional.empty());
+            givenAnExistingCustomer();
+
+            useCase.execute(SalesNoteDtoMother.aNoteDtoWithShippingAddress(
+                    CUSTOMER_CODE, SalesNoteDtoMother.SHIPPING_POSTAL_CODE));
+
+            ArgumentCaptor<PostalCodeProjection> projection =
+                    ArgumentCaptor.forClass(PostalCodeProjection.class);
+            verify(gateway).create(any(), any(), projection.capture());
+            assertThat(projection.getValue().postalCode()).isEqualTo(CANONICAL_POSTAL_CODE);
+        }
+
+        @Test
+        @DisplayName("aborts with SalesNotePostalCodeNotFoundException when the postal code does not exist")
+        void execute_rejects_a_note_whose_postal_code_does_not_exist() {
+            when(gateway.findNoteStatus(any())).thenReturn(Optional.empty());
+            givenAnExistingCustomer();
+            givenAnUnknownPostalCode();
+
+            assertThatThrownBy(() -> useCase.execute(SalesNoteDtoMother.aNoteDtoWithShippingAddress(
+                    CUSTOMER_CODE, UNKNOWN_POSTAL_CODE)))
+                    .isInstanceOf(SalesNotePostalCodeNotFoundException.class)
+                    .hasMessageContaining(UNKNOWN_POSTAL_CODE);
+        }
+
+        @Test
+        @DisplayName("never writes to the external ERP when the postal code does not exist")
+        void execute_never_writes_when_the_postal_code_does_not_exist() {
+            when(gateway.findNoteStatus(any())).thenReturn(Optional.empty());
+            givenAnExistingCustomer();
+            givenAnUnknownPostalCode();
+
+            assertThatThrownBy(() -> useCase.execute(SalesNoteDtoMother.aNoteDtoWithShippingAddress(
+                    CUSTOMER_CODE, UNKNOWN_POSTAL_CODE)))
+                    .isInstanceOf(SalesNotePostalCodeNotFoundException.class);
+
+            verify(gateway, never()).create(any(), any(), any());
+            verify(gateway, never()).update(any(), any(), any());
+        }
+
+        @Test
+        @DisplayName("hands an absent projection to the gateway when the note carries no shipping details")
+        void execute_hands_an_absent_projection_to_the_gateway_when_the_note_carries_no_shipping() {
+            when(gateway.findNoteStatus(any())).thenReturn(Optional.empty());
+            givenAnExistingCustomer();
+
+            useCase.execute(minimalValidNoteDto());
+
+            ArgumentCaptor<PostalCodeProjection> projection =
+                    ArgumentCaptor.forClass(PostalCodeProjection.class);
+            verify(gateway).create(any(), any(), projection.capture());
+            assertThat(projection.getValue()).isNull();
+            verify(locatePostalCodeUseCase, never()).locate(any(), any());
+        }
+
+        @Test
+        @DisplayName("the payment method existence guard wins over the postal code existence check")
+        void execute_reports_the_unknown_payment_method_before_the_postal_code_check() {
+            when(gateway.findNoteStatus(any())).thenReturn(Optional.empty());
+            givenAnExistingCustomer();
+            givenAnUnknownPaymentMethod();
+            givenAnUnknownPostalCode();
+
+            assertThatThrownBy(() -> useCase.execute(SalesNoteDtoMother.aNoteDtoWithShippingAddress(
+                    CUSTOMER_CODE, UNKNOWN_POSTAL_CODE)))
+                    .isInstanceOf(SalesNotePaymentMethodNotFoundException.class);
+        }
+
+        @Test
+        @DisplayName("the customer existence guard wins over the postal code existence check")
+        void execute_reports_the_unknown_customer_before_the_postal_code_check() {
+            when(gateway.findNoteStatus(any())).thenReturn(Optional.empty());
+            when(locateCustomerUseCase.locate(any())).thenReturn(Optional.empty());
+            givenAnUnknownPostalCode();
+
+            assertThatThrownBy(() -> useCase.execute(SalesNoteDtoMother.aNoteDtoWithShippingAddress(
+                    CUSTOMER_CODE, UNKNOWN_POSTAL_CODE)))
+                    .isInstanceOf(SalesNoteCustomerNotFoundException.class);
         }
     }
 
@@ -377,8 +482,8 @@ class SyncSalesNoteUseCaseTest {
             assertThatThrownBy(() -> useCase.execute(noteDtoWithSku(MISSING_SKU)))
                     .isInstanceOf(SalesNoteProductNotFoundException.class);
 
-            verify(gateway, never()).create(any(), any());
-            verify(gateway, never()).update(any(), any());
+            verify(gateway, never()).create(any(), any(), any());
+            verify(gateway, never()).update(any(), any(), any());
         }
 
         @Test
@@ -389,7 +494,7 @@ class SyncSalesNoteUseCaseTest {
 
             useCase.execute(noteDtoWithSku(EXISTING_SKU));
 
-            verify(gateway).create(any(), any());
+            verify(gateway).create(any(), any(), any());
         }
 
         @Test
@@ -451,6 +556,11 @@ class SyncSalesNoteUseCaseTest {
     private void givenAnUnknownPaymentMethod() {
         when(locatePaymentMethodUseCase.locate(any()))
                 .thenReturn(new Result.Error<>(new PaymentMethodError.NotFound(PAYMENT_METHOD_NAME)));
+    }
+
+    private void givenAnUnknownPostalCode() {
+        when(locatePostalCodeUseCase.locate(any(), any()))
+                .thenReturn(new Result.Error<>(new PostalCodeError.NotFound()));
     }
 
     private void givenAnUnknownProduct() {
