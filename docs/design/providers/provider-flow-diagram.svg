@@ -1,7 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2640 1620" width="2640" height="1620" font-family="system-ui, -apple-system, &#39;Segoe UI&#39;, Roboto, Helvetica, Arial, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2640 1540" width="2640" height="1540" font-family="system-ui, -apple-system, &#39;Segoe UI&#39;, Roboto, Helvetica, Arial, sans-serif">
 
   <title>SyncProviderUseCase — Diagrama de Clases UML (Flujo de Sincronización de Proveedor)</title>
-  <desc>Diagrama de clases UML 2.5 de Clean Architecture para SyncProviderUseCase del modulo provider (RF-5, adaptador Wingest, ADR-002 / ADR-012 / ADR-047 / ADR-051 / ADR-052 / ADR-057 / ADR-058 / ADR-059 / ADR-060 / ADR-061).</desc>
+  <desc>Diagrama de clases UML 2.5 de Clean Architecture para SyncProviderUseCase del modulo provider (RF-5, adaptador Wingest, ADR-002 / ADR-009 / ADR-012 / ADR-014 / ADR-022 / ADR-023 / ADR-051 / ADR-056 / ADR-057 / ADR-058 / ADR-059 / ADR-060 / ADR-061 / ADR-064).</desc>
 
   <style type="text/css">
     .bg               { fill: #ffffff; }
@@ -23,7 +23,6 @@
     .fill-port        { fill: #e0f2fe; }
     .fill-domain      { fill: #fef3c7; }
     .fill-enum        { fill: #e0f2fe; }
-    .fill-shared      { fill: #dcfce7; }
     .fill-adapter     { fill: #f1f5f9; }
 
     .stereo           { font-size: 10.5px; font-style: italic; fill: #475569; }
@@ -57,11 +56,11 @@
     </marker>
   </defs>
 
-  <rect class="bg" x="0" y="0" width="2640" height="1620" />
+  <rect class="bg" x="0" y="0" width="2640" height="1540" />
 
   <!-- HEADER -->
   <text class="title" x="50" y="44">SyncProviderUseCase — Flujo de Sincronización de Proveedor (Diagrama de Clases UML)</text>
-  <text class="subtitle" x="50" y="66">Módulo provider (RF-5) · Adaptador Wingest · Clean Architecture (ADR-002 / ADR-012 / ADR-047 / ADR-051 / ADR-052 / ADR-057 / ADR-058 / ADR-059 / ADR-060 / ADR-061)</text>
+  <text class="subtitle" x="50" y="66">Módulo provider (RF-5) · Adaptador Wingest · Clean Architecture (ADR-002 / ADR-009 / ADR-012 / ADR-014 / ADR-022 / ADR-023 / ADR-051 / ADR-056 / ADR-057 / ADR-058 / ADR-059 / ADR-060 / ADR-061 / ADR-064)</text>
 
   <!-- ==================== PACKAGE 1: PRESENTATION (LEFT) ==================== -->
   <g id="pkg-presentation">
@@ -70,105 +69,90 @@
     <text class="pkg-title" x="64" y="105">provider.infrastructure.http.controller + config</text>
 
     <g id="cls-controller">
-      <rect class="cls-box fill-ctrl" x="80" y="140" width="400" height="304" />
+      <rect class="cls-box fill-ctrl" x="80" y="140" width="400" height="290" />
       <text class="stereo" x="280" y="158" text-anchor="middle">«rest-controller» · @RestController</text>
       <text class="cls-name" x="280" y="176" text-anchor="middle">ProviderController</text>
       <line class="cls-sep" x1="80" y1="184" x2="480" y2="184" />
-      <text class="member" x="94" y="204">- syncUseCase : SyncProviderUseCase</text>
+      <text class="member" x="94" y="204">- syncProviderUseCase : SyncProviderUseCase</text>
       <line class="cls-sep" x1="80" y1="216" x2="480" y2="216" />
       <text class="member" x="94" y="238">+ sync(@Valid dto : ProviderDto)</text>
       <text class="member" x="108" y="254">: ResponseEntity[?]</text>
       <line class="cls-sep" x1="80" y1="270" x2="480" y2="270" />
       <text class="member-muted" x="94" y="290">// @RequestMapping("/api/providers")</text>
       <text class="member-muted" x="94" y="306">// @PostMapping("/sync") → ResultMapper.toResponse()</text>
-      <text class="member-muted" x="94" y="322">// vendor-agnostic (ADR-064): use case injected by constructor</text>
+      <text class="member-muted" x="94" y="322">// vendor-agnostic (ADR-064): use case por constructor</text>
       <text class="member-muted" x="94" y="338">// log.info("sync {}", LogSanitizer.sanitize(dto))</text>
-      <text class="member-muted" x="94" y="354">// 400 malformed (token desconocido) · 422 · 503</text>
-      <text class="member-muted" x="94" y="370">// Cuerpo ErrorResponse (shared)</text>
-      <text class="member-muted" x="94" y="386">// @ApiResponses: 200 · 400 · 401 · 422 · 503</text>
+      <text class="member-muted" x="94" y="354">// MalformedPayload → 400 · ValidationError → 422</text>
+      <text class="member-muted" x="94" y="370">// TechnicalError → 503 · cuerpo ErrorResponse (shared)</text>
     </g>
 
     <g id="cls-config">
-      <rect class="cls-box fill-usecase" x="80" y="476" width="400" height="170" />
-      <text class="stereo" x="280" y="494" text-anchor="middle">«configuration» · @Configuration</text>
-      <text class="cls-name" x="280" y="512" text-anchor="middle">ProviderConfiguration</text>
-      <line class="cls-sep" x1="80" y1="520" x2="480" y2="520" />
-      <text class="member" x="94" y="540">+ syncProviderUseCase(...) : SyncProviderUseCase</text>
-      <text class="member" x="94" y="558">+ locateProviderUseCase(...) : LocateProviderUseCase</text>
-      <line class="cls-sep" x1="80" y1="572" x2="480" y2="572" />
-      <text class="member-muted" x="94" y="592">// @ConditionalOnBean(ErpProviderGateway.class)</text>
-      <text class="member-muted" x="94" y="608">// Registra los casos de uso como @Bean (ADR-059)</text>
+      <rect class="cls-box fill-usecase" x="80" y="470" width="400" height="170" />
+      <text class="stereo" x="280" y="488" text-anchor="middle">«configuration» · @Configuration</text>
+      <text class="cls-name" x="280" y="506" text-anchor="middle">ProviderConfiguration</text>
+      <line class="cls-sep" x1="80" y1="514" x2="480" y2="514" />
+      <text class="member" x="94" y="534">+ syncProviderUseCase(...) : SyncProviderUseCase</text>
+      <line class="cls-sep" x1="80" y1="552" x2="480" y2="552" />
+      <text class="member-muted" x="94" y="572">// @ConditionalOnBean(ErpProviderGateway.class)</text>
+      <text class="member-muted" x="94" y="588">// Registra el caso de uso como @Bean (ADR-059)</text>
     </g>
   </g>
 
   <!-- ==================== PACKAGE 2: PROVIDER APPLICATION (CENTER-LEFT) ==================== -->
   <g id="pkg-application">
     <path class="pkg-tab" d="M 570 112 L 570 88 L 870 88 L 885 112 Z" />
-    <rect class="pkg-body" x="570" y="112" width="760" height="1040" />
+    <rect class="pkg-body" x="570" y="112" width="760" height="860" />
     <text class="pkg-title" x="584" y="105">provider.application</text>
-
-    <!-- LocateProviderUseCase (Public API) -->
-    <g id="cls-locate-port">
-      <rect class="cls-box fill-shared" x="600" y="140" width="700" height="156" />
-      <text class="stereo" x="950" y="158" text-anchor="middle">«interface» · API pública consumida por purchase/ (ADR-047)</text>
-      <text class="cls-name-it" x="950" y="176" text-anchor="middle">LocateProviderUseCase</text>
-      <line class="cls-sep" x1="600" y1="184" x2="1300" y2="184" />
-      <line class="cls-sep" x1="600" y1="189" x2="1300" y2="189" />
-      <text class="member" x="614" y="210">+ existsByCode(code : Code) : boolean</text>
-      <line class="cls-sep" x1="600" y1="226" x2="1300" y2="226" />
-      <text class="member-muted" x="614" y="246">// No devuelve proyección: solo existencia del proveedor</text>
-      <text class="member-muted" x="614" y="262">// ProviderLocator (final class) delega en ErpProviderReferenceGateway</text>
-    </g>
 
     <!-- ErpProviderGateway (Write Port) -->
     <g id="cls-write-port">
-      <rect class="cls-box fill-port" x="600" y="330" width="700" height="172" />
-      <text class="stereo" x="950" y="348" text-anchor="middle">«interface» · puerto de salida de escritura · application.ports (ADR-051)</text>
-      <text class="cls-name-it" x="950" y="366" text-anchor="middle">ErpProviderGateway</text>
-      <line class="cls-sep" x1="600" y1="374" x2="1300" y2="374" />
-      <line class="cls-sep" x1="600" y1="379" x2="1300" y2="379" />
-      <text class="member" x="614" y="400">+ save(Provider, PaymentMethodProjection, PostalCodeProjection)</text>
-      <text class="member" x="628" y="416">: Result[Provider, TechnicalError]</text>
-      <line class="cls-sep" x1="600" y1="432" x2="1300" y2="432" />
-      <text class="member-muted" x="614" y="452">// Solo escritura — la lectura vive en ErpProviderReferenceGateway (ADR-051)</text>
+      <rect class="cls-box fill-port" x="600" y="140" width="700" height="172" />
+      <text class="stereo" x="950" y="158" text-anchor="middle">«interface» · puerto de salida de escritura · application.ports (ADR-051)</text>
+      <text class="cls-name-it" x="950" y="176" text-anchor="middle">ErpProviderGateway</text>
+      <line class="cls-sep" x1="600" y1="184" x2="1300" y2="184" />
+      <line class="cls-sep" x1="600" y1="189" x2="1300" y2="189" />
+      <text class="member" x="614" y="210">+ save(Provider, PaymentMethodProjection, PostalCodeProjection)</text>
+      <text class="member" x="628" y="226">: Result[Provider, TechnicalError]</text>
+      <line class="cls-sep" x1="600" y1="242" x2="1300" y2="242" />
+      <text class="member-muted" x="614" y="262">// Solo escritura — la lectura vive en ErpProviderReferenceGateway (ADR-051)</text>
     </g>
 
     <!-- SyncProviderUseCase -->
     <g id="cls-usecase">
-      <rect class="cls-box fill-usecase" x="600" y="544" width="700" height="288" />
-      <text class="stereo" x="950" y="562" text-anchor="middle">«use-case» · final class · sin interfaz (ADR-059)</text>
-      <text class="cls-name" x="950" y="580" text-anchor="middle">SyncProviderUseCase</text>
-      <line class="cls-sep" x1="600" y1="588" x2="1300" y2="588" />
-      <text class="member" x="614" y="608">- gateway : ErpProviderGateway · - cifValidator : CifValidatorPort</text>
-      <text class="member" x="614" y="624">- paymentDaysValidator : PaymentDaysValidatorPort</text>
-      <text class="member" x="614" y="640">- locatePaymentMethodUseCase : LocatePaymentMethodUseCase «shared»</text>
-      <text class="member" x="614" y="656">- locatePostalCodeUseCase : LocatePostalCodeUseCase «shared»</text>
-      <text class="member" x="614" y="672">- mapper : ProviderDtoMapper · - errorMapper : SyncErrorMapper</text>
-      <line class="cls-sep" x1="600" y1="684" x2="1300" y2="684" />
-      <text class="member" x="614" y="706">+ execute(dto : ProviderDto) : Result[ProviderDto, ProviderSyncError]</text>
-      <line class="cls-sep" x1="600" y1="722" x2="1300" y2="722" />
-      <text class="member-muted" x="614" y="742">// toDomain → MalformedPayloadException → MalformedPayload (400)</text>
-      <text class="member-muted" x="614" y="758">// DomainException → ValidationError (422)</text>
-      <text class="member-muted" x="614" y="774">// Preflight cifValidator → paymentDaysValidator → ValidationError (422)</text>
-      <text class="member-muted" x="614" y="790">// PostalCodeProjection solo se resuelve si existe billingAddress</text>
-      <text class="member-muted" x="614" y="806">// gateway.save(...) → TechnicalError → TechnicalError (503)</text>
+      <rect class="cls-box fill-usecase" x="600" y="362" width="700" height="276" />
+      <text class="stereo" x="950" y="380" text-anchor="middle">«use-case» · final class · sin interfaz (ADR-059)</text>
+      <text class="cls-name" x="950" y="398" text-anchor="middle">SyncProviderUseCase</text>
+      <line class="cls-sep" x1="600" y1="406" x2="1300" y2="406" />
+      <text class="member" x="614" y="426">- gateway : ErpProviderGateway · - cifValidator : CifValidatorPort</text>
+      <text class="member" x="614" y="442">- paymentDaysValidator : PaymentDaysValidatorPort</text>
+      <text class="member" x="614" y="458">- locatePaymentMethodUseCase : LocatePaymentMethodUseCase «shared»</text>
+      <text class="member" x="614" y="474">- locatePostalCodeUseCase : LocatePostalCodeUseCase «shared»</text>
+      <line class="cls-sep" x1="600" y1="486" x2="1300" y2="486" />
+      <text class="member" x="614" y="508">+ execute(dto : ProviderDto) : Result[ProviderDto, ProviderSyncError]</text>
+      <line class="cls-sep" x1="600" y1="524" x2="1300" y2="524" />
+      <text class="member-muted" x="614" y="544">// toDomain → MalformedPayloadException → MalformedPayload (400)</text>
+      <text class="member-muted" x="614" y="560">// DomainException → ValidationError (422)</text>
+      <text class="member-muted" x="614" y="576">// Preflight cifValidator → paymentDaysValidator → ValidationError (422)</text>
+      <text class="member-muted" x="614" y="592">// PostalCodeProjection solo se resuelve si existe billingAddress</text>
+      <text class="member-muted" x="614" y="608">// gateway.save(...) → TechnicalError → ProviderSyncError.TechnicalError (503)</text>
+      <text class="member-muted" x="614" y="624">// Mappers estáticos (utilidad): ProviderDtoMapper.toDomain/toDto · SyncErrorMapper</text>
     </g>
 
     <!-- ProviderDto -->
     <g id="cls-dto">
-      <rect class="cls-box fill-usecase" x="600" y="868" width="700" height="246" />
-      <text class="stereo" x="950" y="886" text-anchor="middle">«record» · cuerpo de petición / respuesta HTTP · application.dto</text>
-      <text class="cls-name" x="950" y="904" text-anchor="middle">ProviderDto</text>
-      <line class="cls-sep" x1="600" y1="912" x2="1300" y2="912" />
-      <text class="member" x="614" y="932">- identification : ProviderIdentificationDto · - commercial : ProviderCommercialDto</text>
-      <text class="member" x="614" y="948">- paymentMethod : ProviderPaymentMethodDto · - billingAddress : ProviderAddressDto [0..1]</text>
-      <text class="member" x="614" y="964">- contact : ProviderContactDto [0..1] · - registrationDate : LocalDateTime</text>
-      <text class="member" x="614" y="980">- notes : String · - active : boolean</text>
-      <line class="cls-sep" x1="600" y1="992" x2="1300" y2="992" />
-      <text class="member" x="614" y="1014">+ toDomain() : Provider</text>
-      <line class="cls-sep" x1="600" y1="1030" x2="1300" y2="1030" />
-      <text class="member-muted" x="614" y="1050">// ProviderDtoMapper.toDomain(dto) reutiliza toDomain()</text>
-      <text class="member-muted" x="614" y="1066">// @Valid · @NotNull en sub-DTOs · sin @JsonFormat · fechas dd-MM-yyyy (ADR-061)</text>
+      <rect class="cls-box fill-usecase" x="600" y="688" width="700" height="250" />
+      <text class="stereo" x="950" y="706" text-anchor="middle">«record» · cuerpo de petición / respuesta HTTP · application.dto</text>
+      <text class="cls-name" x="950" y="724" text-anchor="middle">ProviderDto</text>
+      <line class="cls-sep" x1="600" y1="732" x2="1300" y2="732" />
+      <text class="member" x="614" y="752">- identification : ProviderIdentificationDto · - commercial : ProviderCommercialDto</text>
+      <text class="member" x="614" y="768">- paymentMethod : ProviderPaymentMethodDto · - billingAddress : ProviderAddressDto [0..1]</text>
+      <text class="member" x="614" y="784">- contact : ProviderContactDto [0..1] · - registrationDate : LocalDateTime</text>
+      <text class="member" x="614" y="800">- notes : String · - active : boolean</text>
+      <line class="cls-sep" x1="600" y1="812" x2="1300" y2="812" />
+      <text class="member" x="614" y="834">+ toDomain() : Provider</text>
+      <line class="cls-sep" x1="600" y1="850" x2="1300" y2="850" />
+      <text class="member-muted" x="614" y="870">// ProviderDtoMapper.toDomain(dto) reutiliza toDomain()</text>
+      <text class="member-muted" x="614" y="886">// @Valid · @NotNull en sub-DTOs · sin @JsonFormat · fechas dd-MM-yyyy (ADR-061)</text>
     </g>
   </g>
 
@@ -176,243 +160,236 @@
   <g id="pkg-domain">
     <path class="pkg-tab" d="M 1400 112 L 1400 88 L 1740 88 L 1755 112 Z" />
     <rect class="pkg-body" x="1400" y="112" width="440" height="1040" />
-    <text class="pkg-title" x="1414" y="105">provider.domain (entities + valueobjects)</text>
+    <text class="pkg-title" x="1414" y="105">provider.domain (pure Java)</text>
 
     <!-- Provider Aggregate -->
     <g id="cls-provider">
-      <rect class="cls-box fill-domain" x="1430" y="346" width="380" height="360" />
-      <text class="stereo" x="1620" y="364" text-anchor="middle">«aggregate-root» · pure Java (ADR-002 §5.4)</text>
-      <text class="cls-name" x="1620" y="382" text-anchor="middle">Provider</text>
-      <line class="cls-sep" x1="1430" y1="390" x2="1810" y2="390" />
+      <rect class="cls-box fill-domain" x="1430" y="362" width="380" height="360" />
+      <text class="stereo" x="1620" y="380" text-anchor="middle">«aggregate-root» · pure Java (ADR-002 §5.4)</text>
+      <text class="cls-name" x="1620" y="398" text-anchor="middle">Provider</text>
+      <line class="cls-sep" x1="1430" y1="406" x2="1810" y2="406" />
 
-      <text class="member" x="1444" y="410">- identification : ProviderIdentification</text>
-      <text class="member" x="1444" y="426">- commercial : ProviderCommercial</text>
-      <text class="member" x="1444" y="442">- paymentMethod : PaymentMethod «shared»</text>
-      <text class="member" x="1444" y="458">- billingAddress : Address «shared, 0..1»</text>
-      <text class="member" x="1444" y="474">- contact : Contact «shared, 0..1»</text>
-      <text class="member" x="1444" y="490">- registrationDate : RegistrationDate «shared»</text>
-      <text class="member" x="1444" y="506">- notes : String</text>
-      <text class="member" x="1444" y="522">- active : boolean</text>
+      <text class="member" x="1444" y="426">- identification : ProviderIdentification</text>
+      <text class="member" x="1444" y="442">- commercial : ProviderCommercial</text>
+      <text class="member" x="1444" y="458">- paymentMethod : PaymentMethod «shared»</text>
+      <text class="member" x="1444" y="474">- billingAddress : Address «shared, 0..1»</text>
+      <text class="member" x="1444" y="490">- contact : Contact «shared, 0..1»</text>
+      <text class="member" x="1444" y="506">- registrationDate : RegistrationDate «shared»</text>
+      <text class="member" x="1444" y="522">- notes : String</text>
+      <text class="member" x="1444" y="538">- active : boolean</text>
 
-      <line class="cls-sep" x1="1430" y1="536" x2="1810" y2="536" />
-      <text class="member" x="1444" y="558">+ create(...) : Provider</text>
-      <line class="cls-sep" x1="1430" y1="574" x2="1810" y2="574" />
-      <text class="member-muted" x="1444" y="594">// Valida identification, commercial,</text>
-      <text class="member-muted" x="1444" y="610">// paymentMethod y registrationDate no nulos</text>
-      <text class="member-muted" x="1444" y="626">// (InvalidProviderException)</text>
-      <text class="member-muted" x="1444" y="642">// equals/hashCode sobre identification.code()</text>
-      <text class="member-muted" x="1444" y="658">// Cero imports de Spring / Jakarta</text>
+      <line class="cls-sep" x1="1430" y1="552" x2="1810" y2="552" />
+      <text class="member" x="1444" y="574">+ create(...) : Provider</text>
+      <line class="cls-sep" x1="1430" y1="590" x2="1810" y2="590" />
+      <text class="member-muted" x="1444" y="610">// Valida identification, commercial,</text>
+      <text class="member-muted" x="1444" y="626">// paymentMethod y registrationDate no nulos</text>
+      <text class="member-muted" x="1444" y="642">// (InvalidProviderException)</text>
+      <text class="member-muted" x="1444" y="658">// equals/hashCode sobre identification.code()</text>
+      <text class="member-muted" x="1444" y="674">// Cero imports de Spring / Jakarta</text>
+      <text class="member-muted" x="1444" y="690">// Constructor de bypass para la rehidratación (ADR-007)</text>
     </g>
 
     <!-- ProviderType Enum -->
     <g id="cls-provider-type">
-      <rect class="cls-box fill-enum" x="1430" y="776" width="180" height="230" />
-      <text class="stereo" x="1520" y="794" text-anchor="middle">«enumeration»</text>
-      <text class="cls-name" x="1520" y="812" text-anchor="middle">ProviderType</text>
-      <line class="cls-sep" x1="1430" y1="820" x2="1610" y2="820" />
-      <text class="member" x="1442" y="842">• PROVIDER</text>
-      <text class="member" x="1442" y="860">• CREDITOR</text>
-      <text class="member" x="1442" y="878">• CARRIER</text>
-      <line class="cls-sep" x1="1430" y1="894" x2="1610" y2="894" />
-      <text class="member-muted" x="1442" y="914">// Token = nombre</text>
-      <text class="member-muted" x="1442" y="930">// constante inglés</text>
-      <text class="member-muted" x="1442" y="946">// Col. ACREEDOR</text>
+      <rect class="cls-box fill-enum" x="1430" y="790" width="195" height="210" />
+      <text class="stereo" x="1527" y="808" text-anchor="middle">«enumeration» · valueobjects</text>
+      <text class="cls-name" x="1527" y="826" text-anchor="middle">ProviderType</text>
+      <line class="cls-sep" x1="1430" y1="834" x2="1625" y2="834" />
+      <text class="member" x="1442" y="856">• PROVIDER</text>
+      <text class="member" x="1442" y="874">• CREDITOR</text>
+      <text class="member" x="1442" y="892">• CARRIER</text>
+      <line class="cls-sep" x1="1430" y1="908" x2="1625" y2="908" />
+      <text class="member-muted" x="1442" y="928">// Token = nombre</text>
+      <text class="member-muted" x="1442" y="944">// ACREEDOR = true</text>
+      <text class="member-muted" x="1442" y="960">// sólo CREDITOR</text>
     </g>
 
     <!-- IsoStatus Enum -->
     <g id="cls-iso-status">
-      <rect class="cls-box fill-enum" x="1624" y="776" width="186" height="230" />
-      <text class="stereo" x="1717" y="794" text-anchor="middle">«enumeration»</text>
-      <text class="cls-name" x="1717" y="812" text-anchor="middle">IsoStatus</text>
-      <line class="cls-sep" x1="1624" y1="820" x2="1810" y2="820" />
-      <text class="member" x="1634" y="840">• NONE</text>
-      <text class="member" x="1634" y="856">• CERTIFICATE_APPROVED</text>
-      <text class="member" x="1634" y="872">• HISTORY_APPROVED</text>
-      <text class="member" x="1634" y="888">• TRIAL_APPROVED</text>
-      <text class="member" x="1634" y="904">• REJECTED_APPROVED</text>
-      <text class="member" x="1634" y="920">• REJECTED</text>
-      <line class="cls-sep" x1="1624" y1="934" x2="1810" y2="934" />
-      <text class="member-muted" x="1634" y="954">// Col. ESTISO</text>
+      <rect class="cls-box fill-enum" x="1645" y="790" width="165" height="210" />
+      <text class="stereo" x="1727" y="808" text-anchor="middle">«enumeration» · valueobjects</text>
+      <text class="cls-name" x="1727" y="826" text-anchor="middle">IsoStatus</text>
+      <line class="cls-sep" x1="1645" y1="834" x2="1810" y2="834" />
+      <text class="member" x="1655" y="856">• NONE</text>
+      <text class="member" x="1655" y="872">• CERTIFICATE_APPROVED</text>
+      <text class="member" x="1655" y="888">• HISTORY_APPROVED</text>
+      <text class="member" x="1655" y="904">• TRIAL_APPROVED</text>
+      <text class="member" x="1655" y="920">• REJECTED_APPROVED</text>
+      <text class="member" x="1655" y="936">• REJECTED</text>
+      <line class="cls-sep" x1="1645" y1="952" x2="1810" y2="952" />
+      <text class="member-muted" x="1655" y="972">// Columna ESTISO</text>
     </g>
   </g>
 
   <!-- ==================== PACKAGE 4: WINGEST PERSISTENCE (RIGHT) ==================== -->
   <g id="pkg-wingest">
     <path class="pkg-tab" d="M 1910 112 L 1910 88 L 2310 88 L 2325 112 Z" />
-    <rect class="pkg-body" x="1910" y="112" width="680" height="1230" />
+    <rect class="pkg-body" x="1910" y="112" width="680" height="1040" />
     <text class="pkg-title" x="1924" y="105">provider.infrastructure.erp.wingest</text>
 
     <!-- WingestProviderGateway -->
     <g id="cls-wingest-gw">
-      <rect class="cls-box fill-adapter" x="1940" y="140" width="620" height="270" />
-      <text class="stereo" x="2250" y="158" text-anchor="middle">«adapter» · @Component · erp.adapter=wingest</text>
+      <rect class="cls-box fill-adapter" x="1940" y="140" width="620" height="250" />
+      <text class="stereo" x="2250" y="158" text-anchor="middle">«adapter» · @Component · erp.wingest.gateway · @ConditionalOnProperty(erp.adapter=wingest)</text>
       <text class="cls-name" x="2250" y="176" text-anchor="middle">WingestProviderGateway</text>
       <line class="cls-sep" x1="1940" y1="184" x2="2560" y2="184" />
       <text class="member" x="1954" y="204">- jpaRepository : WingestProviderJpaRepository</text>
       <line class="cls-sep" x1="1940" y1="216" x2="2560" y2="216" />
       <text class="member" x="1954" y="238">+ save(Provider, PaymentMethodProjection, PostalCodeProjection)</text>
       <text class="member" x="1968" y="254">: Result[Provider, TechnicalError]  «@Transactional»</text>
-      <text class="member" x="1954" y="274">+ existsByCode(Code) : boolean  «@Transactional(readOnly = true)»</text>
-      <line class="cls-sep" x1="1940" y1="294" x2="2560" y2="294" />
-      <text class="member-muted" x="1954" y="314">// UPSERT por natural PK + reload tras save (ADR-012)</text>
-      <text class="member-muted" x="1954" y="330">// DataAccessException → WingestSqlExceptionTranslator (shared)</text>
-      <text class="member-muted" x="1954" y="346">// → TechnicalError (503) / TechnicalFailureException (ADR-057/058)</text>
-      <text class="member-muted" x="1954" y="362">// Sin contadores ni IDs técnicos: clave natural CODPRO</text>
+      <line class="cls-sep" x1="1940" y1="270" x2="2560" y2="270" />
+      <text class="member-muted" x="1954" y="290">// UPSERT por natural PK + reload tras save (ADR-012)</text>
+      <text class="member-muted" x="1954" y="306">// Fallos SQL → WingestSqlExceptionTranslator (shared)</text>
+      <text class="member-muted" x="1954" y="322">// → Result.Error[TechnicalError] → 503 (ADR-056 / ADR-058)</text>
+      <text class="member-muted" x="1954" y="338">// Implementa también ErpProviderReferenceGateway (lectura)</text>
+      <text class="member-muted" x="1954" y="354">// y LocateProviderUseCase (ADR-047 / ADR-051): fuera de este flujo</text>
     </g>
 
     <!-- ProviderEntityMapper -->
     <g id="cls-entity-mapper">
-      <rect class="cls-box fill-adapter" x="1940" y="450" width="620" height="240" />
-      <text class="stereo" x="2250" y="468" text-anchor="middle">«utility» · final · static methods · erp.wingest.mapper</text>
-      <text class="cls-name" x="2250" y="486" text-anchor="middle">ProviderEntityMapper</text>
-      <line class="cls-sep" x1="1940" y1="494" x2="2560" y2="494" />
-      <line class="cls-sep" x1="1940" y1="499" x2="2560" y2="499" />
-      <text class="member" x="1954" y="522">+ toEntity(Provider, forpagCode : String, PostalCodeProjection)</text>
-      <text class="member" x="1968" y="538">: ProviderEntity</text>
-      <text class="member" x="1954" y="558">+ toDomain(ProviderEntity, PaymentMethodProjection,</text>
-      <text class="member" x="1968" y="574">PostalCodeProjection) : Provider</text>
-      <line class="cls-sep" x1="1940" y1="590" x2="2560" y2="590" />
-      <text class="member-muted" x="1954" y="610">// Delega en 6 mappers por bloque (ADR-060): IdentificationMapper,</text>
-      <text class="member-muted" x="1954" y="626">// CommercialMapper, PaymentMethodMapper, ProviderAddressMapper,</text>
-      <text class="member-muted" x="1954" y="642">// ContactMapper, OthersMapper</text>
+      <rect class="cls-box fill-adapter" x="1940" y="430" width="620" height="230" />
+      <text class="stereo" x="2250" y="448" text-anchor="middle">«utility» · final · static methods · erp.wingest.mapper</text>
+      <text class="cls-name" x="2250" y="466" text-anchor="middle">ProviderEntityMapper</text>
+      <line class="cls-sep" x1="1940" y1="474" x2="2560" y2="474" />
+      <line class="cls-sep" x1="1940" y1="479" x2="2560" y2="479" />
+      <text class="member" x="1954" y="502">+ toEntity(Provider, forpagCode : String, PostalCodeProjection)</text>
+      <text class="member" x="1968" y="518">: ProviderEntity</text>
+      <text class="member" x="1954" y="538">+ toDomain(ProviderEntity, PaymentMethodProjection,</text>
+      <text class="member" x="1968" y="554">PostalCodeProjection) : Provider</text>
+      <line class="cls-sep" x1="1940" y1="570" x2="2560" y2="570" />
+      <text class="member-muted" x="1954" y="590">// Delega en 6 mappers por bloque (ADR-060): IdentificationMapper,</text>
+      <text class="member-muted" x="1954" y="606">// CommercialMapper, PaymentMethodMapper, ProviderAddressMapper,</text>
+      <text class="member-muted" x="1954" y="622">// ContactMapper, OthersMapper</text>
     </g>
 
     <!-- ProviderEntity -->
     <g id="cls-entity">
-      <rect class="cls-box fill-adapter" x="1940" y="730" width="620" height="296" />
-      <text class="stereo" x="2250" y="748" text-anchor="middle">«@Entity» · @Table(name = "proveedo")</text>
-      <text class="cls-name" x="2250" y="766" text-anchor="middle">ProviderEntity</text>
-      <line class="cls-sep" x1="1940" y1="774" x2="2560" y2="774" />
+      <rect class="cls-box fill-adapter" x="1940" y="700" width="620" height="250" />
+      <text class="stereo" x="2250" y="718" text-anchor="middle">«@Entity» · @Table(name = "proveedo") · erp.wingest.entity</text>
+      <text class="cls-name" x="2250" y="736" text-anchor="middle">ProviderEntity</text>
+      <line class="cls-sep" x1="1940" y1="744" x2="2560" y2="744" />
 
-      <text class="member" x="1954" y="794">- @Id @Column("CODPRO", precision=7, scale=0) codpro : Integer</text>
-      <text class="member" x="1954" y="810">- @Embedded identification : ProviderEntityIdentification</text>
-      <text class="member" x="1954" y="826">- @Embedded commercial : ProviderEntityCommercial</text>
-      <text class="member" x="1954" y="842">- @Embedded paymentMethod : ProviderEntityPaymentMethod</text>
-      <text class="member" x="1954" y="858">- @Embedded contact : ProviderEntityContact</text>
-      <text class="member" x="1954" y="874">- @Embedded address : ProviderEntityAddress</text>
-      <text class="member" x="1954" y="890">- @Embedded othersFields : ProviderEntityOthersFields</text>
+      <text class="member" x="1954" y="764">- @Id @Column("CODPRO", precision=7, scale=0) codpro : Integer</text>
+      <text class="member" x="1954" y="780">- @Embedded identification : ProviderEntityIdentification</text>
+      <text class="member" x="1954" y="796">- @Embedded commercial : ProviderEntityCommercial</text>
+      <text class="member" x="1954" y="812">- @Embedded paymentMethod : ProviderEntityPaymentMethod</text>
+      <text class="member" x="1954" y="828">- @Embedded contact : ProviderEntityContact</text>
+      <text class="member" x="1954" y="844">- @Embedded address : ProviderEntityAddress</text>
+      <text class="member" x="1954" y="860">- @Embedded othersFields : ProviderEntityOthersFields</text>
 
-      <line class="cls-sep" x1="1940" y1="906" x2="2560" y2="906" />
-      <text class="member-muted" x="1954" y="926">// NOM · CIF · TIPODNI · TIPIVACL2 · TIPIVA · REGIVA</text>
-      <text class="member-muted" x="1954" y="942">// TANIRPF · TANGASFIN · CODTER | ESTISO · ACREEDOR · TIPPOR</text>
-      <text class="member-muted" x="1954" y="958">// FORPAG · DIAPAG1/2 · PRIPAG · ENTPAG · NUMPAG · CODDIV</text>
+      <line class="cls-sep" x1="1940" y1="876" x2="2560" y2="876" />
+      <text class="member-muted" x="1954" y="896">// NOM · CIF · TIPODNI · TIPIVACL2 · TIPIVA · REGIVA</text>
+      <text class="member-muted" x="1954" y="912">// TANIRPF · TANGASFIN · IRPFBASTOT · GFINBASTOT · CODTER</text>
     </g>
 
     <!-- WingestProviderJpaRepository -->
     <g id="cls-repo">
-      <rect class="cls-box fill-adapter" x="1940" y="1062" width="620" height="160" />
-      <text class="stereo" x="2250" y="1080" text-anchor="middle">«interface» · Spring Data JPA · erp.wingest.repository</text>
-      <text class="cls-name-it" x="2250" y="1098" text-anchor="middle">WingestProviderJpaRepository</text>
-      <line class="cls-sep" x1="1940" y1="1106" x2="2560" y2="1106" />
-      <line class="cls-sep" x1="1940" y1="1111" x2="2560" y2="1111" />
-      <text class="member" x="1954" y="1134">+ save(ProviderEntity) : ProviderEntity</text>
-      <text class="member" x="1954" y="1152">+ findById(Integer codpro) : Optional[ProviderEntity]</text>
-      <line class="cls-sep" x1="1940" y1="1168" x2="2560" y2="1168" />
-      <text class="member-muted" x="1954" y="1190">// extends JpaRepository[ProviderEntity, Integer]</text>
+      <rect class="cls-box fill-adapter" x="1940" y="990" width="620" height="156" />
+      <text class="stereo" x="2250" y="1008" text-anchor="middle">«interface» · Spring Data JPA · erp.wingest.repository</text>
+      <text class="cls-name-it" x="2250" y="1026" text-anchor="middle">WingestProviderJpaRepository</text>
+      <line class="cls-sep" x1="1940" y1="1034" x2="2560" y2="1034" />
+      <line class="cls-sep" x1="1940" y1="1039" x2="2560" y2="1039" />
+      <text class="member" x="1954" y="1062">+ save(ProviderEntity) : ProviderEntity «heredado»</text>
+      <text class="member" x="1954" y="1080">+ findById(Integer codpro) : Optional[ProviderEntity] «heredado»</text>
+      <line class="cls-sep" x1="1940" y1="1096" x2="2560" y2="1096" />
+      <text class="member-muted" x="1954" y="1118">// extends JpaRepository[ProviderEntity, Integer] · sin métodos declarados</text>
     </g>
   </g>
 
   <!-- ==================== UML RELATIONSHIPS ==================== -->
 
-  <!-- Step 1: ProviderController -> SyncProviderUseCase (centered corridor x=540 with spacious 56px entry segment) -->
-  <path class="rel-assoc" d="M 480 285 L 540 285 L 540 650 L 596 650" marker-end="url(#uml-arrow)" />
-  <text class="rel-label" x="540" y="445" text-anchor="middle">ejecuta</text>
-  <circle class="step-bg" cx="540" cy="468" r="11" />
-  <text class="step-txt" x="540" y="472" text-anchor="middle">1</text>
+  <!-- Step 1: ProviderController -> SyncProviderUseCase (corridor x=540) -->
+  <path class="rel-assoc" d="M 480 285 L 540 285 L 540 500 L 596 500" marker-end="url(#uml-arrow)" />
+  <text class="rel-label" x="540" y="380" text-anchor="middle">ejecuta</text>
+  <circle class="step-bg" cx="540" cy="403" r="11" />
+  <text class="step-txt" x="540" y="407" text-anchor="middle">1</text>
 
   <!-- Step 2: SyncProviderUseCase -> ProviderDto -> Provider -->
-  <path class="rel-depend" d="M 950 832 L 950 864" marker-end="url(#uml-arrow)" />
-  <path class="rel-depend" d="M 1300 960 L 1365 960 L 1365 530 L 1426 530" marker-end="url(#uml-arrow)" />
-  <text class="rel-label" x="1365" y="745" text-anchor="middle">toDomain()</text>
-  <circle class="step-bg" cx="1365" cy="765" r="11" />
-  <text class="step-txt" x="1365" y="769" text-anchor="middle">2</text>
+  <path class="rel-depend" d="M 950 638 L 950 684" marker-end="url(#uml-arrow)" />
+  <path class="rel-depend" d="M 1300 810 L 1365 810 L 1365 550 L 1426 550" marker-end="url(#uml-arrow)" />
+  <text class="rel-label" x="1365" y="665" text-anchor="middle">toDomain()</text>
+  <circle class="step-bg" cx="1365" cy="687" r="11" />
+  <text class="step-txt" x="1365" y="691" text-anchor="middle">2</text>
 
   <!-- Step 3: SyncProviderUseCase -> ErpProviderGateway (write port) -->
-  <path class="rel-depend" d="M 950 544 L 950 506" marker-end="url(#uml-arrow)" />
-  <text class="rel-label" x="995" y="528">usa puerto</text>
-  <circle class="step-bg" cx="925" cy="525" r="11" />
-  <text class="step-txt" x="925" y="529" text-anchor="middle">3</text>
+  <path class="rel-depend" d="M 950 362 L 950 316" marker-end="url(#uml-arrow)" />
+  <text class="rel-label" x="995" y="342">usa puerto</text>
+  <circle class="step-bg" cx="925" cy="340" r="11" />
+  <text class="step-txt" x="925" y="344" text-anchor="middle">3</text>
 
-  <!-- Realizations (UML 2.5 direction: adapter to interface, routed cleanly above Provider) -->
-  <path class="rel-realize" d="M 1940 206 L 1304 206" marker-end="url(#uml-realize)" />
-  <text class="rel-label" x="1620" y="196" text-anchor="middle">«realiza» (LocateProviderUseCase)</text>
-
-  <path class="rel-realize" d="M 1940 280 L 1365 280 L 1365 400 L 1304 400" marker-end="url(#uml-realize)" />
-  <text class="rel-label" x="1620" y="270" text-anchor="middle">«realiza» (ErpProviderGateway)</text>
+  <!-- Realization: WingestProviderGateway -> ErpProviderGateway -->
+  <path class="rel-realize" d="M 1940 226 L 1304 226" marker-end="url(#uml-realize)" />
+  <text class="rel-label" x="1620" y="216" text-anchor="middle">«realiza» (ErpProviderGateway)</text>
 
   <!-- Step 4: WingestProviderGateway -> ProviderEntityMapper -> ProviderEntity -->
-  <path class="rel-depend" d="M 2250 410 L 2250 446" marker-end="url(#uml-arrow)" />
-  <circle class="step-bg" cx="2275" cy="428" r="11" />
-  <text class="step-txt" x="2275" y="432" text-anchor="middle">4</text>
+  <path class="rel-depend" d="M 2250 390 L 2250 426" marker-end="url(#uml-arrow)" />
+  <circle class="step-bg" cx="2275" cy="408" r="11" />
+  <text class="step-txt" x="2275" y="412" text-anchor="middle">4</text>
 
-  <path class="rel-assoc" d="M 2250 690 L 2250 726" marker-end="url(#uml-arrow)" />
-  <text class="rel-label" x="2288" y="712">toEntity()</text>
+  <path class="rel-assoc" d="M 2250 660 L 2250 696" marker-end="url(#uml-arrow)" />
+  <text class="rel-label" x="2288" y="682">toEntity()</text>
 
   <!-- ProviderEntityMapper -> Provider (toDomain) -->
   <path class="rel-depend" d="M 1940 530 L 1814 530" marker-end="url(#uml-arrow)" />
   <text class="rel-label" x="1877" y="520" text-anchor="middle">toDomain()</text>
 
   <!-- Provider -> Domain Enums (ProviderType and IsoStatus) -->
-  <path class="rel-depend" d="M 1520 706 L 1520 772" marker-end="url(#uml-arrow)" />
-  <text class="rel-label" x="1480" y="744" text-anchor="end">Commercial</text>
-
-  <path class="rel-depend" d="M 1717 706 L 1717 772" marker-end="url(#uml-arrow)" />
-  <text class="rel-label" x="1726" y="744">Commercial</text>
+  <path class="rel-depend" d="M 1520 722 L 1520 786" marker-end="url(#uml-arrow)" />
+  <path class="rel-depend" d="M 1727 722 L 1727 786" marker-end="url(#uml-arrow)" />
+  <text class="rel-label" x="1620" y="750" text-anchor="middle">ProviderCommercial</text>
 
   <!-- Step 5: WingestProviderGateway -> WingestProviderJpaRepository (right corridor x=2575) -->
-  <path class="rel-depend" d="M 2560 270 L 2575 270 L 2575 1142 L 2564 1142" marker-end="url(#uml-arrow)" />
-  <circle class="step-bg" cx="2575" cy="705" r="11" />
-  <text class="step-txt" x="2575" y="709" text-anchor="middle">5</text>
+  <path class="rel-depend" d="M 2560 250 L 2575 250 L 2575 1082 L 2564 1082" marker-end="url(#uml-arrow)" />
+  <circle class="step-bg" cx="2575" cy="650" r="11" />
+  <text class="step-txt" x="2575" y="654" text-anchor="middle">5</text>
 
   <!-- WingestProviderJpaRepository -> ProviderEntity -->
-  <path class="rel-assoc" d="M 2250 1062 L 2250 1030" marker-end="url(#uml-arrow)" />
-  <text class="rel-label" x="2285" y="1050">gestiona</text>
+  <path class="rel-assoc" d="M 2250 990 L 2250 954" marker-end="url(#uml-arrow)" />
+  <text class="rel-label" x="2285" y="976">gestiona</text>
 
   <!-- ==================== LEGEND AND NOTES (BOTTOM) ==================== -->
   <g id="legend">
-    <rect class="legend-box" x="50" y="1220" width="2540" height="340" rx="6" ry="6" />
-    <text class="cls-name" x="76" y="1250">Invariantes de Implementación (Auditoría SOLID y DRY) y Notación UML 2.5</text>
+    <rect class="legend-box" x="50" y="1184" width="2540" height="320" rx="6" ry="6" />
+    <text class="cls-name" x="76" y="1214">Invariantes de Implementación (Auditoría SOLID y DRY) y Notación UML 2.5</text>
 
-    <text class="legend-txt" x="76" y="1278">• SyncProviderUseCase es una clase concreta final sin interfaz (ADR-059); ProviderController es agnóstico al adaptador ERP activo (ADR-064) y el fail-fast lo garantiza la inyección obligatoria del caso de uso.</text>
-    <text class="legend-txt" x="76" y="1300">• ErpProviderGateway queda como puerto de solo escritura; la lectura de referencia vive en ErpProviderReferenceGateway (ADR-051) y LocateProviderUseCase (ADR-047).</text>
-    <text class="legend-txt" x="76" y="1322">• Tabla Wingest "proveedo" con clave natural CODPRO (sin contadores ni IDs técnicos); LocateProviderUseCase solo expone existencia (boolean existsByCode).</text>
-    <text class="legend-txt" x="76" y="1344">• Los tokens de dominio providerType (ACREEDOR) e isoStatus (ESTISO) son los nombres en inglés; un token desconocido se rechaza con HTTP 400.</text>
+    <text class="legend-txt" x="76" y="1242">• SyncProviderUseCase es una clase concreta final sin interfaz (ADR-059); ProviderController es agnóstico al adaptador ERP activo (ADR-064) y el fail-fast lo garantiza la inyección obligatoria del caso de uso.</text>
+    <text class="legend-txt" x="76" y="1264">• La orquestación vive en el caso de uso y el gateway sólo persiste (ADR-014); ErpProviderGateway es puerto de solo escritura (ADR-051) y los fallos SQL los clasifica WingestSqlExceptionTranslator (shared) como Result.Error[TechnicalError] → 503 (ADR-056 / ADR-058).</text>
+    <text class="legend-txt" x="76" y="1286">• ProviderDtoMapper y SyncErrorMapper son utilidades estáticas en application.mapper: el caso de uso los invoca, no los inyecta (ADR-060).</text>
+    <text class="legend-txt" x="76" y="1308">• Proyecciones (PaymentMethodProjection, PostalCodeProjection) en shared.application.projection (ADR-023); el nombre de la forma de pago se rehidrata de la proyección, no del código forpag (ADR-022); fechas dd-MM-yyyy (ADR-061).</text>
+    <text class="legend-txt" x="76" y="1330">• Tabla Wingest "proveedo" con clave natural CODPRO (sin contadores ni identificadores técnicos, ADR-026); el cap del CIF (20) vive en el adaptador, no en el mapper (ADR-009).</text>
 
-    <line class="cls-sep" x1="76" y1="1366" x2="2564" y2="1366" />
+    <line class="cls-sep" x1="76" y1="1352" x2="2564" y2="1352" />
 
-    <line class="rel-assoc" x1="76" y1="1396" x2="146" y2="1396" marker-end="url(#uml-arrow)" />
-    <text class="legend-txt" x="158" y="1400">Asociación / Invocación / Produce</text>
+    <line class="rel-assoc" x1="76" y1="1382" x2="146" y2="1382" marker-end="url(#uml-arrow)" />
+    <text class="legend-txt" x="158" y="1386">Asociación / Invocación / Produce</text>
 
-    <line class="rel-depend" x1="440" y1="1396" x2="510" y2="1396" marker-end="url(#uml-arrow)" />
-    <text class="legend-txt" x="522" y="1400">Dependencia («usa» / «toDomain»)</text>
+    <line class="rel-depend" x1="440" y1="1382" x2="510" y2="1382" marker-end="url(#uml-arrow)" />
+    <text class="legend-txt" x="522" y="1386">Dependencia («usa» / «toDomain»)</text>
 
-    <line class="rel-realize" x1="820" y1="1396" x2="890" y2="1396" marker-end="url(#uml-realize)" />
-    <text class="legend-txt" x="902" y="1400">Realización de interfaz (implementa puerto / API)</text>
+    <line class="rel-realize" x1="820" y1="1382" x2="890" y2="1382" marker-end="url(#uml-realize)" />
+    <text class="legend-txt" x="902" y="1386">Realización de interfaz (implementa puerto)</text>
 
-    <circle class="step-bg" cx="1310" cy="1396" r="11" />
-    <text class="step-txt" x="1310" y="1400" text-anchor="middle">1</text>
-    <text class="legend-txt" x="1330" y="1400">Orden de ejecución (1–5)</text>
+    <circle class="step-bg" cx="1310" cy="1382" r="11" />
+    <text class="step-txt" x="1310" y="1386" text-anchor="middle">1</text>
+    <text class="legend-txt" x="1330" y="1386">Orden de ejecución (1–5)</text>
 
-    <rect class="cls-box fill-ctrl" x="76" y="1434" width="18" height="16" />
-    <text class="legend-txt" x="102" y="1446">Controller / Config</text>
+    <rect class="cls-box fill-ctrl" x="76" y="1420" width="18" height="16" />
+    <text class="legend-txt" x="102" y="1432">Controller / Config</text>
 
-    <rect class="cls-box fill-usecase" x="260" y="1434" width="18" height="16" />
-    <text class="legend-txt" x="286" y="1446">Application / DTO</text>
+    <rect class="cls-box fill-usecase" x="260" y="1420" width="18" height="16" />
+    <text class="legend-txt" x="286" y="1432">Application / DTO</text>
 
-    <rect class="cls-box fill-port" x="450" y="1434" width="18" height="16" />
-    <text class="legend-txt" x="476" y="1446">Puerto de escritura</text>
+    <rect class="cls-box fill-port" x="450" y="1420" width="18" height="16" />
+    <text class="legend-txt" x="476" y="1432">Puerto de escritura</text>
 
-    <rect class="cls-box fill-shared" x="660" y="1434" width="18" height="16" />
-    <text class="legend-txt" x="686" y="1446">API Pública / Shared</text>
+    <rect class="cls-box fill-domain" x="660" y="1420" width="18" height="16" />
+    <text class="legend-txt" x="686" y="1432">Domain (pure Java)</text>
 
-    <rect class="cls-box fill-domain" x="880" y="1434" width="18" height="16" />
-    <text class="legend-txt" x="906" y="1446">Domain (pure Java)</text>
+    <rect class="cls-box fill-enum" x="880" y="1420" width="18" height="16" />
+    <text class="legend-txt" x="906" y="1432">Enumeraciones de dominio</text>
 
-    <rect class="cls-box fill-enum" x="1070" y="1434" width="18" height="16" />
-    <text class="legend-txt" x="1096" y="1446">Enumeraciones de dominio</text>
-
-    <rect class="cls-box fill-adapter" x="1320" y="1434" width="18" height="16" />
-    <text class="legend-txt" x="1346" y="1446">Persistence (Wingest)</text>
+    <rect class="cls-box fill-adapter" x="1090" y="1420" width="18" height="16" />
+    <text class="legend-txt" x="1116" y="1432">Persistence (Wingest)</text>
   </g>
 
 </svg>

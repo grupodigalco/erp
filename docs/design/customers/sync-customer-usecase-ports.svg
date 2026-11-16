@@ -217,7 +217,7 @@
       <text class="stereo" x="2175" y="1300" text-anchor="middle">«strategy-factory» · shared.application.strategy</text>
       <text class="cls-name" x="2175" y="1318" text-anchor="middle">PostalCodeLookupStrategyFactory</text>
       <line class="cls-sep" x1="1965" y1="1326" x2="2385" y2="1326" />
-      <text class="member" x="1979" y="1346">+ strategyFor(Country) : PostalCodeLookupStrategy</text>
+      <text class="member" x="1979" y="1346">+ forCountry(Country) : PostalCodeLookupStrategy</text>
       <line class="cls-sep" x1="1965" y1="1362" x2="2385" y2="1362" />
       <text class="member-muted" x="1979" y="1382">// Resuelve estrategia por país (ADR-016 / ADR-017)</text>
       <text class="member-muted" x="1979" y="1398">// Estrategias delegan en ErpPostalCodeGateway</text>
