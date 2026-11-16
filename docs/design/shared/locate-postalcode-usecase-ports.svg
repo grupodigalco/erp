@@ -266,7 +266,7 @@
       <text class="stereo" x="1360" y="1504" text-anchor="middle">«@Bean» · Explicit Catch-All · ...postalcodes.strategy</text>
       <text class="cls-name" x="1360" y="1522" text-anchor="middle">OtherCountryPostalCodeLookupStrategy</text>
       <line class="cls-sep" x1="1120" y1="1530" x2="1600" y2="1530" />
-      <text class="member" x="1134" y="1550">+ supports(Country) : !WingestPostalCodeCountryPolicy.isStrict(...)</text>
+      <text class="member" x="1134" y="1550">+ supports(Country) : !WingestPostalCodeCountryPolicy.hasOwnPolicy(...)</text>
       <text class="member" x="1134" y="1568"># fallback(Country, String) : fallbackToCountry(country)</text>
       <line class="cls-sep" x1="1120" y1="1584" x2="1600" y2="1584" />
       <text class="member-muted" x="1134" y="1604">// Excluye COUNTRIES_WITH_OWN_POLICY = {ES, PT} (ADR-017 §8)</text>
