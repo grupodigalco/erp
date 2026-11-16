@@ -195,13 +195,15 @@ El cuerpo de error es siempre el `ErrorResponse` canónico
 >   `InvalidValueException` de `shared`), `InvalidExerciseException`,
 >   `InvalidCodeException` y `InvalidProductSkuException`.
 > - `DomainException` (sin ser `MalformedPayloadException`) → **422 `validation`**.
->   La cubren `PurchaseNotePaymentDaysTooManyException` y
->   `PurchaseNotePaymentMethodTooLongException`: los dos campos *round-trip* que el
->   ERP no puede alojar (ADR-009).
+>   La cubren `InvalidObservationTextException`,
+>   `PurchaseNotePaymentDaysTooManyException` y
+>   `PurchaseNotePaymentMethodTooLongException`: los dos últimos son los campos
+>   *round-trip* que el ERP no puede alojar (ADR-009).
 >
 > Los **422 con código propio** (`provider_not_found`, `payment_method_not_found`,
-> `product_not_found`) los produce el vocabulario cerrado
-> `PurchaseNoteSyncError`; el **409** lo produce
+> `product_not_found`) los producen las tres excepciones de
+> `purchase/application/usecase/` que heredan de `MissingReferenceException`; el
+> **409** lo produce
 > `PurchaseNoteAlreadyInvoicedException`, que es un `ConflictException`.
 >
 > Ojo: las **invariantes del agregado** (al menos una línea, cuadre de los totales)

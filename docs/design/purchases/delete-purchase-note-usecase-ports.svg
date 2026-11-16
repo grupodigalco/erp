@@ -73,10 +73,10 @@
 
     <g id="cls-controller">
       <rect class="cls-box fill-ctrl" x="510" y="130" width="600" height="132" />
-      <text class="stereo" x="810" y="148" text-anchor="middle">«rest-controller» · @RequestMapping("/api/purchase-notes") · erp.adapter=wingest</text>
+      <text class="stereo" x="810" y="148" text-anchor="middle">«rest-controller» · @RequestMapping("/api/purchase-notes")</text>
       <text class="cls-name" x="810" y="166" text-anchor="middle">PurchaseNoteDeleteController</text>
       <line class="cls-sep" x1="510" y1="174" x2="1110" y2="174" />
-      <text class="member" x="524" y="194">- deleteUseCase : DeletePurchaseNoteUseCase</text>
+      <text class="member" x="524" y="194">- deletePurchaseNoteUseCase : DeletePurchaseNoteUseCase</text>
       <line class="cls-sep" x1="510" y1="206" x2="1110" y2="206" />
       <text class="member" x="524" y="226">+ delete(int exercise, int number) : ResponseEntity[?]</text>
       <text class="member-muted" x="524" y="244">// DELETE /{exercise}/{number} → 204 · crea DeletePurchaseNoteCommand</text>
@@ -107,7 +107,7 @@
     <!-- DeletePurchaseNoteUseCase -->
     <g id="cls-usecase">
       <rect class="cls-box fill-usecase" x="540" y="382" width="640" height="188" />
-      <text class="stereo" x="860" y="400" text-anchor="middle">«use-case» · final · @Bean (PurchaseNoteDeleteConfiguration)</text>
+      <text class="stereo" x="860" y="400" text-anchor="middle">«use-case» · final · @Bean deletePurchaseNoteUseCase (PurchaseNoteDeleteConfiguration)</text>
       <text class="cls-name" x="860" y="418" text-anchor="middle">DeletePurchaseNoteUseCase</text>
       <line class="cls-sep" x1="540" y1="426" x2="1180" y2="426" />
       <text class="member" x="554" y="446">- gateway : ErpPurchaseNoteGateway</text>
@@ -121,13 +121,13 @@
     <!-- DeletePurchaseNoteCommand -->
     <g id="cls-command">
       <rect class="cls-box fill-usecase" x="540" y="608" width="380" height="118" />
-      <text class="stereo" x="730" y="626" text-anchor="middle">«record» · application.command</text>
+      <text class="stereo" x="730" y="626" text-anchor="middle">«record» · application.dto</text>
       <text class="cls-name" x="730" y="644" text-anchor="middle">DeletePurchaseNoteCommand</text>
       <line class="cls-sep" x1="540" y1="652" x2="920" y2="652" />
       <text class="member" x="554" y="672">- exercise : Exercise</text>
       <text class="member" x="554" y="688">- number : NoteNumber</text>
       <line class="cls-sep" x1="540" y1="698" x2="920" y2="698" />
-      <text class="member" x="554" y="716">+ toId() : PurchaseNoteId</text>
+      <text class="member" x="554" y="716">+ id() : PurchaseNoteId</text>
     </g>
   </g>
 
@@ -160,7 +160,7 @@
       <line class="cls-sep" x1="1320" y1="438" x2="1660" y2="438" />
       <text class="member" x="1334" y="458">+ create(int) : Exercise</text>
       <text class="member" x="1334" y="474">+ value() : int</text>
-      <text class="member" x="1334" y="490">+ twoDigitCode() : String</text>
+      <text class="member-muted" x="1334" y="490">// A 2 dígitos sólo en el adaptador (ADR-037)</text>
     </g>
 
     <!-- NoteNumber (shared) -->
@@ -178,9 +178,9 @@
 
   <!-- ==================== PACKAGE 4: CANONICAL EXCEPTIONS (BOTTOM RIGHT) ==================== -->
   <g id="pkg-exceptions">
-    <path class="pkg-tab" d="M 1290 612 L 1290 588 L 1665 588 L 1680 612 Z" />
-    <rect class="pkg-body" x="1290" y="612" width="780" height="590" />
-    <text class="pkg-title" x="1304" y="605">shared.domain.exception + purchase.domain.exception</text>
+    <path class="pkg-tab" d="M 1290 612 L 1290 588 L 1755 588 L 1770 612 Z" />
+    <rect class="pkg-body" x="1290" y="612" width="780" height="612" />
+    <text class="pkg-title" x="1304" y="605">shared.domain.exception + purchase.application.usecase</text>
 
     <!-- Shared Base Exceptions -->
     <g id="cls-not-found-ex">
@@ -188,9 +188,9 @@
       <text class="stereo" x="1487" y="654" text-anchor="middle">«abstract» · HTTP 404 (ADR-058)</text>
       <text class="cls-name-it" x="1487" y="672" text-anchor="middle">NotFoundException</text>
       <line class="cls-sep" x1="1320" y1="680" x2="1655" y2="680" />
-      <text class="member" x="1334" y="700">- code : String = "not_found"</text>
+      <text class="member" x="1334" y="700">+ errorCode() : String = "not_found"</text>
       <line class="cls-sep" x1="1320" y1="712" x2="1655" y2="712" />
-      <text class="member" x="1334" y="732">+ httpStatus() : 404</text>
+      <text class="member-muted" x="1334" y="732">// El status HTTP lo decide el advice global</text>
     </g>
 
     <g id="cls-conflict-ex">
@@ -198,43 +198,48 @@
       <text class="stereo" x="1872" y="654" text-anchor="middle">«abstract» · HTTP 409 (ADR-058)</text>
       <text class="cls-name-it" x="1872" y="672" text-anchor="middle">ConflictException</text>
       <line class="cls-sep" x1="1705" y1="680" x2="2040" y2="680" />
-      <text class="member" x="1719" y="700">- code : String = "already_invoiced"</text>
+      <text class="member" x="1719" y="700">- errorCode : String</text>
       <line class="cls-sep" x1="1705" y1="712" x2="2040" y2="712" />
-      <text class="member" x="1719" y="732">+ httpStatus() : 409</text>
+      <text class="member" x="1719" y="732">+ errorCode() : String</text>
     </g>
 
     <!-- Purchase Specific Exceptions -->
     <g id="cls-pn-not-found">
-      <rect class="cls-box fill-error" x="1320" y="838" width="335" height="126" />
-      <text class="stereo" x="1487" y="856" text-anchor="middle">«exception» · purchase.domain (ADR-063)</text>
+      <rect class="cls-box fill-error" x="1320" y="838" width="335" height="150" />
+      <text class="stereo" x="1487" y="856" text-anchor="middle">«exception» · purchase.application.usecase</text>
       <text class="cls-name" x="1487" y="874" text-anchor="middle">PurchaseNoteNotFoundException</text>
       <line class="cls-sep" x1="1320" y1="882" x2="1655" y2="882" />
-      <text class="member" x="1334" y="902">- id : PurchaseNoteId</text>
-      <line class="cls-sep" x1="1320" y1="914" x2="1655" y2="914" />
-      <text class="member" x="1334" y="934">+ of(PurchaseNoteId) : Exception</text>
+      <text class="member" x="1334" y="902">- exercise : Integer</text>
+      <text class="member" x="1334" y="918">- number : Integer</text>
+      <line class="cls-sep" x1="1320" y1="930" x2="1655" y2="930" />
+      <text class="member" x="1334" y="950">+ exercise() : Integer</text>
+      <text class="member" x="1334" y="966">+ number() : Integer</text>
     </g>
 
     <g id="cls-pn-invoiced">
-      <rect class="cls-box fill-error" x="1705" y="838" width="335" height="126" />
-      <text class="stereo" x="1872" y="856" text-anchor="middle">«exception» · purchase.domain (ADR-063)</text>
+      <rect class="cls-box fill-error" x="1705" y="838" width="335" height="150" />
+      <text class="stereo" x="1872" y="856" text-anchor="middle">«exception» · purchase.application.usecase</text>
       <text class="cls-name" x="1872" y="874" text-anchor="middle">PurchaseNoteAlreadyInvoicedException</text>
       <line class="cls-sep" x1="1705" y1="882" x2="2040" y2="882" />
       <text class="member" x="1719" y="902">- id : PurchaseNoteId</text>
-      <line class="cls-sep" x1="1705" y1="914" x2="2040" y2="914" />
-      <text class="member" x="1719" y="934">+ of(PurchaseNoteId) : Exception</text>
+      <line class="cls-sep" x1="1705" y1="930" x2="2040" y2="930" />
+      <text class="member" x="1719" y="950">+ id() : PurchaseNoteId</text>
+      <text class="member-muted" x="1719" y="966">// errorCode = "already_invoiced"</text>
     </g>
 
     <!-- Other Canonical Exceptions in shared -->
     <g id="cls-other-ex">
-      <rect class="cls-box fill-shared" x="1320" y="1008" width="720" height="168" />
+      <rect class="cls-box fill-shared" x="1320" y="1008" width="720" height="190" />
       <text class="stereo" x="1680" y="1026" text-anchor="middle">Resto de la Taxonomía Canónica · shared.domain.exception (ADR-058)</text>
       <text class="cls-name" x="1680" y="1044" text-anchor="middle">Jerarquía Única de Errores HTTP (traducida por GlobalExceptionHandler)</text>
       <line class="cls-sep" x1="1320" y1="1052" x2="2040" y2="1052" />
       <text class="member" x="1336" y="1074">• MalformedPayloadException → HTTP 400 (payload malformado)</text>
-      <text class="member" x="1336" y="1094">• DomainException / InvalidValueException → HTTP 422 / 400 (validación)</text>
-      <text class="member" x="1336" y="1114">• TechnicalFailureException → HTTP 503 (technical_error · fallo JDBC/ERP)</text>
-      <line class="cls-sep" x1="1320" y1="1128" x2="2040" y2="1128" />
-      <text class="member-muted" x="1336" y="1150">// El módulo purchase ya no declara un enum cerrado de errores propio</text>
+      <text class="member" x="1336" y="1094">• DomainException → HTTP 422 (regla de negocio del agregado)</text>
+      <text class="member" x="1336" y="1114">• InvalidValueException → HTTP 400 (extiende MalformedPayloadException)</text>
+      <text class="member" x="1336" y="1134">• MissingReferenceException → HTTP 422 (referencias del catálogo)</text>
+      <text class="member" x="1336" y="1154">• TechnicalFailureException → HTTP 503 (technical_error · fallo JDBC/ERP)</text>
+      <line class="cls-sep" x1="1320" y1="1168" x2="2040" y2="1168" />
+      <text class="member-muted" x="1336" y="1190">// El módulo purchase ya no declara un enum cerrado de errores propio</text>
     </g>
   </g>
 
@@ -250,8 +255,8 @@
       <text class="stereo" x="300" y="876" text-anchor="middle">«adapter» · @Component · erp.adapter=wingest</text>
       <text class="cls-name" x="300" y="894" text-anchor="middle">WingestPurchaseNoteGateway</text>
       <line class="cls-sep" x1="80" y1="902" x2="520" y2="902" />
-      <text class="member" x="94" y="922">- headerRepo : WingestPurchaseNoteJpaRepository</text>
-      <text class="member" x="94" y="938">- lineRepo : WingestPurchaseNoteLineJpaRepository</text>
+      <text class="member" x="94" y="922">- headerRepository : WingestPurchaseNoteJpaRepository</text>
+      <text class="member" x="94" y="938">- lineRepository : WingestPurchaseNoteLineJpaRepository</text>
       <line class="cls-sep" x1="80" y1="950" x2="520" y2="950" />
       <text class="member" x="94" y="970">+ exists(PurchaseNoteId) : boolean</text>
       <text class="member" x="94" y="986">+ isAlreadyInvoiced(PurchaseNoteId) : boolean</text>
@@ -269,8 +274,8 @@
       <text class="cls-name-it" x="890" y="894" text-anchor="middle">WingestPurchaseNoteJpaRepository</text>
       <line class="cls-sep" x1="600" y1="902" x2="1180" y2="902" />
       <line class="cls-sep" x1="600" y1="907" x2="1180" y2="907" />
-      <text class="member" x="614" y="928">+ existsByIdCanAndIdEjealbAndIdNumalb(can, eje, num) : boolean</text>
-      <text class="member" x="614" y="946">+ findBillingStatusByIdCanAndIdEjealbAndIdNumalb(...) : BillingStatus</text>
+      <text class="member" x="614" y="928">+ findByIdCanAndIdEjealbAndIdNumalb(can, ejealb, numalb)</text>
+      <text class="member" x="614" y="946">+ findBillingStatusByIdCanAndIdEjealbAndIdNumalb(...) : PurchaseNoteBillingStatus</text>
       <text class="member" x="614" y="964">+ delete(PurchaseNoteEntity) : void</text>
     </g>
 
@@ -281,7 +286,7 @@
       <text class="cls-name-it" x="890" y="1068" text-anchor="middle">WingestPurchaseNoteLineJpaRepository</text>
       <line class="cls-sep" x1="600" y1="1076" x2="1180" y2="1076" />
       <line class="cls-sep" x1="600" y1="1081" x2="1180" y2="1081" />
-      <text class="member" x="614" y="1102">+ findBy...OrderByIdentificationNumlinAsc(...) : List[LineEntity]</text>
+      <text class="member" x="614" y="1102">+ findBy...OrderByIdentificationNumlinAsc(...) : List[PurchaseNoteLineEntity]</text>
       <text class="member" x="614" y="1120">+ deleteAll(Iterable[PurchaseNoteLineEntity]) : void</text>
       <text class="member-muted" x="614" y="1140">// Se borran antes que la cabecera por restricción FK albfaclp → albfaccp</text>
     </g>
@@ -368,7 +373,7 @@
     <text class="legend-txt" x="876" y="1344">Shared (VO / Excepciones base)</text>
 
     <rect class="cls-box fill-error" x="1115" y="1330" width="18" height="18" />
-    <text class="legend-txt" x="1141" y="1344">Excepciones de dominio (purchase)</text>
+    <text class="legend-txt" x="1141" y="1344">Excepciones de purchase (application)</text>
 
     <rect class="cls-box fill-adapter" x="1410" y="1330" width="18" height="18" />
     <text class="legend-txt" x="1436" y="1344">Adaptador Wingest</text>

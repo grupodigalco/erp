@@ -5,12 +5,11 @@ import com.digalco.erp.purchase.application.dto.AuditPurchaseNoteBatchCommand;
 import com.digalco.erp.purchase.application.dto.DeletePurchaseNoteCommand;
 import com.digalco.erp.purchase.application.dto.PurchaseNoteCommand;
 import com.digalco.erp.purchase.application.dto.PurchaseNoteDto;
+import com.digalco.erp.purchase.application.ports.ErpPurchaseNoteAuditGateway;
+import com.digalco.erp.purchase.application.ports.ErpPurchaseNoteGateway;
 import com.digalco.erp.purchase.application.ports.ErpPurchasePaymentMethodReferenceGateway;
 import com.digalco.erp.purchase.application.ports.ErpPurchaseProductReferenceGateway;
 import com.digalco.erp.purchase.application.ports.ErpPurchaseProviderReferenceGateway;
-import com.digalco.erp.purchase.application.ports.ErpPurchaseNoteAuditGateway;
-import com.digalco.erp.purchase.application.ports.ErpPurchasePaymentMethodReferenceGateway;
-import com.digalco.erp.purchase.application.ports.ErpPurchaseNoteGateway;
 import com.digalco.erp.purchase.application.usecase.AuditPurchaseNoteBatchUseCase;
 import com.digalco.erp.purchase.application.usecase.AuditPurchaseNoteUseCase;
 import com.digalco.erp.purchase.application.usecase.DeletePurchaseNoteUseCase;
@@ -35,7 +34,6 @@ import com.digalco.erp.shared.application.audit.http.AuditBatchResultDto;
 import com.digalco.erp.shared.application.audit.http.AuditDiscrepancyDto;
 import com.digalco.erp.shared.application.audit.http.AuditResultDto;
 import com.digalco.erp.shared.application.usecase.PaymentMethodLocator;
-import com.digalco.erp.shared.application.usecase.PostalCodeProjectionResolver;
 import com.digalco.erp.shared.domain.valueobjects.fiscal.Exercise;
 import com.digalco.erp.shared.domain.valueobjects.fiscal.NoteNumber;
 import com.digalco.erp.shared.infrastructure.erp.wingest.counter.key.DomainCounterKey;
@@ -62,7 +60,6 @@ import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
 import org.springframework.jdbc.core.ConnectionCallback;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import java.math.BigDecimal;
 import java.sql.Timestamp;
@@ -197,9 +194,6 @@ class PurchaseNoteLifecycleIT extends AbstractMssqlIT {
 
     @Autowired
     private JdbcTemplate jdbcTemplate;
-
-    @MockitoBean
-    private PostalCodeProjectionResolver postalCodeProjectionResolver;
 
     @BeforeEach
     void seedTheMasterDataTheGuardsResolveAgainst() {

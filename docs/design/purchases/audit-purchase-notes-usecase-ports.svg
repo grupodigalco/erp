@@ -67,11 +67,11 @@
 
     <g id="cls-controller">
       <rect class="cls-box fill-ctrl" x="80" y="130" width="540" height="134" />
-      <text class="stereo" x="350" y="148" text-anchor="middle">«rest-controller» · erp.adapter=wingest</text>
+      <text class="stereo" x="350" y="148" text-anchor="middle">«rest-controller» · @RequestMapping("/api/purchase-notes")</text>
       <text class="cls-name" x="350" y="166" text-anchor="middle">PurchaseNoteAuditController</text>
       <line class="cls-sep" x1="80" y1="174" x2="620" y2="174" />
-      <text class="member" x="94" y="192">- auditUseCase : AuditPurchaseNoteUseCase</text>
-      <text class="member" x="94" y="208">- batchUseCase : AuditPurchaseNoteBatchUseCase</text>
+      <text class="member" x="94" y="192">- auditPurchaseNoteUseCase : AuditPurchaseNoteUseCase</text>
+      <text class="member" x="94" y="208">- auditPurchaseNoteBatchUseCase : AuditPurchaseNoteBatchUseCase</text>
       <line class="cls-sep" x1="80" y1="218" x2="620" y2="218" />
       <text class="member" x="94" y="236">+ audit(PurchaseNoteRequest) : ResponseEntity[?]</text>
       <text class="member" x="94" y="252">+ auditBatch(AuditPurchaseNoteBatchRequest) : ResponseEntity[?]</text>
@@ -87,7 +87,7 @@
     <!-- AuditPurchaseNoteUseCase -->
     <g id="cls-uc-single">
       <rect class="cls-box fill-usecase" x="80" y="378" width="460" height="122" />
-      <text class="stereo" x="310" y="396" text-anchor="middle">«use-case» · final</text>
+      <text class="stereo" x="310" y="396" text-anchor="middle">«use-case» · final · @Bean auditPurchaseNoteUseCase</text>
       <text class="cls-name" x="310" y="414" text-anchor="middle">AuditPurchaseNoteUseCase</text>
       <line class="cls-sep" x1="80" y1="422" x2="540" y2="422" />
       <text class="member" x="94" y="442">- auditor : PurchaseNoteAuditor</text>
@@ -98,7 +98,7 @@
     <!-- AuditPurchaseNoteBatchUseCase -->
     <g id="cls-uc-batch">
       <rect class="cls-box fill-usecase" x="770" y="378" width="540" height="138" />
-      <text class="stereo" x="1040" y="396" text-anchor="middle">«use-case» · final</text>
+      <text class="stereo" x="1040" y="396" text-anchor="middle">«use-case» · final · @Bean auditPurchaseNoteBatchUseCase</text>
       <text class="cls-name" x="1040" y="414" text-anchor="middle">AuditPurchaseNoteBatchUseCase</text>
       <line class="cls-sep" x1="770" y1="422" x2="1310" y2="422" />
       <text class="member" x="784" y="442">- auditor : PurchaseNoteAuditor</text>
@@ -121,14 +121,15 @@
 
     <!-- PurchaseNoteAuditor -->
     <g id="cls-auditor">
-      <rect class="cls-box fill-usecase" x="480" y="610" width="415" height="148" />
-      <text class="stereo" x="687" y="628" text-anchor="middle">«service» · final</text>
+      <rect class="cls-box fill-usecase" x="480" y="610" width="415" height="166" />
+      <text class="stereo" x="687" y="628" text-anchor="middle">«service» · final · @Bean purchaseNoteAuditor</text>
       <text class="cls-name" x="687" y="646" text-anchor="middle">PurchaseNoteAuditor</text>
       <line class="cls-sep" x1="480" y1="654" x2="895" y2="654" />
       <text class="member" x="494" y="674">- gateway : ErpPurchaseNoteAuditGateway</text>
-      <text class="member" x="494" y="692">- paymentMethodRef : PaymentMethodRefGateway</text>
-      <line class="cls-sep" x1="480" y1="704" x2="895" y2="704" />
-      <text class="member" x="494" y="724">+ audit(PurchaseNote) : AuditResultDto</text>
+      <text class="member" x="494" y="690">- paymentMethodReference :</text>
+      <text class="member" x="508" y="706">ErpPurchasePaymentMethodReferenceGateway</text>
+      <line class="cls-sep" x1="480" y1="718" x2="895" y2="718" />
+      <text class="member" x="494" y="738">+ audit(PurchaseNote) : AuditResultDto</text>
     </g>
 
     <!-- ErpPurchaseNoteAuditGateway (Port) -->
@@ -159,22 +160,26 @@
       <text class="stereo" x="1760" y="148" text-anchor="middle">«aggregate-root» · final (14 atributos)</text>
       <text class="cls-name" x="1760" y="166" text-anchor="middle">PurchaseNote</text>
       <line class="cls-sep" x1="1450" y1="174" x2="2070" y2="174" />
-      <text class="member" x="1464" y="194">- id : PurchaseNoteId</text>
-      <text class="member" x="1464" y="210">- series : BillingSeries</text>
-      <text class="member" x="1464" y="226">- dates : DocumentDates</text>
-      <text class="member" x="1464" y="242">- references : References</text>
-      <text class="member" x="1464" y="258">- provider : PurchaseProvider</text>
+      <text class="member" x="1464" y="190">- id : PurchaseNoteId</text>
+      <text class="member" x="1464" y="204">- series : BillingSeries</text>
+      <text class="member" x="1464" y="218">- dates : DocumentDates</text>
+      <text class="member" x="1464" y="232">- references : References</text>
+      <text class="member" x="1464" y="246">- provider : PurchaseProvider</text>
+      <text class="member" x="1464" y="260">- commercialAgent : Optional[AgentName]</text>
+      <text class="member" x="1464" y="274">- paymentMethod : PaymentMethod</text>
 
-      <text class="member" x="1755" y="194">- paymentMethod : PaymentMethod</text>
-      <text class="member" x="1755" y="210">- billingType : BillingType</text>
-      <text class="member" x="1755" y="226">- taxConfiguration : TaxConfiguration</text>
-      <text class="member" x="1755" y="242">- totals : DocumentTotals</text>
-      <text class="member" x="1755" y="258">- lines : List[PurchaseNoteLine]</text>
+      <text class="member" x="1755" y="190">- billingType : BillingType</text>
+      <text class="member" x="1755" y="204">- taxConfiguration : TaxConfiguration</text>
+      <text class="member" x="1755" y="218">- totals : DocumentTotals</text>
+      <text class="member" x="1755" y="232">- shippingDetails : ShippingDetails</text>
+      <text class="member" x="1755" y="246">- observations : DocumentObservations</text>
+      <text class="member" x="1755" y="260">- currency : DocumentCurrency</text>
+      <text class="member" x="1755" y="274">- lines : List[PurchaseNoteLine]</text>
 
-      <line class="cls-sep" x1="1450" y1="270" x2="2070" y2="270" />
-      <text class="member" x="1464" y="290">+ create(...) : PurchaseNote</text>
-      <text class="member" x="1464" y="306">+ reconstruct(...) : PurchaseNote</text>
-      <text class="member" x="1464" y="322">+ id() : PurchaseNoteId · + lines() : List[PurchaseNoteLine]</text>
+      <line class="cls-sep" x1="1450" y1="286" x2="2070" y2="286" />
+      <text class="member" x="1464" y="306">+ create(...) : PurchaseNote</text>
+      <text class="member" x="1464" y="322">+ PurchaseNote(...) : bypass (ADR-007)</text>
+      <text class="member" x="1464" y="338">+ id() : PurchaseNoteId · + lines() : List[PurchaseNoteLine]</text>
     </g>
 
     <!-- PurchaseNoteId -->
@@ -193,7 +198,7 @@
     <!-- PurchaseNoteLine -->
     <g id="cls-purchase-note-line">
       <rect class="cls-box fill-domain" x="1450" y="394" width="620" height="146" />
-      <text class="stereo" x="1760" y="412" text-anchor="middle">«record» · línea plana sin jerarquía (10 componentes, ADR-063)</text>
+      <text class="stereo" x="1760" y="412" text-anchor="middle">«entity» · línea plana sin jerarquía (10 componentes, ADR-063)</text>
       <text class="cls-name" x="1760" y="430" text-anchor="middle">PurchaseNoteLine</text>
       <line class="cls-sep" x1="1450" y1="438" x2="2070" y2="438" />
       <text class="member" x="1464" y="458">- lineNumber : LineNumber · - sku : ProductSku · - quantity : Quantity</text>
@@ -292,7 +297,7 @@
 
     <!-- Canonical HTTP Contract DTOs (4 individual boxes) -->
     <g id="cls-dto-result">
-      <rect class="cls-box fill-port" x="1450" y="1020" width="450" height="122" />
+      <rect class="cls-box fill-port" x="1450" y="1020" width="450" height="140" />
       <text class="stereo" x="1675" y="1038" text-anchor="middle">«record» · Contrato HTTP Canónico (ADR-062)</text>
       <text class="cls-name" x="1675" y="1056" text-anchor="middle">AuditResultDto</text>
       <line class="cls-sep" x1="1450" y1="1064" x2="1900" y2="1064" />
@@ -300,6 +305,7 @@
       <text class="member" x="1464" y="1100">- discrepancies : List[AuditDiscrepancyDto]</text>
       <line class="cls-sep" x1="1450" y1="1110" x2="1900" y2="1110" />
       <text class="member" x="1464" y="1128">+ from(String, List[AuditDiscrepancy]) : AuditResultDto</text>
+      <text class="member" x="1464" y="1144">+ missingInErp(String) : AuditResultDto</text>
     </g>
 
     <g id="cls-dto-batch">
@@ -336,7 +342,7 @@
       <text class="member" x="1944" y="1274">- documentKey : String</text>
       <text class="member" x="1944" y="1290">- severity : AuditDiscrepancySeverity</text>
       <line class="cls-sep" x1="1930" y1="1300" x2="2400" y2="1300" />
-      <text class="member" x="1944" y="1320">+ of(String) : AuditUnexpectedNoteDto</text>
+      <text class="member" x="1944" y="1320">+ unexpectedInErp(String) : AuditUnexpectedNoteDto</text>
     </g>
   </g>
 
@@ -352,13 +358,12 @@
       <text class="stereo" x="1082" y="944" text-anchor="middle">«adapter» · @Component · erp.adapter=wingest</text>
       <text class="cls-name" x="1082" y="962" text-anchor="middle">WingestPurchaseNoteAuditGateway</text>
       <line class="cls-sep" x1="855" y1="970" x2="1310" y2="970" />
-      <text class="member" x="868" y="988">- headerRepo : WingestPurchaseNoteJpaRepository</text>
-      <text class="member" x="868" y="1004">- lineRepo : WingestPurchaseNoteLineJpaRepository</text>
-      <text class="member" x="868" y="1020">- snapshotMapper : PurchaseNoteAuditSnapshotMapper</text>
-      <line class="cls-sep" x1="855" y1="1030" x2="1310" y2="1030" />
-      <text class="member" x="868" y="1050">+ expectedSnapshot(PurchaseNote, PaymentMethodProjection)</text>
-      <text class="member" x="868" y="1066">+ findSnapshot(Exercise, NoteNumber)</text>
-      <text class="member" x="868" y="1082">+ findDocumentKeysByDateRange(LocalDate, LocalDate)</text>
+      <text class="member" x="868" y="988">- headerRepository : WingestPurchaseNoteJpaRepository</text>
+      <text class="member" x="868" y="1004">- lineRepository : WingestPurchaseNoteLineJpaRepository</text>
+      <line class="cls-sep" x1="855" y1="1016" x2="1310" y2="1016" />
+      <text class="member" x="868" y="1036">+ expectedSnapshot(PurchaseNote, PaymentMethodProjection)</text>
+      <text class="member" x="868" y="1052">+ findSnapshot(Exercise, NoteNumber)</text>
+      <text class="member" x="868" y="1068">+ findDocumentKeysByDateRange(LocalDate, LocalDate)</text>
     </g>
 
     <!-- JPA Repositories -->
@@ -383,14 +388,12 @@
 
     <!-- Snapshot Mapper -->
     <g id="cls-snapshot-mapper">
-      <rect class="cls-box fill-adapter" x="450" y="1264" width="440" height="132" />
-      <text class="stereo" x="670" y="1282" text-anchor="middle">«mapper» · 55 cab. / 15 lín. (ADR-063)</text>
+      <rect class="cls-box fill-adapter" x="450" y="1264" width="440" height="112" />
+      <text class="stereo" x="670" y="1282" text-anchor="middle">«utility» · static · 55 cab. / 15 lín. (ADR-063)</text>
       <text class="cls-name" x="670" y="1300" text-anchor="middle">PurchaseNoteAuditSnapshotMapper</text>
       <line class="cls-sep" x1="450" y1="1308" x2="890" y2="1308" />
-      <text class="member" x="464" y="1328">- columnCodeMap : Map[AuditColumnKey, String]</text>
-      <line class="cls-sep" x1="450" y1="1338" x2="890" y2="1338" />
-      <text class="member" x="464" y="1358">+ toSnapshot(PurchaseNoteEntity,</text>
-      <text class="member" x="478" y="1374">List[PurchaseNoteLineEntity]) : AuditSnapshot</text>
+      <text class="member" x="464" y="1330">+ toSnapshot(PurchaseNoteEntity,</text>
+      <text class="member" x="478" y="1346">List[PurchaseNoteLineEntity]) : AuditSnapshot</text>
     </g>
 
     <!-- Entity and Line Writers -->
@@ -450,7 +453,7 @@
 
   <!-- DTO Relationships -->
   <path class="rel-assoc" d="M 1900 1080 L 1926 1080" marker-end="url(#uml-arrow)" />
-  <path class="rel-assoc" d="M 1675 1142 L 1675 1192" marker-start="url(#uml-comp)" marker-end="url(#uml-arrow)" />
+  <path class="rel-assoc" d="M 1675 1160 L 1675 1192" marker-start="url(#uml-comp)" marker-end="url(#uml-arrow)" />
   <text class="mult" x="1660" y="1158">1</text>
   <text class="mult" x="1685" y="1188">0..*</text>
 
@@ -462,7 +465,7 @@
   <path class="rel-depend" d="M 1310 645 L 1378 645 L 1378 242 L 1446 242" marker-end="url(#uml-arrow)" />
   <text class="rel-label" x="1384" y="445">«usa»</text>
 
-  <path class="rel-depend" d="M 687 758 L 687 848 L 1396 848 L 1396 694 L 1446 694" marker-end="url(#uml-arrow)" />
+  <path class="rel-depend" d="M 687 776 L 687 848 L 1396 848 L 1396 694 L 1446 694" marker-end="url(#uml-arrow)" />
   <text class="rel-label" x="1040" y="841">«usa»</text>
 
   <!-- ==================== LEGEND ==================== -->

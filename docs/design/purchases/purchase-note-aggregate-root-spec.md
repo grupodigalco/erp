@@ -136,7 +136,7 @@ constructor canónico del record sólo asigna.
 |---|---|---|---|
 | `InvalidPurchaseNoteException` | `MalformedPayloadException` | **400** | Un componente obligatorio es nulo |
 | `InvalidPurchaseNoteValueException` | `InvalidValueException` | **400** | Un valor o una invariante no se cumple |
-| `InvalidObservationTextException` | `InvalidValueException` | **400** | Un texto de observación en blanco |
+| `InvalidObservationTextException` | `DomainException` | **422** | Un texto de observación en blanco |
 | `PurchaseNotePaymentDaysTooManyException` | `DomainException` | **422** | Más de dos días de vencimiento |
 | `PurchaseNotePaymentMethodTooLongException` | `DomainException` | **422** | El código resuelto no cabe en `FORPAG` |
 | `PurchaseNoteProviderNotFoundException` | `MissingReferenceException` | **422** | El proveedor no existe |
