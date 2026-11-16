@@ -1,0 +1,93 @@
+# docker-compose.prod.yml — stack del ERP Bridge para un servidor Linux remoto
+# (Ubuntu, x86_64). NO modifica docker-compose.yml (stack de desarrollo, Apple Silicon).
+#
+# Diferencias respecto a docker-compose.yml:
+#   - sqlserver: mssql/server:2022-latest (imagen oficial x86_64) + MSSQL_PID=Developer.
+#     azure-sql-edge queda fuera porque está orientada a ARM64 (ver comentario del compose dev).
+#   - Se eliminan los bind-mounts de /usr/share/zoneinfo/Europe/Madrid: en un servidor
+#     minimalista esa ruta puede no existir y el montaje rompería el arranque.
+#     La zona horaria queda como variable de entorno TZ.
+#   - sqlserver NO publica el puerto 1433: sólo es accesible desde la red interna de Docker.
+#     Para entrar al motor: docker compose -f docker-compose.prod.yml exec sqlserver
+#     /opt/mssql-tools/bin/sqlcmd -S localhost -U sa -P "$DB_PASSWORD"
+#   - db-init usa una imagen fijada por digest (inmutable) con la ruta de sqlcmd verificada
+#     contra esa imagen: /opt/mssql-tools/bin/sqlcmd
+#     (sqlcmd v13.1: no requiere el flag -C, a diferencia de las variantes sqlcmd 18).
+#
+# Requisitos del host: Docker Engine + Compose v2, tzdata no es necesario, y
+# mssql/server:2022-latest exige >= 2 GB de RAM asignados al contenedor.
+#
+# Uso:
+#   docker compose -f docker-compose.prod.yml up -d --build
+#   docker compose -f docker-compose.prod.yml logs -f app
+#   docker compose -f docker-compose.prod.yml down          (conserva el volumen)
+#   docker compose -f docker-compose.prod.yml down -v       (borra también los datos)
+
+services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: erp-sqlserver-prod
+    environment:
+      TZ: "Europe/Madrid"
+      ACCEPT_EULA: ${ACCEPT_EULA}
+      MSSQL_SA_PASSWORD: ${DB_PASSWORD}
+      MSSQL_PID: "Developer"
+    # Sin sección `ports:` a propósito: 1433 no se publica al host,
+    # sólo queda accesible en la red interna del proyecto Docker.
+    volumes:
+      - mssql_data:/var/opt/mssql
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c '</dev/tcp/127.0.0.1/1433' || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 15s
+    restart: unless-stopped
+
+  db-init:
+    # Imagen fijada por digest: `latest` es mutable y en el registro actual ya no
+    # publica tags versionadas (mssql-tools18 / mssql-tools2022 no existen en MCR).
+    # Digest = manifest list multi-arch (linux/amd64 incluido).
+    # Equivalente por tag: mcr.microsoft.com/mssql-tools:latest
+    # Ruta verificada dentro de la imagen: /opt/mssql-tools/bin/sqlcmd
+    image: mcr.microsoft.com/mssql-tools@sha256:62556500522072535cb3df2bb5965333dded9be47000473e9e0f84118e248642
+    container_name: erp-db-init-prod
+    env_file:
+      - .env
+    volumes:
+      - ./test-support/src/main/resources/seed/wingest-schema.sql:/init/wingest-schema.sql:ro
+    command:
+      - /bin/sh
+      - -c
+      - >-
+        /opt/mssql-tools/bin/sqlcmd -b -S sqlserver -U sa -P "$$DB_PASSWORD" -Q "IF NOT EXISTS (SELECT name FROM sys.databases WHERE name = N'$$DB_NAME') CREATE DATABASE [$$DB_NAME];" &&
+        RAW=$(/opt/mssql-tools/bin/sqlcmd -b -S sqlserver -U sa -P "$$DB_PASSWORD" -d "$$DB_NAME" -h -1 -W -Q "SET NOCOUNT ON; SELECT COUNT(*) FROM sys.tables WHERE name = 'newcontador';") &&
+        COUNT=$(printf '%s\n' "$$RAW" | grep -E '^[0-9]+$' | head -1);
+        if [ -z "$$COUNT" ]; then echo "ERROR: could not determine whether the Wingest schema is initialized in '$$DB_NAME'."; exit 1; fi;
+        if [ "$$COUNT" = "0" ]; then echo "Initializing the Wingest schema in '$$DB_NAME' from /init/wingest-schema.sql..."; /opt/mssql-tools/bin/sqlcmd -b -S sqlserver -U sa -P "$$DB_PASSWORD" -d "$$DB_NAME" -i /init/wingest-schema.sql; else echo "Wingest schema already initialized in '$$DB_NAME' (table 'newcontador' exists); skipping DDL."; fi
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+    restart: "no"
+
+  app:
+    build:
+      context: .
+      dockerfile: ./Dockerfile
+    container_name: erp-app-prod
+    env_file:
+      - .env
+    environment:
+      TZ: Europe/Madrid
+      SPRING_PROFILES_ACTIVE: dev
+      DB_HOST: sqlserver
+    ports:
+      - "8085:8085"
+    depends_on:
+      db-init:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+# Volumen nombrado para persistir la BD entre reinicios del contenedor.
+volumes:
+  mssql_data:
