@@ -265,7 +265,7 @@
 
   <!-- ==================== PACKAGE 5: CROSS-MODULE PUBLIC APIS and EXCEPTIONS (RIGHT) ==================== -->
   <g id="pkg-crossmodule">
-    <path class="pkg-tab" d="M 1430 112 L 1430 88 L 1940 88 L 1955 112 Z" />
+    <path class="pkg-tab" d="M 1430 112 L 1430 88 L 2145 88 L 2160 112 Z" />
     <rect class="pkg-body" x="1430" y="112" width="1100" height="1250" />
     <text class="pkg-title" x="1444" y="105">APIs Públicas de Otros Módulos + Taxonomía Canónica de Excepciones (ADR-023 / 031 / 033 / 058)</text>
 
@@ -346,9 +346,9 @@
   <text class="mult" x="682" y="1192">1</text>
   <text class="mult" x="704" y="1192">1..*</text>
 
-  <!-- WingestSalesNoteGateway implements ErpSalesNoteGateway (direct vertical corridor at x=210) -->
-  <path class="rel-realize" d="M 210 1470 L 210 956" marker-end="url(#uml-realize)" />
-  <text class="rel-label" x="220" y="1392">«realiza»</text>
+  <!-- WingestSalesNoteGateway implements ErpSalesNoteGateway (routed through left margin x=65 to avoid SalesNote) -->
+  <path class="rel-realize" d="M 80 1530 L 65 1530 L 65 834 L 76 834" marker-end="url(#uml-realize)" />
+  <text class="rel-label" x="72" y="1392">«realiza»</text>
 
   <!-- Gateway -> Repos & CounterService (spacious bottom lanes inside pkg-wingest) -->
   <path class="rel-assoc" d="M 600 1550 L 636 1550" marker-end="url(#uml-arrow)" />
