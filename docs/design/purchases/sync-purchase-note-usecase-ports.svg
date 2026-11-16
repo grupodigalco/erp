@@ -72,10 +72,10 @@
 
     <g id="cls-controller">
       <rect class="cls-box fill-ctrl" x="410" y="130" width="600" height="132" />
-      <text class="stereo" x="710" y="148" text-anchor="middle">«rest-controller» · @RequestMapping("/api/purchase-notes") · erp.adapter=wingest</text>
+      <text class="stereo" x="710" y="148" text-anchor="middle">«rest-controller» · @RequestMapping("/api/purchase-notes")</text>
       <text class="cls-name" x="710" y="166" text-anchor="middle">PurchaseNoteSyncController</text>
       <line class="cls-sep" x1="410" y1="174" x2="1010" y2="174" />
-      <text class="member" x="424" y="194">- syncUseCase : SyncPurchaseNoteUseCase</text>
+      <text class="member" x="424" y="194">- syncPurchaseNoteUseCase : SyncPurchaseNoteUseCase</text>
       <line class="cls-sep" x1="410" y1="206" x2="1010" y2="206" />
       <text class="member" x="424" y="226">+ sync(PurchaseNoteRequest) : ResponseEntity[?]</text>
       <text class="member-muted" x="424" y="244">// POST /sync → 200 albarán rehidratado (ADR-035) · 400 / 409 / 422 / 503</text>
@@ -91,7 +91,7 @@
     <!-- HERO: SyncPurchaseNoteUseCase -->
     <g id="cls-usecase">
       <rect class="cls-box fill-usecase" x="320" y="380" width="760" height="270" />
-      <text class="stereo" x="700" y="398" text-anchor="middle">«use-case» · final · @Bean (PurchaseNoteConfiguration)</text>
+      <text class="stereo" x="700" y="398" text-anchor="middle">«use-case» · final · @Bean syncPurchaseNoteUseCase (PurchaseNoteConfiguration)</text>
       <text class="cls-name" x="700" y="416" text-anchor="middle">SyncPurchaseNoteUseCase</text>
       <line class="cls-sep" x1="320" y1="424" x2="1080" y2="424" />
       <text class="member" x="334" y="444">- purchaseNoteRepository : ErpPurchaseNoteGateway</text>
@@ -142,7 +142,7 @@
     <!-- Collaborator: PurchaseNoteDtoMapper -->
     <g id="cls-dto-mapper">
       <rect class="cls-box fill-usecase" x="960" y="716" width="370" height="236" />
-      <text class="stereo" x="1145" y="734" text-anchor="middle">«mapper» · final · application.mapper</text>
+      <text class="stereo" x="1145" y="734" text-anchor="middle">«mapper» · final · @Bean purchaseNoteDtoMapper</text>
       <text class="cls-name" x="1145" y="752" text-anchor="middle">PurchaseNoteDtoMapper</text>
       <line class="cls-sep" x1="960" y1="760" x2="1330" y2="760" />
       <line class="cls-sep" x1="960" y1="765" x2="1330" y2="765" />
@@ -184,14 +184,14 @@
       <text class="member" x="395" y="1236">- lines : List[PurchaseNoteLine] «1..*»</text>
 
       <line class="cls-sep" x1="80" y1="1250" x2="690" y2="1250" />
-      <text class="member" x="94" y="1270">+ create(...) : PurchaseNote   ·   + reconstruct(...) : PurchaseNote</text>
-      <text class="member-muted" x="94" y="1290">// Valida invariantes del agregado (ADR-063)</text>
+      <text class="member" x="94" y="1270">+ create(...) : PurchaseNote   ·   + PurchaseNote(...) : bypass (ADR-007)</text>
+      <text class="member-muted" x="94" y="1290">// create() valida invariantes; el bypass es el constructor canónico (ADR-007)</text>
     </g>
 
     <!-- PurchaseNoteLine -->
     <g id="cls-purchasenoteline">
       <rect class="cls-box fill-domain" x="750" y="1076" width="580" height="260" />
-      <text class="stereo" x="1040" y="1094" text-anchor="middle">«entity / record» · línea plana (sin jerarquía, packs ni extensiones)</text>
+      <text class="stereo" x="1040" y="1094" text-anchor="middle">«entity» · línea plana (sin jerarquía, packs ni extensiones)</text>
       <text class="cls-name" x="1040" y="1112" text-anchor="middle">PurchaseNoteLine</text>
       <line class="cls-sep" x1="750" y1="1120" x2="1330" y2="1120" />
 
@@ -208,7 +208,7 @@
       <text class="member" x="1040" y="1206">- batches : List[LineBatchAllocation]</text>
 
       <line class="cls-sep" x1="750" y1="1222" x2="1330" y2="1222" />
-      <text class="member" x="764" y="1244">+ create(...) : PurchaseNoteLine   ·   + reconstruct(...) : PurchaseNoteLine</text>
+      <text class="member" x="764" y="1244">+ create(...) : PurchaseNoteLine   ·   + PurchaseNoteLine(...) : bypass</text>
       <text class="member-muted" x="764" y="1264">// 10 atributos · trazabilidad excluyente entre series y lotes (ADR-063)</text>
     </g>
   </g>
@@ -225,8 +225,8 @@
       <text class="stereo" x="340" y="1488" text-anchor="middle">«adapter» · @Component · erp.adapter=wingest</text>
       <text class="cls-name" x="340" y="1506" text-anchor="middle">WingestPurchaseNoteGateway</text>
       <line class="cls-sep" x1="80" y1="1514" x2="600" y2="1514" />
-      <text class="member" x="94" y="1534">- headerRepo : WingestPurchaseNoteJpaRepository</text>
-      <text class="member" x="94" y="1550">- lineRepo : WingestPurchaseNoteLineJpaRepository</text>
+      <text class="member" x="94" y="1534">- headerRepository : WingestPurchaseNoteJpaRepository</text>
+      <text class="member" x="94" y="1550">- lineRepository : WingestPurchaseNoteLineJpaRepository</text>
       <text class="member" x="94" y="1566">- counterService : WingestCounterService</text>
       <line class="cls-sep" x1="80" y1="1576" x2="600" y2="1576" />
       <text class="member" x="94" y="1596">+ save(PurchaseNote, PaymentMethodProjection) «@Transactional»</text>
@@ -238,14 +238,15 @@
     <g id="cls-repos">
       <rect class="cls-box fill-adapter" x="640" y="1470" width="580" height="206" />
       <text class="stereo" x="930" y="1488" text-anchor="middle">«interface» · Spring Data JPA (SQL Server / Wingest)</text>
-      <text class="cls-name-it" x="930" y="1506" text-anchor="middle">WingestPurchaseNoteJpaRepository / LineJpaRepository</text>
-      <line class="cls-sep" x1="640" y1="1514" x2="1220" y2="1514" />
-      <text class="member" x="654" y="1536">Cabecera (albfaccp) · clave (CAN='B', EJEALB 2 díg., NUMALB):</text>
-      <text class="member" x="668" y="1552">+ findByIdCanAndIdEjealbAndIdNumalb(...)</text>
-      <text class="member" x="668" y="1568">+ findBillingStatusByIdCanAndIdEjealbAndIdNumalb(...)</text>
-      <line class="cls-sep" x1="640" y1="1582" x2="1220" y2="1582" />
-      <text class="member" x="654" y="1604">Líneas (albfaclp) · FK albfaclp → albfaccp:</text>
-      <text class="member" x="668" y="1620">+ findBy...OrderByIdentificationNumlinAsc(...)</text>
+      <text class="cls-name-it" x="930" y="1500" text-anchor="middle">WingestPurchaseNoteJpaRepository</text>
+      <text class="cls-name-it" x="930" y="1517" text-anchor="middle">/ WingestPurchaseNoteLineJpaRepository</text>
+      <line class="cls-sep" x1="640" y1="1526" x2="1220" y2="1526" />
+      <text class="member" x="654" y="1548">Cabecera (albfaccp) · clave (CAN='B', EJEALB 2 díg., NUMALB):</text>
+      <text class="member" x="668" y="1564">+ findByIdCanAndIdEjealbAndIdNumalb(...)</text>
+      <text class="member" x="668" y="1580">+ findBillingStatusByIdCanAndIdEjealbAndIdNumalb(...)</text>
+      <line class="cls-sep" x1="640" y1="1592" x2="1220" y2="1592" />
+      <text class="member" x="654" y="1614">Líneas (albfaclp) · FK albfaclp → albfaccp:</text>
+      <text class="member" x="668" y="1630">+ findBy...OrderByIdentificationNumlinAsc(...)</text>
     </g>
 
     <!-- Wingest Mappers -->
@@ -260,7 +261,8 @@
       <text class="member" x="1274" y="1584">• PurchaseNoteDocumentKeyMapper</text>
       <line class="cls-sep" x1="1260" y1="1598" x2="1780" y2="1598" />
       <text class="member-muted" x="1274" y="1618">// Ejercicio a 2 dígitos (ADR-037) · canal 'B' fijo</text>
-      <text class="member-muted" x="1274" y="1634">// Cap de FORPAG (2) → 400 TooLong (ADR-009)</text>
+      <text class="member-muted" x="1274" y="1634">// Cap de FORPAG (2) → 422 TooLong (ADR-009)</text>
+      <text class="member-muted" x="1274" y="1650">// Días de pago > 2 (DIAPAG1/DIAPAG2) → 422 TooManyDays</text>
     </g>
 
     <!-- WingestCounterService (shared) -->
@@ -340,7 +342,7 @@
       <text class="cls-name-it" x="2270" y="366" text-anchor="middle">LocatePaymentMethodUseCase</text>
       <line class="cls-sep" x1="2040" y1="374" x2="2500" y2="374" />
       <line class="cls-sep" x1="2040" y1="379" x2="2500" y2="379" />
-      <text class="member" x="2054" y="402">+ locate(String name) : Result[Projection, ...]</text>
+      <text class="member" x="2054" y="402">+ locate(String name) : Result[PaymentMethodProjection, ...]</text>
       <line class="cls-sep" x1="2040" y1="418" x2="2500" y2="418" />
       <text class="member-muted" x="2054" y="440">// Devuelve PaymentMethodProjection</text>
     </g>
@@ -365,7 +367,7 @@
 
       <text class="member" x="1478" y="798">• MalformedPayloadException → HTTP 400 (validación estructural / payload)</text>
       <text class="member" x="1478" y="818">• DomainException → HTTP 422 (regla de negocio del agregado)</text>
-      <text class="member" x="1478" y="838">• ConflictException → HTTP 409 (code = already_invoiced · NUMFAC positivo)</text>
+      <text class="member" x="1478" y="838">• ConflictException → HTTP 409 (errorCode = already_invoiced · NUMFAC positivo)</text>
       <text class="member" x="1478" y="858">• MissingReferenceException → HTTP 422 (provider_not_found · payment_method_not_found · product_not_found)</text>
       <text class="member" x="1478" y="878">• NotFoundException → HTTP 404   ·   • TechnicalFailureException → HTTP 503 (technical_error)</text>
 

@@ -146,7 +146,7 @@
     <!-- PurchaseNoteLine (Entity) -->
     <g id="cls-purchasenoteline">
       <rect class="cls-box fill-entity" x="910" y="140" width="640" height="390" />
-      <text class="stereo" x="1230" y="158" text-anchor="middle">«entity / record» · línea interna plana (10 componentes)</text>
+      <text class="stereo" x="1230" y="158" text-anchor="middle">«entity» · línea interna plana (10 componentes)</text>
       <text class="cls-name" x="1230" y="176" text-anchor="middle">PurchaseNoteLine</text>
       <line class="cls-sep" x1="910" y1="184" x2="1550" y2="184" />
 
@@ -164,7 +164,7 @@
 
       <line class="cls-sep" x1="910" y1="296" x2="1550" y2="296" />
       <text class="member" x="924" y="318">+ create(...) : PurchaseNoteLine</text>
-      <text class="member" x="924" y="336">+ reconstruct(...) : PurchaseNoteLine</text>
+      <text class="member" x="924" y="336">+ PurchaseNoteLine(...) : bypass</text>
       <text class="member" x="924" y="354">+ lineTotal() : Amount   ·   + vatType() : ProductVatType</text>
       <text class="member-muted" x="924" y="378">// create() valida los 8 campos obligatorios (taxInfo nunca es null)</text>
       <text class="member-muted" x="924" y="394">// El constructor canónico es la vía de rehidratación sin reglas (ADR-007)</text>

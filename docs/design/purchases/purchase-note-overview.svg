@@ -89,7 +89,7 @@
       <text class="member" x="1450" y="220">- lines : List[PurchaseNoteLine] «1..*»</text>
 
       <line class="cls-sep" x1="90" y1="254" x2="1770" y2="254" />
-      <text class="member" x="110" y="276">+ create(...) : PurchaseNote   ·   + reconstruct(...) : PurchaseNote   ·   + id() : PurchaseNoteId   ·   + lines() : List[PurchaseNoteLine]</text>
+      <text class="member" x="110" y="276">+ create(...) : PurchaseNote   ·   + PurchaseNote(...) : bypass (ADR-007)   ·   + id() : PurchaseNoteId   ·   + lines() : List[PurchaseNoteLine]</text>
       <text class="member-muted" x="110" y="296">// Exige al menos 1 línea y que la base del desglose fiscal cuadre con la suma de líneas por tipo de IVA (± portes)</text>
       <text class="member-muted" x="110" y="314">// BillingSeries es un atributo del documento (solo RECTIFYING admite cantidades negativas), nunca parte de la identidad</text>
     </g>
@@ -133,7 +133,7 @@
 
     <g id="cls-purchasenoteline">
       <rect class="cls-box fill-entity" x="950" y="420" width="490" height="190" />
-      <text class="stereo" x="1195" y="438" text-anchor="middle">«entity / record» · Línea plana (sin jerarquía, ADR-063)</text>
+      <text class="stereo" x="1195" y="438" text-anchor="middle">«entity» · Línea plana (sin jerarquía, ADR-063)</text>
       <text class="cls-name" x="1195" y="456" text-anchor="middle">PurchaseNoteLine</text>
       <line class="cls-sep" x1="950" y1="464" x2="1440" y2="464" />
       <text class="member" x="964" y="484">- lineNumber : LineNumber</text>

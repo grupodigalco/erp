@@ -220,7 +220,7 @@ albarán, sólo al dato que representan.
 |---|---|---|---|
 | `InvalidPurchaseNoteException` | `MalformedPayloadException` | **400** `validation` | Un componente obligatorio del documento es nulo |
 | `InvalidPurchaseNoteValueException` | `InvalidValueException` → `MalformedPayloadException` | **400** `validation` | Un valor o una **invariante del agregado** no se cumple |
-| `InvalidObservationTextException` | `InvalidValueException` | **400** `validation` | Un texto de observación en blanco |
+| `InvalidObservationTextException` | `DomainException` | **422** `validation` | Un texto de observación en blanco |
 | `PurchaseNoteProviderNotFoundException` | `MissingReferenceException` | **422** `provider_not_found` | El proveedor no existe en el ERP |
 | `PurchaseNotePaymentMethodNotFoundException` | `MissingReferenceException` | **422** `payment_method_not_found` | La forma de pago no existe en el catálogo |
 | `PurchaseNoteProductNotFoundException` | `MissingReferenceException` | **422** `product_not_found` | Alguno de los artículos no existe en el ERP |
@@ -713,11 +713,16 @@ selector.
 | `AuditPurchaseNoteUseCase` | Audita un albarán (bypass) y devuelve el informe |
 | `AuditPurchaseNoteBatchUseCase` | Audita un rango y añade los albaranes que el ERP tiene y Datom no envió |
 
-### 7.3 El vocabulario de errores de sincronización
+### 7.3 Los errores de referencia de la sincronización
 
-`PurchaseNoteSyncError` es el vocabulario cerrado de los errores de negocio de la
-sincronización: `provider_not_found`, `payment_method_not_found` y
-`product_not_found`. El resto de los errores son los de la taxonomía canónica
+Los **422 con código propio** (`provider_not_found`, `payment_method_not_found` y
+`product_not_found`) los producen las tres excepciones de
+`purchase/application/usecase/` que heredan de `MissingReferenceException`:
+`PurchaseNoteProviderNotFoundException`,
+`PurchaseNotePaymentMethodNotFoundException` y
+`PurchaseNoteProductNotFoundException`. El módulo **no** declara un vocabulario
+cerrado de errores propio (ADR-063 §6.2 E2, que retiró el antiguo
+`PurchaseNoteSyncError`): el resto de los errores son los de la taxonomía canónica
 (§1.9). Todos los 4xx y 5xx salen por el `GlobalExceptionHandler` global.
 
 ### 7.4 Endpoints
@@ -729,10 +734,13 @@ sincronización: `provider_not_found`, `payment_method_not_found` y
 | `POST` | `/api/purchase-notes/audit` | **200** con el `AuditResultDto` |
 | `POST` | `/api/purchase-notes/audit/batch` | **200** con el `AuditBatchResultDto` |
 
-Los cuatro controllers se publican con
-`@ConditionalOnProperty(name = "erp.adapter", havingValue = "wingest")`: un fallo
-de cableado rompe el arranque en vez de borrar el endpoint en silencio del
-OpenAPI (ADR-052).
+Los tres controllers son **agnósticos del adaptador ERP activo** (ADR-064): no
+llevan `@ConditionalOnProperty`, de modo que el endpoint no desaparece en
+silencio del OpenAPI cuando cambia el adaptador. El cableado se garantiza por la
+**inyección obligatoria por constructor** del caso de uso: sin adaptador no hay
+caso de uso, y el arranque falla con `NoSuchBeanDefinitionException`. Sólo los
+adaptadores secundarios de Wingest (`WingestPurchaseNoteGateway` y
+`WingestPurchaseNoteAuditGateway`) conservan la condición de `erp.adapter`.
 
 ### 7.5 La auditoría de consistencia
 

@@ -203,8 +203,9 @@
       <text class="stereo" x="255" y="918" text-anchor="middle">«record»</text>
       <text class="cls-name" x="255" y="936" text-anchor="middle">DocumentObservations</text>
       <line class="cls-sep" x1="80" y1="944" x2="430" y2="944" />
-      <text class="member" x="94" y="964">- value : String «obligatorio»</text>
-      <line class="cls-sep" x1="80" y1="974" x2="430" y2="974" />
+      <text class="member" x="94" y="962">- publicObservations : ObservationText [0..1]</text>
+      <text class="member" x="94" y="978">- internalObservations : ObservationText [0..1]</text>
+      <line class="cls-sep" x1="80" y1="990" x2="430" y2="990" />
     </g>
 
     <!-- ShippingDetails -->
@@ -218,19 +219,21 @@
       <text class="member" x="450" y="1092">- tracking : Tracking [0..1]</text>
       <text class="member" x="450" y="1108">- freightCost : Amount [0..1]</text>
       <line class="cls-sep" x1="80" y1="1122" x2="780" y2="1122" />
-      <text class="member-muted" x="94" y="1142">// freightCost comparte divisa con DocumentCurrency y tolera diferencia en base de IVA</text>
+      <text class="member" x="94" y="1142">+ freightVatType() : ProductVatType</text>
+      <text class="member-muted" x="94" y="1162">// freightCost comparte divisa con DocumentCurrency y tolera diferencia en base de IVA</text>
     </g>
 
     <!-- Domain Exceptions -->
     <g id="cls-exceptions">
-      <rect class="cls-box fill-error" x="80" y="1220" width="700" height="134" />
+      <rect class="cls-box fill-error" x="80" y="1220" width="700" height="146" />
       <text class="stereo" x="430" y="1238" text-anchor="middle">«exception» · purchase.domain.exception (ADR-058 / ADR-063)</text>
-      <text class="cls-name" x="430" y="1256" text-anchor="middle">Excepciones de Validación de Cabecera (HTTP 400)</text>
+      <text class="cls-name" x="430" y="1256" text-anchor="middle">Excepciones de Validación de Cabecera (HTTP 400 / 422)</text>
       <line class="cls-sep" x1="80" y1="1264" x2="780" y2="1264" />
       <text class="member" x="94" y="1284">• InvalidPurchaseNoteException extends MalformedPayloadException (invariante del agregado)</text>
       <text class="member" x="94" y="1302">• InvalidPurchaseNoteValueException extends InvalidValueException (valor inválido en VO)</text>
-      <line class="cls-sep" x1="80" y1="1314" x2="780" y2="1314" />
-      <text class="member-muted" x="94" y="1334">// Sin enum cerrado de errores propio: usa la taxonomía canónica de shared/</text>
+      <text class="member" x="94" y="1320">• InvalidObservationTextException extends DomainException (texto de observación inválido)</text>
+      <line class="cls-sep" x1="80" y1="1332" x2="780" y2="1332" />
+      <text class="member-muted" x="94" y="1352">// Sin enum cerrado de errores propio: usa la taxonomía canónica de shared/</text>
     </g>
   </g>
 
@@ -265,7 +268,7 @@
 
       <line class="cls-sep" x1="910" y1="330" x2="1550" y2="330" />
       <text class="member" x="924" y="352">+ create(...) : PurchaseNote</text>
-      <text class="member" x="924" y="370">+ reconstruct(...) : PurchaseNote</text>
+      <text class="member" x="924" y="370">+ PurchaseNote(...) : bypass (ADR-007)</text>
       <text class="member" x="924" y="388">+ id() : PurchaseNoteId   ·   + lines() : List[PurchaseNoteLine]</text>
       <text class="member-muted" x="924" y="410">// Valida 9 campos obligatorios, al menos 1 línea, coherencia de divisa,</text>
       <text class="member-muted" x="924" y="426">// retención == totals.withholdingAmount y cuadre de bases de IVA (± portes).</text>
@@ -274,7 +277,7 @@
     <!-- PurchaseNoteLine (Entity) -->
     <g id="cls-purchasenoteline">
       <rect class="cls-box fill-entity" x="910" y="560" width="640" height="260" />
-      <text class="stereo" x="1230" y="578" text-anchor="middle">«entity / record» · línea plana (sin jerarquía ni packs, ADR-063)</text>
+      <text class="stereo" x="1230" y="578" text-anchor="middle">«entity» · línea plana (sin jerarquía ni packs, ADR-063)</text>
       <text class="cls-name" x="1230" y="596" text-anchor="middle">PurchaseNoteLine</text>
       <line class="cls-sep" x1="910" y1="604" x2="1550" y2="604" />
 
