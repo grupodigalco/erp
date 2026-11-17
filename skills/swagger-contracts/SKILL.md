@@ -24,7 +24,7 @@ Swagger (SpringDoc OpenAPI 3.2.0) is the **living contract** between this bridge
 
 ## Scoring
 
-Score each diagnostic 0 (fail) / 1 (warn) / 2 (pass). Pass band: **6/6**.
+Score each diagnostic 0 (fail) / 1 (warn) / 2 (pass). Pass band: **7/7**.
 
 | # | Diagnostic | Pass criterion | How to verify |
 |---|------------|----------------|---------------|
@@ -34,8 +34,9 @@ Score each diagnostic 0 (fail) / 1 (warn) / 2 (pass). Pass band: **6/6**.
 | 4 | DTO field lacks `@Schema(description = "...")` when its meaning is not obvious from its name | Each non-trivial field carries `@Schema(description = "...")` | `grep -rn '@Schema' <module>/src/main/java/**/application/dto/` plus a manual review for fields like `String cif`, `String iban`, `LocalDate birthDate` |
 | 5 | Endpoint exposed without `Result<T, E>` mapping to HTTP status | Controller returns `Result<Ok, Err>` and the HTTP layer maps branches to status codes | `grep -rn 'Result<' <module>/src/main/java/**/infrastructure/http/controller/` — every controller method's return type wraps the use case's `Result` |
 | 6 | New endpoint declared in production code but not visible in `/v3/api-docs` | `mvn spring-boot:run -pl app` then `curl http://localhost:8080/api/v1/v3/api-docs \| jq '.paths'` shows the new path | Manual smoke test or `wget -qO- http://localhost:8080/api/v1/v3/api-docs` and grep for the path |
+| 7 | Controller carries a vendor condition (`@ConditionalOnProperty`, `@ConditionalOnBean`, `@Profile`, `@Value("${erp.adapter}")`) or depends on the ERP adapter infrastructure | The controller declares no conditional annotation, mentions no ERP selector and imports nothing from `infrastructure.erp` | `grep -rnE '@Conditional\|erp\.adapter\|infrastructure\.erp' <module>/src/main/java/**/infrastructure/http/controller/` returns empty — **enforced by the build** through `ControllerVendorNeutralityTest` (ADR-064) |
 
-**Pass band: 6/6.** Anything below is a code-review reject. Re-run after every controller or DTO change.
+**Pass band: 7/7.** Anything below is a code-review reject. Re-run after every controller or DTO change.
 
 ### 1. The four mandatory annotations
 
@@ -205,6 +206,36 @@ class ResultMapper {
 - ❌ `if (result.isError()) return ResponseEntity.status(500).body(...)` inside the controller — the controller stops being a pure delegation shell.
 - ❌ Different status codes for the same error in different controllers — Datom's typed client sees two different error shapes for one logical failure.
 
+### 7. Vendor neutrality of the HTTP layer
+
+**Core concept:** a controller is **agnostic to the active ERP adapter** (ADR-064). It declares no conditional annotation, mentions no ERP selector and imports nothing from `infrastructure.erp`. The vendor is decided **only** by the secondary adapters, through the single global `erp.adapter` selector (ADR-018).
+
+**Why it works:** the OpenAPI document is the contract Datom consumes. A controller conditioned by `erp.adapter` vanishes from that document the moment the vendor changes, and Datom receives a 404 on an endpoint it was promised. The fail-fast that ADR-052 was after does not need the condition: with no adapter there is no use case, and the mandatory constructor injection of the controller breaks the startup with `NoSuchBeanDefinitionException` instead of silently removing the endpoint.
+
+**Example (erp) — a vendor-agnostic controller:**
+
+```java
+@Tag(name = "customer", description = "Customer synchronization")
+@RestController
+@RequestMapping("/customers")
+public class CustomerController {
+
+    private final SyncCustomerUseCase syncCustomerUseCase;
+
+    public CustomerController(SyncCustomerUseCase syncCustomerUseCase) {
+        this.syncCustomerUseCase = syncCustomerUseCase;
+    }
+}
+```
+
+**Anti-pattern:**
+
+- ❌ `@ConditionalOnProperty(name = "erp.adapter", havingValue = "wingest")` on a controller — the endpoint disappears from `/v3/api-docs` when the vendor changes.
+- ❌ `@Value("${erp.adapter}")` injected into a controller — the HTTP layer now knows the vendor, and the vendorization leaks into the transport.
+- ❌ A controller importing a `Wingest*` adapter — the boundary is bound to one vendor instead of to the port.
+
+> The build enforces this: `ControllerVendorNeutralityTest` runs in every module and a repo-wide sweep runs in `app/`. A violation fails `./mvnw test` with the offending file and line.
+
 ## Project Anchors
 
 > If `AGENTS.md` or any ADR contradicts this skill, **the docs win**. This skill is the operative encoding; the docs are the truth.
@@ -214,6 +245,7 @@ Canonical sources this skill defers to (do NOT duplicate their content here — 
 - **`AGENTS.md §4`** — *API documentation with Swagger (SpringDoc OpenAPI)* — the project's golden rule for REST contract documentation; the source from which this content was extracted.
 - **`docs/architecture/adr/ADR-002-stack-tecnológico.md` §2.7 + §9** — *Documentación API* — the architectural justification (SpringDoc OpenAPI 2.x with Spring Boot 4.x, Jakarta annotations, grouping by `@Tag`).
 - **`docs/architecture/adr/ADR-002-stack-tecnológico.md` §10** — *Versionado de API* — the `/api/v1` context-path contract that all OpenAPI endpoints inherit.
+- **`docs/architecture/adr/ADR-064-controladores-agnosticos-al-adaptador-erp.md`** — *Controllers agnósticos al adaptador ERP* — the vendor neutrality of the HTTP layer (§7): the selector chooses the adapter, never the endpoint.
 - **`docs/requirements/SPEC.md`** — *RF/RNF* — the inputs that drive which endpoints exist; the response-codes table for each RF is declared in its `§X.X Respuesta` section.
 
 If `AGENTS.md §4` changes (new annotation rule, new endpoint path convention, etc.), this skill's anchors update; the scoring rubric is a *checklist* derived from the canonical docs, not an alternative source of truth. When the docs change, re-run `sdd-verify` against this skill using the same spec format as `sdd-verify-report-skill_clean_architecture.md`.

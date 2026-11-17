@@ -2,7 +2,7 @@
 id: controller-vendor-neutrality-guardrails
 module: transversal
 title: "Blindaje de la neutralidad de vendor de la capa HTTP: regla de arquitectura automática y barrido documental"
-status: in-progress
+status: closed
 updated: 2026-11-17
 rf: RF-1, RF-2, RF-3, RF-4, RF-5, RF-6, RF-7, RF-8
 ---
@@ -237,4 +237,6 @@ del **código fuente**, no del classpath.
 
 ## Next Step
 
-Cerrar la tarea, registrar la evidencia y pedir autorización de commit al owner.
+Ninguno. La tarea queda cerrada: la regla de arquitectura falla sola cuando un controller se
+condiciona por `erp.adapter`, y ADR-064 es la única referencia activa sobre la publicación de
+los controllers.

@@ -73,7 +73,7 @@
 
     <g id="cls-controller">
       <rect class="cls-box fill-ctrl" x="510" y="130" width="620" height="132" />
-      <text class="stereo" x="820" y="148" text-anchor="middle">«rest-controller» · @RequestMapping("/api/sales-notes") · erp.adapter=wingest</text>
+      <text class="stereo" x="820" y="148" text-anchor="middle">«rest-controller» · @RequestMapping("/api/sales-notes")</text>
       <text class="cls-name" x="820" y="166" text-anchor="middle">SalesNoteDeleteController</text>
       <line class="cls-sep" x1="510" y1="174" x2="1130" y2="174" />
       <text class="member" x="524" y="194">- deleteUseCase : DeleteSalesNoteUseCase</text>

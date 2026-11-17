@@ -302,6 +302,7 @@ Historic flows — **not to be used for new work**:
 - ❌ Let `app/` know about business; `app/` only wires and transports — see `clean-architecture` skill §7.
 - ❌ Invent versions. If a dependency is not in the root pom, ask first.
 - ❌ Expose a REST endpoint without Swagger annotations — see `swagger-contracts` skill.
+- ❌ Condition a REST controller by the ERP vendor (`@ConditionalOnProperty`, `@ConditionalOnBean`, `@Profile`, `@Value("${erp.adapter}")`) or let it depend on `infrastructure.erp`: the HTTP layer must not know any vendor, the selector chooses the adapter and never the endpoint (ADR-064). **Enforced by the build**: `ControllerVendorNeutralityTest` in every module plus the repo-wide sweep in `app/` fail `./mvnw test` when a controller carries a vendor condition. A new module with a controller needs its own guard test.
 - ❌ Truncate round-trip fields (CIF/IBAN/BIC) silently or `@Size` them in the DTO — see `truncation-policy` skill.
 - ❌ Name a port `ExternalXxxRepository` — use `ErpXxxGateway` — see `erp-gateway-naming` skill.
 - ❌ Validate a VO in the use case or DTO; the VO owns its invariant — see `vo-construction` skill.

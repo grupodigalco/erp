@@ -1130,8 +1130,11 @@ fila escrita: la comprobación es **anterior** al gateway.
 | `SalesNotePaymentDaysExceededException` | `DomainException` | 422 | `validation` |
 | `SalesNotePaymentMethodLookupException` | `TechnicalFailureException` | 503 | `technical_error` |
 
-Los tres controllers se publican con
-`@ConditionalOnProperty(name = "erp.adapter", havingValue = "wingest")` (ADR-052):
+Los tres controllers son **agnósticos del adaptador ERP activo** (ADR-064): no
+llevan `@ConditionalOnProperty`, de modo que el endpoint no desaparece en
+silencio del OpenAPI cuando cambia el adaptador. El cableado se garantiza por la
+**inyección obligatoria por constructor** del caso de uso: sin adaptador no hay
+caso de uso, y el arranque falla con `NoSuchBeanDefinitionException`.
 
 | Método | Ruta | Éxito | Errores |
 |---|---|---|---|
@@ -1476,7 +1479,7 @@ ADR-043-vat-regime-value-object-y-traductor-canonico.md      (el régimen fiscal
 ADR-045-auditoria-consistencia-albaran-compra-wingest.md     (motor de auditoría compartido)
 ADR-046-auditoria-por-lotes-albaran-compra-wingest.md        (RF-7d batch)
 ADR-050-http-error-contract-standardization.md               (el contrato HTTP uniforme)
-ADR-052-controller-publication-by-erp-adapter.md             (publicación por @ConditionalOnProperty)
+ADR-052-controller-publication-by-erp-adapter.md             (publicación por @ConditionalOnProperty, enmendada por ADR-064)
 ADR-053-identidad-albaran-venta-vo-y-invariantes-del-agregado.md  (la identidad es el VO SalesNoteId)
 ADR-054-politica-escala-redondeo-monetario.md                (escalas, redondeo, importes no negativos)
 ADR-056-clasificacion-canonica-fallos-sql-wingest.md         (503 technical_error)
@@ -1485,4 +1488,5 @@ ADR-059-convencion-de-casos-de-uso-sin-interfaces-ficticias.md  (casos de uso co
 ADR-060-convencion-nombres-mappers-y-traductores.md         (vocabulario de nombres de los mappers)
 ADR-061-contrato-fechas-en-formato-espanol-en-el-borde-rest.md  (fechas dd-MM-yyyy en el borde REST)
 ADR-062-contrato-http-canonico-de-auditoria-compartido.md  (el contrato HTTP de auditoría, compartido con purchase)
+ADR-064-controladores-agnosticos-al-adaptador-erp.md       (los controllers son agnósticos al adaptador ERP activo)
 ```
