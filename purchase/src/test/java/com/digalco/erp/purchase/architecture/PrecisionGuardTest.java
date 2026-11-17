@@ -11,7 +11,7 @@ import org.junit.jupiter.api.Test;
 @DisplayName("Purchase precision guard")
 class PrecisionGuardTest {
 
-    private static final Path DOMAIN_ROOT = Path.of("src/main/java/com/digalco/erp/purchase/domain");
+    private static final Path DOMAIN_ROOT = Path.of("src/main/java/com/digalco/erp/purchase/note/domain");
 
     @Test
     @DisplayName("the purchase domain does not construct a decimal value with a loss of precision")

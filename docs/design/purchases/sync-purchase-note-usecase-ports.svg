@@ -68,7 +68,7 @@
   <g id="pkg-http">
     <path class="pkg-tab" d="M 380 112 L 380 88 L 740 88 L 755 112 Z" />
     <rect class="pkg-body" x="380" y="112" width="660" height="168" />
-    <text class="pkg-title" x="394" y="105">purchase.infrastructure.http.controller</text>
+    <text class="pkg-title" x="394" y="105">purchase.note.infrastructure.http.controller</text>
 
     <g id="cls-controller">
       <rect class="cls-box fill-ctrl" x="410" y="130" width="600" height="132" />
@@ -86,7 +86,7 @@
   <g id="pkg-purchase-app">
     <path class="pkg-tab" d="M 50 356 L 50 332 L 320 332 L 335 356 Z" />
     <rect class="pkg-body" x="50" y="356" width="1310" height="650" />
-    <text class="pkg-title" x="64" y="349">purchase.application</text>
+    <text class="pkg-title" x="64" y="349">purchase.note.application</text>
 
     <!-- HERO: SyncPurchaseNoteUseCase -->
     <g id="cls-usecase">
@@ -163,7 +163,7 @@
   <g id="pkg-domain">
     <path class="pkg-tab" d="M 50 1052 L 50 1028 L 435 1028 L 450 1052 Z" />
     <rect class="pkg-body" x="50" y="1052" width="1310" height="310" />
-    <text class="pkg-title" x="64" y="1045">purchase.domain.model (sin Spring, sin JPA)</text>
+    <text class="pkg-title" x="64" y="1045">purchase.note.domain.model (sin Spring, sin JPA)</text>
 
     <!-- PurchaseNote -->
     <g id="cls-purchasenote">
@@ -222,7 +222,7 @@
   <g id="pkg-wingest">
     <path class="pkg-tab" d="M 50 1446 L 50 1422 L 750 1422 L 765 1446 Z" />
     <rect class="pkg-body" x="50" y="1446" width="2480" height="300" />
-    <text class="pkg-title" x="64" y="1439">purchase.infrastructure.erp.wingest + shared.infrastructure (Adaptadores de Salida)</text>
+    <text class="pkg-title" x="64" y="1439">purchase.note.infrastructure.erp.wingest + shared.infrastructure (Adaptadores de Salida)</text>
 
     <!-- WingestPurchaseNoteGateway -->
     <g id="cls-wingest-gw">

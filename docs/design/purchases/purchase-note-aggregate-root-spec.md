@@ -2,10 +2,10 @@
 
 | Campo | Valor |
 |---|---|
-| **Módulo** | `purchase` — sin subdominio: el paquete es `com.digalco.erp.purchase` |
-| **Agregado** | `com.digalco.erp.purchase.domain.model.PurchaseNote` |
+| **Módulo** | `purchase` — subdominio `note` |
+| **Agregado** | `com.digalco.erp.purchase.note.domain.model.PurchaseNote` |
 | **Requisito** | RF-8 (sincronización del albarán de compra), RF-8b / RF-8c, RF-8d (auditoría de consistencia) |
-| **Paquete** | `com.digalco.erp.purchase.domain.model` |
+| **Paquete** | `com.digalco.erp.purchase.note.domain.model` |
 | **Estado** | **Implementación completa**: dominio, casos de uso `sync` / `delete` / `audit`, adaptadores Wingest sobre `albfaccp` / `albfaclp`, contadores `IDCOMPRA` / `NUMALBPRO` / `IDLINEA`, controladores REST, mappers y tests. El contrato HTTP es el **rico** de ADR-063. |
 | **Idioma** | prosa en castellano; identificadores, literales y mensajes en inglés (ADR-024) |
 | **Alcance** | La **raíz del agregado** y sus invariantes: la doble vía de construcción, el identificador de cada invariante, las reglas de cada bloque y el contrato HTTP de entrada y salida. El detalle de campo de la línea vive en [`purchase-note-domain-design.md`](purchase-note-domain-design.md) §4. |
@@ -113,8 +113,8 @@ Datom ◀──200 PurchaseNoteDto (rehidratado)──────────�
 | El canal `CAN` | `PurchaseNoteDefaults` (ADR-049) |
 | El código de la forma de pago | El catálogo `forpag` + `PaymentMethodProjection` |
 | Los identificadores técnicos (`idcompra`, `IDLINEA`) | `WingestCounterService` (ADR-026) |
-| El mapeo a columnas físicas | Los mappers de `purchase/infrastructure/erp/wingest/` |
-| El estado de la auditoría | `purchase/application/usecase/` + el motor compartido |
+| El mapeo a columnas físicas | Los mappers de `purchase/note/infrastructure/erp/wingest/` |
+| El estado de la auditoría | `purchase/note/application/usecase/` + el motor compartido |
 
 ### 1.6 Convenciones de construcción (ADR-007)
 
@@ -153,28 +153,28 @@ constructor canónico del record sólo asigna.
 ### 2.1 Árbol de componentes
 
 ```
-PurchaseNote                                        (purchase/domain/model/PurchaseNote.java)
-├── id              PurchaseNoteId                   ← purchase/domain/model/vo
+PurchaseNote                                        (purchase/note/domain/model/PurchaseNote.java)
+├── id              PurchaseNoteId                   ← purchase/note/domain/model/vo
 │   ├── exercise    Exercise                         ← shared/domain/valueobjects/fiscal
 │   └── number      NoteNumber                       ← shared/domain/valueobjects/fiscal
 ├── series          BillingSeries                    ← shared/domain/valueobjects/billing
-├── dates           DocumentDates                    ← purchase/domain/model/vo
-├── references      References                       ← purchase/domain/model/vo
-├── provider        PurchaseProvider                 ← purchase/domain/model/vo
+├── dates           DocumentDates                    ← purchase/note/domain/model/vo
+├── references      References                       ← purchase/note/domain/model/vo
+├── provider        PurchaseProvider                 ← purchase/note/domain/model/vo
 ├── commercialAgent Optional<AgentName>              ← shared/domain/valueobjects/name
 ├── paymentMethod   PaymentMethod                    ← shared/domain/valueobjects/payment
 ├── billingType     BillingType                      ← shared/domain/valueobjects/payment
-├── taxConfiguration TaxConfiguration                ← purchase/domain/model/vo
+├── taxConfiguration TaxConfiguration                ← purchase/note/domain/model/vo
 │   ├── vatRegime     VatRegime                      ← shared/domain/valueobjects/tax
-│   ├── vatExemption  VatExemption                   ← purchase/domain/model/vo
-│   ├── documentVatRates DocumentVatRates            ← purchase/domain/model/vo
-│   └── withholding   Withholding                    ← purchase/domain/model/vo
-├── totals          DocumentTotals                   ← purchase/domain/model/vo
-│   └── breakdown    List<VatBreakdownLine>          ← purchase/domain/model/vo
-├── shippingDetails ShippingDetails                  ← purchase/domain/model/vo
-├── observations    DocumentObservations             ← purchase/domain/model/vo
-├── currency        DocumentCurrency                 ← purchase/domain/model/vo
-└── lines           List<PurchaseNoteLine>           ← purchase/domain/model
+│   ├── vatExemption  VatExemption                   ← purchase/note/domain/model/vo
+│   ├── documentVatRates DocumentVatRates            ← purchase/note/domain/model/vo
+│   └── withholding   Withholding                    ← purchase/note/domain/model/vo
+├── totals          DocumentTotals                   ← purchase/note/domain/model/vo
+│   └── breakdown    List<VatBreakdownLine>          ← purchase/note/domain/model/vo
+├── shippingDetails ShippingDetails                  ← purchase/note/domain/model/vo
+├── observations    DocumentObservations             ← purchase/note/domain/model/vo
+├── currency        DocumentCurrency                 ← purchase/note/domain/model/vo
+└── lines           List<PurchaseNoteLine>           ← purchase/note/domain/model
     └── (por línea)  lineNumber, sku, description, weight, quantity, warranty,
                      pricing (unitCost, unitPrice, discount), taxInfo,
                      serialNumbers, batches
@@ -699,12 +699,12 @@ export PATH="$JAVA_HOME/bin:$PATH"
 
 | Fichero | Qué define |
 |---|---|
-| `purchase/domain/model/PurchaseNote.java` | La raíz y las invariantes A1..A7 |
-| `purchase/domain/model/PurchaseNoteLine.java` | La entidad de línea y las invariantes L1..L6 |
-| `purchase/domain/model/vo/PurchaseNoteId.java` | La identidad tipada |
-| `purchase/domain/model/vo/*.java` | El resto de VOs propios del módulo |
-| `purchase/domain/exception/*.java` | Las excepciones del dominio |
-| `purchase/application/mapper/PurchaseNoteDtoMapper.java` | La construcción validada y bypass, y la rehidratación hacia el DTO |
-| `purchase/application/dto/PurchaseNoteDto.java` | El payload canónico: petición, auditoría y respuesta rehidratada |
-| `purchase/application/usecase/*.java` | Los cuatro casos de uso y sus excepciones |
-| `purchase/infrastructure/http/controller/*.java` | Los cuatro endpoints |
+| `purchase/note/domain/model/PurchaseNote.java` | La raíz y las invariantes A1..A7 |
+| `purchase/note/domain/model/PurchaseNoteLine.java` | La entidad de línea y las invariantes L1..L6 |
+| `purchase/note/domain/model/vo/PurchaseNoteId.java` | La identidad tipada |
+| `purchase/note/domain/model/vo/*.java` | El resto de VOs propios del módulo |
+| `purchase/note/domain/exception/*.java` | Las excepciones del dominio |
+| `purchase/note/application/mapper/PurchaseNoteDtoMapper.java` | La construcción validada y bypass, y la rehidratación hacia el DTO |
+| `purchase/note/application/dto/PurchaseNoteDto.java` | El payload canónico: petición, auditoría y respuesta rehidratada |
+| `purchase/note/application/usecase/*.java` | Los cuatro casos de uso y sus excepciones |
+| `purchase/note/infrastructure/http/controller/*.java` | Los cuatro endpoints |

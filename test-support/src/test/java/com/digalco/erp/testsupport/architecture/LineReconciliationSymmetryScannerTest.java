@@ -24,7 +24,7 @@ class LineReconciliationSymmetryScannerTest {
             "sales/src/main/java/com/digalco/erp/sales/note/infrastructure/erp/wingest/gateway/WingestSalesNoteGateway.java";
 
     private static final String PURCHASE_GATEWAY =
-            "purchase/src/main/java/com/digalco/erp/purchase/infrastructure/erp/wingest/gateway/WingestPurchaseNoteGateway.java";
+            "purchase/src/main/java/com/digalco/erp/purchase/note/infrastructure/erp/wingest/gateway/WingestPurchaseNoteGateway.java";
 
     @TempDir
     Path workspace;

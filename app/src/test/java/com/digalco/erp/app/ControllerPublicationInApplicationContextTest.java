@@ -45,12 +45,12 @@ class ControllerPublicationInApplicationContextTest {
                         Class.forName("com.digalco.erp.sales.note.infrastructure.http.controller.SalesNoteDeleteController")),
                 Arguments.of("com.digalco.erp.sales.note.infrastructure.http.controller.SalesNoteAuditController",
                         Class.forName("com.digalco.erp.sales.note.infrastructure.http.controller.SalesNoteAuditController")),
-                Arguments.of("com.digalco.erp.purchase.infrastructure.http.controller.PurchaseNoteSyncController",
-                        Class.forName("com.digalco.erp.purchase.infrastructure.http.controller.PurchaseNoteSyncController")),
-                Arguments.of("com.digalco.erp.purchase.infrastructure.http.controller.PurchaseNoteDeleteController",
-                        Class.forName("com.digalco.erp.purchase.infrastructure.http.controller.PurchaseNoteDeleteController")),
-                Arguments.of("com.digalco.erp.purchase.infrastructure.http.controller.PurchaseNoteAuditController",
-                        Class.forName("com.digalco.erp.purchase.infrastructure.http.controller.PurchaseNoteAuditController")));
+                Arguments.of("com.digalco.erp.purchase.note.infrastructure.http.controller.PurchaseNoteSyncController",
+                        Class.forName("com.digalco.erp.purchase.note.infrastructure.http.controller.PurchaseNoteSyncController")),
+                Arguments.of("com.digalco.erp.purchase.note.infrastructure.http.controller.PurchaseNoteDeleteController",
+                        Class.forName("com.digalco.erp.purchase.note.infrastructure.http.controller.PurchaseNoteDeleteController")),
+                Arguments.of("com.digalco.erp.purchase.note.infrastructure.http.controller.PurchaseNoteAuditController",
+                        Class.forName("com.digalco.erp.purchase.note.infrastructure.http.controller.PurchaseNoteAuditController")));
     }
 
     @Test

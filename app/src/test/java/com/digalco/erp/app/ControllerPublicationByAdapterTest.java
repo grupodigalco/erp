@@ -3,10 +3,10 @@ package com.digalco.erp.app;
 import com.digalco.erp.catalog.application.usecase.SyncProductUseCase;
 import com.digalco.erp.customer.application.usecase.SyncCustomerUseCase;
 import com.digalco.erp.provider.application.usecase.SyncProviderUseCase;
-import com.digalco.erp.purchase.application.usecase.AuditPurchaseNoteBatchUseCase;
-import com.digalco.erp.purchase.application.usecase.AuditPurchaseNoteUseCase;
-import com.digalco.erp.purchase.application.usecase.DeletePurchaseNoteUseCase;
-import com.digalco.erp.purchase.application.usecase.SyncPurchaseNoteUseCase;
+import com.digalco.erp.purchase.note.application.usecase.AuditPurchaseNoteBatchUseCase;
+import com.digalco.erp.purchase.note.application.usecase.AuditPurchaseNoteUseCase;
+import com.digalco.erp.purchase.note.application.usecase.DeletePurchaseNoteUseCase;
+import com.digalco.erp.purchase.note.application.usecase.SyncPurchaseNoteUseCase;
 import com.digalco.erp.sales.note.application.usecase.AuditSalesNoteBatchUseCase;
 import com.digalco.erp.sales.note.application.usecase.AuditSalesNoteUseCase;
 import com.digalco.erp.sales.note.application.usecase.DeleteSalesNoteUseCase;
@@ -51,13 +51,13 @@ class ControllerPublicationByAdapterTest {
             "com.digalco.erp.sales.note.infrastructure.http.controller.SalesNoteAuditController";
 
     private static final String PURCHASE_NOTE_SYNC_CONTROLLER =
-            "com.digalco.erp.purchase.infrastructure.http.controller.PurchaseNoteSyncController";
+            "com.digalco.erp.purchase.note.infrastructure.http.controller.PurchaseNoteSyncController";
 
     private static final String PURCHASE_NOTE_DELETE_CONTROLLER =
-            "com.digalco.erp.purchase.infrastructure.http.controller.PurchaseNoteDeleteController";
+            "com.digalco.erp.purchase.note.infrastructure.http.controller.PurchaseNoteDeleteController";
 
     private static final String PURCHASE_NOTE_AUDIT_CONTROLLER =
-            "com.digalco.erp.purchase.infrastructure.http.controller.PurchaseNoteAuditController";
+            "com.digalco.erp.purchase.note.infrastructure.http.controller.PurchaseNoteAuditController";
 
     // The controller under test is registered as a user configuration. The use cases
     // are its collaborators and are replaced by mocks, so the test only exercises

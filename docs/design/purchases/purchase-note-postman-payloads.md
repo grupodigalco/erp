@@ -2,10 +2,10 @@
 
 | Campo | Valor |
 |---|---|
-| **Módulo** | `purchase` — sin subdominio: el paquete es `com.digalco.erp.purchase` |
+| **Módulo** | `purchase` — subdominio `note` |
 | **Endpoints** | `POST /api/purchase-notes/sync` · `DELETE /api/purchase-notes/{exercise}/{number}` |
 | **Requisito** | RF-8 (sincronización del albarán de compra), RF-8c (borrado) |
-| **Paquete** | `com.digalco.erp.purchase.infrastructure.http.controller` |
+| **Paquete** | `com.digalco.erp.purchase.note.infrastructure.http.controller` |
 | **Estado** | Contrato HTTP **rico** (ADR-063): el albarán de compra viaja con la misma forma que el de venta. Payloads **derivados del código real** de `purchase/` y de los **datos reales del seed** (`app/src/main/resources/data.sql`). Los tres albaranes del catálogo (`42`, `43`, `44`) están **verificados en vivo** el **2026-11-13** contra la aplicación en marcha (Docker local, `http://localhost:8085`, perfil `dev`, **SQL Server real**) por `scripts/seed-and-test-purchase-audit.sh`: los tres respondieron **200** con el albarán **rehidratado** y las **seis** auditorías del catálogo de auditoría pasaron. Los **casos de error** de §3.3 se verificaron **uno a uno** contra la misma aplicación. |
 | **Idioma** | prosa en castellano; identificadores, literales y mensajes en inglés (ADR-024) |
 | **Alcance** | El **contrato HTTP completo** del albarán de compra: cabecera (identidad, serie, fechas, referencias, proveedor, agente, forma de pago, configuración fiscal, totales con desglose, portes, observaciones, moneda) y líneas (valoración, descuento, fiscalidad, trazabilidad), la **respuesta rehidratada** y la tabla de errores con su código HTTP |
@@ -202,7 +202,7 @@ El cuerpo de error es siempre el `ErrorResponse` canónico
 >
 > Los **422 con código propio** (`provider_not_found`, `payment_method_not_found`,
 > `product_not_found`) los producen las tres excepciones de
-> `purchase/application/usecase/` que heredan de `MissingReferenceException`; el
+> `purchase/note/application/usecase/` que heredan de `MissingReferenceException`; el
 > **409** lo produce
 > `PurchaseNoteAlreadyInvoicedException`, que es un `ConflictException`.
 >
@@ -214,7 +214,7 @@ El cuerpo de error es siempre el `ErrorResponse` canónico
 
 ## 2. Contrato del payload
 
-`PurchaseNoteDto` (`com.digalco.erp.purchase.application.dto`). Es el **único** tipo
+`PurchaseNoteDto` (`com.digalco.erp.purchase.note.application.dto`). Es el **único** tipo
 de payload del albarán de compra: a la vez el cuerpo de la petición, el elemento de
 `notes` en el lote de auditoría y la respuesta rehidratada (ADR-067). Los campos
 marcados como obligatorios lo son por Bean Validation (`@NotNull` / `@NotBlank`).

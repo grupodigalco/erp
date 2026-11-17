@@ -69,7 +69,7 @@
   <g id="pkg-header-vos">
     <path class="pkg-tab" d="M 50 112 L 50 88 L 440 88 L 455 112 Z" />
     <rect class="pkg-body" x="50" y="112" width="760" height="1272" />
-    <text class="pkg-title" x="64" y="105">purchase.domain.model.vo + shared (Cabecera)</text>
+    <text class="pkg-title" x="64" y="105">purchase.note.domain.model.vo + shared (Cabecera)</text>
 
     <!-- PurchaseNoteId -->
     <g id="cls-purchasenoteid">
@@ -226,7 +226,7 @@
     <!-- Domain Exceptions -->
     <g id="cls-exceptions">
       <rect class="cls-box fill-error" x="80" y="1220" width="700" height="146" />
-      <text class="stereo" x="430" y="1238" text-anchor="middle">«exception» · purchase.domain.exception (ADR-058 / ADR-063)</text>
+      <text class="stereo" x="430" y="1238" text-anchor="middle">«exception» · purchase.note.domain.exception (ADR-058 / ADR-063)</text>
       <text class="cls-name" x="430" y="1256" text-anchor="middle">Excepciones de Validación de Cabecera (HTTP 400 / 422)</text>
       <line class="cls-sep" x1="80" y1="1264" x2="780" y2="1264" />
       <text class="member" x="94" y="1284">• InvalidPurchaseNoteException extends MalformedPayloadException (invariante del agregado)</text>
@@ -241,7 +241,7 @@
   <g id="pkg-aggregate">
     <path class="pkg-tab" d="M 880 112 L 880 88 L 1160 88 L 1175 112 Z" />
     <rect class="pkg-body" x="880" y="112" width="700" height="876" />
-    <text class="pkg-title" x="894" y="105">purchase.domain.model</text>
+    <text class="pkg-title" x="894" y="105">purchase.note.domain.model</text>
 
     <!-- PurchaseNote (Aggregate Root) -->
     <g id="cls-purchasenote">
@@ -303,7 +303,7 @@
   <g id="pkg-fiscal">
     <path class="pkg-tab" d="M 1650 112 L 1650 88 L 2045 88 L 2060 112 Z" />
     <rect class="pkg-body" x="1650" y="112" width="860" height="876" />
-    <text class="pkg-title" x="1664" y="105">purchase.domain.model.vo (Liquidación Fiscal)</text>
+    <text class="pkg-title" x="1664" y="105">purchase.note.domain.model.vo (Liquidación Fiscal)</text>
 
     <!-- TaxConfiguration -->
     <g id="cls-taxconfiguration">

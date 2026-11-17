@@ -2,10 +2,10 @@
 
 | Campo | Valor |
 |---|---|
-| **Módulo** | `purchase` — sin subdominio: el paquete es `com.digalco.erp.purchase` |
-| **Agregado** | `com.digalco.erp.purchase.domain.model.PurchaseNote` (raíz) · `com.digalco.erp.purchase.domain.model.PurchaseNoteLine` (entidad interna) |
+| **Módulo** | `purchase` — subdominio `note` |
+| **Agregado** | `com.digalco.erp.purchase.note.domain.model.PurchaseNote` (raíz) · `com.digalco.erp.purchase.note.domain.model.PurchaseNoteLine` (entidad interna) |
 | **Requisito** | RF-8 (sincronización del albarán de compra), RF-8b / RF-8c / RF-8d |
-| **Paquete** | `com.digalco.erp.purchase.domain.model` |
+| **Paquete** | `com.digalco.erp.purchase.note.domain.model` |
 | **Estado** | **Implementación completa** y verificada: dominio, casos de uso `sync` / `delete` / `audit`, adaptadores Wingest sobre `albfaccp` / `albfaclp`, contadores `IDCOMPRA` / `NUMALBPRO` / `IDLINEA`, controladores REST, mappers y tests (suite completa verde y 21 IT contra SQL Server real). El **contrato HTTP** es el **rico** de ADR-063. |
 | **Idioma** | prosa en castellano; identificadores, literales y mensajes en inglés (ADR-024) |
 | **Alcance** | El **dominio** del albarán de compra: raíz del agregado, entidad de línea, value objects y **de dónde vive cada uno**, política de escalas, catálogo de invariantes y de **ausencias declaradas**, persistencia real en Wingest y contrato HTTP |
@@ -117,7 +117,7 @@ valida y el constructor canónico sólo asigna.
 ### 1.7 Identidad natural
 
 La identidad del albarán es el VO tipado `PurchaseNoteId`
-(`purchase/domain/model/vo/PurchaseNoteId.java`):
+(`purchase/note/domain/model/vo/PurchaseNoteId.java`):
 
 ```java
 public record PurchaseNoteId(Exercise exercise, NoteNumber number)
@@ -141,7 +141,7 @@ separado en ninguna capa (ADR-053).
 
 ### 1.8 Tabla resumen de los value objects
 
-#### VOs propios del módulo (`purchase/domain/model/vo/`)
+#### VOs propios del módulo (`purchase/note/domain/model/vo/`)
 
 | VO | Qué representa | Regla que posee |
 |---|---|---|
@@ -208,7 +208,7 @@ albarán, sólo al dato que representan.
 > **Lo que NO está en `shared`.** Los VOs **estructurales** —`DocumentTotals`,
 > `TaxConfiguration`, `LineDiscount`, `LineTaxInfo`, `DocumentDates`,
 > `LineCommercialPricing`, `ShippingDetails`…— **no** se extrajeron a `shared/`:
-> cada módulo tiene **su propia copia** (`purchase/domain/model/vo/` y
+> cada módulo tiene **su propia copia** (`purchase/note/domain/model/vo/` y
 > `sales/note/domain/valueobjects/`), idéntica salvo por la clase de excepción que
 > lanzan. ADR-063 anuncia la extracción de los VOs compartidos a `shared/`; la
 > extracción **realizada** es la de los VOs atómicos de la lista de arriba. Es una
@@ -720,7 +720,7 @@ selector `erp.adapter`.
 
 Los **422 con código propio** (`provider_not_found`, `payment_method_not_found` y
 `product_not_found`) los producen las tres excepciones de
-`purchase/application/usecase/` que heredan de `MissingReferenceException`:
+`purchase/note/application/usecase/` que heredan de `MissingReferenceException`:
 `PurchaseNoteProviderNotFoundException`,
 `PurchaseNotePaymentMethodNotFoundException` y
 `PurchaseNoteProductNotFoundException`. El módulo **no** declara un vocabulario
@@ -769,13 +769,13 @@ catálogo completo está en
 
 | Fichero | Qué define |
 |---|---|
-| `purchase/domain/model/PurchaseNote.java` | La raíz del agregado y sus invariantes A1..A7 |
-| `purchase/domain/model/PurchaseNoteLine.java` | La entidad de línea y sus invariantes L1..L6 |
-| `purchase/domain/model/vo/*.java` | Los VOs propios del módulo (§1.8) |
-| `purchase/domain/exception/*.java` | Las excepciones del dominio |
-| `purchase/application/mapper/PurchaseNoteDtoMapper.java` | La traducción del DTO al agregado, con las dos vías de construcción, y del agregado al DTO rehidratado |
-| `purchase/application/dto/PurchaseNoteDto.java` | El payload canónico: petición, auditoría y respuesta rehidratada |
-| `purchase/application/usecase/*.java` | Los cuatro casos de uso |
+| `purchase/note/domain/model/PurchaseNote.java` | La raíz del agregado y sus invariantes A1..A7 |
+| `purchase/note/domain/model/PurchaseNoteLine.java` | La entidad de línea y sus invariantes L1..L6 |
+| `purchase/note/domain/model/vo/*.java` | Los VOs propios del módulo (§1.8) |
+| `purchase/note/domain/exception/*.java` | Las excepciones del dominio |
+| `purchase/note/application/mapper/PurchaseNoteDtoMapper.java` | La traducción del DTO al agregado, con las dos vías de construcción, y del agregado al DTO rehidratado |
+| `purchase/note/application/dto/PurchaseNoteDto.java` | El payload canónico: petición, auditoría y respuesta rehidratada |
+| `purchase/note/application/usecase/*.java` | Los cuatro casos de uso |
 
 ### 8.2 Matriz de trazabilidad invariante ↔ test
 
