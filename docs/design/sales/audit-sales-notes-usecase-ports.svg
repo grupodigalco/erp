@@ -83,9 +83,9 @@
 
   <!-- ==================== PACKAGE 2: SALES.NOTE APPLICATION ==================== -->
   <g id="pkg-sales-app">
-    <path class="pkg-tab" d="M 50 356 L 50 332 L 350 332 L 365 356 Z" />
+    <path class="pkg-tab" d="M 50 356 L 50 332 L 320 332 L 335 356 Z" />
     <rect class="pkg-body" x="50" y="356" width="1360" height="680" />
-    <text class="pkg-title" x="64" y="349">sales.note.application (wiring: SalesNoteConfiguration · @ConditionalOnBean)</text>
+    <text class="pkg-title" x="64" y="349">sales.note.application</text>
 
     <!-- AuditSalesNoteUseCase -->
     <g id="cls-uc-single">
@@ -236,9 +236,9 @@
 
   <!-- ==================== PACKAGE 4: SHARED AUDIT ENGINE (BOTTOM RIGHT) ==================== -->
   <g id="pkg-shared">
-    <path class="pkg-tab" d="M 1490 642 L 1490 618 L 1850 618 L 1865 642 Z" />
+    <path class="pkg-tab" d="M 1490 642 L 1490 618 L 1800 618 L 1815 642 Z" />
     <rect class="pkg-body" x="1490" y="642" width="1080" height="860" />
-    <text class="pkg-title" x="1504" y="635">shared.application.audit (Motor vendor-neutral · ADR-045 / ADR-062)</text>
+    <text class="pkg-title" x="1504" y="635">shared.application.audit</text>
 
     <!-- AuditSnapshotComparator -->
     <g id="cls-comparator">
@@ -349,7 +349,7 @@
   <g id="pkg-wingest">
     <path class="pkg-tab" d="M 50 1116 L 50 1092 L 450 1092 L 465 1116 Z" />
     <rect class="pkg-body" x="50" y="1116" width="1360" height="580" />
-    <text class="pkg-title" x="64" y="1109">sales.note.infrastructure.erp.wingest (SOLO LECTURA — no escribe ni avanza contadores)</text>
+    <text class="pkg-title" x="64" y="1109">sales.note.infrastructure.erp.wingest</text>
 
     <!-- WingestSalesNoteAuditGateway -->
     <g id="cls-wingest-gw">
