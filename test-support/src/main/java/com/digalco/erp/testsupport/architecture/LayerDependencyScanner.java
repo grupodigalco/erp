@@ -51,6 +51,23 @@ public final class LayerDependencyScanner {
     private static final Pattern MONETARY_OR_QUANTITY_NAME = Pattern.compile(
             "(?i)\\b(amount|money|price|cost|total|subtotal|quantity|qty|taxable)\\w*");
 
+    // The HTTP layer must not know any vendor (ADR-064). A controller declares no
+    // conditional annotation of any kind, so the endpoint can never disappear from the
+    // OpenAPI contract because of a configuration value.
+    private static final Pattern CONTROLLER_CONDITION_ANNOTATION =
+            Pattern.compile("@(Conditional[A-Za-z]*|Profile)\\b");
+
+    // The single global ERP selector (ADR-018). The vendorization lives in the secondary
+    // adapters, never in the controller.
+    private static final String ERP_SELECTOR = "erp.adapter";
+
+    // A controller that reaches into the ERP adapter infrastructure couples the HTTP
+    // boundary to a vendor.
+    private static final Pattern ERP_ADAPTER_INFRASTRUCTURE_REFERENCE =
+            Pattern.compile("com\\.digalco\\.erp\\.(?:[A-Za-z0-9_]+\\.)+infrastructure\\.erp\\b");
+
+    private static final String CONTROLLER_SEGMENT = "controller";
+
     private LayerDependencyScanner() {
     }
 
@@ -119,6 +136,25 @@ public final class LayerDependencyScanner {
         return List.copyOf(violations);
     }
 
+    // The vendor conditioning of the HTTP layer (ADR-064): a controller declares no
+    // conditional annotation, mentions no ERP selector and depends on no ERP adapter.
+    public static List<String> controllerVendorConditioning(Path sourceRoot) {
+        if (sourceRoot == null || !Files.isDirectory(sourceRoot)) {
+            throw new IllegalStateException(
+                    "Source root is not an existing directory: " + (sourceRoot == null ? "null" : sourceRoot.toAbsolutePath()));
+        }
+        Path root = sourceRoot.toAbsolutePath().normalize();
+        List<String> violations = new ArrayList<>();
+        for (Path javaFile : javaFilesUnder(root)) {
+            if (!isInLayer(root, javaFile, CONTROLLER_SEGMENT)) {
+                continue;
+            }
+            collectControllerViolations(root, javaFile, violations);
+        }
+        violations.sort(Comparator.comparing((String entry) -> pathPart(entry)).thenComparingInt(LayerDependencyScanner::linePart));
+        return List.copyOf(violations);
+    }
+
     // The constructions that lose the precision of a decimal value before it is scaled (ADR-054):
     // a BigDecimal built from something that is not a String literal, and a monetary or a quantity
     // declared with a binary floating point type.
@@ -138,6 +174,34 @@ public final class LayerDependencyScanner {
         }
         violations.sort(Comparator.comparing((String entry) -> pathPart(entry)).thenComparingInt(LayerDependencyScanner::linePart));
         return List.copyOf(violations);
+    }
+
+    private static void collectControllerViolations(Path root, Path javaFile, List<String> violations) {
+        List<String> lines;
+        try {
+            lines = Files.readAllLines(javaFile, StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            throw new UncheckedIOException("Failed to read source file: " + javaFile, e);
+        }
+        String relativePath = root.relativize(javaFile).toString().replace('\\', '/');
+        List<String> strippedLines = strippedLines(lines);
+        for (int i = 0; i < lines.size(); i++) {
+            String stripped = strippedLines.get(i);
+            List<String> reasons = new ArrayList<>();
+            var condition = CONTROLLER_CONDITION_ANNOTATION.matcher(stripped);
+            if (condition.find()) {
+                reasons.add("declares the conditional annotation @" + condition.group(1));
+            }
+            if (stripped.contains(ERP_SELECTOR)) {
+                reasons.add("references the ERP selector '" + ERP_SELECTOR + "'");
+            }
+            if (ERP_ADAPTER_INFRASTRUCTURE_REFERENCE.matcher(stripped).find()) {
+                reasons.add("depends on the ERP adapter infrastructure package");
+            }
+            if (!reasons.isEmpty()) {
+                violations.add(relativePath + ":" + (i + 1) + ": " + String.join("; ", reasons) + " -> " + lines.get(i).trim());
+            }
+        }
     }
 
     private static void collectPrecisionViolations(Path root, Path javaFile, List<String> violations) {

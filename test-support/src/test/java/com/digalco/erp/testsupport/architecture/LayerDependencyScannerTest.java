@@ -16,6 +16,12 @@ class LayerDependencyScannerTest {
 
     private static final String APPLICATION_FILE = "com/digalco/erp/customer/application/usecase/Foo.java";
 
+    private static final String CONTROLLER_FILE =
+            "com/digalco/erp/sales/note/infrastructure/http/controller/SalesNoteSyncController.java";
+
+    private static final String ADAPTER_FILE =
+            "com/digalco/erp/sales/note/infrastructure/erp/wingest/gateway/WingestSalesNoteGateway.java";
+
     @TempDir
     Path sourceRoot;
 
@@ -256,6 +262,158 @@ class LayerDependencyScannerTest {
                 "com/digalco/erp/zeta/application/Two.java:3: import com.digalco.erp.shared.infrastructure.erp.mapping.MappingUtils;");
     }
 
+    @Test
+    @DisplayName("a controller conditioned by the ERP selector is reported")
+    void controller_conditioned_by_the_erp_selector_is_reported() throws IOException {
+        write(CONTROLLER_FILE, """
+                package com.digalco.erp.sales.note.infrastructure.http.controller;
+
+                import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+
+                @ConditionalOnProperty(name = "erp.adapter", havingValue = "wingest")
+                class SalesNoteSyncController {
+                }
+                """);
+
+        List<String> violations = scanControllers();
+
+        assertThat(violations).hasSize(1);
+        assertThat(violations.get(0)).startsWith(CONTROLLER_FILE + ":5:");
+        assertThat(violations.get(0)).contains("@ConditionalOnProperty", "erp.adapter");
+    }
+
+    @Test
+    @DisplayName("a controller conditioned by bean presence is reported")
+    void controller_conditioned_by_bean_presence_is_reported() throws IOException {
+        write(CONTROLLER_FILE, """
+                package com.digalco.erp.sales.note.infrastructure.http.controller;
+
+                import org.springframework.boot.autoconfigure.condition.ConditionalOnBean;
+
+                @ConditionalOnBean(SalesNoteSyncUseCase.class)
+                class SalesNoteSyncController {
+                }
+                """);
+
+        List<String> violations = scanControllers();
+
+        assertThat(violations).hasSize(1);
+        assertThat(violations.get(0)).contains("@ConditionalOnBean");
+    }
+
+    @Test
+    @DisplayName("a controller that injects the ERP selector is reported")
+    void controller_that_injects_the_erp_selector_is_reported() throws IOException {
+        write(CONTROLLER_FILE, """
+                package com.digalco.erp.sales.note.infrastructure.http.controller;
+
+                import org.springframework.beans.factory.annotation.Value;
+
+                class SalesNoteSyncController {
+
+                    @Value("${erp.adapter}")
+                    private String activeAdapter;
+                }
+                """);
+
+        List<String> violations = scanControllers();
+
+        assertThat(violations).hasSize(1);
+        assertThat(violations.get(0)).contains("erp.adapter");
+    }
+
+    @Test
+    @DisplayName("a controller that depends on the ERP adapter infrastructure is reported")
+    void controller_that_depends_on_the_erp_adapter_infrastructure_is_reported() throws IOException {
+        write(CONTROLLER_FILE, """
+                package com.digalco.erp.sales.note.infrastructure.http.controller;
+
+                import com.digalco.erp.sales.note.infrastructure.erp.wingest.gateway.WingestSalesNoteGateway;
+
+                class SalesNoteSyncController {
+
+                    private WingestSalesNoteGateway gateway;
+                }
+                """);
+
+        List<String> violations = scanControllers();
+
+        assertThat(violations).hasSize(1);
+        assertThat(violations.get(0)).contains("infrastructure.erp");
+    }
+
+    @Test
+    @DisplayName("a vendor agnostic controller is not reported")
+    void vendor_agnostic_controller_is_not_reported() throws IOException {
+        write(CONTROLLER_FILE, """
+                package com.digalco.erp.sales.note.infrastructure.http.controller;
+
+                import com.digalco.erp.sales.note.application.usecase.SyncSalesNoteUseCase;
+
+                class SalesNoteSyncController {
+
+                    private final SyncSalesNoteUseCase useCase;
+
+                    SalesNoteSyncController(SyncSalesNoteUseCase useCase) {
+                        this.useCase = useCase;
+                    }
+                }
+                """);
+
+        assertThat(scanControllers()).isEmpty();
+    }
+
+    @Test
+    @DisplayName("a controller that only mentions the selector in a comment is not reported")
+    void controller_that_only_mentions_the_selector_in_a_comment_is_not_reported() throws IOException {
+        write(CONTROLLER_FILE, """
+                package com.digalco.erp.sales.note.infrastructure.http.controller;
+
+                // This controller is not bound to erp.adapter (ADR-064).
+                class SalesNoteSyncController {
+                }
+                """);
+
+        assertThat(scanControllers()).isEmpty();
+    }
+
+    @Test
+    @DisplayName("an adapter conditioned by the ERP selector is not reported")
+    void adapter_conditioned_by_the_erp_selector_is_not_reported() throws IOException {
+        write(ADAPTER_FILE, """
+                package com.digalco.erp.sales.note.infrastructure.erp.wingest.gateway;
+
+                import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+
+                @ConditionalOnProperty(name = "erp.adapter", havingValue = "wingest")
+                class WingestSalesNoteGateway {
+                }
+                """);
+
+        assertThat(scanControllers()).isEmpty();
+    }
+
+    @Test
+    @DisplayName("a source root without controllers yields no violations")
+    void source_root_without_controllers_yields_no_violations() throws IOException {
+        write(ADAPTER_FILE, """
+                package com.digalco.erp.sales.note.infrastructure.erp.wingest.gateway;
+
+                class WingestSalesNoteGateway {
+                }
+                """);
+
+        assertThat(scanControllers()).isEmpty();
+    }
+
+    @Test
+    @DisplayName("a missing source root fails loudly")
+    void missing_source_root_fails_loudly() {
+        assertThatIllegalStateException()
+                .isThrownBy(() -> LayerDependencyScanner.controllerVendorConditioning(sourceRoot.resolve("missing")))
+                .withMessageContaining(sourceRoot.resolve("missing").toAbsolutePath().toString());
+    }
+
     private void write(String relativePath, String content) throws IOException {
         Path target = sourceRoot.resolve(relativePath);
         Files.createDirectories(target.getParent());
@@ -264,5 +422,9 @@ class LayerDependencyScannerTest {
 
     private List<String> scan() {
         return LayerDependencyScanner.applicationReferencesToInfrastructure(sourceRoot);
+    }
+
+    private List<String> scanControllers() {
+        return LayerDependencyScanner.controllerVendorConditioning(sourceRoot);
     }
 }
