@@ -14,13 +14,12 @@ import static org.mockito.Mockito.when;
 import com.digalco.erp.purchase.application.dto.PurchaseNoteDto;
 import com.digalco.erp.purchase.application.mapper.PurchaseNoteDtoMapper;
 import com.digalco.erp.purchase.application.ports.ErpPurchaseNoteGateway;
-import com.digalco.erp.purchase.application.ports.ErpPurchasePaymentMethodReferenceGateway;
-import com.digalco.erp.purchase.application.ports.ErpPurchaseProductReferenceGateway;
-import com.digalco.erp.purchase.application.ports.ErpPurchaseProviderReferenceGateway;
 import com.digalco.erp.purchase.domain.exception.InvalidPurchaseNoteValueException;
 import com.digalco.erp.purchase.domain.model.PurchaseNote;
 import com.digalco.erp.purchase.domain.model.vo.PurchaseNoteId;
 import com.digalco.erp.shared.application.projection.PaymentMethodProjection;
+import com.digalco.erp.catalog.application.usecase.LocateProductUseCase;
+import com.digalco.erp.provider.application.usecase.LocateProviderUseCase;
 import com.digalco.erp.shared.domain.valueobjects.fiscal.InvalidExerciseException;
 import com.digalco.erp.shared.domain.valueobjects.identity.Code;
 import com.digalco.erp.shared.domain.valueobjects.identity.ProductSku;
@@ -36,22 +35,22 @@ import java.util.List;
 class SyncPurchaseNoteUseCaseTest {
 
     private ErpPurchaseNoteGateway purchaseNoteRepository;
-    private ErpPurchaseProviderReferenceGateway providerReference;
-    private ErpPurchasePaymentMethodReferenceGateway paymentMethodReference;
-    private ErpPurchaseProductReferenceGateway productReference;
+    private LocateProviderUseCase locateProviderUseCase;
+    private LocateProductUseCase locateProductUseCase;
+    private PurchaseNotePaymentMethodResolver paymentMethodResolver;
     private SyncPurchaseNoteUseCase useCase;
 
     @BeforeEach
     void setUp() {
         purchaseNoteRepository = mock(ErpPurchaseNoteGateway.class);
-        providerReference = mock(ErpPurchaseProviderReferenceGateway.class);
-        paymentMethodReference = mock(ErpPurchasePaymentMethodReferenceGateway.class);
-        productReference = mock(ErpPurchaseProductReferenceGateway.class);
+        locateProviderUseCase = mock(LocateProviderUseCase.class);
+        locateProductUseCase = mock(LocateProductUseCase.class);
+        paymentMethodResolver = mock(PurchaseNotePaymentMethodResolver.class);
         useCase = new SyncPurchaseNoteUseCase(
                 purchaseNoteRepository,
-                providerReference,
-                paymentMethodReference,
-                productReference,
+                locateProviderUseCase,
+                locateProductUseCase,
+                paymentMethodResolver,
                 new PurchaseNoteDtoMapper());
     }
 
@@ -117,14 +116,14 @@ class SyncPurchaseNoteUseCaseTest {
                 .hasMessageContaining("already invoiced");
 
         verify(purchaseNoteRepository, never()).save(any(), any());
-        verify(providerReference, never()).existsProvider(any());
+        verify(locateProviderUseCase, never()).existsByCode(any());
     }
 
     @Test
     @DisplayName("an unknown provider is rejected as a missing reference and is not persisted")
     void an_unknown_provider_is_rejected_as_a_missing_reference_and_is_not_persisted() {
         givenEveryGuardPasses();
-        when(providerReference.existsProvider(Code.create(42))).thenReturn(false);
+        when(locateProviderUseCase.existsByCode(Code.create(42))).thenReturn(false);
 
         assertThatThrownBy(() -> useCase.execute(aDto()))
                 .isInstanceOf(PurchaseNoteProviderNotFoundException.class)
@@ -132,14 +131,14 @@ class SyncPurchaseNoteUseCaseTest {
                 .isEqualTo("provider_not_found");
 
         verify(purchaseNoteRepository, never()).save(any(), any());
-        verify(paymentMethodReference, never()).resolve(any());
+        verify(paymentMethodResolver, never()).resolve(any());
     }
 
     @Test
     @DisplayName("an unknown payment method is rejected as a missing reference and is not persisted")
     void an_unknown_payment_method_is_rejected_as_a_missing_reference_and_is_not_persisted() {
         givenEveryGuardPasses();
-        when(paymentMethodReference.resolve(any()))
+        when(paymentMethodResolver.resolve(any()))
                 .thenThrow(new PurchaseNotePaymentMethodNotFoundException("C1"));
 
         assertThatThrownBy(() -> useCase.execute(aDto()))
@@ -148,14 +147,14 @@ class SyncPurchaseNoteUseCaseTest {
                 .isEqualTo("payment_method_not_found");
 
         verify(purchaseNoteRepository, never()).save(any(), any());
-        verify(productReference, never()).existsProduct(any());
+        verify(locateProductUseCase, never()).existsBySku(any());
     }
 
     @Test
     @DisplayName("an unknown article of a line is rejected as a missing reference and is not persisted")
     void an_unknown_article_of_a_line_is_rejected_as_a_missing_reference_and_is_not_persisted() {
         givenEveryGuardPasses();
-        when(productReference.existsProduct(ProductSku.create("ART-1"))).thenReturn(false);
+        when(locateProductUseCase.existsBySku(ProductSku.create("ART-1"))).thenReturn(false);
 
         assertThatThrownBy(() -> useCase.execute(aDto()))
                 .isInstanceOf(PurchaseNoteProductNotFoundException.class)
@@ -190,9 +189,9 @@ class SyncPurchaseNoteUseCaseTest {
 
     private void givenEveryGuardPasses() {
         when(purchaseNoteRepository.isAlreadyInvoiced(any())).thenReturn(false);
-        when(providerReference.existsProvider(any())).thenReturn(true);
-        when(productReference.existsProduct(any())).thenReturn(true);
-        when(paymentMethodReference.resolve(any()))
+        when(locateProviderUseCase.existsByCode(any())).thenReturn(true);
+        when(locateProductUseCase.existsBySku(any())).thenReturn(true);
+        when(paymentMethodResolver.resolve(any()))
                 .thenReturn(new PaymentMethodProjection("C1", "Contado", false));
     }
 

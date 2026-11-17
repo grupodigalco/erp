@@ -13,7 +13,6 @@ import static org.mockito.Mockito.when;
 import com.digalco.erp.purchase.application.dto.PurchaseNoteDto;
 import com.digalco.erp.purchase.application.mapper.PurchaseNoteDtoMapper;
 import com.digalco.erp.purchase.application.ports.ErpPurchaseNoteAuditGateway;
-import com.digalco.erp.purchase.application.ports.ErpPurchasePaymentMethodReferenceGateway;
 import com.digalco.erp.purchase.application.PurchaseNoteDtoFixtures;
 import com.digalco.erp.shared.domain.valueobjects.money.InvalidAmountException;
 import com.digalco.erp.shared.domain.valueobjects.fiscal.NoteNumber;
@@ -52,10 +51,10 @@ class AuditPurchaseNoteUseCaseTest {
 
     private final ErpPurchaseNoteAuditGateway gateway = mock(ErpPurchaseNoteAuditGateway.class);
 
-    private final ErpPurchasePaymentMethodReferenceGateway paymentMethodReference =
-            mock(ErpPurchasePaymentMethodReferenceGateway.class);
+    private final PurchaseNotePaymentMethodResolver paymentMethodResolver =
+            mock(PurchaseNotePaymentMethodResolver.class);
 
-    private final PurchaseNoteAuditor auditor = new PurchaseNoteAuditor(gateway, paymentMethodReference);
+    private final PurchaseNoteAuditor auditor = new PurchaseNoteAuditor(gateway, paymentMethodResolver);
 
     private final AuditPurchaseNoteUseCase useCase = new AuditPurchaseNoteUseCase(auditor, new PurchaseNoteDtoMapper());
 

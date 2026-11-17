@@ -379,9 +379,9 @@ El caso de uso `SyncPurchaseNoteUseCase.execute` evalúa **en este orden**:
 |---|---|---|
 | 1 | Construcción del agregado (`PurchaseNoteDtoMapper` + `PurchaseNote.create`) | **400** `validation` (valor malformado o invariante) |
 | 2 | `purchaseNoteRepository.isAlreadyInvoiced(id)` | **409** `already_invoiced` |
-| 3 | `providerReference.existsProvider(...)` | **422** `provider_not_found` |
-| 4 | `paymentMethodReference.resolve(...)` (resuelve el **nombre** contra `forpag`) | **422** `payment_method_not_found` |
-| 5 | `productReference.existsProduct(...)` por línea | **422** `product_not_found` |
+| 3 | `locateProviderUseCase.existsByCode(...)` | **422** `provider_not_found` |
+| 4 | `paymentMethodResolver.resolve(...)` (resuelve el **nombre** contra `forpag`) | **422** `payment_method_not_found` |
+| 5 | `locateProductUseCase.existsBySku(...)` por línea | **422** `product_not_found` |
 | 6 | `purchaseNoteRepository.save(note, paymentMethod)` | **422** `validation` (días de vencimiento, cap de `FORPAG`) o **503** `technical_error` |
 
 ---
@@ -498,9 +498,9 @@ El caso de uso `SyncPurchaseNoteUseCase.execute` evalúa **en este orden**:
 | Los totales **cuadran** con las líneas: línea 1 `1700.00 − 246.50` = `1453.50`, línea 2 `60.00 − 5.00` = `55.00`, suma `1508.50` | `PurchaseNote.create` · `DocumentTotals.create` | — |
 | El desglose **explica** la base: `1508.50 = 1453.50 + 55.00`, y las dos líneas son `STANDARD` | `DocumentTotals.create` | — |
 | `total = base + cuota − retención` → `1508.50 + 316.79 − 0.00 = 1825.29` | `DocumentTotals.create` | — |
-| El proveedor `3366` **existe** | `ProviderReferenceGateway` → `LocateProviderUseCase` | — |
-| La forma de pago **`Transferencia Internac. UE`** **existe** | `PaymentMethodReferenceGateway` → `LocatePaymentMethodUseCase.locate(name)` | — |
-| Los artículos `HP00156` y `RATUSB` **existen** | `ProductReferenceGateway` → `LocateProductUseCase` | — |
+| El proveedor `3366` **existe** | `LocateProviderUseCase.existsByCode(...)` | — |
+| La forma de pago **`Transferencia Internac. UE`** **existe** | `PurchaseNotePaymentMethodResolver` → `LocatePaymentMethodUseCase.locate(name)` | — |
+| Los artículos `HP00156` y `RATUSB` **existen** | `LocateProductUseCase.existsBySku(...)` | — |
 | Un número de serie **por unidad** (`2` unidades → `2` series) | `PurchaseNoteLine.create` | — |
 | Los lotes y las series son **excluyentes** | `PurchaseNoteLine.create` | — |
 | El código resuelto de la forma de pago **cabe** en `FORPAG` (`"XI"`) | `PurchaseNoteEntityMapper.requireForpagCapacity` | — |

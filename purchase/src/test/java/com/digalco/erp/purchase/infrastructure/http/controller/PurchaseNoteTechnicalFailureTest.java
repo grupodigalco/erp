@@ -1,20 +1,18 @@
 package com.digalco.erp.purchase.infrastructure.http.controller;
 
 import com.digalco.erp.purchase.application.mapper.PurchaseNoteDtoMapper;
-import com.digalco.erp.purchase.application.ports.ErpPurchasePaymentMethodReferenceGateway;
-import com.digalco.erp.purchase.application.ports.ErpPurchaseProductReferenceGateway;
-import com.digalco.erp.purchase.application.ports.ErpPurchaseProviderReferenceGateway;
+import com.digalco.erp.purchase.application.usecase.PurchaseNotePaymentMethodResolver;
 import com.digalco.erp.purchase.application.usecase.SyncPurchaseNoteUseCase;
 import com.digalco.erp.purchase.infrastructure.erp.wingest.entity.PurchaseNoteEntity;
 import com.digalco.erp.purchase.infrastructure.erp.wingest.entity.PurchaseNoteLineEntity;
 import com.digalco.erp.purchase.infrastructure.erp.wingest.gateway.WingestPurchaseNoteGateway;
 import com.digalco.erp.purchase.infrastructure.erp.wingest.repository.WingestPurchaseNoteJpaRepository;
 import com.digalco.erp.purchase.infrastructure.erp.wingest.repository.WingestPurchaseNoteLineJpaRepository;
+import com.digalco.erp.catalog.application.usecase.LocateProductUseCase;
+import com.digalco.erp.provider.application.usecase.LocateProviderUseCase;
 import com.digalco.erp.purchase.application.dto.PurchaseNoteDto;
 import com.digalco.erp.shared.application.projection.PaymentMethodProjection;
 import com.digalco.erp.shared.domain.exception.TechnicalFailureException;
-import com.digalco.erp.shared.domain.valueobjects.identity.Code;
-import com.digalco.erp.shared.domain.valueobjects.identity.ProductSku;
 import com.digalco.erp.shared.infrastructure.erp.wingest.counter.key.TechnicalSequenceKey;
 import com.digalco.erp.shared.infrastructure.erp.wingest.counter.service.WingestCounterService;
 import com.digalco.erp.shared.infrastructure.http.ErrorResponse;
@@ -74,20 +72,19 @@ class PurchaseNoteTechnicalFailureTest {
                 .thenAnswer(invocation -> LongStream.rangeClosed(1L, invocation.<Integer>getArgument(1))
                         .boxed().toList());
 
-        ErpPurchaseProviderReferenceGateway providerReference = mock(ErpPurchaseProviderReferenceGateway.class);
-        when(providerReference.existsProvider(any(Code.class))).thenReturn(true);
-        ErpPurchasePaymentMethodReferenceGateway paymentMethodReference =
-                mock(ErpPurchasePaymentMethodReferenceGateway.class);
-        when(paymentMethodReference.resolve(any())).thenReturn(
+        LocateProviderUseCase locateProviderUseCase = mock(LocateProviderUseCase.class);
+        when(locateProviderUseCase.existsByCode(any())).thenReturn(true);
+        LocateProductUseCase locateProductUseCase = mock(LocateProductUseCase.class);
+        when(locateProductUseCase.existsBySku(any())).thenReturn(true);
+        PurchaseNotePaymentMethodResolver paymentMethodResolver = mock(PurchaseNotePaymentMethodResolver.class);
+        when(paymentMethodResolver.resolve(any())).thenReturn(
                 new PaymentMethodProjection("C1", "Contado", false));
-        ErpPurchaseProductReferenceGateway productReference = mock(ErpPurchaseProductReferenceGateway.class);
-        when(productReference.existsProduct(any(ProductSku.class))).thenReturn(true);
 
         SyncPurchaseNoteUseCase useCase = new SyncPurchaseNoteUseCase(
                 new WingestPurchaseNoteGateway(headerRepository, lineRepository, counterService),
-                providerReference,
-                paymentMethodReference,
-                productReference,
+                locateProviderUseCase,
+                locateProductUseCase,
+                paymentMethodResolver,
                 new PurchaseNoteDtoMapper());
 
         controller = new PurchaseNoteSyncController(useCase);

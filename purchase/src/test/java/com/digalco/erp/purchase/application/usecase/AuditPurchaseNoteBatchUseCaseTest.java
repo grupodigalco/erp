@@ -14,7 +14,6 @@ import com.digalco.erp.purchase.application.dto.AuditPurchaseNoteBatchCommand;
 import com.digalco.erp.purchase.application.dto.PurchaseNoteDto;
 import com.digalco.erp.purchase.application.mapper.PurchaseNoteDtoMapper;
 import com.digalco.erp.purchase.application.ports.ErpPurchaseNoteAuditGateway;
-import com.digalco.erp.purchase.application.ports.ErpPurchasePaymentMethodReferenceGateway;
 import com.digalco.erp.shared.domain.exception.InvalidValueException;
 import com.digalco.erp.shared.application.audit.AuditColumn;
 import com.digalco.erp.shared.application.audit.AuditColumnKey;
@@ -51,10 +50,10 @@ class AuditPurchaseNoteBatchUseCaseTest {
 
     private final ErpPurchaseNoteAuditGateway gateway = mock(ErpPurchaseNoteAuditGateway.class);
 
-    private final ErpPurchasePaymentMethodReferenceGateway paymentMethodReference =
-            mock(ErpPurchasePaymentMethodReferenceGateway.class);
+    private final PurchaseNotePaymentMethodResolver paymentMethodResolver =
+            mock(PurchaseNotePaymentMethodResolver.class);
 
-    private final PurchaseNoteAuditor auditor = new PurchaseNoteAuditor(gateway, paymentMethodReference);
+    private final PurchaseNoteAuditor auditor = new PurchaseNoteAuditor(gateway, paymentMethodResolver);
 
     private final AuditPurchaseNoteBatchUseCase useCase = new AuditPurchaseNoteBatchUseCase(auditor, gateway, new PurchaseNoteDtoMapper());
 

@@ -324,7 +324,7 @@ divisa del documento). El tipo de cambio es lo que relaciona ambos grupos.
 | `intervalDays` | El intervalo entre cobros | `PRIVEN` / `ENTVEN` |
 | `numberOfPayments` | El número total de vencimientos | `NUMVEN` |
 
-> **El contrato manda el nombre, no el código.** `PaymentMethodReferenceGateway`
+> **El contrato manda el nombre, no el código.** `PurchaseNotePaymentMethodResolver`
 > resuelve el nombre contra el catálogo (`PaymentMethodLocator.locate(name)`) y
 > devuelve una `PaymentMethodProjection` con el **código**; ese código es el que
 > se escribe y el que se compara en la auditoría. El nombre nunca llega a la
@@ -694,15 +694,18 @@ albarán facturado entre la validación y el borrado no se borra.
 | Puerto | Owned by | Para qué |
 |---|---|---|
 | `ErpPurchaseNoteGateway` | `purchase` | Leer, escribir y borrar el albarán; saber si está facturado |
-| `ErpPurchaseProviderReferenceGateway` | `purchase` | ¿Existe el proveedor? (delega en la API pública de `provider`) |
-| `ErpPurchasePaymentMethodReferenceGateway` | `purchase` | Resolver el **nombre** de la forma de pago (delega en `shared`) |
-| `ErpPurchaseProductReferenceGateway` | `purchase` | ¿Existe el artículo? (delega en la API pública de `catalog`) |
 | `ErpPurchaseNoteAuditGateway` | `purchase` | La lectura de auditoría: la fila y las líneas, y el rango por fecha |
+| `LocateProviderUseCase` | `provider` | ¿Existe el proveedor? (API pública del dueño) |
+| `PurchaseNotePaymentMethodResolver` | `purchase` | Resolver el **nombre** de la forma de pago (delega en `LocatePaymentMethodUseCase` de `shared`) |
+| `LocateProductUseCase` | `catalog` | ¿Existe el artículo? (API pública del dueño) |
 
-Los tres adaptadores de referencia son **neutrales de vendor**: viven en
-`purchase/infrastructure/gateway/` y **no** se atan a `erp.adapter` (ADR-048). Sólo
+Las referencias externas se consumen por la **API pública de aplicación** del
+módulo dueño, nunca por un puerto propio de `purchase`: no hay ni puertos ni
+adaptadores de referencia intermedios (ADR-047 §2.2, ADR-068). El resolver de
+forma de pago vive en la capa de aplicación de `purchase` porque traduce el
+error sellado del catálogo a las excepciones del módulo (ADR-068). Sólo
 `WingestPurchaseNoteGateway` y `WingestPurchaseNoteAuditGateway` conservan el
-selector.
+selector `erp.adapter`.
 
 ### 7.2 Casos de uso
 

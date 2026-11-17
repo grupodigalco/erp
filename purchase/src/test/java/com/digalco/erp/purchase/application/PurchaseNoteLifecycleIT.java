@@ -1,5 +1,6 @@
 package com.digalco.erp.purchase.application;
 
+import com.digalco.erp.catalog.application.usecase.LocateProductUseCase;
 import com.digalco.erp.catalog.application.usecase.ProductLocator;
 import com.digalco.erp.purchase.application.dto.AuditPurchaseNoteBatchCommand;
 import com.digalco.erp.purchase.application.dto.DeletePurchaseNoteCommand;
@@ -7,13 +8,11 @@ import com.digalco.erp.purchase.application.dto.PurchaseNoteDto;
 import com.digalco.erp.purchase.application.dto.PurchaseNoteDto;
 import com.digalco.erp.purchase.application.ports.ErpPurchaseNoteAuditGateway;
 import com.digalco.erp.purchase.application.ports.ErpPurchaseNoteGateway;
-import com.digalco.erp.purchase.application.ports.ErpPurchasePaymentMethodReferenceGateway;
-import com.digalco.erp.purchase.application.ports.ErpPurchaseProductReferenceGateway;
-import com.digalco.erp.purchase.application.ports.ErpPurchaseProviderReferenceGateway;
 import com.digalco.erp.purchase.application.usecase.AuditPurchaseNoteBatchUseCase;
 import com.digalco.erp.purchase.application.usecase.AuditPurchaseNoteUseCase;
 import com.digalco.erp.purchase.application.usecase.DeletePurchaseNoteUseCase;
 import com.digalco.erp.purchase.application.usecase.PurchaseNoteAuditor;
+import com.digalco.erp.purchase.application.usecase.PurchaseNotePaymentMethodResolver;
 import com.digalco.erp.purchase.application.usecase.SyncPurchaseNoteUseCase;
 import com.digalco.erp.purchase.application.usecase.PurchaseNoteAlreadyInvoicedException;
 import com.digalco.erp.purchase.application.usecase.PurchaseNoteNotFoundException;
@@ -24,15 +23,14 @@ import com.digalco.erp.purchase.infrastructure.erp.wingest.gateway.WingestPurcha
 import com.digalco.erp.purchase.application.mapper.PurchaseNoteDtoMapper;
 import com.digalco.erp.purchase.infrastructure.erp.wingest.mapper.PurchaseNoteDefaults;
 import com.digalco.erp.purchase.infrastructure.erp.wingest.mapper.PurchaseNoteEntityMapper;
-import com.digalco.erp.purchase.infrastructure.gateway.PaymentMethodReferenceGateway;
-import com.digalco.erp.purchase.infrastructure.gateway.ProductReferenceGateway;
-import com.digalco.erp.purchase.infrastructure.gateway.ProviderReferenceGateway;
+import com.digalco.erp.provider.application.usecase.LocateProviderUseCase;
 import com.digalco.erp.provider.application.usecase.ProviderLocator;
 import com.digalco.erp.provider.infrastructure.erp.wingest.gateway.WingestProviderGateway;
 import com.digalco.erp.shared.application.audit.AuditDiscrepancyCode;
 import com.digalco.erp.shared.application.audit.http.AuditBatchResultDto;
 import com.digalco.erp.shared.application.audit.http.AuditDiscrepancyDto;
 import com.digalco.erp.shared.application.audit.http.AuditResultDto;
+import com.digalco.erp.shared.application.usecase.LocatePaymentMethodUseCase;
 import com.digalco.erp.shared.application.usecase.PaymentMethodLocator;
 import com.digalco.erp.shared.domain.valueobjects.fiscal.Exercise;
 import com.digalco.erp.shared.domain.valueobjects.fiscal.NoteNumber;
@@ -99,14 +97,9 @@ import static org.assertj.core.api.Assertions.tuple;
 @Import({
         WingestPurchaseNoteGateway.class,
         WingestPurchaseNoteAuditGateway.class,
-        // The three reference adapters of purchase are vendor neutral (ADR-048): they delegate in the
-        // public application API of the module that owns the table.
-        ProviderReferenceGateway.class,
-        PaymentMethodReferenceGateway.class,
-        // The two product reference adapters do not share the simple name any more: the catalog one
-        // owns the `articulo` lookup and the purchase one owns the port of the purchase module.
+        // The catalogue adapter of the catalog module owns the `articulo` lookup the purchase
+        // module consumes through the public application API of its owner (ADR-047).
         com.digalco.erp.catalog.infrastructure.erp.wingest.gateway.WingestProductReferenceGateway.class,
-        ProductReferenceGateway.class,
         ProductLocator.class,
         ProviderLocator.class,
         PaymentMethodLocator.class,
@@ -703,12 +696,18 @@ class PurchaseNoteLifecycleIT extends AbstractMssqlIT {
     static class TestBeans {
 
         @Bean
+        PurchaseNotePaymentMethodResolver purchaseNotePaymentMethodResolver(
+                LocatePaymentMethodUseCase locatePaymentMethodUseCase) {
+            return new PurchaseNotePaymentMethodResolver(locatePaymentMethodUseCase);
+        }
+
+        @Bean
         SyncPurchaseNoteUseCase syncPurchaseNoteUseCase(ErpPurchaseNoteGateway gateway,
-                                                        ErpPurchaseProviderReferenceGateway providerReference,
-                                                        ErpPurchasePaymentMethodReferenceGateway paymentMethodReference,
-                                                        ErpPurchaseProductReferenceGateway productReference) {
-            return new SyncPurchaseNoteUseCase(gateway, providerReference, paymentMethodReference,
-                    productReference, new PurchaseNoteDtoMapper());
+                                                        LocateProviderUseCase locateProviderUseCase,
+                                                        LocateProductUseCase locateProductUseCase,
+                                                        PurchaseNotePaymentMethodResolver paymentMethodResolver) {
+            return new SyncPurchaseNoteUseCase(gateway, locateProviderUseCase, locateProductUseCase,
+                    paymentMethodResolver, new PurchaseNoteDtoMapper());
         }
 
         @Bean
@@ -718,8 +717,8 @@ class PurchaseNoteLifecycleIT extends AbstractMssqlIT {
 
         @Bean
         PurchaseNoteAuditor purchaseNoteAuditor(ErpPurchaseNoteAuditGateway gateway,
-                                               ErpPurchasePaymentMethodReferenceGateway paymentMethodReference) {
-            return new PurchaseNoteAuditor(gateway, paymentMethodReference);
+                                               PurchaseNotePaymentMethodResolver paymentMethodResolver) {
+            return new PurchaseNoteAuditor(gateway, paymentMethodResolver);
         }
 
         @Bean
