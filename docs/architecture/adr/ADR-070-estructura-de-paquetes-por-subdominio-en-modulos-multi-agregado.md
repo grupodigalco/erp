@@ -8,7 +8,7 @@
 | **Modifica** | No modifica ADR-001 a ADR-069. **Enmienda ADR-002 §4.2** (el árbol interno por módulo admite la partición por subdominio) y **ADR-002 §6** (la convención de paquetes admite el nivel de subdominio). **ADR-002 no se reescribe**: queda como registro histórico de la convención original. |
 | **Decisiones relacionadas** | [ADR-002](./ADR-002-stack-tecnológico.md) (§5 arquitectura limpia, §6 convenciones de código); [ADR-004](./ADR-004-coexistencia-multiples-adaptadores-erp-externo.md) §2.2 (estructura de paquetes por módulo); [ADR-005](./ADR-005-cross-erp-lookup-adapter-convention.md) (capacidades con contrato propio); [ADR-008](./ADR-008-erp-gateway-naming-convention.md) (nomenclatura de puertos `Erp<Capability>Gateway`); [ADR-018](./ADR-018-selector-unico-de-adaptador-erp.md) (selector único `erp.adapter`); [ADR-025](./ADR-025-estado-facturacion-albaranes-wingest.md) (`sales.note` como subdominio nombrado); [ADR-045](./ADR-045-auditoria-consistencia-albaran-compra-wingest.md) y [ADR-046](./ADR-046-auditoria-por-lotes-albaran-compra-wingest.md) (motor de auditoría compartido); [ADR-063](./ADR-063-paridad-estructural-y-de-reglas-de-negocio-albaran-compra-ventas.md) (paridad compra–venta); [ADR-064](./ADR-064-controladores-agnosticos-al-adaptador-erp.md) (controladores agnósticos al adaptador) |
 | **Enmiendas** | [ADR-002](./ADR-002-stack-tecnológico.md) §4.2 y §6. Ninguna de las dos se reescribe: quedan como registro histórico. Detalle en §3. |
-| **Tracking** | Precedente de creación: [`odd/tasks/sales-restructure-note-invoice.md`](../../../odd/tasks/sales-restructure-note-invoice.md) (cerrado). La migración de `purchase` a `purchase.note.*` se guardará en su propio documento de tarea cuando entre RF-2 (§2.4). |
+| **Tracking** | Precedente de creación: [`odd/tasks/sales-restructure-note-invoice.md`](../../../odd/tasks/sales-restructure-note-invoice.md) (cerrado). La migración de `purchase` a `purchase.note.*` se ejecutó en [`odd/tasks/purchase-note-subdomain-phase1.md`](../../../odd/tasks/purchase-note-subdomain-phase1.md) — **ver §8 (adenda)**. |
 
 ---
 
@@ -400,3 +400,66 @@ convención se ejecutan para confirmar que el estado es verde:
    `domain/`, es **otra** decisión, con su propio ADR.
 4. **No se renuevan los ADRs históricos**: `sales/note/…` y `purchase/…` siguen siendo
    válidos como registro de lo que se movió y cuándo (§2.5).
+
+---
+
+## 8. Adenda (2026-11-17): la partición de `purchase` ya está ejecutada
+
+> Esta adenda **no reescribe** §1 a §7: quedan como registro histórico de la decisión y de
+> su razonamiento. Sólo **añade** el estado factual posterior a la ejecución.
+
+### 8.1 Qué se ejecutó
+
+El checklist de **§2.4** se ejecutó **completo**, en un único cambio
+(`8679ad68`, rama `refactor/purchase-note-subdomain`):
+
+| Punto de §2.4 | Estado | Evidencia |
+|---|---|---|
+| §2.4.1 — `purchase.*` → `purchase.note.*`, árbol de `main` **y** de `test` | **Hecho** | 103 ficheros de producción + 55 de test movidos con `git mv` (historial preservado); comparación byte a byte contra `HEAD` con sólo el renombrado de paquete: **0 divergencias** |
+| §2.4.2 — literales de `@EnableJpaRepositories` y `@EntityScan` | **Hecho** | `app/.../ErpBridgeApplication.java` → `com.digalco.erp.purchase.note.infrastructure.erp.wingest.{repository,entity}` |
+| §2.4.3 — guard *subdomain-aware* de `purchase` | **Hecho** | `purchase/architecture/ApplicationLayerDependencyTest` reescrito al patrón de `sales`: subdominios derivados del filesystem, `note` e `invoice` obligatorios, árbol espejo de hojas, aislamiento entre subdominios, ausencia de capas planas en la raíz del módulo y convención de nombres de puertos |
+| §2.4.4 — sin estado híbrido | **Hecho** | `purchase/{domain,application,infrastructure}` ya no existen ni en `main` ni en `test`; el guard lo verifica en cada build |
+
+Se añade además el **andamiaje** `purchase.invoice` (árbol de hojas vacío con `.gitkeep`,
+sin lógica de negocio), que es el andamiaje que `sales.invoice` ya tenía.
+
+### 8.2 Dos precisiones sobre la ejecución
+
+1. **El disparador se adelanta a RF-2.** §2.3 y §2.4 ataban la partición al mismo cambio en
+   que entra RF-2 (`purchase.invoice`, la búsqueda de facturas de compra). La ejecución se
+  adelantó: la estructura (`purchase.note` + `purchase.invoice`) está lista y verificada, y
+   RF-2 aterrizará **dentro** de `purchase.invoice` sin tocar el árbol. La regla de §2.3
+   sigue vigente —no hay `purchase.invoice` con capa `application/` propia sin que la
+   capacidad tenga un concepto de negocio que lo justifique—; lo que se adelantó es la
+   **estructura**, no la capacidad.
+
+2. **El árbol de hojas de `purchase.invoice` es el de `purchase`, no el de `sales`.**
+   §2.2 fija que "el árbol de hojas es propio de cada módulo": `purchase` usa
+   `domain/model/` + `domain/model/vo/` y además `infrastructure/http/dto/`, mientras que
+   `sales` usa `domain/entities/` + `domain/valueobjects/`. El andamiaje de
+   `purchase.invoice` replica las hojas **de `purchase`**, para que el módulo no acabe con
+   dos convenciones de hojas dentro de sí. El guard *subdomain-aware* exige el mismo árbol
+   espejo en los dos subdominios del módulo.
+
+### 8.3 Consecuencia sobre §2.5 y sobre §6
+
+- Las secciones §1 a §7 **no se reescriben** (§2.5): las rutas `purchase/…` que citan
+  siguen siendo válidas como registro histórico de lo que se movió y cuándo.
+- El **estado vigente** de las rutas se documenta en `AGENTS.md` (§2 y §7), en
+  `docs/design/purchases/*.md` y en los diagramas de `docs/design/purchases/*.svg`, que
+  citan ya `purchase.note.*`.
+- La verificación estructural de §6 se ejecuta sobre el árbol migrado: `grep` de los
+  paquetes planos → vacío; `./mvnw -pl purchase test` → 400 tests; `./mvnw -pl purchase
+  verify` → 400 unitarios + 21 IT contra SQL Server real; `./mvnw test` (reactor) → verde.
+
+### 8.4 Seguimiento tras la adenda
+
+- **RF-2** (`purchase.invoice`, búsqueda de facturas de compra) se implementa **dentro** del
+  subdominio ya creado: `purchase.invoice.domain.model`, `purchase.invoice.application.ports`
+  (con `ErpPurchaseInvoiceGateway`, ADR-008) y `purchase.invoice.infrastructure`. El guard
+  *subdomain-aware* de §2.4.3 valida la forma del subdominio en cuanto deje de ser un
+  andamiaje: el nombre del puerto esperado se deriva del subdominio, así que `invoice`
+  exigirá `ErpPurchaseInvoice*Gateway`.
+- El **documento de tarea** de esta ejecución es
+  [`odd/tasks/purchase-note-subdomain-phase1.md`](../../../odd/tasks/purchase-note-subdomain-phase1.md).
+

@@ -1,10 +1,10 @@
 ---
 id: purchase-note-subdomain-phase1
 module: purchase
-title: "Particionar purchase/ por subdominio (purchase.note) — Fase 1: código, arranque y guards"
-status: open
+title: "Particionar purchase/ por subdominio (purchase.note + purchase.invoice)"
+status: closed
 updated: 2026-11-17
-phase: 1 of 2
+phase: "1 de 2 (código) + 2 de 2 (documentación) — cerradas"
 rf: RF-8, RF-8c, RF-8d
 ---
 
@@ -16,8 +16,9 @@ Migrar el módulo `purchase/` del árbol plano (`purchase.{domain,application,in
 a la forma por subdominio (`purchase.note.*`) exigida por ADR-070 §2.4, dejando preparado
 el andamiaje `purchase.invoice` para RF-2.
 
-**Esta es la Fase 1**: código Java, arranque Spring y guards de arquitectura. **No** toca
-`docs/` ni los `.svg` de `docs/design/` (esas referencias se actualizan en la Fase 2).
+La migración se ejecuta en **dos fases**: la **Fase 1** (código Java, arranque Spring y guards
+de arquitectura) y la **Fase 2** (documentación y diagramas UML). Ninguna toca la otra;
+la Fase 2 no modifica código Java.
 
 ## Contexto
 
@@ -62,10 +63,25 @@ scaffoldeado, sin lógica de negocio.
 - [x] **T9** — Verificación: `grep` de paquetes planos, `./mvnw -pl purchase test`,
       `./mvnw -pl purchase verify` (ITs contra SQL Server real) y `./mvnw test` en el reactor.
 
-## Fuera de alcance (Fase 2)
+### Fase 2 — documentación y diagramas (sin tocar código Java)
 
-- Actualización de las rutas citadas en `docs/` (12 ADRs) y en `docs/design/*.svg`.
-- Índice `odd/README.md` (se actualiza al cerrar la feature, con la Fase 2).
+- [x] **T10** — Diagramas UML de `docs/design/purchases/*.svg`: títulos de paquete (`pkg-title`)
+      y referencias internas migrados a `purchase.note.*`; las 6 pestañas que quedaban
+      cerca del borde inclinado se ensancharon para que el título quepa con holgura.
+- [x] **T11** — Validación XML de los `.svg` modificados: `xmllint --noout` → 0 en los 6
+      (y en el árbol completo de `docs/design/`).
+- [x] **T12** — `docs/design/purchases/*.md`: rutas de paquete vigentes migradas y la línea
+      `**Módulo**` alineada con el precedente de `sales` (`purchase` — subdominio `note`).
+- [x] **T13** — `AGENTS.md`: la convención de paquetes de §3 admite las dos formas; la fila
+      de ADR-067 cita `purchase/note/application/dto/`; la fila de ADR-070 refleja la
+      ejecución; la regla de §10 sobre `ApplicationLayerDependencyTest` nombra los seis
+      módulos y el patrón *subdomain-aware*.
+- [x] **T14** — Adenda §8 en ADR-070: la partición de `purchase` está ejecutada (con sus
+      dos precisiones: el adelanto respecto a RF-2 y el árbol de hojas propio del módulo).
+      **Sin reescribir** §1 a §7.
+- [x] **T15** — Índice `odd/README.md`: fila del feature.
+- [x] **T16** — Verificación final: `grep` de los paquetes planos en `docs/design/` y
+      `AGENTS.md` → vacío.
 
 ## Verificación
 
@@ -101,9 +117,45 @@ cambio**: el reactor (`./mvnw test`) resuelve los hermanos desde el build y pasa
 `./mvnw install -DskipTests` previo, `./mvnw -pl app test` también pasa (92 tests).
 
 
+### Diagramas UML (Fase 2)
+
+Los 6 `.svg` de `docs/design/purchases/` se migraron con un cálculo **geométrico**, no a ojo:
+el ancho del `pkg-tab` se deriva de la longitud real del título (avance de 7,2 px por carácter
+en una cara monoespaciada de 12 px, altura de caja 8,7 px) y se exige una holgura mínima de
+**24 px** entre el final del título y el borde inclinado de la pestaña. El método se
+calibró contra el diagrama de `sales` que el owner ya había ajustado a mano
+(`536d3217`): reproduce su holgura mínima de 20,4 px, así que la métrica es la misma que
+usa el ojo del owner.
+
+| Fichero | Pestañas migradas | Pestañas ensanchadas |
+|---|---|---|
+| `audit-purchase-notes-usecase-ports.svg` | 4 | 1 (`http.controller`: 395 → 400) |
+| `delete-purchase-note-usecase-ports.svg` | 5 | 2 (`http.controller`: 815 → 830; `domain.model.vo + shared.domain`: 1605 → 1650) |
+| `purchase-note-header.svg` | 3 | 0 |
+| `purchase-note-lines.svg` | 3 | 2 (`domain.model.vo + shared (Identificación y Producto)`: 490 → 560; `… (Valoración, Fiscalidad y Trazabilidad)`: 2145 → 2245) |
+| `purchase-note-overview.svg` | 1 | 1 (`domain.model + domain.model.vo`: 410 → 505) |
+| `sync-purchase-note-usecase-ports.svg` | 5 | 0 |
+
+Tras el ajuste, **las 23 pestañas** del conjunto tienen una holgura de **≥ 24 px** y la más
+ajustada queda en 24,4 px. Los estereotipos que también crecieron
+(`«exception» · purchase.note.application.usecase`, `«exception» · purchase.note.domain.exception`)
+se midieron con las métricas reales de Arial Italic (la pila de fuentes termina en
+`Helvetica, Arial, sans-serif`): 227,7 px y 322,8 px dentro de cajas de 335 px y 700 px —
+**caben con holgura**.
+
+`docs/design/architecture-overview.svg` **no** se toca: dibuja el módulo a nivel de Maven
+(`purchase/` con las capas `infrastructure` / `application` / `domain`), igual que hace con
+`sales/`, que ya está particionado. No cita ninguna ruta de paquete.
+
 ## Notas
 
 - El guard de `sales` (`ApplicationLayerDependencyTest`) es la referencia del patrón; el de
   `purchase` se diferencia en un punto: el nombre del puerto esperado se **deriva** del
   subdominio (`ErpPurchase<Concepto>*Gateway`), de modo que `note` exige
   `ErpPurchaseNote*Gateway` e `invoice` exige `ErpPurchaseInvoice*Gateway`.
+- `purchase.invoice` **no** recibió el puerto placeholder `ErpPurchaseInvoiceGateway`: la Fase 1
+  pidió un andamiaje vacío y el guard tolera el scaffold (con su marcador `.gitkeep`) sin
+  dar un falso verde. El puerto llega con RF-2, que es cuando el subdominio deja de estar vacío.
+- La partición se ejecutó **antes** de que entre RF-2, que ADR-070 §2.3/§2.4 ataba a ese
+  mismo cambio. La adenda §8 de ADR-070 deja constancia del adelanto y de por qué no
+  contradice la regla: lo que se adelantó es la **estructura**, no la capacidad.

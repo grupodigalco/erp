@@ -2,11 +2,11 @@
 
 | Campo | Valor |
 |---|---|
-| **Módulo** | `purchase` — sin subdominio: el paquete es `com.digalco.erp.purchase` |
+| **Módulo** | `purchase` — subdominio `note` |
 | **Endpoints** | `POST /api/purchase-notes/audit` · `POST /api/purchase-notes/audit/batch` |
 | **Requisito** | RF-8d (auditoría de consistencia del albarán de compra) |
 | **Decisión** | [ADR-045](../../../docs/architecture/adr/ADR-045-auditoria-consistencia-albaran-compra-wingest.md) · [ADR-046](../../../docs/architecture/adr/ADR-046-auditoria-por-lotes-albaran-compra-wingest.md) · [ADR-062](../../../docs/architecture/adr/ADR-062-contrato-http-canonico-de-auditoria-compartido.md) (el contrato HTTP canónico, **compartido con `sales`**) · **ADR-063** (el albarán que se audita es el del **contrato rico**) |
-| **Paquete** | `com.digalco.erp.purchase.infrastructure.http.controller` |
+| **Paquete** | `com.digalco.erp.purchase.note.infrastructure.http.controller` |
 | **Estado** | Payloads **derivados del código real** de `purchase/` y de los **datos reales del seed** (`app/src/main/resources/data.sql`), y **verificados contra la suite de tests** del módulo: `PurchaseNoteAuditControllerTest` (contrato HTTP), `WingestPurchaseNoteAuditGatewayTest` (adaptador de sólo lectura) y `PurchaseNoteLifecycleIT` (el ciclo completo contra **SQL Server real**, Testcontainers). **Verificado en vivo** el **2026-11-13** contra la aplicación en marcha (Docker local, `http://localhost:8085`, perfil `dev`, **SQL Server real**): `scripts/seed-and-test-purchase-audit.sh` **sembró** los albaranes `42`, `43` y `44` —los tres con **200**— y pasó **las seis auditorías** de este documento con los conteos que se anotan en §7, ya con el **contrato unificado** de ADR-062 y el **albarán rico** de ADR-063 |
 | **Idioma** | prosa en castellano; identificadores, literales y mensajes en inglés (ADR-024) |
 | **Alcance** | El **catálogo real de columnas auditadas** (55 de cabecera y 15 de línea), el payload unitario (idéntico, cabecera discrepante, línea discrepante y nota inexistente) y el payload por lotes (camino feliz y camino con discrepancias), con la **forma exacta de las respuestas** y la **tabla de status HTTP de error** (§0.4) |

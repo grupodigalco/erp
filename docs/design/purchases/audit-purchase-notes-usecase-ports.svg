@@ -62,9 +62,9 @@
 
   <!-- ==================== PACKAGE 1: HTTP CONTROLLER ==================== -->
   <g id="pkg-http">
-    <path class="pkg-tab" d="M 50 112 L 50 88 L 395 88 L 410 112 Z" />
+    <path class="pkg-tab" d="M 50 112 L 50 88 L 400 88 L 415 112 Z" />
     <rect class="pkg-body" x="50" y="112" width="600" height="170" />
-    <text class="pkg-title" x="64" y="105">purchase.infrastructure.http.controller</text>
+    <text class="pkg-title" x="64" y="105">purchase.note.infrastructure.http.controller</text>
 
     <g id="cls-controller">
       <rect class="cls-box fill-ctrl" x="80" y="130" width="540" height="134" />
@@ -83,7 +83,7 @@
   <g id="pkg-purchase-app">
     <path class="pkg-tab" d="M 50 356 L 50 332 L 320 332 L 335 356 Z" />
     <rect class="pkg-body" x="50" y="356" width="1290" height="680" />
-    <text class="pkg-title" x="64" y="349">purchase.application</text>
+    <text class="pkg-title" x="64" y="349">purchase.note.application</text>
 
     <!-- AuditPurchaseNoteUseCase -->
     <g id="cls-uc-single">
@@ -179,7 +179,7 @@
   <g id="pkg-domain">
     <path class="pkg-tab" d="M 1420 112 L 1420 88 L 1680 88 L 1695 112 Z" />
     <rect class="pkg-body" x="1420" y="112" width="1010" height="445" />
-    <text class="pkg-title" x="1434" y="105">purchase.domain.model</text>
+    <text class="pkg-title" x="1434" y="105">purchase.note.domain.model</text>
 
     <!-- PurchaseNote -->
     <g id="cls-purchase-note">
@@ -377,7 +377,7 @@
   <g id="pkg-wingest">
     <path class="pkg-tab" d="M 50 1116 L 50 1092 L 460 1092 L 475 1116 Z" />
     <rect class="pkg-body" x="50" y="1116" width="1290" height="570" />
-    <text class="pkg-title" x="64" y="1109">purchase.infrastructure.erp.wingest (read-only)</text>
+    <text class="pkg-title" x="64" y="1109">purchase.note.infrastructure.erp.wingest (read-only)</text>
 
     <!-- WingestPurchaseNoteAuditGateway -->
     <g id="cls-wingest-gw">

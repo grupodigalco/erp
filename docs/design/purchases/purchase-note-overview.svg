@@ -58,9 +58,9 @@
 
   <!-- ==================== PACKAGE: PURCHASE DOMAIN ==================== -->
   <g id="pkg-purchase-domain">
-    <path class="pkg-tab" d="M 50 112 L 50 88 L 410 88 L 425 112 Z" />
+    <path class="pkg-tab" d="M 50 112 L 50 88 L 505 88 L 520 112 Z" />
     <rect class="pkg-body" x="50" y="112" width="1760" height="820" />
-    <text class="pkg-title" x="64" y="105">purchase.domain.model + purchase.domain.model.vo</text>
+    <text class="pkg-title" x="64" y="105">purchase.note.domain.model + purchase.note.domain.model.vo</text>
 
     <!-- ==================== LEVEL 1: PurchaseNote ==================== -->
     <g id="cls-purchasenote">

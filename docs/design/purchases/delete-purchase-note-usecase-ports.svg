@@ -67,9 +67,9 @@
 
   <!-- ==================== PACKAGE 1: HTTP CONTROLLER ==================== -->
   <g id="pkg-http">
-    <path class="pkg-tab" d="M 480 112 L 480 88 L 815 88 L 830 112 Z" />
+    <path class="pkg-tab" d="M 480 112 L 480 88 L 830 88 L 845 112 Z" />
     <rect class="pkg-body" x="480" y="112" width="660" height="168" />
-    <text class="pkg-title" x="494" y="105">purchase.infrastructure.http.controller</text>
+    <text class="pkg-title" x="494" y="105">purchase.note.infrastructure.http.controller</text>
 
     <g id="cls-controller">
       <rect class="cls-box fill-ctrl" x="510" y="130" width="600" height="132" />
@@ -87,7 +87,7 @@
   <g id="pkg-purchase-app">
     <path class="pkg-tab" d="M 50 356 L 50 332 L 320 332 L 335 356 Z" />
     <rect class="pkg-body" x="50" y="356" width="1170" height="280" />
-    <text class="pkg-title" x="64" y="349">purchase.application</text>
+    <text class="pkg-title" x="64" y="349">purchase.note.application</text>
 
     <!-- ErpPurchaseNoteGateway (Port) -->
     <g id="cls-port">
@@ -121,9 +121,9 @@
 
   <!-- ==================== PACKAGE 3: DOMAIN IDENTITY (TOP RIGHT) ==================== -->
   <g id="pkg-domain-id">
-    <path class="pkg-tab" d="M 1290 112 L 1290 88 L 1605 88 L 1620 112 Z" />
+    <path class="pkg-tab" d="M 1290 112 L 1290 88 L 1650 88 L 1665 112 Z" />
     <rect class="pkg-body" x="1290" y="112" width="780" height="430" />
-    <text class="pkg-title" x="1304" y="105">purchase.domain.model.vo + shared.domain</text>
+    <text class="pkg-title" x="1304" y="105">purchase.note.domain.model.vo + shared.domain</text>
 
     <!-- PurchaseNoteId -->
     <g id="cls-purchase-note-id">
@@ -168,7 +168,7 @@
   <g id="pkg-exceptions">
     <path class="pkg-tab" d="M 1290 612 L 1290 588 L 1755 588 L 1770 612 Z" />
     <rect class="pkg-body" x="1290" y="612" width="780" height="612" />
-    <text class="pkg-title" x="1304" y="605">shared.domain.exception + purchase.application.usecase</text>
+    <text class="pkg-title" x="1304" y="605">shared.domain.exception + purchase.note.application.usecase</text>
 
     <!-- Shared Base Exceptions -->
     <g id="cls-not-found-ex">
@@ -194,7 +194,7 @@
     <!-- Purchase Specific Exceptions -->
     <g id="cls-pn-not-found">
       <rect class="cls-box fill-error" x="1320" y="838" width="335" height="150" />
-      <text class="stereo" x="1487" y="856" text-anchor="middle">«exception» · purchase.application.usecase</text>
+      <text class="stereo" x="1487" y="856" text-anchor="middle">«exception» · purchase.note.application.usecase</text>
       <text class="cls-name" x="1487" y="874" text-anchor="middle">PurchaseNoteNotFoundException</text>
       <line class="cls-sep" x1="1320" y1="882" x2="1655" y2="882" />
       <text class="member" x="1334" y="902">- exercise : Integer</text>
@@ -206,7 +206,7 @@
 
     <g id="cls-pn-invoiced">
       <rect class="cls-box fill-error" x="1705" y="838" width="335" height="150" />
-      <text class="stereo" x="1872" y="856" text-anchor="middle">«exception» · purchase.application.usecase</text>
+      <text class="stereo" x="1872" y="856" text-anchor="middle">«exception» · purchase.note.application.usecase</text>
       <text class="cls-name" x="1872" y="874" text-anchor="middle">PurchaseNoteAlreadyInvoicedException</text>
       <line class="cls-sep" x1="1705" y1="882" x2="2040" y2="882" />
       <text class="member" x="1719" y="902">- id : PurchaseNoteId</text>
@@ -235,7 +235,7 @@
   <g id="pkg-wingest">
     <path class="pkg-tab" d="M 50 830 L 50 806 L 410 806 L 425 830 Z" />
     <rect class="pkg-body" x="50" y="830" width="1170" height="372" />
-    <text class="pkg-title" x="64" y="823">purchase.infrastructure.erp.wingest</text>
+    <text class="pkg-title" x="64" y="823">purchase.note.infrastructure.erp.wingest</text>
 
     <!-- WingestPurchaseNoteGateway -->
     <g id="cls-wingest-gw">

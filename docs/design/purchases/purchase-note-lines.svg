@@ -58,9 +58,9 @@
 
   <!-- ==================== PACKAGE 1: IDENTIFICACION Y PRODUCTO (LEFT) ==================== -->
   <g id="pkg-line-id">
-    <path class="pkg-tab" d="M 50 112 L 50 88 L 490 88 L 505 112 Z" />
+    <path class="pkg-tab" d="M 50 112 L 50 88 L 560 88 L 575 112 Z" />
     <rect class="pkg-body" x="50" y="112" width="760" height="840" />
-    <text class="pkg-title" x="64" y="105">purchase.domain.model.vo + shared (Identificación y Producto)</text>
+    <text class="pkg-title" x="64" y="105">purchase.note.domain.model.vo + shared (Identificación y Producto)</text>
 
     <!-- LineNumber -->
     <g id="cls-linenumber">
@@ -141,7 +141,7 @@
   <g id="pkg-line-entity">
     <path class="pkg-tab" d="M 880 112 L 880 88 L 1160 88 L 1175 112 Z" />
     <rect class="pkg-body" x="880" y="112" width="700" height="460" />
-    <text class="pkg-title" x="894" y="105">purchase.domain.model</text>
+    <text class="pkg-title" x="894" y="105">purchase.note.domain.model</text>
 
     <!-- PurchaseNoteLine (Entity) -->
     <g id="cls-purchasenoteline">
@@ -174,9 +174,9 @@
 
   <!-- ==================== PACKAGE 3: VALORACION, FISCALIDAD Y TRAZABILIDAD (RIGHT) ==================== -->
   <g id="pkg-line-right">
-    <path class="pkg-tab" d="M 1650 112 L 1650 88 L 2145 88 L 2160 112 Z" />
+    <path class="pkg-tab" d="M 1650 112 L 1650 88 L 2245 88 L 2260 112 Z" />
     <rect class="pkg-body" x="1650" y="112" width="860" height="1280" />
-    <text class="pkg-title" x="1664" y="105">purchase.domain.model.vo + shared (Valoración, Fiscalidad y Trazabilidad)</text>
+    <text class="pkg-title" x="1664" y="105">purchase.note.domain.model.vo + shared (Valoración, Fiscalidad y Trazabilidad)</text>
 
     <!-- LineCommercialPricing -->
     <g id="cls-pricing">
