@@ -123,7 +123,7 @@ curl -s -i -X POST "http://localhost:8086/api/purchase-notes/sync" \
 
 | Cabecera | Valor | Por qué |
 |---|---|---|
-| `Content-Type` | `application/json` | El cuerpo es un `PurchaseNoteRequest` |
+| `Content-Type` | `application/json` | El cuerpo es un `PurchaseNoteDto` |
 | `Authorization` | `Bearer <erp.security.token>` | `SecurityConfig` protege `/api/purchase-notes/**` con `.authenticated()` |
 
 > **No hay `context-path`.** El endpoint vive en `/api/purchase-notes/sync`, no
@@ -132,8 +132,8 @@ curl -s -i -X POST "http://localhost:8086/api/purchase-notes/sync" \
 ### 1.3 Respuesta
 
 El controller responde **200** (nunca 201) con el **albarán rehidratado desde el
-ERP**: `PurchaseNoteDto`, el mismo `PurchaseNoteRequest` con el estado realmente
-persistido (ADR-035, aplicado a compra por ADR-063).
+ERP**: `PurchaseNoteDto`, el mismo tipo canónico de la petición con el estado
+realmente persistido (ADR-035, aplicado a compra por ADR-063, y ADR-067).
 
 ```json
 {
@@ -214,13 +214,13 @@ El cuerpo de error es siempre el `ErrorResponse` canónico
 
 ## 2. Contrato del payload
 
-`PurchaseNoteRequest` (`com.digalco.erp.purchase.infrastructure.http.dto`). Los
-campos marcados como obligatorios lo son por Bean Validation (`@NotNull` /
-`@NotBlank`).
+`PurchaseNoteDto` (`com.digalco.erp.purchase.application.dto`). Es el **único** tipo
+de payload del albarán de compra: a la vez el cuerpo de la petición, el elemento de
+`notes` en el lote de auditoría y la respuesta rehidratada (ADR-067). Los campos
+marcados como obligatorios lo son por Bean Validation (`@NotNull` / `@NotBlank`).
 
 > **Ojo con los nombres.** En el **wire** los campos se llaman `number`, `sku`,
-> `taxableBase`… El nombre `noteNumber` es el del **comando** interno
-> (`PurchaseNoteCommand`), que ya no viaja por HTTP.
+> `taxableBase`…; no hay un comando intermedio: el DTO canónico es el contrato.
 
 ### 2.1 Cabecera
 
@@ -233,7 +233,7 @@ campos marcados como obligatorios lo son por Bean Validation (`@NotNull` /
 | `references` | objeto | sí | `orderReference`, `customerOrderReference`, `webOrderReference`: las tres **opcionales** |
 | `provider` | objeto | sí | `code` (entero, `> 0`) y `tradeName` (texto no vacío) |
 | `commercialAgent` | `String` | no | Nombre del agente comercial. En blanco o `null` = **sin agente** |
-| `paymentMethod` | objeto | no | `paymentMethod` (**nombre exacto** del catálogo), `paymentDays` (lista de días `1..31`, sin duplicados, **máximo dos**), `intervalDays` |
+| `paymentMethod` | objeto | no | `paymentMethod` (**nombre exacto** del catálogo), `paymentDays` (lista de días `1..31`, sin duplicados, **máximo dos**), `intervalDays` y `numberOfPayments` (opcional: el camino de escritura lo **ignora**, porque la semántica de `NUMVEN` está pendiente — ADR-067 §2.3, ADR-063 §3.3 / §5.3 —; la respuesta sí lo rehidrata) |
 | `billingType` | `String` | no | `DAILY` \| `WEEKLY` \| `MONTHLY` \| `DEPOSIT30`. **No tiene columna** (§0.3) |
 | `taxConfiguration` | objeto | sí | `vatRegime` (2 caracteres), `vatExemption` (`NONE` \| `EXEMPT`), `vatRates` (lista, puede ir vacía), `withholding` (opcional) |
 | `totals` | objeto | sí | `taxableBase`, `taxAmount`, `withholdingAmount`, `total` y `breakdown` (lista, puede ir vacía) |
@@ -253,14 +253,14 @@ Bloques anidados:
 | | `amount` | no | Importe retenido |
 | `totals.breakdown[]` | `vatType`, `percentage` | sí | Categoría y tasa de la línea de desglose |
 | | `taxableBase`, `taxAmount`, `totalAmount` | sí | `totalAmount == taxableBase + taxAmount` |
-| `shippingDetails.carrier` | `code` | sí | **Texto** en la petición (`"7"`), entero en la respuesta |
+| `shippingDetails.carrier` | `code` | sí | **Entero** (`7`) en el contrato; el texto (`"7"`) que envía Datom hoy sigue siendo aceptado por la coerción de Jackson (ADR-067 §2.3) |
 | | `name` | sí | Nombre del transportista (**no se persiste**) |
 | `shippingDetails.tracking` | `code` | sí | Código de seguimiento (**no se persiste la URL**) |
 | | `url` | no | URL de seguimiento (**no se persiste**) |
 
 ### 2.2 Línea
 
-`PurchaseNoteLineRequest`.
+El bloque `lines[]` del `PurchaseNoteDto`.
 
 | Campo | Tipo | Obligatorio | Notas |
 |---|---|---|---|
@@ -377,7 +377,7 @@ El caso de uso `SyncPurchaseNoteUseCase.execute` evalúa **en este orden**:
 
 | Orden | Guarda | Si falla |
 |---|---|---|
-| 1 | Construcción del agregado (`PurchaseNoteCommandMapper` + `PurchaseNote.create`) | **400** `validation` (valor malformado o invariante) |
+| 1 | Construcción del agregado (`PurchaseNoteDtoMapper` + `PurchaseNote.create`) | **400** `validation` (valor malformado o invariante) |
 | 2 | `purchaseNoteRepository.isAlreadyInvoiced(id)` | **409** `already_invoiced` |
 | 3 | `providerReference.existsProvider(...)` | **422** `provider_not_found` |
 | 4 | `paymentMethodReference.resolve(...)` (resuelve el **nombre** contra `forpag`) | **422** `payment_method_not_found` |
@@ -1110,7 +1110,7 @@ del módulo:
 |---|---|
 | `PurchaseNoteSyncControllerTest` | 200 con la forma del `PurchaseNoteDto`; 400 (JSON malformado, campo ausente, token desconocido, valor malformado); 409 `already_invoiced`; 422 `provider_not_found` / `payment_method_not_found` / `product_not_found` / `validation`; 503 `technical_error`; 401 sin token |
 | `PurchaseNoteDeleteControllerTest` | 204; 404 `not_found`; 409 `already_invoiced`; 400; 422; 503; 401 |
-| `PurchaseNoteTest`, `PurchaseNoteCommandMapperTest` | Las invariantes del agregado (al menos una línea, cuadre de totales, escalas, signos, moneda) |
+| `PurchaseNoteTest`, `PurchaseNoteDtoMapperTest` | Las invariantes del agregado (al menos una línea, cuadre de totales, escalas, signos, moneda) |
 | `WingestPurchaseNoteGatewayTest`, `PurchaseNoteEntityMapperTest` | El cap de `FORPAG`, los días de vencimiento, la cascada de borrado y la reconciliación de líneas |
 | `PurchaseNoteLifecycleIT` | El ciclo completo contra **SQL Server real** (Testcontainers): alta, actualización, borrado, auditoría y contadores |
 

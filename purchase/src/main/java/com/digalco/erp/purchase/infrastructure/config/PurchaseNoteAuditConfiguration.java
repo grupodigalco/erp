@@ -1,5 +1,6 @@
 package com.digalco.erp.purchase.infrastructure.config;
 
+import com.digalco.erp.purchase.application.mapper.PurchaseNoteDtoMapper;
 import com.digalco.erp.purchase.application.ports.ErpPurchaseNoteAuditGateway;
 import com.digalco.erp.purchase.application.ports.ErpPurchasePaymentMethodReferenceGateway;
 import com.digalco.erp.purchase.application.usecase.AuditPurchaseNoteBatchUseCase;
@@ -20,13 +21,15 @@ public class PurchaseNoteAuditConfiguration {
     }
 
     @Bean
-    public AuditPurchaseNoteUseCase auditPurchaseNoteUseCase(PurchaseNoteAuditor auditor) {
-        return new AuditPurchaseNoteUseCase(auditor);
+    public AuditPurchaseNoteUseCase auditPurchaseNoteUseCase(PurchaseNoteAuditor auditor,
+                                                             PurchaseNoteDtoMapper mapper) {
+        return new AuditPurchaseNoteUseCase(auditor, mapper);
     }
 
     @Bean
     public AuditPurchaseNoteBatchUseCase auditPurchaseNoteBatchUseCase(PurchaseNoteAuditor auditor,
-                                                                       ErpPurchaseNoteAuditGateway gateway) {
-        return new AuditPurchaseNoteBatchUseCase(auditor, gateway);
+                                                                       ErpPurchaseNoteAuditGateway gateway,
+                                                                       PurchaseNoteDtoMapper mapper) {
+        return new AuditPurchaseNoteBatchUseCase(auditor, gateway, mapper);
     }
 }

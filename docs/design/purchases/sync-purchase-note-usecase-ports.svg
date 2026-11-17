@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2580 1870" width="2580" height="1870" font-family="system-ui, -apple-system, &#39;Segoe UI&#39;, Roboto, Helvetica, Arial, sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-45 0 2625 1870" width="2625" height="1870" font-family="system-ui, -apple-system, &#39;Segoe UI&#39;, Roboto, Helvetica, Arial, sans-serif">
 
   <title>SyncPurchaseNoteUseCase — Diagrama de Clases UML (Puertos y Adaptadores)</title>
   <desc>Diagrama de clases UML 2.5 de Clean Architecture para SyncPurchaseNoteUseCase del modulo purchase (ADR-022 / ADR-025 / ADR-026 / ADR-035 / ADR-047 / ADR-048 / ADR-058 / ADR-063).</desc>
@@ -58,7 +58,7 @@
     </marker>
   </defs>
 
-  <rect class="bg" x="0" y="0" width="2580" height="1870" />
+  <rect class="bg" x="-45" y="0" width="2625" height="1870" />
 
   <!-- HEADER -->
   <text class="title" x="50" y="44">SyncPurchaseNoteUseCase — Puertos y Adaptadores (Diagrama de Clases UML)</text>
@@ -66,7 +66,7 @@
 
   <!-- ==================== PACKAGE 1: HTTP CONTROLLER ==================== -->
   <g id="pkg-http">
-    <path class="pkg-tab" d="M 380 112 L 380 88 L 715 88 L 730 112 Z" />
+    <path class="pkg-tab" d="M 380 112 L 380 88 L 740 88 L 755 112 Z" />
     <rect class="pkg-body" x="380" y="112" width="660" height="168" />
     <text class="pkg-title" x="394" y="105">purchase.infrastructure.http.controller</text>
 
@@ -77,7 +77,7 @@
       <line class="cls-sep" x1="410" y1="174" x2="1010" y2="174" />
       <text class="member" x="424" y="194">- syncPurchaseNoteUseCase : SyncPurchaseNoteUseCase</text>
       <line class="cls-sep" x1="410" y1="206" x2="1010" y2="206" />
-      <text class="member" x="424" y="226">+ sync(PurchaseNoteRequest) : ResponseEntity[?]</text>
+      <text class="member" x="424" y="226">+ sync(PurchaseNoteDto) : ResponseEntity[?]</text>
       <text class="member-muted" x="424" y="244">// POST /sync → 200 albarán rehidratado (ADR-035) · 400 / 409 / 422 / 503</text>
     </g>
   </g>
@@ -100,8 +100,8 @@
       <text class="member" x="334" y="492">- productReference : ErpPurchaseProductReferenceGateway</text>
       <text class="member" x="334" y="508">- mapper : PurchaseNoteDtoMapper</text>
       <line class="cls-sep" x1="320" y1="520" x2="1080" y2="520" />
-      <text class="member" x="334" y="540">+ execute(PurchaseNoteCommand) : PurchaseNoteDto</text>
-      <text class="member-muted" x="334" y="562">// 1. toDomain(command, VALIDATED) → 400 payload · 422 regla de negocio</text>
+      <text class="member" x="334" y="540">+ execute(PurchaseNoteDto) : PurchaseNoteDto</text>
+      <text class="member-muted" x="334" y="562">// 1. toDomain(dto, VALIDATED) → 400 payload · 422 regla de negocio</text>
       <text class="member-muted" x="334" y="578">// 2. isAlreadyInvoiced(id) → 409 already_invoiced (NUMFAC positivo, ADR-025)</text>
       <text class="member-muted" x="334" y="594">// 3. Guardas de referencia → 422 provider / payment_method / product_not_found</text>
       <text class="member-muted" x="334" y="610">// 4. save(note, paymentMethodProjection) → mapper.toDto(persisted)</text>
@@ -124,39 +124,27 @@
       <text class="member-muted" x="94" y="908">// Viaja PaymentMethodProjection (nulable, ADR-022)</text>
     </g>
 
-    <!-- Collaborator: PurchaseNoteCommandMapper -->
-    <g id="cls-cmd-mapper">
-      <rect class="cls-box fill-usecase" x="550" y="716" width="380" height="236" />
-      <text class="stereo" x="740" y="734" text-anchor="middle">«utility» · static · application.mapper</text>
-      <text class="cls-name" x="740" y="752" text-anchor="middle">PurchaseNoteCommandMapper</text>
-      <line class="cls-sep" x1="550" y1="760" x2="930" y2="760" />
-      <text class="member" x="564" y="782">+ Construction : enum { VALIDATED, BYPASS }</text>
-      <line class="cls-sep" x1="550" y1="794" x2="930" y2="794" />
-      <text class="member" x="564" y="816">+ toDomain(PurchaseNoteCommand,</text>
-      <text class="member" x="578" y="832">Construction) : PurchaseNote</text>
-      <line class="cls-sep" x1="550" y1="848" x2="930" y2="848" />
-      <text class="member-muted" x="564" y="870">// Sync usa VALIDATED (aplica invariantes)</text>
-      <text class="member-muted" x="564" y="886">// Audit usa BYPASS (ADR-007)</text>
-    </g>
-
-    <!-- Collaborator: PurchaseNoteDtoMapper -->
+    <!-- Collaborator: PurchaseNoteDtoMapper (único mapper del albarán, ADR-067) -->
     <g id="cls-dto-mapper">
-      <rect class="cls-box fill-usecase" x="960" y="716" width="370" height="236" />
-      <text class="stereo" x="1145" y="734" text-anchor="middle">«mapper» · final · @Bean purchaseNoteDtoMapper</text>
-      <text class="cls-name" x="1145" y="752" text-anchor="middle">PurchaseNoteDtoMapper</text>
-      <line class="cls-sep" x1="960" y1="760" x2="1330" y2="760" />
-      <line class="cls-sep" x1="960" y1="765" x2="1330" y2="765" />
-      <text class="member" x="974" y="788">+ toDto(PurchaseNote) : PurchaseNoteDto</text>
-      <line class="cls-sep" x1="960" y1="806" x2="1330" y2="806" />
-      <text class="member-muted" x="974" y="828">// Mapea el estado rehidratado desde el ERP</text>
-      <text class="member-muted" x="974" y="844">// Expone BillingSeries y el modelo fiscal</text>
-      <text class="member-muted" x="974" y="860">// completo (ADR-035 / ADR-063)</text>
+      <rect class="cls-box fill-usecase" x="550" y="716" width="780" height="240" />
+      <text class="stereo" x="940" y="734" text-anchor="middle">«mapper» · final · @Bean purchaseNoteDtoMapper</text>
+      <text class="cls-name" x="940" y="752" text-anchor="middle">PurchaseNoteDtoMapper</text>
+      <line class="cls-sep" x1="550" y1="760" x2="1330" y2="760" />
+      <text class="member" x="564" y="784">+ Construction : enum { VALIDATED, BYPASS }</text>
+      <line class="cls-sep" x1="550" y1="794" x2="1330" y2="794" />
+      <text class="member" x="564" y="818">+ toDomain(PurchaseNoteDto, Construction) : PurchaseNote</text>
+      <text class="member" x="564" y="836">+ toDto(PurchaseNote) : PurchaseNoteDto</text>
+      <line class="cls-sep" x1="550" y1="850" x2="1330" y2="850" />
+      <text class="member-muted" x="564" y="872">// Sync usa VALIDATED (aplica invariantes)</text>
+      <text class="member-muted" x="564" y="888">// Audit usa BYPASS (ADR-007)</text>
+      <text class="member-muted" x="564" y="904">// Mapea el estado rehidratado desde el ERP</text>
+      <text class="member-muted" x="564" y="920">// Expone BillingSeries y el modelo fiscal completo (ADR-035 / ADR-063)</text>
     </g>
   </g>
 
   <!-- ==================== PACKAGE 3: DOMAIN MODEL (BOTTOM LEFT) ==================== -->
   <g id="pkg-domain">
-    <path class="pkg-tab" d="M 50 1052 L 50 1028 L 320 1028 L 335 1052 Z" />
+    <path class="pkg-tab" d="M 50 1052 L 50 1028 L 415 1028 L 430 1052 Z" />
     <rect class="pkg-body" x="50" y="1052" width="1310" height="310" />
     <text class="pkg-title" x="64" y="1045">purchase.domain.model (sin Spring, sin JPA)</text>
 
@@ -215,7 +203,7 @@
 
   <!-- ==================== PACKAGE 4: WINGEST DRIVEN ADAPTERS (BOTTOM) ==================== -->
   <g id="pkg-wingest">
-    <path class="pkg-tab" d="M 50 1446 L 50 1422 L 450 1422 L 465 1446 Z" />
+    <path class="pkg-tab" d="M 50 1446 L 50 1422 L 750 1422 L 765 1446 Z" />
     <rect class="pkg-body" x="50" y="1446" width="2480" height="300" />
     <text class="pkg-title" x="64" y="1439">purchase.infrastructure.erp.wingest + shared.infrastructure (Adaptadores de Salida)</text>
 
@@ -282,7 +270,7 @@
 
   <!-- ==================== PACKAGE 5: REFERENCE PORTS, CROSS-MODULE APIs and EXCEPTIONS (RIGHT) ==================== -->
   <g id="pkg-crossmodule">
-    <path class="pkg-tab" d="M 1430 112 L 1430 88 L 1940 88 L 1955 112 Z" />
+    <path class="pkg-tab" d="M 1430 112 L 1430 88 L 2145 88 L 2160 112 Z" />
     <rect class="pkg-body" x="1430" y="112" width="1100" height="1250" />
     <text class="pkg-title" x="1444" y="105">purchase.application.ports (Referencia) + APIs Públicas + Excepciones (ADR-047 / 048 / 058)</text>
 
@@ -385,22 +373,22 @@
 
   <!-- UseCase -> Port & Collaborators -->
   <path class="rel-depend" d="M 380 650 L 380 712" marker-end="url(#uml-arrow)" />
-  <path class="rel-depend" d="M 740 650 L 740 712" marker-end="url(#uml-arrow)" />
-  <path class="rel-depend" d="M 1030 650 L 1030 712" marker-end="url(#uml-arrow)" />
-  <text class="rel-label" x="752" y="684">«usa»</text>
+  <path class="rel-depend" d="M 940 650 L 940 712" marker-end="url(#uml-arrow)" />
+  <text class="rel-label" x="390" y="684">«usa»</text>
+  <text class="rel-label" x="950" y="684">«usa»</text>
 
-  <!-- CommandMapper -> Domain PurchaseNote -->
-  <path class="rel-depend" d="M 620 952 L 620 1072" marker-end="url(#uml-arrow)" />
-  <text class="rel-label" x="630" y="1014">«crea»</text>
+  <!-- PurchaseNoteDtoMapper -> Domain PurchaseNote -->
+  <path class="rel-depend" d="M 620 956 L 620 1072" marker-end="url(#uml-arrow)" />
+  <text class="rel-label" x="630" y="1016">«crea»</text>
 
   <!-- PurchaseNote composes PurchaseNoteLine (1..* Composition) -->
   <path class="rel-assoc" d="M 690 1200 L 746 1200" marker-start="url(#uml-comp)" marker-end="url(#uml-arrow)" />
   <text class="mult" x="702" y="1192">1</text>
   <text class="mult" x="724" y="1192">1..*</text>
 
-  <!-- WingestPurchaseNoteGateway implements ErpPurchaseNoteGateway (direct vertical corridor at x=210) -->
-  <path class="rel-realize" d="M 210 1470 L 210 956" marker-end="url(#uml-realize)" />
-  <text class="rel-label" x="220" y="1392">«realiza»</text>
+  <!-- WingestPurchaseNoteGateway implements ErpPurchaseNoteGateway (routed through wide left corridor x=15 with 65px horizontal lead-in) -->
+  <path class="rel-realize" d="M 80 1530 L 15 1530 L 15 834 L 76 834" marker-end="url(#uml-realize)" />
+  <text class="rel-label" x="22" y="1392">«realiza»</text>
 
   <!-- Gateway -> Repos, Mappers & CounterService (spacious bottom lanes inside pkg-wingest) -->
   <path class="rel-assoc" d="M 600 1550 L 636 1550" marker-end="url(#uml-arrow)" />

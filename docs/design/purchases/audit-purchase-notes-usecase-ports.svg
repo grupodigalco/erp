@@ -73,7 +73,7 @@
       <text class="member" x="94" y="192">- auditPurchaseNoteUseCase : AuditPurchaseNoteUseCase</text>
       <text class="member" x="94" y="208">- auditPurchaseNoteBatchUseCase : AuditPurchaseNoteBatchUseCase</text>
       <line class="cls-sep" x1="80" y1="218" x2="620" y2="218" />
-      <text class="member" x="94" y="236">+ audit(PurchaseNoteRequest) : ResponseEntity[?]</text>
+      <text class="member" x="94" y="236">+ audit(PurchaseNoteDto) : ResponseEntity[?]</text>
       <text class="member" x="94" y="252">+ auditBatch(AuditPurchaseNoteBatchRequest) : ResponseEntity[?]</text>
     </g>
   </g>
@@ -92,7 +92,7 @@
       <line class="cls-sep" x1="80" y1="422" x2="540" y2="422" />
       <text class="member" x="94" y="442">- auditor : PurchaseNoteAuditor</text>
       <line class="cls-sep" x1="80" y1="454" x2="540" y2="454" />
-      <text class="member" x="94" y="474">+ execute(PurchaseNoteCommand) : AuditResultDto</text>
+      <text class="member" x="94" y="474">+ execute(PurchaseNoteDto) : AuditResultDto</text>
     </g>
 
     <!-- AuditPurchaseNoteBatchUseCase -->
@@ -107,15 +107,15 @@
       <text class="member" x="784" y="492">+ execute(AuditPurchaseNoteBatchCommand) : AuditBatchResultDto</text>
     </g>
 
-    <!-- PurchaseNoteCommandMapper -->
+    <!-- PurchaseNoteDtoMapper -->
     <g id="cls-mapper">
       <rect class="cls-box fill-usecase" x="80" y="610" width="360" height="148" />
-      <text class="stereo" x="260" y="628" text-anchor="middle">«utility» · static</text>
-      <text class="cls-name" x="260" y="646" text-anchor="middle">PurchaseNoteCommandMapper</text>
+      <text class="stereo" x="260" y="628" text-anchor="middle">«mapper» · final · @Bean purchaseNoteDtoMapper</text>
+      <text class="cls-name" x="260" y="646" text-anchor="middle">PurchaseNoteDtoMapper</text>
       <line class="cls-sep" x1="80" y1="654" x2="440" y2="654" />
       <text class="member" x="94" y="674">+ Construction : enum { VALIDATED, BYPASS }</text>
       <line class="cls-sep" x1="80" y1="686" x2="440" y2="686" />
-      <text class="member" x="94" y="706">+ toDomain(PurchaseNoteCommand,</text>
+      <text class="member" x="94" y="706">+ toDomain(PurchaseNoteDto,</text>
       <text class="member" x="108" y="722">Construction) : PurchaseNote</text>
     </g>
 

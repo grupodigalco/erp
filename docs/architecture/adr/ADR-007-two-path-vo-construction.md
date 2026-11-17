@@ -440,6 +440,14 @@ bypass.
 
 Tracking: [`odd/tasks/task-07-purchase-payload-command-unification.md`](../../../odd/tasks/task-07-purchase-payload-command-unification.md).
 
+> **Note (2026-11-17).** [ADR-067](./ADR-067-payload-canonico-albaran-compra-dto-unico.md)
+> unified the two payload types of this section into one: the canonical payload of the
+> purchase note is now the single `PurchaseNoteDto`, and the method that carries the
+> construction policy is `PurchaseNoteDtoMapper.toDomain(PurchaseNoteDto dto, Construction
+> construction)` — an instance method of a bean of the capability, not a static utility. The
+> **rule of this section is unchanged**: the construction path is an explicit parameter, the
+> use case that owns the flow declares it, and there is no third construction path.
+
 ## 8. Amendment (2026-11-09): read-path bypass discipline
 
 Every module's rehydration path — the mapper that turns an already

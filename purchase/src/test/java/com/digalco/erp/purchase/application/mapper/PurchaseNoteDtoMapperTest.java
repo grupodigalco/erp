@@ -1,6 +1,9 @@
 package com.digalco.erp.purchase.application.mapper;
 
+import com.digalco.erp.purchase.application.PurchaseNoteDtoFixtures;
 import com.digalco.erp.purchase.application.dto.PurchaseNoteDto;
+import com.digalco.erp.purchase.domain.exception.InvalidPurchaseNoteException;
+import com.digalco.erp.purchase.domain.exception.InvalidPurchaseNoteValueException;
 import com.digalco.erp.purchase.domain.model.PurchaseNote;
 import com.digalco.erp.purchase.domain.model.PurchaseNoteLine;
 import com.digalco.erp.purchase.domain.model.vo.Carrier;
@@ -27,6 +30,7 @@ import com.digalco.erp.purchase.domain.model.vo.Weight;
 import com.digalco.erp.purchase.domain.model.vo.Withholding;
 import com.digalco.erp.shared.domain.valueobjects.billing.BillingSeries;
 import com.digalco.erp.shared.domain.valueobjects.fiscal.Exercise;
+import com.digalco.erp.shared.domain.valueobjects.fiscal.InvalidExerciseException;
 import com.digalco.erp.shared.domain.valueobjects.fiscal.NoteNumber;
 import com.digalco.erp.shared.domain.valueobjects.identity.Code;
 import com.digalco.erp.shared.domain.valueobjects.identity.ProductSku;
@@ -53,9 +57,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+import static com.digalco.erp.purchase.application.PurchaseNoteDtoFixtures.aDto;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@DisplayName("PurchaseNoteDtoMapper (the rehydrated aggregate becomes the DTO of the contract)")
+@DisplayName("PurchaseNoteDtoMapper (the canonical translation of the purchase note)")
 class PurchaseNoteDtoMapperTest {
 
     private final PurchaseNoteDtoMapper mapper = new PurchaseNoteDtoMapper();
@@ -257,6 +263,154 @@ class PurchaseNoteDtoMapperTest {
         PurchaseNoteDto dto = mapper.toDto(aRehydratedNote());
 
         assertThat(dto.commercialAgent()).isNull();
+    }
+
+    @Test
+    @DisplayName("The validated construction builds the whole aggregate")
+    void theValidatedConstructionBuildsTheWholeAggregate() {
+        PurchaseNote note = mapper.toDomain(aDto(), PurchaseNoteDtoMapper.Construction.VALIDATED);
+
+        assertThat(note.series()).isEqualTo(BillingSeries.MAIN);
+        assertThat(note.id().exercise().value()).isEqualTo(2026);
+        assertThat(note.id().number().value()).isEqualTo(42);
+        assertThat(note.provider().code().value()).isEqualTo(42);
+        assertThat(note.provider().tradeName().value()).isEqualTo("Proveedor Uno");
+        assertThat(note.paymentMethod().paymentMethod().value())
+                .as("the domain carries the NAME of the payment method, never the catalogue code")
+                .isEqualTo("Contado");
+        assertThat(note.totals().total().value()).isEqualByComparingTo("36.30");
+        assertThat(note.taxConfiguration().vatRegime().code()).isEqualTo("R1");
+        assertThat(note.currency().currency().name()).isEqualTo("EUR");
+        assertThat(note.lines()).hasSize(1);
+        assertThat(note.lines().get(0).sku().value()).isEqualTo("ART-1");
+        assertThat(note.lines().get(0).vatType()).isEqualTo(ProductVatType.STANDARD);
+    }
+
+    @Test
+    @DisplayName("The validated construction rejects a note without lines")
+    void theValidatedConstructionRejectsANoteWithoutLines() {
+        PurchaseNoteDto dto = new PurchaseNoteDto(
+                aDto().exercise(), aDto().series(), aDto().number(), aDto().dates(),
+                aDto().references(), aDto().provider(), null, aDto().paymentMethod(), null,
+                aDto().taxConfiguration(), aDto().totals(), null, aDto().observations(),
+                aDto().currency(), List.of());
+
+        assertThatThrownBy(() -> mapper.toDomain(dto, PurchaseNoteDtoMapper.Construction.VALIDATED))
+                .isInstanceOf(InvalidPurchaseNoteValueException.class)
+                .hasMessageContaining("must contain at least one line");
+    }
+
+    @Test
+    @DisplayName("The bypass construction keeps a note whose breakdown does not match its lines")
+    void theBypassConstructionKeepsANoteWhoseBreakdownDoesNotMatchItsLines() {
+        PurchaseNoteDto dto = new PurchaseNoteDto(
+                aDto().exercise(), aDto().series(), aDto().number(), aDto().dates(),
+                aDto().references(), aDto().provider(), null, aDto().paymentMethod(), null,
+                aDto().taxConfiguration(),
+                new PurchaseNoteDto.Totals(new BigDecimal("99.00"), new BigDecimal("6.30"),
+                        new BigDecimal("0.00"), new BigDecimal("105.30"),
+                        List.of(new PurchaseNoteDto.BreakdownLine("STANDARD", new BigDecimal("21.00"),
+                                new BigDecimal("99.00"), new BigDecimal("6.30"), new BigDecimal("105.30")))),
+                null, aDto().observations(), aDto().currency(), List.of(PurchaseNoteDtoFixtures.aLine()));
+
+        PurchaseNote note = mapper.toDomain(dto, PurchaseNoteDtoMapper.Construction.BYPASS);
+
+        assertThat(note.totals().taxableBase().value()).isEqualByComparingTo("99.00");
+        assertThat(note.lines()).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("An absent order date is rejected in both constructions")
+    void anAbsentOrderDateIsRejectedInBothConstructions() {
+        PurchaseNoteDto dto = new PurchaseNoteDto(
+                aDto().exercise(), aDto().series(), aDto().number(),
+                new PurchaseNoteDto.Dates(aDto().dates().issueDate(), null, null),
+                aDto().references(), aDto().provider(), null, aDto().paymentMethod(), null,
+                aDto().taxConfiguration(), aDto().totals(), null, aDto().observations(),
+                aDto().currency(), List.of(PurchaseNoteDtoFixtures.aLine()));
+
+        for (PurchaseNoteDtoMapper.Construction construction : PurchaseNoteDtoMapper.Construction.values()) {
+            assertThatThrownBy(() -> mapper.toDomain(dto, construction))
+                    .isInstanceOf(InvalidPurchaseNoteException.class)
+                    .hasMessageContaining("dates.orderDate");
+        }
+    }
+
+    @Test
+    @DisplayName("An invalid exercise is rejected in both constructions")
+    void anInvalidExerciseIsRejectedInBothConstructions() {
+        PurchaseNoteDto dto = new PurchaseNoteDto(
+                5, aDto().series(), aDto().number(), aDto().dates(), aDto().references(),
+                aDto().provider(), null, aDto().paymentMethod(), null, aDto().taxConfiguration(),
+                aDto().totals(), null, aDto().observations(), aDto().currency(), List.of(PurchaseNoteDtoFixtures.aLine()));
+
+        for (PurchaseNoteDtoMapper.Construction construction : PurchaseNoteDtoMapper.Construction.values()) {
+            assertThatThrownBy(() -> mapper.toDomain(dto, construction))
+                    .isInstanceOf(InvalidExerciseException.class);
+        }
+    }
+
+    @Test
+    @DisplayName("An unknown billing series is a malformed payload")
+    void anUnknownBillingSeriesIsAMalformedPayload() {
+        PurchaseNoteDto dto = new PurchaseNoteDto(
+                aDto().exercise(), "NOT_A_SERIES", aDto().number(), aDto().dates(),
+                aDto().references(), aDto().provider(), null, aDto().paymentMethod(), null,
+                aDto().taxConfiguration(), aDto().totals(), null, aDto().observations(),
+                aDto().currency(), List.of(PurchaseNoteDtoFixtures.aLine()));
+
+        assertThatThrownBy(() -> mapper.toDomain(dto, PurchaseNoteDtoMapper.Construction.VALIDATED))
+                .isInstanceOf(InvalidPurchaseNoteValueException.class)
+                .hasMessageContaining("unknown value");
+    }
+
+    @Test
+    @DisplayName("An unknown VAT category is a malformed payload")
+    void anUnknownVatCategoryIsAMalformedPayload() {
+        PurchaseNoteDto dto = new PurchaseNoteDto(
+                aDto().exercise(), aDto().series(), aDto().number(), aDto().dates(),
+                aDto().references(), aDto().provider(), null, aDto().paymentMethod(), null,
+                aDto().taxConfiguration(), aDto().totals(), null, aDto().observations(),
+                aDto().currency(),
+                List.of(new PurchaseNoteDto.Line(1, "ART-1", "Materia prima", new BigDecimal("1.500"),
+                        new BigDecimal("2.000"), -1, PurchaseNoteDtoFixtures.aLine().pricing(),
+                        new PurchaseNoteDto.TaxInfo("NOT_A_CATEGORY", new BigDecimal("21.00")),
+                        List.of(), List.of())));
+
+        assertThatThrownBy(() -> mapper.toDomain(dto, PurchaseNoteDtoMapper.Construction.VALIDATED))
+                .isInstanceOf(InvalidPurchaseNoteValueException.class)
+                .hasMessageContaining("unknown value");
+    }
+
+    @Test
+    @DisplayName("An unknown currency is a malformed payload")
+    void anUnknownCurrencyIsAMalformedPayload() {
+        PurchaseNoteDto dto = new PurchaseNoteDto(
+                aDto().exercise(), aDto().series(), aDto().number(), aDto().dates(),
+                aDto().references(), aDto().provider(), null, aDto().paymentMethod(), null,
+                aDto().taxConfiguration(), aDto().totals(), null, aDto().observations(),
+                new PurchaseNoteDto.Currency("XXX", null), List.of(PurchaseNoteDtoFixtures.aLine()));
+
+        assertThatThrownBy(() -> mapper.toDomain(dto, PurchaseNoteDtoMapper.Construction.VALIDATED))
+                .isInstanceOf(InvalidPurchaseNoteValueException.class)
+                .hasMessageContaining("unknown value");
+    }
+
+    @Test
+    @DisplayName("The write path ignores the number of payments of the payment method")
+    void theWritePathIgnoresTheNumberOfPaymentsOfThePaymentMethod() {
+        PurchaseNoteDto dto = new PurchaseNoteDto(
+                aDto().exercise(), aDto().series(), aDto().number(), aDto().dates(),
+                aDto().references(), aDto().provider(), null,
+                new PurchaseNoteDto.PaymentMethod("Contado", null, null, 3),
+                null, aDto().taxConfiguration(), aDto().totals(), null, aDto().observations(),
+                aDto().currency(), List.of(PurchaseNoteDtoFixtures.aLine()));
+
+        PurchaseNote note = mapper.toDomain(dto, PurchaseNoteDtoMapper.Construction.VALIDATED);
+
+        assertThat(note.paymentMethod().numberOfPayments())
+                .as("the purchase column is NUMVEN, whose semantics are still pending the owner")
+                .isNull();
     }
 
     // The note of the fixture is built with the bypass constructor of the aggregate, exactly like

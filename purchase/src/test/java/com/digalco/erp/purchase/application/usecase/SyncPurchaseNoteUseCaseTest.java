@@ -1,8 +1,8 @@
 package com.digalco.erp.purchase.application.usecase;
 
-import static com.digalco.erp.purchase.application.PurchaseNoteCommandFixtures.PAYMENT_METHOD_NAME;
-import static com.digalco.erp.purchase.application.PurchaseNoteCommandFixtures.aCommand;
-import static com.digalco.erp.purchase.application.PurchaseNoteCommandFixtures.aLine;
+import static com.digalco.erp.purchase.application.PurchaseNoteDtoFixtures.PAYMENT_METHOD_NAME;
+import static com.digalco.erp.purchase.application.PurchaseNoteDtoFixtures.aDto;
+import static com.digalco.erp.purchase.application.PurchaseNoteDtoFixtures.aLine;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -11,9 +11,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import com.digalco.erp.purchase.application.dto.PurchaseNoteCommand;
 import com.digalco.erp.purchase.application.dto.PurchaseNoteDto;
-import com.digalco.erp.purchase.application.mapper.PurchaseNoteCommandMapper;
 import com.digalco.erp.purchase.application.mapper.PurchaseNoteDtoMapper;
 import com.digalco.erp.purchase.application.ports.ErpPurchaseNoteGateway;
 import com.digalco.erp.purchase.application.ports.ErpPurchasePaymentMethodReferenceGateway;
@@ -63,7 +61,7 @@ class SyncPurchaseNoteUseCaseTest {
         givenEveryGuardPasses();
         givenTheGatewayPersistsTheNote();
 
-        PurchaseNoteDto dto = useCase.execute(aCommand());
+        PurchaseNoteDto dto = useCase.execute(aDto());
 
         assertThat(dto.exercise()).isEqualTo(2026);
         assertThat(dto.series()).isEqualTo("MAIN");
@@ -79,7 +77,7 @@ class SyncPurchaseNoteUseCaseTest {
         givenEveryGuardPasses();
         givenTheGatewayPersistsTheNote();
 
-        PurchaseNoteDto dto = useCase.execute(aCommand());
+        PurchaseNoteDto dto = useCase.execute(aDto());
 
         assertThat(dto.provider().code()).isEqualTo(42);
         assertThat(dto.paymentMethod().paymentMethod()).isEqualTo(PAYMENT_METHOD_NAME);
@@ -92,7 +90,7 @@ class SyncPurchaseNoteUseCaseTest {
     void the_aggregate_persisted_is_the_one_built_from_the_command() {
         givenEveryGuardPasses();
 
-        useCase.execute(aCommand());
+        useCase.execute(aDto());
 
         ArgumentCaptor<PurchaseNote> persisted = ArgumentCaptor.forClass(PurchaseNote.class);
         ArgumentCaptor<PaymentMethodProjection> projection = ArgumentCaptor.forClass(PaymentMethodProjection.class);
@@ -114,7 +112,7 @@ class SyncPurchaseNoteUseCaseTest {
         givenEveryGuardPasses();
         when(purchaseNoteRepository.isAlreadyInvoiced(PurchaseNoteId.create(2026, 42))).thenReturn(true);
 
-        assertThatThrownBy(() -> useCase.execute(aCommand()))
+        assertThatThrownBy(() -> useCase.execute(aDto()))
                 .isInstanceOf(PurchaseNoteAlreadyInvoicedException.class)
                 .hasMessageContaining("already invoiced");
 
@@ -128,7 +126,7 @@ class SyncPurchaseNoteUseCaseTest {
         givenEveryGuardPasses();
         when(providerReference.existsProvider(Code.create(42))).thenReturn(false);
 
-        assertThatThrownBy(() -> useCase.execute(aCommand()))
+        assertThatThrownBy(() -> useCase.execute(aDto()))
                 .isInstanceOf(PurchaseNoteProviderNotFoundException.class)
                 .extracting(failure -> ((PurchaseNoteProviderNotFoundException) failure).errorCode())
                 .isEqualTo("provider_not_found");
@@ -144,7 +142,7 @@ class SyncPurchaseNoteUseCaseTest {
         when(paymentMethodReference.resolve(any()))
                 .thenThrow(new PurchaseNotePaymentMethodNotFoundException("C1"));
 
-        assertThatThrownBy(() -> useCase.execute(aCommand()))
+        assertThatThrownBy(() -> useCase.execute(aDto()))
                 .isInstanceOf(PurchaseNotePaymentMethodNotFoundException.class)
                 .extracting(failure -> ((PurchaseNotePaymentMethodNotFoundException) failure).errorCode())
                 .isEqualTo("payment_method_not_found");
@@ -159,7 +157,7 @@ class SyncPurchaseNoteUseCaseTest {
         givenEveryGuardPasses();
         when(productReference.existsProduct(ProductSku.create("ART-1"))).thenReturn(false);
 
-        assertThatThrownBy(() -> useCase.execute(aCommand()))
+        assertThatThrownBy(() -> useCase.execute(aDto()))
                 .isInstanceOf(PurchaseNoteProductNotFoundException.class)
                 .extracting(failure -> ((PurchaseNoteProductNotFoundException) failure).errorCode())
                 .isEqualTo("product_not_found");
@@ -172,7 +170,7 @@ class SyncPurchaseNoteUseCaseTest {
     void a_note_whose_breakdown_does_not_match_its_lines_is_rejected_and_is_not_persisted() {
         givenEveryGuardPasses();
 
-        assertThatThrownBy(() -> useCase.execute(aCommandWithTaxableBase(new BigDecimal("99.00"))))
+        assertThatThrownBy(() -> useCase.execute(aDtoWithTaxableBase(new BigDecimal("99.00"))))
                 .isInstanceOf(InvalidPurchaseNoteValueException.class)
                 .hasMessageContaining("does not match the sum of the line totals");
 
@@ -184,7 +182,7 @@ class SyncPurchaseNoteUseCaseTest {
     void an_invalid_exercise_is_rejected_as_a_malformed_payload_and_is_not_persisted() {
         givenEveryGuardPasses();
 
-        assertThatThrownBy(() -> useCase.execute(aCommandWithExercise(202)))
+        assertThatThrownBy(() -> useCase.execute(aDtoWithExercise(202)))
                 .isInstanceOf(InvalidExerciseException.class);
 
         verify(purchaseNoteRepository, never()).save(any(), any());
@@ -202,26 +200,26 @@ class SyncPurchaseNoteUseCaseTest {
     // case translates that note, never the payload it received.
     private void givenTheGatewayPersistsTheNote() {
         when(purchaseNoteRepository.save(any(), any()))
-                .thenReturn(PurchaseNoteCommandMapper.toDomain(aCommand(),
-                        PurchaseNoteCommandMapper.Construction.VALIDATED));
+                .thenReturn(new PurchaseNoteDtoMapper().toDomain(aDto(),
+                        PurchaseNoteDtoMapper.Construction.VALIDATED));
     }
 
-    private static PurchaseNoteCommand aCommandWithTaxableBase(BigDecimal taxableBase) {
-        return new PurchaseNoteCommand(
-                aCommand().exercise(), aCommand().series(), aCommand().number(), aCommand().dates(),
-                aCommand().references(), aCommand().provider(), null, aCommand().paymentMethod(), null,
-                aCommand().taxConfiguration(),
-                new PurchaseNoteCommand.Totals(taxableBase, new BigDecimal("6.30"), new BigDecimal("0.00"),
+    private static PurchaseNoteDto aDtoWithTaxableBase(BigDecimal taxableBase) {
+        return new PurchaseNoteDto(
+                aDto().exercise(), aDto().series(), aDto().number(), aDto().dates(),
+                aDto().references(), aDto().provider(), null, aDto().paymentMethod(), null,
+                aDto().taxConfiguration(),
+                new PurchaseNoteDto.Totals(taxableBase, new BigDecimal("6.30"), new BigDecimal("0.00"),
                         new BigDecimal("105.30"),
-                        List.of(new PurchaseNoteCommand.BreakdownLine("STANDARD", new BigDecimal("21.00"),
+                        List.of(new PurchaseNoteDto.BreakdownLine("STANDARD", new BigDecimal("21.00"),
                                 taxableBase, new BigDecimal("6.30"), new BigDecimal("105.30")))),
-                null, aCommand().observations(), aCommand().currency(), List.of(aLine()));
+                null, aDto().observations(), aDto().currency(), List.of(aLine()));
     }
 
-    private static PurchaseNoteCommand aCommandWithExercise(int exercise) {
-        return new PurchaseNoteCommand(
-                exercise, aCommand().series(), aCommand().number(), aCommand().dates(), aCommand().references(),
-                aCommand().provider(), null, aCommand().paymentMethod(), null, aCommand().taxConfiguration(),
-                aCommand().totals(), null, aCommand().observations(), aCommand().currency(), List.of(aLine()));
+    private static PurchaseNoteDto aDtoWithExercise(int exercise) {
+        return new PurchaseNoteDto(
+                exercise, aDto().series(), aDto().number(), aDto().dates(), aDto().references(),
+                aDto().provider(), null, aDto().paymentMethod(), null, aDto().taxConfiguration(),
+                aDto().totals(), null, aDto().observations(), aDto().currency(), List.of(aLine()));
     }
 }

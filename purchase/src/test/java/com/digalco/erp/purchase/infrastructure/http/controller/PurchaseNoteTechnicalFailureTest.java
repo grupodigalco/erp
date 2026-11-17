@@ -10,8 +10,7 @@ import com.digalco.erp.purchase.infrastructure.erp.wingest.entity.PurchaseNoteLi
 import com.digalco.erp.purchase.infrastructure.erp.wingest.gateway.WingestPurchaseNoteGateway;
 import com.digalco.erp.purchase.infrastructure.erp.wingest.repository.WingestPurchaseNoteJpaRepository;
 import com.digalco.erp.purchase.infrastructure.erp.wingest.repository.WingestPurchaseNoteLineJpaRepository;
-import com.digalco.erp.purchase.infrastructure.http.dto.PurchaseNoteLineRequest;
-import com.digalco.erp.purchase.infrastructure.http.dto.PurchaseNoteRequest;
+import com.digalco.erp.purchase.application.dto.PurchaseNoteDto;
 import com.digalco.erp.shared.application.projection.PaymentMethodProjection;
 import com.digalco.erp.shared.domain.exception.TechnicalFailureException;
 import com.digalco.erp.shared.domain.valueobjects.identity.Code;
@@ -127,38 +126,38 @@ class PurchaseNoteTechnicalFailureTest {
     }
 
     // A coherent purchase note: one line, one VAT bracket, no withholding.
-    private static PurchaseNoteRequest aValidRequest() {
-        return new PurchaseNoteRequest(
+    private static PurchaseNoteDto aValidRequest() {
+        return new PurchaseNoteDto(
                 2026,
                 "MAIN",
                 42,
-                new PurchaseNoteRequest.DatesRequest(LocalDate.of(2026, 3, 1), LocalDate.of(2026, 3, 5),
+                new PurchaseNoteDto.Dates(LocalDate.of(2026, 3, 1), LocalDate.of(2026, 3, 5),
                         LocalDate.of(2026, 2, 25)),
-                new PurchaseNoteRequest.ReferencesRequest(null, null, null),
-                new PurchaseNoteRequest.ProviderRequest(42, "Proveedor Uno"),
+                new PurchaseNoteDto.References(null, null, null),
+                new PurchaseNoteDto.Provider(42, "Proveedor Uno"),
                 null,
-                new PurchaseNoteRequest.PaymentMethodRequest("Contado", null, null),
+                new PurchaseNoteDto.PaymentMethod("Contado", null, null, null),
                 null,
-                new PurchaseNoteRequest.TaxConfigurationRequest("R1", "NONE",
-                        List.of(new PurchaseNoteRequest.VatRateRequest("STANDARD", new BigDecimal("21.00"))), null),
-                new PurchaseNoteRequest.TotalsRequest(new BigDecimal("30.00"), new BigDecimal("6.30"),
+                new PurchaseNoteDto.TaxConfiguration("R1", "NONE",
+                        List.of(new PurchaseNoteDto.VatRate("STANDARD", new BigDecimal("21.00"))), null),
+                new PurchaseNoteDto.Totals(new BigDecimal("30.00"), new BigDecimal("6.30"),
                         new BigDecimal("0.00"), new BigDecimal("36.30"),
-                        List.of(new PurchaseNoteRequest.BreakdownLineRequest("STANDARD", new BigDecimal("21.00"),
+                        List.of(new PurchaseNoteDto.BreakdownLine("STANDARD", new BigDecimal("21.00"),
                                 new BigDecimal("30.00"), new BigDecimal("6.30"), new BigDecimal("36.30")))),
                 null,
-                new PurchaseNoteRequest.ObservationsRequest(null, null),
-                new PurchaseNoteRequest.CurrencyRequest("EUR", new BigDecimal("1.000000")),
-                List.of(new PurchaseNoteLineRequest(
+                new PurchaseNoteDto.Observations(null, null),
+                new PurchaseNoteDto.Currency("EUR", new BigDecimal("1.000000")),
+                List.of(new PurchaseNoteDto.Line(
                         1,
                         "ART-1",
                         "Materia prima",
                         new BigDecimal("1.500"),
                         new BigDecimal("2.000"),
                         -1,
-                        new PurchaseNoteLineRequest.PricingRequest(new BigDecimal("10.00"),
+                        new PurchaseNoteDto.Pricing(new BigDecimal("10.00"),
                                 new BigDecimal("15.00"),
-                                new PurchaseNoteLineRequest.DiscountRequest("NONE", null, null)),
-                        new PurchaseNoteLineRequest.TaxInfoRequest("STANDARD", new BigDecimal("21.00")),
+                                new PurchaseNoteDto.Discount("NONE", null, null)),
+                        new PurchaseNoteDto.TaxInfo("STANDARD", new BigDecimal("21.00")),
                         List.of(),
                         List.of())));
     }

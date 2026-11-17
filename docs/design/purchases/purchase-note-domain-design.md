@@ -103,7 +103,7 @@ diferencia entre *escribir* y *auditar*:
 | Vía | Cómo se llama | Qué hace | Quién la usa |
 |---|---|---|---|
 | **Validada** | `PurchaseNote.create(...)` | Aplica **todas** las invariantes de §5 | `SyncPurchaseNoteUseCase` (escritura) |
-| **Bypass** | el constructor `new PurchaseNote(...)` | Sólo **asigna**: ninguna comprobación | `PurchaseNoteCommandMapper.Construction.BYPASS`, es decir, la auditoría |
+| **Bypass** | el constructor `new PurchaseNote(...)` | Sólo **asigna**: ninguna comprobación | `PurchaseNoteDtoMapper.Construction.BYPASS`, es decir, la auditoría |
 
 > El bypass existe porque una fila ya persistida puede llegar al aggregate en un
 > estado que no cumple las reglas (una cabecera legacy sin línea, una cantidad
@@ -770,17 +770,15 @@ catálogo completo está en
 | `purchase/domain/model/PurchaseNoteLine.java` | La entidad de línea y sus invariantes L1..L6 |
 | `purchase/domain/model/vo/*.java` | Los VOs propios del módulo (§1.8) |
 | `purchase/domain/exception/*.java` | Las excepciones del dominio |
-| `purchase/application/mapper/PurchaseNoteCommandMapper.java` | La traducción del comando al agregado, con las dos vías de construcción |
-| `purchase/application/mapper/PurchaseNoteDtoMapper.java` | La traducción del agregado al DTO rehidratado |
-| `purchase/application/dto/PurchaseNoteDto.java` | El DTO de la respuesta |
+| `purchase/application/mapper/PurchaseNoteDtoMapper.java` | La traducción del DTO al agregado, con las dos vías de construcción, y del agregado al DTO rehidratado |
+| `purchase/application/dto/PurchaseNoteDto.java` | El payload canónico: petición, auditoría y respuesta rehidratada |
 | `purchase/application/usecase/*.java` | Los cuatro casos de uso |
-| `purchase/infrastructure/http/dto/*.java` | El contrato HTTP de entrada |
 
 ### 8.2 Matriz de trazabilidad invariante ↔ test
 
 | Invariante | Test que la fija |
 |---|---|
-| A1 (componentes no nulos) | `PurchaseNoteTest`, `PurchaseNoteCommandMapperTest` |
+| A1 (componentes no nulos) | `PurchaseNoteTest`, `PurchaseNoteDtoMapperTest` |
 | A2 (al menos una línea) | `PurchaseNoteTest` |
 | A3 (números de línea únicos) | `PurchaseNoteTest` |
 | A4 (moneda única) | `PurchaseNoteTest` |

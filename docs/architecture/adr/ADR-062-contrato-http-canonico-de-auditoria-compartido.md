@@ -175,7 +175,7 @@ deducirlo del tipo.
 
 El cuerpo del lote es `{from, to, notes}` en los dos módulos. `notes` es la
 lista de albaranes que Datom envía y **cada módulo aporta su propio DTO de
-albarán** (`SalesNoteDto` en `sales/`, `PurchaseNoteRequest` en `purchase/`):
+albarán** (`SalesNoteDto` en `sales/`, `PurchaseNoteDto` en `purchase/`):
 el payload es el del endpoint de sincronización de cada módulo y no puede ser
 compartido. El **andamiaje** del lote sí lo es.
 

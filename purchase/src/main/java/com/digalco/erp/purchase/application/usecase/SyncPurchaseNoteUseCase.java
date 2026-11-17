@@ -1,8 +1,6 @@
 package com.digalco.erp.purchase.application.usecase;
 
-import com.digalco.erp.purchase.application.dto.PurchaseNoteCommand;
 import com.digalco.erp.purchase.application.dto.PurchaseNoteDto;
-import com.digalco.erp.purchase.application.mapper.PurchaseNoteCommandMapper;
 import com.digalco.erp.purchase.application.mapper.PurchaseNoteDtoMapper;
 import com.digalco.erp.purchase.application.ports.ErpPurchaseNoteGateway;
 import com.digalco.erp.purchase.application.ports.ErpPurchasePaymentMethodReferenceGateway;
@@ -38,9 +36,8 @@ public final class SyncPurchaseNoteUseCase {
     // exceptions of the taxonomy, so nothing has to be translated here.
     // The answer is the document rehydrated from the ERP: the state that the external ERP
     // really holds, not the payload Datom sent.
-    public PurchaseNoteDto execute(PurchaseNoteCommand command) {
-        PurchaseNote purchaseNote = PurchaseNoteCommandMapper.toDomain(command,
-                PurchaseNoteCommandMapper.Construction.VALIDATED);
+    public PurchaseNoteDto execute(PurchaseNoteDto dto) {
+        PurchaseNote purchaseNote = mapper.toDomain(dto, PurchaseNoteDtoMapper.Construction.VALIDATED);
         if (purchaseNoteRepository.isAlreadyInvoiced(purchaseNote.id())) {
             throw new PurchaseNoteAlreadyInvoicedException(purchaseNote.id());
         }

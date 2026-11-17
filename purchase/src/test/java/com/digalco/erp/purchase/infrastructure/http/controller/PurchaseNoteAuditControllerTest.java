@@ -11,7 +11,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.digalco.erp.purchase.application.dto.AuditPurchaseNoteBatchCommand;
-import com.digalco.erp.purchase.application.dto.PurchaseNoteCommand;
+import com.digalco.erp.purchase.application.dto.PurchaseNoteDto;
 import com.digalco.erp.purchase.application.usecase.AuditPurchaseNoteBatchUseCase;
 import com.digalco.erp.purchase.application.usecase.AuditPurchaseNoteUseCase;
 import com.digalco.erp.purchase.domain.exception.InvalidPurchaseNoteValueException;
@@ -192,7 +192,7 @@ class PurchaseNoteAuditControllerTest {
         @Test
         @DisplayName("a consistent note returns 200 with an empty list of discrepancies")
         void consistentNote_returns200WithNoDiscrepancies() throws Exception {
-            when(useCase.execute(any(PurchaseNoteCommand.class)))
+            when(useCase.execute(any(PurchaseNoteDto.class)))
                     .thenReturn(new AuditResultDto(DOCUMENT_KEY, List.of()));
 
             mvc.perform(post("/api/purchase-notes/audit")
@@ -203,10 +203,10 @@ class PurchaseNoteAuditControllerTest {
                     .andExpect(jsonPath("$.documentKey").value(DOCUMENT_KEY))
                     .andExpect(jsonPath("$.discrepancies").isEmpty());
 
-            ArgumentCaptor<PurchaseNoteCommand> captor =
-                    ArgumentCaptor.forClass(PurchaseNoteCommand.class);
+            ArgumentCaptor<PurchaseNoteDto> captor =
+                    ArgumentCaptor.forClass(PurchaseNoteDto.class);
             verify(useCase).execute(captor.capture());
-            PurchaseNoteCommand command = captor.getValue();
+            PurchaseNoteDto command = captor.getValue();
             assertThat(command.exercise()).isEqualTo(2026);
             assertThat(command.series()).isEqualTo("MAIN");
             assertThat(command.number()).isEqualTo(100);
@@ -224,7 +224,7 @@ class PurchaseNoteAuditControllerTest {
         @Test
         @DisplayName("a note with discrepancies returns 200 with the list of discrepancies")
         void noteWithDiscrepancies_returns200WithTheDiscrepancies() throws Exception {
-            when(useCase.execute(any(PurchaseNoteCommand.class)))
+            when(useCase.execute(any(PurchaseNoteDto.class)))
                     .thenReturn(new AuditResultDto(DOCUMENT_KEY, List.of(new AuditDiscrepancyDto(
                             DOCUMENT_KEY,
                             AuditDiscrepancyScope.HEADER,
@@ -259,7 +259,7 @@ class PurchaseNoteAuditControllerTest {
         @Test
         @DisplayName("an invalid exercise returns 400 with {error,message}")
         void invalidExercise_returns400WithValidation() throws Exception {
-            when(useCase.execute(any(PurchaseNoteCommand.class)))
+            when(useCase.execute(any(PurchaseNoteDto.class)))
                     .thenThrow(new InvalidExerciseException(123, "must have 2 or 4 digits"));
 
             mvc.perform(post("/api/purchase-notes/audit")
@@ -274,7 +274,7 @@ class PurchaseNoteAuditControllerTest {
         @Test
         @DisplayName("a malformed value of the payload returns 400 with {error,message}")
         void malformedValue_returns400WithValidation() throws Exception {
-            when(useCase.execute(any(PurchaseNoteCommand.class)))
+            when(useCase.execute(any(PurchaseNoteDto.class)))
                     .thenThrow(new InvalidPurchaseNoteValueException("taxableBase", null,
                             "must not be null"));
 
@@ -290,7 +290,7 @@ class PurchaseNoteAuditControllerTest {
         @Test
         @DisplayName("a malformed code returns 400 with {error,message}")
         void malformedCode_returns400WithValidation() throws Exception {
-            when(useCase.execute(any(PurchaseNoteCommand.class)))
+            when(useCase.execute(any(PurchaseNoteDto.class)))
                     .thenThrow(new InvalidCodeException(0));
 
             mvc.perform(post("/api/purchase-notes/audit")
@@ -305,7 +305,7 @@ class PurchaseNoteAuditControllerTest {
         @Test
         @DisplayName("an unexpected domain error returns 422 with {error,message}")
         void unexpectedDomainError_returns422WithValidation() throws Exception {
-            when(useCase.execute(any(PurchaseNoteCommand.class)))
+            when(useCase.execute(any(PurchaseNoteDto.class)))
                     .thenThrow(new DomainException("boom") {
                     });
 
@@ -321,7 +321,7 @@ class PurchaseNoteAuditControllerTest {
         @Test
         @DisplayName("a technical failure of the ERP returns 503 with error technical_error")
         void technicalFailure_returns503WithTechnicalError() throws Exception {
-            when(useCase.execute(any(PurchaseNoteCommand.class)))
+            when(useCase.execute(any(PurchaseNoteDto.class)))
                     .thenThrow(new TechnicalFailureException("connectivity: db down"));
 
             mvc.perform(post("/api/purchase-notes/audit")
@@ -347,7 +347,7 @@ class PurchaseNoteAuditControllerTest {
                             .content("{\"exercise\": 2026,"))
                     .andExpect(status().isBadRequest());
 
-            verify(useCase, never()).execute(any(PurchaseNoteCommand.class));
+            verify(useCase, never()).execute(any(PurchaseNoteDto.class));
         }
 
         @Test
@@ -359,7 +359,7 @@ class PurchaseNoteAuditControllerTest {
                             .content(VALID_PAYLOAD.replace("\"series\": \"MAIN\",", "")))
                     .andExpect(status().isBadRequest());
 
-            verify(useCase, never()).execute(any(PurchaseNoteCommand.class));
+            verify(useCase, never()).execute(any(PurchaseNoteDto.class));
         }
     }
 

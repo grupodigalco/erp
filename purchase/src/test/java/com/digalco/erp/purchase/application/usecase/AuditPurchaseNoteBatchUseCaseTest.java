@@ -9,9 +9,10 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import com.digalco.erp.purchase.application.PurchaseNoteCommandFixtures;
+import com.digalco.erp.purchase.application.PurchaseNoteDtoFixtures;
 import com.digalco.erp.purchase.application.dto.AuditPurchaseNoteBatchCommand;
-import com.digalco.erp.purchase.application.dto.PurchaseNoteCommand;
+import com.digalco.erp.purchase.application.dto.PurchaseNoteDto;
+import com.digalco.erp.purchase.application.mapper.PurchaseNoteDtoMapper;
 import com.digalco.erp.purchase.application.ports.ErpPurchaseNoteAuditGateway;
 import com.digalco.erp.purchase.application.ports.ErpPurchasePaymentMethodReferenceGateway;
 import com.digalco.erp.shared.domain.exception.InvalidValueException;
@@ -55,7 +56,7 @@ class AuditPurchaseNoteBatchUseCaseTest {
 
     private final PurchaseNoteAuditor auditor = new PurchaseNoteAuditor(gateway, paymentMethodReference);
 
-    private final AuditPurchaseNoteBatchUseCase useCase = new AuditPurchaseNoteBatchUseCase(auditor, gateway);
+    private final AuditPurchaseNoteBatchUseCase useCase = new AuditPurchaseNoteBatchUseCase(auditor, gateway, new PurchaseNoteDtoMapper());
 
     @BeforeEach
     void answerTheExpectedSnapshotByDefault() {
@@ -70,7 +71,7 @@ class AuditPurchaseNoteBatchUseCaseTest {
         when(gateway.findSnapshot(any(), any()))
                 .thenReturn(Optional.of(snapshot(DOCUMENT_KEY, headerColumns(), List.of(line(1, lineColumns())))));
 
-        AuditBatchResultDto report = useCase.execute(aCommand(FROM_DATE, TO_DATE, List.of(aNoteCommand())));
+        AuditBatchResultDto report = useCase.execute(aDto(FROM_DATE, TO_DATE, List.of(aNoteCommand())));
 
         assertThat(report.from()).isEqualTo(FROM_DATE);
         assertThat(report.to()).isEqualTo(TO_DATE);
@@ -85,7 +86,7 @@ class AuditPurchaseNoteBatchUseCaseTest {
     void execute_reports_a_note_absent_from_the_external_erp_in_its_own_report() {
         when(gateway.findSnapshot(any(), any())).thenReturn(Optional.empty());
 
-        AuditBatchResultDto report = useCase.execute(aCommand(FROM_DATE, TO_DATE, List.of(aNoteCommand())));
+        AuditBatchResultDto report = useCase.execute(aDto(FROM_DATE, TO_DATE, List.of(aNoteCommand())));
 
         assertThat(report.results()).hasSize(1);
         assertThat(report.results().get(0).discrepancies())
@@ -100,7 +101,7 @@ class AuditPurchaseNoteBatchUseCaseTest {
                 .thenReturn(Optional.of(snapshot(DOCUMENT_KEY, headerColumns(), List.of(line(1, lineColumns())))));
         when(gateway.findDocumentKeysByDateRange(FROM_DATE, TO_DATE)).thenReturn(List.of("26/000200"));
 
-        AuditBatchResultDto report = useCase.execute(aCommand(FROM_DATE, TO_DATE, List.of(aNoteCommand())));
+        AuditBatchResultDto report = useCase.execute(aDto(FROM_DATE, TO_DATE, List.of(aNoteCommand())));
 
         assertThat(report.unexpectedInErp())
                 .extracting(
@@ -120,7 +121,7 @@ class AuditPurchaseNoteBatchUseCaseTest {
                 .thenReturn(Optional.of(snapshot(DOCUMENT_KEY, headerColumns(), List.of(line(1, lineColumns())))));
         when(gateway.findDocumentKeysByDateRange(FROM_DATE, TO_DATE)).thenReturn(List.of(DOCUMENT_KEY));
 
-        AuditBatchResultDto report = useCase.execute(aCommand(FROM_DATE, TO_DATE, List.of(aNoteCommand())));
+        AuditBatchResultDto report = useCase.execute(aDto(FROM_DATE, TO_DATE, List.of(aNoteCommand())));
 
         assertThat(report.unexpectedInErp()).isEmpty();
     }
@@ -128,7 +129,7 @@ class AuditPurchaseNoteBatchUseCaseTest {
     @Test
     @DisplayName("rejects an inverted range and never consults the external ERP")
     void execute_rejects_an_inverted_range_and_never_consults_the_external_erp() {
-        assertThatThrownBy(() -> useCase.execute(aCommand(TO_DATE, FROM_DATE, List.of(aNoteCommand()))))
+        assertThatThrownBy(() -> useCase.execute(aDto(TO_DATE, FROM_DATE, List.of(aNoteCommand()))))
                 .isInstanceOf(InvalidValueException.class)
                 .hasMessageContaining("auditBatch.to")
                 .hasMessageContaining("must not be earlier than 'from'");
@@ -141,7 +142,7 @@ class AuditPurchaseNoteBatchUseCaseTest {
     @Test
     @DisplayName("rejects a missing 'from' and never consults the external ERP")
     void execute_rejects_a_missing_from_and_never_consults_the_external_erp() {
-        assertThatThrownBy(() -> useCase.execute(aCommand(null, TO_DATE, List.of(aNoteCommand()))))
+        assertThatThrownBy(() -> useCase.execute(aDto(null, TO_DATE, List.of(aNoteCommand()))))
                 .isInstanceOf(InvalidValueException.class)
                 .hasMessageContaining("auditBatch.from")
                 .hasMessageContaining("must not be null");
@@ -152,7 +153,7 @@ class AuditPurchaseNoteBatchUseCaseTest {
     @Test
     @DisplayName("rejects a missing 'to' and never consults the external ERP")
     void execute_rejects_a_missing_to_and_never_consults_the_external_erp() {
-        assertThatThrownBy(() -> useCase.execute(aCommand(FROM_DATE, null, List.of(aNoteCommand()))))
+        assertThatThrownBy(() -> useCase.execute(aDto(FROM_DATE, null, List.of(aNoteCommand()))))
                 .isInstanceOf(InvalidValueException.class)
                 .hasMessageContaining("auditBatch.to")
                 .hasMessageContaining("must not be null");
@@ -160,13 +161,13 @@ class AuditPurchaseNoteBatchUseCaseTest {
         verify(gateway, never()).findDocumentKeysByDateRange(any(), any());
     }
 
-    private static AuditPurchaseNoteBatchCommand aCommand(LocalDate from, LocalDate to,
-                                                         List<PurchaseNoteCommand> notes) {
+    private static AuditPurchaseNoteBatchCommand aDto(LocalDate from, LocalDate to,
+                                                         List<PurchaseNoteDto> notes) {
         return new AuditPurchaseNoteBatchCommand(from, to, notes);
     }
 
-    private static PurchaseNoteCommand aNoteCommand() {
-        return PurchaseNoteCommandFixtures.aCommand(EXERCISE, NOTE_NUMBER);
+    private static PurchaseNoteDto aNoteCommand() {
+        return PurchaseNoteDtoFixtures.aDto(EXERCISE, NOTE_NUMBER);
     }
 
     private static Map<AuditColumnKey, AuditColumn> headerColumns() {

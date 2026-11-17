@@ -1,6 +1,6 @@
 package com.digalco.erp.purchase.infrastructure.http.controller;
 
-import com.digalco.erp.purchase.application.dto.PurchaseNoteCommand;
+import com.digalco.erp.purchase.application.dto.PurchaseNoteDto;
 import com.digalco.erp.purchase.application.dto.PurchaseNoteDto;
 import com.digalco.erp.purchase.application.usecase.PurchaseNoteAlreadyInvoicedException;
 import com.digalco.erp.purchase.application.usecase.PurchaseNotePaymentMethodNotFoundException;
@@ -138,9 +138,59 @@ class PurchaseNoteSyncControllerTest {
                     List.of(),
                     List.of())));
 
+    // Datom sends the code of the carrier as text, exactly as it is sent today.
+    private static final String CARRIER_AS_TEXT_PAYLOAD = """
+            {
+              "exercise": 2026,
+              "series": "MAIN",
+              "number": 42,
+              "dates": {
+                "issueDate": "01-03-2026",
+                "deliveryDate": "05-03-2026",
+                "orderDate": "25-02-2026"
+              },
+              "references": {},
+              "provider": {"code": 42, "tradeName": "Proveedor Uno"},
+              "paymentMethod": {"paymentMethod": "C1"},
+              "taxConfiguration": {
+                "vatRegime": "R1",
+                "vatExemption": "NONE",
+                "vatRates": [{"vatType": "STANDARD", "percentage": 21.00}]
+              },
+              "totals": {
+                "taxableBase": 30.00,
+                "taxAmount": 6.30,
+                "withholdingAmount": 0.00,
+                "total": 36.30,
+                "breakdown": [
+                  {"vatType": "STANDARD", "percentage": 21.00, "taxableBase": 30.00,
+                   "taxAmount": 6.30, "totalAmount": 36.30}
+                ]
+              },
+              "shippingDetails": {"transportType": "PAID", "carrier": {"code": "7", "name": "Seur"}},
+              "observations": {},
+              "currency": {"currency": "EUR"},
+              "lines": [
+                {
+                  "lineNumber": 1,
+                  "sku": "ART-1",
+                  "description": "Materia prima",
+                  "weight": 1.500,
+                  "quantity": 2.000,
+                  "warrantyDays": -1,
+                  "pricing": {
+                    "unitCost": 10.00,
+                    "unitPrice": 15.00,
+                    "discount": {"kind": "NONE"}
+                  },
+                  "taxInfo": {"vatType": "STANDARD", "vatRate": 21.00}
+                }
+              ]
+            }
+            """;
+
     @Autowired
     MockMvc mvc;
-
     @MockitoBean
     SyncPurchaseNoteUseCase useCase;
 
@@ -160,7 +210,7 @@ class PurchaseNoteSyncControllerTest {
         @Test
         @DisplayName("a valid purchase note returns 200 with the rehydrated purchase note")
         void validPurchaseNote_returns200WithTheRehydratedPurchaseNote() throws Exception {
-            when(useCase.execute(any(PurchaseNoteCommand.class)))
+            when(useCase.execute(any(PurchaseNoteDto.class)))
                     .thenReturn(PERSISTED_NOTE);
 
             mvc.perform(post("/api/purchase-notes/sync")
@@ -183,7 +233,7 @@ class PurchaseNoteSyncControllerTest {
         @Test
         @DisplayName("the response is the whole document and not only the identity of the note")
         void theResponseIsTheWholeDocumentAndNotOnlyTheIdentityOfTheNote() throws Exception {
-            when(useCase.execute(any(PurchaseNoteCommand.class)))
+            when(useCase.execute(any(PurchaseNoteDto.class)))
                     .thenReturn(PERSISTED_NOTE);
 
             String body = mvc.perform(post("/api/purchase-notes/sync")
@@ -199,7 +249,7 @@ class PurchaseNoteSyncControllerTest {
         @Test
         @DisplayName("the command reaches the use case with the whole payload of Datom")
         void theCommandReachesTheUseCaseWithTheWholePayload() throws Exception {
-            when(useCase.execute(any(PurchaseNoteCommand.class)))
+            when(useCase.execute(any(PurchaseNoteDto.class)))
                     .thenReturn(PERSISTED_NOTE);
 
             mvc.perform(post("/api/purchase-notes/sync")
@@ -208,9 +258,9 @@ class PurchaseNoteSyncControllerTest {
                             .content(VALID_PAYLOAD))
                     .andExpect(status().isOk());
 
-            ArgumentCaptor<PurchaseNoteCommand> captor = ArgumentCaptor.forClass(PurchaseNoteCommand.class);
+            ArgumentCaptor<PurchaseNoteDto> captor = ArgumentCaptor.forClass(PurchaseNoteDto.class);
             verify(useCase).execute(captor.capture());
-            PurchaseNoteCommand command = captor.getValue();
+            PurchaseNoteDto command = captor.getValue();
             assertThat(command.exercise()).isEqualTo(2026);
             assertThat(command.series()).isEqualTo("MAIN");
             assertThat(command.number()).isEqualTo(42);
@@ -244,7 +294,7 @@ class PurchaseNoteSyncControllerTest {
         @Test
         @DisplayName("an already invoiced note returns 409 with {error,message}")
         void alreadyInvoiced_returns409() throws Exception {
-            when(useCase.execute(any(PurchaseNoteCommand.class)))
+            when(useCase.execute(any(PurchaseNoteDto.class)))
                     .thenThrow(new PurchaseNoteAlreadyInvoicedException(PurchaseNoteId.create(2026, 42)));
 
             mvc.perform(post("/api/purchase-notes/sync")
@@ -259,7 +309,7 @@ class PurchaseNoteSyncControllerTest {
         @Test
         @DisplayName("an unknown provider returns 422 with error provider_not_found")
         void unknownProvider_returns422WithProviderNotFound() throws Exception {
-            when(useCase.execute(any(PurchaseNoteCommand.class)))
+            when(useCase.execute(any(PurchaseNoteDto.class)))
                     .thenThrow(new PurchaseNoteProviderNotFoundException(42));
 
             mvc.perform(post("/api/purchase-notes/sync")
@@ -274,7 +324,7 @@ class PurchaseNoteSyncControllerTest {
         @Test
         @DisplayName("an unknown payment method returns 422 with error payment_method_not_found")
         void unknownPaymentMethod_returns422WithPaymentMethodNotFound() throws Exception {
-            when(useCase.execute(any(PurchaseNoteCommand.class)))
+            when(useCase.execute(any(PurchaseNoteDto.class)))
                     .thenThrow(new PurchaseNotePaymentMethodNotFoundException("C1"));
 
             mvc.perform(post("/api/purchase-notes/sync")
@@ -289,7 +339,7 @@ class PurchaseNoteSyncControllerTest {
         @Test
         @DisplayName("an unknown product returns 422 with error product_not_found")
         void unknownProduct_returns422WithProductNotFound() throws Exception {
-            when(useCase.execute(any(PurchaseNoteCommand.class)))
+            when(useCase.execute(any(PurchaseNoteDto.class)))
                     .thenThrow(new PurchaseNoteProductNotFoundException(List.of("ART-1")));
 
             mvc.perform(post("/api/purchase-notes/sync")
@@ -304,7 +354,7 @@ class PurchaseNoteSyncControllerTest {
         @Test
         @DisplayName("a broken domain invariant returns 400 with error validation")
         void brokenDomainInvariant_returns400WithValidation() throws Exception {
-            when(useCase.execute(any(PurchaseNoteCommand.class)))
+            when(useCase.execute(any(PurchaseNoteDto.class)))
                     .thenThrow(new InvalidPurchaseNoteValueException("lines", "99.00",
                             "does not match the sum of the line totals '30.00'"));
 
@@ -320,7 +370,7 @@ class PurchaseNoteSyncControllerTest {
         @Test
         @DisplayName("a malformed payload returns 400 with error validation")
         void malformedPayload_returns400WithValidation() throws Exception {
-            when(useCase.execute(any(PurchaseNoteCommand.class)))
+            when(useCase.execute(any(PurchaseNoteDto.class)))
                     .thenThrow(new MalformedPayloadException("the payload is malformed") {
                     });
 
@@ -335,7 +385,7 @@ class PurchaseNoteSyncControllerTest {
         @Test
         @DisplayName("a technical failure of the ERP returns 503 with error technical_error")
         void technicalFailure_returns503WithTechnicalError() throws Exception {
-            when(useCase.execute(any(PurchaseNoteCommand.class)))
+            when(useCase.execute(any(PurchaseNoteDto.class)))
                     .thenThrow(new TechnicalFailureException("connectivity: db down"));
 
             mvc.perform(post("/api/purchase-notes/sync")
@@ -361,7 +411,7 @@ class PurchaseNoteSyncControllerTest {
                             .content("{\"exercise\": 2026,"))
                     .andExpect(status().isBadRequest());
 
-            verify(useCase, never()).execute(any(PurchaseNoteCommand.class));
+            verify(useCase, never()).execute(any(PurchaseNoteDto.class));
         }
 
         @Test
@@ -373,7 +423,46 @@ class PurchaseNoteSyncControllerTest {
                             .content(VALID_PAYLOAD.replace("\"series\": \"MAIN\",", "")))
                     .andExpect(status().isBadRequest());
 
-            verify(useCase, never()).execute(any(PurchaseNoteCommand.class));
+            verify(useCase, never()).execute(any(PurchaseNoteDto.class));
+        }
+    }
+
+    @Nested
+    @DisplayName("carrier code as text")
+    class CarrierCodeAsText {
+
+        @Test
+        @DisplayName("the code of the carrier sent as text is not rejected with 400")
+        void theCarrierCodeSentAsTextIsNotRejectedWith400() throws Exception {
+            when(useCase.execute(any(PurchaseNoteDto.class)))
+                    .thenReturn(PERSISTED_NOTE);
+
+            int status = mvc.perform(post("/api/purchase-notes/sync")
+                            .header("Authorization", "Bearer " + TOKEN)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(CARRIER_AS_TEXT_PAYLOAD))
+                    .andReturn().getResponse().getStatus();
+
+            assertThat(status)
+                    .as("Datom sends the code of the carrier as text and the contract must accept it")
+                    .isNotEqualTo(400);
+        }
+
+        @Test
+        @DisplayName("the code of the carrier sent as text reaches the use case as a number")
+        void theCarrierCodeSentAsTextReachesTheUseCaseAsANumber() throws Exception {
+            when(useCase.execute(any(PurchaseNoteDto.class)))
+                    .thenReturn(PERSISTED_NOTE);
+
+            mvc.perform(post("/api/purchase-notes/sync")
+                            .header("Authorization", "Bearer " + TOKEN)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(CARRIER_AS_TEXT_PAYLOAD))
+                    .andExpect(status().isOk());
+
+            ArgumentCaptor<PurchaseNoteDto> captor = ArgumentCaptor.forClass(PurchaseNoteDto.class);
+            verify(useCase).execute(captor.capture());
+            assertThat(captor.getValue().shippingDetails().carrier().code()).isEqualTo(7);
         }
     }
 
