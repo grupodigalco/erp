@@ -1,9 +1,9 @@
 package com.digalco.erp.purchase.infrastructure.http.controller;
 
+import com.digalco.erp.purchase.application.dto.PurchaseNoteDto;
 import com.digalco.erp.purchase.application.usecase.AuditPurchaseNoteBatchUseCase;
 import com.digalco.erp.purchase.application.usecase.AuditPurchaseNoteUseCase;
 import com.digalco.erp.purchase.infrastructure.http.dto.AuditPurchaseNoteBatchRequest;
-import com.digalco.erp.purchase.infrastructure.http.dto.PurchaseNoteRequest;
 import com.digalco.erp.shared.application.audit.http.AuditBatchResultDto;
 import com.digalco.erp.shared.application.audit.http.AuditResultDto;
 import com.digalco.erp.shared.infrastructure.http.ErrorResponse;
@@ -58,9 +58,9 @@ public class PurchaseNoteAuditController {
                     content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     })
     @PostMapping("/audit")
-    public ResponseEntity<?> audit(@Valid @RequestBody PurchaseNoteRequest request) {
-        log.info("audit {}", LogSanitizer.sanitize(request));
-        return ResponseEntity.ok(auditPurchaseNoteUseCase.execute(request.toCommand()));
+    public ResponseEntity<?> audit(@Valid @RequestBody PurchaseNoteDto dto) {
+        log.info("audit {}", LogSanitizer.sanitize(dto));
+        return ResponseEntity.ok(auditPurchaseNoteUseCase.execute(dto));
     }
 
     @Operation(

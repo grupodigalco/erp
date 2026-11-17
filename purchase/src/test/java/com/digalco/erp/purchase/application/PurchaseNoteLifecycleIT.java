@@ -1,19 +1,18 @@
 package com.digalco.erp.purchase.application;
 
+import com.digalco.erp.catalog.application.usecase.LocateProductUseCase;
 import com.digalco.erp.catalog.application.usecase.ProductLocator;
 import com.digalco.erp.purchase.application.dto.AuditPurchaseNoteBatchCommand;
 import com.digalco.erp.purchase.application.dto.DeletePurchaseNoteCommand;
-import com.digalco.erp.purchase.application.dto.PurchaseNoteCommand;
+import com.digalco.erp.purchase.application.dto.PurchaseNoteDto;
 import com.digalco.erp.purchase.application.dto.PurchaseNoteDto;
 import com.digalco.erp.purchase.application.ports.ErpPurchaseNoteAuditGateway;
 import com.digalco.erp.purchase.application.ports.ErpPurchaseNoteGateway;
-import com.digalco.erp.purchase.application.ports.ErpPurchasePaymentMethodReferenceGateway;
-import com.digalco.erp.purchase.application.ports.ErpPurchaseProductReferenceGateway;
-import com.digalco.erp.purchase.application.ports.ErpPurchaseProviderReferenceGateway;
 import com.digalco.erp.purchase.application.usecase.AuditPurchaseNoteBatchUseCase;
 import com.digalco.erp.purchase.application.usecase.AuditPurchaseNoteUseCase;
 import com.digalco.erp.purchase.application.usecase.DeletePurchaseNoteUseCase;
 import com.digalco.erp.purchase.application.usecase.PurchaseNoteAuditor;
+import com.digalco.erp.purchase.application.usecase.PurchaseNotePaymentMethodResolver;
 import com.digalco.erp.purchase.application.usecase.SyncPurchaseNoteUseCase;
 import com.digalco.erp.purchase.application.usecase.PurchaseNoteAlreadyInvoicedException;
 import com.digalco.erp.purchase.application.usecase.PurchaseNoteNotFoundException;
@@ -24,15 +23,14 @@ import com.digalco.erp.purchase.infrastructure.erp.wingest.gateway.WingestPurcha
 import com.digalco.erp.purchase.application.mapper.PurchaseNoteDtoMapper;
 import com.digalco.erp.purchase.infrastructure.erp.wingest.mapper.PurchaseNoteDefaults;
 import com.digalco.erp.purchase.infrastructure.erp.wingest.mapper.PurchaseNoteEntityMapper;
-import com.digalco.erp.purchase.infrastructure.gateway.PaymentMethodReferenceGateway;
-import com.digalco.erp.purchase.infrastructure.gateway.ProductReferenceGateway;
-import com.digalco.erp.purchase.infrastructure.gateway.ProviderReferenceGateway;
+import com.digalco.erp.provider.application.usecase.LocateProviderUseCase;
 import com.digalco.erp.provider.application.usecase.ProviderLocator;
 import com.digalco.erp.provider.infrastructure.erp.wingest.gateway.WingestProviderGateway;
 import com.digalco.erp.shared.application.audit.AuditDiscrepancyCode;
 import com.digalco.erp.shared.application.audit.http.AuditBatchResultDto;
 import com.digalco.erp.shared.application.audit.http.AuditDiscrepancyDto;
 import com.digalco.erp.shared.application.audit.http.AuditResultDto;
+import com.digalco.erp.shared.application.usecase.LocatePaymentMethodUseCase;
 import com.digalco.erp.shared.application.usecase.PaymentMethodLocator;
 import com.digalco.erp.shared.domain.valueobjects.fiscal.Exercise;
 import com.digalco.erp.shared.domain.valueobjects.fiscal.NoteNumber;
@@ -99,14 +97,9 @@ import static org.assertj.core.api.Assertions.tuple;
 @Import({
         WingestPurchaseNoteGateway.class,
         WingestPurchaseNoteAuditGateway.class,
-        // The three reference adapters of purchase are vendor neutral (ADR-048): they delegate in the
-        // public application API of the module that owns the table.
-        ProviderReferenceGateway.class,
-        PaymentMethodReferenceGateway.class,
-        // The two product reference adapters do not share the simple name any more: the catalog one
-        // owns the `articulo` lookup and the purchase one owns the port of the purchase module.
+        // The catalogue adapter of the catalog module owns the `articulo` lookup the purchase
+        // module consumes through the public application API of its owner (ADR-047).
         com.digalco.erp.catalog.infrastructure.erp.wingest.gateway.WingestProductReferenceGateway.class,
-        ProductReferenceGateway.class,
         ProductLocator.class,
         ProviderLocator.class,
         PaymentMethodLocator.class,
@@ -364,7 +357,7 @@ class PurchaseNoteLifecycleIT extends AbstractMssqlIT {
         @Test
         @DisplayName("the note is rejected when the provider does not exist in the ERP")
         void theNoteIsRejectedWhenTheProviderDoesNotExist() {
-            PurchaseNoteCommand command = aSyncCommandWithProviderCode(999999);
+            PurchaseNoteDto command = aSyncCommandWithProviderCode(999999);
 
             assertThatThrownBy(() -> syncUseCase.execute(command))
                     .isInstanceOf(PurchaseNoteProviderNotFoundException.class);
@@ -703,12 +696,18 @@ class PurchaseNoteLifecycleIT extends AbstractMssqlIT {
     static class TestBeans {
 
         @Bean
+        PurchaseNotePaymentMethodResolver purchaseNotePaymentMethodResolver(
+                LocatePaymentMethodUseCase locatePaymentMethodUseCase) {
+            return new PurchaseNotePaymentMethodResolver(locatePaymentMethodUseCase);
+        }
+
+        @Bean
         SyncPurchaseNoteUseCase syncPurchaseNoteUseCase(ErpPurchaseNoteGateway gateway,
-                                                        ErpPurchaseProviderReferenceGateway providerReference,
-                                                        ErpPurchasePaymentMethodReferenceGateway paymentMethodReference,
-                                                        ErpPurchaseProductReferenceGateway productReference) {
-            return new SyncPurchaseNoteUseCase(gateway, providerReference, paymentMethodReference,
-                    productReference, new PurchaseNoteDtoMapper());
+                                                        LocateProviderUseCase locateProviderUseCase,
+                                                        LocateProductUseCase locateProductUseCase,
+                                                        PurchaseNotePaymentMethodResolver paymentMethodResolver) {
+            return new SyncPurchaseNoteUseCase(gateway, locateProviderUseCase, locateProductUseCase,
+                    paymentMethodResolver, new PurchaseNoteDtoMapper());
         }
 
         @Bean
@@ -718,42 +717,42 @@ class PurchaseNoteLifecycleIT extends AbstractMssqlIT {
 
         @Bean
         PurchaseNoteAuditor purchaseNoteAuditor(ErpPurchaseNoteAuditGateway gateway,
-                                               ErpPurchasePaymentMethodReferenceGateway paymentMethodReference) {
-            return new PurchaseNoteAuditor(gateway, paymentMethodReference);
+                                               PurchaseNotePaymentMethodResolver paymentMethodResolver) {
+            return new PurchaseNoteAuditor(gateway, paymentMethodResolver);
         }
 
         @Bean
         AuditPurchaseNoteUseCase auditPurchaseNoteUseCase(PurchaseNoteAuditor auditor) {
-            return new AuditPurchaseNoteUseCase(auditor);
+            return new AuditPurchaseNoteUseCase(auditor, new PurchaseNoteDtoMapper());
         }
 
         @Bean
         AuditPurchaseNoteBatchUseCase auditPurchaseNoteBatchUseCase(PurchaseNoteAuditor auditor,
                                                                     ErpPurchaseNoteAuditGateway gateway) {
-            return new AuditPurchaseNoteBatchUseCase(auditor, gateway);
+            return new AuditPurchaseNoteBatchUseCase(auditor, gateway, new PurchaseNoteDtoMapper());
         }
     }
 
-    private static PurchaseNoteCommand aSyncCommand() {
-        return new PurchaseNoteCommand(
+    private static PurchaseNoteDto aSyncCommand() {
+        return new PurchaseNoteDto(
                 EXERCISE,
                 "MAIN",
                 NOTE_NUMBER,
-                new PurchaseNoteCommand.Dates(ISSUE_DATE, ISSUE_DATE, ISSUE_DATE),
-                new PurchaseNoteCommand.References(null, null, null),
-                new PurchaseNoteCommand.Provider(PROVIDER_CODE, "Proveedor Uno"),
+                new PurchaseNoteDto.Dates(ISSUE_DATE, ISSUE_DATE, ISSUE_DATE),
+                new PurchaseNoteDto.References(null, null, null),
+                new PurchaseNoteDto.Provider(PROVIDER_CODE, "Proveedor Uno"),
                 null,
-                new PurchaseNoteCommand.PaymentMethod(PAYMENT_METHOD_NAME, null, null, null),
+                new PurchaseNoteDto.PaymentMethod(PAYMENT_METHOD_NAME, null, null, null),
                 null,
-                new PurchaseNoteCommand.TaxConfiguration("R1", "NONE",
-                        List.of(new PurchaseNoteCommand.VatRate("STANDARD", new BigDecimal("21.00"))), null),
-                new PurchaseNoteCommand.Totals(new BigDecimal("50.00"), new BigDecimal("10.50"),
+                new PurchaseNoteDto.TaxConfiguration("R1", "NONE",
+                        List.of(new PurchaseNoteDto.VatRate("STANDARD", new BigDecimal("21.00"))), null),
+                new PurchaseNoteDto.Totals(new BigDecimal("50.00"), new BigDecimal("10.50"),
                         new BigDecimal("0.00"), new BigDecimal("60.50"),
-                        List.of(new PurchaseNoteCommand.BreakdownLine("STANDARD", new BigDecimal("21.00"),
+                        List.of(new PurchaseNoteDto.BreakdownLine("STANDARD", new BigDecimal("21.00"),
                                 new BigDecimal("50.00"), new BigDecimal("10.50"), new BigDecimal("60.50")))),
                 null,
-                new PurchaseNoteCommand.Observations(null, null),
-                new PurchaseNoteCommand.Currency("EUR", null),
+                new PurchaseNoteDto.Observations(null, null),
+                new PurchaseNoteDto.Currency("EUR", null),
                 List.of(
                         aLine(1, FIRST_SKU, "2.000", "15.00", "10.00", "raw material"),
                         aLine(2, SECOND_SKU, "1.000", "20.00", "20.00", null)));
@@ -761,132 +760,132 @@ class PurchaseNoteLifecycleIT extends AbstractMssqlIT {
 
     // The second payload of the note: the first line survives, the second one disappears and a
     // third one takes its place. The taxable base is the sum of the taxable amounts of the lines.
-    private static PurchaseNoteCommand aSyncCommandWithModifiedLines() {
-        return new PurchaseNoteCommand(
+    private static PurchaseNoteDto aSyncCommandWithModifiedLines() {
+        return new PurchaseNoteDto(
                 EXERCISE,
                 "MAIN",
                 NOTE_NUMBER,
-                new PurchaseNoteCommand.Dates(ISSUE_DATE, ISSUE_DATE, ISSUE_DATE),
-                new PurchaseNoteCommand.References(null, null, null),
-                new PurchaseNoteCommand.Provider(PROVIDER_CODE, "Proveedor Uno"),
+                new PurchaseNoteDto.Dates(ISSUE_DATE, ISSUE_DATE, ISSUE_DATE),
+                new PurchaseNoteDto.References(null, null, null),
+                new PurchaseNoteDto.Provider(PROVIDER_CODE, "Proveedor Uno"),
                 null,
-                new PurchaseNoteCommand.PaymentMethod(PAYMENT_METHOD_NAME, null, null, null),
+                new PurchaseNoteDto.PaymentMethod(PAYMENT_METHOD_NAME, null, null, null),
                 null,
-                new PurchaseNoteCommand.TaxConfiguration("R1", "NONE",
-                        List.of(new PurchaseNoteCommand.VatRate("STANDARD", new BigDecimal("21.00"))), null),
-                new PurchaseNoteCommand.Totals(new BigDecimal("45.00"), new BigDecimal("9.45"),
+                new PurchaseNoteDto.TaxConfiguration("R1", "NONE",
+                        List.of(new PurchaseNoteDto.VatRate("STANDARD", new BigDecimal("21.00"))), null),
+                new PurchaseNoteDto.Totals(new BigDecimal("45.00"), new BigDecimal("9.45"),
                         new BigDecimal("0.00"), new BigDecimal("54.45"),
-                        List.of(new PurchaseNoteCommand.BreakdownLine("STANDARD", new BigDecimal("21.00"),
+                        List.of(new PurchaseNoteDto.BreakdownLine("STANDARD", new BigDecimal("21.00"),
                                 new BigDecimal("45.00"), new BigDecimal("9.45"), new BigDecimal("54.45")))),
                 null,
-                new PurchaseNoteCommand.Observations(null, null),
-                new PurchaseNoteCommand.Currency("EUR", null),
+                new PurchaseNoteDto.Observations(null, null),
+                new PurchaseNoteDto.Currency("EUR", null),
                 List.of(
                         aLine(1, FIRST_SKU, "2.000", "15.00", "10.00", "raw material"),
                         aLine(3, SECOND_SKU, "1.000", "15.00", "10.00", "replacement")));
     }
 
-    private static PurchaseNoteCommand aSyncCommandWithProviderCode(int providerCode) {
-        return new PurchaseNoteCommand(
+    private static PurchaseNoteDto aSyncCommandWithProviderCode(int providerCode) {
+        return new PurchaseNoteDto(
                 EXERCISE,
                 "MAIN",
                 NOTE_NUMBER,
-                new PurchaseNoteCommand.Dates(ISSUE_DATE, ISSUE_DATE, ISSUE_DATE),
-                new PurchaseNoteCommand.References(null, null, null),
-                new PurchaseNoteCommand.Provider(providerCode, "Proveedor Uno"),
+                new PurchaseNoteDto.Dates(ISSUE_DATE, ISSUE_DATE, ISSUE_DATE),
+                new PurchaseNoteDto.References(null, null, null),
+                new PurchaseNoteDto.Provider(providerCode, "Proveedor Uno"),
                 null,
-                new PurchaseNoteCommand.PaymentMethod(PAYMENT_METHOD_NAME, null, null, null),
+                new PurchaseNoteDto.PaymentMethod(PAYMENT_METHOD_NAME, null, null, null),
                 null,
-                new PurchaseNoteCommand.TaxConfiguration("R1", "NONE",
-                        List.of(new PurchaseNoteCommand.VatRate("STANDARD", new BigDecimal("21.00"))), null),
-                new PurchaseNoteCommand.Totals(new BigDecimal("50.00"), new BigDecimal("10.50"),
+                new PurchaseNoteDto.TaxConfiguration("R1", "NONE",
+                        List.of(new PurchaseNoteDto.VatRate("STANDARD", new BigDecimal("21.00"))), null),
+                new PurchaseNoteDto.Totals(new BigDecimal("50.00"), new BigDecimal("10.50"),
                         new BigDecimal("0.00"), new BigDecimal("60.50"),
-                        List.of(new PurchaseNoteCommand.BreakdownLine("STANDARD", new BigDecimal("21.00"),
+                        List.of(new PurchaseNoteDto.BreakdownLine("STANDARD", new BigDecimal("21.00"),
                                 new BigDecimal("50.00"), new BigDecimal("10.50"), new BigDecimal("60.50")))),
                 null,
-                new PurchaseNoteCommand.Observations(null, null),
-                new PurchaseNoteCommand.Currency("EUR", null),
+                new PurchaseNoteDto.Observations(null, null),
+                new PurchaseNoteDto.Currency("EUR", null),
                 List.of(
                         aLine(1, FIRST_SKU, "2.000", "15.00", "10.00", "raw material"),
                         aLine(2, SECOND_SKU, "1.000", "20.00", "20.00", null)));
     }
 
-    private static PurchaseNoteCommand.Line aLine(int lineNumber, String sku, String quantity, String unitPrice,
+    private static PurchaseNoteDto.Line aLine(int lineNumber, String sku, String quantity, String unitPrice,
                                                   String unitCost, String description) {
-        return new PurchaseNoteCommand.Line(
+        return new PurchaseNoteDto.Line(
                 lineNumber,
                 sku,
                 description == null ? "Producto" : description,
                 new BigDecimal("1.500"),
                 new BigDecimal(quantity),
                 -1,
-                new PurchaseNoteCommand.Pricing(new BigDecimal(unitCost), new BigDecimal(unitPrice),
-                        new PurchaseNoteCommand.Discount("NONE", null, null)),
-                new PurchaseNoteCommand.TaxInfo("STANDARD", new BigDecimal("21.00")),
+                new PurchaseNoteDto.Pricing(new BigDecimal(unitCost), new BigDecimal(unitPrice),
+                        new PurchaseNoteDto.Discount("NONE", null, null)),
+                new PurchaseNoteDto.TaxInfo("STANDARD", new BigDecimal("21.00")),
                 List.of(),
                 List.of());
     }
 
-    private static PurchaseNoteCommand.Line aLineWithSerialNumbers(int lineNumber, String sku, String quantity,
+    private static PurchaseNoteDto.Line aLineWithSerialNumbers(int lineNumber, String sku, String quantity,
                                                                    String unitPrice, String unitCost,
                                                                    String description, List<String> serialNumbers) {
-        return new PurchaseNoteCommand.Line(
+        return new PurchaseNoteDto.Line(
                 lineNumber,
                 sku,
                 description == null ? "Producto" : description,
                 new BigDecimal("1.500"),
                 new BigDecimal(quantity),
                 -1,
-                new PurchaseNoteCommand.Pricing(new BigDecimal(unitCost), new BigDecimal(unitPrice),
-                        new PurchaseNoteCommand.Discount("PERCENTAGE_CASCADE",
+                new PurchaseNoteDto.Pricing(new BigDecimal(unitCost), new BigDecimal(unitPrice),
+                        new PurchaseNoteDto.Discount("PERCENTAGE_CASCADE",
                                 List.of(new BigDecimal("10.00")), null)),
-                new PurchaseNoteCommand.TaxInfo("STANDARD", new BigDecimal("21.00")),
+                new PurchaseNoteDto.TaxInfo("STANDARD", new BigDecimal("21.00")),
                 serialNumbers,
                 List.of());
     }
 
-    private static PurchaseNoteCommand.Line aTypedLine(int lineNumber, String sku, String quantity,
+    private static PurchaseNoteDto.Line aTypedLine(int lineNumber, String sku, String quantity,
                                                         String unitPrice, String unitCost, String vatType,
                                                         String vatRate) {
-        return new PurchaseNoteCommand.Line(
+        return new PurchaseNoteDto.Line(
                 lineNumber,
                 sku,
                 "Producto",
                 new BigDecimal("1.500"),
                 new BigDecimal(quantity),
                 -1,
-                new PurchaseNoteCommand.Pricing(new BigDecimal(unitCost), new BigDecimal(unitPrice),
-                        new PurchaseNoteCommand.Discount("NONE", null, null)),
-                new PurchaseNoteCommand.TaxInfo(vatType, new BigDecimal(vatRate)),
+                new PurchaseNoteDto.Pricing(new BigDecimal(unitCost), new BigDecimal(unitPrice),
+                        new PurchaseNoteDto.Discount("NONE", null, null)),
+                new PurchaseNoteDto.TaxInfo(vatType, new BigDecimal(vatRate)),
                 List.of(),
                 List.of());
     }
 
-    private static PurchaseNoteCommand anAuditCommand() {
+    private static PurchaseNoteDto anAuditCommand() {
         return anAuditCommandWithTotal(new BigDecimal("60.50"));
     }
 
-    private static PurchaseNoteCommand anAuditCommandWithTotal(BigDecimal total) {
-        return new PurchaseNoteCommand(
+    private static PurchaseNoteDto anAuditCommandWithTotal(BigDecimal total) {
+        return new PurchaseNoteDto(
                 EXERCISE,
                 "MAIN",
                 NOTE_NUMBER,
-                new PurchaseNoteCommand.Dates(ISSUE_DATE, ISSUE_DATE, ISSUE_DATE),
-                new PurchaseNoteCommand.References(null, null, null),
-                new PurchaseNoteCommand.Provider(PROVIDER_CODE, "Proveedor Uno"),
+                new PurchaseNoteDto.Dates(ISSUE_DATE, ISSUE_DATE, ISSUE_DATE),
+                new PurchaseNoteDto.References(null, null, null),
+                new PurchaseNoteDto.Provider(PROVIDER_CODE, "Proveedor Uno"),
                 null,
-                new PurchaseNoteCommand.PaymentMethod(PAYMENT_METHOD_NAME, null, null, null),
+                new PurchaseNoteDto.PaymentMethod(PAYMENT_METHOD_NAME, null, null, null),
                 null,
-                new PurchaseNoteCommand.TaxConfiguration("R1", "NONE",
-                        List.of(new PurchaseNoteCommand.VatRate("STANDARD", new BigDecimal("21.00"))), null),
-                new PurchaseNoteCommand.Totals(new BigDecimal("50.00"), new BigDecimal("10.50"),
+                new PurchaseNoteDto.TaxConfiguration("R1", "NONE",
+                        List.of(new PurchaseNoteDto.VatRate("STANDARD", new BigDecimal("21.00"))), null),
+                new PurchaseNoteDto.Totals(new BigDecimal("50.00"), new BigDecimal("10.50"),
                         new BigDecimal("0.00"), total,
-                        List.of(new PurchaseNoteCommand.BreakdownLine("STANDARD", new BigDecimal("21.00"),
+                        List.of(new PurchaseNoteDto.BreakdownLine("STANDARD", new BigDecimal("21.00"),
                                 new BigDecimal("50.00"), new BigDecimal("10.50"),
                                 new BigDecimal("60.50")))),
                 null,
-                new PurchaseNoteCommand.Observations(null, null),
-                new PurchaseNoteCommand.Currency("EUR", null),
+                new PurchaseNoteDto.Observations(null, null),
+                new PurchaseNoteDto.Currency("EUR", null),
                 List.of(
                         aLine(1, FIRST_SKU, "2.000", "15.00", "10.00", "raw material"),
                         aLine(2, SECOND_SKU, "1.000", "20.00", "20.00", null)));
@@ -899,29 +898,29 @@ class PurchaseNoteLifecycleIT extends AbstractMssqlIT {
     // The note in euros that carries every comparable block of the header: the commercial agent,
     // the shipment with its freight cost, the order reference, the observations and a line with a
     // percentage discount and its serial numbers.
-    private static PurchaseNoteCommand aRichSyncCommand() {
-        return new PurchaseNoteCommand(
+    private static PurchaseNoteDto aRichSyncCommand() {
+        return new PurchaseNoteDto(
                 EXERCISE,
                 "MAIN",
                 RICH_NOTE_NUMBER,
-                new PurchaseNoteCommand.Dates(RICH_ISSUE_DATE, RICH_ISSUE_DATE, RICH_ISSUE_DATE),
-                new PurchaseNoteCommand.References("ORDER-1", null, null),
-                new PurchaseNoteCommand.Provider(PROVIDER_CODE, "Proveedor Uno"),
+                new PurchaseNoteDto.Dates(RICH_ISSUE_DATE, RICH_ISSUE_DATE, RICH_ISSUE_DATE),
+                new PurchaseNoteDto.References("ORDER-1", null, null),
+                new PurchaseNoteDto.Provider(PROVIDER_CODE, "Proveedor Uno"),
                 "digalco",
-                new PurchaseNoteCommand.PaymentMethod(PAYMENT_METHOD_NAME, null, null, null),
+                new PurchaseNoteDto.PaymentMethod(PAYMENT_METHOD_NAME, null, null, null),
                 null,
-                new PurchaseNoteCommand.TaxConfiguration("R1", "NONE",
-                        List.of(new PurchaseNoteCommand.VatRate("STANDARD", new BigDecimal("21.00"))), null),
-                new PurchaseNoteCommand.Totals(new BigDecimal("50.00"), new BigDecimal("10.50"),
+                new PurchaseNoteDto.TaxConfiguration("R1", "NONE",
+                        List.of(new PurchaseNoteDto.VatRate("STANDARD", new BigDecimal("21.00"))), null),
+                new PurchaseNoteDto.Totals(new BigDecimal("50.00"), new BigDecimal("10.50"),
                         new BigDecimal("0.00"), new BigDecimal("60.50"),
-                        List.of(new PurchaseNoteCommand.BreakdownLine("STANDARD", new BigDecimal("21.00"),
+                        List.of(new PurchaseNoteDto.BreakdownLine("STANDARD", new BigDecimal("21.00"),
                                 new BigDecimal("50.00"), new BigDecimal("10.50"), new BigDecimal("60.50")))),
-                new PurchaseNoteCommand.ShippingDetails("DUE",
-                        new PurchaseNoteCommand.Carrier("7", "SEUR"), new BigDecimal("12.500"),
-                        new PurchaseNoteCommand.Tracking("TRK-1", "https://tracking.example/1"),
+                new PurchaseNoteDto.ShippingDetails("DUE",
+                        new PurchaseNoteDto.Carrier(7, "SEUR"), new BigDecimal("12.500"),
+                        new PurchaseNoteDto.Tracking("TRK-1", "https://tracking.example/1"),
                         new BigDecimal("3.00")),
-                new PurchaseNoteCommand.Observations("public note", "internal note"),
-                new PurchaseNoteCommand.Currency("EUR", null),
+                new PurchaseNoteDto.Observations("public note", "internal note"),
+                new PurchaseNoteDto.Currency("EUR", null),
                 List.of(
                         aLineWithSerialNumbers(1, FIRST_SKU, "2", "15.00", "10.00", "raw material",
                                 List.of("SN-2", "SN-1")),
@@ -930,36 +929,36 @@ class PurchaseNoteLifecycleIT extends AbstractMssqlIT {
 
     // The note with the withholding of IRPF and two VAT brackets: the standard one and the
     // reduced one.
-    private static PurchaseNoteCommand aWithholdingSyncCommand() {
-        return new PurchaseNoteCommand(
+    private static PurchaseNoteDto aWithholdingSyncCommand() {
+        return new PurchaseNoteDto(
                 EXERCISE,
                 "MAIN",
                 WITHHOLDING_NOTE_NUMBER,
-                new PurchaseNoteCommand.Dates(WITHHOLDING_ISSUE_DATE, WITHHOLDING_ISSUE_DATE,
+                new PurchaseNoteDto.Dates(WITHHOLDING_ISSUE_DATE, WITHHOLDING_ISSUE_DATE,
                         WITHHOLDING_ISSUE_DATE),
-                new PurchaseNoteCommand.References(null, null, null),
-                new PurchaseNoteCommand.Provider(PROVIDER_CODE, "Proveedor Uno"),
+                new PurchaseNoteDto.References(null, null, null),
+                new PurchaseNoteDto.Provider(PROVIDER_CODE, "Proveedor Uno"),
                 null,
-                new PurchaseNoteCommand.PaymentMethod(PAYMENT_METHOD_NAME, null, null, null),
+                new PurchaseNoteDto.PaymentMethod(PAYMENT_METHOD_NAME, null, null, null),
                 null,
-                new PurchaseNoteCommand.TaxConfiguration("R1", "NONE",
+                new PurchaseNoteDto.TaxConfiguration("R1", "NONE",
                         List.of(
-                                new PurchaseNoteCommand.VatRate("STANDARD", new BigDecimal("21.00")),
-                                new PurchaseNoteCommand.VatRate("REDUCED", new BigDecimal("10.00"))),
-                        new PurchaseNoteCommand.Withholding(new BigDecimal("15.00"),
+                                new PurchaseNoteDto.VatRate("STANDARD", new BigDecimal("21.00")),
+                                new PurchaseNoteDto.VatRate("REDUCED", new BigDecimal("10.00"))),
+                        new PurchaseNoteDto.Withholding(new BigDecimal("15.00"),
                                 new BigDecimal("100.00"), new BigDecimal("15.00"))),
-                new PurchaseNoteCommand.Totals(new BigDecimal("150.00"), new BigDecimal("26.00"),
+                new PurchaseNoteDto.Totals(new BigDecimal("150.00"), new BigDecimal("26.00"),
                         new BigDecimal("15.00"), new BigDecimal("161.00"),
                         List.of(
-                                new PurchaseNoteCommand.BreakdownLine("STANDARD", new BigDecimal("21.00"),
+                                new PurchaseNoteDto.BreakdownLine("STANDARD", new BigDecimal("21.00"),
                                         new BigDecimal("100.00"), new BigDecimal("21.00"),
                                         new BigDecimal("121.00")),
-                                new PurchaseNoteCommand.BreakdownLine("REDUCED", new BigDecimal("10.00"),
+                                new PurchaseNoteDto.BreakdownLine("REDUCED", new BigDecimal("10.00"),
                                         new BigDecimal("50.00"), new BigDecimal("5.00"),
                                         new BigDecimal("55.00")))),
                 null,
-                new PurchaseNoteCommand.Observations(null, null),
-                new PurchaseNoteCommand.Currency("EUR", null),
+                new PurchaseNoteDto.Observations(null, null),
+                new PurchaseNoteDto.Currency("EUR", null),
                 List.of(
                         aTypedLine(1, FIRST_SKU, "1.000", "100.00", "80.00", "STANDARD", "21.00"),
                         aTypedLine(2, SECOND_SKU, "1.000", "50.00", "40.00", "REDUCED", "10.00")));
@@ -967,40 +966,40 @@ class PurchaseNoteLifecycleIT extends AbstractMssqlIT {
 
     // The note in dollars: the base currency columns hold the converted amount and the group of
     // the foreign currency holds the amount of the document.
-    private static PurchaseNoteCommand aDollarSyncCommand() {
-        return new PurchaseNoteCommand(
+    private static PurchaseNoteDto aDollarSyncCommand() {
+        return new PurchaseNoteDto(
                 EXERCISE,
                 "MAIN",
                 DOLLAR_NOTE_NUMBER,
-                new PurchaseNoteCommand.Dates(DOLLAR_ISSUE_DATE, DOLLAR_ISSUE_DATE, DOLLAR_ISSUE_DATE),
-                new PurchaseNoteCommand.References(null, null, null),
-                new PurchaseNoteCommand.Provider(PROVIDER_CODE, "Proveedor Uno"),
+                new PurchaseNoteDto.Dates(DOLLAR_ISSUE_DATE, DOLLAR_ISSUE_DATE, DOLLAR_ISSUE_DATE),
+                new PurchaseNoteDto.References(null, null, null),
+                new PurchaseNoteDto.Provider(PROVIDER_CODE, "Proveedor Uno"),
                 null,
-                new PurchaseNoteCommand.PaymentMethod(PAYMENT_METHOD_NAME, null, null, null),
+                new PurchaseNoteDto.PaymentMethod(PAYMENT_METHOD_NAME, null, null, null),
                 null,
-                new PurchaseNoteCommand.TaxConfiguration("R1", "NONE",
-                        List.of(new PurchaseNoteCommand.VatRate("STANDARD", new BigDecimal("21.00"))), null),
-                new PurchaseNoteCommand.Totals(new BigDecimal("30.00"), new BigDecimal("6.30"),
+                new PurchaseNoteDto.TaxConfiguration("R1", "NONE",
+                        List.of(new PurchaseNoteDto.VatRate("STANDARD", new BigDecimal("21.00"))), null),
+                new PurchaseNoteDto.Totals(new BigDecimal("30.00"), new BigDecimal("6.30"),
                         new BigDecimal("0.00"), new BigDecimal("36.30"),
-                        List.of(new PurchaseNoteCommand.BreakdownLine("STANDARD", new BigDecimal("21.00"),
+                        List.of(new PurchaseNoteDto.BreakdownLine("STANDARD", new BigDecimal("21.00"),
                                 new BigDecimal("30.00"), new BigDecimal("6.30"), new BigDecimal("36.30")))),
-                new PurchaseNoteCommand.ShippingDetails("PAID",
-                        new PurchaseNoteCommand.Carrier("9", "DHL"), new BigDecimal("3.250"),
-                        new PurchaseNoteCommand.Tracking("TRK-USD", null), null),
-                new PurchaseNoteCommand.Observations(null, null),
-                new PurchaseNoteCommand.Currency("USD", new BigDecimal("1.25")),
+                new PurchaseNoteDto.ShippingDetails("PAID",
+                        new PurchaseNoteDto.Carrier(9, "DHL"), new BigDecimal("3.250"),
+                        new PurchaseNoteDto.Tracking("TRK-USD", null), null),
+                new PurchaseNoteDto.Observations(null, null),
+                new PurchaseNoteDto.Currency("USD", new BigDecimal("1.25")),
                 List.of(aLine(1, FIRST_SKU, "2.000", "15.00", "10.00", "raw material")));
     }
 
-    private static PurchaseNoteCommand aRichAuditCommand() {
+    private static PurchaseNoteDto aRichAuditCommand() {
         return aRichSyncCommand();
     }
 
-    private static PurchaseNoteCommand aWithholdingAuditCommand() {
+    private static PurchaseNoteDto aWithholdingAuditCommand() {
         return aWithholdingSyncCommand();
     }
 
-    private static PurchaseNoteCommand aDollarAuditCommand() {
+    private static PurchaseNoteDto aDollarAuditCommand() {
         return aDollarSyncCommand();
     }
 

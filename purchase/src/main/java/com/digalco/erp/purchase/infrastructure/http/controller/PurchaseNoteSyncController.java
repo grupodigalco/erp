@@ -2,7 +2,6 @@ package com.digalco.erp.purchase.infrastructure.http.controller;
 
 import com.digalco.erp.purchase.application.dto.PurchaseNoteDto;
 import com.digalco.erp.purchase.application.usecase.SyncPurchaseNoteUseCase;
-import com.digalco.erp.purchase.infrastructure.http.dto.PurchaseNoteRequest;
 import com.digalco.erp.shared.infrastructure.http.ErrorResponse;
 import com.digalco.erp.shared.infrastructure.util.LogSanitizer;
 import io.swagger.v3.oas.annotations.Operation;
@@ -51,11 +50,11 @@ public class PurchaseNoteSyncController {
                     content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     })
     @PostMapping("/sync")
-    public ResponseEntity<?> sync(@Valid @RequestBody PurchaseNoteRequest request) {
-        log.info("sync {}", LogSanitizer.sanitize(request));
+    public ResponseEntity<?> sync(@Valid @RequestBody PurchaseNoteDto dto) {
+        log.info("sync {}", LogSanitizer.sanitize(dto));
         // The controller does not translate exceptions: the canonical taxonomy of the domain is
         // rendered by the global handler of the bridge.
-        PurchaseNoteDto note = syncPurchaseNoteUseCase.execute(request.toCommand());
+        PurchaseNoteDto note = syncPurchaseNoteUseCase.execute(dto);
         return ResponseEntity.ok(note);
     }
 }

@@ -30,7 +30,7 @@ nada:
 |---|---|---|
 | **Qué hace** | **Escribe** el albarán en el ERP Externo | **Sólo lee**: confronta el payload con la fila almacenada |
 | **Efecto** | Avanza contadores (`IDCOMPRA`, `NUMALBPRO`, `IDLINEA`), crea o reconcilia las filas | Ninguno: no escribe, no avanza contadores, no reserva identificadores, no toca el estado de facturación |
-| **Construcción del agregado** | **Validada** (`PurchaseNote.create`: al menos una línea y totales cuadrados) | **Bypass** (`PurchaseNoteCommandMapper.Construction.BYPASS`): las invariantes del agregado **no** se aplican |
+| **Construcción del agregado** | **Validada** (`PurchaseNote.create`: al menos una línea y totales cuadrados) | **Bypass** (`PurchaseNoteDtoMapper.Construction.BYPASS`): las invariantes del agregado **no** se aplican |
 | **Guardas de referencia** | Comprueba que el proveedor, la forma de pago y los artículos **existen** | **No consulta ningún catálogo**: auditar un proveedor inexistente no es un error, es una discrepancia |
 | **Respuesta** | El albarán **rehidratado** (`PurchaseNoteDto`) | El **informe de discrepancias** |
 
@@ -51,7 +51,7 @@ nada:
 
 ### 0.2 El contrato de la auditoría, en cinco reglas
 
-1. **El cuerpo unitario es el `PurchaseNoteRequest` completo**, exactamente el mismo
+1. **El cuerpo unitario es el `PurchaseNoteDto` completo**, exactamente el mismo
    contrato que `/sync` (el **rico** de ADR-063): sin el payload de Datom no hay
    contra qué comparar (el bridge es sin estado, ADR-001).
 2. **El cuerpo por lotes es `{from, to, notes}`**: un rango de fechas **y** la lista

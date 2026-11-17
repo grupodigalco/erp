@@ -103,7 +103,7 @@ diferencia entre *escribir* y *auditar*:
 | Vía | Cómo se llama | Qué hace | Quién la usa |
 |---|---|---|---|
 | **Validada** | `PurchaseNote.create(...)` | Aplica **todas** las invariantes de §5 | `SyncPurchaseNoteUseCase` (escritura) |
-| **Bypass** | el constructor `new PurchaseNote(...)` | Sólo **asigna**: ninguna comprobación | `PurchaseNoteCommandMapper.Construction.BYPASS`, es decir, la auditoría |
+| **Bypass** | el constructor `new PurchaseNote(...)` | Sólo **asigna**: ninguna comprobación | `PurchaseNoteDtoMapper.Construction.BYPASS`, es decir, la auditoría |
 
 > El bypass existe porque una fila ya persistida puede llegar al aggregate en un
 > estado que no cumple las reglas (una cabecera legacy sin línea, una cantidad
@@ -324,7 +324,7 @@ divisa del documento). El tipo de cambio es lo que relaciona ambos grupos.
 | `intervalDays` | El intervalo entre cobros | `PRIVEN` / `ENTVEN` |
 | `numberOfPayments` | El número total de vencimientos | `NUMVEN` |
 
-> **El contrato manda el nombre, no el código.** `PaymentMethodReferenceGateway`
+> **El contrato manda el nombre, no el código.** `PurchaseNotePaymentMethodResolver`
 > resuelve el nombre contra el catálogo (`PaymentMethodLocator.locate(name)`) y
 > devuelve una `PaymentMethodProjection` con el **código**; ese código es el que
 > se escribe y el que se compara en la auditoría. El nombre nunca llega a la
@@ -694,15 +694,18 @@ albarán facturado entre la validación y el borrado no se borra.
 | Puerto | Owned by | Para qué |
 |---|---|---|
 | `ErpPurchaseNoteGateway` | `purchase` | Leer, escribir y borrar el albarán; saber si está facturado |
-| `ErpPurchaseProviderReferenceGateway` | `purchase` | ¿Existe el proveedor? (delega en la API pública de `provider`) |
-| `ErpPurchasePaymentMethodReferenceGateway` | `purchase` | Resolver el **nombre** de la forma de pago (delega en `shared`) |
-| `ErpPurchaseProductReferenceGateway` | `purchase` | ¿Existe el artículo? (delega en la API pública de `catalog`) |
 | `ErpPurchaseNoteAuditGateway` | `purchase` | La lectura de auditoría: la fila y las líneas, y el rango por fecha |
+| `LocateProviderUseCase` | `provider` | ¿Existe el proveedor? (API pública del dueño) |
+| `PurchaseNotePaymentMethodResolver` | `purchase` | Resolver el **nombre** de la forma de pago (delega en `LocatePaymentMethodUseCase` de `shared`) |
+| `LocateProductUseCase` | `catalog` | ¿Existe el artículo? (API pública del dueño) |
 
-Los tres adaptadores de referencia son **neutrales de vendor**: viven en
-`purchase/infrastructure/gateway/` y **no** se atan a `erp.adapter` (ADR-048). Sólo
+Las referencias externas se consumen por la **API pública de aplicación** del
+módulo dueño, nunca por un puerto propio de `purchase`: no hay ni puertos ni
+adaptadores de referencia intermedios (ADR-047 §2.2, ADR-068). El resolver de
+forma de pago vive en la capa de aplicación de `purchase` porque traduce el
+error sellado del catálogo a las excepciones del módulo (ADR-068). Sólo
 `WingestPurchaseNoteGateway` y `WingestPurchaseNoteAuditGateway` conservan el
-selector.
+selector `erp.adapter`.
 
 ### 7.2 Casos de uso
 
@@ -770,17 +773,15 @@ catálogo completo está en
 | `purchase/domain/model/PurchaseNoteLine.java` | La entidad de línea y sus invariantes L1..L6 |
 | `purchase/domain/model/vo/*.java` | Los VOs propios del módulo (§1.8) |
 | `purchase/domain/exception/*.java` | Las excepciones del dominio |
-| `purchase/application/mapper/PurchaseNoteCommandMapper.java` | La traducción del comando al agregado, con las dos vías de construcción |
-| `purchase/application/mapper/PurchaseNoteDtoMapper.java` | La traducción del agregado al DTO rehidratado |
-| `purchase/application/dto/PurchaseNoteDto.java` | El DTO de la respuesta |
+| `purchase/application/mapper/PurchaseNoteDtoMapper.java` | La traducción del DTO al agregado, con las dos vías de construcción, y del agregado al DTO rehidratado |
+| `purchase/application/dto/PurchaseNoteDto.java` | El payload canónico: petición, auditoría y respuesta rehidratada |
 | `purchase/application/usecase/*.java` | Los cuatro casos de uso |
-| `purchase/infrastructure/http/dto/*.java` | El contrato HTTP de entrada |
 
 ### 8.2 Matriz de trazabilidad invariante ↔ test
 
 | Invariante | Test que la fija |
 |---|---|
-| A1 (componentes no nulos) | `PurchaseNoteTest`, `PurchaseNoteCommandMapperTest` |
+| A1 (componentes no nulos) | `PurchaseNoteTest`, `PurchaseNoteDtoMapperTest` |
 | A2 (al menos una línea) | `PurchaseNoteTest` |
 | A3 (números de línea únicos) | `PurchaseNoteTest` |
 | A4 (moneda única) | `PurchaseNoteTest` |

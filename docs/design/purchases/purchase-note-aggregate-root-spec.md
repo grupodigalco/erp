@@ -89,7 +89,7 @@ o de la línea.
 
 ```
 Datom ──POST /api/purchase-notes/sync──▶ controller ──▶ SyncPurchaseNoteUseCase
-                                                        │  PurchaseNoteCommandMapper (VALIDATED)
+                                                        │  PurchaseNoteDtoMapper (VALIDATED)
                                                         │  PurchaseNote.create(...)        ← invariantes
                                                         │  guardas de referencia
                                                         │  ErpPurchaseNoteGateway.save(...)  ← escritura
@@ -121,7 +121,7 @@ Datom ◀──200 PurchaseNoteDto (rehidratado)──────────�
 | Vía | Firma | Qué valida | Dónde se usa |
 |---|---|---|---|
 | **Validada** | `PurchaseNote.create(id, series, dates, references, provider, commercialAgent, paymentMethod, billingType, taxConfiguration, totals, shippingDetails, observations, currency, lines)` | A1..A7 | `SyncPurchaseNoteUseCase` |
-| **Bypass** | `new PurchaseNote(...)` (el constructor canónico) | **Nada**: sólo asigna | `PurchaseNoteCommandMapper.Construction.BYPASS` (auditoría) y rehidratación |
+| **Bypass** | `new PurchaseNote(...)` (el constructor canónico) | **Nada**: sólo asigna | `PurchaseNoteDtoMapper.Construction.BYPASS` (auditoría) y rehidratación |
 
 El **bypass** es el que permite (a) rehidratar una fila legacy que no cumple las
 reglas y (b) auditar un documento incoherente sin rechazarlo: en una auditoría, un
@@ -233,7 +233,7 @@ normaliza a **ausencia**, no a un error.
 | Forma de pago | `paymentMethod.paymentMethod` (**nombre**) | `FORPAG` (**código**) | El nombre se resuelve contra `forpag`; el código es el que se escribe |
 | Días de vencimiento | `paymentMethod.paymentDays` | `DIAPAG1`, `DIAPAG2` | **Máximo dos** (ADR-009) |
 | Intervalo | `paymentMethod.intervalDays` | `PRIVEN`, `ENTVEN` | |
-| Número de vencimientos | *(sólo en la respuesta)* `numberOfPayments` | `NUMVEN` | El contrato de entrada no lo lleva: lo deduce el catálogo |
+| Número de vencimientos | `numberOfPayments` (opcional) | `NUMVEN` | El camino de escritura **lo ignora** (la semántica de `NUMVEN` está pendiente, ADR-063 §3.3 / §5.3); la respuesta lo rehidrata |
 | Periodicidad | `billingType` | — | **Ausencia declarada** |
 
 ### 2.8 Moneda y tipo de cambio — `DocumentCurrency`
@@ -481,7 +481,7 @@ agregado expone `lines()` como lista inmutable (`List.copyOf`).
 | Dominio → ERP | Traduce los VOs a columnas, aplicando escala, redondeo, truncado y conversión a la moneda base | `PurchaseNoteEntityMapper` y sus sub-mappers |
 | ERP → Dominio | Lee las columnas y **reconstruye** los VOs, en la vía **bypass** | `PurchaseNoteEntityMapper.toDomain` / `withLines` |
 | Dominio → HTTP | Traduce el agregado al `PurchaseNoteDto` | `PurchaseNoteDtoMapper` |
-| HTTP → Dominio | Traduce el comando al agregado, en vía validada o bypass | `PurchaseNoteCommandMapper` |
+| HTTP → Dominio | Traduce el DTO canónico al agregado, en vía validada o bypass | `PurchaseNoteDtoMapper` |
 
 > **La rehidratación es la segunda mitad del contrato.** Como el ERP no tiene
 > columna para algunos datos (§2.9), el DTO rehidratado **no** es la petición
@@ -576,7 +576,7 @@ comparadas está en
 
 ## 7. Algoritmo de construcción y validación del agregado
 
-### 7.1 Secuencia completa de `PurchaseNoteCommandMapper.toDomain(command, construction)`
+### 7.1 Secuencia completa de `PurchaseNoteDtoMapper.toDomain(dto, construction)`
 
 ```
 1. currency        →  Currency.fromCode(dto.currency())      → si no existe: 400
@@ -646,7 +646,7 @@ persistida, y la auditoría necesita **reportar** esas diferencias en lugar de
 | T5, T6 | `VatBreakdownLineTest` |
 | L1..L6 | `PurchaseNoteLineTest` |
 | Cascada y descuento fijo | `LineDiscountTest`, `LineCommercialPricingTest` |
-| Construcción validada / bypass | `PurchaseNoteCommandMapperTest` |
+| Construcción validada / bypass | `PurchaseNoteDtoMapperTest` |
 | Rehidratación | `PurchaseNoteEntityMapperTest`, `PurchaseNoteLineEntityMapperTest` |
 | Contrato HTTP | `PurchaseNoteSyncControllerTest`, `PurchaseNoteDeleteControllerTest`, `PurchaseNoteAuditControllerTest` |
 | Ciclo completo contra SQL Server real | `PurchaseNoteLifecycleIT` |
@@ -704,11 +704,7 @@ export PATH="$JAVA_HOME/bin:$PATH"
 | `purchase/domain/model/vo/PurchaseNoteId.java` | La identidad tipada |
 | `purchase/domain/model/vo/*.java` | El resto de VOs propios del módulo |
 | `purchase/domain/exception/*.java` | Las excepciones del dominio |
-| `purchase/application/mapper/PurchaseNoteCommandMapper.java` | La construcción validada y bypass |
-| `purchase/application/mapper/PurchaseNoteDtoMapper.java` | La rehidratación hacia el DTO |
-| `purchase/application/dto/PurchaseNoteCommand.java` | El comando interno |
-| `purchase/application/dto/PurchaseNoteDto.java` | El DTO de la respuesta |
+| `purchase/application/mapper/PurchaseNoteDtoMapper.java` | La construcción validada y bypass, y la rehidratación hacia el DTO |
+| `purchase/application/dto/PurchaseNoteDto.java` | El payload canónico: petición, auditoría y respuesta rehidratada |
 | `purchase/application/usecase/*.java` | Los cuatro casos de uso y sus excepciones |
-| `purchase/infrastructure/http/dto/PurchaseNoteRequest.java` | El contrato HTTP de entrada |
-| `purchase/infrastructure/http/dto/PurchaseNoteLineRequest.java` | El contrato HTTP de la línea |
 | `purchase/infrastructure/http/controller/*.java` | Los cuatro endpoints |
