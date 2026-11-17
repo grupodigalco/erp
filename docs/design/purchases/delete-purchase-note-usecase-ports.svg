@@ -79,14 +79,14 @@
       <text class="member" x="524" y="194">- deletePurchaseNoteUseCase : DeletePurchaseNoteUseCase</text>
       <line class="cls-sep" x1="510" y1="206" x2="1110" y2="206" />
       <text class="member" x="524" y="226">+ delete(int exercise, int number) : ResponseEntity[?]</text>
-      <text class="member-muted" x="524" y="244">// DELETE /{exercise}/{number} → 204 · crea DeletePurchaseNoteCommand</text>
+      <text class="member-muted" x="524" y="244">// DELETE /{exercise}/{number} → 204 · crea PurchaseNoteId.create(Exercise, NoteNumber)</text>
     </g>
   </g>
 
   <!-- ==================== PACKAGE 2: PURCHASE APPLICATION ==================== -->
   <g id="pkg-purchase-app">
     <path class="pkg-tab" d="M 50 356 L 50 332 L 320 332 L 335 356 Z" />
-    <rect class="pkg-body" x="50" y="356" width="1170" height="390" />
+    <rect class="pkg-body" x="50" y="356" width="1170" height="280" />
     <text class="pkg-title" x="64" y="349">purchase.application</text>
 
     <!-- ErpPurchaseNoteGateway (Port) -->
@@ -112,22 +112,10 @@
       <line class="cls-sep" x1="540" y1="426" x2="1180" y2="426" />
       <text class="member" x="554" y="446">- gateway : ErpPurchaseNoteGateway</text>
       <line class="cls-sep" x1="540" y1="458" x2="1180" y2="458" />
-      <text class="member" x="554" y="478">+ execute(DeletePurchaseNoteCommand) : void</text>
+      <text class="member" x="554" y="478">+ execute(PurchaseNoteId id) : void</text>
       <text class="member-muted" x="554" y="498">// 1. exists(id) → si false: PurchaseNoteNotFoundException (404)</text>
       <text class="member-muted" x="554" y="514">// 2. isAlreadyInvoiced(id) → si true: PurchaseNoteAlreadyInvoicedException (409)</text>
       <text class="member-muted" x="554" y="530">// 3. delete(id) → borra líneas y cabecera en transacción (ADR-025 / ADR-044)</text>
-    </g>
-
-    <!-- DeletePurchaseNoteCommand -->
-    <g id="cls-command">
-      <rect class="cls-box fill-usecase" x="540" y="608" width="380" height="118" />
-      <text class="stereo" x="730" y="626" text-anchor="middle">«record» · application.dto</text>
-      <text class="cls-name" x="730" y="644" text-anchor="middle">DeletePurchaseNoteCommand</text>
-      <line class="cls-sep" x1="540" y1="652" x2="920" y2="652" />
-      <text class="member" x="554" y="672">- exercise : Exercise</text>
-      <text class="member" x="554" y="688">- number : NoteNumber</text>
-      <line class="cls-sep" x1="540" y1="698" x2="920" y2="698" />
-      <text class="member" x="554" y="716">+ id() : PurchaseNoteId</text>
     </g>
   </g>
 
@@ -301,10 +289,6 @@
   <!-- UseCase depends on Port -->
   <path class="rel-depend" d="M 540 480 L 464 480" marker-end="url(#uml-arrow)" />
   <text class="rel-label" x="502" y="472" text-anchor="middle">«usa»</text>
-
-  <!-- UseCase uses Command -->
-  <path class="rel-depend" d="M 730 570 L 730 604" marker-end="url(#uml-arrow)" />
-  <text class="rel-label" x="740" y="592">«usa»</text>
 
   <!-- WingestPurchaseNoteGateway implements ErpPurchaseNoteGateway -->
   <path class="rel-realize" d="M 270 858 L 270 620" marker-end="url(#uml-realize)" />

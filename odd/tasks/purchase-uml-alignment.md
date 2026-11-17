@@ -98,7 +98,7 @@ eliminado.
 | B3 | `delete-...svg` | `deleteUseCase` | `deletePurchaseNoteUseCase` | `PurchaseNoteDeleteController.java:29` |
 | B4 | `audit-...svg` | `auditUseCase` / `batchUseCase` | `auditPurchaseNoteUseCase` / `auditPurchaseNoteBatchUseCase` | `PurchaseNoteAuditController.java:33,35` |
 | B5 | `audit-...svg` | `paymentMethodRef : PaymentMethodRefGateway` | `paymentMethodReference : ErpPurchasePaymentMethodReferenceGateway` | `PurchaseNoteAuditor.java:19` |
-| B6 | `delete-...svg` | `DeletePurchaseNoteCommand + toId()` | `id()` | `DeletePurchaseNoteCommand.java:9` |
+| B6 | `delete-...svg` | `DeletePurchaseNoteCommand` (caja eliminada) | el artefacto `DeletePurchaseNoteCommand` fue **eliminado** en ADR-069; la caja del command se borró del SVG | `docs/architecture/adr/ADR-069-eliminacion-del-command-de-borrado-del-albaran-de-compra.md`, `docs/design/purchases/delete-purchase-note-usecase-ports.svg` |
 | B7 | `audit-...svg` | `AuditUnexpectedNoteDto + of(String)` | `unexpectedInErp(String)` | `shared/.../audit/http/AuditUnexpectedNoteDto.java:23` |
 
 ### C. Faltantes
@@ -158,7 +158,7 @@ ADR-066 §1.4).
 | 4 SVG | `- headerRepo` / `- lineRepo` | `- headerRepository` / `- lineRepository` | `WingestPurchaseNoteGateway.java:46-47` |
 | 3 SVG | `- syncUseCase` / `- deleteUseCase` / `- auditUseCase` | `- syncPurchaseNoteUseCase` / `- deletePurchaseNoteUseCase` / `- auditPurchaseNoteUseCase` | controllers de `purchase` |
 | `audit-...svg` | `- paymentMethodRef : PaymentMethodRefGateway` | `- paymentMethodReference : ErpPurchasePaymentMethodReferenceGateway` | `PurchaseNoteAuditor.java:19` |
-| `delete-...svg` | `+ toId()` | `+ id()` | `DeletePurchaseNoteCommand.java:9` |
+| `delete-...svg` | `+ toId()` | caja `DeletePurchaseNoteCommand` **eliminada** (ADR-069) | `docs/architecture/adr/ADR-069-eliminacion-del-command-de-borrado-del-albaran-de-compra.md` |
 | `delete-...svg` | `+ twoDigitCode() : String` | `// A 2 dígitos sólo en el adaptador (ADR-037)` | `PurchaseNoteIdentificationMapper` |
 | `delete-...svg` | `NotFoundException - code` / `+ httpStatus()` | `+ errorCode() : String = "not_found"` | `shared/.../NotFoundException.java:11-14` |
 | `delete-...svg` | `ConflictException - code = "already_invoiced"` | `- errorCode : String` / `+ errorCode() : String` | `shared/.../ConflictException.java:7-10` |

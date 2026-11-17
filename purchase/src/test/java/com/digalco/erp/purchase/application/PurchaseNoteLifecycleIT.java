@@ -3,7 +3,6 @@ package com.digalco.erp.purchase.application;
 import com.digalco.erp.catalog.application.usecase.LocateProductUseCase;
 import com.digalco.erp.catalog.application.usecase.ProductLocator;
 import com.digalco.erp.purchase.application.dto.AuditPurchaseNoteBatchCommand;
-import com.digalco.erp.purchase.application.dto.DeletePurchaseNoteCommand;
 import com.digalco.erp.purchase.application.dto.PurchaseNoteDto;
 import com.digalco.erp.purchase.application.dto.PurchaseNoteDto;
 import com.digalco.erp.purchase.application.ports.ErpPurchaseNoteAuditGateway;
@@ -491,7 +490,7 @@ class PurchaseNoteLifecycleIT extends AbstractMssqlIT {
             em.clear();
             invoiceTheNote();
 
-            assertThatThrownBy(() -> deleteUseCase.execute(aDeleteCommand()))
+            assertThatThrownBy(() -> deleteUseCase.execute(aDeleteId()))
                     .isInstanceOf(PurchaseNoteAlreadyInvoicedException.class);
             assertThat(rowCount("albfaccp"))
                     .as("the invoiced note is never erased")
@@ -666,7 +665,7 @@ class PurchaseNoteLifecycleIT extends AbstractMssqlIT {
             em.flush();
             em.clear();
 
-            deleteUseCase.execute(aDeleteCommand());
+            deleteUseCase.execute(aDeleteId());
 
             em.flush();
             em.clear();
@@ -683,7 +682,7 @@ class PurchaseNoteLifecycleIT extends AbstractMssqlIT {
         @DisplayName("the deletion of a note that does not exist touches nothing and does not fail")
         void theDeletionOfAnUnknownNoteTouchesNothing() {
             assertThatThrownBy(() -> deleteUseCase.execute(
-                    new DeletePurchaseNoteCommand(Exercise.create(EXERCISE), NoteNumber.create(999))))
+                    PurchaseNoteId.create(Exercise.create(EXERCISE), NoteNumber.create(999))))
                     .isInstanceOf(PurchaseNoteNotFoundException.class);
         }
     }
@@ -891,8 +890,8 @@ class PurchaseNoteLifecycleIT extends AbstractMssqlIT {
                         aLine(2, SECOND_SKU, "1.000", "20.00", "20.00", null)));
     }
 
-    private static DeletePurchaseNoteCommand aDeleteCommand() {
-        return new DeletePurchaseNoteCommand(Exercise.create(EXERCISE), NoteNumber.create(NOTE_NUMBER));
+    private static PurchaseNoteId aDeleteId() {
+        return PurchaseNoteId.create(Exercise.create(EXERCISE), NoteNumber.create(NOTE_NUMBER));
     }
 
     // The note in euros that carries every comparable block of the header: the commercial agent,

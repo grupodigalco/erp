@@ -1,7 +1,7 @@
 package com.digalco.erp.purchase.infrastructure.http.controller;
 
-import com.digalco.erp.purchase.application.dto.DeletePurchaseNoteCommand;
 import com.digalco.erp.purchase.application.usecase.DeletePurchaseNoteUseCase;
+import com.digalco.erp.purchase.domain.model.vo.PurchaseNoteId;
 import com.digalco.erp.shared.domain.valueobjects.fiscal.Exercise;
 import com.digalco.erp.shared.domain.valueobjects.fiscal.NoteNumber;
 import com.digalco.erp.shared.infrastructure.http.ErrorResponse;
@@ -56,8 +56,7 @@ public class PurchaseNoteDeleteController {
         log.info("delete exercise={} number={}", exercise, number);
         // The controller does not translate exceptions: the canonical taxonomy of the domain is
         // rendered by the global handler of the bridge.
-        deletePurchaseNoteUseCase.execute(new DeletePurchaseNoteCommand(Exercise.create(exercise),
-                NoteNumber.create(number)));
+        deletePurchaseNoteUseCase.execute(PurchaseNoteId.create(Exercise.create(exercise), NoteNumber.create(number)));
         return ResponseEntity.noContent().build();
     }
 }

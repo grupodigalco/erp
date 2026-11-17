@@ -1,6 +1,5 @@
 package com.digalco.erp.purchase.infrastructure.http.controller;
 
-import com.digalco.erp.purchase.application.dto.DeletePurchaseNoteCommand;
 import com.digalco.erp.purchase.application.usecase.DeletePurchaseNoteUseCase;
 import com.digalco.erp.purchase.application.usecase.PurchaseNoteAlreadyInvoicedException;
 import com.digalco.erp.purchase.application.usecase.PurchaseNoteNotFoundException;
@@ -74,12 +73,11 @@ class PurchaseNoteDeleteControllerTest {
                     .andExpect(status().isNoContent())
                     .andExpect(jsonPath("$").doesNotExist());
 
-            ArgumentCaptor<DeletePurchaseNoteCommand> captor =
-                    ArgumentCaptor.forClass(DeletePurchaseNoteCommand.class);
+            ArgumentCaptor<PurchaseNoteId> captor = ArgumentCaptor.forClass(PurchaseNoteId.class);
             verify(useCase).execute(captor.capture());
-            DeletePurchaseNoteCommand command = captor.getValue();
-            assertThat(command.exercise().value()).isEqualTo(2026);
-            assertThat(command.number().value()).isEqualTo(42);
+            PurchaseNoteId id = captor.getValue();
+            assertThat(id.exercise().value()).isEqualTo(2026);
+            assertThat(id.number().value()).isEqualTo(42);
         }
 
         @Test
@@ -89,8 +87,7 @@ class PurchaseNoteDeleteControllerTest {
                             .header("Authorization", "Bearer " + TOKEN))
                     .andExpect(status().isNoContent());
 
-            ArgumentCaptor<DeletePurchaseNoteCommand> captor =
-                    ArgumentCaptor.forClass(DeletePurchaseNoteCommand.class);
+            ArgumentCaptor<PurchaseNoteId> captor = ArgumentCaptor.forClass(PurchaseNoteId.class);
             verify(useCase).execute(captor.capture());
             assertThat(captor.getValue().exercise().value()).isEqualTo(26);
         }
@@ -132,7 +129,7 @@ class PurchaseNoteDeleteControllerTest {
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.error").value("validation"));
 
-            verify(useCase, never()).execute(any(DeletePurchaseNoteCommand.class));
+            verify(useCase, never()).execute(any(PurchaseNoteId.class));
         }
 
         @Test
@@ -143,7 +140,7 @@ class PurchaseNoteDeleteControllerTest {
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.error").value("validation"));
 
-            verify(useCase, never()).execute(any(DeletePurchaseNoteCommand.class));
+            verify(useCase, never()).execute(any(PurchaseNoteId.class));
         }
 
         @Test
@@ -185,6 +182,6 @@ class PurchaseNoteDeleteControllerTest {
     }
 
     private void whenDeleteFails(RuntimeException failure) {
-        doThrow(failure).when(useCase).execute(any(DeletePurchaseNoteCommand.class));
+        doThrow(failure).when(useCase).execute(any(PurchaseNoteId.class));
     }
 }
