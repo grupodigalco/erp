@@ -73,7 +73,7 @@
 
     <g id="cls-controller">
       <rect class="cls-box fill-ctrl" x="410" y="130" width="600" height="132" />
-      <text class="stereo" x="710" y="148" text-anchor="middle">«rest-controller» · @RequestMapping("/api/sales-notes") · erp.adapter=wingest (ADR-052)</text>
+      <text class="stereo" x="710" y="148" text-anchor="middle">«rest-controller» · @RequestMapping("/api/sales-notes")</text>
       <text class="cls-name" x="710" y="166" text-anchor="middle">SalesNoteSyncController</text>
       <line class="cls-sep" x1="410" y1="174" x2="1010" y2="174" />
       <text class="member" x="424" y="194">- syncUseCase : SyncSalesNoteUseCase</text>
@@ -133,17 +133,17 @@
 
     <!-- Collaborator: SalesNotePaymentMethodResolver -->
     <g id="cls-pm-resolver">
-      <rect class="cls-box fill-usecase" x="940" y="716" width="390" height="236" />
-      <text class="stereo" x="1135" y="734" text-anchor="middle">«service» · final · application.usecase</text>
-      <text class="cls-name" x="1135" y="752" text-anchor="middle">SalesNotePaymentMethodResolver</text>
-      <line class="cls-sep" x1="940" y1="760" x2="1330" y2="760" />
-      <text class="member" x="954" y="780">- locatePaymentMethod : LocatePaymentMethodUseCase</text>
-      <line class="cls-sep" x1="940" y1="792" x2="1330" y2="792" />
-      <text class="member" x="954" y="814">+ resolve(PaymentMethod) : PaymentMethodProjection</text>
-      <line class="cls-sep" x1="940" y1="830" x2="1330" y2="830" />
-      <text class="member-muted" x="954" y="852">// null → null (el catálogo no se consulta)</text>
-      <text class="member-muted" x="954" y="868">// NotFound → 422 payment_method_not_found</text>
-      <text class="member-muted" x="954" y="884">// Viaja la proyección, no el código (ADR-022)</text>
+      <rect class="cls-box fill-usecase" x="940" y="756" width="390" height="236" />
+      <text class="stereo" x="1135" y="774" text-anchor="middle">«service» · final · application.usecase</text>
+      <text class="cls-name" x="1135" y="792" text-anchor="middle">SalesNotePaymentMethodResolver</text>
+      <line class="cls-sep" x1="940" y1="800" x2="1330" y2="800" />
+      <text class="member" x="954" y="820">- locatePaymentMethod : LocatePaymentMethodUseCase</text>
+      <line class="cls-sep" x1="940" y1="832" x2="1330" y2="832" />
+      <text class="member" x="954" y="854">+ resolve(PaymentMethod) : PaymentMethodProjection</text>
+      <line class="cls-sep" x1="940" y1="870" x2="1330" y2="870" />
+      <text class="member-muted" x="954" y="892">// null → null (el catálogo no se consulta)</text>
+      <text class="member-muted" x="954" y="908">// NotFound → 422 payment_method_not_found</text>
+      <text class="member-muted" x="954" y="924">// Viaja la proyección, no el código (ADR-022)</text>
     </g>
 
     <!-- Note: the delivery address is a document datum, not the customer master -->
@@ -367,50 +367,50 @@
       <text class="member-muted" x="1478" y="440">// Todo artículo de todas las líneas debe existir en el ERP Externo (si no → 422 product_not_found)</text>
     </g>
 
-    <!-- LocatePaymentMethodUseCase -->
-    <g id="cls-api-pm">
-      <rect class="cls-box fill-shared" x="1460" y="522" width="1040" height="196" />
-      <text class="stereo" x="1980" y="540" text-anchor="middle">«interface» · API pública módulo shared (ADR-023)</text>
-      <text class="cls-name-it" x="1980" y="558" text-anchor="middle">LocatePaymentMethodUseCase</text>
-      <line class="cls-sep" x1="1460" y1="566" x2="2500" y2="566" />
-      <line class="cls-sep" x1="1460" y1="571" x2="2500" y2="571" />
-      <text class="member" x="1478" y="594">+ locate(String name) : Result[PaymentMethodProjection, PaymentMethodError]</text>
-      <text class="member" x="1478" y="612">+ locateByCode(String code) : Result[PaymentMethodProjection, PaymentMethodError]</text>
-      <line class="cls-sep" x1="1460" y1="628" x2="2500" y2="628" />
-      <text class="member-muted" x="1478" y="648">// Lo consume SalesNotePaymentMethodResolver, no el caso de uso directamente</text>
-      <text class="member-muted" x="1478" y="664">// NotFound → 422 payment_method_not_found · Validation → 400 · Technical → 503</text>
-    </g>
-
-    <!-- Canonical Exception Taxonomy -->
+    <!-- Canonical Exception Taxonomy (moved above LocatePaymentMethodUseCase to eliminate arrow crossing) -->
     <g id="cls-exceptions">
-      <rect class="cls-box fill-error" x="1460" y="756" width="1040" height="310" />
-      <text class="stereo" x="1980" y="774" text-anchor="middle">«abstract class» · shared.domain.exception (ADR-058)</text>
-      <text class="cls-name" x="1980" y="792" text-anchor="middle">Taxonomía Canónica de Excepciones (mapeada por GlobalExceptionHandler)</text>
-      <line class="cls-sep" x1="1460" y1="800" x2="2500" y2="800" />
+      <rect class="cls-box fill-error" x="1460" y="522" width="1040" height="292" />
+      <text class="stereo" x="1980" y="540" text-anchor="middle">«abstract class» · shared.domain.exception (ADR-058)</text>
+      <text class="cls-name" x="1980" y="558" text-anchor="middle">Taxonomía Canónica de Excepciones (mapeada por GlobalExceptionHandler)</text>
+      <line class="cls-sep" x1="1460" y1="566" x2="2500" y2="566" />
 
-      <text class="member" x="1478" y="824">• MalformedPayloadException / InvalidValueException → HTTP 400 (validación estructural)</text>
-      <text class="member" x="1478" y="844">• DomainException → HTTP 422 (regla de negocio del agregado)</text>
-      <text class="member" x="1478" y="864">• ConflictException → HTTP 409 (already_invoiced · invoiced() == true)</text>
-      <text class="member" x="1478" y="884">• MissingReferenceException → HTTP 422 (customer_not_found · payment_method_not_found · postal_code_not_found)</text>
-      <text class="member" x="1478" y="904">• TechnicalFailureException → HTTP 503 (technical_error)</text>
+      <text class="member" x="1478" y="590">• MalformedPayloadException / InvalidValueException → HTTP 400 (validación estructural)</text>
+      <text class="member" x="1478" y="610">• DomainException → HTTP 422 (regla de negocio del agregado)</text>
+      <text class="member" x="1478" y="630">• ConflictException → HTTP 409 (already_invoiced · invoiced() == true)</text>
+      <text class="member" x="1478" y="650">• MissingReferenceException → HTTP 422 (customer_not_found · payment_method_not_found · postal_code_not_found)</text>
+      <text class="member" x="1478" y="670">• TechnicalFailureException → HTTP 503 (technical_error)</text>
 
-      <line class="cls-sep" x1="1460" y1="922" x2="2500" y2="922" />
-      <text class="member-muted" x="1478" y="944">// El advice global traduce las excepciones al contrato HTTP; el controller no captura excepciones.</text>
+      <line class="cls-sep" x1="1460" y1="688" x2="2500" y2="688" />
+      <text class="member-muted" x="1478" y="710">// El advice global traduce las excepciones al contrato HTTP; el controller no captura excepciones.</text>
     </g>
 
-    <!-- LocatePostalCodeUseCase (ADR-066) -->
+    <!-- LocatePaymentMethodUseCase (aligned horizontally with SalesNotePaymentMethodResolver) -->
+    <g id="cls-api-pm">
+      <rect class="cls-box fill-shared" x="1460" y="844" width="1040" height="196" />
+      <text class="stereo" x="1980" y="862" text-anchor="middle">«interface» · API pública módulo shared (ADR-023)</text>
+      <text class="cls-name-it" x="1980" y="880" text-anchor="middle">LocatePaymentMethodUseCase</text>
+      <line class="cls-sep" x1="1460" y1="888" x2="2500" y2="888" />
+      <line class="cls-sep" x1="1460" y1="893" x2="2500" y2="893" />
+      <text class="member" x="1478" y="916">+ locate(String name) : Result[PaymentMethodProjection, PaymentMethodError]</text>
+      <text class="member" x="1478" y="934">+ locateByCode(String code) : Result[PaymentMethodProjection, PaymentMethodError]</text>
+      <line class="cls-sep" x1="1460" y1="950" x2="2500" y2="950" />
+      <text class="member-muted" x="1478" y="970">// Lo consume SalesNotePaymentMethodResolver, no el caso de uso directamente</text>
+      <text class="member-muted" x="1478" y="986">// NotFound → 422 payment_method_not_found · Validation → 400 · Technical → 503</text>
+    </g>
+
+    <!-- LocatePostalCodeUseCase (ADR-066, aligned horizontally with SalesNotePostalCodeResolver) -->
     <g id="cls-api-postal">
-      <rect class="cls-box fill-shared" x="1460" y="1090" width="1040" height="196" />
-      <text class="stereo" x="1980" y="1108" text-anchor="middle">«interface» · API pública módulo shared (ADR-023 / ADR-066)</text>
-      <text class="cls-name-it" x="1980" y="1126" text-anchor="middle">LocatePostalCodeUseCase</text>
-      <line class="cls-sep" x1="1460" y1="1134" x2="2500" y2="1134" />
-      <line class="cls-sep" x1="1460" y1="1139" x2="2500" y2="1139" />
-      <text class="member" x="1478" y="1162">+ locate(Country country, String postalCode) : Result[PostalCodeProjection, PostalCodeError]</text>
-      <line class="cls-sep" x1="1460" y1="1178" x2="2500" y2="1178" />
-      <text class="member-muted" x="1478" y="1198">// Lo consume SalesNotePostalCodeResolver, no el caso de uso directamente</text>
-      <text class="member-muted" x="1478" y="1216">// NotFound → 422 postal_code_not_found · Validation → 400 · Technical → 503</text>
-      <text class="member-muted" x="1478" y="1234">// España estricta · PT y resto con fallback por país (ADR-016 / ADR-017)</text>
-      <text class="member-muted" x="1478" y="1258">// La proyección devuelve el código postal CANÓNICO del ERP Externo</text>
+      <rect class="cls-box fill-shared" x="1460" y="1072" width="1040" height="196" />
+      <text class="stereo" x="1980" y="1090" text-anchor="middle">«interface» · API pública módulo shared (ADR-023 / ADR-066)</text>
+      <text class="cls-name-it" x="1980" y="1108" text-anchor="middle">LocatePostalCodeUseCase</text>
+      <line class="cls-sep" x1="1460" y1="1116" x2="2500" y2="1116" />
+      <line class="cls-sep" x1="1460" y1="1121" x2="2500" y2="1121" />
+      <text class="member" x="1478" y="1144">+ locate(Country country, String postalCode) : Result[PostalCodeProjection, PostalCodeError]</text>
+      <line class="cls-sep" x1="1460" y1="1160" x2="2500" y2="1160" />
+      <text class="member-muted" x="1478" y="1180">// Lo consume SalesNotePostalCodeResolver, no el caso de uso directamente</text>
+      <text class="member-muted" x="1478" y="1198">// NotFound → 422 postal_code_not_found · Validation → 400 · Technical → 503</text>
+      <text class="member-muted" x="1478" y="1216">// España estricta · PT y resto con fallback por país (ADR-016 / ADR-017)</text>
+      <text class="member-muted" x="1478" y="1240">// La proyección devuelve el código postal CANÓNICO del ERP Externo</text>
     </g>
   </g>
 
@@ -422,8 +422,8 @@
 
   <!-- UseCase -> Port & PaymentMethodResolver -->
   <path class="rel-depend" d="M 380 670 L 380 712" marker-end="url(#uml-arrow)" />
-  <path class="rel-depend" d="M 1030 670 L 1030 712" marker-end="url(#uml-arrow)" />
-  <text class="rel-label" x="1042" y="694">«usa»</text>
+  <path class="rel-depend" d="M 1030 670 L 1030 752" marker-end="url(#uml-arrow)" />
+  <text class="rel-label" x="1042" y="714">«usa»</text>
 
   <!-- UseCase -> SalesNotePostalCodeResolver (corridor between the port and the payment method resolver) -->
   <path class="rel-depend" d="M 745 670 L 745 1016" marker-end="url(#uml-arrow)" />
@@ -445,16 +445,16 @@
   <path class="rel-depend" d="M 1395 410 L 1456 410" marker-end="url(#uml-arrow)" />
   <text class="rel-label" x="1402" y="318">«usa»</text>
 
-  <!-- SalesNotePaymentMethodResolver -> LocatePaymentMethodUseCase -->
-  <path class="rel-depend" d="M 1330 780 L 1395 780 L 1395 615 L 1456 615" marker-end="url(#uml-arrow)" />
-  <text class="rel-label" x="1402" y="695">«usa»</text>
+  <!-- UseCase -> Canonical Exceptions (straight horizontal arrow, zero crossings) -->
+  <path class="rel-depend" d="M 1080 620 L 1456 620" marker-end="url(#uml-arrow)" />
+  <text class="rel-label" x="1382" y="610">«lanza»</text>
 
-  <!-- SalesNotePostalCodeResolver -> LocatePostalCodeUseCase -->
+  <!-- SalesNotePaymentMethodResolver -> LocatePaymentMethodUseCase (straight horizontal arrow, zero crossings) -->
+  <path class="rel-depend" d="M 1330 890 L 1456 890" marker-end="url(#uml-arrow)" />
+  <text class="rel-label" x="1382" y="880">«usa»</text>
+
+  <!-- SalesNotePostalCodeResolver -> LocatePostalCodeUseCase (straight horizontal arrow, zero crossings) -->
   <path class="rel-depend" d="M 940 1150 L 1456 1150" marker-end="url(#uml-arrow)" />
   <text class="rel-label" x="1180" y="1140">«usa»</text>
-
-  <!-- UseCase -> Canonical Exceptions (clean route through corridor x=1375) -->
-  <path class="rel-depend" d="M 1080 620 L 1375 620 L 1375 910 L 1456 910" marker-end="url(#uml-arrow)" />
-  <text class="rel-label" x="1382" y="845">«lanza»</text>
 
 </svg>
