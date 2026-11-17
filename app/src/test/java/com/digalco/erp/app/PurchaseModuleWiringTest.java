@@ -1,23 +1,18 @@
 package com.digalco.erp.app;
 
-import com.digalco.erp.purchase.application.ports.ErpPurchasePaymentMethodReferenceGateway;
-import com.digalco.erp.purchase.application.ports.ErpPurchaseProductReferenceGateway;
-import com.digalco.erp.purchase.application.ports.ErpPurchaseProviderReferenceGateway;
 import com.digalco.erp.purchase.application.ports.ErpPurchaseNoteAuditGateway;
 import com.digalco.erp.purchase.application.ports.ErpPurchaseNoteGateway;
 import com.digalco.erp.purchase.application.usecase.AuditPurchaseNoteBatchUseCase;
 import com.digalco.erp.purchase.application.usecase.AuditPurchaseNoteUseCase;
 import com.digalco.erp.purchase.application.usecase.DeletePurchaseNoteUseCase;
 import com.digalco.erp.purchase.application.usecase.PurchaseNoteAuditor;
+import com.digalco.erp.purchase.application.usecase.PurchaseNotePaymentMethodResolver;
 import com.digalco.erp.purchase.application.usecase.SyncPurchaseNoteUseCase;
 import com.digalco.erp.purchase.infrastructure.config.PurchaseNoteConfiguration;
 import com.digalco.erp.purchase.infrastructure.erp.wingest.gateway.WingestPurchaseNoteAuditGateway;
 import com.digalco.erp.purchase.infrastructure.erp.wingest.gateway.WingestPurchaseNoteGateway;
 import com.digalco.erp.purchase.infrastructure.erp.wingest.repository.WingestPurchaseNoteJpaRepository;
 import com.digalco.erp.purchase.infrastructure.erp.wingest.repository.WingestPurchaseNoteLineJpaRepository;
-import com.digalco.erp.purchase.infrastructure.gateway.PaymentMethodReferenceGateway;
-import com.digalco.erp.purchase.infrastructure.gateway.ProductReferenceGateway;
-import com.digalco.erp.purchase.infrastructure.gateway.ProviderReferenceGateway;
 import com.digalco.erp.purchase.infrastructure.http.controller.PurchaseNoteAuditController;
 import com.digalco.erp.purchase.infrastructure.http.controller.PurchaseNoteDeleteController;
 import com.digalco.erp.purchase.infrastructure.http.controller.PurchaseNoteSyncController;
@@ -95,14 +90,13 @@ class PurchaseModuleWiringTest {
     }
 
     @Test
-    @DisplayName("The purchase reference ports resolve to the vendor neutral reference adapters")
-    void thePurchaseReferencePortsResolveToTheVendorNeutralReferenceAdapters() {
-        assertThat(context.getBean(ErpPurchaseProviderReferenceGateway.class))
-                .isInstanceOf(ProviderReferenceGateway.class);
-        assertThat(context.getBean(ErpPurchasePaymentMethodReferenceGateway.class))
-                .isInstanceOf(PaymentMethodReferenceGateway.class);
-        assertThat(context.getBean(ErpPurchaseProductReferenceGateway.class))
-                .isInstanceOf(ProductReferenceGateway.class);
+    @DisplayName("The purchase references are resolved through the canonical wiring")
+    void thePurchaseReferencesAreResolvedThroughTheCanonicalWiring() {
+        assertThat(context.getBean(PurchaseNotePaymentMethodResolver.class))
+                .as("the resolver of the payment method is the only collaborator that translates the sealed error")
+                .isNotNull();
+        assertThat(context.getBean(SyncPurchaseNoteUseCase.class)).isNotNull();
+        assertThat(context.getBean(PurchaseNoteAuditor.class)).isNotNull();
     }
 
     @Test

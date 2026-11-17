@@ -1,7 +1,7 @@
 package com.digalco.erp.purchase.infrastructure.http.controller;
 
-import com.digalco.erp.purchase.application.dto.DeletePurchaseNoteCommand;
 import com.digalco.erp.purchase.application.usecase.DeletePurchaseNoteUseCase;
+import com.digalco.erp.purchase.domain.model.vo.PurchaseNoteId;
 import com.digalco.erp.shared.domain.valueobjects.fiscal.Exercise;
 import com.digalco.erp.shared.domain.valueobjects.fiscal.NoteNumber;
 import com.digalco.erp.shared.infrastructure.http.ErrorResponse;
@@ -13,7 +13,6 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -23,7 +22,6 @@ import org.springframework.web.bind.annotation.RestController;
 @Tag(name = "purchase", description = "Eliminación de albaranes de compra en el ERP Externo")
 @RestController
 @RequestMapping("/api/purchase-notes")
-@ConditionalOnProperty(name = "erp.adapter", havingValue = "wingest")
 public class PurchaseNoteDeleteController {
 
     private static final Logger log = LoggerFactory.getLogger(PurchaseNoteDeleteController.class);
@@ -58,8 +56,7 @@ public class PurchaseNoteDeleteController {
         log.info("delete exercise={} number={}", exercise, number);
         // The controller does not translate exceptions: the canonical taxonomy of the domain is
         // rendered by the global handler of the bridge.
-        deletePurchaseNoteUseCase.execute(new DeletePurchaseNoteCommand(Exercise.create(exercise),
-                NoteNumber.create(number)));
+        deletePurchaseNoteUseCase.execute(PurchaseNoteId.create(Exercise.create(exercise), NoteNumber.create(number)));
         return ResponseEntity.noContent().build();
     }
 }

@@ -33,7 +33,7 @@ En el mismo contrato REST convivían tres formatos:
 
 | Formato | Dónde | Tipo |
 |---|---|---|
-| `dd-MM-yyyy` | `sales` `SalesNoteDatesDto.issueDate/deliveryDate/orderDate`, `purchase` `PurchaseNoteRequest.issueDate`, `purchase` `AuditPurchaseNoteBatchRequest.startDate/endDate` | `LocalDate` |
+| `dd-MM-yyyy` | `sales` `SalesNoteDatesDto.issueDate/deliveryDate/orderDate`, `purchase` `PurchaseNoteDto.issueDate`, `purchase` `AuditPurchaseNoteBatchRequest.startDate/endDate` | `LocalDate` |
 | `dd-MM-yyyy HH:mm:ss` | `customer` `CustomerDto.registrationDate`, `provider` `ProviderDto.registrationDate` | `LocalDateTime` |
 | `yyyy-MM-dd` (ISO, por defecto del framework) | las respuestas y peticiones de auditoría de `sales` y `purchase`: `SalesNoteAuditBatchRequestDto.from/to`, `SalesNoteAuditBatchResultDto.from/to`, `BatchAuditResponse.startDate/endDate`, `UnexpectedPurchaseNote.fecalb` | `LocalDate` |
 
@@ -169,7 +169,7 @@ slices ejercitan la misma política que la aplicación real.
 |---|---|---|
 | D1 — formato español único | `RestDateSerializationConfiguration` | `RestDateSerializationGuardTest` |
 | D2 — política en un único sitio | `shared/infrastructure/http/RestDateSerializationConfiguration` | `RestDateSerializationGuardTest`, `app` (`ErpBridgeApplication`) |
-| D3 — sin `@JsonFormat` en los DTOs | `CustomerDto`, `ProviderDto`, `SalesNoteDatesDto`, `PurchaseNoteRequest`, `AuditPurchaseNoteBatchRequest`; `Date.FORMAT` y `DateTime.FORMAT` eliminados | `RestDateSerializationGuardTest`, `CustomerControllerSyncTest`, `ProviderControllerSyncTest`, `SalesNoteDtoTest`, `SalesNoteSyncControllerTest`, `SalesNoteAuditControllerTest`, `PurchaseNoteSyncControllerTest`, `PurchaseNoteAuditControllerTest` |
+| D3 — sin `@JsonFormat` en los DTOs | `CustomerDto`, `ProviderDto`, `SalesNoteDatesDto`, `PurchaseNoteDto`, `AuditPurchaseNoteBatchRequest`; `Date.FORMAT` y `DateTime.FORMAT` eliminados | `RestDateSerializationGuardTest`, `CustomerControllerSyncTest`, `ProviderControllerSyncTest`, `SalesNoteDtoTest`, `SalesNoteSyncControllerTest`, `SalesNoteAuditControllerTest`, `PurchaseNoteSyncControllerTest`, `PurchaseNoteAuditControllerTest` |
 | D4 — cambio de contrato acotado a la auditoría | README del repositorio | `SalesNoteAuditControllerTest`, `PurchaseNoteAuditControllerTest` |
 | D5 — cable y ERP son contratos distintos | `WingestDateTranslator` (sin cambios) | `WingestDateTranslatorTest`, `SalesNoteAuditSnapshotMapperTest`, `PurchaseNoteAuditSnapshotMapperTest` |
 | D6 — guard de la política | `RestDateSerializationGuardTest` | el propio guard |

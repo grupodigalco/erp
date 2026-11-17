@@ -429,6 +429,30 @@ class WingestPurchaseNoteGatewayTest {
     }
 
     @Test
+    @DisplayName("The save fails as a technical failure when the reload finds no row")
+    void save_with_a_reload_that_finds_no_row_fails_as_a_technical_failure() {
+        when(headerRepository.findByIdCanAndIdEjealbAndIdNumalb(CHANNEL, STORED_EXERCISE,
+                PurchaseNoteMother.NOTE_NUMBER)).thenReturn(Optional.empty());
+        stubPersistedLines(List.of());
+
+        assertThatThrownBy(() -> gateway.save(PurchaseNoteMother.aNote(), aProjection()))
+                .isInstanceOf(TechnicalFailureException.class)
+                .hasMessageContaining("persistence_failure")
+                .hasMessageContaining("missing after save");
+    }
+
+    @Test
+    @DisplayName("The save fails as a technical failure when the reconciliation does not land the expected lines")
+    void save_with_an_incomplete_reconciliation_fails_as_a_technical_failure() {
+        givenTheNoteExists(aStoredNote());
+        givenTheStoredLines(List.of(aStoredLine(1, 10, 5)));
+
+        assertThatThrownBy(() -> gateway.save(PurchaseNoteMother.aNote(), aProjection()))
+                .isInstanceOf(TechnicalFailureException.class)
+                .hasMessageContaining("holds the lines");
+    }
+
+    @Test
     @DisplayName("The deletion of an invoiced note fails and deletes nothing")
     void delete_of_an_invoiced_note_fails_and_deletes_nothing() {
         PurchaseNoteEntity stored = aStoredNote();

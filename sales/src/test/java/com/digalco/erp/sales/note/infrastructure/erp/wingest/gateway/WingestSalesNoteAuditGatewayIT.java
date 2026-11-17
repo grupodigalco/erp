@@ -178,9 +178,9 @@ class WingestSalesNoteAuditGatewayIT extends AbstractMssqlIT {
     @Test
     @DisplayName("findSnapshotsBetween returns the notes of the window with both limits inclusive")
     void findSnapshotsBetweenReturnsTheNotesOfTheWindowWithBothLimitsInclusive() {
-        gateway.create(aNoteOf(FIRST_DAY_NOTE_NUMBER, WINDOW_FROM), projection());
-        gateway.create(aNoteOf(LAST_DAY_NOTE_NUMBER, WINDOW_TO), projection());
-        gateway.create(aNoteOf(OUTSIDE_NOTE_NUMBER, WINDOW_TO.plusDays(5)), projection());
+        gateway.create(aNoteOf(FIRST_DAY_NOTE_NUMBER, WINDOW_FROM), projection(), null);
+        gateway.create(aNoteOf(LAST_DAY_NOTE_NUMBER, WINDOW_TO), projection(), null);
+        gateway.create(aNoteOf(OUTSIDE_NOTE_NUMBER, WINDOW_TO.plusDays(5)), projection(), null);
 
         em.flush();
         em.clear();
@@ -196,7 +196,7 @@ class WingestSalesNoteAuditGatewayIT extends AbstractMssqlIT {
     @Test
     @DisplayName("findSnapshotsBetween filters by the channel of the bridge")
     void findSnapshotsBetweenFiltersByTheChannelOfTheBridge() {
-        gateway.create(aNoteOf(FIRST_DAY_NOTE_NUMBER, WINDOW_FROM), projection());
+        gateway.create(aNoteOf(FIRST_DAY_NOTE_NUMBER, WINDOW_FROM), projection(), null);
 
         em.flush();
         em.clear();
@@ -217,9 +217,9 @@ class WingestSalesNoteAuditGatewayIT extends AbstractMssqlIT {
     @DisplayName("findSnapshotsBetween returns the notes of both exercises when the window crosses the year boundary")
     void findSnapshotsBetweenReturnsTheNotesOfBothExercisesWhenTheWindowCrossesTheYearBoundary() {
         gateway.create(aNoteOfExercise(PREVIOUS_EXERCISE_NOTE_NUMBER, PREVIOUS_STORED_EXERCISE,
-                LocalDate.of(2025, 12, 31)), projection());
+                LocalDate.of(2025, 12, 31)), projection(), null);
         gateway.create(aNoteOfExercise(CURRENT_EXERCISE_NOTE_NUMBER, 2026, LocalDate.of(2026, 1, 2)),
-                projection());
+                projection(), null);
 
         em.flush();
         em.clear();
@@ -239,7 +239,7 @@ class WingestSalesNoteAuditGatewayIT extends AbstractMssqlIT {
     // holds it trimmed and the written side holds it padded: the comparator strips the padding
     // of the char(n) columns, and that is where the two sides meet.
     void aNoteWrittenByTheBridgeHasNoDiscrepancyWithTheSnapshotOfTheWriter() {
-        gateway.create(SalesNoteMother.aNote(), projection());
+        gateway.create(SalesNoteMother.aNote(), projection(), null);
 
         em.flush();
         em.clear();
@@ -265,7 +265,7 @@ class WingestSalesNoteAuditGatewayIT extends AbstractMssqlIT {
     void theSnapshotOfAStoredNoteIsTheSnapshotTheWriterBuildsForTheSameNote() {
         // The note in dollars carries no currency sentinel in the char(3) currency column, so both sides of
         // the comparison hold exactly the same value in every comparable column.
-        gateway.create(SalesNoteMother.aUsdNote(), projection());
+        gateway.create(SalesNoteMother.aUsdNote(), projection(), null);
 
         em.flush();
         em.clear();
@@ -292,7 +292,7 @@ class WingestSalesNoteAuditGatewayIT extends AbstractMssqlIT {
     @Test
     @DisplayName("the document key of a stored note carries the exercise as Wingest stores it")
     void theDocumentKeyOfAStoredNoteCarriesTheExerciseAsWingestStoresIt() {
-        gateway.create(SalesNoteMother.aNote(), projection());
+        gateway.create(SalesNoteMother.aNote(), projection(), null);
 
         em.flush();
         em.clear();

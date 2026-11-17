@@ -14,6 +14,8 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.dao.DataAccessResourceFailureException;
 
+import java.util.Optional;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -52,6 +54,22 @@ class WingestCustomerGatewayTest {
         assertThat(((TechnicalError.PersistenceFailure) cause).message())
                 .contains("connectivity")
                 .contains("db down");
+    }
+
+    @Test
+    @DisplayName("a reload that finds no row becomes a technical error instead of an IllegalStateException")
+    void saveWithoutReloadedRow_returnsTechnicalError() {
+        Customer input = CustomerMother.aValidCustomer().withCode(1234567).build();
+        when(repository.findById(1234567)).thenReturn(Optional.empty());
+
+        Result<Customer, TechnicalError> result = gateway.save(input, PM_PROJECTION, ES_PROJECTION);
+
+        assertThat(result).isInstanceOf(Result.Error.class);
+        TechnicalError cause = ((Result.Error<Customer, TechnicalError>) result).cause();
+        assertThat(cause).isInstanceOf(TechnicalError.PersistenceFailure.class);
+        assertThat(((TechnicalError.PersistenceFailure) cause).message())
+                .contains("persistence_failure")
+                .contains("missing after save");
     }
 
     @Test

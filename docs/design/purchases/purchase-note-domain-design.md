@@ -103,7 +103,7 @@ diferencia entre *escribir* y *auditar*:
 | Vía | Cómo se llama | Qué hace | Quién la usa |
 |---|---|---|---|
 | **Validada** | `PurchaseNote.create(...)` | Aplica **todas** las invariantes de §5 | `SyncPurchaseNoteUseCase` (escritura) |
-| **Bypass** | el constructor `new PurchaseNote(...)` | Sólo **asigna**: ninguna comprobación | `PurchaseNoteCommandMapper.Construction.BYPASS`, es decir, la auditoría |
+| **Bypass** | el constructor `new PurchaseNote(...)` | Sólo **asigna**: ninguna comprobación | `PurchaseNoteDtoMapper.Construction.BYPASS`, es decir, la auditoría |
 
 > El bypass existe porque una fila ya persistida puede llegar al aggregate en un
 > estado que no cumple las reglas (una cabecera legacy sin línea, una cantidad
@@ -220,7 +220,7 @@ albarán, sólo al dato que representan.
 |---|---|---|---|
 | `InvalidPurchaseNoteException` | `MalformedPayloadException` | **400** `validation` | Un componente obligatorio del documento es nulo |
 | `InvalidPurchaseNoteValueException` | `InvalidValueException` → `MalformedPayloadException` | **400** `validation` | Un valor o una **invariante del agregado** no se cumple |
-| `InvalidObservationTextException` | `InvalidValueException` | **400** `validation` | Un texto de observación en blanco |
+| `InvalidObservationTextException` | `DomainException` | **422** `validation` | Un texto de observación en blanco |
 | `PurchaseNoteProviderNotFoundException` | `MissingReferenceException` | **422** `provider_not_found` | El proveedor no existe en el ERP |
 | `PurchaseNotePaymentMethodNotFoundException` | `MissingReferenceException` | **422** `payment_method_not_found` | La forma de pago no existe en el catálogo |
 | `PurchaseNoteProductNotFoundException` | `MissingReferenceException` | **422** `product_not_found` | Alguno de los artículos no existe en el ERP |
@@ -324,7 +324,7 @@ divisa del documento). El tipo de cambio es lo que relaciona ambos grupos.
 | `intervalDays` | El intervalo entre cobros | `PRIVEN` / `ENTVEN` |
 | `numberOfPayments` | El número total de vencimientos | `NUMVEN` |
 
-> **El contrato manda el nombre, no el código.** `PaymentMethodReferenceGateway`
+> **El contrato manda el nombre, no el código.** `PurchaseNotePaymentMethodResolver`
 > resuelve el nombre contra el catálogo (`PaymentMethodLocator.locate(name)`) y
 > devuelve una `PaymentMethodProjection` con el **código**; ese código es el que
 > se escribe y el que se compara en la auditoría. El nombre nunca llega a la
@@ -694,15 +694,18 @@ albarán facturado entre la validación y el borrado no se borra.
 | Puerto | Owned by | Para qué |
 |---|---|---|
 | `ErpPurchaseNoteGateway` | `purchase` | Leer, escribir y borrar el albarán; saber si está facturado |
-| `ErpPurchaseProviderReferenceGateway` | `purchase` | ¿Existe el proveedor? (delega en la API pública de `provider`) |
-| `ErpPurchasePaymentMethodReferenceGateway` | `purchase` | Resolver el **nombre** de la forma de pago (delega en `shared`) |
-| `ErpPurchaseProductReferenceGateway` | `purchase` | ¿Existe el artículo? (delega en la API pública de `catalog`) |
 | `ErpPurchaseNoteAuditGateway` | `purchase` | La lectura de auditoría: la fila y las líneas, y el rango por fecha |
+| `LocateProviderUseCase` | `provider` | ¿Existe el proveedor? (API pública del dueño) |
+| `PurchaseNotePaymentMethodResolver` | `purchase` | Resolver el **nombre** de la forma de pago (delega en `LocatePaymentMethodUseCase` de `shared`) |
+| `LocateProductUseCase` | `catalog` | ¿Existe el artículo? (API pública del dueño) |
 
-Los tres adaptadores de referencia son **neutrales de vendor**: viven en
-`purchase/infrastructure/gateway/` y **no** se atan a `erp.adapter` (ADR-048). Sólo
+Las referencias externas se consumen por la **API pública de aplicación** del
+módulo dueño, nunca por un puerto propio de `purchase`: no hay ni puertos ni
+adaptadores de referencia intermedios (ADR-047 §2.2, ADR-068). El resolver de
+forma de pago vive en la capa de aplicación de `purchase` porque traduce el
+error sellado del catálogo a las excepciones del módulo (ADR-068). Sólo
 `WingestPurchaseNoteGateway` y `WingestPurchaseNoteAuditGateway` conservan el
-selector.
+selector `erp.adapter`.
 
 ### 7.2 Casos de uso
 
@@ -713,11 +716,16 @@ selector.
 | `AuditPurchaseNoteUseCase` | Audita un albarán (bypass) y devuelve el informe |
 | `AuditPurchaseNoteBatchUseCase` | Audita un rango y añade los albaranes que el ERP tiene y Datom no envió |
 
-### 7.3 El vocabulario de errores de sincronización
+### 7.3 Los errores de referencia de la sincronización
 
-`PurchaseNoteSyncError` es el vocabulario cerrado de los errores de negocio de la
-sincronización: `provider_not_found`, `payment_method_not_found` y
-`product_not_found`. El resto de los errores son los de la taxonomía canónica
+Los **422 con código propio** (`provider_not_found`, `payment_method_not_found` y
+`product_not_found`) los producen las tres excepciones de
+`purchase/application/usecase/` que heredan de `MissingReferenceException`:
+`PurchaseNoteProviderNotFoundException`,
+`PurchaseNotePaymentMethodNotFoundException` y
+`PurchaseNoteProductNotFoundException`. El módulo **no** declara un vocabulario
+cerrado de errores propio (ADR-063 §6.2 E2, que retiró el antiguo
+`PurchaseNoteSyncError`): el resto de los errores son los de la taxonomía canónica
 (§1.9). Todos los 4xx y 5xx salen por el `GlobalExceptionHandler` global.
 
 ### 7.4 Endpoints
@@ -729,10 +737,13 @@ sincronización: `provider_not_found`, `payment_method_not_found` y
 | `POST` | `/api/purchase-notes/audit` | **200** con el `AuditResultDto` |
 | `POST` | `/api/purchase-notes/audit/batch` | **200** con el `AuditBatchResultDto` |
 
-Los cuatro controllers se publican con
-`@ConditionalOnProperty(name = "erp.adapter", havingValue = "wingest")`: un fallo
-de cableado rompe el arranque en vez de borrar el endpoint en silencio del
-OpenAPI (ADR-052).
+Los tres controllers son **agnósticos del adaptador ERP activo** (ADR-064): no
+llevan `@ConditionalOnProperty`, de modo que el endpoint no desaparece en
+silencio del OpenAPI cuando cambia el adaptador. El cableado se garantiza por la
+**inyección obligatoria por constructor** del caso de uso: sin adaptador no hay
+caso de uso, y el arranque falla con `NoSuchBeanDefinitionException`. Sólo los
+adaptadores secundarios de Wingest (`WingestPurchaseNoteGateway` y
+`WingestPurchaseNoteAuditGateway`) conservan la condición de `erp.adapter`.
 
 ### 7.5 La auditoría de consistencia
 
@@ -762,17 +773,15 @@ catálogo completo está en
 | `purchase/domain/model/PurchaseNoteLine.java` | La entidad de línea y sus invariantes L1..L6 |
 | `purchase/domain/model/vo/*.java` | Los VOs propios del módulo (§1.8) |
 | `purchase/domain/exception/*.java` | Las excepciones del dominio |
-| `purchase/application/mapper/PurchaseNoteCommandMapper.java` | La traducción del comando al agregado, con las dos vías de construcción |
-| `purchase/application/mapper/PurchaseNoteDtoMapper.java` | La traducción del agregado al DTO rehidratado |
-| `purchase/application/dto/PurchaseNoteDto.java` | El DTO de la respuesta |
+| `purchase/application/mapper/PurchaseNoteDtoMapper.java` | La traducción del DTO al agregado, con las dos vías de construcción, y del agregado al DTO rehidratado |
+| `purchase/application/dto/PurchaseNoteDto.java` | El payload canónico: petición, auditoría y respuesta rehidratada |
 | `purchase/application/usecase/*.java` | Los cuatro casos de uso |
-| `purchase/infrastructure/http/dto/*.java` | El contrato HTTP de entrada |
 
 ### 8.2 Matriz de trazabilidad invariante ↔ test
 
 | Invariante | Test que la fija |
 |---|---|
-| A1 (componentes no nulos) | `PurchaseNoteTest`, `PurchaseNoteCommandMapperTest` |
+| A1 (componentes no nulos) | `PurchaseNoteTest`, `PurchaseNoteDtoMapperTest` |
 | A2 (al menos una línea) | `PurchaseNoteTest` |
 | A3 (números de línea únicos) | `PurchaseNoteTest` |
 | A4 (moneda única) | `PurchaseNoteTest` |

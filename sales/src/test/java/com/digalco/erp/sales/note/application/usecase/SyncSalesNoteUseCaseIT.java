@@ -12,11 +12,18 @@ import com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.SalesNoteDef
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.gateway.WingestSalesNoteGateway;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.repository.WingestSalesNoteJpaRepository;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.repository.WingestSalesNoteLineJpaRepository;
+import com.digalco.erp.shared.application.strategy.PostalCodeLookupStrategyFactory;
 import com.digalco.erp.shared.application.usecase.PaymentMethodLocator;
+import com.digalco.erp.shared.application.usecase.PostalCodeLocator;
 import com.digalco.erp.shared.application.usecase.PostalCodeProjectionResolver;
 import com.digalco.erp.shared.infrastructure.erp.wingest.counter.service.WingestCounterService;
 import com.digalco.erp.shared.infrastructure.erp.wingest.paymentmethods.entity.PaymentMethodsEntity;
 import com.digalco.erp.shared.infrastructure.erp.wingest.paymentmethods.repository.WingestPaymentMethodGateway;
+import com.digalco.erp.shared.infrastructure.erp.wingest.postalcodes.entity.PostalCodesEntity;
+import com.digalco.erp.shared.infrastructure.erp.wingest.postalcodes.repository.WingestPostalCodeGateway;
+import com.digalco.erp.shared.infrastructure.erp.wingest.postalcodes.strategy.OtherCountryPostalCodeLookupStrategy;
+import com.digalco.erp.shared.infrastructure.erp.wingest.postalcodes.strategy.PortugalPostalCodeLookupStrategy;
+import com.digalco.erp.shared.infrastructure.erp.wingest.postalcodes.strategy.SpainPostalCodeLookupStrategy;
 import com.digalco.erp.testsupport.mssql.AbstractMssqlIT;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -41,6 +48,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
         "com.digalco.erp.sales.note.infrastructure.erp.wingest.entity",
         "com.digalco.erp.shared.infrastructure.erp.wingest.counter.entity",
         "com.digalco.erp.shared.infrastructure.erp.wingest.paymentmethods.entity",
+        "com.digalco.erp.shared.infrastructure.erp.wingest.postalcodes.entity",
         "com.digalco.erp.customer.infrastructure.erp.wingest.entity",
         "com.digalco.erp.catalog.infrastructure.erp.wingest.entity"
 })
@@ -48,6 +56,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
         "com.digalco.erp.sales.note.infrastructure.erp.wingest.repository",
         "com.digalco.erp.shared.infrastructure.erp.wingest.counter.repository",
         "com.digalco.erp.shared.infrastructure.erp.wingest.paymentmethods.repository",
+        "com.digalco.erp.shared.infrastructure.erp.wingest.postalcodes.repository",
         "com.digalco.erp.customer.infrastructure.erp.wingest.repository",
         "com.digalco.erp.catalog.infrastructure.erp.wingest.repository"
 })
@@ -62,9 +71,16 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
         ProductLocator.class,
         SalesNoteDtoMapper.class,
         SalesNotePaymentMethodResolver.class,
+        WingestPostalCodeGateway.class,
+        PostalCodeLookupStrategyFactory.class,
+        SpainPostalCodeLookupStrategy.class,
+        PortugalPostalCodeLookupStrategy.class,
+        OtherCountryPostalCodeLookupStrategy.class,
+        PostalCodeLocator.class,
+        SalesNotePostalCodeResolver.class,
         SyncSalesNoteUseCase.class
 })
-@DisplayName("SyncSalesNoteUseCase (the customer, payment method and product existence rules against SQL Server)")
+@DisplayName("SyncSalesNoteUseCase (the customer, payment method, postal code and product existence rules against SQL Server)")
 class SyncSalesNoteUseCaseIT extends AbstractMssqlIT {
 
     private static final int CANONICAL_CUSTOMER_CODE = CustomerEntityMother.CANONICAL_CUSTOMER_CODE;
@@ -80,6 +96,12 @@ class SyncSalesNoteUseCaseIT extends AbstractMssqlIT {
     private static final String SEEDED_PAYMENT_METHOD_CODE = "00";
 
     private static final String UNKNOWN_PRODUCT_SKU = "INEXISTENTE_999";
+
+    // The canonical postal code of the catalogue: Datom sends a prefix of it, so the persisted
+    // column proves that the canonical form is the one of the ERP Externo.
+    private static final String CANONICAL_POSTAL_CODE = "15010";
+
+    private static final String UNKNOWN_POSTAL_CODE = "99999";
 
     // The payment method the canonical customer carries in Wingest ('G0').
     private static final String CANONICAL_CUSTOMER_PAYMENT_METHOD_CODE = "G0";
@@ -119,6 +141,15 @@ class SyncSalesNoteUseCaseIT extends AbstractMssqlIT {
         canonicalForpag.setDes("Recibo a la Vista");
         canonicalForpag.setRecimp(true);
         em.persistAndFlush(canonicalForpag);
+
+        // The postal code catalogue of Spain: the row that the delivery postal code resolves to.
+        PostalCodesEntity poblacio = new PostalCodesEntity();
+        poblacio.setCodpos(CANONICAL_POSTAL_CODE);
+        poblacio.setPob("A Coruña");
+        poblacio.setProv("A Coruña");
+        poblacio.setCountry("España");
+        poblacio.setCodpais(SalesNoteDtoMother.SHIPPING_COUNTRY_CODE);
+        em.persistAndFlush(poblacio);
 
         em.clear();
     }
@@ -296,6 +327,57 @@ class SyncSalesNoteUseCaseIT extends AbstractMssqlIT {
         assertThat(countLines())
                 .as("no line is left in the line table")
                 .isZero();
+    }
+
+    @Test
+    @DisplayName("a note whose delivery postal code exists is persisted with the canonical code of the catalogue")
+    void executePersistsTheCanonicalPostalCodeWhenTheShippingPostalCodeExists() {
+        useCase.execute(SalesNoteDtoMother.aNoteDtoWithShippingAddress(
+                CANONICAL_CUSTOMER_CODE, SalesNoteDtoMother.SHIPPING_POSTAL_CODE));
+
+        em.flush();
+        em.clear();
+
+        var stored = headerRepository.findByIdCanAndIdEjealbAndIdNumalb(
+                SalesNoteDefaults.CHANNEL, STORED_EXERCISE, SalesNoteDtoMother.NUMBER);
+        assertThat(stored).isPresent();
+        assertThat(stored.orElseThrow().getShipping().getCodposenv())
+                .as("the persisted postal code is the canonical one of the ERP Externo")
+                .isEqualTo(CANONICAL_POSTAL_CODE);
+    }
+
+    @Test
+    @DisplayName("a note whose delivery postal code does not exist aborts the sync and writes no header nor line")
+    void executeAbortsAndPersistsNothingWhenTheShippingPostalCodeDoesNotExist() {
+        assertThatThrownBy(() -> useCase.execute(
+                SalesNoteDtoMother.aNoteDtoWithShippingAddress(CANONICAL_CUSTOMER_CODE, UNKNOWN_POSTAL_CODE)))
+                .isInstanceOf(SalesNotePostalCodeNotFoundException.class);
+
+        em.flush();
+        em.clear();
+
+        assertThat(countHeaders())
+                .as("no note is left in the header table")
+                .isZero();
+        assertThat(countLines())
+                .as("no line is left in the line table")
+                .isZero();
+    }
+
+    @Test
+    @DisplayName("a note without shipping details is persisted with the empty default of the postal code column")
+    void executePersistsTheEmptyPostalCodeWhenTheNoteHasNoShippingDetails() {
+        useCase.execute(SalesNoteDtoMother.aNoteDto(CANONICAL_CUSTOMER_CODE));
+
+        em.flush();
+        em.clear();
+
+        var stored = headerRepository.findByIdCanAndIdEjealbAndIdNumalb(
+                SalesNoteDefaults.CHANNEL, STORED_EXERCISE, SalesNoteDtoMother.NUMBER);
+        assertThat(stored).isPresent();
+        assertThat(stored.orElseThrow().getShipping().getCodposenv())
+                .as("a note without shipping details carries the empty default")
+                .isEmpty();
     }
 
     private long countHeaders() {

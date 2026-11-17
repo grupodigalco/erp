@@ -36,6 +36,7 @@ import com.digalco.erp.sales.note.infrastructure.erp.wingest.entity.SalesNoteEnt
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.entity.SalesNoteEntityId;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.commercial.SalesNoteCommercialConditionsMapper;
 import com.digalco.erp.shared.application.projection.PaymentMethodProjection;
+import com.digalco.erp.shared.application.projection.PostalCodeProjection;
 import com.digalco.erp.shared.domain.valueobjects.address.Address;
 import com.digalco.erp.shared.domain.valueobjects.fiscal.Exercise;
 import com.digalco.erp.shared.domain.valueobjects.identity.Code;
@@ -719,6 +720,58 @@ class SalesNoteEntityMapperTest {
             entity.getCommercialConditions().setCodrep(9999);
 
             assertThat(SalesNoteCommercialConditionsMapper.toDomainCommercialAgent(entity)).isEmpty();
+        }
+    }
+
+    // ====================================================================
+    // toEntity: the delivery postal code
+    // ====================================================================
+
+    @Nested
+    @DisplayName("toEntity: the delivery postal code")
+    class ToEntityPostalCode {
+
+        private static final PostalCodeProjection POSTAL_CODE_PROJECTION =
+                new PostalCodeProjection("08001", "Madrid", "Madrid", "España", "ES");
+
+        @Test
+        @DisplayName("CODPOSENV writes the canonical postal code of the projection")
+        void to_entity_writes_the_canonical_postal_code_of_the_projection() {
+            SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(aEuroNote(),
+                    (PaymentMethodProjection) null, POSTAL_CODE_PROJECTION, ID_VENTA);
+
+            assertThat(entity.getShipping().getCodposenv())
+                    .as("the catalogue owns the canonical form of the delivery postal code")
+                    .isEqualTo("08001");
+        }
+
+        @Test
+        @DisplayName("CODPOSENV writes the postal code of the domain when the catalogue resolves none")
+        void to_entity_writes_the_domain_postal_code_without_a_projection() {
+            SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(aEuroNote(), ID_VENTA);
+
+            assertThat(entity.getShipping().getCodposenv()).isEqualTo("15010");
+        }
+
+        @Test
+        @DisplayName("the update writes the canonical postal code of the projection")
+        void update_entity_writes_the_canonical_postal_code_of_the_projection() {
+            SalesNoteEntity entity = aPersistedNote();
+
+            SalesNoteEntityMapper.updateEntity(entity, anUpdatedEuroNote(),
+                    (PaymentMethodProjection) null, POSTAL_CODE_PROJECTION);
+
+            assertThat(entity.getShipping().getCodposenv()).isEqualTo("08001");
+        }
+
+        @Test
+        @DisplayName("the update writes the postal code of the domain when the catalogue resolves none")
+        void update_entity_writes_the_domain_postal_code_without_a_projection() {
+            SalesNoteEntity entity = aPersistedNote();
+
+            SalesNoteEntityMapper.updateEntity(entity, anUpdatedEuroNote(), FORPAG_CODE);
+
+            assertThat(entity.getShipping().getCodposenv()).isEqualTo("28001");
         }
     }
 

@@ -57,7 +57,8 @@ class ControllerPublicationInApplicationContextTest {
     @DisplayName("The wingest selector is the active one in the application context")
     void theWingestSelectorIsTheActiveOneInTheApplicationContext() {
         assertThat(context.getEnvironment().getProperty("erp.adapter"))
-                .as("the base application.yml activates the wingest selector, otherwise no endpoint is published")
+                .as("the base application.yml activates the wingest adapter; the selector chooses the adapter, "
+                        + "not the publication of the endpoints, which is vendor agnostic (ADR-064)")
                 .isEqualTo("wingest");
     }
 
@@ -66,7 +67,8 @@ class ControllerPublicationInApplicationContextTest {
     @DisplayName("The controller is a bean of the application context")
     void theControllerIsABeanOfTheApplicationContext(String className, Class<?> controllerType) {
         assertThat(context.getBean(controllerType))
-                .as("%s must be a bean of the running application, its use case is resolved at startup", className)
+                .as("%s must be a bean of the running application, its use case is resolved at startup "
+                        + "and the controller is published regardless of the active adapter (ADR-064)", className)
                 .isNotNull();
     }
 
@@ -80,7 +82,8 @@ class ControllerPublicationInApplicationContextTest {
                 .toList();
 
         assertThat(mappings)
-                .as("%s must expose its endpoint, otherwise Datom loses the route in silence", className)
+                .as("%s must expose its endpoint, otherwise Datom loses the route in silence; the endpoint "
+                        + "publication does not depend on the active adapter (ADR-064)", className)
                 .isNotEmpty();
     }
 }

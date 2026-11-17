@@ -1,6 +1,7 @@
 package com.digalco.erp.sales.note.application.usecase;
 
 import com.digalco.erp.catalog.infrastructure.erp.wingest.testutil.ProductEntityMother;
+import com.digalco.erp.sales.note.application.dto.SalesNoteAddressDto;
 import com.digalco.erp.sales.note.application.dto.SalesNoteCurrencyDto;
 import com.digalco.erp.sales.note.application.dto.SalesNoteCustomerDto;
 import com.digalco.erp.sales.note.application.dto.SalesNoteDatesDto;
@@ -11,12 +12,15 @@ import com.digalco.erp.sales.note.application.dto.SalesNoteLinePricingDto;
 import com.digalco.erp.sales.note.application.dto.SalesNoteLineTaxInfoDto;
 import com.digalco.erp.sales.note.application.dto.SalesNoteObservationsDto;
 import com.digalco.erp.sales.note.application.dto.SalesNotePaymentMethodDto;
+import com.digalco.erp.sales.note.application.dto.SalesNoteShippingDetailsDto;
 import com.digalco.erp.sales.note.application.dto.SalesNoteReferencesDto;
 import com.digalco.erp.sales.note.application.dto.SalesNoteTaxConfigurationDto;
 import com.digalco.erp.sales.note.application.dto.SalesNoteTotalsDto;
 import com.digalco.erp.sales.note.application.dto.SalesNoteVatBreakdownLineDto;
 import com.digalco.erp.sales.note.application.dto.SalesNoteVatRateDto;
 import com.digalco.erp.sales.note.application.dto.SalesNoteWarrantyDto;
+
+import com.digalco.erp.shared.application.dto.CountryDto;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -33,6 +37,14 @@ final class SalesNoteDtoMother {
     static final int NUMBER = 42;
 
     static final String PAYMENT_METHOD_NAME = "Transfer";
+
+    // The delivery address of the shipping fixtures: the postal code is the value Datom sent
+    // and the country is the one whose catalogue policy applies.
+    static final String SHIPPING_POSTAL_CODE = "1501";
+
+    static final String SHIPPING_COUNTRY_CODE = "ES";
+
+    static final String SHIPPING_COUNTRY_NAME = "España";
 
     private SalesNoteDtoMother() {
     }
@@ -107,6 +119,39 @@ final class SalesNoteDtoMother {
                 new SalesNoteObservationsDto(null, null),
                 currency(),
                 List.of(aLineDtoWithSku(1, ProductEntityMother.CANONICAL_SKU)));
+    }
+
+    // A note with shipping details: the delivery address carries the postal code that the rule
+    // under test resolves against the catalogue.
+    static SalesNoteDto aNoteDtoWithShippingAddress(int customerCode, String postalCode) {
+        return new SalesNoteDto(
+                EXERCISE,
+                SERIES,
+                NUMBER,
+                new SalesNoteDatesDto(LocalDate.of(2026, 1, 15), null, LocalDate.of(2026, 1, 10)),
+                new SalesNoteReferencesDto(null, null, null),
+                new SalesNoteCustomerDto(customerCode, "Cliente Uno S.L."),
+                null,
+                new SalesNotePaymentMethodDto(PAYMENT_METHOD_NAME, List.of(10, 20), 30, 2),
+                null,
+                new SalesNoteTaxConfigurationDto("R1", "NONE", List.of(), null),
+                totalsWithOneLine(),
+                shippingDetails(postalCode),
+                new SalesNoteObservationsDto(null, null),
+                currency(),
+                List.of(aLineDtoWithSku(1, ProductEntityMother.CANONICAL_SKU)));
+    }
+
+    private static SalesNoteShippingDetailsDto shippingDetails(String postalCode) {
+        return new SalesNoteShippingDetailsDto(
+                "PAID",
+                new SalesNoteAddressDto("CL", "Río Condomiñas", "6", "4º", "E", "A Coruña", postalCode,
+                        "A Coruña", new CountryDto(SHIPPING_COUNTRY_CODE, SHIPPING_COUNTRY_NAME)),
+                null,
+                null,
+                null,
+                null,
+                null);
     }
 
     // The sku is a parameter because the rule under test is about which product the line points to.

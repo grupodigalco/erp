@@ -10,6 +10,7 @@
 | **Enmiendas** | §6 E1 — el motor compartido es vendor-neutral y la columna comparada se nombra con clave semántica (`AuditColumnKey`), no con el nombre de la columna física. |
 | **Tracking** | [`odd/tasks/purchase-audit-single-purchase-note.md`](../../../odd/tasks/purchase-audit-single-purchase-note.md) |
 | **Nota (2026-11-09)** | El comando de entrada `AuditPurchaseNoteCommand` que nombra el §Alcance fue **unificado** después con su gemelo de sincronización en el command canónico `PurchaseNoteCommand` (auditoría SOLID & DRY, TASK-07); la política de construcción del agregado (`VALIDATED` / `BYPASS`) sustituye a la duplicación de tipos. Ver [ADR-007](./ADR-007-two-path-vo-construction.md) §7. |
+| **Nota (2026-11-17)** | El command canónico `PurchaseNoteCommand` y el mapper `PurchaseNoteCommandMapper` que nombra el §Alcance fueron **eliminados** por [ADR-067](./ADR-067-payload-canonico-albaran-compra-dto-unico.md): el payload canónico del albarán de compra es ahora el DTO único `PurchaseNoteDto` (`purchase/application/dto/`), que es a la vez el cuerpo de la petición y el de la respuesta rehidratada. La doble vía de construcción sigue expresándose igual, con `PurchaseNoteDtoMapper.Construction { VALIDATED, BYPASS }` (ADR-007 §7), y el caso de uso de auditoría sigue usando `BYPASS` (§2.10). |
 
 ---
 

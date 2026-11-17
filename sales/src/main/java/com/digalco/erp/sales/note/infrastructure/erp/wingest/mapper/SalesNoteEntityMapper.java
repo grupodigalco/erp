@@ -20,6 +20,7 @@ import com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.shipping.Sal
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.tax.SalesNoteTaxConfigurationMapper;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.totals.SalesNoteTotalsMapper;
 import com.digalco.erp.shared.application.projection.PaymentMethodProjection;
+import com.digalco.erp.shared.application.projection.PostalCodeProjection;
 
 import java.util.List;
 
@@ -33,13 +34,22 @@ public final class SalesNoteEntityMapper {
     }
 
     public static SalesNoteEntity toEntity(SalesNote note, String forpagCode, long idVenta) {
+        return toEntity(note, forpagCode, null, idVenta);
+    }
+
+    // The delivery postal code travels to the persistence layer as its catalogue projection: the
+    // code of the projection is the postal code column of the header.
+    private static SalesNoteEntity toEntity(SalesNote note,
+                                            String forpagCode,
+                                            PostalCodeProjection postalCode,
+                                            long idVenta) {
         SalesNoteEntity entity = new SalesNoteEntity();
         SalesNoteIdentificationMapper.toEntity(entity, note);
         SalesNoteBillingMapper.toEntity(entity);
         SalesNoteAuditMapper.toEntity(entity, note, idVenta);
         SalesNoteDatesMapper.toEntity(entity, note);
         SalesNoteCommercialConditionsMapper.toEntity(entity, note, forpagCode);
-        SalesNoteShippingMapper.toEntity(entity, note);
+        SalesNoteShippingMapper.toEntity(entity, note, postalCode);
         SalesNoteReferencesMapper.toEntity(entity, note);
         SalesNoteTaxConfigurationMapper.toEntity(entity, note);
         SalesNoteTotalsMapper.toEntity(entity, note);
@@ -56,6 +66,14 @@ public final class SalesNoteEntityMapper {
         return toEntity(note, forpagCode == null ? "" : forpagCode, idVenta);
     }
 
+    public static SalesNoteEntity toEntity(SalesNote note,
+                                           PaymentMethodProjection paymentMethodProjection,
+                                           PostalCodeProjection postalCode,
+                                           long idVenta) {
+        String forpagCode = paymentMethodProjection == null ? "" : paymentMethodProjection.paymentMethodCode();
+        return toEntity(note, forpagCode == null ? "" : forpagCode, postalCode, idVenta);
+    }
+
     // The update mutates the header that already exists in the database: the natural key, the
     // invoice state and the internal sale identifier belong to the persisted row, so they are
     // never written here (ADR-025, ADR-026).
@@ -64,10 +82,17 @@ public final class SalesNoteEntityMapper {
     }
 
     public static void updateEntity(SalesNoteEntity target, SalesNote note, String forpagCode) {
+        updateEntity(target, note, forpagCode, null);
+    }
+
+    private static void updateEntity(SalesNoteEntity target,
+                                     SalesNote note,
+                                     String forpagCode,
+                                     PostalCodeProjection postalCode) {
         SalesNoteAuditMapper.updateEntity(target, note);
         SalesNoteDatesMapper.updateEntity(target, note);
         SalesNoteCommercialConditionsMapper.updateEntity(target, note, forpagCode);
-        SalesNoteShippingMapper.updateEntity(target, note);
+        SalesNoteShippingMapper.updateEntity(target, note, postalCode);
         SalesNoteReferencesMapper.updateEntity(target, note);
         SalesNoteTaxConfigurationMapper.updateEntity(target, note);
         SalesNoteTotalsMapper.updateEntity(target, note);
@@ -82,6 +107,14 @@ public final class SalesNoteEntityMapper {
                                     PaymentMethodProjection paymentMethodProjection) {
         String forpagCode = paymentMethodProjection == null ? null : paymentMethodProjection.paymentMethodCode();
         updateEntity(target, note, forpagCode);
+    }
+
+    public static void updateEntity(SalesNoteEntity target,
+                                    SalesNote note,
+                                    PaymentMethodProjection paymentMethodProjection,
+                                    PostalCodeProjection postalCode) {
+        String forpagCode = paymentMethodProjection == null ? null : paymentMethodProjection.paymentMethodCode();
+        updateEntity(target, note, forpagCode, postalCode);
     }
 
     public static SalesNote toDomain(SalesNoteEntity entity) {

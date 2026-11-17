@@ -17,6 +17,8 @@ import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Optional;
+
 @Component
 @ConditionalOnProperty(name = "erp.adapter", havingValue = "wingest")
 public class WingestCatalogGateway implements ErpCatalogGateway {
@@ -47,10 +49,13 @@ public class WingestCatalogGateway implements ErpCatalogGateway {
             // padding is trimmed by the mapper, the @Id cannot carry the
             // trimming converter), never the raw domain value: the two must
             // be the same string or the reload would miss the row.
-            ProductEntity reloaded = jpaRepository.findById(codart)
-                    .orElseThrow(() -> new IllegalStateException(
-                            "Product " + codart + " missing after save (UPSERT should always leave a row)"));
-            return new Result.Ok<>(ProductEntityMapper.toDomain(reloaded, product));
+            Optional<ProductEntity> reloaded = jpaRepository.findById(codart);
+            if (reloaded.isEmpty()) {
+                return new Result.Error<>(WingestSqlExceptionTranslator.persistenceFailure(
+                        "catalog.syncProduct",
+                        "Product " + codart + " missing after save (UPSERT should always leave a row)"));
+            }
+            return new Result.Ok<>(ProductEntityMapper.toDomain(reloaded.get(), product));
         } catch (DataAccessException ex) {
             return new Result.Error<>(WingestSqlExceptionTranslator.handle("catalog.syncProduct", ex));
         }

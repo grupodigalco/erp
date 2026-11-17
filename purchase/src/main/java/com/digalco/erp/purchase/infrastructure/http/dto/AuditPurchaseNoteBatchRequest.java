@@ -1,6 +1,7 @@
 package com.digalco.erp.purchase.infrastructure.http.dto;
 
 import com.digalco.erp.purchase.application.dto.AuditPurchaseNoteBatchCommand;
+import com.digalco.erp.purchase.application.dto.PurchaseNoteDto;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
@@ -24,13 +25,10 @@ public record AuditPurchaseNoteBatchRequest(
         @Schema(description = "Albaranes de compra que Datom envía y que se auditan contra el ERP Externo")
         @NotNull
         @Valid
-        List<PurchaseNoteRequest> notes
+        List<PurchaseNoteDto> notes
 ) {
 
     public AuditPurchaseNoteBatchCommand toCommand() {
-        return new AuditPurchaseNoteBatchCommand(
-                from,
-                to,
-                notes == null ? List.of() : notes.stream().map(PurchaseNoteRequest::toCommand).toList());
+        return new AuditPurchaseNoteBatchCommand(from, to, notes == null ? List.of() : notes);
     }
 }

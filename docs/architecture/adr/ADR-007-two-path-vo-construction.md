@@ -244,15 +244,42 @@ Implementación de referencia: `WingestCustomerGateway.persistAndProject(...)`.
    proyección como parámetro y la pasa al bypass mapper. Evita una
    segunda consulta al ERP Externo.
 
-**Por qué el reload es defensivo con `orElseThrow`**:
+**Por qué el reload no es silencioso** (enmienda 2026-11-15):
 
 `save()` con `@Id` no-null siempre emite UPSERT (UPDATE si existe,
 INSERT si no). Por construcción, la fila debe existir tras el `save`.
 Si `findById` devuelve `Optional.empty()`, eso es un bug del driver,
 de la transacción, o de un trigger `INSTEAD OF` mal configurado — no
-del flujo normal. `orElseThrow(IllegalStateException)` lo surface
-como crash visible (logs + tests), no como un `Optional.empty()`
-silencioso que se propagaría hasta el caller.
+del flujo normal. El fallo **no** puede propagarse como un
+`Optional.empty()` silencioso hasta el caller.
+
+**Pero tampoco puede salir como una excepción cruda.** La redacción
+original de este ADR (`orElseThrow(IllegalStateException)`) surfaceaba
+el fallo como crash visible, pero esa excepción **escapa de la
+taxonomía canónica** (ADR-058) y de los `@ExceptionHandler` de
+`GlobalExceptionHandler`: el cliente recibía un 500 fuera del contrato
+`ErrorResponse`.
+
+Desde esta enmienda, el reload fallido es un **fallo técnico
+canónico**: `WingestSqlExceptionTranslator.persistenceFailure(...)`
+(ADR-056) lo produce como `Result.Error<TechnicalError.PersistenceFailure>`
+— con el mismo formato de mensaje `<categoría>: <causa>` y la misma
+línea de `log.error` que un fallo SQL — y el borde HTTP responde
+**503 `technical_error`** con cuerpo `ErrorResponse`.
+
+> **Aplicado a los cinco módulos** (enmienda 2026-11-15). `customer/`,
+> `provider/` y `catalog/` devuelven `Result.Error<TechnicalError>`
+> (puertos con `Result` sellado); `sales/` y `purchase/` lanzan
+> `TechnicalFailureException` (idioma de excepción canónica, ADR-058),
+> que el advice global traduce al mismo **503 `technical_error`**.
+> Ningún gateway de Wingest lanza ya una excepción cruda por un reload
+> fallido.
+>
+> La misma enmienda sustituye las dos `IllegalStateException` crudas
+> restantes de `sales/` (`update` sobre una nota que el ERP no tiene →
+> `SalesNoteNotFoundException`, 404; reconciliación incompleta →
+> `TechnicalFailureException`, 503) y de `purchase/` (reconciliación
+> incompleta → `TechnicalFailureException`, 503).
 
 **Por qué no se hace un UPSERT explícito**: Spring Data JPA ya da
 UPSERT semantics con `save()` cuando el `@Id` es no-null
@@ -412,6 +439,14 @@ invariants (empty lines, base versus sum of the lines) are relaxed by the
 bypass.
 
 Tracking: [`odd/tasks/task-07-purchase-payload-command-unification.md`](../../../odd/tasks/task-07-purchase-payload-command-unification.md).
+
+> **Note (2026-11-17).** [ADR-067](./ADR-067-payload-canonico-albaran-compra-dto-unico.md)
+> unified the two payload types of this section into one: the canonical payload of the
+> purchase note is now the single `PurchaseNoteDto`, and the method that carries the
+> construction policy is `PurchaseNoteDtoMapper.toDomain(PurchaseNoteDto dto, Construction
+> construction)` — an instance method of a bean of the capability, not a static utility. The
+> **rule of this section is unchanged**: the construction path is an explicit parameter, the
+> use case that owns the flow declares it, and there is no third construction path.
 
 ## 8. Amendment (2026-11-09): read-path bypass discipline
 

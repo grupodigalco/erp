@@ -81,7 +81,7 @@
       <line class="cls-sep" x1="80" y1="270" x2="460" y2="270" />
       <text class="member-muted" x="94" y="290">// @RequestMapping("/api/products")</text>
       <text class="member-muted" x="94" y="306">// @PostMapping("/sync")</text>
-      <text class="member-muted" x="94" y="322">// @ConditionalOnProperty("erp.adapter=wingest")</text>
+      <text class="member-muted" x="94" y="322">// vendor-agnostic (ADR-064): use case injected by constructor</text>
       <text class="member-muted" x="94" y="338">// ResultMapper.toResponse()</text>
       <text class="member-muted" x="94" y="354">// LogSanitizer.sanitize(dto)</text>
     </g>

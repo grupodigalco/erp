@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2460 2020" width="2460" height="2020" font-family="system-ui, -apple-system, &#39;Segoe UI&#39;, Roboto, Helvetica, Arial, sans-serif">
 
   <title>LocatePostalCodeUseCase — Ports y Adapters (Diagrama de Clases UML)</title>
-  <desc>Diagrama de clases UML 2.5 de Clean Architecture para LocatePostalCodeUseCase del modulo shared, con despacho por pais mediante Patron Estrategia y Template Method, y adaptador Wingest activado por erp.adapter=wingest (ADR-016 / ADR-017 / ADR-023).</desc>
+  <desc>Diagrama de clases UML 2.5 de Clean Architecture para LocatePostalCodeUseCase del modulo shared, con despacho por pais mediante Patron Estrategia y Template Method, y adaptador Wingest activado por erp.adapter=wingest (ADR-016 / ADR-017 / ADR-023 / ADR-060).</desc>
 
   <style type="text/css">
     .bg               { fill: #ffffff; }
@@ -62,7 +62,7 @@
 
   <!-- HEADER -->
   <text class="title" x="50" y="44">LocatePostalCodeUseCase — Ports y Adapters (Diagrama de Clases UML)</text>
-  <text class="subtitle" x="50" y="66">Módulo shared · Despacho por país (Strategy + Template Method) · Adaptador Wingest activado por erp.adapter=wingest (ADR-016 / ADR-017 / ADR-023)</text>
+  <text class="subtitle" x="50" y="66">Módulo shared · Despacho por país (Strategy + Template Method) · Adaptador Wingest activado por erp.adapter=wingest (ADR-016 / ADR-017 / ADR-023 / ADR-060)</text>
 
   <!-- ==================== PACKAGE 1: DRIVING SIDE (CONSUMERS) ==================== -->
   <g id="pkg-driving">
@@ -148,7 +148,7 @@
       <text class="stereo" x="300" y="814" text-anchor="middle">«record» · shared.application.projection</text>
       <text class="cls-name" x="300" y="832" text-anchor="middle">PostalCodeProjection</text>
       <line class="cls-sep" x1="80" y1="840" x2="520" y2="840" />
-      <text class="member" x="94" y="860">- codpos : String · - city : String</text>
+      <text class="member" x="94" y="860">- postalCode : String · - city : String</text>
       <text class="member" x="94" y="876">- province : String</text>
       <text class="member" x="94" y="892">- country : String · - countryCode : String</text>
       <line class="cls-sep" x1="80" y1="908" x2="520" y2="908" />
@@ -230,7 +230,7 @@
       <text class="stereo" x="840" y="1318" text-anchor="middle">«configuration» · @Configuration · @ConditionalOnProperty(erp.adapter=wingest) · ...postalcodes.config</text>
       <text class="cls-name" x="840" y="1336" text-anchor="middle">WingestPostalCodeLookupConfiguration</text>
       <line class="cls-sep" x1="80" y1="1344" x2="1600" y2="1344" />
-      <text class="member" x="96" y="1366">+ spainStrategy(ErpPostalCodeGateway) · + portugalStrategy(ErpPostalCodeGateway) · + otherCountryStrategy(ErpPostalCodeGateway)</text>
+      <text class="member" x="96" y="1366">+ spainPostalCodeLookupStrategy(...) · + portugalPostalCodeLookupStrategy(...) · + otherCountryPostalCodeLookupStrategy(...)</text>
       <text class="member-muted" x="96" y="1386">// Registra los 3 beans de estrategia con el ErpPostalCodeGateway inyectado</text>
     </g>
 
@@ -241,7 +241,7 @@
       <text class="cls-name" x="320" y="1522" text-anchor="middle">SpainPostalCodeLookupStrategy</text>
       <line class="cls-sep" x1="80" y1="1530" x2="560" y2="1530" />
       <text class="member" x="94" y="1550">+ supports(Country) : country == "ES"</text>
-      <text class="member" x="94" y="1568"># fallback(Country, String) : Result.failure(NotFound)</text>
+      <text class="member" x="94" y="1568"># fallback(Country, String) : Result.Error(NotFound)</text>
       <line class="cls-sep" x1="80" y1="1584" x2="560" y2="1584" />
       <text class="member-muted" x="94" y="1604">// Datos completos en Wingest: si falla, es anomalía;</text>
       <text class="member-muted" x="94" y="1620">// nunca sustituye por otra población</text>
@@ -256,8 +256,8 @@
       <text class="member" x="614" y="1550">+ supports(Country) : country == "PT"</text>
       <text class="member" x="614" y="1568"># fallback(Country, String) : fallbackToCountry(country)</text>
       <line class="cls-sep" x1="600" y1="1584" x2="1080" y2="1584" />
-      <text class="member-muted" x="614" y="1604">// Si no existe el CP exacto, resuelve el primer</text>
-      <text class="member-muted" x="614" y="1620">// código postal disponible para Portugal</text>
+      <text class="member-muted" x="614" y="1604">// Ranura propia (ADR-016 §4.1): hoy resuelve el</text>
+      <text class="member-muted" x="614" y="1620">// primer CP de PT para cálculo de IVA</text>
     </g>
 
     <!-- Strategy 3: Other Countries -->
@@ -266,11 +266,11 @@
       <text class="stereo" x="1360" y="1504" text-anchor="middle">«@Bean» · Explicit Catch-All · ...postalcodes.strategy</text>
       <text class="cls-name" x="1360" y="1522" text-anchor="middle">OtherCountryPostalCodeLookupStrategy</text>
       <line class="cls-sep" x1="1120" y1="1530" x2="1600" y2="1530" />
-      <text class="member" x="1134" y="1550">+ supports(Country) : country != "ES" and != "PT"</text>
+      <text class="member" x="1134" y="1550">+ supports(Country) : !WingestPostalCodeCountryPolicy.hasOwnPolicy(...)</text>
       <text class="member" x="1134" y="1568"># fallback(Country, String) : fallbackToCountry(country)</text>
       <line class="cls-sep" x1="1120" y1="1584" x2="1600" y2="1584" />
-      <text class="member-muted" x="1134" y="1604">// Predicado explícito: el despacho no depende</text>
-      <text class="member-muted" x="1134" y="1620">// del orden de registro de beans</text>
+      <text class="member-muted" x="1134" y="1604">// Excluye COUNTRIES_WITH_OWN_POLICY = {ES, PT} (ADR-017 §8)</text>
+      <text class="member-muted" x="1134" y="1620">// El despacho no depende del orden de registro de beans</text>
     </g>
 
     <!-- Driven Adapter: WingestPostalCodeGateway -->
@@ -284,7 +284,7 @@
       <text class="member" x="1774" y="1396">+ findByCodeContaining(Country, String) : Optional[Projection]</text>
       <text class="member" x="1774" y="1412">+ findByCountry(Country) : Optional[Projection]</text>
       <line class="cls-sep" x1="1760" y1="1428" x2="2380" y2="1428" />
-      <text class="member-muted" x="1774" y="1448">// mapper.toProjection(entity) · @Transactional(readOnly = true)</text>
+      <text class="member-muted" x="1774" y="1448">// PostalCodesEntityMapper.toProjection(entity) · @Transactional(readOnly = true)</text>
     </g>
 
     <!-- JPA Repository -->

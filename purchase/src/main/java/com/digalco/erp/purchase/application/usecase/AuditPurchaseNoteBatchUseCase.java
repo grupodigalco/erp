@@ -1,8 +1,8 @@
 package com.digalco.erp.purchase.application.usecase;
 
 import com.digalco.erp.purchase.application.dto.AuditPurchaseNoteBatchCommand;
-import com.digalco.erp.purchase.application.dto.PurchaseNoteCommand;
-import com.digalco.erp.purchase.application.mapper.PurchaseNoteCommandMapper;
+import com.digalco.erp.purchase.application.dto.PurchaseNoteDto;
+import com.digalco.erp.purchase.application.mapper.PurchaseNoteDtoMapper;
 import com.digalco.erp.purchase.application.ports.ErpPurchaseNoteAuditGateway;
 import com.digalco.erp.shared.application.audit.http.AuditBatchResultDto;
 import com.digalco.erp.shared.application.audit.http.AuditResultDto;
@@ -20,9 +20,13 @@ public final class AuditPurchaseNoteBatchUseCase {
 
     private final ErpPurchaseNoteAuditGateway gateway;
 
-    public AuditPurchaseNoteBatchUseCase(PurchaseNoteAuditor auditor, ErpPurchaseNoteAuditGateway gateway) {
+    private final PurchaseNoteDtoMapper mapper;
+
+    public AuditPurchaseNoteBatchUseCase(PurchaseNoteAuditor auditor, ErpPurchaseNoteAuditGateway gateway,
+                                         PurchaseNoteDtoMapper mapper) {
         this.auditor = auditor;
         this.gateway = gateway;
+        this.mapper = mapper;
     }
 
     public AuditBatchResultDto execute(AuditPurchaseNoteBatchCommand command) {
@@ -47,11 +51,10 @@ public final class AuditPurchaseNoteBatchUseCase {
 
     // The batch does not compare anything on its own: it iterates the per note auditor, so the
     // batch report is the sum of the individual reports.
-    private List<AuditResultDto> auditNotes(List<PurchaseNoteCommand> notes) {
+    private List<AuditResultDto> auditNotes(List<PurchaseNoteDto> notes) {
         List<AuditResultDto> results = new ArrayList<>(notes.size());
-        for (PurchaseNoteCommand note : notes) {
-            results.add(auditor.audit(PurchaseNoteCommandMapper.toDomain(note,
-                    PurchaseNoteCommandMapper.Construction.BYPASS)));
+        for (PurchaseNoteDto note : notes) {
+            results.add(auditor.audit(mapper.toDomain(note, PurchaseNoteDtoMapper.Construction.BYPASS)));
         }
         return results;
     }

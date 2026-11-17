@@ -16,6 +16,7 @@ import com.digalco.erp.sales.note.application.dto.SalesNoteWarrantyDto;
 import com.digalco.erp.sales.note.application.usecase.SalesNoteAlreadyInvoicedException;
 import com.digalco.erp.sales.note.application.usecase.SalesNoteCustomerNotFoundException;
 import com.digalco.erp.sales.note.application.usecase.SalesNotePaymentMethodNotFoundException;
+import com.digalco.erp.sales.note.application.usecase.SalesNotePostalCodeNotFoundException;
 import com.digalco.erp.sales.note.application.usecase.SalesNotePaymentDaysExceededException;
 import com.digalco.erp.sales.note.application.usecase.SalesNoteProductNotFoundException;
 import com.digalco.erp.sales.note.application.usecase.SyncSalesNoteUseCase;
@@ -229,6 +230,21 @@ class SalesNoteSyncControllerTest {
                     .andExpect(status().isUnprocessableContent())
                     .andExpect(jsonPath("$.error").value("payment_method_not_found"))
                     .andExpect(jsonPath("$.message").value(containsString("Transfer")));
+        }
+
+        @Test
+        @DisplayName("an unknown delivery postal code returns 422 with error postal_code_not_found")
+        void unknownPostalCode_returns422WithPostalCodeNotFound() throws Exception {
+            when(useCase.execute(any(SalesNoteDto.class)))
+                    .thenThrow(new SalesNotePostalCodeNotFoundException("15010", "ES"));
+
+            mvc.perform(post("/api/sales-notes/sync")
+                            .header("Authorization", "Bearer " + TOKEN)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(VALID_PAYLOAD))
+                    .andExpect(status().isUnprocessableContent())
+                    .andExpect(jsonPath("$.error").value("postal_code_not_found"))
+                    .andExpect(jsonPath("$.message").value(containsString("15010")));
         }
 
         @Test
