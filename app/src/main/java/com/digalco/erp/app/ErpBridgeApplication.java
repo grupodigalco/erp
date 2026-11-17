@@ -12,7 +12,7 @@ import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
         "com.digalco.erp.provider.infrastructure.erp.wingest.repository",
         "com.digalco.erp.catalog.infrastructure.erp.wingest.repository",
         "com.digalco.erp.sales.note.infrastructure.erp.wingest.repository",
-        "com.digalco.erp.purchase.infrastructure.erp.wingest.repository"
+        "com.digalco.erp.purchase.note.infrastructure.erp.wingest.repository"
 })
 @EntityScan(basePackages = {
         "com.digalco.erp.shared.infrastructure",
@@ -20,7 +20,7 @@ import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
         "com.digalco.erp.provider.infrastructure.erp.wingest.entity",
         "com.digalco.erp.catalog.infrastructure.erp.wingest.entity",
         "com.digalco.erp.sales.note.infrastructure.erp.wingest.entity",
-        "com.digalco.erp.purchase.infrastructure.erp.wingest.entity"
+        "com.digalco.erp.purchase.note.infrastructure.erp.wingest.entity"
 })
 public class ErpBridgeApplication {
 

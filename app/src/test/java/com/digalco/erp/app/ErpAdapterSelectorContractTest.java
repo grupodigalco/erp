@@ -30,8 +30,8 @@ class ErpAdapterSelectorContractTest {
             "com.digalco.erp.shared.infrastructure.erp.wingest.paymentmethods.repository.WingestPaymentMethodGateway",
             "com.digalco.erp.shared.infrastructure.erp.wingest.counter.service.WingestCounterService",
             "com.digalco.erp.sales.note.infrastructure.erp.wingest.gateway.WingestSalesNoteGateway",
-            "com.digalco.erp.purchase.infrastructure.erp.wingest.gateway.WingestPurchaseNoteGateway",
-            "com.digalco.erp.purchase.infrastructure.erp.wingest.gateway.WingestPurchaseNoteAuditGateway"
+            "com.digalco.erp.purchase.note.infrastructure.erp.wingest.gateway.WingestPurchaseNoteGateway",
+            "com.digalco.erp.purchase.note.infrastructure.erp.wingest.gateway.WingestPurchaseNoteAuditGateway"
     })
     void wingest_adapter_binds_to_the_single_global_selector(String className) throws ClassNotFoundException {
         Class<?> adapterClass = Class.forName(className);
@@ -60,9 +60,9 @@ class ErpAdapterSelectorContractTest {
             "com.digalco.erp.sales.note.infrastructure.http.controller.SalesNoteSyncController",
             "com.digalco.erp.sales.note.infrastructure.http.controller.SalesNoteDeleteController",
             "com.digalco.erp.sales.note.infrastructure.http.controller.SalesNoteAuditController",
-            "com.digalco.erp.purchase.infrastructure.http.controller.PurchaseNoteSyncController",
-            "com.digalco.erp.purchase.infrastructure.http.controller.PurchaseNoteDeleteController",
-            "com.digalco.erp.purchase.infrastructure.http.controller.PurchaseNoteAuditController"
+            "com.digalco.erp.purchase.note.infrastructure.http.controller.PurchaseNoteSyncController",
+            "com.digalco.erp.purchase.note.infrastructure.http.controller.PurchaseNoteDeleteController",
+            "com.digalco.erp.purchase.note.infrastructure.http.controller.PurchaseNoteAuditController"
     })
     void controllers_are_not_bound_to_the_vendor_selector(String className) throws ClassNotFoundException {
         Class<?> controllerClass = Class.forName(className);
