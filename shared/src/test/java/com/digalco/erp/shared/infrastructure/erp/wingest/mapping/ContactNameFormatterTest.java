@@ -33,10 +33,60 @@ class ContactNameFormatterTest {
     }
 
     @Test
-    @DisplayName("null first → empty string (no 'null' literal)")
-    void format_null_first_collapses_to_empty_string() {
+    @DisplayName("only the last name → the last name alone (the surname is never dropped)")
+    void format_only_last_returns_the_last_name() {
         assertThat(ContactNameFormatter.format(null, "Pérez"))
-                .as("a null first name collapses to '' — the formatter never emits the literal 'null'")
+                .as("a null first name must not discard the last name — the last name is the whole name")
+                .isEqualTo("Pérez");
+    }
+
+    @Test
+    @DisplayName("only the last name (blank first) → the last name alone")
+    void format_blank_first_returns_the_last_name() {
+        assertThat(ContactNameFormatter.format("   ", "Pérez"))
+                .as("a blank first name is absence — the last name is the whole name")
+                .isEqualTo("Pérez");
+    }
+
+    @Test
+    @DisplayName("only the first name → the first name alone")
+    void format_only_first_returns_the_first_name() {
+        assertThat(ContactNameFormatter.format("Juan", null))
+                .as("a null last name collapses to the first name verbatim")
+                .isEqualTo("Juan");
+    }
+
+    @Test
+    @DisplayName("both absent → empty string (no 'null' literal)")
+    void format_both_null_collapses_to_empty_string() {
+        assertThat(ContactNameFormatter.format(null, null))
+                .as("no name at all collapses to '' — the formatter never emits the literal 'null'")
                 .isEmpty();
+    }
+
+    @Test
+    @DisplayName("both blank → empty string")
+    void format_both_blank_collapses_to_empty_string() {
+        assertThat(ContactNameFormatter.format(" ", "  "))
+                .as("two blank names collapse to '' — never a lone space")
+                .isEmpty();
+    }
+
+    @Test
+    @DisplayName("the formatter does NOT trim — a trailing space in the first name is preserved")
+    void format_does_not_trim_the_first_name() {
+        assertThat(ContactNameFormatter.format("Juan ", "Pérez"))
+                .as("trimming belongs to the mapper (ADR-007 §3.2), never to the formatter — "
+                        + "the trailing space survives and the two values are joined by exactly one space")
+                .isEqualTo("Juan  Pérez");
+    }
+
+    @Test
+    @DisplayName("the formatter does NOT trim — a leading space in the first name is preserved")
+    void format_does_not_trim_the_leading_space() {
+        assertThat(ContactNameFormatter.format(" Juan", "Pérez"))
+                .as("trimming belongs to the mapper (ADR-007 §3.2), never to the formatter — "
+                        + "the leading space survives verbatim")
+                .isEqualTo(" Juan Pérez");
     }
 }

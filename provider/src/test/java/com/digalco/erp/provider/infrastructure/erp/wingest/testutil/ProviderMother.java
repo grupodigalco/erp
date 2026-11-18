@@ -328,6 +328,6 @@ public final class ProviderMother {
                 PhoneNumber.create(phonePrefix, phoneNumber),
                 Email.create(email),
                 ContactPersonFirstName.create(contactFirstName),
-                new ContactPersonLastName(contactLastName));
+                ContactPersonLastName.create(contactLastName));
     }
 }

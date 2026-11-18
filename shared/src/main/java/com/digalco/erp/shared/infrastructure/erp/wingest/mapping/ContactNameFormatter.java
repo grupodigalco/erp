@@ -6,12 +6,17 @@ public final class ContactNameFormatter {
     }
 
     public static String format(String first, String last) {
-        if (first == null) {
-            return "";
+        boolean hasFirst = first != null && !first.isBlank();
+        boolean hasLast = last != null && !last.isBlank();
+        if (hasFirst && hasLast) {
+            return first + " " + last;
         }
-        if (last == null || last.isBlank()) {
+        if (hasFirst) {
             return first;
         }
-        return first + " " + last;
+        if (hasLast) {
+            return last;
+        }
+        return "";
     }
 }

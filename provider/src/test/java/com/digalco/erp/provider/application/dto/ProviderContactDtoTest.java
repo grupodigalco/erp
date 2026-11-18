@@ -15,6 +15,8 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.Set;
 
@@ -63,19 +65,87 @@ class ProviderContactDtoTest {
     void phonePrefixCarried() {
         ProviderContactDto d = new ProviderContactDto(
                 "+34", "981123456",
-                "u" + "@" + "example.com",
+                "u@example.com",
                 "Juan", "Pérez");
         assertThat(d.toDomain().phone()).isEqualTo(PhoneNumber.create("+34", "981123456"));
     }
 
-    @Test
-    @DisplayName("empty string for contactPersonLastName is accepted ('no surname' wire format)")
-    void emptyContactPersonLastNameAccepted() {
+    @ParameterizedTest(name = "placeholder first name ({0}) → absent VO")
+    @ValueSource(strings = {"", "   ", ".", "-", " . ", " - "})
+    @DisplayName("a placeholder first name is absence — no VO is built")
+    void placeholderFirstName_isAbsence(String raw) {
         ProviderContactDto d = new ProviderContactDto(
                 null, Provider3366.PHONE,
                 Provider3366.EMAIL,
-                Provider3366.CONTACT_FIRST_NAME, "");
-        assertThat(d.toDomain().contactPersonLastName().value()).isEqualTo("");
+                raw, Provider3366.CONTACT_LAST_NAME);
+
+        assertThat(d.toDomain().contactPersonFirstName())
+                .as("a blank / '.' / '-' first name means 'not provided' — the VO is absent")
+                .isNull();
+    }
+
+    @ParameterizedTest(name = "placeholder last name ({0}) → absent VO")
+    @ValueSource(strings = {"", "   ", ".", "-", " . ", " - "})
+    @DisplayName("a placeholder last name is absence — no VO is built")
+    void placeholderLastName_isAbsence(String raw) {
+        ProviderContactDto d = new ProviderContactDto(
+                null, Provider3366.PHONE,
+                Provider3366.EMAIL,
+                Provider3366.CONTACT_FIRST_NAME, raw);
+
+        assertThat(d.toDomain().contactPersonLastName())
+                .as("a blank / '.' / '-' last name means 'not provided' — the VO is absent")
+                .isNull();
+    }
+
+    @Test
+    @DisplayName("only the first name is carried")
+    void onlyFirstNameCarried() {
+        ProviderContactDto d = new ProviderContactDto(
+                null, Provider3366.PHONE,
+                Provider3366.EMAIL,
+                Provider3366.CONTACT_FIRST_NAME, null);
+
+        assertThat(d.toDomain().contactPersonFirstName().value())
+                .isEqualTo(Provider3366.CONTACT_FIRST_NAME);
+        assertThat(d.toDomain().contactPersonLastName()).isNull();
+    }
+
+    @Test
+    @DisplayName("only the last name is carried")
+    void onlyLastNameCarried() {
+        ProviderContactDto d = new ProviderContactDto(
+                null, Provider3366.PHONE,
+                Provider3366.EMAIL,
+                null, Provider3366.CONTACT_LAST_NAME);
+
+        assertThat(d.toDomain().contactPersonFirstName()).isNull();
+        assertThat(d.toDomain().contactPersonLastName().value())
+                .isEqualTo(Provider3366.CONTACT_LAST_NAME);
+    }
+
+    @Test
+    @DisplayName("a contact with no data at all → toDomain returns null (no contact)")
+    void allEmpty_returnsNull() {
+        ProviderContactDto d = new ProviderContactDto(
+                null, null, null,
+                null, null);
+
+        assertThat(d.toDomain())
+                .as("nothing to sync — there is no contact")
+                .isNull();
+    }
+
+    @Test
+    @DisplayName("a contact with only placeholders → toDomain returns null (no contact)")
+    void allPlaceholders_returnsNull() {
+        ProviderContactDto d = new ProviderContactDto(
+                null, null, null,
+                ".", "-");
+
+        assertThat(d.toDomain())
+                .as("only placeholders — there is no contact")
+                .isNull();
     }
 
     @Nested
@@ -94,6 +164,12 @@ class ProviderContactDtoTest {
             assertThat(dto.contactPersonFirstName()).isNull();
             assertThat(dto.contactPersonLastName()).isNull();
         }
+
+        @Test
+        @DisplayName("a null Contact projects to a null DTO")
+        void nullContactProjectsToNullDto() {
+            assertThat(ProviderContactDto.from(null)).isNull();
+        }
     }
 
     @Nested
@@ -110,6 +186,32 @@ class ProviderContactDtoTest {
             Set<ConstraintViolation<ProviderContactDto>> violations = validator.validate(d);
             assertThat(violations)
                     .anySatisfy(v -> assertThat(v.getPropertyPath().toString()).isEqualTo("email"));
+        }
+
+        @Test
+        @DisplayName("an absent contact person first name is NOT a Bean Validation violation — the name is optional")
+        void absentFirstNameIsNotAViolation() {
+            ProviderContactDto d = new ProviderContactDto(
+                    null, Provider3366.PHONE,
+                    Provider3366.EMAIL,
+                    null, Provider3366.CONTACT_LAST_NAME);
+            Set<ConstraintViolation<ProviderContactDto>> violations = validator.validate(d);
+            assertThat(violations)
+                    .as("the first name is optional — no @NotBlank violation")
+                    .isEmpty();
+        }
+
+        @Test
+        @DisplayName("both contact person names absent → no violation at all")
+        void bothNamesAbsentIsNotAViolation() {
+            ProviderContactDto d = new ProviderContactDto(
+                    null, Provider3366.PHONE,
+                    Provider3366.EMAIL,
+                    null, null);
+            Set<ConstraintViolation<ProviderContactDto>> violations = validator.validate(d);
+            assertThat(violations)
+                    .as("both names are optional — an all-empty name pair is not a violation")
+                    .isEmpty();
         }
     }
 }

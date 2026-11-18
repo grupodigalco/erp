@@ -51,11 +51,35 @@ class ContactTest {
         }
 
         @Test
-        @DisplayName("blank contactPersonLastName is accepted (last-name may be empty)")
-        void blankLastName_accepted() {
-            Contact c = new Contact(
-                    phone(), email(), firstName(), ContactPersonLastName.create(""));
-            assertThat(c.contactPersonLastName().value()).isEqualTo("");
+        @DisplayName("create with only a first name keeps the last name absent")
+        void create_onlyFirstName() {
+            Contact c = Contact.create(phone(), email(), firstName(), null);
+            assertThat(c.contactPersonFirstName()).isEqualTo(firstName());
+            assertThat(c.contactPersonLastName()).isNull();
+        }
+
+        @Test
+        @DisplayName("create with only a last name keeps the first name absent")
+        void create_onlyLastName() {
+            Contact c = Contact.create(phone(), email(), null, lastName());
+            assertThat(c.contactPersonFirstName()).isNull();
+            assertThat(c.contactPersonLastName()).isEqualTo(lastName());
+        }
+
+        @Test
+        @DisplayName("create with both names keeps both")
+        void create_bothNames() {
+            Contact c = Contact.create(phone(), email(), firstName(), lastName());
+            assertThat(c.contactPersonFirstName()).isEqualTo(firstName());
+            assertThat(c.contactPersonLastName()).isEqualTo(lastName());
+        }
+
+        @Test
+        @DisplayName("create with no names at all is valid — the names are independently optional")
+        void create_noNames() {
+            Contact c = Contact.create(phone(), email(), null, null);
+            assertThat(c.contactPersonFirstName()).isNull();
+            assertThat(c.contactPersonLastName()).isNull();
         }
     }
 
@@ -64,22 +88,11 @@ class ContactTest {
     class SubVoViolations {
 
         @Test
-        @DisplayName("null contactPersonFirstName → InvalidNameException(fieldName=\"contactPersonFirstName\")")
-        void nullFirstName_rejected() {
-            assertThatThrownBy(() -> Contact.create(
-                    phone(), email(),
-                    ContactPersonFirstName.create(null), lastName()))
-                    .isInstanceOf(InvalidNameException.class)
-                    .satisfies(ex -> assertThat(((InvalidNameException) ex).fieldName())
-                            .isEqualTo("contactPersonFirstName"));
-        }
-
-        @Test
-        @DisplayName("blank contactPersonFirstName → InvalidNameException(fieldName=\"contactPersonFirstName\")")
+        @DisplayName("a present but blank first name → InvalidNameException(fieldName=\"contactPersonFirstName\")")
         void blankFirstName_rejected() {
             assertThatThrownBy(() -> Contact.create(
                     phone(), email(),
-                    ContactPersonFirstName.create(""),
+                    new ContactPersonFirstName(""),
                     lastName()))
                     .isInstanceOf(InvalidNameException.class)
                     .satisfies(ex -> assertThat(((InvalidNameException) ex).fieldName())
@@ -87,11 +100,34 @@ class ContactTest {
         }
 
         @Test
-        @DisplayName("null contactPersonLastName → InvalidNameException(fieldName=\"contactPersonLastName\")")
-        void nullLastName_rejected() {
+        @DisplayName("a present but null first name → InvalidNameException(fieldName=\"contactPersonFirstName\")")
+        void nullValuedFirstName_rejected() {
+            assertThatThrownBy(() -> Contact.create(
+                    phone(), email(),
+                    new ContactPersonFirstName(null),
+                    lastName()))
+                    .isInstanceOf(InvalidNameException.class)
+                    .satisfies(ex -> assertThat(((InvalidNameException) ex).fieldName())
+                            .isEqualTo("contactPersonFirstName"));
+        }
+
+        @Test
+        @DisplayName("a present but blank last name → InvalidNameException(fieldName=\"contactPersonLastName\")")
+        void blankLastName_rejected() {
             assertThatThrownBy(() -> Contact.create(
                     phone(), email(), firstName(),
-                    ContactPersonLastName.create(null)))
+                    new ContactPersonLastName("")))
+                    .isInstanceOf(InvalidNameException.class)
+                    .satisfies(ex -> assertThat(((InvalidNameException) ex).fieldName())
+                            .isEqualTo("contactPersonLastName"));
+        }
+
+        @Test
+        @DisplayName("a present but null last name → InvalidNameException(fieldName=\"contactPersonLastName\")")
+        void nullValuedLastName_rejected() {
+            assertThatThrownBy(() -> Contact.create(
+                    phone(), email(), firstName(),
+                    new ContactPersonLastName(null)))
                     .isInstanceOf(InvalidNameException.class)
                     .satisfies(ex -> assertThat(((InvalidNameException) ex).fieldName())
                             .isEqualTo("contactPersonLastName"));

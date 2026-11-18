@@ -87,6 +87,40 @@ class ContactColumnTranslatorTest {
         }
 
         @Test
+        @DisplayName("only the last name present → percon carries the last name (the surname is never dropped)")
+        void format_percon_carries_the_last_name_when_only_the_last_name_is_present() {
+            Contact contact = new Contact(
+                    PhoneNumber.create("+34", "981123456"),
+                    Email.create("user@example.com"),
+                    null,
+                    new ContactPersonLastName("Pérez"));
+
+            ContactColumnTranslator.Columns columns =
+                    ContactColumnTranslator.format(contact, TEL1_MAX, EMAIL_MAX, PERCON_MAX);
+
+            assertThat(columns.percon())
+                    .as("a contact with only a last name must persist that last name")
+                    .isEqualTo("Pérez");
+        }
+
+        @Test
+        @DisplayName("both names absent → percon is '' (the DDL default of the NOT NULL column)")
+        void format_percon_is_empty_when_both_names_are_absent() {
+            Contact contact = new Contact(
+                    PhoneNumber.create("+34", "981123456"),
+                    Email.create("user@example.com"),
+                    null,
+                    null);
+
+            ContactColumnTranslator.Columns columns =
+                    ContactColumnTranslator.format(contact, TEL1_MAX, EMAIL_MAX, PERCON_MAX);
+
+            assertThat(columns.percon())
+                    .as("no name at all → the NOT NULL PERCON column keeps its DDL default ''")
+                    .isEmpty();
+        }
+
+        @Test
         @DisplayName("Contact with absent VOs → the NOT NULL columns keep the DDL default ''")
         void format_absent_vos_write_empty_columns() {
             Contact contact = new Contact(null, null, null, null);
