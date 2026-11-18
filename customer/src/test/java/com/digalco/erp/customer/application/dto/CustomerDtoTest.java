@@ -127,6 +127,30 @@ class CustomerDtoTest {
             assertThat(c.contact()).isNull();
             assertThat(c.identification().code().value()).isEqualTo(1);
         }
+
+        @Test
+        @DisplayName("a present but all-empty contact DTO cascades to the aggregate as a null contact")
+        void emptyContactDto() {
+            CustomerDto d = new CustomerDto(
+                    idDto(null), commercialDto(), paymentMethodDto(),
+                    addressDto(), new CustomerContactDto(null, null, null, null, null),
+                    LocalDateTime.of(2024, 1, 15, 9, 30), "VIP", true);
+            assertThat(d.toDomain().contact())
+                    .as("a contact DTO with no data at all normalizes to no contact")
+                    .isNull();
+        }
+
+        @Test
+        @DisplayName("a present contact DTO with placeholder names cascades to the aggregate as a null contact")
+        void placeholderContactDto() {
+            CustomerDto d = new CustomerDto(
+                    idDto(null), commercialDto(), paymentMethodDto(),
+                    addressDto(), new CustomerContactDto(null, null, null, ".", "-"),
+                    LocalDateTime.of(2024, 1, 15, 9, 30), "VIP", true);
+            assertThat(d.toDomain().contact())
+                    .as("'.' and '-' mean 'not provided' — with nothing else there is no contact")
+                    .isNull();
+        }
     }
 
     @Nested

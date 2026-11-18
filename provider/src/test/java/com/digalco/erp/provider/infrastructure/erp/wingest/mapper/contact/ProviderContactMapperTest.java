@@ -167,6 +167,40 @@ class ProviderContactMapperTest {
         }
 
         @Test
+        @DisplayName("only a last name → percon carries that last name (the surname is never dropped)")
+        void toEntity_percon_carries_the_last_name_when_only_the_last_name_is_present() {
+            Contact contact = Contact.create(
+                    PhoneNumber.create("+34", "981123456"),
+                    Email.create("user@example.com"),
+                    null,
+                    ContactPersonLastName.create("Samorey"));
+
+            ProviderEntity entity = new ProviderEntity();
+            ProviderContactMapper.toEntity(entity, contact);
+
+            assertThat(entity.getContact().getPercon())
+                    .as("a contact with only a last name must persist that last name")
+                    .isEqualTo("Samorey");
+        }
+
+        @Test
+        @DisplayName("no names at all → percon is '' (the DDL default of the NOT NULL column)")
+        void toEntity_percon_is_empty_when_there_are_no_names() {
+            Contact contact = Contact.create(
+                    PhoneNumber.create("+34", "981123456"),
+                    Email.create("user@example.com"),
+                    null,
+                    null);
+
+            ProviderEntity entity = new ProviderEntity();
+            ProviderContactMapper.toEntity(entity, contact);
+
+            assertThat(entity.getContact().getPercon())
+                    .as("no name at all → the NOT NULL PERCON column keeps its DDL default ''")
+                    .isEmpty();
+        }
+
+        @Test
         @DisplayName("contact == null is a no-op: tel1/tel2/email/percon stay at the entity defaults (no NPE, no silent overwrite)")
         void toEntity_null_contact_is_a_noop() {
             ProviderEntity entity = new ProviderEntity();

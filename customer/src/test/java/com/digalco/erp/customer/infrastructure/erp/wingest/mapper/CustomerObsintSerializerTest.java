@@ -54,7 +54,8 @@ class CustomerObsintSerializerTest {
     //   - state         → address.province().value()  (domain province, not the projection)
     //   - iso           → address.country().code().value()
     //   - company/nif   → identification.legalName().value() / vatNumber().value()
-    //   - fullname      → shared ContactNameFormatter.format(first, last) — last null/blank → first
+    //   - fullname      → shared ContactNameFormatter.format(first, last) — both → "first last",
+    //                      only first → "first", only last → "last", none/blank → ""
     // ====================================================================
 
     private static final JsonMapper MAPPER = JsonMapper.builder().build();
@@ -149,6 +150,25 @@ class CustomerObsintSerializerTest {
                     .doesNotContain("+34")
                     .doesNotContain("+")
                     .doesNotContain("34 ");
+        }
+
+        @Test
+        @DisplayName("fullname carries the last name when only the last name is present (the surname is never dropped)")
+        void serialize_fullname_carries_the_last_name_when_only_the_last_name_is_present() throws Exception {
+            Address address = aFullAddress();
+            Contact contact = Contact.create(
+                    PhoneNumber.create("+34", "981123456"),
+                    Email.create("user@example.com"),
+                    null,
+                    ContactPersonLastName.create("Pérez"));
+            CustomerIdentification identification = aFullIdentification();
+
+            String json = serializer.serialize(address, contact, identification);
+            JsonNode root = MAPPER.readTree(json);
+
+            assertThat(root.get("fullname").asString())
+                    .as("a contact with only a last name must carry that last name in obsint.fullname")
+                    .isEqualTo("Pérez");
         }
 
         @Test
