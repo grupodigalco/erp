@@ -33,7 +33,7 @@ Score each diagnostic 0 (fail) / 1 (warn) / 2 (pass). Pass band: **7/7**.
 | 3 | Public controller method lacks `@ApiResponses({...})` covering all responses from the `Result<T, E>` it returns | Annotation present, declares 2xx plus every error branch of the use case | Read the method signature + the use case it calls; the response codes in `@ApiResponse` cover every branch the code can produce |
 | 4 | DTO field lacks `@Schema(description = "...")` when its meaning is not obvious from its name | Each non-trivial field carries `@Schema(description = "...")` | `grep -rn '@Schema' <module>/src/main/java/**/application/dto/` plus a manual review for fields like `String cif`, `String iban`, `LocalDate birthDate` |
 | 5 | Endpoint exposed without `Result<T, E>` mapping to HTTP status | Controller returns `Result<Ok, Err>` and the HTTP layer maps branches to status codes | `grep -rn 'Result<' <module>/src/main/java/**/infrastructure/http/controller/` — every controller method's return type wraps the use case's `Result` |
-| 6 | New endpoint declared in production code but not visible in `/v3/api-docs` | `mvn spring-boot:run -pl app` then `curl http://localhost:8080/api/v1/v3/api-docs \| jq '.paths'` shows the new path | Manual smoke test or `wget -qO- http://localhost:8080/api/v1/v3/api-docs` and grep for the path |
+| 6 | New endpoint declared in production code but not visible in `/v3/api-docs` | `mvn spring-boot:run -pl app` then `curl http://localhost:8080/v3/api-docs \| jq '.paths'` shows the new path | Manual smoke test or `wget -qO- http://localhost:8080/v3/api-docs` and grep for the path |
 | 7 | Controller carries a vendor condition (`@ConditionalOnProperty`, `@ConditionalOnBean`, `@Profile`, `@Value("${erp.adapter}")`) or depends on the ERP adapter infrastructure | The controller declares no conditional annotation, mentions no ERP selector and imports nothing from `infrastructure.erp` | `grep -rnE '@Conditional\|erp\.adapter\|infrastructure\.erp' <module>/src/main/java/**/infrastructure/http/controller/` returns empty — **enforced by the build** through `ControllerVendorNeutralityTest` (ADR-064) |
 
 **Pass band: 7/7.** Anything below is a code-review reject. Re-run after every controller or DTO change.
@@ -151,12 +151,17 @@ public record CustomerDto(
 
 ### 5. Auto-generated endpoints and base configuration
 
-**Core concept:** SpringDoc OpenAPI mounts four endpoints under the servlet context path (`/api/v1`):
+**Core concept:** SpringDoc OpenAPI mounts **three** endpoints at the **server root** — the bridge declares **no** `server.servlet.context-path`:
 
-- `/api/v1/swagger-ui.html` — Swagger UI (browser).
-- `/api/v1/v3/api-docs` — OpenAPI JSON (Datom's client generator reads this).
-- `/api/v1/v3/api-docs.yaml` — OpenAPI YAML (humans review this).
-- `/api/v1/v3/api-docs` (with `?group=...`) — grouped views when present.
+- `/swagger-ui.html` — Swagger UI (browser). Redirects to `/swagger-ui/index.html`.
+- `/v3/api-docs` — OpenAPI JSON (Datom's client generator reads this).
+- `/v3/api-docs.yaml` — OpenAPI YAML (humans review this).
+
+The REST routes carry their own `/api/...` prefix in the controller (`@RequestMapping("/api/customers")`, `@RequestMapping("/api/sales-notes")`, …), so a request path looks like `/api/customers/sync` — the OpenAPI endpoints are the only ones at the root.
+
+**Authentication:** all of them (`/swagger-ui.html`, `/swagger-ui/**`, `/v3/api-docs*`, `/webjars/**`) require **Basic Auth** with the role `DOCS_VIEWER` (`SecurityConfig.DOCS_PATHS`). The browser prompts for credentials (realm `erp-bridge-docs`) before rendering the UI; the single valid user is `erp.security.swagger-username` (default `docs-viewer`) with `erp.security.token` as password (`SwaggerUserDetailsService`). `try-it-out-enabled: true` works because the browser is already authenticated in that realm.
+
+**Grouped views (future, not today):** the bridge declares **no** `GroupedOpenApi` bean, so the contract is served as a single definition and the UI shows no definition selector. `/v3/api-docs/{group}` (e.g. `/v3/api-docs/v1`) does not exist — it would only appear if a `GroupedOpenApi` bean were added, and it is the natural home for a future API-version split (see `ADR-002 §15`).
 
 The minimum configuration in `app/src/main/resources/application.yml`:
 
@@ -169,12 +174,12 @@ springdoc:
     path: /v3/api-docs
 ```
 
-**Why it works:** the `try-it-out-enabled: true` flag lets Datom poke endpoints from the Swagger UI during integration testing; without it, they have to deploy a curl script. The `path` overrides make the URLs match the `/api/v1` context-path the bridge already mounts (§6.3 of the bridge's AGENTS.md).
+**Why it works:** the `try-it-out-enabled: true` flag lets Datom poke endpoints from the Swagger UI during integration testing; without it, they have to deploy a curl script. The `path` values pin the OpenAPI endpoints at the server root, exactly where Datom already consumes them (`/v3/api-docs`), matching `AGENTS.md §4` (both `path` values are SpringDoc's defaults — the block documents them, it does not override them).
 
 **Anti-pattern:**
 
 - ❌ Adding `@Bean SecurityFilterChain` rules that block `/v3/api-docs` or `/swagger-ui.html` — Datom's contract consumer cannot generate code without the JSON.
-- ❌ Mounting the OpenAPI endpoints under a different prefix than the REST API — Datom has to know two base URLs.
+- ❌ Adding a `server.servlet.context-path` (e.g. `/api/v1`) later — it would shift every OpenAPI endpoint away from the `/v3/api-docs` and `/swagger-ui.html` paths Datom already consumes and break the published contract.
 
 ### 6. Result-mapping at the HTTP boundary
 
@@ -244,7 +249,7 @@ Canonical sources this skill defers to (do NOT duplicate their content here — 
 
 - **`AGENTS.md §4`** — *API documentation with Swagger (SpringDoc OpenAPI)* — the project's golden rule for REST contract documentation; the source from which this content was extracted.
 - **`docs/architecture/adr/ADR-002-stack-tecnológico.md` §2.7 + §9** — *Documentación API* — the architectural justification (SpringDoc OpenAPI 2.x with Spring Boot 4.x, Jakarta annotations, grouping by `@Tag`).
-- **`docs/architecture/adr/ADR-002-stack-tecnológico.md` §10** — *Versionado de API* — the `/api/v1` context-path contract that all OpenAPI endpoints inherit.
+- **`docs/architecture/adr/ADR-002-stack-tecnológico.md` §10** — *Versionado de API* — the historical versioned-prefix decision; the bridge no longer mounts a context path, so the live routes are the ones in `AGENTS.md §4` (the ADR is kept as historical record).
 - **`docs/architecture/adr/ADR-064-controladores-agnosticos-al-adaptador-erp.md`** — *Controllers agnósticos al adaptador ERP* — the vendor neutrality of the HTTP layer (§7): the selector chooses the adapter, never the endpoint.
 - **`docs/requirements/SPEC.md`** — *RF/RNF* — the inputs that drive which endpoints exist; the response-codes table for each RF is declared in its `§X.X Respuesta` section.
 

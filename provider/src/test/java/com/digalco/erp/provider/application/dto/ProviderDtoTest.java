@@ -133,6 +133,30 @@ class ProviderDtoTest {
             assertThat(p.contact()).isNull();
             assertThat(p.identification().code().value()).isEqualTo(Provider3366.CODE);
         }
+
+        @Test
+        @DisplayName("a present but all-empty contact DTO cascades to the aggregate as a null contact")
+        void emptyContactDto() {
+            ProviderDto d = new ProviderDto(
+                    idDto(Provider3366.LEGAL_NAME), commercialDto(), paymentMethodDto(),
+                    addressDto(), new ProviderContactDto(null, null, null, null, null),
+                    LocalDateTime.of(2024, 1, 15, 9, 30), "VIP", true);
+            assertThat(d.toDomain().contact())
+                    .as("a contact DTO with no data at all normalizes to no contact")
+                    .isNull();
+        }
+
+        @Test
+        @DisplayName("a present contact DTO with placeholder names cascades to the aggregate as a null contact")
+        void placeholderContactDto() {
+            ProviderDto d = new ProviderDto(
+                    idDto(Provider3366.LEGAL_NAME), commercialDto(), paymentMethodDto(),
+                    addressDto(), new ProviderContactDto(null, null, null, ".", "-"),
+                    LocalDateTime.of(2024, 1, 15, 9, 30), "VIP", true);
+            assertThat(d.toDomain().contact())
+                    .as("'.' and '-' mean 'not provided' — with nothing else there is no contact")
+                    .isNull();
+        }
     }
 
     @Nested

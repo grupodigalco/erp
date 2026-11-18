@@ -22,13 +22,6 @@ class ContactPersonLastNameTest {
             assertThat(new ContactPersonLastName("Pérez").value()).isEqualTo("Pérez");
         }
 
-        @ParameterizedTest(name = "blank value → accepted ({0})")
-        @ValueSource(strings = {"", "   ", "\t"})
-        @DisplayName("blank value is accepted (only null rejected)")
-        void blank_accepted(String candidate) {
-            assertThat(ContactPersonLastName.create(candidate).value()).isEqualTo(candidate);
-        }
-
         @Test
         @DisplayName("two instances with the same value are equal (record semantics)")
         void equality_byValue() {
@@ -36,13 +29,6 @@ class ContactPersonLastNameTest {
             ContactPersonLastName b = ContactPersonLastName.create("García");
             assertThat(a).isEqualTo(b);
             assertThat(a.hashCode()).isEqualTo(b.hashCode());
-        }
-
-        @Test
-        @DisplayName("two instances with different blank values are NOT equal (each blank is its own value)")
-        void inequality_byDifferentBlanks() {
-            assertThat(ContactPersonLastName.create(""))
-                    .isNotEqualTo(ContactPersonLastName.create("   "));
         }
     }
 
@@ -54,6 +40,16 @@ class ContactPersonLastNameTest {
         @DisplayName("null → InvalidNameException(fieldName=\"contactPersonLastName\")")
         void null_rejected() {
             assertThatThrownBy(() -> ContactPersonLastName.create(null))
+                    .isInstanceOf(InvalidNameException.class)
+                    .satisfies(ex -> assertThat(((InvalidNameException) ex).fieldName())
+                            .isEqualTo("contactPersonLastName"));
+        }
+
+        @ParameterizedTest(name = "blank value → rejected ({0})")
+        @ValueSource(strings = {"", "   ", "\t"})
+        @DisplayName("blank → InvalidNameException(fieldName=\"contactPersonLastName\")")
+        void blank_rejected(String candidate) {
+            assertThatThrownBy(() -> ContactPersonLastName.create(candidate))
                     .isInstanceOf(InvalidNameException.class)
                     .satisfies(ex -> assertThat(((InvalidNameException) ex).fieldName())
                             .isEqualTo("contactPersonLastName"));

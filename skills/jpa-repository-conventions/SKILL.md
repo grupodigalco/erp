@@ -179,7 +179,7 @@ Score each diagnostic 0 (fail) / 1 (warn) / 2 (pass). Pass band: **6/6**.
 
 ### 6. The single-caller invariant is architectural, not technical
 
-**Core concept:** the decision "no `@Version`, no `@Lock`" rests on **ADR-001 §2.2** (the bridge is a stateless service with one caller). If a future change introduces a second writer — another upstream service that also POSTs to `/api/v1/customers`, or a background rewriter in the bridge itself — **this ADR is revised, not silently patched**. Adding `@Version` then is a one-line annotation; it does not need to be added today.
+**Core concept:** the decision "no `@Version`, no `@Lock`" rests on **ADR-001 §2.2** (the bridge is a stateless service with one caller). If a future change introduces a second writer — another upstream service that also POSTs to `/api/customers/sync`, or a background rewriter in the bridge itself — **this ADR is revised, not silently patched**. Adding `@Version` then is a one-line annotation; it does not need to be added today.
 
 **Why it works:** ADR-001 §2.2 is a **declarative commitment** ("el bridge no retiene información; toda la historia es propiedad de Datom"). If that commitment shifts, the dependent decision shifts. The two ADRs evolve together. Silently adding `@Version` "just in case" violates the single-caller invariant's intent (the bridge is simple; concurrency is upstream's problem) and creates a maintenance burden (a column, a translated exception, a retry loop) that pays off only when the invariant breaks.
 

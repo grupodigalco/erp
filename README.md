@@ -200,16 +200,45 @@ curl http://localhost:8080/actuator/health
 # → {"status":"UP"}
 ```
 
-Swagger UI: `http://localhost:8080/swagger-ui.html` (protegido con Basic auth
-contra el secreto compartido — ver §4 de `AGENTS.md`). El contrato OpenAPI
-se sirve en `/v3/api-docs` (JSON) y `/v3/api-docs.yaml` (YAML); Datom lo
-consume desde ahí.
-
 Toda API REST expuesta por el bridge se documenta con **Swagger** mediante
 SpringDoc OpenAPI (ver [ADR-002 §2.7 y §9](docs/architecture/adr/ADR-002-stack-tecnológico.md)).
 Swagger es el **contrato vivo** que consume Datom: cada endpoint lleva
 `@Tag`, `@Operation` y `@ApiResponse` (ver RNF-3 en
-[`docs/requirements/SPEC.md`](docs/requirements/SPEC.md)).
+[`docs/requirements/SPEC.md`](docs/requirements/SPEC.md)). Las rutas y los
+requisitos de acceso están en **§4 de `AGENTS.md`** y en la adenda §15 de
+[ADR-002](docs/architecture/adr/ADR-002-stack-tecnológico.md) (el bridge no
+monta `server.servlet.context-path` ni versiona las rutas).
+
+### Swagger y OpenAPI en local (perfil `dev`)
+
+El perfil `dev` —el que levantan `docker compose up -d --build`
+(`docker-compose.yml` y `docker-compose.prod.yml`)— sirve el bridge en el puerto
+**8085**; los perfiles `prod` y `local-test` declaran el **8080**.
+
+| Qué | URL (perfil `dev`) |
+|---|---|
+| Swagger UI | `http://localhost:8085/swagger-ui.html` |
+| Contrato OpenAPI (JSON) | `http://localhost:8085/v3/api-docs` |
+| Contrato OpenAPI (YAML) | `http://localhost:8085/v3/api-docs.yaml` |
+
+`/swagger-ui.html` redirige a `/swagger-ui/index.html`. Los tres endpoints exigen
+**Basic Auth** con el rol `DOCS_VIEWER`; en desarrollo las credenciales por
+defecto son:
+
+| Credencial | Valor | Origen |
+|---|---|---|
+| Usuario | `docs-viewer` | `erp.security.swagger-username` (valor por defecto) |
+| Contraseña | `local-dev-token-change-me` | `erp.security.token` (en `dev`: `${API_KEY:local-dev-token-change-me}`; el `.env` del repo trae ese mismo `API_KEY`) |
+
+```bash
+curl -u docs-viewer:local-dev-token-change-me http://localhost:8085/v3/api-docs
+```
+
+El JSON y el YAML son **importables directamente en Postman** —*Import → Raw
+text* pegando el documento, o *Import → Link* con la URL y autenticación Basic—
+y son el mismo contrato que consume Datom. En producción la contraseña la fija
+el despliegue (`erp.security.token`): las credenciales de desarrollo no sirven
+allí.
 
 ## Pruebas manuales de la auditoría de albaranes de venta (RF-7d)
 
