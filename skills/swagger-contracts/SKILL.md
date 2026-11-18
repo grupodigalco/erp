@@ -151,14 +151,17 @@ public record CustomerDto(
 
 ### 5. Auto-generated endpoints and base configuration
 
-**Core concept:** SpringDoc OpenAPI mounts four endpoints at the **server root** — the bridge declares **no** `server.servlet.context-path`:
+**Core concept:** SpringDoc OpenAPI mounts **three** endpoints at the **server root** — the bridge declares **no** `server.servlet.context-path`:
 
-- `/swagger-ui.html` — Swagger UI (browser).
+- `/swagger-ui.html` — Swagger UI (browser). Redirects to `/swagger-ui/index.html`.
 - `/v3/api-docs` — OpenAPI JSON (Datom's client generator reads this).
 - `/v3/api-docs.yaml` — OpenAPI YAML (humans review this).
-- `/v3/api-docs` (with `?group=...`) — grouped views when present.
 
 The REST routes carry their own `/api/...` prefix in the controller (`@RequestMapping("/api/customers")`, `@RequestMapping("/api/sales-notes")`, …), so a request path looks like `/api/customers/sync` — the OpenAPI endpoints are the only ones at the root.
+
+**Authentication:** all of them (`/swagger-ui.html`, `/swagger-ui/**`, `/v3/api-docs*`, `/webjars/**`) require **Basic Auth** with the role `DOCS_VIEWER` (`SecurityConfig.DOCS_PATHS`). The browser prompts for credentials (realm `erp-bridge-docs`) before rendering the UI; the single valid user is `erp.security.swagger-username` (default `docs-viewer`) with `erp.security.token` as password (`SwaggerUserDetailsService`). `try-it-out-enabled: true` works because the browser is already authenticated in that realm.
+
+**Grouped views (future, not today):** the bridge declares **no** `GroupedOpenApi` bean, so the contract is served as a single definition and the UI shows no definition selector. `/v3/api-docs/{group}` (e.g. `/v3/api-docs/v1`) does not exist — it would only appear if a `GroupedOpenApi` bean were added, and it is the natural home for a future API-version split (see `ADR-002 §15`).
 
 The minimum configuration in `app/src/main/resources/application.yml`:
 
@@ -171,7 +174,7 @@ springdoc:
     path: /v3/api-docs
 ```
 
-**Why it works:** the `try-it-out-enabled: true` flag lets Datom poke endpoints from the Swagger UI during integration testing; without it, they have to deploy a curl script. The `path` overrides pin the OpenAPI endpoints at the server root, exactly where Datom already consumes them (`/v3/api-docs`), matching `AGENTS.md §4`.
+**Why it works:** the `try-it-out-enabled: true` flag lets Datom poke endpoints from the Swagger UI during integration testing; without it, they have to deploy a curl script. The `path` values pin the OpenAPI endpoints at the server root, exactly where Datom already consumes them (`/v3/api-docs`), matching `AGENTS.md §4` (both `path` values are SpringDoc's defaults — the block documents them, it does not override them).
 
 **Anti-pattern:**
 

@@ -91,7 +91,9 @@ The Wingest counter component lives in **`shared/infrastructure/erp/wingest/coun
 
 Swagger annotations on every controller/endpoint/DTO are mandatory but live in the **`swagger-contracts` skill** (trigger: *@Tag, @Operation, @ApiResponse, @Schema, controller, swagger, openapi, REST contract*). Load it before any controller or DTO change.
 
-The four endpoints are `/swagger-ui.html`, `/v3/api-docs`, `/v3/api-docs.yaml` — the bridge mounts **no** `server.servlet.context-path`, so the OpenAPI endpoints live at the server root and every REST route carries its own `/api/...` prefix (e.g. `/api/customers/sync`, `/api/sales-notes/sync`).
+The three OpenAPI endpoints are `/swagger-ui.html` (redirects to `/swagger-ui/index.html`), `/v3/api-docs` and `/v3/api-docs.yaml` — the bridge mounts **no** `server.servlet.context-path`, so the OpenAPI endpoints live at the server root and every REST route carries its own `/api/...` prefix (e.g. `/api/customers/sync`, `/api/sales-notes/sync`).
+
+Browser access to `/swagger-ui.html` and `/v3/api-docs*` requires **Basic Auth** with the role `DOCS_VIEWER` (`SecurityConfig.DOCS_PATHS`); the browser prompts for the credentials of the single swagger user. The bridge declares **no** `GroupedOpenApi` bean, so the contract is a single definition with no version selector and `/v3/api-docs/v1` does not exist.
 
 ---
 
