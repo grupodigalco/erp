@@ -91,7 +91,7 @@ The Wingest counter component lives in **`shared/infrastructure/erp/wingest/coun
 
 Swagger annotations on every controller/endpoint/DTO are mandatory but live in the **`swagger-contracts` skill** (trigger: *@Tag, @Operation, @ApiResponse, @Schema, controller, swagger, openapi, REST contract*). Load it before any controller or DTO change.
 
-The four endpoints are `/api/v1/swagger-ui.html`, `/api/v1/v3/api-docs`, `/api/v1/v3/api-docs.yaml` (with `server.servlet.context-path=/api/v1`).
+The four endpoints are `/swagger-ui.html`, `/v3/api-docs`, `/v3/api-docs.yaml` — the bridge mounts **no** `server.servlet.context-path`, so the OpenAPI endpoints live at the server root and every REST route carries its own `/api/...` prefix (e.g. `/api/customers/sync`, `/api/sales-notes/sync`).
 
 ---
 
@@ -151,7 +151,7 @@ Resist `@Data`, `@Builder`, etc. Verbose = the design wants a `record` or a diff
 | [`README.md`](README.md) | Overview, commands, current state. |
 | [`docs/requirements/SPEC.md`](docs/requirements/SPEC.md) | Numbered RF/RNFs (RF-1..RF-8) — drives all use cases. |
 | [ADR-001](docs/architecture/adr/ADR-001-patrón-comunicacion-persistencia-bridge-erp.md) | Communication pattern (sync REST, stateless bridge, JDBC). |
-| [ADR-002](docs/architecture/adr/ADR-002-stack-tecnológico.md) | Stack decisions; §5 Clean Architecture (amended 2026-11-09: §5.4 the domain purity guard — no framework reference in `domain/`, verified by the shared scanner), §2.7+§9 OpenAPI. **Enmendado por ADR-070**: §4.2 (estructura interna por módulo) y §6 (convención de paquetes) admiten la partición por subdominio. |
+| [ADR-002](docs/architecture/adr/ADR-002-stack-tecnológico.md) | Stack decisions; §5 Clean Architecture (amended 2026-11-09: §5.4 the domain purity guard — no framework reference in `domain/`, verified by the shared scanner), §2.7+§9 OpenAPI. **Enmendado por ADR-070**: §4.2 (estructura interna por módulo) y §6 (convención de paquetes) admiten la partición por subdominio. **Enmendado por su §15** (2026-11-18): el bridge **no** monta `server.servlet.context-path=/api/v1` ni versiona las rutas — los controllers exponen `/api/...` directamente y OpenAPI vive en la raíz (`/v3/api-docs`). |
 | [ADR-003](docs/architecture/adr/ADR-003-customer-construction-strategy.md) | Customer aggregate construction strategy. |
 | [ADR-004](docs/architecture/adr/ADR-004-coexistencia-multiples-adaptadores-erp-externo.md) | Per-module multi-adapter coexistence (Wingest + SQLpyme). |
 | [ADR-005](docs/architecture/adr/ADR-005-cross-erp-lookup-adapter-convention.md) | Cross-ERP lookup adapters in `shared/` + reference-data projections. |
@@ -236,7 +236,7 @@ This project ships Agent Skills (per the agentskills.io spec) under `skills/`. E
 | Skill | Triggers (excerpt) | Source of truth |
 |---|---|---|
 | `clean-architecture` | module boundary, port, adapter, layer, dependency direction, @Autowired, JPA entity in use case, reference data, postal-code lookup | ADR-002 §5 + ADR-005 + this §2 |
-| `swagger-contracts` | @Tag, @Operation, @ApiResponse, @Schema, controller, REST contract, Datom contract | ADR-002 §2.7 + §9 + §10 + this §4 |
+| `swagger-contracts` | @Tag, @Operation, @ApiResponse, @Schema, controller, REST contract, Datom contract | ADR-002 §2.7 + §9 + §15 (con §10 como registro histórico) + this §4 |
 | `tdd-strict` | TDD, test first, red green refactor, mock external, Testcontainers, no mock on SUT | this §5 + ADR-002 §7 + ADR-019 + ADR-020 |
 | `erp-gateway-naming` | gateway naming, Erp*Gateway, Wingest*Gateway, vendor, @ConditionalOnProperty, erp.adapter | ADR-008 + ADR-005 + ADR-018 |
 | `truncation-policy` | truncate, round-trip, derived field, CIF too long, IBAN length, 422 validation, mapper MAX, varchar overflow | ADR-009 |

@@ -8,6 +8,7 @@
 | **Fecha** | 2026-07-30 |
 | **Sustituye a** | — |
 | **Reemplazado por** | — |
+| **Enmendas** | [§15](#15-adenda-2026-11-18-el-bridge-no-monta-serverservletcontext-path-y-no-versiona-las-rutas) (adenda 2026-11-18): el bridge no monta `server.servlet.context-path=/api/v1` ni versiona las rutas. |
 | **Decisiones relacionadas** | [ADR-001](./ADR-001-patrón-comunicacion-persistencia-bridge-erp.md) |
 
 ---
@@ -545,3 +546,45 @@ Este ADR debe reevaluarse cuando se cumpla **cualquiera** de:
 - **ADR-00X**: Cuando se aborden RF-9..RF-12, revisar si las decisiones aquí tomadas (JPA, Resilience4j, Result pattern) siguen siendo las óptimas.
 - **Configuración externa**: considerar externalización de configuración a Consul / Spring Cloud Config si el número de instancias crece.
 - **Observabilidad**: completar con tracing distribuido (OpenTelemetry) cuando haya múltiples instancias.
+
+---
+
+## 15. Adenda (2026-11-18): el bridge no monta `server.servlet.context-path` y no versiona las rutas
+
+> Esta adenda **no reescribe** §1 a §14: quedan como registro histórico de la decisión y de
+> su razonamiento. Sólo **añade** el estado factual posterior: lo que hoy expone la
+> aplicación.
+
+### 15.1 Qué es cierto hoy
+
+**§10 (Versionado de API) describe un prefijo `/api/v1/...` que la aplicación no monta.**
+El estado real es:
+
+| Elemento | Estado real | Evidencia |
+|---|---|---|
+| `server.servlet.context-path` | **No declarado** en ningún perfil (`application.yml`, `-dev`, `-prod`, `-test`, `-local-test`) | `app/src/main/resources/` |
+| Prefijo de las rutas REST | **`/api/...` declarado por controller**, no por el contexto del servlet | `@RequestMapping("/api/customers")`, `("/api/providers")`, `("/api/products")`, `("/api/sales-notes")`, `("/api/purchase-notes")` |
+| Versión en la ruta | **Ninguna**: no hay `/v1` (ni `/api/v1`) en ninguna ruta expuesta | los nueve controllers + `docs/openapi/customer-sync-openapi.{json,yaml}` (`"/api/customers/sync"`) |
+| Endpoints OpenAPI | **En la raíz del servidor**: `/swagger-ui.html`, `/v3/api-docs`, `/v3/api-docs.yaml` | `springdoc.*.path` en `application.yml`; `SecurityConfig`; `SwaggerSecurityTest` de `customer/` y `provider/` |
+
+Consecuencia: una ruta del bridge se ve como `POST /api/customers/sync` o
+`POST /api/sales-notes/sync`, mientras que el contrato OpenAPI que consume Datom se
+sigue leyendo en `/v3/api-docs` (raíz).
+
+### 15.2 Por qué consta aquí
+
+La mención a `/api/v1` de §10 fue la causa de que `AGENTS.md §4` y la skill
+`swagger-contracts` documentaran un prefijo inexistente, desalineado del contrato ya
+publicado con Datom. La adenda fija el estado factual sin reescribir el texto original:
+**§10 queda como registro histórico de una decisión que nunca se aplicó**.
+
+### 15.3 Alcance y seguimiento
+
+1. La política de versionado de la API REST sigue **pendiente** del ADR-003 previsto en
+   §14 — no se prejuzga aquí cómo ni cuándo se versionaría.
+2. **No se introduce ahora** `server.servlet.context-path`: hacerlo desplazaría los
+   endpoints OpenAPI (`/v3/api-docs`, `/swagger-ui.html`) que Datom ya consume, rompiendo
+   el contrato publicado. Si algún día se adoptase, sería una decisión con ADR propio y
+   coordinación previa con Datom.
+3. `AGENTS.md §4`, la skill `swagger-contracts` y la skill `jpa-repository-conventions`
+   quedan alineadas con esta adenda.
