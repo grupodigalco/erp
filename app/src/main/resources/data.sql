@@ -123,6 +123,7 @@ INSERT INTO poblacio (CODPOS, POB, PROV, PAIS, CODPAIS) VALUES ('LA00000',  N'SI
 INSERT INTO poblacio (CODPOS, POB, PROV, PAIS, CODPAIS) VALUES ('M15 8HF',  N'MILTON KEYNES',        N'Buckinghamshire',         N'REINO UNIDO',            'GB');
 INSERT INTO poblacio (CODPOS, POB, PROV, PAIS, CODPAIS) VALUES ('SL1 5AN',  N'SLOUGH',               N'Berkshire',               N'Reino Unido',            'GB');
 INSERT INTO poblacio (CODPOS, POB, PROV, PAIS, CODPAIS) VALUES ('TA21 9PZ', N'WELLINGTON',           N'Somerset',                N'REINO UNIDO',            'GB');
+INSERT INTO poblacio (CODPOS, POB, PROV, PAIS, CODPAIS) VALUES ('540252',   N'TARGU MURES',          N'Mures',                   N'RUMANÍA', 'RO');
 -- forpag — payment-method codes for the LocatePaymentMethodUseCase lookup.
 -- The code XI ("Transferencia Internac. UE") below is the payment method of the
 -- provider 3366 seeded further down: it is registered here, so do not add it
