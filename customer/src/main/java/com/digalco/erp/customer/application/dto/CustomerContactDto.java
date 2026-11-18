@@ -1,12 +1,12 @@
 package com.digalco.erp.customer.application.dto;
 
+import com.digalco.erp.shared.application.mapper.ContactDtoMapper;
 import com.digalco.erp.shared.domain.valueobjects.contact.Contact;
 import com.digalco.erp.shared.domain.valueobjects.name.ContactPersonFirstName;
 import com.digalco.erp.shared.domain.valueobjects.name.ContactPersonLastName;
 import com.digalco.erp.shared.domain.valueobjects.contact.PhoneNumber;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Email;
-import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 
 @Schema(description = "Datos de contacto del cliente: teléfono, email y persona de contacto.")
@@ -25,11 +25,10 @@ public record CustomerContactDto(
         @Email
         String email,
 
-        @Schema(description = "Nombre de la persona de contacto del cliente (no puede estar vacío)", example = "Juan")
-        @NotBlank
+        @Schema(description = "Nombre de la persona de contacto del cliente. Opcional: en blanco, \".\" o \"-\" significa \"no informado\".", example = "Juan")
         String contactPersonFirstName,
 
-        @Schema(description = "Apellido de la persona de contacto del cliente. Puede estar vacío (algunas personas no tienen apellido).", example = "Pérez")
+        @Schema(description = "Apellido de la persona de contacto del cliente. Opcional: en blanco, \".\" o \"-\" significa \"no informado\".", example = "Pérez")
         String contactPersonLastName
 ) {
 
@@ -51,10 +50,6 @@ public record CustomerContactDto(
     }
 
     public Contact toDomain() {
-        return Contact.create(
-                PhoneNumber.create(phonePrefix, phoneNumber),
-                com.digalco.erp.shared.domain.valueobjects.contact.Email.create(email),
-                ContactPersonFirstName.create(contactPersonFirstName),
-                ContactPersonLastName.create(contactPersonLastName));
+        return ContactDtoMapper.toDomain(phonePrefix, phoneNumber, email, contactPersonFirstName, contactPersonLastName);
     }
 }

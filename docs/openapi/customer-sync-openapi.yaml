@@ -199,17 +199,14 @@ components:
           example: user@example.com
         contactPersonFirstName:
           type: string
-          description: Nombre de la persona de contacto del cliente (no puede estar
-            vacío)
+          description: "Nombre de la persona de contacto del cliente. Opcional: en blanco,
+            \".\" o \"-\" significa \"no informado\"."
           example: Juan
-          minLength: 1
         contactPersonLastName:
           type: string
-          description: Apellido de la persona de contacto del cliente. Puede estar
-            vacío (algunas personas no tienen apellido).
+          description: "Apellido de la persona de contacto del cliente. Opcional: en blanco,
+            \".\" o \"-\" significa \"no informado\"."
           example: Pérez
-      required:
-      - contactPersonFirstName
     CustomerDto:
       type: object
       description: Datos de un cliente enviado por Datom para sincronizarlo en el
