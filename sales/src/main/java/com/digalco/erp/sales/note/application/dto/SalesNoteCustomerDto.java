@@ -7,11 +7,11 @@ import jakarta.validation.constraints.NotNull;
 public record SalesNoteCustomerDto(
 
         @NotNull
-        @Schema(description = "Código del cliente", example = "1001")
+        @Schema(description = "Código del cliente", example = "205")
         Integer code,
 
         @NotNull
-        @Schema(description = "Nombre comercial del cliente", example = "Cliente Uno S.L.")
+        @Schema(description = "Nombre comercial del cliente", example = "GRUPO DIGALCO")
         String tradeName
 ) {
 }

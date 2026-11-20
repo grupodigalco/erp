@@ -21,17 +21,17 @@ public record SalesNoteVatBreakdownLineDto(
 
         @NotNull
         @Digits(integer = 15, fraction = 2)
-        @Schema(description = "Base imponible de esta línea del desglose", example = "800.00")
+        @Schema(description = "Base imponible de esta línea del desglose", example = "1215.00")
         BigDecimal taxableBase,
 
         @NotNull
         @Digits(integer = 15, fraction = 2)
-        @Schema(description = "Cuota de IVA de esta línea del desglose", example = "168.00")
+        @Schema(description = "Cuota de IVA de esta línea del desglose", example = "255.15")
         BigDecimal taxAmount,
 
         @NotNull
         @Digits(integer = 15, fraction = 2)
-        @Schema(description = "Importe total de esta línea del desglose", example = "968.00")
+        @Schema(description = "Importe total de esta línea del desglose", example = "1470.15")
         BigDecimal totalAmount
 ) {
 }

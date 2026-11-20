@@ -21,16 +21,17 @@ import java.math.BigDecimal;
 @Schema(description = ProviderSchemaDescriptions.PROVIDER_IDENTIFICATION_DESC)
 public record ProviderIdentificationDto(
 
-        @Schema(description = "Código interno del proveedor en Datom", example = "1")
+        @Schema(description = "Código interno del proveedor en Datom", example = "3366")
         Integer code,
 
-        @Schema(description = "País fiscal del proveedor (código ISO alpha-2 + nombre)")
+        @Schema(description = "País fiscal del proveedor (código ISO alpha-2 + nombre)",
+                example = "{\"countryCode\":\"DE\",\"name\":\"Alemania\"}")
         CountryDto country,
 
-        @Schema(description = "Tipo de residencia fiscal del proveedor (SPAIN, EU, NON_EU, CANARY_ISLANDS)", example = "SPAIN")
+        @Schema(description = "Tipo de residencia fiscal del proveedor (SPAIN, EU, NON_EU, CANARY_ISLANDS)", example = "EU")
         ResidenceType residenceType,
 
-        @Schema(description = "Número de identificación fiscal del proveedor (NIF/CIF/VAT) sin prefijo de país", example = "12345678")
+        @Schema(description = "Número de identificación fiscal del proveedor (NIF/CIF/VAT) sin prefijo de país", example = "146349520")
         String vatNumber,
 
         @Schema(description = "Tipo de documento de identificación fiscal del proveedor (NIF_CIF_NIE, NIF_IVA, PASSPORT, OFFICIAL_DOCUMENT, RESIDENCE_CERTIFICATE, OTHER_DOCUMENT, NOT_CENSUSED)", example = "NIF_CIF_NIE")
@@ -39,21 +40,21 @@ public record ProviderIdentificationDto(
         @Schema(description = "Tipo de persona del proveedor (PHYSICAL = física, LEGAL = jurídica)", example = "LEGAL")
         PersonType personType,
 
-        @Schema(description = "Régimen de IVA del proveedor en Datom: código del catálogo de regímenes (2 caracteres alfanuméricos, p. ej. R1). Se acepta con cualquier combinación de mayúsculas y minúsculas y se normaliza a mayúsculas. El mapeo al ERP Externo se resuelve en el adaptador.", example = "R1")
+        @Schema(description = "Régimen de IVA del proveedor en Datom: código del catálogo de regímenes (2 caracteres alfanuméricos, p. ej. R1). Se acepta con cualquier combinación de mayúsculas y minúsculas y se normaliza a mayúsculas. El mapeo al ERP Externo se resuelve en el adaptador.", example = "null", nullable = true)
         String vatRegime,
 
-        @Schema(description = "Porcentaje de gastos financieros del proveedor (0.00 a 100.00, 2 decimales)", example = "15.00")
+        @Schema(description = "Porcentaje de gastos financieros del proveedor (0.00 a 100.00, 2 decimales)", example = "0.00")
         @Digits(integer = 3, fraction = 2)
         BigDecimal financialExpenseRate,
 
         @Schema(description = "Indica si el proveedor está sujeto a 'inversión del sujeto pasivo' (reverse charge)", example = "false")
         boolean taxInvestment,
 
-        @Schema(description = "Razón social o nombre legal del proveedor (obligatorio)", example = "Proveedor S.L.")
+        @Schema(description = "Razón social o nombre legal del proveedor (obligatorio)", example = "CHG-Meridian AG")
         @NotNull
         String legalName,
 
-        @Schema(description = "Nombre comercial del proveedor. Si es nulo se replica el valor de legalName", example = "Proveedor")
+        @Schema(description = "Nombre comercial del proveedor. Si es nulo se replica el valor de legalName", example = "CHG-Meridian AG")
         String tradeName
 ) {
 

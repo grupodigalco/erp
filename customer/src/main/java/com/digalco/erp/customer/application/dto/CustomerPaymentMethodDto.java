@@ -16,16 +16,16 @@ import java.util.List;
 public record CustomerPaymentMethodDto(
 
         @NotBlank
-        @Schema(description = "Nombre exacto de la forma de pago tal como aparece en la tabla del ERP Externo.", example = "Recibo 30 días")
+        @Schema(description = "Nombre exacto de la forma de pago tal como aparece en la tabla del ERP Externo.", example = "Recibo a la Vista")
         String paymentMethod,
 
-        @Schema(description = "Días fijos de vencimiento dentro del mes (1..31). Lista opcional — los clientes sin días fijos son los más habituales (la fecha de vencimiento se calcula sumando el plazo al emisor).", example = "[5, 20]")
+        @Schema(description = "Días fijos de vencimiento dentro del mes (1..31). Lista opcional — los clientes sin días fijos son los más habituales (la fecha de vencimiento se calcula sumando el plazo al emisor).", example = "[]")
         List<Integer> paymentDays,
 
-        @Schema(description = "Días entre pagos consecutivos (próximo vencimiento − vencimiento anterior). Opcional. Ejemplo: 'Recibo 30/60 días' → 30. Rango válido: [1, 999].", example = "30", nullable = true)
+        @Schema(description = "Días entre pagos consecutivos (próximo vencimiento − vencimiento anterior). Opcional. Ejemplo: 'Recibo 30/60 días' → 30. Rango válido: [1, 999].", example = "null", nullable = true)
         Integer intervalDays,
 
-        @Schema(description = "Número total de vencimientos que componen la forma de pago. Opcional. Ejemplo: 'Recibo 30 días' → 1; 'Recibo 30/60 días' → 2. Rango válido: [1, 999].", example = "2", nullable = true)
+        @Schema(description = "Número total de vencimientos que componen la forma de pago. Opcional. Ejemplo: 'Recibo 30 días' → 1; 'Recibo 30/60 días' → 2. Rango válido: [1, 999].", example = "1", nullable = true)
         Integer numberOfPayments
 ) {
 

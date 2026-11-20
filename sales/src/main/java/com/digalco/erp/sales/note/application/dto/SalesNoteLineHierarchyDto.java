@@ -17,10 +17,11 @@ public record SalesNoteLineHierarchyDto(
         String role,
 
         @Schema(description = "Número de línea del padre (obligatorio en los roles que no son STANDALONE ni PACK_HEADER)",
-                example = "2")
+                example = "null", nullable = true)
         Integer parentLineNumber,
 
-        @Schema(description = "true sólo para el componente principal de un pack (null equivale a false)", example = "true")
+        @Schema(description = "true sólo para el componente principal de un pack (null equivale a false)",
+                example = "null", nullable = true)
         Boolean mainComponent
 ) {
 }

@@ -18,7 +18,7 @@ public record ProviderCommercialDto(
         @Schema(description = "Estado ISO del proveedor (NONE, CERTIFICATE_APPROVED, HISTORY_APPROVED, TRIAL_APPROVED, REJECTED_APPROVED, REJECTED). Token de dominio en inglés; un valor desconocido se rechaza con 400.", example = "NONE")
         String isoStatus,
 
-        @Schema(description = "Agente comercial del proveedor", example = "Zoca")
+        @Schema(description = "Agente comercial del proveedor", example = "DIGALCO")
         String agent,
 
         @Schema(description = "Tipo de portes del proveedor (PAID = pagados, DUE = debidos)", example = "PAID")

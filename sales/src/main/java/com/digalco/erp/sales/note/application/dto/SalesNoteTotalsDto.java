@@ -12,12 +12,12 @@ public record SalesNoteTotalsDto(
 
         @NotNull
         @Digits(integer = 15, fraction = 2)
-        @Schema(description = "Base imponible total", example = "1000.00")
+        @Schema(description = "Base imponible total", example = "1215.00")
         BigDecimal taxableBase,
 
         @NotNull
         @Digits(integer = 15, fraction = 2)
-        @Schema(description = "Cuota de IVA total", example = "210.00")
+        @Schema(description = "Cuota de IVA total", example = "255.15")
         BigDecimal taxAmount,
 
         @NotNull
@@ -27,12 +27,14 @@ public record SalesNoteTotalsDto(
 
         @NotNull
         @Digits(integer = 15, fraction = 2)
-        @Schema(description = "Total del documento", example = "1210.00")
+        @Schema(description = "Total del documento", example = "1470.15")
         BigDecimal total,
 
         @NotNull
         @Valid
-        @Schema(description = "Desglose de IVA por tipo impositivo (puede estar vacío)")
+        @Schema(description = "Desglose de IVA por tipo impositivo (puede estar vacío)",
+                example = "[{\"vatType\":\"STANDARD\",\"percentage\":21.00,\"taxableBase\":1215.00,"
+                        + "\"taxAmount\":255.15,\"totalAmount\":1470.15}]")
         List<SalesNoteVatBreakdownLineDto> breakdown
 ) {
 }

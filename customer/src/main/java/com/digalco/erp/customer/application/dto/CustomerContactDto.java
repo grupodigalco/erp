@@ -17,18 +17,18 @@ public record CustomerContactDto(
         String phonePrefix,
 
         @Schema(description = "Número de teléfono local (sólo dígitos, máximo 15 según E.164)",
-                example = "981123456", maxLength = 15)
+                example = "604038234", maxLength = 15)
         @Pattern(regexp = "\\d+")
         String phoneNumber,
 
-        @Schema(description = "Correo electrónico del cliente", example = "user" + "@" + "example.com")
+        @Schema(description = "Correo electrónico del cliente", example = "tomycedeira@gmail.com")
         @Email
         String email,
 
-        @Schema(description = "Nombre de la persona de contacto del cliente. Opcional: en blanco, \".\" o \"-\" significa \"no informado\".", example = "Juan")
+        @Schema(description = "Nombre de la persona de contacto del cliente. Opcional: en blanco, \".\" o \"-\" significa \"no informado\".", example = "TOMY")
         String contactPersonFirstName,
 
-        @Schema(description = "Apellido de la persona de contacto del cliente. Opcional: en blanco, \".\" o \"-\" significa \"no informado\".", example = "Pérez")
+        @Schema(description = "Apellido de la persona de contacto del cliente. Opcional: en blanco, \".\" o \"-\" significa \"no informado\".", example = "MARTÍNEZ")
         String contactPersonLastName
 ) {
 

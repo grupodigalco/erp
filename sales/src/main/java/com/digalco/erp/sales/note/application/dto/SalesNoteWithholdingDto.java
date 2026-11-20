@@ -14,11 +14,11 @@ public record SalesNoteWithholdingDto(
         BigDecimal rate,
 
         @Digits(integer = 15, fraction = 2)
-        @Schema(description = "Base imponible de la retención (opcional)", example = "1000.00")
+        @Schema(description = "Base imponible de la retención (opcional)", example = "1215.00")
         BigDecimal base,
 
         @Digits(integer = 15, fraction = 2)
-        @Schema(description = "Importe retenido (opcional)", example = "150.00")
+        @Schema(description = "Importe retenido (opcional)", example = "182.25")
         BigDecimal amount
 ) {
 }

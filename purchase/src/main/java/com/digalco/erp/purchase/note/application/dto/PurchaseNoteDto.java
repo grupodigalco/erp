@@ -30,24 +30,31 @@ public record PurchaseNoteDto(
 
         @NotNull
         @Valid
-        @Schema(description = "Fechas del documento (sólo la fecha de pedido es obligatoria)")
+        @Schema(description = "Fechas del documento (sólo la fecha de pedido es obligatoria)",
+                example = "{\"issueDate\":\"01-03-2026\",\"deliveryDate\":\"05-03-2026\","
+                        + "\"orderDate\":\"25-02-2026\"}")
         Dates dates,
 
         @NotNull
         @Valid
-        @Schema(description = "Referencias externas del albarán (las tres son opcionales)")
+        @Schema(description = "Referencias externas del albarán (las tres son opcionales)",
+                example = "{\"orderReference\":\"PED-2026-42\",\"customerOrderReference\":null,"
+                        + "\"webOrderReference\":null}")
         References references,
 
         @NotNull
         @Valid
-        @Schema(description = "Proveedor del albarán de compra")
+        @Schema(description = "Proveedor del albarán de compra",
+                example = "{\"code\":3366,\"tradeName\":\"CHG-Meridian AG\"}")
         Provider provider,
 
-        @Schema(description = "Nombre del agente comercial (opcional)", example = "Agente Comercial")
+        @Schema(description = "Nombre del agente comercial (opcional)", example = "null", nullable = true)
         String commercialAgent,
 
         @Valid
-        @Schema(description = "Forma de pago y condiciones de cobro (opcional)")
+        @Schema(description = "Forma de pago y condiciones de cobro (opcional)",
+                example = "{\"paymentMethod\":\"Transferencia Internac. UE\",\"paymentDays\":[10,20],"
+                        + "\"intervalDays\":30}")
         PaymentMethod paymentMethod,
 
         @Schema(description = "Periodicidad de facturación: DAILY | WEEKLY | MONTHLY | DEPOSIT30 (opcional)",
@@ -56,31 +63,54 @@ public record PurchaseNoteDto(
 
         @NotNull
         @Valid
-        @Schema(description = "Configuración fiscal del documento")
+        @Schema(description = "Configuración fiscal del documento",
+                example = "{\"vatRegime\":\"RE\",\"vatExemption\":\"NONE\","
+                        + "\"vatRates\":[{\"vatType\":\"STANDARD\",\"percentage\":21.00}]}")
         TaxConfiguration taxConfiguration,
 
         @NotNull
         @Valid
-        @Schema(description = "Totales del documento ya liquidados")
+        @Schema(description = "Totales del documento ya liquidados",
+                example = "{\"taxableBase\":1508.50,\"taxAmount\":316.79,\"withholdingAmount\":0.00,"
+                        + "\"total\":1825.29,\"breakdown\":[{\"vatType\":\"STANDARD\",\"percentage\":21.00,"
+                        + "\"taxableBase\":1508.50,\"taxAmount\":316.79,\"totalAmount\":1825.29}]}")
         Totals totals,
 
         @Valid
-        @Schema(description = "Datos de portes y entrega (opcional)")
+        @Schema(description = "Datos de portes y entrega (opcional)",
+                example = "{\"transportType\":\"PAID\",\"carrier\":{\"code\":7,\"name\":\"SEUR\"},"
+                        + "\"weight\":13.120,\"tracking\":{\"code\":\"TRK-42\","
+                        + "\"url\":\"https://tracking.example.com/42\"}}")
         ShippingDetails shippingDetails,
 
         @NotNull
         @Valid
-        @Schema(description = "Observaciones del documento")
+        @Schema(description = "Observaciones del documento",
+                example = "{\"publicObservations\":\"Albarán de compra con dos líneas y descuento en cascada\","
+                        + "\"internalObservations\":\"Pendiente de revisar\"}")
         Observations observations,
 
         @NotNull
         @Valid
-        @Schema(description = "Divisa del documento y tipo de cambio oficial")
+        @Schema(description = "Divisa del documento y tipo de cambio oficial",
+                example = "{\"currency\":\"EUR\",\"exchangeRate\":1.000000}")
         Currency currency,
 
         @NotNull
         @Valid
-        @Schema(description = "Líneas del albarán de compra (al menos una línea)")
+        @Schema(description = "Líneas del albarán de compra (al menos una línea)",
+                example = "[{\"lineNumber\":1,\"sku\":\"HP00156\","
+                        + "\"description\":\"Ordenador HP 8000 Elite USDT Reacondicionado\",\"weight\":6.500,"
+                        + "\"quantity\":2.000,\"warrantyDays\":365,\"pricing\":{\"unitCost\":780.00,"
+                        + "\"unitPrice\":850.00,\"discount\":{\"kind\":\"PERCENTAGE_CASCADE\","
+                        + "\"percentageSteps\":[10.00,5.00]}},\"taxInfo\":{\"vatType\":\"STANDARD\","
+                        + "\"vatRate\":21.00},\"serialNumbers\":[\"HP8000ELITE-8X2R51\",\"HP8000ELITE-7T4K92\"],"
+                        + "\"batches\":[]},{\"lineNumber\":2,\"sku\":\"RATUSB\","
+                        + "\"description\":\"Ratón USB Reacondicionado\",\"weight\":0.120,\"quantity\":4.000,"
+                        + "\"warrantyDays\":365,\"pricing\":{\"unitCost\":5.00,\"unitPrice\":15.00,"
+                        + "\"discount\":{\"kind\":\"FIXED_AMOUNT\",\"fixedAmount\":5.00}},"
+                        + "\"taxInfo\":{\"vatType\":\"STANDARD\",\"vatRate\":21.00},\"serialNumbers\":[],"
+                        + "\"batches\":[]}]")
         List<Line> lines
 ) {
 
@@ -102,13 +132,13 @@ public record PurchaseNoteDto(
     @Schema(description = "Referencias externas del albarán (las tres son opcionales)")
     public record References(
 
-            @Schema(description = "Referencia del pedido del proveedor (opcional)", example = "PED-1")
+            @Schema(description = "Referencia del pedido del proveedor (opcional)", example = "PED-2026-42")
             String orderReference,
 
-            @Schema(description = "Referencia del pedido del cliente (opcional)", example = "CLI-1")
+            @Schema(description = "Referencia del pedido del cliente (opcional)", example = "null", nullable = true)
             String customerOrderReference,
 
-            @Schema(description = "Referencia del pedido web (opcional)", example = "WEB-1")
+            @Schema(description = "Referencia del pedido web (opcional)", example = "null", nullable = true)
             String webOrderReference
     ) {
     }
@@ -117,12 +147,12 @@ public record PurchaseNoteDto(
     public record Provider(
 
             @NotNull
-            @Schema(description = "Código del proveedor en el ERP Externo", example = "42")
+            @Schema(description = "Código del proveedor en el ERP Externo", example = "3366")
             Integer code,
 
             @NotBlank
             @Schema(description = "Nombre comercial del proveedor (ausente: la cabecera sólo guarda el código)",
-                    example = "Proveedor Uno")
+                    example = "CHG-Meridian AG")
             String tradeName
     ) {
     }
@@ -131,7 +161,7 @@ public record PurchaseNoteDto(
     public record PaymentMethod(
 
             @NotBlank
-            @Schema(description = "Nombre exacto de la forma de pago", example = "Contado")
+            @Schema(description = "Nombre exacto de la forma de pago", example = "Transferencia Internac. UE")
             String paymentMethod,
 
             @Schema(description = "Días fijos de vencimiento dentro del mes (opcional)", example = "[10, 20]")
@@ -150,7 +180,7 @@ public record PurchaseNoteDto(
     public record TaxConfiguration(
 
             @NotBlank
-            @Schema(description = "Código del régimen fiscal (2 caracteres)", example = "R1")
+            @Schema(description = "Código del régimen fiscal (2 caracteres)", example = "RE")
             String vatRegime,
 
             @NotBlank
@@ -159,11 +189,13 @@ public record PurchaseNoteDto(
 
             @NotNull
             @Valid
-            @Schema(description = "Tipos impositivos aplicables al documento (puede estar vacía)")
+            @Schema(description = "Tipos impositivos aplicables al documento (puede estar vacía)",
+                    example = "[{\"vatType\":\"STANDARD\",\"percentage\":21.00}]")
             List<VatRate> vatRates,
 
             @Valid
-            @Schema(description = "Retención de IRPF (opcional: si se omite, el documento no lleva retención)")
+            @Schema(description = "Retención de IRPF (opcional: si se omite, el documento no lleva retención)",
+                    example = "null", nullable = true)
             Withholding withholding
     ) {
     }
@@ -201,11 +233,11 @@ public record PurchaseNoteDto(
     public record Totals(
 
             @NotNull
-            @Schema(description = "Base imponible total", example = "50.00")
+            @Schema(description = "Base imponible total", example = "1508.50")
             BigDecimal taxableBase,
 
             @NotNull
-            @Schema(description = "Cuota de IVA total", example = "10.50")
+            @Schema(description = "Cuota de IVA total", example = "316.79")
             BigDecimal taxAmount,
 
             @NotNull
@@ -213,12 +245,14 @@ public record PurchaseNoteDto(
             BigDecimal withholdingAmount,
 
             @NotNull
-            @Schema(description = "Total del documento", example = "60.50")
+            @Schema(description = "Total del documento", example = "1825.29")
             BigDecimal total,
 
             @NotNull
             @Valid
-            @Schema(description = "Desglose de IVA por categoría (puede estar vacío)")
+            @Schema(description = "Desglose de IVA por categoría (puede estar vacío)",
+                    example = "[{\"vatType\":\"STANDARD\",\"percentage\":21.00,\"taxableBase\":1508.50,"
+                            + "\"taxAmount\":316.79,\"totalAmount\":1825.29}]")
             List<BreakdownLine> breakdown
     ) {
     }
@@ -235,15 +269,15 @@ public record PurchaseNoteDto(
             BigDecimal percentage,
 
             @NotNull
-            @Schema(description = "Base imponible de la línea del desglose", example = "50.00")
+            @Schema(description = "Base imponible de la línea del desglose", example = "1508.50")
             BigDecimal taxableBase,
 
             @NotNull
-            @Schema(description = "Cuota de IVA de la línea del desglose", example = "10.50")
+            @Schema(description = "Cuota de IVA de la línea del desglose", example = "316.79")
             BigDecimal taxAmount,
 
             @NotNull
-            @Schema(description = "Total de la línea del desglose", example = "60.50")
+            @Schema(description = "Total de la línea del desglose", example = "1825.29")
             BigDecimal totalAmount
     ) {
     }
@@ -256,14 +290,16 @@ public record PurchaseNoteDto(
             String transportType,
 
             @Valid
-            @Schema(description = "Transportista (opcional)")
+            @Schema(description = "Transportista (opcional)",
+                    example = "{\"code\":7,\"name\":\"SEUR\"}")
             Carrier carrier,
 
-            @Schema(description = "Peso en kilogramos (opcional)", example = "12.500")
+            @Schema(description = "Peso en kilogramos (opcional)", example = "13.120")
             BigDecimal weight,
 
             @Valid
-            @Schema(description = "Datos de seguimiento del envío (opcional)")
+            @Schema(description = "Datos de seguimiento del envío (opcional)",
+                    example = "{\"code\":\"TRK-42\",\"url\":\"https://tracking.example.com/42\"}")
             Tracking tracking,
 
             @Schema(description = "Coste de portes (opcional: null significa «sin coste de portes manual»)",
@@ -281,7 +317,7 @@ public record PurchaseNoteDto(
 
             @NotBlank
             @Schema(description = "Nombre del transportista (ausente: la cabecera sólo guarda el código)",
-                    example = "Seur")
+                    example = "SEUR")
             String name
     ) {
     }
@@ -290,11 +326,11 @@ public record PurchaseNoteDto(
     public record Tracking(
 
             @NotBlank
-            @Schema(description = "Código de seguimiento del envío", example = "TRK-1")
+            @Schema(description = "Código de seguimiento del envío", example = "TRK-42")
             String code,
 
             @Schema(description = "URL de seguimiento del envío (ausente: la cabecera sólo guarda el código)",
-                    example = "https://envio.example/1")
+                    example = "https://tracking.example.com/42")
             String url
     ) {
     }
@@ -302,7 +338,8 @@ public record PurchaseNoteDto(
     @Schema(description = "Observaciones del albarán de compra")
     public record Observations(
 
-            @Schema(description = "Observaciones públicas del albarán (opcional)", example = "Entregado en obra")
+            @Schema(description = "Observaciones públicas del albarán (opcional)",
+                    example = "Albarán de compra con dos líneas y descuento en cascada")
             String publicObservations,
 
             @Schema(description = "Observaciones internas del albarán (opcional)", example = "Pendiente de revisar")
@@ -330,15 +367,15 @@ public record PurchaseNoteDto(
             Integer lineNumber,
 
             @NotBlank
-            @Schema(description = "SKU del producto", example = "ART-1")
+            @Schema(description = "SKU del producto", example = "HP00156")
             String sku,
 
             @NotBlank
-            @Schema(description = "Descripción de la línea", example = "Materia prima")
+            @Schema(description = "Descripción de la línea", example = "Ordenador HP 8000 Elite USDT Reacondicionado")
             String description,
 
             @NotNull
-            @Schema(description = "Peso de la línea en kilogramos", example = "1.500")
+            @Schema(description = "Peso de la línea en kilogramos", example = "6.500")
             BigDecimal weight,
 
             @NotNull
@@ -352,20 +389,24 @@ public record PurchaseNoteDto(
 
             @NotNull
             @Valid
-            @Schema(description = "Valoración comercial de la línea")
+            @Schema(description = "Valoración comercial de la línea",
+                    example = "{\"unitCost\":780.00,\"unitPrice\":850.00,"
+                            + "\"discount\":{\"kind\":\"PERCENTAGE_CASCADE\",\"percentageSteps\":[10.00,5.00]}}")
             Pricing pricing,
 
             @NotNull
             @Valid
-            @Schema(description = "Calificación fiscal de la línea")
+            @Schema(description = "Calificación fiscal de la línea",
+                    example = "{\"vatType\":\"STANDARD\",\"vatRate\":21.00}")
             TaxInfo taxInfo,
 
-            @Schema(description = "Números de serie unitarios (opcional; excluyente con los lotes)")
+            @Schema(description = "Números de serie unitarios (opcional; excluyente con los lotes)",
+                    example = "[\"HP8000ELITE-8X2R51\",\"HP8000ELITE-7T4K92\"]")
             List<String> serialNumbers,
 
             @Valid
             @Schema(description = "Asignaciones por lote (opcional; excluyente con los números de serie; "
-                    + "siempre vacía: la línea no guarda los lotes)")
+                    + "siempre vacía: la línea no guarda los lotes)", example = "[]")
             List<BatchAllocation> batches
     ) {
     }
@@ -374,15 +415,16 @@ public record PurchaseNoteDto(
     public record Pricing(
 
             @NotNull
-            @Schema(description = "Coste unitario de la línea", example = "10.00")
+            @Schema(description = "Coste unitario de la línea", example = "780.00")
             BigDecimal unitCost,
 
             @NotNull
-            @Schema(description = "Precio unitario de la línea", example = "15.00")
+            @Schema(description = "Precio unitario de la línea", example = "850.00")
             BigDecimal unitPrice,
 
             @Valid
-            @Schema(description = "Descuento de la línea (opcional)")
+            @Schema(description = "Descuento de la línea (opcional)",
+                    example = "{\"kind\":\"PERCENTAGE_CASCADE\",\"percentageSteps\":[10.00,5.00]}")
             Discount discount
     ) {
     }
@@ -391,13 +433,14 @@ public record PurchaseNoteDto(
     public record Discount(
 
             @NotBlank
-            @Schema(description = "Tipo de descuento: NONE | PERCENTAGE_CASCADE | FIXED_AMOUNT", example = "NONE")
+            @Schema(description = "Tipo de descuento: NONE | PERCENTAGE_CASCADE | FIXED_AMOUNT",
+                    example = "PERCENTAGE_CASCADE")
             String kind,
 
-            @Schema(description = "Escalones porcentuales del descuento en cascada (opcional)", example = "[10, 5]")
+            @Schema(description = "Escalones porcentuales del descuento en cascada (opcional)", example = "[10.00, 5.00]")
             List<BigDecimal> percentageSteps,
 
-            @Schema(description = "Importe del descuento de importe fijo (opcional)", example = "5.00")
+            @Schema(description = "Importe del descuento de importe fijo (opcional)", example = "null", nullable = true)
             BigDecimal fixedAmount
     ) {
     }

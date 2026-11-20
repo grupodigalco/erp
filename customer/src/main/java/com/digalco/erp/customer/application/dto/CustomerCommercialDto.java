@@ -16,23 +16,23 @@ import java.math.BigDecimal;
 @Schema(description = CustomerSchemaDescriptions.CUSTOMER_COMMERCIAL_DESC)
 public record CustomerCommercialDto(
 
-        @Schema(description = "Cadencia de facturación aplicada por el ERP Externo")
+        @Schema(description = "Cadencia de facturación aplicada por el ERP Externo", example = "DAILY")
         BillingType billingType,
 
-        @Schema(description = "Riesgo crediticio máximo autorizado para el cliente (importe en euros, 2 decimales). El formato JSON es estándar (punto decimal); el mapeo al ERP Externo se resuelve fuera del DTO.", example = "1500.00")
+        @Schema(description = "Riesgo crediticio máximo autorizado para el cliente (importe en euros, 2 decimales). El formato JSON es estándar (punto decimal); el mapeo al ERP Externo se resuelve fuera del DTO.", example = "0.00")
         @Digits(integer = 13, fraction = 2)
         BigDecimal creditRisk,
 
-        @Schema(description = "Tipo de cliente por nombre. Datom y ERP Externo deben compartir el mismo nombre exacto; el bridge lo busca en la tabla de tipos de cliente del ERP Externo.", example = "Cliente Final")
+        @Schema(description = "Tipo de cliente por nombre. Datom y ERP Externo deben compartir el mismo nombre exacto; el bridge lo busca en la tabla de tipos de cliente del ERP Externo.", example = "Distribución")
         String customerType,
 
-        @Schema(description = "Agente comercial asignado al cliente por nombre. Datom y ERP Externo deben compartir el mismo nombre exacto; el bridge lo busca en la tabla de agentes del ERP Externo.", example = "Zoca")
+        @Schema(description = "Agente comercial asignado al cliente por nombre. Datom y ERP Externo deben compartir el mismo nombre exacto; el bridge lo busca en la tabla de agentes del ERP Externo.", example = "DIGALCO")
         String agent,
 
         @Schema(description = "Tipo de portes del cliente (PAID = pagados, DUE = debidos). El tercer caso del ERP Externo futuro (asumidos) se deriva en el mapeador, no se modela en el DTO.", example = "PAID")
         TransportType transportType,
 
-        @Schema(description = "Servicio de envío del cliente (texto libre de Datom). El ERP Externo actual no gestiona envíos, por lo que el bridge siempre mapea este valor a 'Servicio Normal'. Si el ERP Externo futuro requiere sincronizar servicios de envío, este campo será el origen.", example = "Servicio Normal")
+        @Schema(description = "Servicio de envío del cliente (texto libre de Datom). El ERP Externo actual no gestiona envíos, por lo que el bridge siempre mapea este valor a 'Servicio Normal'. Si el ERP Externo futuro requiere sincronizar servicios de envío, este campo será el origen.", example = "Portes Pagados")
         String shippingService,
 
         @Schema(type = "string",

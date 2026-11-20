@@ -37,10 +37,10 @@ public record ProviderDto(
 
         @NotNull
         @Schema(description = "Fecha de alta del proveedor en Datom (obligatoria: el bridge rechaza nulls con 422, dd-MM-yyyy HH:mm:ss)",
-                example = "15-01-2024 09:30:00", type = "string", requiredMode = Schema.RequiredMode.REQUIRED)
+                example = "02-11-2026 11:55:49", type = "string", requiredMode = Schema.RequiredMode.REQUIRED)
         LocalDateTime registrationDate,
 
-        @Schema(description = "Observaciones o notas libres del proveedor (sin límite de longitud)")
+        @Schema(description = "Observaciones o notas libres del proveedor (sin límite de longitud)", example = "Nota")
         String notes,
 
         @Schema(description = "Indica si el proveedor está activo en Datom (true) o de baja lógica (false)", example = "true")

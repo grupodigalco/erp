@@ -8,7 +8,7 @@ import java.util.List;
 public record SalesNotePaymentMethodDto(
 
         @NotBlank
-        @Schema(description = "Nombre exacto de la forma de pago", example = "Transferencia Bancaria")
+        @Schema(description = "Nombre exacto de la forma de pago", example = "Recibo a la Vista")
         String paymentMethod,
 
         @Schema(description = "Días fijos de vencimiento dentro del mes (opcional)", example = "[10, 20]")

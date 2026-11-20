@@ -26,7 +26,7 @@ import java.util.List;
 @Schema(description = CustomerSchemaDescriptions.CUSTOMER_IDENTIFICATION_DESC)
 public record CustomerIdentificationDto(
 
-        @Schema(description = "Código interno del cliente en Datom", example = "1")
+        @Schema(description = "Código interno del cliente en Datom", example = "205")
         Integer code,
 
         @Schema(description = "País fiscal del cliente (código ISO alpha-2 + nombre). Obligatorio: sin él el payload está mal formado (400).")
@@ -36,7 +36,7 @@ public record CustomerIdentificationDto(
         @Schema(description = "Tipo de residencia fiscal del cliente (SPAIN, EU, NON_EU, CANARY_ISLANDS)", example = "SPAIN")
         ResidenceType residenceType,
 
-        @Schema(description = "Número de identificación fiscal del cliente (NIF/CIF/VAT) sin prefijo de país", example = "12345678")
+        @Schema(description = "Número de identificación fiscal del cliente (NIF/CIF/VAT) sin prefijo de país", example = "32659953E")
         String vatNumber,
 
         @Schema(description = "Tipo de documento de identificación fiscal del cliente (NIF_CIF_NIE, NIF_IVA, PASSPORT, OFFICIAL_DOCUMENT, RESIDENCE_CERTIFICATE, OTHER_DOCUMENT, NOT_CENSUSED)", example = "NIF_CIF_NIE")
@@ -48,25 +48,25 @@ public record CustomerIdentificationDto(
         @Schema(description = "Régimen de IVA del cliente en Datom: código del catálogo de regímenes (2 caracteres alfanuméricos, p. ej. R1). Se acepta con cualquier combinación de mayúsculas y minúsculas y se normaliza a mayúsculas. El mapeo al ERP Externo se resuelve en el adaptador.", example = "R1")
         String vatRegime,
 
-        @Schema(description = "Porcentaje de retención IRPF del cliente (0.00 a 100.00, 2 decimales)", example = "15.00")
+        @Schema(description = "Porcentaje de retención IRPF del cliente (0.00 a 100.00, 2 decimales)", example = "0.00")
         @Digits(integer = 3, fraction = 2)
         BigDecimal withholdings,
 
         @Schema(description = "Indica si el cliente está sujeto a 'inversión del sujeto pasivo' (reverse charge). Define el perfil fiscal del cliente.", example = "false")
         boolean taxInvestment,
 
-        @Schema(description = "Razón social o nombre legal del cliente (obligatorio)", example = "Acme S.L.")
+        @Schema(description = "Razón social o nombre legal del cliente (obligatorio)", example = "GRUPO DIGALCO")
         @NotNull
         String legalName,
 
-        @Schema(description = "Nombre comercial del cliente. Si es nulo se replica el valor de legalName", example = "Acme")
+        @Schema(description = "Nombre comercial del cliente. Si es nulo se replica el valor de legalName", example = "GRUPO DIGALCO")
         String tradeName,
 
-        @Schema(description = "Actividades del cliente en Datom (lista abierta: 'Particular', 'Empresa', 'Organismo Público', etc.). El cliente tiene al menos una; los valores específicos se mapean en el use case al ERP Externo.", example = "[\"Empresa\"]")
+        @Schema(description = "Actividades del cliente en Datom (lista abierta: 'Particular', 'Empresa', 'Organismo Público', etc.). El cliente tiene al menos una; los valores específicos se mapean en el use case al ERP Externo.", example = "[\"Distribución\"]")
         @NotEmpty
         List<String> activity,
 
-        @Schema(description = "Código del grupo al que pertenece el cliente en Datom. Null para clientes que no pertenecen a ningún grupo. El padre de un grupo es él mismo un cliente cuyo código coincide con este atributo en sus hijos.", example = "1234")
+        @Schema(description = "Código del grupo al que pertenece el cliente en Datom. Null para clientes que no pertenecen a ningún grupo. El padre de un grupo es él mismo un cliente cuyo código coincide con este atributo en sus hijos.", example = "null", nullable = true)
         Integer groupCode
 ) {
 
