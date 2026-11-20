@@ -46,3 +46,4 @@ spring.log
 
 # --- Obsidian (workspace personal del developer, no del proyecto) ---
 docs/.obsidian/
+docs/design/generate_slides.py
