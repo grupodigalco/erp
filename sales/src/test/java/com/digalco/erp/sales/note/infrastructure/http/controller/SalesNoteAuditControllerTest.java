@@ -18,6 +18,7 @@ import com.digalco.erp.shared.application.audit.http.AuditUnexpectedNoteDto;
 import com.digalco.erp.sales.note.application.usecase.AuditSalesNoteBatchUseCase;
 import com.digalco.erp.sales.note.application.usecase.AuditSalesNoteUseCase;
 import com.digalco.erp.sales.note.application.usecase.SalesNotePaymentMethodNotFoundException;
+import com.digalco.erp.sales.note.application.usecase.SalesNotePostalCodeNotFoundException;
 import com.digalco.erp.sales.note.domain.exception.InvalidSalesNoteValueException;
 import com.digalco.erp.shared.application.audit.AuditDiscrepancyCode;
 import com.digalco.erp.shared.application.audit.AuditDiscrepancyScope;
@@ -196,6 +197,21 @@ class SalesNoteAuditControllerTest {
                     .andExpect(status().isUnprocessableContent())
                     .andExpect(jsonPath("$.error").value("payment_method_not_found"))
                     .andExpect(jsonPath("$.message").value(containsString("Transfer")));
+        }
+
+        @Test
+        @DisplayName("an unknown delivery postal code returns 422 with error postal_code_not_found")
+        void unknownDeliveryPostalCode_returns422WithPostalCodeNotFound() throws Exception {
+            when(useCase.execute(any(SalesNoteDto.class)))
+                    .thenThrow(new SalesNotePostalCodeNotFoundException("1501", "ES"));
+
+            mvc.perform(post("/api/sales-notes/audit")
+                            .header("Authorization", "Bearer " + TOKEN)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(NOTE_PAYLOAD))
+                    .andExpect(status().isUnprocessableContent())
+                    .andExpect(jsonPath("$.error").value("postal_code_not_found"))
+                    .andExpect(jsonPath("$.message").value(containsString("1501")));
         }
 
         @Test
