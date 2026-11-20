@@ -127,6 +127,14 @@ Formato: SVG editable a mano, con el mismo vocabulario visual (cajas flotantes p
 
 ---
 
+## 5. Mazo de presentación (`Slices.pptx`)
+
+| Fichero | Qué es |
+|---|---|
+| [`Slices.pptx`](Slices.pptx) | Mazo de presentación del proyecto en formato 16:9. |
+
+---
+
 ## Ruta de lectura recomendada para el día 1
 
 1. Este archivo (5 min).
