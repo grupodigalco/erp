@@ -43,6 +43,7 @@ import com.digalco.erp.shared.application.audit.AuditLineSnapshot;
 import com.digalco.erp.shared.application.audit.AuditSnapshot;
 import com.digalco.erp.shared.application.projection.PaymentMethodProjection;
 import com.digalco.erp.shared.application.usecase.LocatePaymentMethodUseCase;
+import com.digalco.erp.shared.application.usecase.LocatePostalCodeUseCase;
 import com.digalco.erp.shared.result.Result;
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -68,12 +69,15 @@ class AuditSalesNoteBatchUseCaseTest {
 
     private final LocatePaymentMethodUseCase locatePaymentMethodUseCase = mock(LocatePaymentMethodUseCase.class);
 
+    private final LocatePostalCodeUseCase locatePostalCodeUseCase = mock(LocatePostalCodeUseCase.class);
+
     // The notes the external ERP holds, with the issue date that decides whether the range
     // query returns them.
     private final List<ErpNote> erpNotes = new ArrayList<>();
 
     private final AuditSalesNoteBatchUseCase useCase = new AuditSalesNoteBatchUseCase(
-            new SalesNoteAuditor(gateway, new SalesNotePaymentMethodResolver(locatePaymentMethodUseCase)),
+            new SalesNoteAuditor(gateway, new SalesNotePaymentMethodResolver(locatePaymentMethodUseCase),
+                    new SalesNotePostalCodeResolver(locatePostalCodeUseCase)),
             new SalesNoteDtoMapper(),
             gateway);
 
@@ -82,7 +86,7 @@ class AuditSalesNoteBatchUseCaseTest {
         when(locatePaymentMethodUseCase.locate(any()))
                 .thenReturn(new Result.Ok<>(new PaymentMethodProjection(
                         "30", SalesNoteDtoMother.PAYMENT_METHOD_NAME, false)));
-        when(gateway.expectedSnapshot(any(), any()))
+        when(gateway.expectedSnapshot(any(), any(), any()))
                 .thenAnswer(invocation -> {
                     SalesNote note = invocation.getArgument(0);
                     return snapshot(key(note.id().number().value()), columns(AuditColumnKey.CUSTOMER_CODE, "00001"),
@@ -192,7 +196,7 @@ class AuditSalesNoteBatchUseCaseTest {
                 .isInstanceOf(InvalidSalesNoteValueException.class)
                 .hasMessageContaining("to");
 
-        verify(gateway, never()).expectedSnapshot(any(), any());
+        verify(gateway, never()).expectedSnapshot(any(), any(), any());
         verify(gateway, never()).findSnapshot(any());
         verify(gateway, never()).findSnapshotsBetween(any(), any());
     }

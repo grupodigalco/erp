@@ -129,10 +129,10 @@ condiciones del criterio de columna auditable de ADR-071 §2.1 D1.
 | ID | Tarea | Estado |
 |---|---|---|
 | T1 | ADR-071 + enmiendas a ADR-040 y ADR-066 + filas en `AGENTS.md` y `odd/README.md` | ✅ |
-| T2 | `AuditColumnKey`: alta de la clave de cabecera `DELIVERY_POSTAL_CODE` (`PAYMENT_METHOD` ya existe y se reutiliza, no se duplica) — RED primero: test que fije el conjunto | ⬜ |
-| T3 | `SalesNoteAuditor` resuelve la `PostalCodeProjection` y la propaga; `ErpSalesNoteAuditGateway.expectedSnapshot` la recibe; `SalesNoteEntityMapper` expone la sobrecarga con proyección | ⬜ |
-| T4 | `SalesNoteAuditSnapshotMapper` emite las dos columnas (EXACT): el valor canónico esperado y el almacenado | ⬜ |
-| T5 | Tests unitarios: mapper del snapshot, auditor (usa el canónico, no el texto crudo), controlador (200 + discrepancia), guard de read-only | ⬜ |
+| T2 | `AuditColumnKey`: alta de la clave de cabecera `DELIVERY_POSTAL_CODE` (`PAYMENT_METHOD` ya existe y se reutiliza, no se duplica) — RED primero: test que fije el conjunto | ✅ |
+| T3 | `SalesNoteAuditor` resuelve la `PostalCodeProjection` y la propaga; `ErpSalesNoteAuditGateway.expectedSnapshot` la recibe; `SalesNoteEntityMapper` expone la sobrecarga con proyección | ✅ |
+| T4 | `SalesNoteAuditSnapshotMapper` emite las dos columnas (EXACT): el valor canónico esperado y el almacenado | ✅ |
+| T5 | Tests unitarios: mapper del snapshot ✅, auditor ✅, gateway ✅; **pendiente**: controlador (200 + discrepancia) y guard de read-only | 🔶 |
 | T6 | IT `WingestSalesNoteAuditGatewayIT`: mutar `CODPOSENV` y `FORPAG` en la BD ⇒ `HEADER_FIELD_MISMATCH`; y CP no resoluble ⇒ 422 `postal_code_not_found` | ⬜ |
 | T7 | Verificación: `./mvnw -pl sales test`, `./mvnw -pl sales verify` (requiere Docker), `./mvnw verify` | ⬜ |
 | T8 | Cierre documental: estado en README/AGENTS si aplica | ⬜ |
@@ -156,37 +156,55 @@ condiciones del criterio de columna auditable de ADR-071 §2.1 D1.
 
 ## Verification
 
-**Pendiente.** No se ha ejecutado **ningún** comando de build ni de tests: la
-implementación (T2 a T6) todavía no existe. Los comandos previstos son:
+**Ejecutado hasta T4** (el resto sigue pendiente).
 
-| Comando | Qué verifica | Estado |
+| Comando | Qué verifica | Resultado |
 |---|---|---|
-| `./mvnw -pl sales test` | Tests unitarios y de slice del módulo `sales` (T2 a T5) | ⬜ pendiente |
-| `./mvnw -pl sales verify` | Suite completa de `sales` con los IT contra SQL Server real (T6) — requiere Docker | ⬜ pendiente |
-| `./mvnw verify` | Reactor completo, incluidos `shared/` (T2) y `app/` | ⬜ pendiente |
+| `./mvnw -pl shared,sales -am test -Dtest=AuditColumnKeyTest,SalesNoteAuditSnapshotMapperTest` | T2 y T4: la clave nueva del vocabulario y las dos columnas del snapshot | ✅ `AuditColumnKeyTest` 3/0/0 y `SalesNoteAuditSnapshotMapperTest` 19/0/0 — BUILD SUCCESS |
+| `./mvnw -pl sales -am test -Dtest=SalesNoteAuditorTest` | T3: el auditor resuelve el código postal y entrega la proyección canónica | ✅ 10/0/0 — BUILD SUCCESS |
+| `./mvnw -pl sales -am test -Dtest=WingestSalesNoteAuditGatewayTest,...` | T3/T4: el lado esperado lleva el código canónico y el contrato de 58 columnas | ✅ 57/0/0 — BUILD SUCCESS |
+| `./mvnw -pl sales -am test` | Suite completa de `shared/`, `customer/`, `catalog/` y `sales/` | ✅ `sales` 830/0/0, resto SUCCESS — BUILD SUCCESS (29 s) |
 
-Ningún resultado de build o de test se da por válido hasta que estos comandos
-se ejecuten y se registren aquí.
+**Pendiente**: `./mvnw -pl sales verify` (ITs contra SQL Server real — requiere Docker),
+`./mvnw verify` (reactor completo) y el IT de T6.
+
+### Ciclo red → green observado
+
+| Ciclo | RED | GREEN |
+|---|---|---|
+| T2/T4 | `AuditColumnKeyTest` 3 tests, 1 fallo (la clave `DELIVERY_POSTAL_CODE` no existe); `SalesNoteAuditSnapshotMapperTest` 19 tests, 4 fallos (las dos columnas no se emiten) | ambos en verde tras la clave y las dos emisiones |
+| T3 (auditor) | `SalesNoteAuditorTest` 10 tests, 3 fallos: el catálogo no se consulta, la proyección canónica no llega al gateway, el 422 no se lanza | 10/0/0 tras resolver la proyección en el auditor |
+| T4 (gateway) | `WingestSalesNoteAuditGatewayTest` 13 tests, 3 fallos: el snapshot esperado lleva `1501` (el valor del payload) en lugar de `15010` (el canónico), y el contrato pedía 56 columnas en lugar de 58 | 13/0/0 tras pasar la proyección al mapper de entidad |
+
+El RED de T3 y T4 exigió el cambio de firma (`expectedSnapshot` y el constructor del
+auditor): en Java un cambio de contrato no se puede expresar como fallo de aserción
+sin antes fijar la firma. La firma se fijó **sin implementar el comportamiento**, y
+los fallos fueron después de aserción, nunca de compilación.
 
 ## Progress
 
-- **T1 cerrado**: ADR-071 escrita
-  (`docs/architecture/adr/ADR-071-columnas-de-referencia-auditables-albaran-venta.md`),
-  con las enmiendas E1 a §2.6 y E2 a §2.10 de ADR-040 y E3 a §1.4 de ADR-066,
-  más la fila del índice en `AGENTS.md` §7 y la fila del índice en
-  `odd/README.md` (`### sales`).
-- **T2 a T8 pendientes**: sin implementación, sin tests y sin verificación
-  ejecutada.
-- El trabajo está **sin commit**, pendiente de autorización del owner.
-- La rama actual del repositorio es `docs/presentation-slides` (con cambios de
-  documentación sin relación: `docs/design/README.md`, la eliminación de
-  `docs/design/shared/locate-postalcode-usecase-ports.excalidraw.md` y ficheros
-  no rastreados de `docs/design/`). Hace falta **autorización del owner para
-  crear la rama de la feature** antes de commitear, para no arrastrar en el
-  commit cambios ajenos a esta feature.
+- **T1 cerrado**: ADR-071 + enmiendas a ADR-040 (nota de cabecera, §2.6 y §2.10) y
+  ADR-066 (nota de cabecera y §1.4), más las filas de `AGENTS.md` §7 y `odd/README.md`.
+  Commit `6ed5ab25` en `feature/sales-audit-reference-columns`.
+- **T2 cerrado**: `AuditColumnKey` declara `DELIVERY_POSTAL_CODE`; `PAYMENT_METHOD` se
+  reutiliza (la usa ya `purchase` para su `FORPAG`).
+- **T3 cerrado**: `SalesNoteAuditor` resuelve el código postal de la dirección de envío
+  con `SalesNotePostalCodeResolver` y entrega la `PostalCodeProjection` al puerto; el
+  puerto y su adaptador Wingest la reciben.
+- **T4 cerrado**: `SalesNoteAuditSnapshotMapper` emite las dos columnas con tipo `EXACT`;
+  el conjunto comparable de cabecera pasa de 56 a 58 columnas.
+- **T5 a medias**: unitarios del mapper del snapshot, del auditor y del gateway en
+  verde; faltan el test del controlador y el guard de sólo lectura.
+- **T6 y T7 pendientes**: el IT de la mutación en base de datos y la verificación con
+  `./mvnw verify`.
+- El trabajo de T2 a T4 está **sin commit**, pendiente de autorización del owner.
 
 ## Next step
 
-**T2**: escribir el test RED que fija el conjunto de claves de cabecera del
-vocabulario compartido (incluida `DELIVERY_POSTAL_CODE`) y la emisión de las
-dos columnas en el snapshot de auditoría, antes de tocar la producción.
+**T5 (resto)**: el test del controlador —`POST /api/sales-notes/audit` con un código
+postal que el catálogo no resuelve responde **422 `postal_code_not_found`**— y el guard
+de que la auditoría no escribe nada.
+
+**T6**: el IT `WingestSalesNoteAuditGatewayIT` con la mutación en base de datos: cambiar
+`CODPOSENV` y `FORPAG` en la fila y esperar el `HEADER_FIELD_MISMATCH`. Es el escenario
+que originó la feature.

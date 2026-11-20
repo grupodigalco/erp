@@ -13,6 +13,7 @@ import com.digalco.erp.sales.note.infrastructure.erp.wingest.repository.WingestS
 import com.digalco.erp.shared.application.audit.AuditColumnKey;
 import com.digalco.erp.shared.application.audit.AuditSnapshot;
 import com.digalco.erp.shared.application.projection.PaymentMethodProjection;
+import com.digalco.erp.shared.application.projection.PostalCodeProjection;
 import com.digalco.erp.shared.domain.exception.TechnicalFailureException;
 import com.digalco.erp.shared.domain.valueobjects.fiscal.Exercise;
 import com.digalco.erp.shared.infrastructure.erp.wingest.mapping.WingestDateTranslator;
@@ -48,6 +49,9 @@ class WingestSalesNoteAuditGatewayTest {
 
     private static final String FORPAG_CODE = "G0";
 
+    // The canonical code the catalogue of postal codes holds for the code Datom sent.
+    private static final String CANONICAL_POSTAL_CODE = "15010";
+
     private final WingestSalesNoteJpaRepository headerRepository = mock(WingestSalesNoteJpaRepository.class);
 
     private final WingestSalesNoteLineJpaRepository lineRepository = mock(WingestSalesNoteLineJpaRepository.class);
@@ -58,10 +62,10 @@ class WingestSalesNoteAuditGatewayTest {
     @Test
     @DisplayName("The expected snapshot carries the key of the document and the comparable columns")
     void expected_snapshot_carries_the_key_and_the_comparable_columns() {
-        AuditSnapshot snapshot = gateway.expectedSnapshot(SalesNoteMother.aNote(), projection());
+        AuditSnapshot snapshot = gateway.expectedSnapshot(SalesNoteMother.aNote(), projection(), null);
 
         assertThat(snapshot.documentKey()).isEqualTo("26/000100");
-        assertThat(snapshot.columns()).hasSize(56);
+        assertThat(snapshot.columns()).hasSize(58);
         assertThat(snapshot.columns().get(AuditColumnKey.CUSTOMER_CODE).value()).isEqualTo("205");
         assertThat(snapshot.lines()).hasSize(2);
         assertThat(snapshot.lines().get(0).columns()).hasSize(17);
@@ -70,10 +74,21 @@ class WingestSalesNoteAuditGatewayTest {
     @Test
     @DisplayName("The expected snapshot of a note without a payment method carries an empty code")
     void expected_snapshot_without_a_payment_method_carries_an_empty_code() {
-        AuditSnapshot snapshot = gateway.expectedSnapshot(SalesNoteMother.aNote(), null);
+        AuditSnapshot snapshot = gateway.expectedSnapshot(SalesNoteMother.aNote(), null, null);
 
-        assertThat(snapshot.columns()).hasSize(56);
+        assertThat(snapshot.columns()).hasSize(58);
         assertThat(snapshot.documentKey()).isEqualTo("26/000100");
+    }
+
+    @Test
+    @DisplayName("The expected snapshot carries the canonical postal code of the catalogue, not the one of the payload")
+    void expected_snapshot_carries_the_canonical_postal_code_of_the_catalogue_not_the_one_of_the_payload() {
+        AuditSnapshot snapshot = gateway.expectedSnapshot(SalesNoteMother.aNote(), projection(),
+                new PostalCodeProjection(CANONICAL_POSTAL_CODE, "A Coruña", "A Coruña", "España", "ES"));
+
+        assertThat(snapshot.columns()).containsKey(AuditColumnKey.DELIVERY_POSTAL_CODE);
+        assertThat(snapshot.columns().get(AuditColumnKey.DELIVERY_POSTAL_CODE).value())
+                .isEqualTo(CANONICAL_POSTAL_CODE);
     }
 
     @Test
@@ -105,7 +120,7 @@ class WingestSalesNoteAuditGatewayTest {
 
         assertThat(snapshot).isPresent();
         assertThat(snapshot.get().documentKey()).isEqualTo("26/000100");
-        assertThat(snapshot.get().columns()).hasSize(56);
+        assertThat(snapshot.get().columns()).hasSize(58);
         assertThat(snapshot.get().lines()).hasSize(2);
         assertThat(snapshot.get().lines().get(0).lineNumber()).isEqualTo(1);
     }
@@ -154,7 +169,7 @@ class WingestSalesNoteAuditGatewayTest {
 
         assertThat(snapshots).hasSize(1);
         assertThat(snapshots.get(0).documentKey()).isEqualTo("26/000100");
-        assertThat(snapshots.get(0).columns()).hasSize(56);
+        assertThat(snapshots.get(0).columns()).hasSize(58);
         assertThat(snapshots.get(0).lines()).hasSize(2);
     }
 
@@ -164,7 +179,7 @@ class WingestSalesNoteAuditGatewayTest {
         SalesNote note = SalesNoteMother.aNote();
         stubStoredNote(note);
 
-        AuditSnapshot expected = gateway.expectedSnapshot(note, projection());
+        AuditSnapshot expected = gateway.expectedSnapshot(note, projection(), null);
         AuditSnapshot actual = gateway.findSnapshot(SalesNoteId.create(Exercise.create(2026), NoteNumber.create(NOTE_NUMBER))).orElseThrow();
 
         assertThat(actual).isEqualTo(expected);
@@ -175,7 +190,7 @@ class WingestSalesNoteAuditGatewayTest {
     void the_audit_does_not_write_anything_in_the_erp() {
         stubStoredNote(SalesNoteMother.aNote());
 
-        gateway.expectedSnapshot(SalesNoteMother.aNote(), projection());
+        gateway.expectedSnapshot(SalesNoteMother.aNote(), projection(), null);
         gateway.findSnapshot(SalesNoteId.create(Exercise.create(2026), NoteNumber.create(NOTE_NUMBER)));
 
         verify(headerRepository, never()).save(any(SalesNoteEntity.class));

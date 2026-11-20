@@ -58,8 +58,9 @@ public class SalesNoteConfiguration {
     @Bean
     @ConditionalOnBean(ErpSalesNoteAuditGateway.class)
     public SalesNoteAuditor salesNoteAuditor(ErpSalesNoteAuditGateway gateway,
-                                              SalesNotePaymentMethodResolver paymentMethodResolver) {
-        return new SalesNoteAuditor(gateway, paymentMethodResolver);
+                                              SalesNotePaymentMethodResolver paymentMethodResolver,
+                                              SalesNotePostalCodeResolver postalCodeResolver) {
+        return new SalesNoteAuditor(gateway, paymentMethodResolver, postalCodeResolver);
     }
 
     @Bean

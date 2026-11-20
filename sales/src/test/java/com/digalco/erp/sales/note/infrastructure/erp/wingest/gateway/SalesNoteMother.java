@@ -285,10 +285,12 @@ final class SalesNoteMother {
                 ProductVatType.REDUCED, VatRate.create(new BigDecimal("10.00"))));
     }
 
+    // The delivery postal code is the value Datom sent: the catalogue of the external ERP
+    // canonicalizes it, so the code the writer persists is not the one of the payload.
     private static ShippingDetails aShipping() {
         return ShippingDetails.create(
                 TransportType.PAID,
-                Address.create("CALLE", "Principal", "1", null, null, "A Coruña", "15010", "A Coruña", "ES", "España"),
+                Address.create("CALLE", "Principal", "1", null, null, "A Coruña", "1501", "A Coruña", "ES", "España"),
                 Carrier.create(Code.create(7), ShippingServiceName.create("SEUR")),
                 PackageCount.create(2),
                 Weight.create(new BigDecimal("2.500")),

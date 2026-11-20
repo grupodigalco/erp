@@ -15,6 +15,7 @@ import com.digalco.erp.sales.note.infrastructure.erp.wingest.repository.WingestS
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.repository.WingestSalesNoteLineJpaRepository;
 import com.digalco.erp.shared.application.audit.AuditSnapshot;
 import com.digalco.erp.shared.application.projection.PaymentMethodProjection;
+import com.digalco.erp.shared.application.projection.PostalCodeProjection;
 import com.digalco.erp.shared.infrastructure.erp.wingest.error.WingestSqlExceptionTranslator;
 import com.digalco.erp.shared.infrastructure.erp.wingest.mapping.WingestDateTranslator;
 import org.slf4j.Logger;
@@ -54,11 +55,12 @@ public class WingestSalesNoteAuditGateway implements ErpSalesNoteAuditGateway {
 
     @Override
     @Transactional(readOnly = true)
-    public AuditSnapshot expectedSnapshot(SalesNote note, PaymentMethodProjection paymentMethod) {
+    public AuditSnapshot expectedSnapshot(SalesNote note, PaymentMethodProjection paymentMethod,
+                                          PostalCodeProjection postalCode) {
         log.debug("expectedSnapshot exercise={} number={}", note.id().exercise().value(), note.id().number().value());
         // The expected side is built with the writers of the ERP, so the rules of truncation,
         // scale and currency are the ones of the real write path.
-        SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(note, paymentMethod, ID_VENTA_DUMMY);
+        SalesNoteEntity entity = SalesNoteEntityMapper.toEntity(note, paymentMethod, postalCode, ID_VENTA_DUMMY);
         List<SalesNoteLineEntity> lines = new ArrayList<>();
         for (SalesNoteLine line : note.lines()) {
             lines.add(SalesNoteLineEntityMapper.toEntity(line, note, ID_LINEA_DUMMY));

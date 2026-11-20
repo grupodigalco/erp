@@ -244,7 +244,7 @@ class WingestSalesNoteAuditGatewayIT extends AbstractMssqlIT {
         em.flush();
         em.clear();
 
-        AuditSnapshot expected = auditGateway.expectedSnapshot(SalesNoteMother.aNote(), projection());
+        AuditSnapshot expected = auditGateway.expectedSnapshot(SalesNoteMother.aNote(), projection(), null);
         Optional<AuditSnapshot> actual =
                 auditGateway.findSnapshot(SalesNoteId.create(Exercise.create(SalesNoteMother.EXERCISE), NoteNumber.create(NOTE_NUMBER)));
 
@@ -270,7 +270,7 @@ class WingestSalesNoteAuditGatewayIT extends AbstractMssqlIT {
         em.flush();
         em.clear();
 
-        AuditSnapshot expected = auditGateway.expectedSnapshot(SalesNoteMother.aUsdNote(), projection());
+        AuditSnapshot expected = auditGateway.expectedSnapshot(SalesNoteMother.aUsdNote(), projection(), null);
         Optional<AuditSnapshot> actual =
                 auditGateway.findSnapshot(SalesNoteId.create(Exercise.create(SalesNoteMother.EXERCISE), NoteNumber.create(NOTE_NUMBER)));
 

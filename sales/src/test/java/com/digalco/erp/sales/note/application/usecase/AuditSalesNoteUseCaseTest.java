@@ -25,6 +25,7 @@ import com.digalco.erp.shared.application.audit.AuditLineSnapshot;
 import com.digalco.erp.shared.application.audit.AuditSnapshot;
 import com.digalco.erp.shared.application.projection.PaymentMethodProjection;
 import com.digalco.erp.shared.application.usecase.LocatePaymentMethodUseCase;
+import com.digalco.erp.shared.application.usecase.LocatePostalCodeUseCase;
 import com.digalco.erp.shared.result.Result;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -48,8 +49,11 @@ class AuditSalesNoteUseCaseTest {
 
     private final LocatePaymentMethodUseCase locatePaymentMethodUseCase = mock(LocatePaymentMethodUseCase.class);
 
-    private final SalesNoteAuditor auditor =
-            new SalesNoteAuditor(gateway, new SalesNotePaymentMethodResolver(locatePaymentMethodUseCase));
+    private final LocatePostalCodeUseCase locatePostalCodeUseCase = mock(LocatePostalCodeUseCase.class);
+
+    private final SalesNoteAuditor auditor = new SalesNoteAuditor(gateway,
+            new SalesNotePaymentMethodResolver(locatePaymentMethodUseCase),
+            new SalesNotePostalCodeResolver(locatePostalCodeUseCase));
 
     private final AuditSalesNoteUseCase useCase = new AuditSalesNoteUseCase(auditor, new SalesNoteDtoMapper());
 
@@ -58,7 +62,7 @@ class AuditSalesNoteUseCaseTest {
         when(locatePaymentMethodUseCase.locate(any()))
                 .thenReturn(new Result.Ok<>(new PaymentMethodProjection(
                         PAYMENT_METHOD_CODE, SalesNoteDtoMother.PAYMENT_METHOD_NAME, false)));
-        when(gateway.expectedSnapshot(any(), any()))
+        when(gateway.expectedSnapshot(any(), any(), any()))
                 .thenReturn(snapshot(DOCUMENT_KEY, columns(AuditColumnKey.CUSTOMER_CODE, "00001"), List.of()));
     }
 
@@ -152,7 +156,7 @@ class AuditSalesNoteUseCaseTest {
 
         ArgumentCaptor<PaymentMethodProjection> projection =
                 ArgumentCaptor.forClass(PaymentMethodProjection.class);
-        verify(gateway).expectedSnapshot(any(), projection.capture());
+        verify(gateway).expectedSnapshot(any(), projection.capture(), any());
         assertThat(projection.getValue().paymentMethodCode()).isEqualTo(PAYMENT_METHOD_CODE);
     }
 
@@ -163,7 +167,7 @@ class AuditSalesNoteUseCaseTest {
                 .isInstanceOf(InvalidSalesNoteException.class)
                 .hasMessageContaining("currency");
 
-        verify(gateway, never()).expectedSnapshot(any(), any());
+        verify(gateway, never()).expectedSnapshot(any(), any(), any());
         verify(gateway, never()).findSnapshot(any());
     }
 
