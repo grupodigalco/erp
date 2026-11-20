@@ -1,9 +1,12 @@
 package com.digalco.erp.sales.note.application.usecase;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -22,7 +25,11 @@ import com.digalco.erp.shared.application.audit.AuditDiscrepancySeverity;
 import com.digalco.erp.shared.application.audit.AuditLineSnapshot;
 import com.digalco.erp.shared.application.audit.AuditSnapshot;
 import com.digalco.erp.shared.application.projection.PaymentMethodProjection;
+import com.digalco.erp.shared.application.projection.PostalCodeProjection;
 import com.digalco.erp.shared.application.usecase.LocatePaymentMethodUseCase;
+import com.digalco.erp.shared.application.usecase.LocatePostalCodeUseCase;
+import com.digalco.erp.shared.application.usecase.PostalCodeError;
+import com.digalco.erp.shared.domain.valueobjects.geography.Country;
 import com.digalco.erp.shared.result.Result;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -42,14 +49,24 @@ class SalesNoteAuditorTest {
 
     private static final String PAYMENT_METHOD_NAME = SalesNoteDtoMother.PAYMENT_METHOD_NAME;
 
+    // The canonical code the catalogue holds for the postal code that Datom sent: the expected
+    // side of the comparison is the canonical one, never the value that arrived in the payload.
+    private static final String CANONICAL_POSTAL_CODE = "15010";
+
     private final ErpSalesNoteAuditGateway gateway = mock(ErpSalesNoteAuditGateway.class);
 
     private final LocatePaymentMethodUseCase locatePaymentMethodUseCase = mock(LocatePaymentMethodUseCase.class);
 
+    private final LocatePostalCodeUseCase locatePostalCodeUseCase = mock(LocatePostalCodeUseCase.class);
+
     private final SalesNotePaymentMethodResolver paymentMethodResolver =
             new SalesNotePaymentMethodResolver(locatePaymentMethodUseCase);
 
-    private final SalesNoteAuditor auditor = new SalesNoteAuditor(gateway, paymentMethodResolver);
+    private final SalesNotePostalCodeResolver postalCodeResolver =
+            new SalesNotePostalCodeResolver(locatePostalCodeUseCase);
+
+    private final SalesNoteAuditor auditor =
+            new SalesNoteAuditor(gateway, paymentMethodResolver, postalCodeResolver);
 
     private final SalesNote note = new SalesNoteDtoMapper().toDomain(SalesNoteDtoMother.aNoteDto(CUSTOMER_CODE));
 
@@ -57,7 +74,10 @@ class SalesNoteAuditorTest {
     void resolveThePaymentMethodAndTheExpectedSnapshotByDefault() {
         when(locatePaymentMethodUseCase.locate(any()))
                 .thenReturn(new Result.Ok<>(new PaymentMethodProjection("30", PAYMENT_METHOD_NAME, false)));
-        when(gateway.expectedSnapshot(any(), any()))
+        when(locatePostalCodeUseCase.locate(any(), any()))
+                .thenReturn(new Result.Ok<>(new PostalCodeProjection(CANONICAL_POSTAL_CODE, "A Coruna", "A Coruna",
+                        "España", "ES")));
+        when(gateway.expectedSnapshot(any(), any(), any()))
                 .thenReturn(snapshot(DOCUMENT_KEY, columns(AuditColumnKey.CUSTOMER_CODE, "00001"), List.of()));
     }
 
@@ -129,7 +149,7 @@ class SalesNoteAuditorTest {
     @Test
     @DisplayName("reports the line column that differs from the one the external ERP holds")
     void audit_of_a_note_with_a_different_line_reports_a_line_field_mismatch() {
-        when(gateway.expectedSnapshot(any(), any()))
+        when(gateway.expectedSnapshot(any(), any(), any()))
                 .thenReturn(snapshot(DOCUMENT_KEY, Map.of(), List.of(line(3, AuditColumnKey.ORDERED_QUANTITY, "01"))));
         when(gateway.findSnapshot(any()))
                 .thenReturn(Optional.of(snapshot(DOCUMENT_KEY, Map.of(), List.of(line(3, AuditColumnKey.ORDERED_QUANTITY, "02")))));
@@ -163,8 +183,55 @@ class SalesNoteAuditorTest {
 
         ArgumentCaptor<PaymentMethodProjection> projection =
                 ArgumentCaptor.forClass(PaymentMethodProjection.class);
-        verify(gateway).expectedSnapshot(any(), projection.capture());
+        verify(gateway).expectedSnapshot(any(), projection.capture(), any());
         assertThat(projection.getValue().paymentMethodCode()).isEqualTo("30");
+    }
+
+    @Test
+    @DisplayName("resolves the delivery postal code of the note against the catalogue")
+    void audit_resolves_the_delivery_postal_code_of_the_note_against_the_catalogue() {
+        when(gateway.findSnapshot(any()))
+                .thenReturn(Optional.of(snapshot(DOCUMENT_KEY, columns(AuditColumnKey.CUSTOMER_CODE, "00001"), List.of())));
+
+        auditor.audit(aNoteWithShippingAddress());
+
+        verify(locatePostalCodeUseCase)
+                .locate(any(Country.class), eq(SalesNoteDtoMother.SHIPPING_POSTAL_CODE));
+    }
+
+    @Test
+    @DisplayName("hands the canonical delivery postal code to the gateway")
+    void audit_hands_the_canonical_delivery_postal_code_to_the_gateway() {
+        when(gateway.findSnapshot(any()))
+                .thenReturn(Optional.of(snapshot(DOCUMENT_KEY, columns(AuditColumnKey.CUSTOMER_CODE, "00001"), List.of())));
+
+        auditor.audit(aNoteWithShippingAddress());
+
+        ArgumentCaptor<PostalCodeProjection> projection = ArgumentCaptor.forClass(PostalCodeProjection.class);
+        verify(gateway).expectedSnapshot(any(), any(), projection.capture());
+        assertThat(projection.getValue()).isNotNull();
+        assertThat(projection.getValue().postalCode()).isEqualTo(CANONICAL_POSTAL_CODE);
+    }
+
+    @Test
+    @DisplayName("fails with 422 when the catalogue does not resolve the delivery postal code")
+    void audit_of_a_note_with_an_unresolvable_delivery_postal_code_fails_with_422() {
+        when(locatePostalCodeUseCase.locate(any(), any()))
+                .thenReturn(new Result.Error<>(new PostalCodeError.NotFound()));
+
+        assertThatThrownBy(() -> auditor.audit(aNoteWithShippingAddress()))
+                .isInstanceOf(SalesNotePostalCodeNotFoundException.class);
+    }
+
+    @Test
+    @DisplayName("does not consult the postal code catalogue when the note has no delivery address")
+    void audit_of_a_note_without_a_delivery_address_does_not_consult_the_postal_code_catalogue() {
+        when(gateway.findSnapshot(any()))
+                .thenReturn(Optional.of(snapshot(DOCUMENT_KEY, columns(AuditColumnKey.CUSTOMER_CODE, "00001"), List.of())));
+
+        auditor.audit(note);
+
+        verify(locatePostalCodeUseCase, never()).locate(any(), any());
     }
 
     @Test
@@ -176,6 +243,11 @@ class SalesNoteAuditorTest {
         auditor.audit(note);
 
         verify(gateway).findSnapshot(SalesNoteId.create(2026, 42));
+    }
+
+    private SalesNote aNoteWithShippingAddress() {
+        return new SalesNoteDtoMapper().toDomain(SalesNoteDtoMother.aNoteDtoWithShippingAddress(CUSTOMER_CODE,
+                SalesNoteDtoMother.SHIPPING_POSTAL_CODE));
     }
 
     private static Map<AuditColumnKey, AuditColumn> columns(AuditColumnKey key, String value) {

@@ -79,12 +79,14 @@ class SalesNoteAuditSnapshotMapperTest {
 
     private static final String FORPAG_CODE = "G0";
 
-    // The 56 comparable columns of the header, in the order of ADR-040 section 2.6.
+    // The 58 comparable columns of the header, in the order of ADR-040 section 2.6.
     private static final List<AuditColumnKey> HEADER_COLUMNS = List.of(
             AuditColumnKey.EXERCISE, AuditColumnKey.CUSTOMER_CODE, AuditColumnKey.BILLING_SERIES,
             AuditColumnKey.ISSUE_DATE, AuditColumnKey.ENTRY_DATE, AuditColumnKey.ORDER_DATE,
-            AuditColumnKey.INVOICE_TYPE, AuditColumnKey.NUMBER_OF_PAYMENTS, AuditColumnKey.PAYMENT_PRIORITY,
-            AuditColumnKey.FIRST_PAYMENT_DAY, AuditColumnKey.SECOND_PAYMENT_DAY, AuditColumnKey.CARRIER_CODE,
+            AuditColumnKey.INVOICE_TYPE, AuditColumnKey.PAYMENT_METHOD,
+            AuditColumnKey.NUMBER_OF_PAYMENTS, AuditColumnKey.PAYMENT_PRIORITY,
+            AuditColumnKey.FIRST_PAYMENT_DAY, AuditColumnKey.SECOND_PAYMENT_DAY,
+            AuditColumnKey.DELIVERY_POSTAL_CODE, AuditColumnKey.CARRIER_CODE,
             AuditColumnKey.SHIPPING_TYPE, AuditColumnKey.SHIPPING_AMOUNT, AuditColumnKey.TRACKING_NUMBER,
             AuditColumnKey.WEB_TRACKING_NUMBER, AuditColumnKey.WEIGHT,
             AuditColumnKey.ORDER_REFERENCE, AuditColumnKey.PUBLIC_OBSERVATIONS,
@@ -117,12 +119,50 @@ class SalesNoteAuditSnapshotMapperTest {
             AuditColumnKey.FOREIGN_CURRENCY_SUBTOTAL);
 
     @Test
-    @DisplayName("The snapshot carries exactly the 56 comparable columns of the header")
+    @DisplayName("The snapshot carries exactly the 58 comparable columns of the header")
     void snapshot_carries_exactly_the_comparable_columns_of_the_header() {
         AuditSnapshot snapshot = aSnapshot();
 
         assertThat(snapshot.columns().keySet()).containsExactlyElementsOf(HEADER_COLUMNS);
-        assertThat(snapshot.columns()).hasSize(56);
+        assertThat(snapshot.columns()).hasSize(58);
+    }
+
+    @Test
+    @DisplayName("The snapshot carries the delivery postal code of the header")
+    void the_snapshot_carries_the_delivery_postal_code_of_the_header() {
+        AuditSnapshot snapshot = aSnapshot();
+
+        assertThat(snapshot.columns()).containsKey(AuditColumnKey.DELIVERY_POSTAL_CODE);
+        assertThat(snapshot.columns().get(AuditColumnKey.DELIVERY_POSTAL_CODE).value()).isEqualTo("15010");
+    }
+
+    @Test
+    @DisplayName("The snapshot carries the payment method code of the header")
+    void the_snapshot_carries_the_payment_method_code_of_the_header() {
+        AuditSnapshot snapshot = aSnapshot();
+
+        assertThat(snapshot.columns()).containsKey(AuditColumnKey.PAYMENT_METHOD);
+        assertThat(snapshot.columns().get(AuditColumnKey.PAYMENT_METHOD).value()).isEqualTo(FORPAG_CODE);
+    }
+
+    @Test
+    @DisplayName("The delivery postal code of the header is compared exactly")
+    void the_delivery_postal_code_of_the_header_is_compared_exactly() {
+        AuditSnapshot snapshot = aSnapshot();
+
+        assertThat(snapshot.columns()).containsKey(AuditColumnKey.DELIVERY_POSTAL_CODE);
+        assertThat(snapshot.columns().get(AuditColumnKey.DELIVERY_POSTAL_CODE).kind())
+                .isEqualTo(AuditColumnKind.EXACT);
+    }
+
+    @Test
+    @DisplayName("The payment method code of the header is compared exactly")
+    void the_payment_method_code_of_the_header_is_compared_exactly() {
+        AuditSnapshot snapshot = aSnapshot();
+
+        assertThat(snapshot.columns()).containsKey(AuditColumnKey.PAYMENT_METHOD);
+        assertThat(snapshot.columns().get(AuditColumnKey.PAYMENT_METHOD).kind())
+                .isEqualTo(AuditColumnKind.EXACT);
     }
 
     @Test

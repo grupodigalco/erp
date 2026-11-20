@@ -36,9 +36,12 @@ import com.digalco.erp.sales.note.domain.valueobjects.WarrantyCoverage;
 import com.digalco.erp.sales.note.domain.valueobjects.Weight;
 import com.digalco.erp.sales.note.infrastructure.erp.wingest.mapper.SalesNoteDefaults;
 import com.digalco.erp.shared.application.audit.AuditColumnKey;
+import com.digalco.erp.shared.application.audit.AuditDiscrepancy;
+import com.digalco.erp.shared.application.audit.AuditDiscrepancySeverity;
 import com.digalco.erp.shared.application.audit.AuditSnapshot;
 import com.digalco.erp.shared.application.audit.AuditSnapshotComparator;
 import com.digalco.erp.shared.application.projection.PaymentMethodProjection;
+import com.digalco.erp.shared.application.projection.PostalCodeProjection;
 import com.digalco.erp.shared.domain.valueobjects.address.Address;
 import com.digalco.erp.shared.domain.valueobjects.fiscal.Exercise;
 import com.digalco.erp.shared.domain.valueobjects.identity.Code;
@@ -137,6 +140,14 @@ class WingestSalesNoteAuditGatewayIT extends AbstractMssqlIT {
     private static final LocalDate WINDOW_FROM = LocalDate.of(2026, 3, 1);
 
     private static final LocalDate WINDOW_TO = LocalDate.of(2026, 3, 31);
+
+    // The canonical code the catalogue of postal codes holds for the code Datom sent.
+    private static final String CANONICAL_POSTAL_CODE = "15010";
+
+    // The code the row of the ERP holds after somebody changed it outside the bridge.
+    private static final String MUTATED_POSTAL_CODE = "15690";
+
+    private static final String MUTATED_PAYMENT_METHOD_CODE = "99";
 
     @Autowired
     private ErpSalesNoteGateway gateway;
@@ -244,7 +255,7 @@ class WingestSalesNoteAuditGatewayIT extends AbstractMssqlIT {
         em.flush();
         em.clear();
 
-        AuditSnapshot expected = auditGateway.expectedSnapshot(SalesNoteMother.aNote(), projection());
+        AuditSnapshot expected = auditGateway.expectedSnapshot(SalesNoteMother.aNote(), projection(), null);
         Optional<AuditSnapshot> actual =
                 auditGateway.findSnapshot(SalesNoteId.create(Exercise.create(SalesNoteMother.EXERCISE), NoteNumber.create(NOTE_NUMBER)));
 
@@ -270,7 +281,7 @@ class WingestSalesNoteAuditGatewayIT extends AbstractMssqlIT {
         em.flush();
         em.clear();
 
-        AuditSnapshot expected = auditGateway.expectedSnapshot(SalesNoteMother.aUsdNote(), projection());
+        AuditSnapshot expected = auditGateway.expectedSnapshot(SalesNoteMother.aUsdNote(), projection(), null);
         Optional<AuditSnapshot> actual =
                 auditGateway.findSnapshot(SalesNoteId.create(Exercise.create(SalesNoteMother.EXERCISE), NoteNumber.create(NOTE_NUMBER)));
 
@@ -307,6 +318,78 @@ class WingestSalesNoteAuditGatewayIT extends AbstractMssqlIT {
         assertThat(snapshot.orElseThrow().columns().get(AuditColumnKey.EXERCISE).value())
                 .as("the comparable column of the exercise carries the stored form")
                 .isEqualTo(String.valueOf(STORED_EXERCISE));
+    }
+
+    @Test
+    @DisplayName("a delivery postal code changed in the database is reported as a header mismatch")
+    void aDeliveryPostalCodeChangedInTheDatabaseIsReportedAsAHeaderMismatch() {
+        gateway.create(SalesNoteMother.aNote(), projection(), postalCodeProjection());
+
+        em.flush();
+        em.clear();
+
+        mutateTheHeader("CODPOSENV", MUTATED_POSTAL_CODE);
+
+        AuditSnapshot expected =
+                auditGateway.expectedSnapshot(SalesNoteMother.aNote(), projection(), postalCodeProjection());
+        Optional<AuditSnapshot> actual =
+                auditGateway.findSnapshot(SalesNoteId.create(Exercise.create(SalesNoteMother.EXERCISE),
+                        NoteNumber.create(NOTE_NUMBER)));
+
+        assertThat(actual).isPresent();
+        List<AuditDiscrepancy> discrepancies =
+                AuditSnapshotComparator.compare(expected, actual.orElseThrow());
+
+        assertThat(discrepancies).hasSize(1);
+        AuditDiscrepancy discrepancy = discrepancies.get(0);
+        assertThat(discrepancy.field()).isEqualTo(AuditColumnKey.DELIVERY_POSTAL_CODE);
+        assertThat(discrepancy.expectedValue().strip()).isEqualTo(CANONICAL_POSTAL_CODE);
+        assertThat(discrepancy.actualValue().strip()).isEqualTo(MUTATED_POSTAL_CODE);
+        assertThat(discrepancy.severity()).isEqualTo(AuditDiscrepancySeverity.ERROR);
+        assertThat(storedValueOf("CODPOSENV"))
+                .as("the audit reads the row, it never writes it")
+                .isEqualTo(MUTATED_POSTAL_CODE);
+    }
+
+    @Test
+    @DisplayName("a payment method code changed in the database is reported as a header mismatch")
+    void aPaymentMethodCodeChangedInTheDatabaseIsReportedAsAHeaderMismatch() {
+        gateway.create(SalesNoteMother.aNote(), projection(), postalCodeProjection());
+
+        em.flush();
+        em.clear();
+
+        mutateTheHeader("FORPAG", MUTATED_PAYMENT_METHOD_CODE);
+
+        AuditSnapshot expected =
+                auditGateway.expectedSnapshot(SalesNoteMother.aNote(), projection(), postalCodeProjection());
+        Optional<AuditSnapshot> actual =
+                auditGateway.findSnapshot(SalesNoteId.create(Exercise.create(SalesNoteMother.EXERCISE),
+                        NoteNumber.create(NOTE_NUMBER)));
+
+        assertThat(actual).isPresent();
+        List<AuditDiscrepancy> discrepancies =
+                AuditSnapshotComparator.compare(expected, actual.orElseThrow());
+
+        assertThat(discrepancies).hasSize(1);
+        AuditDiscrepancy discrepancy = discrepancies.get(0);
+        assertThat(discrepancy.field()).isEqualTo(AuditColumnKey.PAYMENT_METHOD);
+        assertThat(discrepancy.expectedValue().strip()).isEqualTo("00");
+        assertThat(discrepancy.actualValue().strip()).isEqualTo(MUTATED_PAYMENT_METHOD_CODE);
+        assertThat(discrepancy.severity()).isEqualTo(AuditDiscrepancySeverity.ERROR);
+    }
+
+    // A change made outside the bridge, on the row of the external ERP.
+    private void mutateTheHeader(String column, String value) {
+        jdbcTemplate.update("UPDATE albfacca SET " + column + " = ? WHERE CAN = ? AND EJEALB = ? AND NUMALB = ?",
+                value, CHANNEL, STORED_EXERCISE, NOTE_NUMBER);
+        em.clear();
+    }
+
+    private String storedValueOf(String column) {
+        return jdbcTemplate.queryForObject(
+                "SELECT " + column + " FROM albfacca WHERE CAN = ? AND EJEALB = ? AND NUMALB = ?",
+                String.class, CHANNEL, STORED_EXERCISE, NOTE_NUMBER);
     }
 
     // The note of the window: a real aggregate with the issue date the range is built on.
@@ -371,6 +454,12 @@ class WingestSalesNoteAuditGatewayIT extends AbstractMssqlIT {
     // the payment method code of the row.
     private static PaymentMethodProjection projection() {
         return new PaymentMethodProjection("00", SalesNoteMother.PAYMENT_METHOD_NAME, false);
+    }
+
+    // The projection of the catalogue of postal codes: the code of the projection is the postal
+    // code the writer persists, never the one Datom sent.
+    private static PostalCodeProjection postalCodeProjection() {
+        return new PostalCodeProjection(CANONICAL_POSTAL_CODE, "A Coruña", "A Coruña", "España", "ES");
     }
 
     // The copy of a header of the ERP in another channel. The table has NOT NULL columns without

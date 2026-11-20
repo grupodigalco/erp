@@ -62,7 +62,7 @@ public final class SalesNoteAuditSnapshotMapper {
         return exercise + "/" + number;
     }
 
-    // The 56 comparable columns of the header, in the order of ADR-040 section 2.6. The map keys
+    // The 58 comparable columns of the header, in the order of ADR-040 section 2.6. The map keys
     // are the semantic keys of the shared audit engine: the physical name of the column is the
     // business of this adapter only.
     private static Map<AuditColumnKey, AuditColumn> headerColumns(SalesNoteEntity entity) {
@@ -74,10 +74,12 @@ public final class SalesNoteAuditSnapshotMapper {
         columns.put(AuditColumnKey.ENTRY_DATE, exact(date(entity.getDates().getFecent())));
         columns.put(AuditColumnKey.ORDER_DATE, exact(date(entity.getDates().getFecped())));
         columns.put(AuditColumnKey.INVOICE_TYPE, exact(text(entity.getCommercialConditions().getTipfac())));
+        columns.put(AuditColumnKey.PAYMENT_METHOD, exact(text(entity.getCommercialConditions().getForpag())));
         columns.put(AuditColumnKey.NUMBER_OF_PAYMENTS, exact(integer(entity.getCommercialConditions().getNumpag())));
         columns.put(AuditColumnKey.PAYMENT_PRIORITY, exact(integer(entity.getCommercialConditions().getPripag())));
         columns.put(AuditColumnKey.FIRST_PAYMENT_DAY, exact(integer(entity.getCommercialConditions().getDiapag1())));
         columns.put(AuditColumnKey.SECOND_PAYMENT_DAY, exact(integer(entity.getCommercialConditions().getDiapag2())));
+        columns.put(AuditColumnKey.DELIVERY_POSTAL_CODE, exact(text(entity.getShipping().getCodposenv())));
         columns.put(AuditColumnKey.CARRIER_CODE, exact(integer(entity.getShipping().getCodtra())));
         columns.put(AuditColumnKey.SHIPPING_TYPE, truncatable(text(entity.getShipping().getTippor())));
         columns.put(AuditColumnKey.SHIPPING_AMOUNT, exact(amount(entity.getShipping().getImppor())));
