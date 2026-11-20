@@ -12,7 +12,7 @@ public record SalesNoteCarrierDto(
         Integer code,
 
         @NotBlank
-        @Schema(description = "Nombre del transportista", example = "Transportista Rápido")
+        @Schema(description = "Nombre del transportista", example = "SEUR")
         String name
 ) {
 }

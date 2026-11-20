@@ -8,30 +8,32 @@ public record ProductDto(
 
         @NotBlank
         @Schema(description = "Código (SKU) del producto en Datom (obligatoria: el bridge rechaza nulls y vacíos con 400)",
-                example = "PROD-0001", requiredMode = Schema.RequiredMode.REQUIRED)
+                example = "HP00124", requiredMode = Schema.RequiredMode.REQUIRED)
         String sku,
 
         @NotBlank
         @Schema(description = "Nombre comercial del producto (obligatorio: el bridge rechaza nulls y vacíos con 400)",
-                example = "Taladro percutor 800W", requiredMode = Schema.RequiredMode.REQUIRED)
+                example = "Ordenador HP 8300 Elite USDT Reacondicionado", requiredMode = Schema.RequiredMode.REQUIRED)
         String name,
 
-        @Schema(description = "Descripción ampliada del producto (texto libre)")
+        @Schema(description = "Descripción ampliada del producto (texto libre)",
+                example = "Ordenador HP 8300 Elite USDT Reacondicionado")
         String description,
 
         @Schema(description = "Días de garantía del producto; si se omite, el producto se sincroniza sin garantía",
-                example = "24")
+                example = "365")
         Integer warrantyDays,
 
         @Schema(description = "Indica si el producto está obsoleto en Datom (true) o vigente (false)", example = "false")
         boolean obsolete,
 
-        @Schema(description = "Observaciones o notas libres del producto (sin límite de longitud)")
+        @Schema(description = "Observaciones o notas libres del producto (sin límite de longitud)",
+                example = "Equipo reacondicionado - garantia 12 meses")
         String notes,
 
         @NotBlank
         @Schema(description = "Categoría del producto en el catálogo (obligatoria: el bridge rechaza nulls y vacíos con 400)",
-                example = "HERRAMIENTAS", requiredMode = Schema.RequiredMode.REQUIRED)
+                example = "Ordenador", requiredMode = Schema.RequiredMode.REQUIRED)
         String category,
 
         @NotBlank
@@ -40,11 +42,11 @@ public record ProductDto(
                 example = "CATALOG", requiredMode = Schema.RequiredMode.REQUIRED)
         String type,
 
-        @Schema(description = "Indica si el producto se gestiona por número de serie (true) o no (false)", example = "true")
+        @Schema(description = "Indica si el producto se gestiona por número de serie (true) o no (false)", example = "false")
         boolean serialTracked,
 
         @Schema(description = "Código Intrastat del producto; si se omite, se usa el valor por defecto '1' (sin aduana)",
-                example = "1")
+                example = "84713000")
         String intrastatCode,
 
         @NotBlank

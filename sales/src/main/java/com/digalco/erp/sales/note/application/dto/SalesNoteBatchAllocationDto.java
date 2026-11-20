@@ -10,7 +10,7 @@ import java.math.BigDecimal;
 public record SalesNoteBatchAllocationDto(
 
         @NotBlank
-        @Schema(description = "Número de lote", example = "BATCH-1")
+        @Schema(description = "Número de lote", example = "LOTE-9101")
         String batchNumber,
 
         @NotNull

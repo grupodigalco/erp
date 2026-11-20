@@ -10,14 +10,14 @@ import java.util.List;
 public record SalesNoteLineDiscountDto(
 
         @NotBlank
-        @Schema(description = "Tipo de descuento: NONE | PERCENTAGE_CASCADE | FIXED_AMOUNT", example = "PERCENTAGE_CASCADE")
+        @Schema(description = "Tipo de descuento: NONE | PERCENTAGE_CASCADE | FIXED_AMOUNT", example = "NONE")
         String kind,
 
-        @Schema(description = "Pasos de la cascada de porcentajes (sólo para PERCENTAGE_CASCADE)", example = "[10.00, 5.00]")
+        @Schema(description = "Pasos de la cascada de porcentajes (sólo para PERCENTAGE_CASCADE)", example = "[]")
         List<BigDecimal> percentageSteps,
 
         @Digits(integer = 15, fraction = 2)
-        @Schema(description = "Importe fijo del descuento (sólo para FIXED_AMOUNT)", example = "12.50")
+        @Schema(description = "Importe fijo del descuento (sólo para FIXED_AMOUNT)", example = "null", nullable = true)
         BigDecimal fixedAmount
 ) {
 }

@@ -6,6 +6,7 @@ import com.digalco.erp.sales.note.domain.valueobjects.SalesNoteId;
 import com.digalco.erp.shared.domain.valueobjects.fiscal.Exercise;
 import com.digalco.erp.shared.infrastructure.http.ErrorResponse;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -52,7 +53,11 @@ public class SalesNoteDeleteController {
                     content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     })
     @DeleteMapping("/{exercise}/{number}")
-    public ResponseEntity<?> delete(@PathVariable("exercise") int exercise, @PathVariable("number") int number) {
+    public ResponseEntity<?> delete(
+            @Parameter(description = "Ejercicio fiscal del albarán", example = "2026")
+            @PathVariable("exercise") int exercise,
+            @Parameter(description = "Número del albarán", example = "9101")
+            @PathVariable("number") int number) {
         log.info("delete exercise={} number={}", exercise, number);
         deleteSalesNoteUseCase.execute(SalesNoteId.create(Exercise.create(exercise), NoteNumber.create(number)));
         return ResponseEntity.noContent().build();

@@ -10,7 +10,7 @@ import java.util.List;
 public record SalesNoteTaxConfigurationDto(
 
         @NotBlank
-        @Schema(description = "Código del régimen fiscal (2 caracteres)", example = "R1")
+        @Schema(description = "Código del régimen fiscal (2 caracteres)", example = "RE")
         String vatRegime,
 
         @NotBlank
@@ -19,7 +19,8 @@ public record SalesNoteTaxConfigurationDto(
 
         @NotNull
         @Valid
-        @Schema(description = "Tipos impositivos aplicables al documento (puede estar vacía)")
+        @Schema(description = "Tipos impositivos aplicables al documento (puede estar vacía)",
+                example = "[{\"vatType\":\"STANDARD\",\"rate\":21.00}]")
         List<SalesNoteVatRateDto> vatRates,
 
         @Valid

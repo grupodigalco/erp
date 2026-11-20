@@ -12,23 +12,23 @@ import jakarta.validation.constraints.Pattern;
 @Schema(description = "Datos de contacto del proveedor: teléfono, email y persona de contacto.")
 public record ProviderContactDto(
 
-        @Schema(description = "Prefijo internacional del teléfono (1-4 dígitos precedidos de '+'). Null para teléfonos domésticos sin prefijo internacional.", example = "+34", nullable = true)
+        @Schema(description = "Prefijo internacional del teléfono (1-4 dígitos precedidos de '+'). Null para teléfonos domésticos sin prefijo internacional.", example = "+49", nullable = true)
         @Pattern(regexp = "\\+\\d{1,4}")
         String phonePrefix,
 
         @Schema(description = "Número de teléfono local (sólo dígitos, máximo 15 según E.164)",
-                example = "981123456", maxLength = 15)
+                example = "497515030", maxLength = 15)
         @Pattern(regexp = "\\d+")
         String phoneNumber,
 
-        @Schema(description = "Correo electrónico del proveedor", example = "user" + "@" + "example.com")
+        @Schema(description = "Correo electrónico del proveedor", example = "christian.samorey@chg-meridian.com")
         @Email
         String email,
 
-        @Schema(description = "Nombre de la persona de contacto del proveedor. Opcional: en blanco, \".\" o \"-\" significa \"no informado\".", example = "Juan")
+        @Schema(description = "Nombre de la persona de contacto del proveedor. Opcional: en blanco, \".\" o \"-\" significa \"no informado\".", example = "Christian")
         String contactPersonFirstName,
 
-        @Schema(description = "Apellido de la persona de contacto del proveedor. Opcional: en blanco, \".\" o \"-\" significa \"no informado\".", example = "Pérez")
+        @Schema(description = "Apellido de la persona de contacto del proveedor. Opcional: en blanco, \".\" o \"-\" significa \"no informado\".", example = "Samorey")
         String contactPersonLastName
 ) {
 

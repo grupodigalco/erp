@@ -7,31 +7,31 @@ import io.swagger.v3.oas.annotations.media.Schema;
 @Schema(description = "Dirección postal del proveedor (actualmente la de facturación; si en el futuro hay dirección de envío separada, se modelará como un segundo DTO anidado).")
 public record ProviderAddressDto(
 
-        @Schema(description = "Sigla del tipo de vía (2 caracteres: PZ = Plaza, CL = Calle, AV = Avenida, etc.)", example = "CL")
+        @Schema(description = "Sigla del tipo de vía (2 caracteres: PZ = Plaza, CL = Calle, AV = Avenida, etc.)", example = "STR")
         String streetType,
 
-        @Schema(description = "Nombre de la vía (calle, plaza, avenida, etc.)", example = "Río Condomiñas")
+        @Schema(description = "Nombre de la vía (calle, plaza, avenida, etc.)", example = "Wasserweg")
         String streetName,
 
-        @Schema(description = "Número de la dirección (texto libre para permitir bis, duplicados, etc.)", example = "6")
+        @Schema(description = "Número de la dirección (texto libre para permitir bis, duplicados, etc.)", example = "2")
         String streetNumber,
 
-        @Schema(description = "Piso o planta de la dirección", example = "4º")
+        @Schema(description = "Piso o planta de la dirección", example = "null", nullable = true)
         String floor,
 
-        @Schema(description = "Letra o identificador de puerta dentro del piso", example = "E")
+        @Schema(description = "Letra o identificador de puerta dentro del piso", example = "null", nullable = true)
         String apartment,
 
-        @Schema(description = "Población o ciudad de la dirección", example = "A Coruña")
+        @Schema(description = "Población o ciudad de la dirección", example = "GROB-GERAU")
         String city,
 
-        @Schema(description = "Código postal de la dirección. El formato depende del país (5 dígitos en España, libre en el resto); el bridge decide cómo tratarlo en función del país de la dirección.", example = "15010")
+        @Schema(description = "Código postal de la dirección. El formato depende del país (5 dígitos en España, libre en el resto); el bridge decide cómo tratarlo en función del país de la dirección.", example = "DE-64521")
         String postalCode,
 
-        @Schema(description = "Provincia o estado de la dirección postal. Datom es la fuente de verdad — el bridge NO deriva la provincia del código postal.", example = "A Coruña")
+        @Schema(description = "Provincia o estado de la dirección postal. Datom es la fuente de verdad — el bridge NO deriva la provincia del código postal.", example = "Hessen")
         String province,
 
-        @Schema(description = "País de la dirección postal (código ISO alpha-2 + nombre). Puede diferir del país fiscal del proveedor (identification.country).", example = "ES")
+        @Schema(description = "País de la dirección postal (código ISO alpha-2 + nombre). Puede diferir del país fiscal del proveedor (identification.country).", example = "{\"countryCode\":\"DE\",\"name\":\"Alemania\"}")
         CountryDto country
 ) {
 

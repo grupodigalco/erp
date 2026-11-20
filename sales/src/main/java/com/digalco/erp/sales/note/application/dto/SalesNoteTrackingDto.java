@@ -7,10 +7,10 @@ import jakarta.validation.constraints.NotBlank;
 public record SalesNoteTrackingDto(
 
         @NotBlank
-        @Schema(description = "Código de seguimiento", example = "TRK-001")
+        @Schema(description = "Código de seguimiento", example = "TRK-9101")
         String code,
 
-        @Schema(description = "URL de seguimiento del envío (opcional)", example = "https://tracking.example/TRK-001")
+        @Schema(description = "URL de seguimiento del envío (opcional)", example = "https://tracking.example.com/9101")
         String url
 ) {
 }

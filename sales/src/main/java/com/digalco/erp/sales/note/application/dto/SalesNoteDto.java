@@ -17,7 +17,7 @@ public record SalesNoteDto(
         String series,
 
         @NotNull
-        @Schema(description = "Número del albarán", example = "42")
+        @Schema(description = "Número del albarán", example = "9101")
         Integer number,
 
         @NotNull
@@ -35,7 +35,7 @@ public record SalesNoteDto(
         @Schema(description = "Cliente del albarán")
         SalesNoteCustomerDto customer,
 
-        @Schema(description = "Nombre del agente comercial (opcional)", example = "Agente Comercial")
+        @Schema(description = "Nombre del agente comercial (opcional)", example = "DIGALCO")
         String commercialAgent,
 
         @Valid
@@ -48,7 +48,9 @@ public record SalesNoteDto(
 
         @NotNull
         @Valid
-        @Schema(description = "Configuración fiscal del documento")
+        @Schema(description = "Configuración fiscal del documento",
+                example = "{\"vatRegime\":\"RE\",\"vatExemption\":\"NONE\","
+                        + "\"vatRates\":[{\"vatType\":\"STANDARD\",\"rate\":21.00}]}")
         SalesNoteTaxConfigurationDto taxConfiguration,
 
         @NotNull
@@ -57,7 +59,14 @@ public record SalesNoteDto(
         SalesNoteTotalsDto totals,
 
         @Valid
-        @Schema(description = "Datos de portes y entrega (opcional)")
+        @Schema(description = "Datos de portes y entrega (opcional)",
+                example = "{\"transportType\":\"PAID\",\"deliveryAddress\":{\"streetType\":\"PZ\","
+                        + "\"streetName\":\"ALCALDE JOSÉ NAYA\",\"streetNumber\":\"7\",\"floor\":\"4º\","
+                        + "\"apartment\":\"E\",\"city\":\"ARTEIXO\",\"postalCode\":\"15690\","
+                        + "\"province\":\"CORUÑA, A\",\"country\":{\"countryCode\":\"ES\",\"name\":\"España\"}},"
+                        + "\"carrier\":{\"code\":7,\"name\":\"SEUR\"},\"packageCount\":1,\"weight\":6.620,"
+                        + "\"tracking\":{\"code\":\"TRK-9101\",\"url\":\"https://tracking.example.com/9101\"},"
+                        + "\"freightCost\":null}")
         SalesNoteShippingDetailsDto shippingDetails,
 
         @NotNull
@@ -71,7 +80,19 @@ public record SalesNoteDto(
         SalesNoteCurrencyDto currency,
 
         @Valid
-        @Schema(description = "Líneas del albarán (obligatorio: al menos una línea; un albarán sin líneas se rechaza)")
+        @Schema(description = "Líneas del albarán (obligatorio: al menos una línea; un albarán sin líneas se rechaza)",
+                example = "[{\"hierarchy\":{\"lineNumber\":1,\"role\":\"STANDALONE\"},\"sku\":\"HP00156\","
+                        + "\"description\":\"Ordenador HP 8000 Elite USDT Reacondicionado\",\"weight\":6.500,"
+                        + "\"quantity\":1.000,\"warranty\":{\"type\":\"STANDARD\",\"days\":365},"
+                        + "\"pricing\":{\"unitCost\":800.00,\"unitPrice\":1200.00,\"discount\":{\"kind\":\"NONE\"}},"
+                        + "\"taxInfo\":{\"vatType\":\"STANDARD\",\"vatRate\":21.00},"
+                        + "\"serialNumbers\":[\"HP8000ELITE-8X2R51\"],\"batches\":[]},"
+                        + "{\"hierarchy\":{\"lineNumber\":2,\"role\":\"STANDALONE\"},\"sku\":\"RATUSB\","
+                        + "\"description\":\"Ratón USB Reacondicionado\",\"weight\":0.120,\"quantity\":1.000,"
+                        + "\"warranty\":{\"type\":\"STANDARD\",\"days\":365},"
+                        + "\"pricing\":{\"unitCost\":5.00,\"unitPrice\":15.00,\"discount\":{\"kind\":\"NONE\"}},"
+                        + "\"taxInfo\":{\"vatType\":\"STANDARD\",\"vatRate\":21.00},"
+                        + "\"serialNumbers\":[\"RAT-5LD73M\"],\"batches\":[]}]")
         List<SalesNoteLineDto> lines
 ) {
 }

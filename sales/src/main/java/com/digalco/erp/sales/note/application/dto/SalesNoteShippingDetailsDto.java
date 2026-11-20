@@ -23,11 +23,11 @@ public record SalesNoteShippingDetailsDto(
         @Schema(description = "Transportista (opcional)")
         SalesNoteCarrierDto carrier,
 
-        @Schema(description = "Número de bultos (opcional)", example = "3")
+        @Schema(description = "Número de bultos (opcional)", example = "1")
         Integer packageCount,
 
         @Digits(integer = 15, fraction = 3)
-        @Schema(description = "Peso en kilogramos (opcional)", example = "12.500")
+        @Schema(description = "Peso en kilogramos (opcional)", example = "6.620")
         BigDecimal weight,
 
         @Valid
@@ -36,7 +36,7 @@ public record SalesNoteShippingDetailsDto(
 
         @Digits(integer = 15, fraction = 2)
         @Schema(description = "Coste de portes (opcional: null significa «sin coste de portes manual»)",
-                example = "45.00")
+                example = "null", nullable = true)
         BigDecimal freightCost
 ) {
 }
