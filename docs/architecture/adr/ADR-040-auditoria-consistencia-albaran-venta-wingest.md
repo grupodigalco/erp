@@ -7,8 +7,9 @@
 | **Alcance** | `sales/`: un puerto de auditoría dedicado (`ErpSalesNoteAuditGateway` en `sales/note/application/ports/`), un contrato de instantánea vendor-neutral en la capa de aplicación, un comparador puro, el modelo de discrepancias en `application/dto/`, los casos de uso unitario y por lotes, el adaptador Wingest con una **consulta de rango nueva** por `FECALB`, y dos endpoints HTTP (`POST /api/sales-notes/audit` y `POST /api/sales-notes/audit/batch`). No se añade ningún mapper de relectura nuevo. `shared/`, `customer/`, `provider/`, `catalog/`, `purchasing/` y `app/`: sin cambios de producción. |
 | **Modifica** | No modifica ADR-001 a ADR-039. **Aplica** ADR-001 (el bridge es sin estado: lo que sabe de Datom es el payload que Datom envía), ADR-008/ADR-018 (nombre del puerto y del adaptador, selector global `erp.adapter`), ADR-009 (truncado: el lado esperado se compara ya truncado), ADR-023 (una proyección es un contrato de salida de una capacidad y vive en la capa de aplicación), ADR-025 (`EJEFAC`/`NUMFAC` nunca se comparan por igualdad), ADR-026 (`IDVENTA` es una secuencia técnica de Wingest), ADR-028 (`FORPAG` se compara por código; el nombre viene del catálogo), ADR-029 (el emparejamiento de líneas es por `NUMLIN`; `IDLINEA` se reserva en bloque atómico y no es una clave), ADR-034 (`COMENTAR` lleva la jerarquía codificada), ADR-035 (la rehidratación es el camino de lectura de producción) y ADR-037/038/039 (el ejercicio se almacena en dos dígitos; la clave natural es `(CAN, EJEALB, NUMALB)`; `SERFAC` es un atributo, nunca identidad). |
 | **Decisiones relacionadas** | [ADR-001](./ADR-001-patrón-comunicacion-persistencia-bridge-erp.md) §2 (puente sin estado); [ADR-009](./ADR-009-politica-truncado-campos-sync-erp.md) §2 (ida y vuelta frente a campo derivado); [ADR-023](./ADR-023-reference-data-projections-in-application-layer.md) (la proyección es un contrato de salida de capacidad); [ADR-025](./ADR-025-estado-facturacion-albaranes-wingest.md) §2 (el estado de facturación lo pone Wingest); [ADR-029](./ADR-029-reserva-bloque-idlinea-reconciliacion-lineas-albaran.md) (el emparejamiento por `NUMLIN`); [ADR-034](./ADR-034-persistencia-jerarquia-lineas-albaran-comentar.md) (la jerarquía en `COMENTAR`); [ADR-035](./ADR-035-respuesta-sincronizacion-albaran-rehidratado.md) §2 (la rehidratación es read path de producción); [ADR-037](./ADR-037-notacion-ejercicio-fiscal-wingest.md) (el ejercicio en dos dígitos); [ADR-038](./ADR-038-identidad-albaran-excepcion-albaran-facturado.md) y [ADR-039](./ADR-039-identidad-agregado-sales-note.md) (la identidad del albarán); |
-| **Enmiendas** | §6 E1 — el `field` de la discrepancia se identifica por **clave semántica** (`AuditColumnKey`), no por el nombre de la columna física; la traducción física vive en los mappers de infraestructura. |
+| **Enmiendas** | §6 E1 — el `field` de la discrepancia se identifica por **clave semántica** (`AuditColumnKey`), no por el nombre de la columna física; la traducción física vive en los mappers de infraestructura; §6 E2 — `unexpectedInErp` publica un DTO neutral, no una discrepancia. **Enmiendas posteriores**: [ADR-071](./ADR-071-columnas-de-referencia-auditables-albaran-venta.md) §6 E1 (§2.6: `CODPOSENV` y `FORPAG` salen de las columnas de sólo escritura y entran en el conjunto comparable) y §6 E2 (§2.10: la regla de comparación de `CODPOSENV` y la de `FORPAG`). |
 | **Tracking** | [`odd/tasks/sales-note-consistency-audit.md`](../../../odd/tasks/sales-note-consistency-audit.md) |
+| **Nota (2026-11-20)** | [ADR-071](./ADR-071-columnas-de-referencia-auditables-albaran-venta.md) **amplía el conjunto comparable** de la cabecera del albarán de venta: el código postal de envío (`CODPOSENV`) y la forma de pago (`FORPAG`) **salen de la lista de columnas write-only** y pasan a compararse, con el lado esperado resuelto contra el **valor canónico** (catálogo `CODPOS` para el código postal, código del catálogo de formas de pago para `FORPAG`). El motivo es el criterio de D1: una columna es auditable si su valor persistido se deriva de forma determinista del documento o de un catálogo consultable, el ERP externo no la recalcula y es reconstruible en el momento de auditar. Las **43** columnas write-only restantes siguen ciegas (Wingest las recalcula). Enmienda §2.6 y §2.10. |
 
 ---
 
@@ -165,7 +166,7 @@ artefacto de infraestructura. Si viviera en `infrastructure`, la capa de
 aplicación tendría que importarla y el guard `ApplicationLayerDependencyTest`
 fallaría.
 
-### 2.6 D6 — El conjunto comparable es el conjunto simétrico
+### 2.6 D6 — El conjunto comparable es el conjunto simétrico (enmendado por ADR-071 §6.1 E1)
 
 **Método de enumeración.** Para cada mapper de cabecera
 (`identification/`, `dates/`, `billing/`, `totals/`, `tax/`, `shipping/`,
@@ -179,7 +180,7 @@ fallaría.
 
 | Tabla | Columnas mapeadas | Conjunto simétrico (escrita ∧ relectura) | **Conjunto comparable de la auditoría** |
 |---|---|---|---|
-| `albfacca` | 103 | 58 | **56** |
+| `albfacca` | 103 | 58 | **58** = (58 simétricas − 2 exclusiones de cabecera) + `CODPOSENV` y `FORPAG` (ADR-071 §6.1 E1) |
 | `albfacli` | 31 | 19 | **17** |
 
 **Las cuatro exclusiones (simétrico → comparable).**
@@ -191,19 +192,30 @@ fallaría.
 | `albfacli.CODREP` | La línea guarda una **copia desnormalizada** del agente de su cabecera, con la misma lectura degenerada de ADR-027. La cabecera es la autoridad de ese dato. |
 | `albfacli.NUMPEDCLI` | La línea guarda una **copia desnormalizada** de `references.customerOrderReference`, cuya relectura de cabecera es `null` por diseño (`SalesNoteReferencesMapper.toDomain`, `sales/.../wingest/mapper/references/SalesNoteReferencesMapper.java:41-49`). No es un campo propio de la nota persistida. |
 
+> **La aritmética del conjunto comparable cambia con ADR-071 §6.1 (E1).**
+> `CODPOSENV` y `FORPAG` **no** pertenecen al conjunto simétrico: siguen sin
+> relectura en el read path —que continúa devolviendo `deliveryAddress == null`
+> (ADR-035, ADR-066 §1.4) y rehidrata el nombre de la forma de pago desde la
+> proyección del catálogo, nunca desde la columna (ADR-028)—. Entran por el
+> criterio de **columna auditable** de ADR-071 §2.1 D1, no por simetría. La
+> identidad "comparable = simétrico − exclusiones" pasa, por tanto, a ser
+> "comparable = (simétrico − exclusiones) + 2 (ADR-071 §6.1 E1)".
+
 > **Enmendado por §6.1 (E1):** este conjunto de columnas comparables **no
 > cambia**; lo que cambia es **cómo se identifica** la columna en el
 > informe: por clave semántica (`AuditColumnKey`), no por nombre de columna
 > física. La traducción vive en los mappers de infraestructura.
 
-**Las 56 columnas de cabecera comparables.**
+**Las 58 columnas de cabecera comparables** (56 del conjunto simétrico —58
+menos las dos exclusiones de cabecera— más `CODPOSENV` y `FORPAG`, incorporadas
+por ADR-071 §6.1 E1).
 
 `EJEALB`, `CODCLI`, `SERFAC`, `FECALB`, `FECENT`, `FECPED`, `TIPFAC`,
 `NUMPAG`, `PRIPAG`, `DIAPAG1`, `DIAPAG2`, `CODTRA`, `TIPPOR`, `IMPPOR`,
 `TRACKING`, `WEBTRACKING`, `PESO`, `SUPED`, `OBSERVA`, `OBSINT`, `REGIVA`,
 `TPCIVA1..5`, `CODDIV`, `ULTVAL`, `IMPBAS1..5`, `IMPIVA1..5`, `TANIRPF`,
 `IMPBASIRPF`, `IMPIRPF`, `TOTFAC`, `TOTDIV`, `GASFINDIV`, `IMPIRPFDIV`,
-`IBIRPFDIV`, `IMPBAS1DIV..5DIV`, `IMPIVA1DIV..5DIV`.
+`IBIRPFDIV`, `IMPBAS1DIV..5DIV`, `IMPIVA1DIV..5DIV`, `CODPOSENV`, `FORPAG`.
 
 **Las 17 columnas de línea comparables.**
 
@@ -211,14 +223,38 @@ fallaría.
 `TANDTO`, `SUBTOT`, `NETO`, `TIPIVAART`, `FECENT`, `FECGAR`, `PESO`, `SERIE`,
 `PREDIV`, `SUBTOTDIV`.
 
-**Columnas de sólo escritura, excluidas de la comparación.** 45 columnas de
-cabecera —`CAN`, `FORPAG`, `ENTPAG`, `TARCLI`, `CODPOSENV`, `CODZONENV`,
+**Columnas de sólo escritura, excluidas de la comparación.** 43 columnas de
+cabecera —`CAN`, `ENTPAG`, `TARCLI`, `CODZONENV`,
 `USUPROP`, `FIRCLI4`, `ULTLIN`, `IVAOBS`, `TPCREC1..5`, `ESIMPBAS1..4`,
 `NETO`, `TOTCOS`, `IMPDESPRO`, `IMPREC1..5`, `DESPRODIV`, `IMPPORDIV`,
 `PUNVERDIV`, `IMPREC1DIV..5DIV`, `EJEFAC`, `NUMFAC`, `CODUSU`, `USUARIO`,
 `CODOPE`, `SEMANA`, `COMUNICA`, `IDVENTA`, `IMPPORMAN`, `WEBNUM`— y 12 de
 línea —`CAN`, `EJEALB`, `NUMALB`, `IDRECNO`, `IDLINEA`, `CODCLI`, `CODUSU`,
 `CANSER`, `CODALM`, `FECCAD`, `UBICA`, `PUNVERDIV`— no se releen nunca.
+
+> **Enmendado por [ADR-071](./ADR-071-columnas-de-referencia-auditables-albaran-venta.md)
+> §6.1 (E1):** `CODPOSENV` (código postal de la dirección de envío) y `FORPAG`
+> (código de la forma de pago) **salen** de esta enumeración y **entran** en el
+> conjunto comparable de la cabecera, que pasa de **56** a **58** columnas, con
+> las claves semánticas `DELIVERY_POSTAL_CODE` y `PAYMENT_METHOD`.
+>
+> El motivo es que el criterio de enumeración de esta sección —"escrita ∧
+> relectura"— no captura la condición real: **una columna es auditable si su
+> valor persistido se deriva de forma determinista del documento que envía
+> Datom o de un catálogo consultable, el ERP externo no la recalcula ni la
+> deriva, y es reconstruible en el momento de auditar** (ADR-071 §2.1 D1).
+> `CODPOSENV` cumple las tres condiciones desde ADR-066 —el bridge persiste el
+> **código canónico** del catálogo `CODPOS`, y ese catálogo es consultable— y
+> `FORPAG` las cumple porque el auditor ya resolvía la proyección de la forma de
+> pago para construir el lado esperado. La enumeración pasa a ser de **43**
+> columnas write-only de cabecera.
+>
+> Las **43** columnas write-only restantes siguen ciegas **a propósito**: las
+> recalcula o las deriva el ERP externo (`NETO`, `TOTCOS`, `CODZONENV`,
+> `TARCLI`, `IDVENTA`, `EJEFAC`, `NUMFAC`, …), de modo que su valor persistido
+> no es una función del documento que envía Datom. El criterio de D1 es
+> **extensible**: cualquier columna write-only futura que cumpla las tres
+> condiciones podrá entrar en el conjunto comparable.
 
 **`NETO` y `TOTCOS` de cabecera: no comparables.** No tienen relectura (el
 camino de lectura recalcula la base imponible a partir del desglose de las
@@ -298,14 +334,15 @@ dígitos (ADR-037) y la de un rango que abarca varios ejercicios.
 
 | Columna | Regla |
 |---|---|
-| Texto (`SUPED`, `TIPPOR`, `TRACKING`, `WEBTRACKING`, `CODPOSENV`, `NUMPEDCLI`, `DESMOD`) | Se compara el valor **ya truncado por el escritor** contra el almacenado. Los topes están en `SalesNoteDefaults` (`sales/.../wingest/mapper/SalesNoteDefaults.java:14-23`): `SUPED` 30, `TIPPOR` 75, `TRACKING` 15, `WEBTRACKING` 50, `CODPOSENV` 10, `NUMPEDCLI` 30, `DESMOD` 50. |
+| Texto (`SUPED`, `TIPPOR`, `TRACKING`, `WEBTRACKING`, `NUMPEDCLI`, `DESMOD`) | Se compara el valor **ya truncado por el escritor** contra el almacenado. Los topes están en `SalesNoteDefaults` (`sales/.../wingest/mapper/SalesNoteDefaults.java:14-23`): `SUPED` 30, `TIPPOR` 75, `TRACKING` 15, `WEBTRACKING` 50, `NUMPEDCLI` 30, `DESMOD` 50. |
+| `CODPOSENV` | **Enmendado por [ADR-071](./ADR-071-columnas-de-referencia-auditables-albaran-venta.md) §6.2 (E2).** Se compara el **código postal canónico del catálogo `CODPOS`** —el mismo valor que el escritor persistiría hoy, resuelto con la política por país de ADR-016/ADR-017— contra el valor almacenado. Tipo **`EXACT`** (severidad `ERROR`): el escritor ya trunca a `CODPOSENV_MAX` (10) y la columna física es `≤ 10`, así que ambos lados llegan truncados y una diferencia es real, no un artefacto de truncado. Si el catálogo **no resuelve** el código postal, la auditoría responde **422 `postal_code_not_found`**, igual que hace con la forma de pago. |
 | `DESMOD` | **Inconsistencia preexistente que se deja constancia**: el DDL admite `varchar(100)` (`SalesNoteLineEntityItem.desmod`) y el escritor trunca a 50. No se corrige aquí. |
 | Importes | Se comparan a **escala 6 en divisa base**, sin pasar por el viaje del dominio. Escalas: `DecimalScales.COLUMN_SCALE` 6 (la escala física de la columna, `shared/.../domain/valueobjects/money/DecimalScales.java`), `TAX_RATE_SCALE` 3, `WITHHOLDING_RATE_SCALE` 2, `EXCHANGE_RATE_SCALE` 8 (`SalesNoteDefaults.java:29-32`). |
 | Fechas (`FECALB`, `FECENT`, `FECPED`, `FECGAR`) | Se comparan como `LocalDate`: el escritor guarda `atStartOfDay()` (`SalesNoteDatesMapper.writeDates`, `sales/.../wingest/mapper/dates/SalesNoteDatesMapper.java:27-42`) y Wingest puede haber tocado la parte de hora. |
 | `SERIE` | Se compara como **conjunto**: la lectura acepta `,` y `;` (`SalesNoteLineTraceabilityMapper.SERIAL_SEPARATOR_PATTERN`, `sales/.../wingest/mapper/line/SalesNoteLineTraceabilityMapper.java:25`). |
 | `COMENTAR` | Se compara el **envoltorio de jerarquía decodificado**, no el texto bruto (ADR-034, `LineCommentCodec.decode`). |
 | `TANDTO` | Sólo se guarda el porcentaje combinado; un descuento `FIXED_AMOUNT` colapsa a 0 (`SalesNoteLinePricingMapper.discountPercentage`, `sales/.../wingest/mapper/line/SalesNoteLinePricingMapper.java:127-140`). Como el lado esperado lo produce el mismo escritor, el valor esperado ya es el 0: **la comparación es exacta**, pero el descuento de Datom **no** es recuperable desde la columna y no se informa. |
-| `FORPAG` | Se compara el **código**; el nombre viene de la proyección del catálogo, nunca de la columna (ADR-028). |
+| `FORPAG` | **Enmendado por [ADR-071](./ADR-071-columnas-de-referencia-auditables-albaran-venta.md) §6.2 (E2).** Se compara el **código** contra el valor almacenado; el **nombre** viene de la descripción del catálogo (`FORPAG.des` vía `PaymentMethodProjection`), nunca de la columna (ADR-028). Tipo **`EXACT`** (severidad `ERROR`): la columna es `char(2)` y ambos lados llegan ya normalizados. |
 | `NETO` / `TOTCOS` (cabecera) | **No comparables** (§2.6). |
 | `EJEFAC` / `NUMFAC` | Los pone Wingest al facturar: **nunca** se comparan por igualdad (ADR-025). |
 | `CODREP` | No comparable (ADR-027, §2.6). |

@@ -8,6 +8,7 @@
 | **Modifica** | No modifica ADR-001 a ADR-065, ni el esquema de Wingest, ni las columnas físicas. **Aplica** ADR-005 §"Reference-data projections" y ADR-023 (la proyección es el contrato de salida de la capacidad), ADR-016/ADR-017 (política de búsqueda de código postal por país), ADR-022 (la referencia canónica viaja como proyección hasta la capa de persistencia), ADR-032/ADR-031/ADR-033 (guards de existencia de referencias antes de escribir) y ADR-058 (taxonomía canónica de excepciones y contrato HTTP global). |
 | **Decisiones relacionadas** | [ADR-016](./ADR-016-per-country-postal-code-lookup-contract.md) (coincidencia por contenido y fallback por país); [ADR-017](./ADR-017-lookup-codigos-postales-agnostico-del-erp.md) (la política de código postal es agnóstica del ERP); [ADR-022](./ADR-022-payment-method-reference-projection-to-persistence.md) (la proyección viaja hasta la persistencia); [ADR-023](./ADR-023-reference-data-projections-in-application-layer.md); [ADR-031](./ADR-031-verificacion-existencia-cliente-antes-de-persistir-albaran.md) (guard de existencia del cliente); [ADR-032](./ADR-032-verificacion-existencia-forma-pago-antes-de-persistir-albaran.md) (guard de existencia de la forma de pago y orden de guards); [ADR-035](./ADR-035-respuesta-sincronizacion-albaran-rehidratado.md) (la respuesta es el albarán rehidratado); [ADR-058](./ADR-058-taxonomia-canonica-de-excepciones-y-contrato-http-global.md) (jerarquía canónica de excepciones); [ADR-063](./ADR-063-paridad-estructural-y-de-reglas-de-negocio-albaran-compra-ventas.md) §"paridad" (`purchase` no tiene dirección de envío). |
 | **Tracking** | [`odd/tasks/sales-shipping-postal-code-lookup.md`](../../../odd/tasks/sales-shipping-postal-code-lookup.md) |
+| **Nota (2026-11-20)** | [ADR-071](./ADR-071-columnas-de-referencia-auditables-albaran-venta.md) **enmienda el §1.4**: el bullet "No decide la auditoría" deja de ser cierto — `CODPOSENV` **sí** se compara en la auditoría de consistencia del albarán de venta, contra el **código canónico del catálogo `CODPOS`** (el mismo valor que esta ADR ordena persistir), y no contra el texto que envió Datom. El motivo es que la premisa cambió: la columna dejó de guardar un valor crudo y pasó a guardar un valor canónico derivado de un catálogo consultable, que cumple las tres condiciones del criterio de columna auditable de ADR-071 §2.1 D1. Enmienda §1.4. |
 
 ---
 
@@ -74,6 +75,19 @@ el del ERP externo, y el valor enviado por Datom es sólo la **búsqueda**.
   `deliveryAddress == null` (ADR-035), igual que antes de esta ADR.
 - **No** decide la auditoría: el snapshot de auditoría no incluye el bloque de
   envío, así que `CODPOSENV` no se compara (ADR-040).
+  *(Enmendado por
+  [ADR-071](./ADR-071-columnas-de-referencia-auditables-albaran-venta.md)
+  §6.3 (E3): desde ADR-071, `CODPOSENV` **sí** se compara en la auditoría de
+  consistencia del albarán de venta, con la clave semántica
+  `DELIVERY_POSTAL_CODE` y severidad `ERROR`. El lado esperado es el **código
+  postal canónico del catálogo `CODPOS`** —el mismo valor que esta ADR ordena
+  persistir—, resuelto con la política por país de ADR-016/ADR-017; si el
+  catálogo no resuelve el código postal, la auditoría responde **422
+  `postal_code_not_found`**. La razón del cambio es que la premisa cambió: la
+  columna dejó de guardar un valor crudo y pasó a guardar un valor canónico
+  derivado de un catálogo consultable, que cumple las tres condiciones del
+  criterio de columna auditable de ADR-071 §2.1 D1. Lo que **sigue** sin
+  decidirse es la rehidratación de la dirección completa.)*
 - **No** decide nada sobre `purchase`: `albfaccp` no tiene columnas de
   dirección (ADR-063), así que la paridad venta/compra se mantiene justamente
   por la **ausencia** de la regla en compra.
